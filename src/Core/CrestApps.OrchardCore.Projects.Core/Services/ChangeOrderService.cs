@@ -128,6 +128,11 @@ public sealed class ChangeOrderService : IChangeOrderService
     {
         ArgumentNullException.ThrowIfNull(changeOrder);
 
+        if (await _projects.FindByIdAsync(changeOrder.ProjectId, cancellationToken) is not { } project || !ProjectLifecycle.IsOpen(project.Status))
+        {
+            return S["The change orders of a closed or cancelled project can't move."];
+        }
+
         return await FindHoldAsync(changeOrder, cancellationToken) ?? FindOwnBlocker(changeOrder, userId);
     }
 

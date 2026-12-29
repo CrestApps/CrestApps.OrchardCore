@@ -232,6 +232,7 @@ namespace CrestApps.OrchardCore.Telephony.Filters
 }
 namespace CrestApps.OrchardCore.Telephony.Hubs
 {
+    [CrestApps.OrchardCore.Users.NotUserActivity]
     [Microsoft.AspNetCore.Authorization.Authorize]
     public sealed class TelephonyHub : Microsoft.AspNetCore.SignalR.Hub<CrestApps.OrchardCore.Telephony.ITelephonyClient>
     {

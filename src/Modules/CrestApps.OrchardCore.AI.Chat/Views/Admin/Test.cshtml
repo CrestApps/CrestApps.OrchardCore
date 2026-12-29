@@ -14,7 +14,7 @@
     var placeholderHtmlId = $"{baseId}_Placeholder";
     var chatConfigJson = ChatUIConfiguration.SerializeChatConfig(new
     {
-        signalRHubUrl = Html.SignalRHubUrl<AIChatHub>(),
+        signalRHubUrl = AIChatHub.GetUrl(Context),
         appElementSelector = $"#{chatAppHtmlId}",
         chatContainerElementSelector = $"#{chatContainerHtmlId}",
         inputElementSelector = $"#{userPromptHtmlId}",
@@ -76,6 +76,12 @@
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-coreai-chat-config="@chatConfigJson"></div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @await Component.InvokeAsync("SessionNotice")
+    <script asp-name="chat-session" at="Foot"></script>
+}
 
 <style at="Head">
     /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */

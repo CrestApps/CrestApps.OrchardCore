@@ -66,11 +66,15 @@
             ["connected"] = T["Connected"].Value,
             ["reconnecting"] = T["Reconnecting…"].Value,
             ["disconnected"] = T["Disconnected"].Value,
+            ["signedOut"] = T["Signed out"].Value,
+            ["acceptSignedOut"] = T["The call was not answered because your session ended. Sign in again."].Value,
             ["actionFailed"] = T["The action could not be completed. Try again."].Value,
         },
     };
 
     var json = JsonSerializer.Serialize(payload, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+
+    @await Component.InvokeAsync("SessionNotice")
 
     <div class="cc-agent-bar is-collapsed" data-cc-agent-bar data-config="@json" hidden>
         <button type="button" class="cc-agent-bar__handle" data-cc-agent-bar-handle aria-expanded="false" title="@T["Open the contact center bar"]">

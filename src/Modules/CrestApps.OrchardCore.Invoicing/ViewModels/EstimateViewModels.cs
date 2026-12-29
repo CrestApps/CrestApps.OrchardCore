@@ -99,6 +99,11 @@ public class EstimateDetailViewModel
 
     public IReadOnlyDictionary<string, decimal> InvoicedPercents { get; set; } = new Dictionary<string, decimal>();
 
+    /// <summary>
+    /// Gets or sets the lines the estimate's invoices bill: not those of a section that became an order.
+    /// </summary>
+    public IReadOnlyList<DocumentLine> LinesToInvoice { get; set; } = [];
+
     public IReadOnlyList<Invoice> Invoices { get; set; } = [];
 
     /// <summary>
@@ -158,6 +163,16 @@ public class EstimateSectionConversionViewModel
     public CrestApps.OrchardCore.Records.RecordSummary Record { get; set; }
 
     public IReadOnlyList<string> Targets { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the section became an order, so the estimate's invoice leaves it out.
+    /// </summary>
+    public bool IsOrdered { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the section should have become an order and didn't, and no invoice bills it either.
+    /// </summary>
+    public bool IsOnNeither { get; set; }
 }
 
 /// <summary>

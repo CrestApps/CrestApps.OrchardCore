@@ -22,10 +22,17 @@ public sealed class AgentSessionService : IAgentSessionService
     public const int StaleThresholdSeconds = 90;
 
     /// <summary>
-    /// The number of times a disconnect re-reads and re-applies the connection removal after losing the
-    /// session's version check to a concurrent writer before giving up without throwing.
+    /// The number of times a connect re-reads and re-applies its change after losing the session's version check to
+    /// a concurrent writer.
     /// </summary>
     private const int MaxSessionWriteAttempts = 3;
+
+    /// <summary>
+    /// The number of times a disconnect re-reads and re-applies the connection removal before giving up without
+    /// throwing. When a sign-in session ends, every connection of the agent's open pages closes at the same moment and
+    /// each removal races the others, so it takes as many attempts as there are connections in the worst case.
+    /// </summary>
+    private const int MaxDisconnectAttempts = 12;
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(30);
@@ -211,8 +218,14 @@ public sealed class AgentSessionService : IAgentSessionService
         AgentSession result = null;
         var removed = false;
 
-        for (var attempt = 1; attempt <= MaxSessionWriteAttempts; attempt++)
+        for (var attempt = 1; attempt <= MaxDisconnectAttempts; attempt++)
         {
+            if (attempt > 1)
+            {
+                // Apart from each other, so removals that collided don't collide again.
+                await Task.Delay(Random.Shared.Next(5, 25) * attempt, cancellationToken);
+            }
+
             try
             {
                 await _scopeExecutor.ExecuteAsync<IAgentSessionManager>(async manager =>
@@ -276,7 +289,7 @@ public sealed class AgentSessionService : IAgentSessionService
             "Could not remove Contact Center connection '{ConnectionId}' for user '{UserId}' after {Attempts} attempts because each lost the session version check or was canceled.",
             connectionId.SanitizeLogValue(),
             userId.SanitizeLogValue(),
-            MaxSessionWriteAttempts);
+            MaxDisconnectAttempts);
 
         return null;
     }

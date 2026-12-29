@@ -43,7 +43,7 @@ The **soft phone** makes and takes calls in the browser. Agents usually run it i
 | **Connect to provider** | Some phone systems need you to connect your own account once. Click the button and sign in to the phone system in the window that opens. If nothing opens, allow pop-ups for the site and try again. The built-in Telnyx and Asterisk connections never ask for this. |
 | A microphone message with **Retry microphone** | The browser could not use your microphone. The message says why, for example that access is blocked for the site, that no microphone was found, or that another application such as Teams or Zoom is using it. Fix the cause, then click **Retry microphone**. |
 
-When the connection drops, the phone reconnects by itself and shows *Reconnecting...*. When call quality falls, it shows *Poor connection*.
+When the connection drops, the phone reconnects by itself and shows *Reconnecting...*. When it shows *Signed out*, your session ended: select **Sign in** in the notice on the page, then come back. A call you are on goes on meanwhile, but you can't use its buttons. When call quality falls, it shows *Poor connection*.
 
 ## Audio settings
 

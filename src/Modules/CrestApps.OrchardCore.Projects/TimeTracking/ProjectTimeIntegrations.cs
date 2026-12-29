@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -174,6 +175,29 @@ internal sealed class ProjectUnapprovedTimeCloseCheck : IProjectCloseCheck
 }
 
 /// <summary>
+/// Keeps a project or a task with time logged on it, approved or not yet, from being deleted: the time would have no
+/// project to be billed as, and would hold its whole period back when it is posted.
+/// </summary>
+internal sealed class ProjectTimeUsage : IProjectUsage
+{
+    private readonly ITimeTrackerService _time;
+
+    internal readonly IStringLocalizer S;
+
+    public ProjectTimeUsage(ITimeTrackerService time, IStringLocalizer<ProjectTimeUsage> stringLocalizer)
+    {
+        _time = time;
+        S = stringLocalizer;
+    }
+
+    // The kinds of record are those the source refs of project time name.
+    public async Task<string> GetUsageAsync(RecordRef record, CancellationToken cancellationToken = default)
+        => (await _time.ListAsync(new TimeEntryQuery { Source = ProjectsConstants.TimeSource, SourceRef = record.ToString() }, cancellationToken)).Count > 0
+            ? S["Time is logged on it."]
+            : null;
+}
+
+/// <summary>
 /// Refuses time on the tasks of a closed or cancelled project wherever it is entered (the task's Log Time page, My Week,
 /// the timesheet, the API or a timer), as the Log Time page does.
 /// </summary>
@@ -206,8 +230,9 @@ internal sealed class ClosedProjectTimeEntryValidator : ITimeEntryValidator
 }
 
 /// <summary>
-/// With Time Tracker on, time not approved yet keeps a project from closing, no time is logged on the tasks of a closed
-/// or cancelled project, and time on a project's tasks is billed as the project is, to its account.
+/// With Time Tracker on, time not approved yet keeps a project from closing, a project or a task with time logged on it
+/// isn't deleted, no time is logged on the tasks of a closed or cancelled project, and time on a project's tasks is billed
+/// as the project is, to its account.
 /// </summary>
 [RequireFeatures(TimeTrackerConstants.Features.TimeTracker)]
 public sealed class TimeTrackerStartup : StartupBase
@@ -216,6 +241,7 @@ public sealed class TimeTrackerStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddProjectCloseCheck<ProjectUnapprovedTimeCloseCheck>();
+        services.AddProjectUsage<ProjectTimeUsage>();
         services.AddTimeEntryValidator<ClosedProjectTimeEntryValidator>();
         services.AddTimeEntryBillingRule<ProjectTimeBillingRule>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryPartyResolver, ProjectTimeEntryPartyResolver>());

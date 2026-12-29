@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -28,6 +29,7 @@ public sealed class ProjectService : IProjectService
     private readonly ChangeOrderStore _changeOrders;
     private readonly ICatalogManager<ChangeOrder> _changeOrderManager;
     private readonly IEnumerable<IProjectCostSource> _costSources;
+    private readonly IEnumerable<IProjectUsage> _usages;
     private readonly INumberSeries _numbers;
     private readonly IDistributedLock _locks;
     private readonly ISession _session;
@@ -48,6 +50,7 @@ public sealed class ProjectService : IProjectService
         ChangeOrderStore changeOrders,
         ICatalogManager<ChangeOrder> changeOrderManager,
         IEnumerable<IProjectCostSource> costSources,
+        IEnumerable<IProjectUsage> usages,
         INumberSeries numbers,
         IDistributedLock locks,
         ISession session,
@@ -63,6 +66,7 @@ public sealed class ProjectService : IProjectService
         _changeOrders = changeOrders;
         _changeOrderManager = changeOrderManager;
         _costSources = costSources;
+        _usages = usages;
         _numbers = numbers;
         _locks = locks;
         _session = session;
@@ -129,7 +133,7 @@ public sealed class ProjectService : IProjectService
 
         var previous = default(ProjectStatus);
 
-        var (result, changed) = await ChangeAsync(projectId, async project =>
+        var (result, changed, returned) = await ChangeAsync(projectId, async project =>
         {
             previous = project.Status;
 
@@ -158,7 +162,7 @@ public sealed class ProjectService : IProjectService
 
         if (changed)
         {
-            await TellMovedAsync(result.Value, previous, cancellationToken);
+            await TellMovedAsync(result.Value, previous, returned, cancellationToken);
         }
 
         return result;
@@ -188,7 +192,7 @@ public sealed class ProjectService : IProjectService
     {
         ProjectBaseline baseline = null;
 
-        var (result, changed) = await ChangeAsync(projectId, async project =>
+        var (result, changed, _) = await ChangeAsync(projectId, async project =>
         {
             project.Baselines ??= [];
 
@@ -253,6 +257,11 @@ public sealed class ProjectService : IProjectService
                 return [S["Only a project still in planning, or cancelled, can be deleted."].Value];
             }
 
+            if (await ProjectTaskService.FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.Project, projectId), cancellationToken) is { } projectUsage)
+            {
+                return [S["The project is in use and can't be deleted: {0}", projectUsage].Value];
+            }
+
             var tasks = await work.ReadFreshListAsync(() => _tasks.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
 
             foreach (var task in tasks)
@@ -260,6 +269,11 @@ public sealed class ProjectService : IProjectService
                 if (await ProjectTaskService.HasCostsAsync(_costSources, project, task.ItemId, cancellationToken))
                 {
                     return [S["The task {0} has costs on the project, such as approved time, so the project can't be deleted.", task.Title].Value];
+                }
+
+                if (await ProjectTaskService.FindUsageAsync(_usages, new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), cancellationToken) is { } usage)
+                {
+                    return [S["The task {0} is in use, so the project can't be deleted: {1}", task.Title, usage].Value];
                 }
             }
 
@@ -283,15 +297,41 @@ public sealed class ProjectService : IProjectService
     }
 
     // Runs a change of one project under its lock, on a copy read fresh from the database, and commits it before the
-    // lock is released; observers are told by the caller, after the commit.
-    private async Task<(ProjectResult<Project> Result, bool Changed)> ChangeAsync(string projectId, Func<Project, Task<(ProjectResult<Project> Result, bool Changed)>> change, CancellationToken cancellationToken)
+    // lock is released; observers are told by the caller, after the commit, also of the change orders the end of the
+    // project returned to draft.
+    private async Task<(ProjectResult<Project> Result, bool Changed, IReadOnlyList<ChangeOrder> Returned)> ChangeAsync(string projectId, Func<Project, Task<(ProjectResult<Project> Result, bool Changed)>> change, CancellationToken cancellationToken)
     {
-        var locked = await _session.ChangeLockedAsync(_locks, [ProjectsConstants.LockPrefix + projectId], _lockTimeout, _lockExpiration, async work =>
-            await work.ReadFreshAsync(() => _store.FindByIdAsync(projectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName) is { } project
-                ? await change(project)
-                : (ProjectResult<Project>.Failure(S["The project wasn't found."]), false), cancellationToken);
+        var locked = await _session.ChangeLockedAsync<(ProjectResult<Project>, bool, IReadOnlyList<ChangeOrder>)>(_locks, [ProjectsConstants.LockPrefix + projectId], _lockTimeout, _lockExpiration, async work =>
+        {
+            if (await work.ReadFreshAsync(() => _store.FindByIdAsync(projectId, cancellationToken).AsTask(), ProjectsConstants.CollectionName) is not { } project)
+            {
+                return (ProjectResult<Project>.Failure(S["The project wasn't found."]), false, []);
+            }
 
-        return locked.Locked ? locked.Value : (ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]), false);
+            var wasOpen = ProjectLifecycle.IsOpen(project.Status);
+            var (result, changed) = await change(project);
+            var ended = changed && wasOpen && !ProjectLifecycle.IsOpen(project.Status);
+
+            return (result, changed, ended ? await ReturnChangeOrdersAsync(work, projectId, cancellationToken) : []);
+        }, cancellationToken);
+
+        return locked.Locked ? locked.Value : (ProjectResult<Project>.Failure(S["The project is being changed by someone else. Try again."]), false, []);
+    }
+
+    // The change orders of a closed or cancelled project can't move, so those that wait for a decision go back to draft in
+    // the commit that ends it: nobody is left deciding something that can't be applied.
+    private async Task<IReadOnlyList<ChangeOrder>> ReturnChangeOrdersAsync(LockedChange work, string projectId, CancellationToken cancellationToken)
+    {
+        var changeOrders = await work.ReadFreshListAsync(() => _changeOrders.ListByProjectAsync(projectId, cancellationToken), ProjectsConstants.CollectionName);
+        var waiting = changeOrders.Where(changeOrder => changeOrder.Status == ChangeOrderStatus.Submitted).ToList();
+
+        foreach (var changeOrder in waiting)
+        {
+            changeOrder.ReturnToDraft();
+            await _changeOrderManager.UpdateAsync(changeOrder, null, cancellationToken);
+        }
+
+        return waiting;
     }
 
     // Moves a project to a status and saves it alone.
@@ -299,7 +339,7 @@ public sealed class ProjectService : IProjectService
     {
         var previous = status;
 
-        var (result, changed) = await ChangeAsync(projectId, async project =>
+        var (result, changed, returned) = await ChangeAsync(projectId, async project =>
         {
             previous = project.Status;
 
@@ -320,7 +360,7 @@ public sealed class ProjectService : IProjectService
 
         if (changed)
         {
-            await TellMovedAsync(result.Value, previous, cancellationToken);
+            await TellMovedAsync(result.Value, previous, returned, cancellationToken);
         }
 
         return result;
@@ -364,8 +404,9 @@ public sealed class ProjectService : IProjectService
             => new() { Errors = errors, Field = nameof(Project.Status) };
     }
 
-    // Tells the observers of a project whose status changed, once it is committed.
-    private async Task TellMovedAsync(Project project, ProjectStatus previous, CancellationToken cancellationToken)
+    // Tells the observers of a project whose status changed, and of the change orders its end returned to draft, once it
+    // is committed.
+    private async Task TellMovedAsync(Project project, ProjectStatus previous, IReadOnlyList<ChangeOrder> returned, CancellationToken cancellationToken)
     {
         if (project.Status == previous)
         {
@@ -379,6 +420,11 @@ public sealed class ProjectService : IProjectService
             if (project.Status == ProjectStatus.Closed)
             {
                 await observer.OnClosedAsync(project, cancellationToken);
+            }
+
+            foreach (var changeOrder in returned)
+            {
+                await observer.OnChangeOrderChangedAsync(project, changeOrder, cancellationToken);
             }
         }
     }

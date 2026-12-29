@@ -43,7 +43,7 @@
         return;
     }
 
-    var hubLink = Html.SignalRHubUrl<AIChatHub>();
+    var hubLink = AIChatHub.GetUrl(Context);
     var showHistory = part.TotalHistory.HasValue && part.TotalHistory.Value > 0;
     var promptGeneratedProfiles = await ProfileCatalog.GetByTypeAsync(AIProfileType.TemplatePrompt);
     var baseId = $"Widget_{contentItem.ContentItemId}";
@@ -416,6 +416,12 @@
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-coreai-chat-widget-config="@widgetConfigJson"></div>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    @await Component.InvokeAsync("SessionNotice")
+    <script asp-name="chat-session" at="Foot"></script>
+}
 
 <template id="@($"{baseId}_MessageTemplate")">
 

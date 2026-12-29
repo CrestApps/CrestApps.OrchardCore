@@ -213,11 +213,14 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
         // hung up its own live session -- on the first sweep after the call passed the minute mark. The only case
         // left for the sweep is a browser that vanished mid-call and never reported the end. The phone reports each
         // call it still has up, so one it has stopped reporting is settled as of the last report (see
-        // ClientRecordedCallPolicy); one past the maximum age is removed. Both quietly: there is no live phone left to
-        // tell, and a late announcement could only reach a phone that has since started another call.
+        // ClientRecordedCallPolicy); one past the maximum age that never connected is removed. Both quietly: there is no
+        // live phone left to tell, and a late announcement could only reach a phone that has since started another call.
         if (string.IsNullOrWhiteSpace(interaction.ProviderName))
         {
-            if (interaction.StartedUtc != default &&
+            var isSilent = ClientRecordedCallPolicy.HasGoneSilent(interaction, _clock.UtcNow, _clientRecordedCallSilenceTimeout);
+
+            if (isSilent &&
+                !ClientRecordedCallPolicy.IsConnected(interaction) &&
                 _clock.UtcNow - interaction.StartedUtc > _clientRecordedCallMaxAge)
             {
                 await RemoveOrphanAsync(
@@ -233,8 +236,7 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
                 }, true);
             }
 
-            var settled = ClientRecordedCallPolicy.HasGoneSilent(interaction, _clock.UtcNow, _clientRecordedCallSilenceTimeout) &&
-                await SettleUnreportedAsync(interaction, cancellationToken);
+            var settled = isSilent && await SettleUnreportedAsync(interaction, cancellationToken);
 
             return (new TelephonyCallLookupResult
             {
@@ -365,7 +367,11 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
             {
                 changed = ApplyProviderState(candidate, call);
 
-                return changed;
+                // Noted for the case that the call is gone the next time, with no word of its end.
+                var isConfirmed = call.State is CallState.Connected or CallState.OnHold &&
+                    AnsweredCallPolicy.MarkLive(candidate, _clock.UtcNow);
+
+                return changed || isConfirmed;
             },
             cancellationToken);
 
@@ -406,13 +412,33 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
         return settled;
     }
 
+    // Closes the record of a call that is gone without word of its end. A call the user was on stays in their history
+    // with an end, which is also when the idle time of their session starts; one they never were on is removed.
     private async Task RemoveOrphanAsync(
         TelephonyInteraction interaction,
         bool notifyUser,
         string reason,
         CancellationToken cancellationToken)
     {
-        await _interactionStore.DeleteAsync(interaction, cancellationToken);
+        if (interaction.AnsweredUtc.HasValue)
+        {
+            var settled = false;
+
+            await _interactionStore.UpdateByIdAsync(
+                interaction.InteractionId,
+                candidate => settled = AnsweredCallPolicy.SettleUnreported(candidate, _clock.UtcNow),
+                cancellationToken);
+
+            if (!settled)
+            {
+                // The provider's own word of the end arrived meanwhile, and was announced.
+                return;
+            }
+        }
+        else
+        {
+            await _interactionStore.DeleteAsync(interaction, cancellationToken);
+        }
 
         var disconnectedCall = new TelephonyCall
         {
@@ -433,7 +459,7 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
         }
 
         _logger.LogWarning(
-            "Removed orphaned in-progress telephony interaction {InteractionId} for provider {ProviderName} call {CallId} because {Reason}.",
+            "Closed orphaned in-progress telephony interaction {InteractionId} for provider {ProviderName} call {CallId} because {Reason}.",
             interaction.InteractionId.SanitizeLogValue(),
             interaction.ProviderName,
             interaction.CallId.SanitizeLogValue(),
@@ -450,7 +476,7 @@ public sealed class TelephonyInteractionSynchronizationService : ITelephonyInter
 
         if (call.State is CallState.Disconnected or CallState.Failed)
         {
-            var endedUtc = _clock.UtcNow;
+            var endedUtc = AnsweredCallPolicy.FindEndUtc(interaction, _clock.UtcNow) ?? _clock.UtcNow;
             var outcome = call.State == CallState.Failed
                 ? CallOutcome.Failed
                 : CallOutcome.Completed;

@@ -24,7 +24,7 @@ internal sealed class DispatchResourceConfiguration : IConfigureOptions<Resource
             .SetUrl(
                 "~/CrestApps.OrchardCore.Dispatch/scripts/dispatch-board.min.js",
                 "~/CrestApps.OrchardCore.Dispatch/scripts/dispatch-board.js")
-            .SetDependencies("crestapps-map")
+            .SetDependencies("crestapps-map", "crestapps-session")
             .SetVersion("1.0.0");
 
         _manifest
@@ -39,6 +39,7 @@ internal sealed class DispatchResourceConfiguration : IConfigureOptions<Resource
             .SetUrl(
                 "~/CrestApps.OrchardCore.Dispatch/scripts/field-app.min.js",
                 "~/CrestApps.OrchardCore.Dispatch/scripts/field-app.js")
+            .SetDependencies("crestapps-session")
             .SetVersion("1.0.0");
 
         _manifest

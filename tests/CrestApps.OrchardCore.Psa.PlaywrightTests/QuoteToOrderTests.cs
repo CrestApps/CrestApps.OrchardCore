@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 /// <summary>
 /// An accepted quote's product section becomes an order from the quote's page: staff pick **Order** in the
 /// **Sections** card and convert, the card links to the order, and the order's page shows its products at the accepted
-/// prices and the quote it came from.
+/// prices and the quote it came from. The quote's invoice then bills the rest of it, and the quote names the order.
 /// </summary>
 public sealed class QuoteToOrderTests
 {
@@ -38,7 +38,8 @@ public sealed class QuoteToOrderTests
             Assert.Skip("The quote is seeded through the hosted site; a running site named by PSA_SITE_URL can't be seeded.");
         }
 
-        // Arrange: a switch product, and an accepted quote with a hardware section of 3 switches at 120.00 less 5%.
+        // Arrange: a switch product, and an accepted quote with a hardware section of 3 switches at 120.00 less 5%, and
+        // the installation at 1,900.00.
         var number = "SW-" + Guid.NewGuid().ToString("n")[..6].ToUpperInvariant();
         var quoteId = await _site.Host.InTenantAsync(_site.Tenant, async services =>
         {
@@ -73,6 +74,8 @@ public sealed class QuoteToOrderTests
             [
                 new DocumentLine { Id = "hardware", Kind = DocumentLineKind.Section, Name = "Hardware", Quantity = 0m },
                 new DocumentLine { Id = "switch", Kind = DocumentLineKind.Item, ProductId = product.ContentItemId, Sku = number, Name = "Switch " + number, Quantity = 3m, UnitPrice = 120m, DiscountPercent = 5m },
+                new DocumentLine { Id = "installation", Kind = DocumentLineKind.Section, Name = "Installation", Quantity = 0m },
+                new DocumentLine { Id = "setup", Kind = DocumentLineKind.Service, Name = "Network setup", Quantity = 1m, UnitPrice = 1900m },
             ];
 
             await manager.CreateAsync(quote, TestContext.Current.CancellationToken);
@@ -111,6 +114,14 @@ public sealed class QuoteToOrderTests
 
         var order = await page.Locator("body").InnerTextAsync();
 
+        // The order bills the switches, so the quote's invoice leaves them out.
+        await page.GotoAsync($"Admin/estimates/Detail/{quoteId}");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Make the invoice" }).ClickAsync();
+        await page.WaitForURLAsync(url => url.Contains("/invoices/Detail/", StringComparison.OrdinalIgnoreCase));
+        var invoice = await page.Locator("body").InnerTextAsync();
+        await page.GotoAsync($"Admin/estimates/Detail/{quoteId}");
+        var invoiced = await page.Locator("body").InnerTextAsync();
+
         // Assert
         Assert.Contains("Turned into Order", detail, StringComparison.Ordinal);
         Assert.True(linked > 0, $"The quote's Sections card has no link to the order: {detail}");
@@ -118,6 +129,10 @@ public sealed class QuoteToOrderTests
         Assert.Contains("3 × $114", order, StringComparison.Ordinal);
         Assert.Contains("$342", order, StringComparison.Ordinal);
         Assert.Contains("Made from section Hardware of accepted estimate", order, StringComparison.Ordinal);
+        Assert.Contains("Network setup", invoice, StringComparison.Ordinal);
+        Assert.Contains("$1,900.00", invoice, StringComparison.Ordinal);
+        Assert.DoesNotContain("Switch " + number, invoice, StringComparison.Ordinal);
+        Assert.Contains("Put on a draft invoice, without what is paid with its order: Hardware (order ", invoiced, StringComparison.Ordinal);
     }
 
     private async Task SignInAsync(IPage page)

@@ -42,6 +42,22 @@ public static class ProjectsServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Adds what tells whether a module's records point to a project or one of its tasks.
+    /// </summary>
+    /// <typeparam name="TUsage">The usage.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddProjectUsage<TUsage>(this IServiceCollection services)
+        where TUsage : class, IProjectUsage
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IProjectUsage, TUsage>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Adds a check of what keeps a submitted change order from being decided.
     /// </summary>
     /// <typeparam name="TCheck">The check.</typeparam>

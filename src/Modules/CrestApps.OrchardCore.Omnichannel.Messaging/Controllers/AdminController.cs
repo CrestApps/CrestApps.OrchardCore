@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -108,6 +109,7 @@ public sealed class AdminController : Controller
     // Re-renders the customer list alone, so a new message can reorder it live without reloading the conversation
     // the agent is typing in.
     [Admin("messaging/inbox", "MessagingInboxList")]
+    [NotUserActivity]
     public async Task<IActionResult> InboxList(string show, string channel, string selected, bool unread = false, int page = 1, string agent = null, string queue = null, string campaign = null, string q = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
@@ -124,6 +126,7 @@ public sealed class AdminController : Controller
     // The count on the Messaging admin menu item. The menu is on every admin page, so the pages ask for the number
     // after they load rather than holding up every page render; a notification asks with refresh, past the kept count.
     [Admin("messaging/attention", "MessagingAttention")]
+    [NotUserActivity]
     public async Task<IActionResult> Attention(bool refresh = false)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))
@@ -398,6 +401,7 @@ public sealed class AdminController : Controller
     // a background tab keeps polling, and reading for it would clear every new message before anyone saw it, leaving
     // nothing for the menu count to show.
     [Admin("messaging/conversation/{id}/messages", "MessagingConversationMessages")]
+    [NotUserActivity]
     public async Task<IActionResult> ThreadMessages(string id, long afterTicks, bool seen = false)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MessagingPermissions.UseMessagingWorkspace))

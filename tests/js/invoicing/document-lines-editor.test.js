@@ -136,10 +136,10 @@ describe('isOneTime', () => {
 
 // The width comes from the script: a CSS container query on the editor made Chromium leave the lines out of the page.
 describe('isNarrow', () => {
-    it('stacks the lines up to 52rem', () => {
-        expect(lines.isNarrow(832, 16)).toBe(true);
-        expect(lines.isNarrow(833, 16)).toBe(false);
-        expect(lines.isNarrow(988, 20)).toBe(true);
+    it('stacks the lines up to 60rem, so the description keeps its room beside the other columns', () => {
+        expect(lines.isNarrow(960, 16)).toBe(true);
+        expect(lines.isNarrow(961, 16)).toBe(false);
+        expect(lines.isNarrow(1200, 20)).toBe(true);
     });
 
     it('keeps the table while the editor is hidden and has no width', () => {

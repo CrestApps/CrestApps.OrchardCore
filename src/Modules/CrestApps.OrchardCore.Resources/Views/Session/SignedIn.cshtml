@@ -1,0 +1,12 @@
+@{
+    var title = T["You're signed in"];
+}
+
+<zone Name="Title">
+    <breadcrumb name="SessionSignedIn" title="@title" />
+</zone>
+
+<div class="container my-4" style="max-width: 40rem;">
+    <h1 class="h3 mb-3">@title</h1>
+    <p>@T["Go back to the page you were using. It goes on where you left off, and what you typed is still there. You can close this tab."]</p>
+</div>

@@ -5,8 +5,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
-/// A record a section of an accepted estimate can be turned into, besides an invoice, such as an agreement made from the
-/// estimate's recurring services section. Invoicing runs a target once per estimate and section
+/// A record a section of an accepted estimate can be turned into, besides an invoice, such as an order made from the
+/// estimate's section of products. Invoicing runs a target once per estimate and section
 /// (<see cref="IEstimateCommandService.ConvertSectionAsync"/>) and records what it made on the estimate. Modules
 /// register theirs with <c>AddEstimateConversionTarget</c>.
 /// </summary>

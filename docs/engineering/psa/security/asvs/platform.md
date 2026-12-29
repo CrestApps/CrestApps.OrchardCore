@@ -43,7 +43,7 @@ The host is Orchard Core (multi-tenant shells, ASP.NET Core Identity, Data Prote
 | Requirement | Status | Proof |
 | --- | --- | --- |
 | `v5.0.0-7.1.1` Documented timeouts | Proven: 30 minutes idle, 12 hours at most (plan 16.3, `src/Modules/CrestApps.OrchardCore.Users/Services/SessionPolicy.cs`) | — |
-| `v5.0.0-7.3.1` Inactivity timeout | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.Idle31Minutes_RequiresSignIn` |
+| `v5.0.0-7.3.1` Inactivity timeout | Proven, with a page that polls left open too | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.Idle31Minutes_RequiresSignIn`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.AnOpenBoard_AsksForItsCards_WithoutKeepingAnIdleSessionAlive`, `CrestApps.OrchardCore.Tests.Architecture.PolledEndpointArchitectureTests.EveryPolledEndpoint_IsMarkedNotUserActivity` |
 | `v5.0.0-7.3.2` Absolute lifetime | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.IssuedThirteenHoursAgo_RequiresSignIn` |
 | `v5.0.0-7.4.5` Administrators end a user's sessions; `v5.0.0-7.5.2` user ends sessions | Proven where tenant hierarchy is used | `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.SecurityFlowTests.SignOutEverywhere_EndsEveryOpenSessionOfTheUser` |
 | `v5.0.0-7.2.1` Sessions checked by the server; cookies not valid across tenants | Proven | `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.ParentIsolationTests.ACookieOfOneParent_CopiedToTheOtherParent_DoesNotSignIn`, `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.ParentIsolationTests.AChildSessionCookie_CopiedToTheOtherParentsChild_DoesNotSignIn` |

@@ -145,8 +145,8 @@ public sealed class SubmitEstimateForApprovalTask : EstimateTaskActivity<SubmitE
 }
 
 /// <summary>
-/// Turns a section of an accepted estimate into another record, such as an agreement, once. A target that makes nothing
-/// ends the task with <c>Failed</c>; the failure is recorded on the estimate.
+/// Turns a section of an accepted estimate into another record, such as an order or a project, once. A target that makes
+/// nothing ends the task with <c>Failed</c>; the failure is recorded on the estimate.
 /// </summary>
 public sealed class ConvertEstimateSectionTask : EstimateTaskActivity<ConvertEstimateSectionTask>
 {
@@ -168,7 +168,7 @@ public sealed class ConvertEstimateSectionTask : EstimateTaskActivity<ConvertEst
     }
 
     /// <summary>
-    /// Gets or sets what to make, such as <c>Agreement</c>, a Liquid expression; empty for the one the section names.
+    /// Gets or sets what to make, such as <c>Order</c>, a Liquid expression; empty for the one the section names.
     /// </summary>
     public string Target
     {

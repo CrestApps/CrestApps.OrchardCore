@@ -453,5 +453,17 @@
     "name": "admin-list-filters.js",
     "source": "Assets/js/admin-list-filters.js",
     "dest": "wwwroot/scripts/admin-list-filters.js"
+  },
+  {
+    "action": "vite",
+    "name": "session.js",
+    "source": "Assets/js/session.js",
+    "dest": "wwwroot/scripts/session.js"
+  },
+  {
+    "action": "vite",
+    "name": "chat-session.js",
+    "source": "Assets/js/chat-session.js",
+    "dest": "wwwroot/scripts/chat-session.js"
   }
 ]

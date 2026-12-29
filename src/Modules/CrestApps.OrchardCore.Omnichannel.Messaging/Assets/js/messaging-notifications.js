@@ -16,6 +16,7 @@ import {
     notificationKey,
     sameOriginUrl,
 } from './shared/messaging-state.js';
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 import { createAttentionBadge } from './shared/messaging-attention-badge.js';
 
 (function (root) {
@@ -194,12 +195,6 @@ import { createAttentionBadge } from './shared/messaging-attention-badge.js';
         return;
     }
 
-    // Tried again a few times when the first connect fails (a restart, a proxy hiccup); once connected, the client's
-    // own automatic reconnect takes over. The menu count keeps refreshing on its own either way.
-    var startAttempts = 0;
-    var maxStartAttempts = 5;
-    var startRetryMs = 15000;
-
     try {
         var connection = new root.signalR.HubConnectionBuilder()
             .withUrl(hubUrl + (hubUrl.indexOf('?') >= 0 ? '&' : '?') + 'passive=1')
@@ -220,17 +215,13 @@ import { createAttentionBadge } from './shared/messaging-attention-badge.js';
             badge.refresh(true);
         });
 
-        var start = function () {
-            startAttempts++;
-
-            connection.start().catch(function () {
-                if (startAttempts < maxStartAttempts) {
-                    setTimeout(start, startRetryMs);
-                }
+        // Started again for as long as it takes, after a failed first connect (a restart, a proxy hiccup) as after an
+        // outage longer than the client's own reconnect. The menu count keeps refreshing on its own either way.
+        pageSession().followConnection(connection, function () {
+            return connection.start().catch(function () {
+                pageSession().check();
             });
-        };
-
-        start();
+        })();
     } catch (e) {
         // SignalR unavailable; the menu count still refreshes on its own.
     }

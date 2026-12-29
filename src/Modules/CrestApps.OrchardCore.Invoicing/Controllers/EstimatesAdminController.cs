@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
@@ -304,6 +303,8 @@ public sealed class EstimatesAdminController : Controller
             canClose &= await handler.CanCloseAsync(estimate, HttpContext.RequestAborted);
         }
 
+        var invoicedPercents = await _commands.GetInvoicedPercentsAsync(estimate.ItemId, HttpContext.RequestAborted);
+
         return View(new EstimateDetailViewModel
         {
             Estimate = estimate,
@@ -314,14 +315,15 @@ public sealed class EstimatesAdminController : Controller
             CanEmail = sender.CanSend,
             CanConvertDeposit = (estimate.DepositAmount is > 0m || estimate.DepositPercent is > 0m) && !invoices.Any(invoice => invoice.Kind == InvoiceKind.Prepayment && invoice.Status != InvoiceStatus.Void),
             Invoices = invoices,
-            InvoicedPercents = await _commands.GetInvoicedPercentsAsync(estimate.ItemId, HttpContext.RequestAborted),
+            InvoicedPercents = invoicedPercents,
+            LinesToInvoice = [.. EstimateOrders.GetLinesToInvoice(estimate, EstimateOrders.GetOrdered(estimate)).Where(line => line.HasAmount)],
             CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
             CanApprove = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ApproveEstimateMargins),
             ApprovalUrl = await FindPendingApprovalAsync(estimate) is { } pending ? Url.Action("Decide", "ApprovalRequests", new { area = ApprovalsConstants.Features.Approvals, id = pending.ItemId }) : null,
             Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
             IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateOfferHash.Compute(estimate), StringComparison.Ordinal),
             Extensions = await _estimateDisplayManager.BuildDisplayAsync(estimate, _updateModelAccessor.ModelUpdater, OrchardCoreConstants.DisplayType.DetailAdmin),
-            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await BuildSectionsAsync(estimate) : [],
+            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? await BuildSectionsAsync(estimate, invoicedPercents) : [],
             TargetNames = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>()
                 .Select(target => target.Name)
                 .Concat(estimate.Conversions.Select(conversion => conversion.Target))
@@ -415,7 +417,7 @@ public sealed class EstimatesAdminController : Controller
     }
 
     /// <summary>
-    /// Turns a section of an accepted estimate into another record, such as an agreement, once.
+    /// Turns a section of an accepted estimate into another record, such as an order or a project, once.
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> ConvertSection(string itemId, string sectionId, string target)
@@ -435,7 +437,7 @@ public sealed class EstimatesAdminController : Controller
 
         if (result.Succeeded && result.Conversion is { Status: EstimateConversionStatus.Failed } failed)
         {
-            await _notifier.WarningAsync(new LocalizedHtmlString(failed.Error, HtmlEncoder.Default.Encode(failed.Error)));
+            await _notifier.WarningAsync(new LocalizedHtmlString(failed.Error, "{0}", false, failed.Error));
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }
@@ -696,9 +698,10 @@ public sealed class EstimatesAdminController : Controller
 
     // The sections in the accepted offer, with what they were turned into (and its link, when its kind is a record
     // others can link to) or what can be made of them.
-    private async Task<List<EstimateSectionConversionViewModel>> BuildSectionsAsync(Estimate estimate)
+    private async Task<List<EstimateSectionConversionViewModel>> BuildSectionsAsync(Estimate estimate, IReadOnlyDictionary<string, decimal> invoicedPercents)
     {
         var targets = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>().ToList();
+        var onNeither = EstimateOrders.GetNeitherOrderedNorInvoiced(estimate, invoicedPercents).Select(section => section.Id).ToHashSet(StringComparer.Ordinal);
         var made = estimate.Conversions
             .Where(conversion => conversion.Status == EstimateConversionStatus.Done)
             .Select(conversion => RecordRef.TryParse(conversion.TargetRef, out var record) ? record : default)
@@ -710,7 +713,8 @@ public sealed class EstimatesAdminController : Controller
 
         return [.. EstimateSections.Of(estimate)
             .Where(section => section.IncludedLines.Any(line => line.HasAmount) &&
-                (estimate.Conversions.Any(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)) ||
+                (onNeither.Contains(section.Id) ||
+                    estimate.Conversions.Any(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)) ||
                     targets.Any(target => target.CanBeChosen && target.CanConvert(estimate, section))))
             .Select(section =>
             {
@@ -722,6 +726,8 @@ public sealed class EstimatesAdminController : Controller
                     Conversion = conversion,
                     Record = conversion is { Status: EstimateConversionStatus.Done } && RecordRef.TryParse(conversion.TargetRef, out var record) && records.TryGetValue(record, out var summary) ? summary : null,
                     Targets = [.. targets.Where(target => target.CanBeChosen && target.CanConvert(estimate, section)).Select(target => target.Name)],
+                    IsOrdered = conversion is { Status: EstimateConversionStatus.Done } && EstimateOrders.IsOrder(conversion.Target),
+                    IsOnNeither = onNeither.Contains(section.Id),
                 };
             })];
     }
@@ -792,7 +798,7 @@ public sealed class EstimatesAdminController : Controller
         {
             foreach (var error in result.Errors)
             {
-                await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
             }
         }
 

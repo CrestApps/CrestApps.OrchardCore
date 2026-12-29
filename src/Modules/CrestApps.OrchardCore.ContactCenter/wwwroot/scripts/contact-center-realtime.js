@@ -3,6 +3,267 @@
 ** Edit its sources under Assets/ and rebuild; see Assets.json for the files it is built from.
 */
 (function() {
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js
+	var activityIntervalMs = 15e3;
+	var checkTimeoutMs = 1e4;
+	var tickMs = 1e4;
+	var activeIntervalMs = 6e4;
+	var endedIntervalMs = 3e4;
+	var lookAgainMs = 5e3;
+	var askAgainMs = 3e3;
+	var errorsBeforeSending = 3;
+	var restartMs = 3e4;
+	function isRefused(response) {
+		return !!response && (response.type === "opaqueredirect" || response.redirected === true || response.status >= 300 && response.status < 400 && response.status !== 304 || [
+			400,
+			401,
+			403
+		].includes(response.status));
+	}
+	/**
+	* Creates the monitor of a page.
+	* @param {object} options
+	* @param {typeof globalThis.fetch} options.fetch - The browser's fetch.
+	* @param {string} [options.stateUrl] - Answers whose session it is ({ signedIn, user }). Without it nothing is watched.
+	* @param {string} [options.activityUrl] - A request to it counts as the person's activity.
+	* @param {string} [options.user] - Who the page was made for.
+	* @param {() => number} [options.now]
+	* @param {(state: 'active' | 'ended' | 'other') => void} [options.onChange] - Shows or hides the notice.
+	*/
+	function createSessionMonitor(options) {
+		const { fetch, stateUrl, activityUrl, user, now = Date.now, onChange } = options;
+		const endedHandlers = [];
+		const resumedHandlers = [];
+		/** @type {'active' | 'ended' | 'other'} */
+		let state = "active";
+		let checking = null;
+		let lastCheck = now();
+		let lastAnswer = now();
+		let answers = 0;
+		let errors = 0;
+		let someoneElse = false;
+		let nextCheck = now() + activeIntervalMs;
+		let lastActivity = now();
+		let activityTimer = null;
+		const isEnded = () => state !== "active";
+		const run = (handlers) => handlers.forEach((handler) => {
+			try {
+				handler();
+			} catch (error) {
+				console.error(error);
+			}
+		});
+		const setState = (next) => {
+			if (next !== "ended") someoneElse = next === "other";
+			if (next === state) return;
+			const wasEnded = isEnded();
+			state = next;
+			onChange?.(state);
+			if (isEnded() && !wasEnded) run(endedHandlers);
+			else if (!isEnded()) {
+				lastActivity = now();
+				run(resumedHandlers);
+			}
+		};
+		const check = () => {
+			if (!stateUrl) return Promise.resolve(false);
+			let answered = false;
+			lastCheck = now();
+			checking ??= fetch(stateUrl, {
+				credentials: "same-origin",
+				cache: "no-store",
+				headers: {
+					Accept: "application/json",
+					"X-Requested-With": "XMLHttpRequest"
+				},
+				signal: AbortSignal.timeout(checkTimeoutMs)
+			}).then((response) => {
+				if (response.ok) return response.json();
+				if (![
+					502,
+					503,
+					504
+				].includes(response.status)) errors++;
+				else errors = 0;
+				return null;
+			}).then((answer) => {
+				if (answer && typeof answer.signedIn === "boolean") {
+					answered = true;
+					answers++;
+					errors = 0;
+					lastAnswer = now();
+					setState(!answer.signedIn ? "ended" : answer.user === user ? "active" : "other");
+				}
+			}).catch(() => {
+				errors = 0;
+			}).then(() => {
+				checking = null;
+				nextCheck = now() + (!answered ? 0 : isEnded() ? endedIntervalMs : activeIntervalMs);
+				return isEnded();
+			});
+			return checking;
+		};
+		const checkBeforeSending = async (area) => {
+			let changed = false;
+			const onInput = () => {
+				changed = true;
+			};
+			area?.addEventListener("input", onInput, true);
+			try {
+				for (;;) {
+					const before = answers;
+					if (await check()) return "ended";
+					if (answers !== before || errors >= errorsBeforeSending) return changed ? "changed" : "active";
+					await new Promise((resolve) => {
+						setTimeout(resolve, askAgainMs);
+					});
+					if (changed) return "changed";
+				}
+			} finally {
+				area?.removeEventListener("input", onInput, true);
+			}
+		};
+		const sessionFetch = async (url, init = {}) => {
+			if (!stateUrl) return fetch(url, init);
+			if (isEnded()) return new Response(null, { status: 401 });
+			const headers = new Headers(init.headers);
+			headers.set("X-Requested-With", "XMLHttpRequest");
+			const response = await fetch(url, {
+				credentials: "same-origin",
+				...init,
+				headers,
+				redirect: "manual"
+			});
+			return isRefused(response) && await check() ? new Response(null, { status: 401 }) : response;
+		};
+		const reportActivity = () => {
+			activityTimer = null;
+			if (isEnded() || !activityUrl) return;
+			lastActivity = now();
+			sessionFetch(activityUrl, { method: "POST" }).then((response) => {
+				if (response.ok) lastAnswer = now();
+			}).catch(() => {});
+		};
+		const activity = () => {
+			if (activityTimer !== null || isEnded() || !activityUrl) return;
+			const wait = lastActivity + activityIntervalMs - now();
+			if (wait <= 0) reportActivity();
+			else activityTimer = setTimeout(reportActivity, wait);
+		};
+		const watch = () => {
+			if (stateUrl) setInterval(() => {
+				if (now() >= nextCheck) check();
+			}, tickMs);
+		};
+		const lookAgain = () => {
+			if (isEnded() || now() - lastCheck >= lookAgainMs) check();
+		};
+		return {
+			check,
+			isEnded,
+			isSomeoneElse: () => someoneElse,
+			watch,
+			lookAgain,
+			fetch: sessionFetch,
+			activity,
+			onEnded: (handler) => {
+				endedHandlers.push(handler);
+			},
+			onResumed: (handler) => {
+				resumedHandlers.push(handler);
+			},
+			trackActivity: (element, events = ["input", "change"]) => {
+				events.forEach((name) => element?.addEventListener(name, (event) => {
+					if (event.isTrusted) activity();
+				}, {
+					capture: true,
+					passive: true
+				}));
+			},
+			followConnection: (connection, start) => {
+				let restartTimer = null;
+				const isDown = () => connection.state === "Disconnected" || connection.state === "Disconnecting";
+				const restartLater = () => {
+					restartTimer ??= setTimeout(async () => {
+						restartTimer = null;
+						if (!isEnded() && isDown()) await connect();
+					}, restartMs);
+				};
+				const connect = async () => {
+					await start();
+					if (!isEnded() && isDown()) restartLater();
+				};
+				connection.onreconnecting(check);
+				connection.onclose(() => check().then((ended) => {
+					if (!ended) restartLater();
+				}));
+				endedHandlers.push(() => {
+					clearTimeout(restartTimer);
+					restartTimer = null;
+					Promise.resolve(connection.stop()).catch(() => {});
+				});
+				resumedHandlers.push(connect);
+				return connect;
+			},
+			guardSend: (input, button, onRefused) => {
+				let passing = false;
+				let waiting = false;
+				const hold = (event, replay) => {
+					if (passing || !stateUrl || !isEnded() && now() - lastAnswer < lookAgainMs) return;
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					if (waiting) return;
+					waiting = true;
+					checkBeforeSending(input).then((answer) => {
+						waiting = false;
+						if (answer === "ended") onRefused?.();
+						if (answer !== "active") return;
+						passing = true;
+						replay();
+						passing = false;
+					});
+				};
+				input?.addEventListener("keydown", (event) => {
+					if (event.key === "Enter" && !event.shiftKey && !event.isComposing) hold(event, () => input.dispatchEvent(new KeyboardEvent("keydown", {
+						key: "Enter",
+						code: "Enter",
+						bubbles: true,
+						cancelable: true
+					})));
+				}, true);
+				button?.addEventListener("click", (event) => hold(event, () => button.click()), true);
+			},
+			guardForm: (form, onRefused) => {
+				let passing = false;
+				let waiting = false;
+				form?.addEventListener("submit", (event) => {
+					if (passing || !stateUrl) {
+						passing = false;
+						return;
+					}
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					if (waiting) return;
+					waiting = true;
+					checkBeforeSending(form).then((answer) => {
+						waiting = false;
+						if (answer === "ended") onRefused?.();
+						if (answer !== "active") return;
+						passing = true;
+						form.requestSubmit(event.submitter);
+						passing = false;
+					});
+				}, true);
+			}
+		};
+	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js
+	var fallback = null;
+	function pageSession() {
+		const page = globalThis;
+		fallback ??= createSessionMonitor({ fetch: (...args) => globalThis.fetch(...args) });
+		return page.crestAppsSession || fallback;
+	}
 	// src/Modules/CrestApps.OrchardCore.ContactCenter/Assets/js/contact-center-realtime.js
 	(function(window) {
 		"use strict";
@@ -26,6 +287,7 @@
 			var connection = new window.signalR.HubConnectionBuilder().withUrl(options.hubUrl).withAutomaticReconnect({ nextRetryDelayInMilliseconds: function(retryContext) {
 				return reconnectDelayMs(retryContext.previousRetryCount);
 			} }).build();
+			var session = pageSession();
 			var stopped = false;
 			var restartAttempt = 0;
 			var restartTimer = null;
@@ -68,10 +330,13 @@
 			});
 			connection.onreconnecting(function(error) {
 				stopHeartbeat();
+				session.check();
 				if (typeof options.onReconnecting === "function") options.onReconnecting(error);
 			});
 			connection.onclose(function(error) {
 				stopHeartbeat();
+				if (session.isEnded()) return;
+				session.check();
 				if (typeof options.onDisconnected === "function") options.onDisconnected(error);
 				if (!stopped) scheduleRestart();
 			});
@@ -80,7 +345,7 @@
 				resolveStarted = resolve;
 			});
 			function scheduleRestart() {
-				if (restartTimer || stopped) return;
+				if (restartTimer || stopped || session.isEnded()) return;
 				restartTimer = window.setTimeout(function() {
 					restartTimer = null;
 					restartAttempt++;
@@ -98,10 +363,29 @@
 						resolveStarted(snapshot);
 					});
 				}).catch(function(error) {
+					if (session.isEnded()) return;
 					if (typeof options.onError === "function") options.onError(error);
 					scheduleRestart();
+					session.check();
 				});
 			}
+			session.onEnded(function() {
+				if (stopped) return;
+				stopHeartbeat();
+				if (restartTimer) {
+					window.clearTimeout(restartTimer);
+					restartTimer = null;
+				}
+				connection.stop().catch(function() {});
+				if (typeof options.onSessionEnded === "function") options.onSessionEnded();
+				else if (typeof options.onDisconnected === "function") options.onDisconnected();
+			});
+			session.onResumed(function() {
+				if (!stopped) {
+					restartAttempt = Math.max(1, restartAttempt);
+					startConnection();
+				}
+			});
 			startConnection();
 			return {
 				connection,

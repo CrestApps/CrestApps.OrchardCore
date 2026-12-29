@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.YesSql.Core.Locking;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -40,6 +42,7 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IClock _clock;
     private readonly IEnumerable<IExpenseObserver> _observers;
+    private readonly IApprovalRequestManager _approvalRequests;
 
     internal readonly IStringLocalizer S;
 
@@ -60,6 +63,7 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IEnumerable<IExpenseObserver> observers,
+        IEnumerable<IApprovalRequestManager> approvalRequests,
         IStringLocalizer<DefaultExpenseReportService> stringLocalizer)
     {
         _reports = reports;
@@ -75,6 +79,9 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         _httpContextAccessor = httpContextAccessor;
         _clock = clock;
         _observers = observers;
+
+        // Registered only when Approvals is on.
+        _approvalRequests = approvalRequests.LastOrDefault();
         S = stringLocalizer;
     }
 
@@ -274,8 +281,15 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         var rejected = new HashSet<string>(rejectedItemIds ?? [], StringComparer.Ordinal);
         var allRejected = false;
 
-        return ChangeAsync(reportId, [ExpenseReportStatus.Submitted], (report, result) =>
+        return ChangeAsync(reportId, [ExpenseReportStatus.Submitted], async (report, result) =>
         {
+            if (await WaitsInApprovalsAsync(report, cancellationToken))
+            {
+                result.Fail(S["The report is waiting in Approvals. Decide it on its approval request."]);
+
+                return;
+            }
+
             foreach (var item in report.Items)
             {
                 item.Status = rejected.Contains(item.Id) ? ExpenseItemStatus.Rejected : ExpenseItemStatus.Approved;
@@ -294,15 +308,20 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             {
                 report.Status = ExpenseReportStatus.Approved;
             }
-
-            return Task.CompletedTask;
         }, (observer, report) => allRejected ? observer.OnRejectedAsync(report, cancellationToken) : observer.OnApprovedAsync(report, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc/>
     public Task<ExpenseResult> RejectAsync(string reportId, string decidedBy, string reason, CancellationToken cancellationToken = default)
-        => ChangeAsync(reportId, [ExpenseReportStatus.Submitted], (report, result) =>
+        => ChangeAsync(reportId, [ExpenseReportStatus.Submitted], async (report, result) =>
         {
+            if (await WaitsInApprovalsAsync(report, cancellationToken))
+            {
+                result.Fail(S["The report is waiting in Approvals. Decide it on its approval request."]);
+
+                return;
+            }
+
             report.Status = ExpenseReportStatus.Rejected;
             report.DecidedUtc = _clock.UtcNow;
             report.DecidedBy = decidedBy;
@@ -312,9 +331,25 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             {
                 item.Status = ExpenseItemStatus.Pending;
             }
-
-            return Task.CompletedTask;
         }, (observer, report) => observer.OnRejectedAsync(report, cancellationToken), cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ExpenseResult> WithdrawAsync(string reportId, DateTime? submittedUtc, CancellationToken cancellationToken = default)
+        => ChangeAsync(reportId, [ExpenseReportStatus.Submitted], async (report, result) =>
+        {
+            // A report is stored to the whole second, and the submission may have been read before it was stored. A request
+            // that is pending now is about a newer submission, or its withdrawal wasn't saved.
+            if ((submittedUtc is { } submitted && report.SubmittedUtc?.Ticks / TimeSpan.TicksPerSecond != submitted.Ticks / TimeSpan.TicksPerSecond)
+                || await WaitsInApprovalsAsync(report, cancellationToken))
+            {
+                result.Fail(S["The expense report was submitted again since, so it isn't withdrawn."]);
+
+                return;
+            }
+
+            report.Status = ExpenseReportStatus.Draft;
+            report.SubmittedUtc = null;
+        }, null, cancellationToken);
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<ExpenseReport>> MarkReimbursedAsync(IReadOnlyCollection<string> reportIds, string reference, CancellationToken cancellationToken = default)
@@ -391,7 +426,8 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         }, (observer, report) => reimbursed ? observer.OnReimbursedAsync(report, cancellationToken) : Task.CompletedTask, cancellationToken);
     }
 
-    // Each change runs under the report's lock, reads the report again, and saves it once; observers hear after.
+    // Each change runs under the report's lock, reads the report as the database holds it now (not the copy this session
+    // may have read before the lock), and is committed before the lock is released; observers hear after.
     private async Task<ExpenseResult> ChangeAsync(
         string reportId,
         ExpenseReportStatus[] from,
@@ -406,16 +442,9 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             return result.Fail(S["The expense report wasn't found."]);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync(LockPrefix + reportId, _lockTimeout, _lockExpiration);
-
-        if (!locked)
+        var changed = await _session.ChangeLockedAsync(_locks, [LockPrefix + reportId], _lockTimeout, _lockExpiration, async work =>
         {
-            return result.Fail(S["The expense report is being changed by someone else. Try again in a moment."]);
-        }
-
-        await using (locker)
-        {
-            if (await _reports.FindByIdAsync(reportId, cancellationToken) is not { } report)
+            if (await work.ReadFreshAsync(() => _reports.FindByIdAsync(reportId, cancellationToken).AsTask(), ExpensesConstants.CollectionName) is not { } report)
             {
                 return result.Fail(S["The expense report wasn't found."]);
             }
@@ -447,9 +476,20 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
             }
 
             await _manager.UpdateAsync(report, null, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
 
             result.Report = report;
+
+            return result;
+        }, cancellationToken);
+
+        if (!changed.Locked)
+        {
+            return result.Fail(S["The expense report is being changed by someone else. Try again in a moment."]);
+        }
+
+        if (!result.Succeeded)
+        {
+            return result;
         }
 
         foreach (var observer in _observers)
@@ -464,6 +504,12 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
 
         return result;
     }
+
+    // A report waiting in Approvals is decided there, stage by stage: the page, a workflow or other code that decided it
+    // here would skip the stages left. An approval that is decided is no longer pending when it moves the report.
+    private async Task<bool> WaitsInApprovalsAsync(ExpenseReport report, CancellationToken cancellationToken)
+        => _approvalRequests is not null
+            && await _approvalRequests.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, report.ItemId, cancellationToken: cancellationToken) is not null;
 
     // Policies for a role apply when the report's own person is the one signed in; the roles of someone else, such
     // as an administrator entering on their behalf, never widen or narrow them.

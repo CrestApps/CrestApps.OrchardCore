@@ -58,6 +58,27 @@ public sealed class AIChatHubSignInTests
         Assert.Contains("Sign in again", hub.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public async Task ThePageOfASignedInPerson_DoesNotComeBackAsAVisitor(bool madeForAPerson, bool isSignedIn, bool isRefused)
+    {
+        // Arrange: the page's address, and who the site finds when the page connects.
+        var person = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "Identity.Application"));
+        var visitor = new ClaimsPrincipal(new ClaimsIdentity());
+        var url = AIChatHub.GetUrl(new DefaultHttpContext { User = madeForAPerson ? person : visitor });
+        var request = new DefaultHttpContext { User = isSignedIn ? person : visitor };
+        request.Request.QueryString = new QueryString(url.Contains('?') ? url[url.IndexOf('?')..] : string.Empty);
+        var hub = new TestAIChatHub { Context = Connect(request) };
+
+        // Act
+        await hub.OnConnectedAsync();
+
+        // Assert: closed without an exception, which SignalR logs as an error of the site.
+        Mock.Get(hub.Context).Verify(context => context.Abort(), isRefused ? Times.Once : Times.Never);
+    }
+
     // Every method of the hub asks this first. The hub is sealed, and its methods run in a scope of the site.
     private static Task<bool> AuthorizeAsync(ChatInteractionHub hub, IServiceProvider services)
         => (Task<bool>)Call(hub, "AuthorizeAsync", services, new ChatInteraction { ItemId = "i1" });
@@ -76,11 +97,17 @@ public sealed class AIChatHubSignInTests
     private static HubCallerContext Connect()
     {
         var user = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "user-1")], "Identity.Application"));
+
+        return Connect(new DefaultHttpContext { User = user });
+    }
+
+    private static HubCallerContext Connect(DefaultHttpContext httpContext)
+    {
         var features = new FeatureCollection();
-        features.Set<IHttpContextFeature>(new ConnectionHttpContext { HttpContext = new DefaultHttpContext { User = user } });
+        features.Set<IHttpContextFeature>(new ConnectionHttpContext { HttpContext = httpContext });
         var context = new Mock<HubCallerContext>();
         context.SetupGet(c => c.Features).Returns(features);
-        context.SetupGet(c => c.User).Returns(user);
+        context.SetupGet(c => c.User).Returns(httpContext.User);
         context.SetupGet(c => c.ConnectionAborted).Returns(CancellationToken.None);
 
         return context.Object;

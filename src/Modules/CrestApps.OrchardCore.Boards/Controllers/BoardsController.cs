@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.Boards.ViewModels;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Core.Validation;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -330,6 +331,7 @@ public sealed class BoardsController : Controller
     /// <param name="assignee">Whose cards to show, if not the board's own.</param>
     /// <returns>The columns and cards, as JSON.</returns>
     [Admin("board/{id}/data", "BoardsData")]
+    [NotUserActivity]
     public async Task<IActionResult> Data(string id, string q = null, string assignee = null)
     {
         var cancellationToken = HttpContext.RequestAborted;

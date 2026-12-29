@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Attachments.Models;
@@ -25,7 +26,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.Admin;
-using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
@@ -48,7 +48,7 @@ public sealed class ExpenseReportsController : Controller
     private readonly IExpenseAccessService _access;
     private readonly IAttachmentService _attachments;
     private readonly IRecordDirectory _records;
-    private readonly IContentManager _contentManager;
+    private readonly ExpenseReferenceAccess _references;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
@@ -67,7 +67,7 @@ public sealed class ExpenseReportsController : Controller
         IExpenseAccessService access,
         IAttachmentService attachments,
         IRecordDirectory records,
-        IContentManager contentManager,
+        ExpenseReferenceAccess references,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ILocalClock localClock,
@@ -81,7 +81,7 @@ public sealed class ExpenseReportsController : Controller
         _access = access;
         _attachments = attachments;
         _records = records;
-        _contentManager = contentManager;
+        _references = references;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _localClock = localClock;
@@ -97,11 +97,10 @@ public sealed class ExpenseReportsController : Controller
     /// </summary>
     internal const string MarkReimbursedAction = "MarkReimbursed";
 
-    // The Accounts module's search endpoint, named here so Expenses keeps no reference to that module: without it the
-    // expense form leaves its customer picker out. The agreement picker needs the Agreements module's record source.
-    private const string AccountSearchRouteName = "CrestApps.Accounts.Search";
+    // Without Accounts the expense form leaves its customer picker out, without Agreements its agreement picker.
     private const string AgreementKind = global::CrestApps.OrchardCore.Agreements.AgreementsConstants.RecordKind;
     private const string AccountKind = "Account";
+    private const string ProjectKind = global::CrestApps.OrchardCore.Projects.ProjectsConstants.RecordKinds.Project;
 
     private string UserId
         => User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -347,6 +346,12 @@ public sealed class ExpenseReportsController : Controller
 
         item ??= new ExpenseItemEditorViewModel();
 
+        // Before the receipt is stored: a refused expense leaves nothing behind.
+        if (!await CheckReferencesAsync(report, item))
+        {
+            return View(nameof(Report), await ReportModelAsync(report, item));
+        }
+
         string receiptId = null;
 
         if (item.Receipt is { Length: > 0 } file)
@@ -570,6 +575,49 @@ public sealed class ExpenseReportsController : Controller
         return RedirectToAction(nameof(Mine));
     }
 
+    // An expense is charged only to records the person may view. What the expense already holds is kept: someone else may
+    // have charged it, or the person viewed it then. A refused id leaves the form, so no picker names its record.
+    private async Task<bool> CheckReferencesAsync(ExpenseReport report, ExpenseItemEditorViewModel item)
+    {
+        var saved = string.IsNullOrEmpty(item.Id) ? null : report.Items.FirstOrDefault(existing => string.Equals(existing.Id, item.Id, StringComparison.Ordinal));
+        var succeeded = true;
+
+        item.AccountId = Blank(item.AccountId);
+        item.AgreementId = Blank(item.AgreementId);
+        item.ProjectId = Blank(item.ProjectId);
+
+        if (IsNew(item.AccountId, saved?.AccountId) && !await _references.CanViewAccountAsync(User, item.AccountId))
+        {
+            item.AccountId = Refuse(nameof(item.AccountId), saved?.AccountId, S["Choose a customer you can view."]);
+        }
+
+        if (IsNew(item.AgreementId, saved?.AgreementId) && !await _references.CanViewRecordAsync(User, AgreementKind, item.AgreementId, HttpContext.RequestAborted))
+        {
+            item.AgreementId = Refuse(nameof(item.AgreementId), saved?.AgreementId, S["Choose an agreement you can view."]);
+        }
+
+        if (IsNew(item.ProjectId, saved?.ProjectId) && !await _references.CanViewRecordAsync(User, ProjectKind, item.ProjectId, HttpContext.RequestAborted))
+        {
+            item.ProjectId = Refuse(nameof(item.ProjectId), saved?.ProjectId, S["Choose a project you can view."]);
+        }
+
+        return succeeded;
+
+        static bool IsNew(string posted, string kept)
+            => posted is not null && !string.Equals(posted, kept, StringComparison.Ordinal);
+
+        string Refuse(string field, string kept, string error)
+        {
+            var key = $"NewItem.{field}";
+
+            succeeded = false;
+            ModelState.SetModelValue(key, kept, kept);
+            ModelState.AddModelError(key, error);
+
+            return kept;
+        }
+    }
+
     // The report's request still pending in Approvals, when Approvals is on and the report is submitted.
     private async Task<ApprovalRequest> FindPendingApprovalAsync(ExpenseReport report)
         => report.Status == ExpenseReportStatus.Submitted
@@ -671,19 +719,16 @@ public sealed class ExpenseReportsController : Controller
         var summaries = refs.Count == 0 ? new Dictionary<RecordRef, RecordSummary>() : await _records.GetSummariesAsync(refs, HttpContext.RequestAborted);
         var subjectTitles = summaries.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Title, StringComparer.Ordinal);
 
-        // Accounts are content items: their names come from the content manager when no record source names them.
+        // Accounts are content items: their names come from the content items when no record source names them.
         var accountIds = report.Items.Select(item => item.AccountId)
             .Append(newItem?.AccountId)
             .Where(id => !string.IsNullOrEmpty(id) && !subjectTitles.ContainsKey(new RecordRef(AccountKind, id).ToString()))
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
-        if (accountIds.Length > 0)
+        foreach (var (accountId, name) in await _references.GetAccountNamesAsync(accountIds))
         {
-            foreach (var account in await _contentManager.GetAsync(accountIds, VersionOptions.Latest))
-            {
-                subjectTitles[new RecordRef(AccountKind, account.ContentItemId).ToString()] = account.DisplayText;
-            }
+            subjectTitles[new RecordRef(AccountKind, accountId).ToString()] = name;
         }
 
         newItem ??= new ExpenseItemEditorViewModel
@@ -713,7 +758,7 @@ public sealed class ExpenseReportsController : Controller
             CategoryById = categoryById,
             ReceiptNames = receipts.ToDictionary(attachment => attachment.ItemId, attachment => attachment.FileName, StringComparer.Ordinal),
             SubjectTitles = subjectTitles,
-            AccountSearchUrl = Url.RouteUrl(AccountSearchRouteName),
+            AccountSearchUrl = Url.RouteUrl(AccountsConstants.RouteNames.Search),
             CanPickAgreements = _records.GetSource(AgreementKind) is not null,
             Currencies = await _currencies.GetSelectListAsync(newItem.Currency, HttpContext.RequestAborted),
         };

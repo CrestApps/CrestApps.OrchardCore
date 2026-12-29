@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Distributed;
@@ -30,6 +31,7 @@ internal static partial class SupervisorDashboardEndpoints
         AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(20),
     };
 
+    [NotUserActivity]
     internal static async Task<IResult> HandleDispatchAsync(
         IAuthorizationService authorizationService,
         IActivityQueueManager queueManager,

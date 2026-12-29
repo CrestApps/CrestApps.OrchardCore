@@ -8,6 +8,7 @@
  * An ES module: the scripts that use it import it, and the asset build bundles it into each of them; the unit tests
  * import it directly.
  */
+import { pageSession } from '../../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
 
 // The pause before the count is read after a notification. The hub sends the event before the change behind it
 // has committed, so reading at once could still see the old number; a burst of events also folds into one read.
@@ -88,7 +89,7 @@ export function createAttentionBadge(url) {
 
         inFlight = true;
 
-        fetch(attentionUrl(url, fresh), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
+        pageSession().fetch(attentionUrl(url, fresh), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
             .then(function (response) { return response.ok ? response.json() : null; })
             .then(function (data) {
                 if (data && typeof data.count === 'number') {
@@ -122,6 +123,7 @@ export function createAttentionBadge(url) {
 
     function start() {
         refresh();
+        pageSession().onResumed(function () { refresh(true); });
 
         setInterval(function () {
             if (!document.hidden) {

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Models;
@@ -447,7 +446,7 @@ public sealed class BillingReviewController : Controller
 
         foreach (var error in result.Errors)
         {
-            await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
+            await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
         }
     }
 
@@ -464,7 +463,7 @@ public sealed class BillingReviewController : Controller
 
         foreach (var error in result.Errors)
         {
-            await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
+            await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
         }
     }
 

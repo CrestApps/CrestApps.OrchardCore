@@ -954,10 +954,12 @@ namespace CrestApps.OrchardCore.Telephony.Models
     public sealed class TelephonyInteraction : OrchardCore.Entities.Entity
     {
         public TelephonyInteraction() { }
+        public System.DateTime? AnsweredUtc { get; set; }
         public bool AwaitingAnswer { get; set; }
         public string CallId { get; set; }
         public CrestApps.OrchardCore.Telephony.Models.CallDirection Direction { get; set; }
         public double DurationSeconds { get; set; }
+        public bool EndIsUnknown { get; set; }
         public System.DateTime? EndedUtc { get; set; }
         public string ExtensionNumber { get; set; }
         public string From { get; set; }
@@ -965,6 +967,7 @@ namespace CrestApps.OrchardCore.Telephony.Models
         public string InteractionId { get; set; }
         public bool IsExtension { get; set; }
         public bool IsVoicemail { get; set; }
+        public System.DateTime? LastLiveUtc { get; set; }
         public CrestApps.OrchardCore.Telephony.Models.CallOutcome Outcome { get; set; }
         public string ProviderName { get; set; }
         public System.DateTime StartedUtc { get; set; }

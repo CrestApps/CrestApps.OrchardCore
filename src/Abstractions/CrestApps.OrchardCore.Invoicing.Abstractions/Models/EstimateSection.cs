@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Invoicing.Models;
 /// <summary>
 /// A section of an estimate: a <see cref="DocumentLineKind.Section"/> heading and the lines after it, up to the next
 /// heading. The lines before the first heading form the main section. A section is what a conversion target turns into
-/// a record, such as an agreement made from the recurring services section.
+/// a record, such as an order made from the section of products.
 /// </summary>
 public sealed class EstimateSection
 {

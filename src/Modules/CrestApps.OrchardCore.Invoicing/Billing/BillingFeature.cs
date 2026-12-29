@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
@@ -85,7 +84,8 @@ public sealed class TimeBillingStartup : StartupBase
 /// <summary>
 /// Ended Time Tracker entries nobody billed yet, of one person in a period, at an hourly rate. The entry records the
 /// invoice line that bills it, so there is no second record of the time. Only time whose period is still open is
-/// offered: submitted, approved and posted time is billed by time approval's posting, which skips time billed here.
+/// offered: submitted, approved and posted time is billed by time approval's posting, which skips time billed here. Time
+/// on a record of another customer, such as their ticket or project, isn't offered; time whose customer nothing names is.
 /// </summary>
 public sealed class TimeTrackerBillableSource : IBillableSource
 {
@@ -95,15 +95,23 @@ public sealed class TimeTrackerBillableSource : IBillableSource
     private readonly ITimeStageManager _stages;
     private readonly ILocalClock _localClock;
     private readonly IEnumerable<ITimeEntryBillingRule> _billingRules;
+    private readonly IEnumerable<ITimeEntryPartyResolver> _parties;
 
     internal readonly IStringLocalizer S;
 
-    public TimeTrackerBillableSource(ITimeTrackerService tracker, ITimeStageManager stages, ILocalClock localClock, IEnumerable<ITimeEntryBillingRule> billingRules, IStringLocalizer<TimeTrackerBillableSource> stringLocalizer)
+    public TimeTrackerBillableSource(
+        ITimeTrackerService tracker,
+        ITimeStageManager stages,
+        ILocalClock localClock,
+        IEnumerable<ITimeEntryBillingRule> billingRules,
+        IEnumerable<ITimeEntryPartyResolver> parties,
+        IStringLocalizer<TimeTrackerBillableSource> stringLocalizer)
     {
         _tracker = tracker;
         _stages = stages;
         _localClock = localClock;
         _billingRules = billingRules;
+        _parties = parties;
         S = stringLocalizer;
     }
 
@@ -133,8 +141,9 @@ public sealed class TimeTrackerBillableSource : IBillableSource
         {
             var hours = Math.Round((decimal)(entry.EndUtc.Value - entry.StartUtc).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
 
-            // Time on a record that isn't billed, such as a no-charge ticket or a fixed-price project, is not offered.
-            if (hours <= 0m || !await RecordBillsAsync(entry, cancellationToken))
+            // Time on a record that isn't billed, such as a no-charge ticket or a fixed-price project, or that belongs to
+            // another customer, is not offered.
+            if (hours <= 0m || !await RecordBillsAsync(entry, cancellationToken) || !await IsOfPartyAsync(entry, query.Party, cancellationToken))
             {
                 continue;
             }
@@ -172,6 +181,21 @@ public sealed class TimeTrackerBillableSource : IBillableSource
             if (!await rule.IsBillableAsync(entry, cancellationToken))
             {
                 return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Whether the time may be billed to the customer: the first record that names one decides, as it does when approved
+    // time is posted.
+    private async Task<bool> IsOfPartyAsync(TimeEntry entry, PartyRef party, CancellationToken cancellationToken)
+    {
+        foreach (var resolver in _parties)
+        {
+            if (await resolver.ResolveAsync(entry, cancellationToken) is { IsEmpty: false } owner)
+            {
+                return new PartyRef(owner.Kind, owner.Id) == party;
             }
         }
 
@@ -515,7 +539,7 @@ public sealed class InvoiceBillingController : Controller
         {
             foreach (var error in result.Errors)
             {
-                await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
             }
         }
 

@@ -3,6 +3,8 @@
 // waiting for a time in a queue, and every visit on a map. Visits are dragged onto a row at the time they should start;
 // the server checks the technician is free and refuses with the reason when not. With SignalR on, every open board
 // reloads when a visit changes; otherwise it reloads each minute.
+import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/session/page-session.js';
+
 (function () {
     'use strict';
 
@@ -33,6 +35,12 @@
     let markerLayer = null;
     let positionLayer = null;
     let reloadTimer = null;
+    let readVersion = 0;
+
+    // What the server tells the board about, from when it joined; null while it isn't told.
+    let membership = null;
+    /** @type {(isLive: boolean) => void} */
+    let setLive = () => { };
 
     const format = (text, ...values) => values.reduce((result, value, index) => result.replace(`{${index}}`, value), text || '');
 
@@ -80,7 +88,9 @@
         errorBox.classList.remove('d-none');
     };
 
-    const load = async () => {
+    // Reads the board. Resolves to whether it shows the newest answer, or to null when a later read took over.
+    const read = async () => {
+        const version = ++readVersion;
         const url = new URL(root.dataset.dataUrl, window.location.origin);
 
         url.searchParams.set('day', root.dataset.day);
@@ -93,14 +103,39 @@
             url.searchParams.set('capability', root.dataset.capability);
         }
 
-        const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        try {
+            const response = await pageSession().fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
-        if (!response.ok) {
-            return;
+            const next = response.ok ? await response.json() : null;
+
+            if (version !== readVersion) {
+                return null;
+            }
+
+            if (!next) {
+                return false;
+            }
+
+            data = next;
+        } catch {
+            // The board keeps what it shows; the next change or refresh tries again.
+            return version === readVersion ? false : null;
         }
 
-        data = await response.json();
         render();
+
+        return true;
+    };
+
+    // The board is live once it was read after it joined, and refreshes every minute until then: a read that failed
+    // leaves it behind, however well it is connected.
+    const load = async () => {
+        const joined = membership;
+        const isRead = await read();
+
+        if (isRead !== null) {
+            setLive(isRead && joined !== null && joined === membership);
+        }
     };
 
     const scheduleReload = () => {
@@ -109,7 +144,7 @@
     };
 
     const post = async (url, body) => {
-        const response = await fetch(url, {
+        const response = await pageSession().fetch(url, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -124,7 +159,7 @@
     };
 
     const move = async (visitId, workerId, startUtc) => {
-        const response = await fetch(root.dataset.moveUrl, {
+        const response = await pageSession().fetch(root.dataset.moveUrl, {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
@@ -308,7 +343,7 @@
 
         url.searchParams.set('day', root.dataset.day);
 
-        const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+        const response = await pageSession().fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
         if (!response.ok) {
             return;
@@ -609,10 +644,19 @@
     };
 
     const connect = async () => {
+        const session = pageSession();
         const hubUrl = root.dataset.hubUrl;
+
+        session.onEnded(() => {
+            live.textContent = texts.signedOut;
+        });
+        session.onResumed(load);
 
         if (!hubUrl || typeof signalR === 'undefined') {
             live.textContent = texts.refreshing;
+            session.onResumed(() => {
+                live.textContent = texts.refreshing;
+            });
             window.setInterval(load, 60000);
 
             return;
@@ -620,19 +664,47 @@
 
         const connection = new signalR.HubConnectionBuilder().withUrl(hubUrl).withAutomaticReconnect().build();
 
-        connection.on('VisitChanged', scheduleReload);
-        connection.onreconnected(() => connection.invoke('Subscribe').then(scheduleReload));
+        let refreshTimer = null;
 
-        try {
-            await connection.start();
-
-            if (await connection.invoke('Subscribe')) {
-                live.textContent = texts.live;
+        // The board refreshes every minute for as long as the server doesn't tell it about changes, and says which.
+        setLive = (isLive) => {
+            if (isLive) {
+                window.clearInterval(refreshTimer);
+                refreshTimer = null;
+            } else {
+                refreshTimer ??= window.setInterval(load, 60000);
             }
-        } catch (error) {
-            live.textContent = texts.refreshing;
-            window.setInterval(load, 60000);
-        }
+
+            if (!session.isEnded()) {
+                live.textContent = isLive ? texts.live : texts.refreshing;
+            }
+        };
+
+        const leave = () => {
+            membership = null;
+            setLive(false);
+        };
+
+        // Joins, and then reads the board: what changed before that was never told.
+        const join = async () => {
+            membership = await connection.invoke('Subscribe') ? {} : null;
+            await load();
+        };
+
+        connection.on('VisitChanged', scheduleReload);
+        connection.onreconnecting(leave);
+        connection.onreconnected(() => join().catch(leave));
+        connection.onclose(leave);
+
+        await session.followConnection(connection, async () => {
+            try {
+                await connection.start();
+                await join();
+            } catch {
+                await session.check();
+                leave();
+            }
+        })();
     };
 
     load();

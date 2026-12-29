@@ -40,6 +40,21 @@ public sealed class AgreementTimeCoverageTests
         Assert.Equal(TimeCoverageKind.Unlimited, cover.Kind);
     }
 
+    // Billing review lists a charge under its customer, never under the agreement it was done for.
+    [Fact]
+    public async Task TheCustomer_IsTheAgreementsAccount_NotNamedAfterTheAgreement()
+    {
+        // Arrange
+        var provider = Provider(new Agreement { ItemId = "agr", Name = "Managed services", AccountId = "acc-1", Kind = AgreementKinds.TimeAndMaterials, StartDate = new DateOnly(2026, 1, 1) });
+
+        // Act
+        var cover = await provider.GetCoverageAsync(Ref("agr"), [Entry("e1", _nine, 60, 150m)], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(new RecordRef("Account", "acc-1"), cover.Party);
+        Assert.Null(cover.PartyName);
+    }
+
     [Fact]
     public async Task PerIncident_CoversAllTime()
     {

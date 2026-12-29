@@ -25,7 +25,7 @@ description: "Lets a client sign an estimate online, with the master agreement w
 
 `IEstimateCommandService.SendAsync` runs the module's `IEstimateLifecycleHandler` before it saves, so the offer is frozen in the same transaction or the estimate isn't sent. Nothing reads the agreement type, the settings or `ProposalTerms` after that.
 
-- The section with the **recurring** lines becomes the agreement. A proposal has at most one, and every recurring line must be in it. One-time lines go on the first invoice.
+- The section with the **recurring** lines becomes the agreement. A proposal has at most one, and every recurring line must be in it. One-time lines go on the first invoice, except those of a section that becomes an order, which are paid with the order.
 - The agreement gets the estimate's lines and currency, and the type's entitlements, renewal, coverage and rounding where the proposal says nothing. The recurring lines and milestones of the **type** are left out, since the client isn't shown them.
 - What the recurring lines come to is asked of [Agreement Billing](agreements-invoicing.md#what-an-agreement-will-be-billed) itself, for the agreement as it would be made: the document shows how a part of a period is billed, the first and the last charge of each line, and all of them together with tax. The amounts, quantities and taxes of the lines are those of that forecast, so what the client signs is what the invoices come to.
 - A **new line is billed by the day** for a part of a month, quarter or year. A line of a renewal goes on as its agreement bills it.

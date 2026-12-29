@@ -95,6 +95,23 @@
     </div>
 </div>
 
+@* Where a submitted report is decided, before its expenses. Someone who decides it here has the Decision card below. *@
+@if (!string.IsNullOrEmpty(Model.ApprovalUrl))
+{
+    <div class="alert alert-info" data-expense-decided-in="approvals">
+        @T["This report waits in Approvals, where it is decided stage by stage."]
+        @if (Model.Mine)
+        {
+            @T["To change it, withdraw the request there: the report becomes a draft again."]
+        }
+        <a href="@Model.ApprovalUrl" class="alert-link">@T["Open approval"]</a>
+    </div>
+}
+else if (report.Status == ExpenseReportStatus.Submitted && !deciding)
+{
+    <div class="alert alert-info" data-expense-decided-in="page">@T["Someone who approves expenses decides this report on this page."]</div>
+}
+
 <div class="card mb-3">
     <div class="card-header">@T["Expenses"]</div>
     @if (report.Items.Count == 0)
@@ -103,7 +120,7 @@
     }
     else
     {
-        <div class="table-responsive">
+        <div class="table-responsive position-relative">
             <table class="table table-sm align-middle mb-0">
                 <thead>
                     <tr>
@@ -287,6 +304,7 @@
                     <label asp-for="NewItem.ProjectId" class="ocat-label">@T["Project"]</label>
                     <div class="ocat-end">
                         @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.ProjectId", kind = "Project", selectedValues = string.IsNullOrEmpty(newItem.ProjectId) ? Array.Empty<string>() : new[] { newItem.ProjectId }, buttonText = T["Choose a project"].Value })
+                        <span asp-validation-for="NewItem.ProjectId" class="text-danger"></span>
                     </div>
                 </div>
 
@@ -296,6 +314,7 @@
                         <label asp-for="NewItem.AgreementId" class="ocat-label">@T["Agreement"]</label>
                         <div class="ocat-end">
                             @await Component.InvokeAsync("RecordPicker", new { name = "NewItem.AgreementId", kind = global::CrestApps.OrchardCore.Agreements.AgreementsConstants.RecordKind, selectedValues = string.IsNullOrEmpty(newItem.AgreementId) ? Array.Empty<string>() : new[] { newItem.AgreementId }, buttonText = T["Choose an agreement"].Value })
+                            <span asp-validation-for="NewItem.AgreementId" class="text-danger"></span>
                         </div>
                     </div>
                 }
@@ -325,6 +344,7 @@
                                 availableItemsLabel = T["Accounts"].Value,
                                 smallButton = false,
                             })
+                            <span asp-validation-for="NewItem.AccountId" class="text-danger"></span>
                         </div>
                     </div>
                 }
@@ -372,14 +392,6 @@
                 </div>
             </form>
         </div>
-    </div>
-}
-
-@if (!string.IsNullOrEmpty(Model.ApprovalUrl))
-{
-    <div class="alert alert-info">
-        @T["This report waits in Approvals, where it is decided stage by stage."]
-        <a href="@Model.ApprovalUrl" class="alert-link">@T["Open approval"]</a>
     </div>
 }
 

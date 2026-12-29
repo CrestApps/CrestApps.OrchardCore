@@ -239,7 +239,7 @@ public sealed class TimeChargeCoverage
     public RecordRef Party { get; set; }
 
     /// <summary>
-    /// Gets or sets the customer's name.
+    /// Gets or sets the customer's name, or <see langword="null"/> when the record doesn't know it: it is looked up then.
     /// </summary>
     public string PartyName { get; set; }
 }

@@ -30,7 +30,7 @@ The dashboard shows the queues and campaigns on **your own** [agent entitlement]
 
 <YouTube video="contact-center-live-dashboard" title="Video of the summary, queue tiles, dialer panel and Live AI calls of the live dashboard" start={68} end={131} />
 
-The page updates as events happen and refreshes every 10 seconds. The status at the top says *Connected* while live updates work; *Connection lost. Reconnecting...* or *Disconnected. Live updates are paused.* means the numbers may be out of date.
+The page updates as events happen and refreshes every 10 seconds. The status at the top says *Connected* while live updates work; *Connection lost. Reconnecting...* or *Disconnected. Live updates are paused.* means the numbers may be out of date. *Signed out. Live updates are paused.* means your session ended: select **Sign in** in the notice at the top, then come back to this page.
 
 | Area | What it shows |
 | --- | --- |

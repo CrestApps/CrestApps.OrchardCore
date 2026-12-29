@@ -136,11 +136,21 @@ describe('format', () => {
 describe('connectLive', () => {
     function fakeSignalR(subscribed) {
         const handlers = {};
+
+        // As in SignalR, each handler given is called.
+        const add = (name, handler) => {
+            const earlier = handlers[name];
+
+            handlers[name] = async () => {
+                await earlier?.();
+                await handler();
+            };
+        };
         const connection = {
             on: (name, handler) => { handlers[name] = handler; },
-            onreconnecting: (handler) => { handlers.reconnecting = handler; },
-            onreconnected: (handler) => { handlers.reconnected = handler; },
-            onclose: (handler) => { handlers.close = handler; },
+            onreconnecting: (handler) => add('reconnecting', handler),
+            onreconnected: (handler) => add('reconnected', handler),
+            onclose: (handler) => add('close', handler),
             start: vi.fn(async () => {}),
             invoke: vi.fn(async () => subscribed),
         };
@@ -149,7 +159,7 @@ describe('connectLive', () => {
         return { signalR: { HubConnectionBuilder: function HubConnectionBuilder() { return builder; } }, handlers, connection };
     }
 
-    it('joins, then reloads on each ping', async () => {
+    it('joins and reads the board, then reloads on each ping', async () => {
         const { signalR, handlers, connection } = fakeSignalR(true);
         const onPing = vi.fn();
         const states = [];
@@ -159,7 +169,28 @@ describe('connectLive', () => {
 
         expect(connection.invoke).toHaveBeenCalledWith('Subscribe');
         expect(states).toEqual([true]);
-        expect(onPing).toHaveBeenCalledTimes(1);
+        expect(onPing).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads the board when the first connection failed and a later one worked', async () => {
+        vi.useFakeTimers();
+
+        try {
+            const { signalR, connection } = fakeSignalR(true);
+            const onPing = vi.fn();
+            const states = [];
+
+            connection.state = 'Disconnected';
+            connection.start.mockRejectedValueOnce(new Error('unreachable'));
+            await board.connectLive('/hubs/tickets', signalR, onPing, (value) => states.push(value));
+            expect(states).toEqual([false]);
+
+            await vi.advanceTimersByTimeAsync(31000);
+            expect(states).toEqual([false, true]);
+            expect(onPing).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('polls again while the connection is down, and reloads once it is back', async () => {
@@ -172,7 +203,7 @@ describe('connectLive', () => {
         await handlers.reconnected();
 
         expect(states).toEqual([true, false, true]);
-        expect(onPing).toHaveBeenCalledTimes(1);
+        expect(onPing).toHaveBeenCalledTimes(2);
     });
 
     it('keeps polling without SignalR, or when the user may not join', async () => {

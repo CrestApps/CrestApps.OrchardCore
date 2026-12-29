@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
+using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.ContactCenter.ViewModels;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -94,6 +95,7 @@ public sealed class AdherenceController : Controller
     /// <param name="teamId">The team, or <see langword="null"/>.</param>
     /// <returns>The rows.</returns>
     [Admin("workforce/adherence/rows", "WorkforceAdherenceRows")]
+    [NotUserActivity]
     public async Task<IActionResult> Rows(string teamId)
     {
         if (!await _authorizationService.AuthorizeAsync(User, WorkforcePermissions.ViewAdherence))

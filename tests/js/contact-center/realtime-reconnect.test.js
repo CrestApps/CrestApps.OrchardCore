@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSessionMonitor } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/session/session-monitor.js';
 
 // The Contact Center hub carries the agent's presence. With SignalR's default reconnect schedule the client gave up
 // after about 42 seconds, so a server restart or a longer network drop left the agent offline to routing, with calls
@@ -144,5 +145,62 @@ describe('Contact Center hub reconnect', () => {
         await vi.advanceTimersByTimeAsync(120000);
 
         expect(connection.startCalls).toBe(1);
+    });
+});
+
+describe('Contact Center hub after the session ended', () => {
+    let site;
+
+    beforeEach(() => {
+        site = { signedIn: true };
+        globalThis.crestAppsSession = createSessionMonitor({
+            fetch: async () => new Response(JSON.stringify({ signedIn: site.signedIn, user: 'ana' }), { status: 200 }),
+            stateUrl: '/session',
+            user: 'ana',
+        });
+    });
+
+    afterEach(() => {
+        delete globalThis.crestAppsSession;
+    });
+
+    it('stops trying, says the agent is signed out, and connects again once they signed in', async () => {
+        const onConnected = vi.fn();
+        const onDisconnected = vi.fn();
+        const onSessionEnded = vi.fn();
+
+        connect({ onConnected, onDisconnected, onSessionEnded });
+        await vi.advanceTimersByTimeAsync(0);
+        const heartbeats = connection.invoke.mock.calls.length;
+
+        // The server closed the connection with the session.
+        site.signedIn = false;
+        connection.fire('reconnecting');
+        await vi.advanceTimersByTimeAsync(300000);
+
+        expect(connection.startCalls).toBe(1);
+        expect(connection.stop).toHaveBeenCalled();
+        expect(connection.invoke.mock.calls.length).toBe(heartbeats);
+        expect(onSessionEnded).toHaveBeenCalledTimes(1);
+        expect(onDisconnected).not.toHaveBeenCalled();
+
+        site.signedIn = true;
+        await globalThis.crestAppsSession.check();
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(connection.startCalls).toBe(2);
+        expect(onConnected).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps trying when the connection dropped but the session goes on', async () => {
+        const onSessionEnded = vi.fn();
+
+        connect({ onSessionEnded });
+        await vi.advanceTimersByTimeAsync(0);
+        connection.fire('close', new Error('server went away'));
+        await vi.advanceTimersByTimeAsync(60000);
+
+        expect(connection.startCalls).toBe(2);
+        expect(onSessionEnded).not.toHaveBeenCalled();
     });
 });

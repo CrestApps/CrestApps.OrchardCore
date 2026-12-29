@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Voice.Models;
 using CrestApps.OrchardCore.Omnichannel.Voice.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -54,6 +55,7 @@ internal static class SupervisorAICallsEndpoints
         return builder;
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> HandleListAsync(
         IAuthorizationService authorizationService,
         ISession session,
@@ -101,6 +103,7 @@ internal static class SupervisorAICallsEndpoints
         });
     }
 
+    [NotUserActivity]
     internal static async Task<IResult> HandleTranscriptAsync(
         string activityId,
         int? after,

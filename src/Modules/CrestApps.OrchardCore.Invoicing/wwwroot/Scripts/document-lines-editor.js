@@ -73,7 +73,7 @@
 				return isOneTime(item.kind) && !sectionOut && !out;
 			});
 		}
-		var narrowWidth = 52;
+		var narrowWidth = 60;
 		function isNarrow(width, rootFontSize) {
 			return width > 0 && width <= narrowWidth * rootFontSize;
 		}

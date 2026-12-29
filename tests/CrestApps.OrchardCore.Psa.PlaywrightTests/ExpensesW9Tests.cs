@@ -13,8 +13,9 @@ namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
 /// Expenses in the browser: the administrator starts an expense report from My Work &gt; Expenses, adds an
-/// expense with its receipt and submits it; the report waits in Approvals (the Psa recipe's Expense reports policy),
-/// where another administrator approves it; the report shows as approved, is listed under Content &gt; Expenses and is
+/// expense with its receipt and submits it; the report waits in Approvals (the Psa recipe's Expense reports policy);
+/// withdrawing the request there gives the report back, and once it is submitted again another administrator approves
+/// it; the report shows as approved, is listed under Content &gt; Expenses and is
 /// in the reimbursement export; the Billing Review page opens.
 /// </summary>
 public sealed class ExpensesW9Tests
@@ -85,6 +86,17 @@ public sealed class ExpensesW9Tests
         await page.Locator(".action-bar-bottom button:has-text('Submit for approval')").ClickAsync();
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         var submitted = await page.Locator("body").InnerTextAsync();
+
+        // Withdrawing the request gives the report back as a draft, which is submitted again.
+        await page.Locator("[data-expense-decided-in='approvals'] a").ClickAsync();
+        await page.Locator(".action-bar-bottom a[data-title='Withdraw']").ClickAsync();
+        await page.Locator(".modal.show #modalOkButton").ClickAsync();
+        await page.GetByText("The request was withdrawn.").WaitForAsync();
+        await page.GotoAsync(reportUrl);
+        var withdrawn = await page.Locator("body").InnerTextAsync();
+        await page.Locator(".action-bar-bottom button:has-text('Submit for approval')").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var resubmitted = await page.Locator("body").InnerTextAsync();
         var reportId = reportUrl.TrimEnd('/').Split('/')[^1].Split('?')[0];
 
         // The other administrator approves it in Approvals.
@@ -120,6 +132,9 @@ public sealed class ExpensesW9Tests
         Assert.Contains("receipt.pdf", withExpense, StringComparison.Ordinal);
         Assert.Contains("submitted for approval", submitted, StringComparison.Ordinal);
         Assert.Contains("waits in Approvals", submitted, StringComparison.Ordinal);
+        Assert.Contains("Draft", withdrawn, StringComparison.Ordinal);
+        Assert.DoesNotContain("waits in Approvals", withdrawn, StringComparison.Ordinal);
+        Assert.Contains("waits in Approvals", resubmitted, StringComparison.Ordinal);
         Assert.True(decided.Succeeded, string.Join(" ", decided.Errors));
         Assert.Contains("Approved", approved, StringComparison.Ordinal);
         Assert.True(receiptResponse.Ok, $"The receipt answered {receiptResponse.Status}.");

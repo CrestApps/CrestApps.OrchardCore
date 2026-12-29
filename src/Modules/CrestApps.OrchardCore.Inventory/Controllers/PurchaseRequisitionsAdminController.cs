@@ -515,7 +515,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
 
         foreach (var error in result.Errors)
         {
-            await _notifier.WarningAsync(new LocalizedHtmlString(error, error));
+            await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
         }
 
         if (result.PurchaseOrders.Count > 0 && await CommitAsync())
@@ -532,7 +532,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
     {
         foreach (var error in errors ?? [])
         {
-            await _notifier.WarningAsync(new LocalizedHtmlString(error, error));
+            await _notifier.WarningAsync(new LocalizedHtmlString(error, "{0}", false, error));
         }
 
         return errors is not { Count: > 0 };

@@ -26,7 +26,7 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 "~/CrestApps.OrchardCore.Resources/scripts/board.min.js",
                 "~/CrestApps.OrchardCore.Resources/scripts/board.js"
                 )
-            .SetDependencies("Sortable", "bootstrap")
+            .SetDependencies("Sortable", "bootstrap", "crestapps-session")
             .SetVersion("1.0.0");
 
         _manifest
@@ -364,6 +364,25 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetUrl(
                 "~/CrestApps.OrchardCore.Resources/scripts/tool-instance-parameters.min.js",
                 "~/CrestApps.OrchardCore.Resources/scripts/tool-instance-parameters.js")
+            .SetVersion("1.0.0");
+
+        // Tells the person that their session ended while the page was open, and stops what the page asks for on its own.
+        // The SessionNotice view component puts its texts on the page.
+        _manifest
+            .DefineScript("crestapps-session")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/session.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/session.js")
+            .SetVersion("1.0.0");
+
+        // Ties the AI chats on a page to the person's session: typing counts as activity, and a message written after
+        // the session ended stays in the box.
+        _manifest
+            .DefineScript("chat-session")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/chat-session.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/chat-session.js")
+            .SetDependencies("crestapps-session")
             .SetVersion("1.0.0");
 
         // Add and Remove buttons for the rows of a list edited in a form ([data-repeater] markup, rows bound

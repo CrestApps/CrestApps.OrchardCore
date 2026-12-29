@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.ContactCenter.ViewModels;
 using CrestApps.OrchardCore.SignalR.Core;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Localization;
@@ -22,6 +23,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Hubs;
 /// in its own OrchardCore shell scope and is authorized against Contact Center permissions.
 /// </summary>
 [Authorize]
+[NotUserActivity]
 public sealed partial class ContactCenterHub : Hub<IContactCenterHubClient>
 {
     private const string WorkLeaseKey = "ContactCenterFeatureWorkLease";
