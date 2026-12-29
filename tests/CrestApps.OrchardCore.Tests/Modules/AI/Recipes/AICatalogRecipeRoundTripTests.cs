@@ -124,7 +124,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
         var options = new AIOptions();
         options.AddConnectionSource("OpenAI", _ => { });
-        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
+        var handler = new AIProviderConnectionsStep(manager.Object, [], Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
         var context = CreateContext(step);
 
         // Act
@@ -142,7 +142,7 @@ public sealed class AICatalogRecipeRoundTripTests
         // Arrange
         var step = GetStep(OpenAIProviderRecipe, AIDeploymentStep.StepKey);
         var manager = CreateDeploymentManager();
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, [], Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = CreateContext(step);
 
         // Act
@@ -159,7 +159,7 @@ public sealed class AICatalogRecipeRoundTripTests
     {
         // Arrange
         var manager = CreateDeploymentManager();
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, [], Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = CreateContext(new JsonObject
         {
             ["name"] = AIDeploymentStep.StepKey,
@@ -262,7 +262,7 @@ public sealed class AICatalogRecipeRoundTripTests
         var result = new DeploymentPlanResult(Mock.Of<IFileBuilder>(), new RecipeDescriptor());
 
         var manager = CreateDeploymentManager();
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, [], Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
 
         // Act
         await source.ProcessDeploymentStepAsync(new AIDeploymentDeploymentStep { DeploymentNames = ["gpt-4o"] }, result);
@@ -409,7 +409,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
         var options = new AIOptions();
         options.AddConnectionSource("OpenAI", _ => { });
-        var handler = new AIProviderConnectionsStep(manager.Object, Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
+        var handler = new AIProviderConnectionsStep(manager.Object, [], Options.Create(options), NullLogger<AIProviderConnectionsStep>.Instance, Policy(), new PassThroughLocalizer<AIProfileStep>());
         var context = CreateContext(step);
 
         // Act
@@ -436,7 +436,7 @@ public sealed class AICatalogRecipeRoundTripTests
 
                 return ValueTask.FromResult(deployment);
             });
-        var handler = new AIDeploymentStep(manager.Object, Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
+        var handler = new AIDeploymentStep(manager.Object, [], Options.Create(CreateDeploymentOptions("OpenAI")), NullLogger<AIDeploymentStep>.Instance, Policy(), new PassThroughLocalizer<AIDeploymentStep>());
         var context = CreateContext(step);
 
         // Act

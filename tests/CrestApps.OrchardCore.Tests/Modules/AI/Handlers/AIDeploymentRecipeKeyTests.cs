@@ -269,7 +269,8 @@ public sealed class AIDeploymentRecipeKeyTests
 
     private async Task<(AIDeployment Deployment, List<string> Warnings)> RunStepAsync(AIDeployment stored, JsonObject entry)
     {
-        var (inner, _) = CreateManager(stored);
+        var handlers = new List<ICatalogEntryHandler<AIDeployment>>();
+        var (inner, _) = CreateManager(stored, handlers);
         var deployment = stored;
         var manager = new Mock<IAIDeploymentManager>();
         manager.Setup(x => x.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns((string id, CancellationToken token) => inner.FindByIdAsync(id, token));
@@ -286,7 +287,7 @@ public sealed class AIDeploymentRecipeKeyTests
         entry["Name"] = "speech";
         entry["ClientName"] = "Cartesia";
 
-        await new AIDeploymentStep(manager.Object, Options.Create(options), logger, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(new RecipeExecutionContext
+        await new AIDeploymentStep(manager.Object, handlers, Options.Create(options), logger, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(new RecipeExecutionContext
         {
             Name = AIDeploymentStep.StepKey,
             Step = new JsonObject { ["name"] = AIDeploymentStep.StepKey, ["Deployments"] = new JsonArray(entry) },
@@ -318,7 +319,7 @@ public sealed class AIDeploymentRecipeKeyTests
             logger.At(LogLevel.Warning).ToList());
     }
 
-    private (NamedSourceCatalogManager<AIDeployment> Manager, RecordingLogger<AIDeploymentApiKeyHandler> Logger) CreateManager(AIDeployment stored)
+    private (NamedSourceCatalogManager<AIDeployment> Manager, RecordingLogger<AIDeploymentApiKeyHandler> Logger) CreateManager(AIDeployment stored, List<ICatalogEntryHandler<AIDeployment>> handlers = null)
     {
         var catalog = new Mock<INamedSourceCatalog<AIDeployment>>();
         catalog
@@ -332,9 +333,14 @@ public sealed class AIDeploymentRecipeKeyTests
             Options.Create(new AIOptions()),
             Mock.Of<IClock>(),
             new PassThroughStringLocalizer<AIDeploymentHandler>());
+
+        // The step applies an update to a copy through the handlers of its manager, which remember the stored key.
+        handlers ??= [];
+        handlers.AddRange([mergeHandler, new AIDeploymentApiKeyHandler(_protection, Options.Create(new AIDeploymentAddressOptions()), logger)]);
+
         var manager = new NamedSourceCatalogManager<AIDeployment>(
             catalog.Object,
-            [mergeHandler, new AIDeploymentApiKeyHandler(_protection, Options.Create(new AIDeploymentAddressOptions()), logger)],
+            handlers,
             NullLogger<NamedSourceCatalogManager<AIDeployment>>.Instance);
 
         return (manager, logger);

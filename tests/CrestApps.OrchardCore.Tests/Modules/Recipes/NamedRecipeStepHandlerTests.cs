@@ -174,12 +174,13 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<INamedSourceCatalogManager<AIProviderConnection>>();
         manager.Setup(x => x.FindByIdAsync("connection-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(connection));
-        manager.Setup(x => x.ValidateAsync(connection, It.IsAny<CancellationToken>()))
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIProviderConnection>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.AIProviderConnectionsStep, CrestApps.OrchardCore.AI",
             manager.Object,
+            Array.Empty<ICatalogEntryHandler<AIProviderConnection>>(),
             Options.Create(new AIOptions()),
             null,
             AllowAnyEndpoint(),
@@ -221,12 +222,13 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<IAIDeploymentManager>();
         manager.Setup(x => x.FindByIdAsync("deployment-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(deployment));
-        manager.Setup(x => x.ValidateAsync(deployment, It.IsAny<CancellationToken>()))
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIDeployment>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.AIDeploymentStep, CrestApps.OrchardCore.AI",
             manager.Object,
+            Array.Empty<ICatalogEntryHandler<AIDeployment>>(),
             Options.Create(new AIOptions()),
             null,
             AllowAnyEndpoint(),

@@ -4,6 +4,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
+using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
@@ -27,6 +28,7 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
     public const string StepKey = "AIDeployment";
 
     private readonly IAIDeploymentManager _manager;
+    private readonly IEnumerable<ICatalogEntryHandler<AIDeployment>> _handlers;
     private readonly AIOptions _aiOptions;
     private readonly ILogger _logger;
     private readonly IAIEndpointPolicy _endpointPolicy;
@@ -37,11 +39,14 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
     /// Initializes a new instance of the <see cref="AIDeploymentStep"/> class.
     /// </summary>
     /// <param name="manager">The AI deployment manager.</param>
+    /// <param name="handlers">The handlers an update is applied through before it is validated.</param>
     /// <param name="aiOptions">The AI configuration options.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="endpointPolicy">The policy that keeps endpoints off the site's own network.</param>
     /// <param name="stringLocalizer">The string localizer for error messages.</param>
     public AIDeploymentStep(
         IAIDeploymentManager manager,
+        IEnumerable<ICatalogEntryHandler<AIDeployment>> handlers,
         IOptions<AIOptions> aiOptions,
         ILogger<AIDeploymentStep> logger,
         IAIEndpointPolicy endpointPolicy,
@@ -49,6 +54,7 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         : base(StepKey, "Deployments")
     {
         _manager = manager;
+        _handlers = handlers;
         _aiOptions = aiOptions.Value;
         _logger = logger;
         _endpointPolicy = endpointPolicy;
@@ -81,23 +87,26 @@ internal sealed class AIDeploymentStep : CatalogRecipeStepBase<AIDeployment>
         return CatalogRecipeLookup<AIDeployment>.Found(await _manager.GetAsync(name, source));
     }
 
-    protected override ValueTask UpdateAsync(AIDeployment entry, JsonObject token)
-    {
-        RemoveProtectedSecrets(token);
-
-        return _manager.UpdateAsync(entry, token);
-    }
-
+    // The update is validated on a copy, so a rejected one leaves the stored entry as it was.
     protected override ValueTask<AIDeployment> PrepareUpdateAsync(AIDeployment entry, JsonObject token)
     {
-        // The catalog saves an update as it applies it, before the step validates the result, so an endpoint on the site's
-        // own network is refused here, from what the recipe sends, before anything is saved (C13).
+        // An endpoint on the site's own network is refused from what the recipe sends, as the tool instance step does (C13).
         if (AIRecipeEndpoints.FindRefusedInRecipe(token, _endpointPolicy) is { } refused)
         {
             throw new InvalidOperationException($"The recipe can't point the AI deployment '{entry.ItemId}' at '{refused}': it is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.");
         }
 
-        return base.PrepareUpdateAsync(entry, token);
+        RemoveProtectedSecrets(token);
+
+        return DetachedCatalogUpdate.ApplyAsync(entry, token, _handlers, _logger);
+    }
+
+    protected override async ValueTask CommitUpdateAsync(AIDeployment entry, JsonObject token)
+    {
+        await _manager.UpdateAsync(entry, token);
+
+        // Only the copy was completed before it was validated.
+        Preparing(entry, token);
     }
 
     protected override async ValueTask<AIDeployment> NewAsync(JsonObject token, RecipeExecutionContext context)
