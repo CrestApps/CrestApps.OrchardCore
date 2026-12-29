@@ -63,6 +63,9 @@ internal sealed class EmployeesDataSet : RecordDataSet<EmployeePayProfile>, IPay
     /// <inheritdoc />
     protected override async IAsyncEnumerable<EmployeePayProfile> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var scope = await _scope.GetScopeAsync(query?.Context?.User, PayrollPermissions.ViewPayrollReports, cancellationToken);
 
         if (scope.IsEmpty)
