@@ -45,6 +45,22 @@ public static class TimeTrackerRegistrationExtensions
     }
 
     /// <summary>
+    /// Registers a rule that says who may log time on the records of a module.
+    /// </summary>
+    /// <typeparam name="TRule">The rule.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTimeEntryRecordAccess<TRule>(this IServiceCollection services)
+        where TRule : class, ITimeEntryRecordAccess
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryRecordAccess, TRule>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers the source of time logged on records of a kind; the entry's source ref is the record, as
     /// <c>Kind:Id</c>.
     /// </summary>

@@ -149,6 +149,11 @@ public sealed class AISuggestionApplyResult
     public System.Text.Json.Nodes.JsonObject Result { get; init; }
 
     /// <summary>
+    /// Gets what could not be applied when the rest was, for the person who accepted, or <see langword="null"/>.
+    /// </summary>
+    public string Warning { get; init; }
+
+    /// <summary>
     /// Gets whether it was applied.
     /// </summary>
     public bool Succeeded
