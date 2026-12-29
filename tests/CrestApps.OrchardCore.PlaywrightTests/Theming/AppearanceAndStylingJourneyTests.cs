@@ -88,7 +88,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
         // Assert: the menu has one entry for templates, which stays on one line while it is selected.
         var menuItem = admin.Page.Locator("#ta-left-sidebar a[href$='/Admin/appearance-and-styling']");
-        await Expect(menuItem).ToContainTextAsync("Appearance & styling");
+        await Expect(menuItem).ToContainTextAsync("Appearance and styling");
         await Expect(admin.Page.Locator("#ta-left-sidebar a[href*='/Admin/Templates']")).ToHaveCountAsync(0);
 
         if (await menuItem.IsVisibleAsync())

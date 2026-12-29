@@ -6,7 +6,7 @@
 
 <zone Name="Title">
     <breadcrumb name="AppearanceAndStylingEdit" title="@(Model.IsNew ? T["Add {0}", Model.Source.DisplayName.Value.ToLowerInvariant()] : T["Edit {0}", Model.Name])">
-        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
         <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
     </breadcrumb>
 </zone>

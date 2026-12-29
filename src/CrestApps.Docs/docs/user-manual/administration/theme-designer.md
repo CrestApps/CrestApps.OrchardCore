@@ -12,7 +12,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 | | |
 | --- | --- |
-| **Menu** | Design > Appearance & styling, and Design > Layers |
+| **Menu** | Design > Appearance and styling, and Design > Layers |
 | **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts; Manage layers (widgets and layers) |
 | **Feature** | Theme Designer, and Theme Designer Layers for widgets and layers. They turn on what else they need. |
 
@@ -20,7 +20,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 ## Add a profile
 
-1. Open **Design > Appearance & styling** and click **Add profile**.
+1. Open **Design > Appearance and styling** and click **Add profile**.
 2. Give it a name you will recognize, such as `Holiday`, and click **Save**.
 
 To start from a look you already have, open the actions of its row and choose **Duplicate**.
@@ -120,7 +120,7 @@ A recipe, or another page of the admin, can add templates, stylesheets and scrip
 2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change. Ask for a new profile to keep your current look next to it.
 3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your profile, then tells you what it did. Your own pages run what is in the profile you preview, so read what it is about to save.
 4. Open the site in another tab to look at it, and ask for more changes until you like it.
-5. Publish the profile on **Design > Appearance & styling**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
+5. Publish the profile on **Design > Appearance and styling**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 
 The assistant doesn't add or change widgets and layers.
 

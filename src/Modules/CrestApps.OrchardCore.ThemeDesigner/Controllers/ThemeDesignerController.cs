@@ -13,7 +13,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 
 /// <summary>
-/// Design › Appearance & styling: the appearance profiles, which of them the site shows, and their published versions. The
+/// Design › Appearance and styling: the appearance profiles, which of them the site shows, and their published versions. The
 /// pages always show the published admin, so a profile that breaks the admin can still be corrected here.
 /// </summary>
 [Admin]

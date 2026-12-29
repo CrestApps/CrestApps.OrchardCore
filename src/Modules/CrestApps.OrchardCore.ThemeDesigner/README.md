@@ -13,7 +13,7 @@ Theme Designer depends on `OrchardCore.Templates.Core`, `OrchardCore.AdminTempla
 
 ## Admin
 
-- **Design > Appearance & styling**: the profiles. Add, duplicate, rename, preview, publish, unpublish and delete them, and restore an earlier published version.
+- **Design > Appearance and styling**: the profiles. Add, duplicate, rename, preview, publish, unpublish and delete them, and restore an earlier published version.
 - A profile's page: its front-end and admin templates, stylesheets and scripts, and what the site has of its own underneath. **Add** opens a dialog of the kinds of items; a template can start from a theme's or feature's own file.
 - A profile's **Widgets** page, with Theme Designer Layers on: its widgets in the zones of the layout, moved by dragging.
 - **Design > Layers**, with Theme Designer Layers on: the site's layers with their conditions and what uses them. A change applies at once, without publishing.

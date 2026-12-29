@@ -24,13 +24,13 @@ Site resources are stylesheets and scripts you keep in the site instead of in a 
 4. Under **Where it goes**, choose the pages that get it.
 5. Click **Save**.
 
-Saving changes the published site straight away. To try a change first, or to be able to go back to an earlier version, use **Design > Appearance & styling** of the [Theme Designer](theme-designer.md) when it is on. Its profiles hold stylesheets and scripts with the same fields, and you can copy the site's own into one.
+Saving changes the published site straight away. To try a change first, or to be able to go back to an earlier version, use **Design > Appearance and styling** of the [Theme Designer](theme-designer.md) when it is on. Its profiles hold stylesheets and scripts with the same fields, and you can copy the site's own into one.
 
 If you don't see **Design > Site resources**, its feature is off. With the Theme Designer on you don't need it.
 
 | Field | What it does |
 | --- | --- |
-| **Minify** | Serve it without comments and extra spaces. On at first. When it can't be made smaller, it is served as you wrote it; **Appearance & styling** asks you to fix it or turn this off instead. |
+| **Minify** | Serve it without comments and extra spaces. On at first. When it can't be made smaller, it is served as you wrote it; **Appearance and styling** asks you to fix it or turn this off instead. |
 | **Enabled** | Turn it off to take it off every page without removing it. A template that asks for it by name gets nothing. Don't remove a resource a template still asks for: its pages fail until the template stops asking. |
 | **Pages** | The front end, the admin, or both. |
 | **Themes** | Tick themes to add the resource only to the pages they render, so a stylesheet written for one theme stays out of the others, even after you switch themes. Tick none for every theme. |

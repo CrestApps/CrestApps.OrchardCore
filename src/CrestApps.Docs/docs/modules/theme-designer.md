@@ -11,7 +11,7 @@ user_manual: user-manual/administration/theme-designer
 | **Feature ID** | `CrestApps.OrchardCore.ThemeDesigner` |
 | **Dependencies** | `OrchardCore.Templates.Core`, `OrchardCore.AdminTemplates.Core`, `OrchardCore.Templates.Assisted.Core`, `CrestApps.OrchardCore.Resources`, `CrestApps.OrchardCore.SiteResources.Core` |
 | **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**; **Manage site stylesheets and scripts** |
-| **Admin menu** | Design > Appearance & styling |
+| **Admin menu** | Design > Appearance and styling |
 
 The Theme Designer keeps several looks for one site. Each is an **appearance profile**: a named set of front-end templates, admin templates, stylesheets and scripts, and with the [Theme Designer Layers](#layers-and-widgets) feature also of widgets. At most one profile is published, and visitors see the site with it. With none published they see the theme as it is.
 
@@ -32,7 +32,7 @@ The site's own items stay under every profile. A profile's page lists them, and 
 
 | Way to change the look | When visitors see it |
 | --- | --- |
-| **Design > Appearance & styling**, the AI tools, the `AppearanceProfiles` recipe step | When the profile is published |
+| **Design > Appearance and styling**, the AI tools, the `AppearanceProfiles` recipe step | When the profile is published |
 | The `Templates`, `AdminTemplates` and `SiteResources` recipe and deployment steps | At once, where the published profile has nothing by that name |
 | The pages of Orchard Core's **Templates**, **Admin Templates** and **Assisted Templates** features, and of the **Site Resources** feature | At once, where the published profile has nothing by that name. The module depends on the core features only, which have no pages, so it adds no other template menu. A site that has these pages keeps them. |
 
@@ -213,4 +213,4 @@ The tools are built to keep a model's theme working, not only valid:
 - A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
 - `previewThemePage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
 
-The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance & styling**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.
+The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance and styling**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.
