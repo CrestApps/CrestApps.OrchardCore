@@ -272,7 +272,7 @@ public sealed class BillingPostingRulesBackgroundTask : IBackgroundTask
         var settings = await serviceProvider.GetRequiredService<ISiteService>().GetSettingsAsync<BillingReviewSettings>();
         var logger = serviceProvider.GetRequiredService<ILogger<BillingPostingRulesBackgroundTask>>();
         var today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
-        var approved = await review.ApplyPostingRulesAsync(today.AddDays(-Math.Max(0, settings.DefaultCutOffDays)), cancellationToken);
+        var approved = await review.ApplyPostingRulesAsync(today, today.AddDays(-Math.Max(0, settings.DefaultCutOffDays)), cancellationToken);
 
         if (approved == 0)
         {

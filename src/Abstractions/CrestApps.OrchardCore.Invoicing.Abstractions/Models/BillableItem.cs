@@ -209,6 +209,11 @@ public sealed class BillableItemAdjustment
     /// Gets or sets the item after.
     /// </summary>
     public BillableItemValues After { get; set; }
+
+    /// <summary>
+    /// Gets or sets the posting rule that did it, or <see langword="null"/> for a person or a workflow.
+    /// </summary>
+    public string PostingRuleId { get; set; }
 }
 
 /// <summary>
@@ -294,6 +299,11 @@ public static class BillableReviewActions
     /// Taken off its draft invoice before the invoice was issued.
     /// </summary>
     public const string Reverse = "Reverse";
+
+    /// <summary>
+    /// The charge itself was changed on its page, which sends an approved one back to the queue.
+    /// </summary>
+    public const string Edit = "Edit";
 }
 
 /// <summary>

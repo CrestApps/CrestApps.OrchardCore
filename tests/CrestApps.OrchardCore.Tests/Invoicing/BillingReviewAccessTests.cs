@@ -85,7 +85,7 @@ public sealed class BillingReviewAccessTests
         });
 
         // Act
-        var approved = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().ApplyPostingRulesAsync(new DateOnly(2026, 12, 31), TestContext.Current.CancellationToken));
+        var approved = await harness.InScopeAsync(services => services.GetRequiredService<IBillingReviewService>().ApplyPostingRulesAsync(new DateOnly(2026, 12, 31), new DateOnly(2026, 12, 31), TestContext.Current.CancellationToken));
         var stored = await harness.InScopeAsync(services => services.GetRequiredService<IBillableItemManager>().FindByIdAsync(item.ItemId, TestContext.Current.CancellationToken).AsTask());
 
         // Assert: approved by the rule, not posted.

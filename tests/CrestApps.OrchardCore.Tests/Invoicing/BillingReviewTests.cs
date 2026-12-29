@@ -1,7 +1,9 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
@@ -101,6 +103,89 @@ public sealed class BillingReviewTests
     }
 
     [Fact]
+    public async Task ARuleThatPostsAtOnce_PostsAnItemOnceItsCutOffDayComes()
+    {
+        // Arrange: posting stops five days before today; time was recorded on December 28.
+        await using var harness = await RuleHarnessAsync();
+        var item = await AddItemAsync(harness, "Remote support", 1m, 100m, new DateOnly(2026, 12, 28), entry => entry.SourceType = "TimeEntry");
+
+        // Act: the hourly task on the day itself, the day before the cut-off reaches it, and the day it does.
+        foreach (var today in new[] { new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 1) })
+        {
+            var cutOff = today.AddDays(-5);
+            await ReviewAsync(harness, review => review.ApplyPostingRulesAsync(today, cutOff, TestContext.Current.CancellationToken));
+        }
+
+        var waiting = await FindAsync(harness, item.ItemId);
+
+        for (var run = 0; run < 2; run++)
+        {
+            var today = new DateOnly(2027, 1, 2);
+            var cutOff = today.AddDays(-5);
+            await ReviewAsync(harness, review => review.ApplyPostingRulesAsync(today, cutOff, TestContext.Current.CancellationToken));
+        }
+
+        var posted = await FindAsync(harness, item.ItemId);
+
+        // Assert: it waits in the queue, where it can still be reviewed, and is then on an invoice.
+        Assert.False(waiting.IsBilled);
+        Assert.True(posted.IsBilled);
+        Assert.Equal(BillableReviewState.Pending, waiting.EffectiveReviewState);
+    }
+
+    [Fact]
+    public async Task ADeferredItem_ComesBackOnItsDay_WhateverTheCutOff()
+    {
+        // Arrange: deferred until December 10, with posting that stops five days before today.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var item = await AddItemAsync(harness, "Next week's work", 1m, 100m, new DateOnly(2026, 12, 1));
+        await ReviewAsync(harness, review => review.DeferAsync([item.ItemId], new DateOnly(2026, 12, 10), "Bill it with the rest", _reviewer, TestContext.Current.CancellationToken));
+
+        // Act
+        var states = new List<BillableReviewState>();
+
+        foreach (var today in new[] { new DateOnly(2026, 12, 9), new DateOnly(2026, 12, 10) })
+        {
+            var cutOff = today.AddDays(-5);
+            await ReviewAsync(harness, review => review.ApplyPostingRulesAsync(today, cutOff, TestContext.Current.CancellationToken));
+            states.Add((await FindAsync(harness, item.ItemId)).EffectiveReviewState);
+        }
+
+        // Assert
+        Assert.Equal([BillableReviewState.Deferred, BillableReviewState.Pending], states);
+    }
+
+    [Fact]
+    public async Task ARulesApproval_ThatCouldNotBePosted_IsPostedByALaterRun_ButNotWhatAReviewerApprovedOrTookOff()
+    {
+        // Arrange: a rule allowed to post only from its second run on, an item a reviewer approved, and one whose posting is
+        // reversed later.
+        var mayPost = false;
+        await using var harness = await RuleHarnessAsync(() => mayPost);
+        var byRule = await AddItemAsync(harness, "By the rule", 1m, 100m, configure: entry => entry.SourceType = "TimeEntry");
+        var byReviewer = await AddItemAsync(harness, "By a reviewer", 1m, 100m, configure: entry => entry.SourceType = "TimeEntry");
+        await ReviewAsync(harness, review => review.ApproveAsync([byReviewer.ItemId], _reviewer, TestContext.Current.CancellationToken));
+        var day = new DateOnly(2026, 11, 30);
+        Task RunAsync() => ReviewAsync(harness, review => review.ApplyPostingRulesAsync(day, day, TestContext.Current.CancellationToken));
+
+        // Act
+        await RunAsync();
+        var first = await FindAsync(harness, byRule.ItemId);
+        mayPost = true;
+        await RunAsync();
+        var second = await FindAsync(harness, byRule.ItemId);
+        await ReviewAsync(harness, review => review.ReverseAsync([byRule.ItemId], "Not this month", _reviewer, TestContext.Current.CancellationToken));
+        await RunAsync();
+        var reversed = await FindAsync(harness, byRule.ItemId);
+
+        // Assert
+        Assert.Equal((BillableReviewState.Approved, false), (first.ReviewState, first.IsBilled));
+        Assert.True(second.IsBilled);
+        Assert.False(reversed.IsBilled);
+        Assert.False((await FindAsync(harness, byReviewer.ItemId)).IsBilled);
+    }
+
+    [Fact]
     public async Task Post_Twice_PostsEachItemOnce()
     {
         // Arrange
@@ -143,6 +228,24 @@ public sealed class BillingReviewTests
         Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
         Assert.False(refused.Succeeded);
         Assert.Equal(BillableReviewState.Posted, (await FindAsync(harness, second.ItemId)).EffectiveReviewState);
+    }
+
+    // Billing with an enabled rule that approves time and posts it at once.
+    private static async Task<InvoicingTestHarness> RuleHarnessAsync(Func<bool> mayPost = null)
+    {
+        var authorizer = new Mock<IBillingPostingRuleAuthorizer>();
+        authorizer.Setup(service => service.CanPostAsync(It.IsAny<BillingPostingRule>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => mayPost?.Invoke() ?? true);
+
+        var harness = await InvoicingTestHarness.CreateAsync(configureServices: services => services.AddSingleton(authorizer.Object));
+
+        await harness.InScopeAsync(async services =>
+        {
+            await services.GetRequiredService<ICatalogManager<BillingPostingRule>>().CreateAsync(new BillingPostingRule { ItemId = "rule-1", Name = "Time", SourceType = "TimeEntry", PostImmediately = true, Enabled = true });
+
+            return true;
+        });
+
+        return harness;
     }
 
     private static Task<BillableItem> AddItemAsync(InvoicingTestHarness harness, string description, decimal quantity, decimal price, DateOnly? date = null, Action<BillableItem> configure = null)

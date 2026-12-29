@@ -92,13 +92,15 @@ public interface IBillingReviewService
     Task<BillingReviewResult> ReverseAsync(IEnumerable<string> ids, string reason, BillingReviewer reviewer, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Runs the enabled posting rules: approves the waiting items of each rule's source (within its amount), posts them
-    /// when the rule says so, and returns deferred items whose day came back to the queue.
+    /// Runs the enabled posting rules: approves the waiting items of each rule's source (within its amount) and returns
+    /// deferred items whose day came back to the queue. A rule that posts at once approves the items up to the cut-off day,
+    /// so later ones can still be reviewed, and posts them with any it approved earlier that weren't posted.
     /// </summary>
+    /// <param name="today">The day it is, which brings back the items deferred until then.</param>
     /// <param name="cutOffDate">The cut-off day of the postings the rules make.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>How many items the rules approved.</returns>
-    Task<int> ApplyPostingRulesAsync(DateOnly cutOffDate, CancellationToken cancellationToken = default);
+    Task<int> ApplyPostingRulesAsync(DateOnly today, DateOnly cutOffDate, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

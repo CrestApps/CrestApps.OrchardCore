@@ -113,13 +113,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
 
     /// <inheritdoc/>
     public Task<BillingReviewResult> ApproveAsync(IEnumerable<string> ids, BillingReviewer reviewer, CancellationToken cancellationToken = default)
-        => ChangeAsync(ids, BillableReviewActions.Approve, null, reviewer, item =>
-        {
-            item.ReviewState = BillableReviewState.Approved;
-            item.DeferredUntil = null;
-
-            return null;
-        }, cancellationToken);
+        => ChangeAsync(ids, BillableReviewActions.Approve, null, reviewer, Approve, cancellationToken);
 
     /// <inheritdoc/>
     public Task<BillingReviewResult> AdjustAsync(string id, BillableItemChange change, BillingReviewer reviewer, CancellationToken cancellationToken = default)
@@ -350,16 +344,17 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
     }
 
     /// <inheritdoc/>
-    public async Task<int> ApplyPostingRulesAsync(DateOnly cutOffDate, CancellationToken cancellationToken = default)
+    public async Task<int> ApplyPostingRulesAsync(DateOnly today, DateOnly cutOffDate, CancellationToken cancellationToken = default)
     {
         var store = _serviceProvider.GetService<IBillingPostingRuleStore>();
         var rules = store is null ? [] : await store.ListEnabledAsync(cancellationToken);
         var approved = 0;
 
         // Deferred items whose day came: back to waiting.
-        var today = cutOffDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var day = today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var cutOff = cutOffDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var deferred = nameof(BillableReviewState.Deferred);
-        var due = (await _session.Query<BillableItem, BillableItemReviewIndex>(index => index.ReviewState == deferred && index.DeferredUntil != null && index.DeferredUntil <= today, collection: InvoicingConstants.CollectionName)
+        var due = (await _session.Query<BillableItem, BillableItemReviewIndex>(index => index.ReviewState == deferred && index.DeferredUntil != null && index.DeferredUntil <= day, collection: InvoicingConstants.CollectionName)
             .Take(MaxPageSize)
             .ListAsync(cancellationToken)).ToList();
 
@@ -383,34 +378,56 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
                 search = search.Where(index => index.Amount <= maximum);
             }
 
-            var ids = (await search.Take(MaxPageSize).ListAsync(cancellationToken)).Select(item => item.ItemId).ToList();
+            // A rule posts with the permission of whoever saved it to post: without it, it only approves.
+            var posts = rule.PostImmediately && _serviceProvider.GetService<IBillingPostingRuleAuthorizer>() is { } authorizer && await authorizer.CanPostAsync(rule, cancellationToken);
 
-            if (ids.Count == 0)
+            // An item after the cut-off day isn't posted yet, so it stays in the queue, where it can still be reviewed.
+            if (rule.PostImmediately)
             {
-                continue;
+                search = search.Where(index => index.Date <= cutOff);
             }
 
-            var outcome = await ApproveAsync(ids, null, cancellationToken);
-            approved += outcome.Changed.Count;
+            var ids = (await search.Take(MaxPageSize).ListAsync(cancellationToken)).Select(item => item.ItemId).ToList();
 
-            if (rule.PostImmediately && outcome.Changed.Count > 0)
+            if (ids.Count > 0)
             {
-                // A rule posts with the permission of whoever saved it to post: without it, it only approves.
-                if (_serviceProvider.GetService<IBillingPostingRuleAuthorizer>() is { } authorizer && await authorizer.CanPostAsync(rule, cancellationToken))
-                {
-                    await PostAsync(new BillingPostRequest { CutOffDate = cutOffDate, ItemIds = outcome.Changed }, cancellationToken);
-                }
-                else
+                approved += (await ChangeAsync(ids, BillableReviewActions.Approve, null, null, Approve, cancellationToken, rule.ItemId)).Changed.Count;
+
+                if (rule.PostImmediately && !posts)
                 {
                     _logger.LogWarning("The billing posting rule '{RuleId}' approved items but did not post them: nobody who may post billing saved it to post.", rule.ItemId);
                 }
+            }
+
+            // With what the rule approved on an earlier run that couldn't post it, such as while billing was being posted.
+            if (posts && await ApprovedByRuleAsync(rule, cutOffDate, cancellationToken) is { Count: > 0 } ready)
+            {
+                await PostAsync(new BillingPostRequest { CutOffDate = cutOffDate, ItemIds = ready }, cancellationToken);
             }
         }
 
         return approved;
     }
 
-    private async Task<BillingReviewResult> ChangeAsync(IEnumerable<string> ids, string action, string reason, BillingReviewer reviewer, Func<BillableItem, string> change, CancellationToken cancellationToken)
+    // The items up to the cut-off day whose approval is the rule's: nobody decided anything else about them since.
+    private async Task<IList<string>> ApprovedByRuleAsync(BillingPostingRule rule, DateOnly cutOffDate, CancellationToken cancellationToken)
+    {
+        var items = await ApprovedAsync(new BillingPostRequest { CutOffDate = cutOffDate, SourceType = rule.SourceType }, cancellationToken);
+
+        return [.. items
+            .Where(item => item.Adjustments?.LastOrDefault(adjustment => adjustment.Action != BillableReviewActions.Adjust) is { Action: BillableReviewActions.Approve, PostingRuleId: { } ruleId } && string.Equals(ruleId, rule.ItemId, StringComparison.Ordinal))
+            .Select(item => item.ItemId)];
+    }
+
+    private static string Approve(BillableItem item)
+    {
+        item.ReviewState = BillableReviewState.Approved;
+        item.DeferredUntil = null;
+
+        return null;
+    }
+
+    private async Task<BillingReviewResult> ChangeAsync(IEnumerable<string> ids, string action, string reason, BillingReviewer reviewer, Func<BillableItem, string> change, CancellationToken cancellationToken, string postingRuleId = null)
     {
         var result = new BillingReviewResult();
         var wanted = (ids ?? []).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToList();
@@ -459,7 +476,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
                     continue;
                 }
 
-                Record(item, action, reason, reviewer, before);
+                Record(item, action, reason, reviewer, before, postingRuleId);
                 await _items.UpdateAsync(item, null, cancellationToken);
                 changed.Add(item);
                 result.Changed.Add(item.ItemId);
@@ -476,7 +493,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
         return result;
     }
 
-    private void Record(BillableItem item, string action, string reason, BillingReviewer reviewer, BillableItemValues before)
+    private void Record(BillableItem item, string action, string reason, BillingReviewer reviewer, BillableItemValues before, string postingRuleId = null)
     {
         item.Adjustments ??= [];
         item.Adjustments.Add(new BillableItemAdjustment
@@ -488,6 +505,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
             Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
             Before = before,
             After = BillableItemValues.Of(item),
+            PostingRuleId = postingRuleId,
         });
     }
 

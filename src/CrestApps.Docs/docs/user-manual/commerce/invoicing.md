@@ -264,7 +264,7 @@ For the items you tick, choose the action from the list's **Actions** menu. **Ma
 
 Click **Post to invoices**, choose the day in **Post work up to**, and the approved items up to that day go on draft invoices: one per customer and currency, split further when the customer's billing profile says so (by agreement, by project or by subject). Posting again never bills an item twice. Before an invoice is issued, **Reverse** takes an item off it and back to the queue.
 
-**Commerce** → **Billing posting rules** approves the items of a source you trust automatically, up to an amount, and can post them at once.
+**Commerce** → **Billing posting rules** approves the items of a source you trust automatically, up to an amount, and can post them at once. A rule that posts at once leaves an item in the queue until the cut-off day of the settings reaches it, so you can still change or defer it until then.
 
 ## Invoices in other currencies
 
