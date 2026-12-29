@@ -25,6 +25,8 @@ public sealed class PsaInsightsJourneyTests
     private const string Viewer = "insights-viewer";
     private const string Manager = "insights-manager";
 
+    private static readonly string[] _layouts = ["List", "Grid"];
+
     // The list's filters are Orchard Core's select picker, as on its own Content items list: its style sheet takes the
     // focus outline of the buttons away and the admin theme's takes the shadow that replaces it.
     private static readonly string[] _filterFocus =
@@ -59,72 +61,92 @@ public sealed class PsaInsightsJourneyTests
         await UserAsync(tenant, Manager, PsaAnalyticsPermissions.ViewPsaFinancials, PsaAnalyticsPermissions.ViewSiteWidePsaTrends, PsaAnalyticsPermissions.ManagePsaInsights);
         await SeedAsync(tenant);
 
-        await using var viewer = await _site.OpenAsync(tenant.BaseAddress, viewport);
-        await using var manager = await _site.OpenAsync(tenant.BaseAddress, viewport);
-        await viewer.SignInAsync(Viewer, TestSiteLogin.Password);
-        await manager.SignInAsync(Manager, TestSiteLogin.Password);
-
-        foreach (var layout in new[] { "List", "Grid" })
+        // One person at a time, each in the only open tab.
+        await using (var viewer = await SignInAsync(tenant, viewport, Viewer))
         {
-            // Act: the viewer.
-            await viewer.GotoAsync("Admin/psa/insights");
-            await ChooseLayoutAsync(viewer, layout);
+            foreach (var layout in _layouts)
+            {
+                // Act
+                await viewer.GotoAsync("Admin/psa/insights");
+                await ChooseLayoutAsync(viewer, layout);
 
-            // Assert: both cards, the second without its loss, and nothing to change them with.
-            await Expect(Card(viewer, "card-contoso")).ToContainTextAsync("Contoso");
-            await Expect(Card(viewer, "card-fabrikam")).ToContainTextAsync("Fabrikam");
-            await Expect(Card(viewer, "card-fabrikam")).Not.ToContainTextAsync("250");
-            await Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Mark handled" })).ToHaveCountAsync(0);
-            await Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Dismiss", Exact = true })).ToHaveCountAsync(0);
-            await Expect(viewer.Page.GetByText("Dismiss a card that needs nothing")).ToHaveCountAsync(0);
-            await CheckAsync(viewer, $"psa-insights-viewer-{layout}");
+                // Assert: both cards, the second without its loss, and nothing to change them with.
+                await Expect(Card(viewer, "card-contoso")).ToContainTextAsync("Contoso");
+                await Expect(Card(viewer, "card-fabrikam")).ToContainTextAsync("Fabrikam");
+                await Expect(Card(viewer, "card-fabrikam")).Not.ToContainTextAsync("250");
+                await Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Mark handled" })).ToHaveCountAsync(0);
+                await Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Dismiss", Exact = true })).ToHaveCountAsync(0);
+                await Expect(viewer.Page.GetByText("Dismiss a card that needs nothing")).ToHaveCountAsync(0);
+                await CheckAsync(viewer, $"psa-insights-viewer-{layout}");
+            }
 
-            // Act: the manager, who sees the loss too.
-            await manager.GotoAsync("Admin/psa/insights");
-            await ChooseLayoutAsync(manager, layout);
-
-            // Assert
-            await Expect(Card(manager, "card-fabrikam")).ToContainTextAsync("250");
-            await Expect(manager.Page.GetByRole(AriaRole.Button, new() { Name = "Mark handled" })).ToHaveCountAsync(2);
-            await Expect(manager.Page.GetByText("Dismiss a card that needs nothing")).ToBeVisibleAsync();
-            await CheckAsync(manager, $"psa-insights-manager-{layout}");
+            // Assert: the trend counts the whole site, so the viewer's report has none.
+            await viewer.GotoAsync("Admin/Reports/view/psa-kpis");
+            await Expect(viewer.Page.GetByText("Service levels").First).ToBeVisibleAsync();
+            await Expect(viewer.Page.GetByText("The whole site, from the KPIs kept every night.")).ToHaveCountAsync(0);
+            await CheckAsync(viewer, "psa-kpis-viewer");
         }
 
-        // Act: the manager marks one handled by keyboard, and dismisses the other.
-        await manager.GotoAsync("Admin/psa/insights");
-        await ChooseLayoutAsync(manager, "List");
-        var handle = Card(manager, "card-contoso").GetByRole(AriaRole.Button, new() { Name = "Mark handled" });
-        await handle.FocusAsync();
-        await manager.Page.Keyboard.PressAsync("Enter");
-        await Expect(Card(manager, "card-contoso")).ToHaveCountAsync(0);
-        await Card(manager, "card-fabrikam").GetByRole(AriaRole.Button, new() { Name = "Dismiss", Exact = true }).ClickAsync();
-        await Expect(Card(manager, "card-fabrikam")).ToHaveCountAsync(0);
-        await CheckAsync(manager, "psa-insights-manager-empty");
+        await using (var manager = await SignInAsync(tenant, viewport, Manager))
+        {
+            foreach (var layout in _layouts)
+            {
+                // Act
+                await manager.GotoAsync("Admin/psa/insights");
+                await ChooseLayoutAsync(manager, layout);
 
-        // Assert: it is so for the viewer too, who finds the handled card without a button.
-        await viewer.GotoAsync("Admin/psa/insights");
-        await Expect(viewer.Page.Locator("[data-insight-id]")).ToHaveCountAsync(0);
-        await viewer.GotoAsync("Admin/psa/insights?status=Handled");
-        await Expect(Card(viewer, "card-contoso")).ToBeVisibleAsync();
-        await Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Open again" })).ToHaveCountAsync(0);
-        await CheckAsync(viewer, "psa-insights-viewer-handled");
+                // Assert: the manager sees the loss too.
+                await Expect(Card(manager, "card-fabrikam")).ToContainTextAsync("250");
+                await Expect(manager.Page.GetByRole(AriaRole.Button, new() { Name = "Mark handled" })).ToHaveCountAsync(2);
+                await Expect(manager.Page.GetByText("Dismiss a card that needs nothing")).ToBeVisibleAsync();
+                await CheckAsync(manager, $"psa-insights-manager-{layout}");
+            }
 
-        // Act and assert: the manager opens it again.
-        await manager.GotoAsync("Admin/psa/insights?status=Handled");
-        await Card(manager, "card-contoso").GetByRole(AriaRole.Button, new() { Name = "Open again" }).ClickAsync();
-        await manager.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await manager.GotoAsync("Admin/psa/insights");
-        await Expect(Card(manager, "card-contoso")).ToBeVisibleAsync();
+            // Act: the manager marks one handled by keyboard, and dismisses the other.
+            await manager.GotoAsync("Admin/psa/insights");
+            await ChooseLayoutAsync(manager, "List");
+            var handle = Card(manager, "card-contoso").GetByRole(AriaRole.Button, new() { Name = "Mark handled" });
+            await handle.FocusAsync();
+            await manager.Page.Keyboard.PressAsync("Enter");
+            await Expect(Card(manager, "card-contoso")).ToHaveCountAsync(0);
+            await Card(manager, "card-fabrikam").GetByRole(AriaRole.Button, new() { Name = "Dismiss", Exact = true }).ClickAsync();
+            await Expect(Card(manager, "card-fabrikam")).ToHaveCountAsync(0);
+            await CheckAsync(manager, "psa-insights-manager-empty");
 
-        // Act and assert: the trend counts the whole site, so only the manager's report has it.
-        await viewer.GotoAsync("Admin/Reports/view/psa-kpis");
-        await Expect(viewer.Page.GetByText("Service levels").First).ToBeVisibleAsync();
-        await Expect(viewer.Page.GetByText("The whole site, from the KPIs kept every night.")).ToHaveCountAsync(0);
-        await CheckAsync(viewer, "psa-kpis-viewer");
+            // Assert: the manager's report has the trend.
+            await manager.GotoAsync("Admin/Reports/view/psa-kpis");
+            await Expect(manager.Page.GetByText("The whole site, from the KPIs kept every night.")).ToBeVisibleAsync();
+            await CheckAsync(manager, "psa-kpis-manager");
+        }
 
-        await manager.GotoAsync("Admin/Reports/view/psa-kpis");
-        await Expect(manager.Page.GetByText("The whole site, from the KPIs kept every night.")).ToBeVisibleAsync();
-        await CheckAsync(manager, "psa-kpis-manager");
+        await using (var viewer = await SignInAsync(tenant, viewport, Viewer))
+        {
+            // Assert: it is so for the viewer too, who finds the handled card without a button.
+            await viewer.GotoAsync("Admin/psa/insights");
+            await Expect(viewer.Page.Locator("[data-insight-id]")).ToHaveCountAsync(0);
+            await viewer.GotoAsync("Admin/psa/insights?status=Handled");
+            await Expect(Card(viewer, "card-contoso")).ToBeVisibleAsync();
+            await Expect(viewer.Page.GetByRole(AriaRole.Button, new() { Name = "Open again" })).ToHaveCountAsync(0);
+            await CheckAsync(viewer, "psa-insights-viewer-handled");
+        }
+
+        await using (var manager = await SignInAsync(tenant, viewport, Manager))
+        {
+            // Act and assert: the manager opens it again.
+            await manager.GotoAsync("Admin/psa/insights?status=Handled");
+            await Card(manager, "card-contoso").GetByRole(AriaRole.Button, new() { Name = "Open again" }).ClickAsync();
+            await manager.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+            await manager.GotoAsync("Admin/psa/insights");
+            await Expect(Card(manager, "card-contoso")).ToBeVisibleAsync();
+        }
+    }
+
+    private async Task<SitePage> SignInAsync(TestTenant tenant, Viewport viewport, string userName)
+    {
+        var page = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await page.SignInAsync(userName, TestSiteLogin.Password);
+
+        return page;
     }
 
     private static ILocator Card(SitePage page, string id)

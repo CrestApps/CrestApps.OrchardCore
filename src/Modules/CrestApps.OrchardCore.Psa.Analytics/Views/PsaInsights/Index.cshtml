@@ -22,7 +22,8 @@
     <admin-list-list item-css-class="list-group-item" />
     <admin-list-grid>
         <admin-list-column name="Name" position="20" title="@T["Insight"]" />
-        <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+        @* As wide as its badges, like "auto", but they wrap where a phone stacks the columns. *@
+        <admin-list-column name="Details" position="30" title="@T["Details"]" width="max-content" />
         <admin-list-column type="Actions" title="@T["Actions"]" />
     </admin-list-grid>
 </admin-list>
