@@ -10,8 +10,9 @@ using OrchardCore.Recipes.Models;
 namespace CrestApps.OrchardCore.SiteResources.IntegrationTests;
 
 /// <summary>
-/// The widgets of the published profile on a site without Orchard Core's Layers: they arrive by recipe, show in the
-/// layout of the theme when their conditions are met, and never take a page down.
+/// The layers and widgets of the published profile on a site with Orchard Core's Layers Core, and so without its admin
+/// pages: they arrive by recipe, show in the layout of the theme next to those of the site's own layers when the
+/// conditions of their layer are met, and never take a page down.
 /// </summary>
 public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHost>
 {
@@ -28,11 +29,19 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
         // Arrange
         var tenant = await CreateSiteAsync();
         var profiles = CreateProfiles(
-            CreateWidget("Everywhere"),
-            CreateWidget("Homepage only", new JsonObject { ["$type"] = "OrchardCore.Rules.Models.HomepageCondition, OrchardCore.Rules", ["Name"] = "HomepageCondition", ["ConditionId"] = "c1", ["Value"] = true }),
-            CreateWidget("Other pages", new JsonObject { ["$type"] = "OrchardCore.Rules.Models.HomepageCondition, OrchardCore.Rules", ["Name"] = "HomepageCondition", ["ConditionId"] = "c2", ["Value"] = false }),
-            CreateWidget("Broken script", new JsonObject { ["$type"] = "OrchardCore.Rules.Models.JavascriptCondition, OrchardCore.Rules", ["Name"] = "JavascriptCondition", ["ConditionId"] = "c3", ["Script"] = "return missing.value;" }),
-            CreateWidget("Condition of another feature", new JsonObject { ["$type"] = "Gone.Condition, Gone", ["Name"] = "Gone", ["ConditionId"] = "c4" }));
+            CreateLayer("Every page", CreateCondition("Boolean", "Value", true)),
+            CreateLayer("Home page", CreateCondition("Homepage", "Value", true)),
+            CreateLayer("Other pages", CreateCondition("Homepage", "Value", false)),
+            CreateLayer("Broken script", CreateCondition("Javascript", "Script", "return missing.value;")),
+            CreateLayer("No conditions"),
+            CreateWidget("Everywhere", "Every page"),
+            CreateWidget("Homepage only", "Home page"),
+            CreateWidget("Elsewhere", "Other pages"),
+            CreateWidget("Broken", "Broken script"),
+            CreateWidget("Never", "No conditions"));
+
+        // The site has a layer of its own, with a widget in the same zone.
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "SiteLayer", ["steps"] = new JsonArray(CreateSiteLayer(), CreateSiteWidget()) });
 
         // Act
         await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Profiles", ["steps"] = new JsonArray(profiles) });
@@ -42,8 +51,8 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
         var home = await GetAsync(visitor, string.Empty);
         var about = await GetAsync(visitor, "about");
 
-        Assert.Equal(["Everywhere", "Homepage only"], FindWidgets(home));
-        Assert.Equal(["Everywhere", "Other pages"], FindWidgets(about));
+        Assert.Equal(["Everywhere", "Homepage only", "Of the site"], FindWidgets(home).Order());
+        Assert.Equal(["Elsewhere", "Everywhere", "Of the site"], FindWidgets(about).Order());
 
         using var admin = await _host.CreateClientAsync(tenant.BaseAddress, TestSiteLogin.UserName, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -54,8 +63,8 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
         await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Again", ["steps"] = new JsonArray(exported) });
 
         // Assert
-        Assert.Contains("Gone.Condition, Gone", exported.ToJsonString());
-        Assert.Equal(["Everywhere", "Homepage only"], FindWidgets(await GetAsync(visitor, string.Empty)));
+        Assert.DoesNotContain("Of the site", exported.ToJsonString());
+        Assert.Equal(["Everywhere", "Homepage only", "Of the site"], FindWidgets(await GetAsync(visitor, string.Empty)).Order());
     }
 
     [Fact]
@@ -63,7 +72,7 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
     {
         // Arrange
         var tenant = await CreateSiteAsync();
-        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Profiles", ["steps"] = new JsonArray(CreateProfiles(CreateWidget("Everywhere"))) });
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject { ["name"] = "Profiles", ["steps"] = new JsonArray(CreateProfiles(CreateLayer("Every page", CreateCondition("Boolean", "Value", true)), CreateWidget("Everywhere", "Every page"))) });
         using var visitor = await _host.CreateClientAsync(tenant.BaseAddress, null, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Single(FindWidgets(await GetAsync(visitor, string.Empty)));
 
@@ -89,7 +98,7 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
             "OrchardCore.HomeRoute",
             "OrchardCore.Html",
             "OrchardCore.Themes",
-            ThemeDesignerConstants.Features.ThemeDesigner);
+            ThemeDesignerConstants.Features.Layers);
 
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {
@@ -158,15 +167,31 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
             ["Profiles"] = new JsonArray(new JsonObject { ["Name"] = "Standard", ["Publish"] = true, ["Items"] = new JsonArray(items) }),
         };
 
-    private static JsonObject CreateWidget(string name, params JsonNode[] conditions)
+    private static JsonObject CreateLayer(string name, params JsonNode[] conditions)
+        => new()
+        {
+            [nameof(ThemeProfileItem.Kind)] = ThemeProfileItemKinds.Layer,
+            [nameof(ThemeProfileItem.Name)] = name,
+            [nameof(ThemeProfileItem.Properties)] = new JsonObject { ["LayerRule"] = new JsonObject { ["Conditions"] = new JsonArray(conditions) } },
+        };
+
+    private static JsonObject CreateCondition(string type, string property, JsonNode value)
+        => new()
+        {
+            ["$type"] = $"OrchardCore.Rules.Models.{type}Condition, OrchardCore.Rules",
+            ["Name"] = type + "Condition",
+            [property] = value,
+        };
+
+    private static JsonObject CreateWidget(string name, string layer)
         => new()
         {
             [nameof(ThemeProfileItem.Kind)] = ThemeProfileItemKinds.Widget,
             [nameof(ThemeProfileItem.Name)] = name,
             [nameof(ThemeProfileItem.Properties)] = new JsonObject
             {
+                ["Layer"] = layer,
                 ["Zone"] = "Footer",
-                ["Rule"] = new JsonObject { ["Name"] = "Rule", ["ConditionId"] = "rule", ["Conditions"] = new JsonArray(conditions) },
                 ["ContentItem"] = new JsonObject
                 {
                     ["ContentItemId"] = Guid.NewGuid().ToString("N")[..26],
@@ -174,6 +199,34 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
                     ["HtmlBodyPart"] = new JsonObject { ["Html"] = $"<p>(({name}))</p>" },
                 },
             },
+        };
+
+    private static JsonObject CreateSiteLayer()
+        => new()
+        {
+            ["name"] = "Layers",
+            ["Layers"] = new JsonArray(new JsonObject
+            {
+                ["Name"] = "Always",
+                ["LayerRule"] = new JsonObject { ["Conditions"] = new JsonArray(CreateCondition("Boolean", "Value", true)) },
+            }),
+        };
+
+    private static JsonObject CreateSiteWidget()
+        => new()
+        {
+            ["name"] = "Content",
+            ["data"] = new JsonArray(new JsonObject
+            {
+                ["ContentItemId"] = Guid.NewGuid().ToString("N")[..26],
+                ["ContentItemVersionId"] = Guid.NewGuid().ToString("N")[..26],
+                ["ContentType"] = "Notice",
+                ["DisplayText"] = "Of the site",
+                ["Latest"] = true,
+                ["Published"] = true,
+                ["LayerMetadata"] = new JsonObject { ["Layer"] = "Always", ["Zone"] = "Footer", ["Position"] = 5 },
+                ["HtmlBodyPart"] = new JsonObject { ["Html"] = "<p>((Of the site))</p>" },
+            }),
         };
 
     private static string[] FindWidgets(string page)

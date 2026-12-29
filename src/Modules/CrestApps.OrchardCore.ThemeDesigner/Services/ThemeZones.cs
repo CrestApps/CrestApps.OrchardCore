@@ -1,73 +1,118 @@
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Storage;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Entities;
+using OrchardCore.Layers.Models;
+using OrchardCore.Layers.Services;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// Finds the zones widgets can go in. Orchard Core has no list of them: a zone is a name a layout renders. They are read
-/// from the layout the site renders with, the profile's own one first, and from the list of zones an administrator keeps
-/// for Layers, when there is one.
+/// Finds the zones widgets can go in, and changes the site's list of them. A zone is a name a layout renders, so they are
+/// read from the layout the site renders with, the profile's own one first, besides the list Orchard Core keeps for the
+/// widgets of its layers.
 /// </summary>
 internal sealed partial class ThemeZones
 {
     // A theme renders the page's meta tags in it, inside the head.
     private const string HeadZone = "HeadMeta";
 
+    // Every layout renders the page's content in this one.
+    private const string ContentZone = "Content";
+
     private readonly IThemeShapeExplorer _shapeExplorer;
     private readonly ThemeSiteItems _siteItems;
+    private readonly ThemeProfileStore _store;
+    private readonly ThemeWidgets _widgets;
     private readonly ISiteService _siteService;
+    private readonly ILayerService _layerService;
+
+    internal readonly IStringLocalizer S;
 
     public ThemeZones(
         IThemeShapeExplorer shapeExplorer,
         ThemeSiteItems siteItems,
-        ISiteService siteService)
+        ThemeProfileStore store,
+        ThemeWidgets widgets,
+        ISiteService siteService,
+        ILayerService layerService,
+        IStringLocalizer<ThemeZones> stringLocalizer)
     {
         _shapeExplorer = shapeExplorer;
         _siteItems = siteItems;
+        _store = store;
+        _widgets = widgets;
         _siteService = siteService;
+        _layerService = layerService;
+        S = stringLocalizer;
     }
 
     /// <summary>
-    /// Lists the zones, or returns an empty list when the layout can't be read.
+    /// Gets the site's list of zones, the one Orchard Core's 'Zones' page also shows.
+    /// </summary>
+    public async Task<IReadOnlyList<string>> GetSiteListAsync()
+        => (await _siteService.GetSettingsAsync<LayerSettings>()).Zones ?? [];
+
+    /// <summary>
+    /// Lists the zones of a profile. A zone one of its widgets is in is always there, so no widget is out of sight.
     /// </summary>
     /// <param name="items">The items of the profile.</param>
-    public async Task<IReadOnlyList<string>> ListAsync(IEnumerable<ThemeProfileItem> items)
+    public async Task<ThemeZoneList> ListAsync(IEnumerable<ThemeProfileItem> items)
     {
         var profile = new ThemeProfileContent(items);
-        var site = await _siteItems.GetAsync();
-        var layout = profile.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
-            site.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
-            (await _shapeExplorer.GetShapeSourceAsync(ThemeDesignScope.Site, "Layout"))?.Content;
-
-        // Pages of a certain kind can have a layout of their own.
-        var alternates = profile.Items
-            .Concat(site.Items)
-            .Where(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && item.Name.StartsWith("Layout__", StringComparison.OrdinalIgnoreCase))
-            .Select(item => item.Content);
-
-        var zones = alternates.Prepend(layout).SelectMany(Find).ToList();
-
-        if (zones.Count == 0)
-        {
-            return [];
-        }
-
-        var settings = await _siteService.GetSiteSettingsAsync();
-
-        if (settings.Properties["LayerSettings"]?["Zones"] is JsonArray layerZones)
-        {
-            zones.AddRange(layerZones.OfType<JsonValue>().Select(zone => zone.ToString()));
-        }
-
-        // Every layout renders the page's content in this one.
-        return zones
-            .Append("Content")
-            .Where(zone => !string.IsNullOrWhiteSpace(zone) && !zone.Equals(HeadZone, StringComparison.OrdinalIgnoreCase))
+        var layout = await FindInLayoutAsync(profile);
+        var known = (await GetSiteListAsync())
+            .Concat(layout.Append(ContentZone).Order(StringComparer.OrdinalIgnoreCase))
+            .Where(zone => !string.IsNullOrWhiteSpace(zone))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Order(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        var added = GetUsed(profile).Except(known, StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        return new ThemeZoneList([.. known, .. added], layout.Count == 0 ? [] : added);
+    }
+
+    /// <summary>
+    /// Changes the site's list of zones, unless a widget would lose its zone. The widgets of the site's own layers count
+    /// too, because Orchard Core's page doesn't show those in a zone that isn't on the list.
+    /// </summary>
+    /// <param name="zones">The zones.</param>
+    /// <returns>Why the list isn't changed, or nothing when it is.</returns>
+    public async Task<IReadOnlyList<string>> SaveSiteListAsync(IEnumerable<string> zones)
+    {
+        var after = zones.Where(zone => !string.IsNullOrWhiteSpace(zone)).Select(zone => zone.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var removed = (await GetSiteListAsync()).Except(after, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (removed.Count > 0)
+        {
+            var published = await _store.GetPublishedAsync();
+            var errors = (await _store.ListAsync())
+                .SelectMany(profile => GetUsed(new ThemeProfileContent(profile.Items)).Select(zone => (Zone: zone, profile.Name)))
+                .Concat(GetUsed(published.Content).Select(zone => (Zone: zone, Name: published.ProfileName)))
+                .Where(use => removed.Contains(use.Zone))
+                .Distinct()
+                .GroupBy(use => use.Zone, StringComparer.OrdinalIgnoreCase)
+                .Select(zone => S["'{0}' has to stay, because widgets of these profiles are in it: {1}. Move them to another zone first.", zone.Key, string.Join(", ", zone.Select(use => use.Name))].Value)
+                .Concat((await _layerService.GetLayerWidgetsMetadataAsync(index => index.Latest))
+                    .Select(widget => widget.Zone)
+                    .Where(zone => zone is not null && removed.Contains(zone))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Select(zone => S["'{0}' has to stay, because widgets of the site's own layers are in it.", zone].Value))
+                .ToArray();
+
+            if (errors.Length > 0)
+            {
+                return errors;
+            }
+        }
+
+        var site = await _siteService.LoadSiteSettingsAsync();
+
+        site.Put(new LayerSettings { Zones = after });
+        await _siteService.UpdateSiteSettingsAsync(site);
+
+        return [];
     }
 
     /// <summary>
@@ -78,6 +123,32 @@ internal sealed partial class ThemeZones
         => string.IsNullOrEmpty(layout)
             ? []
             : ZoneRegex().Matches(layout).Select(match => match.Groups["zone"].Value);
+
+    /// <summary>
+    /// Lists the zones the layout renders, or none when it can't be read.
+    /// </summary>
+    /// <param name="profile">The items of the profile, or an empty one for the layout of the site itself.</param>
+    public async Task<IReadOnlyList<string>> FindInLayoutAsync(ThemeProfileContent profile)
+    {
+        var site = await _siteItems.GetAsync();
+        var layout = profile.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
+            site.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
+            (await _shapeExplorer.GetShapeSourceAsync(ThemeDesignScope.Site, "Layout"))?.Content;
+
+        // Pages of a certain kind can have a layout of their own.
+        return profile.Items
+            .Concat(site.Items)
+            .Where(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && item.Name.StartsWith("Layout__", StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.Content)
+            .Prepend(layout)
+            .SelectMany(Find)
+            .Where(zone => !zone.Equals(HeadZone, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private IEnumerable<string> GetUsed(ThemeProfileContent profile)
+        => _widgets.List(profile).Select(entry => entry.Widget.Zone).Distinct(StringComparer.OrdinalIgnoreCase);
 
     [GeneratedRegex("""(?:\bRenderSection(?:Async)?\(\s*(?:name:\s*)?|\{%-?\s*render_section\s+(?:name:\s*)?)["'](?<zone>[A-Za-z0-9_]+)["']""", RegexOptions.None, 1000)]
     private static partial Regex ZoneRegex();

@@ -37,5 +37,10 @@ public class ThemeProfileItemEditViewModel
     /// </summary>
     public ThemeFileTemplate File { get; set; }
 
+    /// <summary>
+    /// Gets or sets the local address the page leads back to, or <see langword="null"/> for the page of the profile.
+    /// </summary>
+    public string ReturnUrl { get; set; }
+
     public IShape Editor { get; set; }
 }

@@ -29,7 +29,13 @@ public static class ThemeProfileItemKinds
     public const string Script = "Script";
 
     /// <summary>
-    /// A widget: content of a widget type, with the zone it goes in and the conditions it shows under.
+    /// A layer: a name for the conditions under which its widgets show. The 'Theme Designer Layers' feature brings it.
+    /// </summary>
+    public const string Layer = "Layer";
+
+    /// <summary>
+    /// A widget: content of a widget type, with the zone and the layer it is in. The 'Theme Designer Layers' feature
+    /// brings it.
     /// </summary>
     public const string Widget = "Widget";
 

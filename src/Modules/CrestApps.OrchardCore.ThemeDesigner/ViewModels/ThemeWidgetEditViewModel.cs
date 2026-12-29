@@ -28,6 +28,11 @@ public class ThemeWidgetEditViewModel
     public string Description { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the layer.
+    /// </summary>
+    public string Layer { get; set; }
+
+    /// <summary>
     /// Gets or sets the zone.
     /// </summary>
     public string Zone { get; set; }
@@ -35,7 +40,7 @@ public class ThemeWidgetEditViewModel
     /// <summary>
     /// Gets or sets the order in the zone.
     /// </summary>
-    public int Position { get; set; }
+    public double Position { get; set; }
 
     /// <summary>
     /// Gets or sets whether the name renders as a heading.
@@ -55,10 +60,16 @@ public class ThemeWidgetEditViewModel
     public string TypeName { get; set; }
 
     /// <summary>
-    /// Gets or sets the number of conditions that say when it shows.
+    /// Gets or sets the identifier of the profile.
     /// </summary>
     [BindNever]
-    public int ConditionCount { get; set; }
+    public string ProfileId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the names of the layers of the profile.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<string> Layers { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the zones of the layout.

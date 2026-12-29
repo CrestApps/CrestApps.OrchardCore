@@ -10,7 +10,7 @@
 }
 else if (row.IsInProfile && !row.Item.Hidden)
 {
-    <a asp-action="Edit" asp-controller="ThemeProfileItems" asp-route-profileId="@row.ProfileId" asp-route-itemId="@row.Item.ItemId">@row.Item.Name</a>
+    <a asp-action="Edit" asp-controller="ThemeProfileItems" asp-route-profileId="@row.ProfileId" asp-route-itemId="@row.Item.ItemId" asp-route-returnUrl="@row.ReturnUrl">@row.Item.Name</a>
 }
 else if (row.IsOnSite)
 {

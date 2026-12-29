@@ -1,0 +1,49 @@
+@model ThemeProfileSummaryCardViewModel
+
+@{
+    var profile = Model.Profile;
+}
+
+<div class="card mb-3" data-appearance-profile-summary>
+    <div class="card-body d-flex flex-wrap align-items-center gap-2">
+        <div class="me-auto">
+            @if (!profile.IsPublished)
+            {
+                <span>@T["Visitors don't see this profile."]</span>
+            }
+            else if (profile.HasUnpublishedChanges)
+            {
+                <span>@T["Everyone sees this profile as it was last published. It has changes since."]</span>
+            }
+            else
+            {
+                <span>@T["Everyone sees this profile."]</span>
+            }
+            @if (profile.IsPreviewed)
+            {
+                <span class="badge text-bg-info ms-1">@T["You preview it while you browse"]</span>
+            }
+        </div>
+        <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" class="d-inline no-multisubmit">
+            <input type="hidden" name="profileId" value="@(profile.IsPreviewed ? null : profile.ProfileId)" />
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+            <button type="submit" class="btn btn-secondary btn-sm">@(profile.IsPreviewed ? T["Stop preview"] : T["Preview"])</button>
+        </form>
+        <a class="btn btn-secondary btn-sm" href="~/" target="_blank" rel="noopener">@T["Open the site"]</a>
+        @if (Model.LinksToLayers)
+        {
+            <a class="btn btn-secondary btn-sm" asp-action="Index" asp-controller="ThemeLayers" asp-route-profileId="@profile.ProfileId">@T["Layers and widgets"]</a>
+        }
+        <a class="btn btn-secondary btn-sm" asp-action="Versions" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Published versions"]</a>
+        @if (profile.HasUnpublishedChanges && profile.LastPublishedUtc is not null)
+        {
+            <form asp-action="RevertAll" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId" method="post" class="d-inline no-multisubmit">
+                <button type="submit" class="btn btn-danger btn-sm" data-title="@T["Undo the unpublished changes"]" data-message="@T["The whole profile goes back to how it was last published. Each item keeps the changes in its history, but items added since are taken out. Continue?"]" data-url-af="RemoveUrl">@T["Undo changes"]</button>
+            </form>
+        }
+        @if (!profile.IsPublished || profile.HasUnpublishedChanges)
+        {
+            <a class="btn btn-primary btn-sm" asp-action="Publish" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Publish profile"]</a>
+        }
+    </div>
+</div>

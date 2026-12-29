@@ -1,5 +1,4 @@
 using OrchardCore.ContentManagement;
-using OrchardCore.Rules;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
@@ -10,6 +9,11 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 internal sealed class ThemeWidget
 {
     /// <summary>
+    /// Gets or sets the name of the layer of the profile that says when it shows.
+    /// </summary>
+    public string Layer { get; set; }
+
+    /// <summary>
     /// Gets or sets the zone of the layout it renders in.
     /// </summary>
     public string Zone { get; set; }
@@ -17,17 +21,12 @@ internal sealed class ThemeWidget
     /// <summary>
     /// Gets or sets the order in the zone, smallest first.
     /// </summary>
-    public int Position { get; set; }
+    public double Position { get; set; }
 
     /// <summary>
     /// Gets or sets whether the item's name renders above it, as a heading.
     /// </summary>
     public bool ShowName { get; set; }
-
-    /// <summary>
-    /// Gets or sets the conditions that must all be met for it to show. Without any it shows on every front-end page.
-    /// </summary>
-    public Rule Rule { get; set; }
 
     /// <summary>
     /// Gets or sets the content.

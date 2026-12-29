@@ -1,0 +1,31 @@
+@model ThemeZonesViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsZones" title="@T["Zones"]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Zones are the places in the layout widgets go in. The list is the same for every profile, and for the widgets of the site's own layers."]
+</p>
+
+<form method="post" class="no-multisubmit">
+    <div class="ocat-wrapper" asp-validation-class-for="Zones">
+        <label asp-for="Zones" class="ocat-label">@T["Zones"]</label>
+        <div class="ocat-end">
+            <input asp-for="Zones" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Zones" class="text-danger"></span>
+            <span class="hint">@T["Names separated by commas, in the order you want to see them. A zone only shows its widgets when a layout renders it by that name."]</span>
+            @if (Model.LayoutZones.Count > 0)
+            {
+                <span class="hint">@T["The site's layout renders these, and you can use them without adding them here: {0}.", string.Join(", ", Model.LayoutZones)]</span>
+            }
+        </div>
+    </div>
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" role="button" href="@(Model.ReturnUrl ?? Url.Action("Index", "ThemeDesigner"))">@T["Cancel"]</a>
+    </div>
+</form>

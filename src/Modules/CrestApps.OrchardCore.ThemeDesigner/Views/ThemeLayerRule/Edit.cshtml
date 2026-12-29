@@ -1,4 +1,4 @@
-@model ThemeWidgetConditionsViewModel
+@model ThemeLayerConditionViewModel
 
 @{
     var profile = Model.Profile;
@@ -9,7 +9,8 @@
     <breadcrumb name="AppearanceCustomizationsConditionEdit" title="@T["Edit condition"]">
         <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
         <breadcrumb-item id="AppearanceCustomizationsProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
-        <breadcrumb-item id="AppearanceCustomizationsConditions" action="Index" controller="ThemeWidgetConditions" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId" route-itemId="@item.ItemId">@T["When {0} shows", item.Name]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizationsLayers" action="Index" controller="ThemeLayers" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@T["Layers and widgets"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizationsEdit" action="Edit" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId" route-itemId="@item.ItemId">@item.Name</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -19,6 +20,6 @@
 
     <div class="action-bar-bottom">
         <button class="btn btn-primary" type="submit">@T["Save"]</button>
-        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@item.ItemId">@T["Cancel"]</a>
+        <a class="btn btn-secondary cancel" role="button" asp-action="Edit" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@item.ItemId" asp-route-returnUrl="@Model.ReturnUrl">@T["Cancel"]</a>
     </div>
 </form>

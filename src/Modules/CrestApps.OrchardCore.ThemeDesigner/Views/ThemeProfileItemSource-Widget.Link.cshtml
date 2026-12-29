@@ -1,23 +1,13 @@
 @* The 'Widget' card of the 'Add' dialog, which asks for the type of widget. *@
 @using Microsoft.AspNetCore.Authorization
 @using OrchardCore.ContentManagement.Metadata
-@using OrchardCore.ContentManagement.Metadata.Models
-@using OrchardCore.Contents
 @inject IContentDefinitionManager ContentDefinitionManager
 @inject IAuthorizationService AuthorizationService
 
 @{
     var source = (ThemeProfileItemSource)Model.Source;
     var profileId = (string)Model.ProfileId;
-    var types = new List<ContentTypeDefinition>();
-
-    foreach (var type in await ContentDefinitionManager.ListTypeDefinitionsAsync())
-    {
-        if (type.StereotypeEquals("Widget") && await AuthorizationService.AuthorizeContentTypeAsync(User, CommonPermissions.EditContent, type))
-        {
-            types.Add(type);
-        }
-    }
+    var types = await ContentDefinitionManager.ListWidgetTypesAsync(AuthorizationService, User);
 }
 
 <div class="col">
@@ -33,7 +23,7 @@
             {
                 <label for="theme-widget-type" class="form-label">@T["Type of widget"]</label>
                 <select id="theme-widget-type" name="WidgetType" class="form-select form-select-sm">
-                    @foreach (var type in types.OrderBy(type => type.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+                    @foreach (var type in types)
                     {
                         <option value="@type.Name">@type.DisplayName</option>
                     }

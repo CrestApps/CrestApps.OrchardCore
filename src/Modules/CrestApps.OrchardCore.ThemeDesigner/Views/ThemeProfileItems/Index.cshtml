@@ -1,11 +1,11 @@
-@using Microsoft.Extensions.Options
-
 @model ThemeProfileItemsViewModel
-
-@inject IOptions<ThemeWidgetOptions> WidgetOptions
 
 @{
     var profile = Model.Profile;
+    var summary = new ThemeProfileSummaryCardViewModel(
+        profile,
+        Url.Action("Index", new { profileId = profile.ProfileId }),
+        Model.Sources.Any(source => source.Name == ThemeProfileItemKinds.Widget));
     var isFiltered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Kind is not null || Model.Show != ThemeProfileItemShow.All;
 }
 
@@ -46,57 +46,14 @@
     <p>@profile.Description</p>
 }
 
-<div class="card mb-3" data-appearance-profile-summary>
-    <div class="card-body d-flex flex-wrap align-items-center gap-2">
-        <div class="me-auto">
-            @if (!profile.IsPublished)
-            {
-                <span>@T["Visitors don't see this profile."]</span>
-            }
-            else if (profile.HasUnpublishedChanges)
-            {
-                <span>@T["Everyone sees this profile as it was last published. It has changes since."]</span>
-            }
-            else
-            {
-                <span>@T["Everyone sees this profile."]</span>
-            }
-            @if (profile.IsPreviewed)
-            {
-                <span class="badge text-bg-info ms-1">@T["You preview it while you browse"]</span>
-            }
-        </div>
-        <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" class="d-inline no-multisubmit">
-            <input type="hidden" name="profileId" value="@(profile.IsPreviewed ? null : profile.ProfileId)" />
-            <input type="hidden" name="returnUrl" value="@Url.Action("Index", "ThemeProfileItems", new { profileId = profile.ProfileId })" />
-            <button type="submit" class="btn btn-secondary btn-sm">@(profile.IsPreviewed ? T["Stop preview"] : T["Preview"])</button>
-        </form>
-        <a class="btn btn-secondary btn-sm" href="~/" target="_blank" rel="noopener">@T["Open the site"]</a>
-        <a class="btn btn-secondary btn-sm" asp-action="Versions" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Published versions"]</a>
-        @if (profile.HasUnpublishedChanges && profile.LastPublishedUtc is not null)
-        {
-            <form asp-action="RevertAll" asp-route-profileId="@profile.ProfileId" method="post" class="d-inline no-multisubmit">
-                <button type="submit" class="btn btn-danger btn-sm" data-title="@T["Undo the unpublished changes"]" data-message="@T["The whole profile goes back to how it was last published. Each item keeps the changes in its history, but items added since are taken out. Continue?"]" data-url-af="RemoveUrl">@T["Undo changes"]</button>
-            </form>
-        }
-        @if (!profile.IsPublished || profile.HasUnpublishedChanges)
-        {
-            <a class="btn btn-primary btn-sm" asp-action="Publish" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Publish profile"]</a>
-        }
-    </div>
-</div>
-
-@if (WidgetOptions.Value.HasLayers && Model.Sources.Any(source => source.Name == ThemeProfileItemKinds.Widget))
-{
-    <p class="text-body-secondary" data-appearance-layers>@T["The widgets of the site's layers show with every profile and aren't listed here. They are under Design, Widgets."]</p>
-}
+<partial name="_ProfileSummary" model="summary" />
 
 @* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
 <form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
     <input type="hidden" name="bulkAction" value="@ThemeProfileItemsBulkAction.None" />
     <input type="submit" name="submit.BulkAction" class="visually-hidden" tabindex="-1" aria-hidden="true" />
     <admin-list name="ThemeProfileItems" context="Model.List"
-                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No item matches."] : T["<strong>Nothing here!</strong> With this profile the site shows the theme as it is. Add a template, stylesheet, script or widget to change how it looks."])">
+                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No item matches."] : T["<strong>Nothing here!</strong> With this profile the site shows the theme as it is. Add a template, stylesheet or script to change how it looks."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column type="Select" />

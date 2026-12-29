@@ -8,8 +8,6 @@ using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Json;
-using OrchardCore.Rules;
-using OrchardCore.Rules.Services;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
@@ -22,25 +20,21 @@ internal sealed class ThemeWidgets
     private static readonly ConditionalWeakTable<ThemeProfileContent, IReadOnlyList<(ThemeProfileItem Item, ThemeWidget Widget)>> _read = [];
 
     private readonly IContentDefinitionManager _contentDefinitionManager;
-    private readonly IConditionIdGenerator _conditionIdGenerator;
     private readonly JsonSerializerOptions _serializerOptions;
     private readonly ILogger _logger;
 
     public ThemeWidgets(
         IContentDefinitionManager contentDefinitionManager,
-        IConditionIdGenerator conditionIdGenerator,
         IOptions<DocumentJsonSerializerOptions> serializerOptions,
         ILogger<ThemeWidgets> logger)
     {
         _contentDefinitionManager = contentDefinitionManager;
-        _conditionIdGenerator = conditionIdGenerator;
         _serializerOptions = serializerOptions.Value.SerializerOptions;
         _logger = logger;
     }
 
     /// <summary>
-    /// Reads a widget, or returns <see langword="null"/> when it can't be read, for example because the feature that
-    /// brings one of its conditions is off. Such a widget never shows, rather than showing where it shouldn't.
+    /// Reads a widget, or returns <see langword="null"/> when it can't be read. Such a widget never shows.
     /// </summary>
     /// <param name="item">The item of the profile.</param>
     public ThemeWidget Read(ThemeProfileItem item)
@@ -54,19 +48,7 @@ internal sealed class ThemeWidgets
         {
             var widget = item.Properties.Deserialize<ThemeWidget>(_serializerOptions);
 
-            if (widget?.ContentItem is null)
-            {
-                return null;
-            }
-
-            if (widget.Rule is not null && HasUnknownCondition(widget.Rule))
-            {
-                _logger.LogWarning("The widget '{Name}' of an appearance profile has a condition of a feature that is off, so no page shows it.", item.Name.SanitizeLogValue());
-
-                return null;
-            }
-
-            return widget;
+            return widget?.ContentItem is null ? null : widget;
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException or InvalidOperationException)
         {
@@ -76,25 +58,70 @@ internal sealed class ThemeWidgets
         }
     }
 
-    // A condition no feature knows is read as a bare one without its settings, which saving the widget would then lose.
-    private static bool HasUnknownCondition(ConditionGroup group)
-        => group.Conditions.Any(condition => condition.GetType() == typeof(Condition) || condition is ConditionGroup inner && HasUnknownCondition(inner));
-
     /// <summary>
     /// Writes a widget to an item.
     /// </summary>
     /// <param name="item">The item of the profile.</param>
     /// <param name="widget">The widget.</param>
     public void Write(ThemeProfileItem item, ThemeWidget widget)
-    {
-        widget.Rule ??= new Rule();
+        => item.Properties = (JsonObject)JsonSerializer.SerializeToNode(widget, _serializerOptions);
 
-        if (string.IsNullOrEmpty(widget.Rule.ConditionId))
+    /// <summary>
+    /// Puts a widget at a place in a zone, between those that are there. Only the widget itself changes, unless its new
+    /// neighbors have the same order, which leaves no place between them.
+    /// </summary>
+    /// <param name="content">The items of the profile.</param>
+    /// <param name="itemId">The identifier of the widget.</param>
+    /// <param name="zone">The zone.</param>
+    /// <param name="index">How many widgets of the zone come before it.</param>
+    /// <returns>The items that changed, or none when the profile has no such widget.</returns>
+    public IReadOnlyList<ThemeProfileItem> Place(ThemeProfileContent content, string itemId, string zone, int index)
+    {
+        var widgets = List(content);
+
+        if (widgets.FirstOrDefault(entry => entry.Item.ItemId == itemId) is not { Item: not null } moved)
         {
-            _conditionIdGenerator.GenerateUniqueId(widget.Rule);
+            return [];
         }
 
-        item.Properties = (JsonObject)JsonSerializer.SerializeToNode(widget, _serializerOptions);
+        var inZone = widgets.Where(entry => entry.Item != moved.Item && string.Equals(entry.Widget.Zone, zone, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        index = Math.Clamp(index, 0, inZone.Count);
+
+        double? previous = index > 0 ? inZone[index - 1].Widget.Position : null;
+        double? next = index < inZone.Count ? inZone[index].Widget.Position : null;
+        var position = (previous, next) switch
+        {
+            (null, null) => 0,
+            (null, _) => Math.Ceiling(next.Value) - 1,
+            (_, null) => Math.Floor(previous.Value) + 1,
+            _ => (previous.Value + next.Value) / 2,
+        };
+
+        if ((previous is null || previous < position) && (next is null || position < next))
+        {
+            return [CreateMoved(moved.Item, zone, position)];
+        }
+
+        inZone.Insert(index, moved);
+
+        return inZone
+            .Select((entry, order) => (entry.Item, entry.Widget, Order: order))
+            .Where(entry => entry.Item == moved.Item || entry.Widget.Position != entry.Order)
+            .Select(entry => CreateMoved(entry.Item, zone, entry.Order))
+            .ToArray();
+    }
+
+    private ThemeProfileItem CreateMoved(ThemeProfileItem item, string zone, double position)
+    {
+        var moved = item.Clone();
+        var widget = Read(moved);
+
+        widget.Zone = zone;
+        widget.Position = position;
+        Write(moved, widget);
+
+        return moved;
     }
 
     /// <summary>

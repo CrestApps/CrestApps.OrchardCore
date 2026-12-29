@@ -97,6 +97,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         // Arrange
         await _harness.SaveResourceAsync(new SiteResource { Name = "look", Content = "body { color: red; }", Position = 3 });
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.AddLayerAsync();
         await _harness.SaveAsync(_harness.CreateWidget("Banner"));
         Assert.Empty((await _harness.PublishAsync()).Errors);
 

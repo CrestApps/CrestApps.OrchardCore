@@ -49,6 +49,12 @@ public sealed class ThemeProfileItemRow
     public bool CanManage { get; set; }
 
     /// <summary>
+    /// Gets or sets the local address the row's actions lead back to, or <see langword="null"/> for the page of the
+    /// profile.
+    /// </summary>
+    public string ReturnUrl { get; set; }
+
+    /// <summary>
     /// Gets what identifies the row when several are chosen.
     /// </summary>
     public string Key => IsInProfile ? Item.ItemId : ThemeProfileContent.GetKey(Item.Kind, Item.Name);

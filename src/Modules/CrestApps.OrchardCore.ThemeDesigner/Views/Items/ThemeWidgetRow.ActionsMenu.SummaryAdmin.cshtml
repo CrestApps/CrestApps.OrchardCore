@@ -1,6 +1,0 @@
-@model ShapeViewModel<ThemeWidgetRowViewModel>
-
-@if (Model.Value.CanManage && Model.Value.IsReadable)
-{
-    <a asp-action="Index" asp-controller="ThemeWidgetConditions" asp-route-profileId="@Model.Value.ProfileId" asp-route-itemId="@Model.Value.ItemId" class="dropdown-item">@T["When it shows"]</a>
-}

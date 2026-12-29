@@ -42,9 +42,19 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
                 context.Errors.Add(S["Enter a name for the widget."]);
             }
 
-            if (_widgets.Read(item) is { } widget && string.IsNullOrWhiteSpace(widget.Zone))
+            if (_widgets.Read(item) is not { } widget)
+            {
+                continue;
+            }
+
+            if (string.IsNullOrWhiteSpace(widget.Zone))
             {
                 context.Errors.Add(S["Choose the zone '{0}' goes in.", item.Name]);
+            }
+
+            if (string.IsNullOrWhiteSpace(widget.Layer))
+            {
+                context.Errors.Add(S["Choose the layer '{0}' is in.", item.Name]);
             }
         }
 

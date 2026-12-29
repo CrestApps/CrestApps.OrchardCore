@@ -26,6 +26,27 @@
         <span class="hint">@T["What the widget is for."]</span>
     </div>
 </div>
+<div class="ocat-wrapper" asp-validation-class-for="Layer">
+    <label asp-for="Layer" class="ocat-label ocat-label-required">@T["Layer"]</label>
+    <div class="ocat-end">
+        <select asp-for="Layer" class="form-select">
+            <option value="">@T["Select a layer"]</option>
+            @foreach (var layer in Model.Layers)
+            {
+                <option value="@layer" selected="@string.Equals(layer, Model.Layer, StringComparison.OrdinalIgnoreCase)">@layer</option>
+            }
+        </select>
+        <span asp-validation-for="Layer" class="text-danger"></span>
+        <span class="hint">
+            @T["The layer says when the widget shows."]
+            @if (Model.Layers.Count == 0)
+            {
+                @T["The profile has no layers yet."]
+                <a asp-action="Create" asp-controller="ThemeProfileItems" asp-route-profileId="@Model.ProfileId" asp-route-kind="@ThemeProfileItemKinds.Layer">@T["Add a layer first"]</a>
+            }
+        </span>
+    </div>
+</div>
 <div class="ocat-wrapper" asp-validation-class-for="Zone">
     <label asp-for="Zone" class="ocat-label ocat-label-required">@T["Zone"]</label>
     <div class="ocat-end">
@@ -39,7 +60,7 @@
         <span asp-validation-for="Zone" class="text-danger"></span>
         <span class="hint">
             @(Model.Zones.Count > 0
-                ? T["The place in the layout the widget goes in. The site's layout has these: {0}.", string.Join(", ", Model.Zones)]
+                ? T["The place in the layout the widget goes in: {0}.", string.Join(", ", Model.Zones)]
                 : T["The place in the layout the widget goes in, such as Header, Content or Footer. The zones of this theme's layout can't be read, so enter the name the layout uses."])
         </span>
     </div>
@@ -47,26 +68,8 @@
 <div class="ocat-wrapper" asp-validation-class-for="Position">
     <label asp-for="Position" class="ocat-label">@T["Order"]</label>
     <div class="ocat-end">
-        <input asp-for="Position" class="form-control" type="number" step="1" />
+        <input asp-for="Position" class="form-control" type="number" step="any" />
         <span asp-validation-for="Position" class="text-danger"></span>
         <span class="hint">@T["The widget with the smallest number comes first in the zone."]</span>
-    </div>
-</div>
-<div class="ocat-wrapper">
-    <div class="ocat-end-offset">
-        <span class="hint">
-            @if (Model.IsNew)
-            {
-                @T["The widget shows on every page of the front end. Once it is saved, use 'When it shows' in the list to show it only on some pages or to some people."]
-            }
-            else if (Model.ConditionCount == 0)
-            {
-                @T["The widget shows on every page of the front end. Use 'When it shows' in the list to change that."]
-            }
-            else
-            {
-                @T.Plural(Model.ConditionCount, "The widget shows when its condition is met. Use 'When it shows' in the list to change that.", "The widget shows when all its {0} conditions are met. Use 'When it shows' in the list to change that.")
-            }
-        </span>
     </div>
 </div>

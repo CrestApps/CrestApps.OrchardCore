@@ -55,8 +55,8 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
         return Serialize(new
         {
             themes,
-            canManageSiteTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Site)),
-            canManageAdminTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Admin)),
+            canManageSiteTemplates = await CanManageTemplatesAsync(services, ThemeDesignScope.Site),
+            canManageAdminTemplates = await CanManageTemplatesAsync(services, ThemeDesignScope.Admin),
             canManageSiteResources = await CanAsync(services, SiteResourcesPermissions.ManageSiteResources),
             profiles = profiles.Select(profile => new
             {

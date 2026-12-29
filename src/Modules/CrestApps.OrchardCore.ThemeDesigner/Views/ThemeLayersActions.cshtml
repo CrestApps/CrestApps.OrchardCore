@@ -1,0 +1,2 @@
+@* The button of the list of layers, passed to it as its 'Actions' so the layout places it at the top of the list. *@
+<a class="btn btn-secondary create" asp-action="Create" asp-controller="ThemeProfileItems" asp-route-profileId="@((string)Model.ProfileId)" asp-route-kind="@ThemeProfileItemKinds.Layer" asp-route-returnUrl="@((string)Model.ReturnUrl)">@T["Add layer"]</a>

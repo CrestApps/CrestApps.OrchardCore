@@ -455,6 +455,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.SiteResources` | Site Resources | [Site Resources](modules/site-resources.md) |
 | `CrestApps.OrchardCore.SiteResources.Core` | Site Resources Core (dependency only) | [Site Resources](modules/site-resources.md) |
 | `CrestApps.OrchardCore.ThemeDesigner` | Theme Designer | [Theme Designer](modules/theme-designer.md) |
+| `CrestApps.OrchardCore.ThemeDesigner.Layers` | Theme Designer Layers | [Theme Designer](modules/theme-designer.md#layers-and-widgets) |
 | `CrestApps.OrchardCore.Roles` | Enhanced Roles | [Roles](modules/roles.md) |
 | `CrestApps.OrchardCore.WebSockets` | WebSockets (dependency only) | [WebSockets](modules/websockets.md) |
 

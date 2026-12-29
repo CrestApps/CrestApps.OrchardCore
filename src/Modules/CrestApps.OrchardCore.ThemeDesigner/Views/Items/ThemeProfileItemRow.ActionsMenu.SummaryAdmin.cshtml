@@ -19,6 +19,7 @@
                asp-controller="ThemeProfileItems"
                asp-route-profileId="@row.ProfileId"
                asp-route-itemId="@row.Item.ItemId"
+               asp-route-returnUrl="@row.ReturnUrl"
                class="dropdown-item"
                data-url-af="UnsafeUrl">@T["Undo unpublished changes"]</a>
         }
@@ -28,6 +29,7 @@
                asp-controller="ThemeProfileItems"
                asp-route-profileId="@row.ProfileId"
                asp-route-itemId="@row.Item.ItemId"
+               asp-route-returnUrl="@row.ReturnUrl"
                class="dropdown-item text-danger"
                data-title="@T["Take it out of the profile"]"
                data-message="@T["Visitors see nothing until you publish the profile. The profile's published versions keep it. Continue?"]"

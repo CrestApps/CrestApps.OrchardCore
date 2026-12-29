@@ -98,6 +98,8 @@ public static class OrchardCoreFeatureIds
 
     public const string Layers = "OrchardCore.Layers";
 
+    public const string LayersCore = "OrchardCore.Layers.Core";
+
     public const string Liquid = "OrchardCore.Liquid";
 
     public const string Lists = "OrchardCore.Lists";

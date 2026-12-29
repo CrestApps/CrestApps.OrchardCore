@@ -29,5 +29,10 @@ public static class ThemeDesignerConstants
         /// The Theme Designer feature.
         /// </summary>
         public const string ThemeDesigner = "CrestApps.OrchardCore.ThemeDesigner";
+
+        /// <summary>
+        /// The feature that adds layers and widgets to appearance profiles.
+        /// </summary>
+        public const string Layers = "CrestApps.OrchardCore.ThemeDesigner.Layers";
     }
 }

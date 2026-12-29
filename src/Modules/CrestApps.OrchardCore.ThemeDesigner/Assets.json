@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "appearance-layers.js",
+    "source": "Assets/js/appearance-layers.js",
+    "dest": "wwwroot/Scripts/appearance-layers.js"
+  }
+]

@@ -6,16 +6,6 @@ namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 public class ThemeWidgetRowViewModel
 {
     /// <summary>
-    /// Gets or sets the identifier of the profile.
-    /// </summary>
-    public string ProfileId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the identifier of the item.
-    /// </summary>
-    public string ItemId { get; set; }
-
-    /// <summary>
     /// Gets or sets whether the widget can be read.
     /// </summary>
     public bool IsReadable { get; set; }
@@ -36,17 +26,17 @@ public class ThemeWidgetRowViewModel
     public string Zone { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the site's layout has the zone, as far as is known.
+    /// Gets or sets whether the site has the zone, as far as is known.
     /// </summary>
     public bool HasZone { get; set; }
 
     /// <summary>
-    /// Gets or sets the number of conditions that say when it shows.
+    /// Gets or sets the name of the layer.
     /// </summary>
-    public int ConditionCount { get; set; }
+    public string Layer { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the user may change the widget.
+    /// Gets or sets whether the profile has the layer.
     /// </summary>
-    public bool CanManage { get; set; }
+    public bool HasLayer { get; set; }
 }

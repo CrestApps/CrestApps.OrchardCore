@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -28,6 +29,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
     private readonly ThemeZones _zones;
     private readonly IThemeProfileManager _profileManager;
     private readonly IContentManager _contentManager;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IServiceProvider _serviceProvider;
 
     internal readonly IStringLocalizer S;
@@ -37,6 +39,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         ThemeZones zones,
         IThemeProfileManager profileManager,
         IContentManager contentManager,
+        IHttpContextAccessor httpContextAccessor,
         IServiceProvider serviceProvider,
         IStringLocalizer<ThemeWidgetItemDisplayDriver> stringLocalizer)
     {
@@ -44,6 +47,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         _zones = zones;
         _profileManager = profileManager;
         _contentManager = contentManager;
+        _httpContextAccessor = httpContextAccessor;
         _serviceProvider = serviceProvider;
         S = stringLocalizer;
     }
@@ -63,10 +67,17 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
         if (widget is null && context.IsNew)
         {
-            // The 'Add' dialog names the type in the address.
+            // The 'Add' dialog names the type in the address, and the page of the layers also where it goes.
             var model = new ThemeWidgetEditViewModel();
-            await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.WidgetType);
+            await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.WidgetType, m => m.Zone, m => m.Position, m => m.Layer);
             widget = await CreateAsync(model.WidgetType, null);
+
+            if (widget is not null)
+            {
+                widget.Zone = model.Zone;
+                widget.Position = model.Position;
+                widget.Layer = model.Layer;
+            }
         }
 
         if (widget is null || await _widgets.GetTypeAsync(widget.ContentItem.ContentType) is not { } type)
@@ -104,6 +115,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
         item.Name = model.Name?.Trim();
         item.Description = model.Description;
+        widget.Layer = model.Layer?.Trim();
         widget.Zone = model.Zone?.Trim();
         widget.Position = model.Position;
         widget.ShowName = model.ShowName;
@@ -116,6 +128,11 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         if (string.IsNullOrEmpty(widget.Zone))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Zone), S["Choose the zone the widget goes in."]);
+        }
+
+        if (string.IsNullOrEmpty(widget.Layer))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Layer), S["Choose the layer the widget is in."]);
         }
 
         var editor = await ContentItemDisplayManager.UpdateEditorAsync(widget.ContentItem, context.Updater, context.IsNew, string.Empty, ContentPrefix);
@@ -158,8 +175,18 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
                 model.Zone = widget.Zone;
                 model.Position = widget.Position;
                 model.ShowName = widget.ShowName;
-                model.ConditionCount = widget.Rule?.Conditions.Count ?? 0;
-                model.Zones = await _zones.ListAsync((await _profileManager.GetCurrentAsync())?.Items);
+                model.Layer = widget.Layer;
+
+                var profile = await _httpContextAccessor.GetEditedProfileAsync(_profileManager);
+
+                model.ProfileId = profile?.ProfileId;
+                model.Zones = (await _zones.ListAsync(profile?.Items)).Names;
+                model.Layers = new ThemeProfileContent(profile?.Items)
+                    .OfKind(ThemeProfileItemKinds.Layer)
+                    .Where(layer => !layer.Hidden)
+                    .Select(layer => layer.Name)
+                    .Order(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
             }).Location(l => l.Zone("Content", "1").Card(_widgetSource, "10")),
             Initialize<ThemeNestedEditorViewModel>("ThemeNestedEditor_Edit", model => model.Editor = editor)
                 .Location(l => l.Zone("Content", "2").Card(_contentSource, "20")));

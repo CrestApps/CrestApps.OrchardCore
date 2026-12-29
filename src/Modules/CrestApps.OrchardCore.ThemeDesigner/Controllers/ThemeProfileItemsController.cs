@@ -139,10 +139,11 @@ public sealed class ThemeProfileItemsController : Controller
         var keys = (itemIds ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // Taking out: templates first, because a stylesheet or script can only go once no template asks for it. Adding:
-        // the other way around, for the same reason.
+        // the other way around, for the same reason. A layer can only go once it has no widgets.
         var rows = (await _itemManager.ListAsync(profileId))
             .Where(row => keys.Contains(row.Key))
             .OrderBy(row => ThemeProfileItemKinds.IsTemplate(row.Item.Kind) == (bulkAction == ThemeProfileItemsBulkAction.Copy))
+            .ThenBy(row => row.Item.Kind == ThemeProfileItemKinds.Layer)
             .ToArray();
         var changed = 0;
 
@@ -276,7 +277,7 @@ public sealed class ThemeProfileItemsController : Controller
     }
 
     [Admin("appearance-customizations/{profileId:length(26)}/add/{kind}", "ThemeProfileItemsCreate")]
-    public async Task<IActionResult> Create(string profileId, string kind, string place, string file)
+    public async Task<IActionResult> Create(string profileId, string kind, string place, string file, string returnUrl)
     {
         if (!await _itemManager.CanManageAsync(kind))
         {
@@ -289,6 +290,7 @@ public sealed class ThemeProfileItemsController : Controller
         }
 
         viewModel.IsNew = true;
+        viewModel.ReturnUrl = GetReturnUrl(returnUrl);
         viewModel.Item = new ThemeProfileItem { Kind = kind };
         viewModel.File = await FindFileAsync(profileId, kind, place, file);
 
@@ -308,7 +310,7 @@ public sealed class ThemeProfileItemsController : Controller
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("appearance-customizations/{profileId:length(26)}/add/{kind}", "ThemeProfileItemsCreate")]
-    public async Task<IActionResult> CreatePost(string profileId, string kind, [FromQuery] string place, [FromQuery] string file, [FromForm(Name = "submit")] string submit)
+    public async Task<IActionResult> CreatePost(string profileId, string kind, [FromQuery] string place, [FromQuery] string file, [FromQuery] string returnUrl, [FromForm(Name = "submit")] string submit)
     {
         if (!await _itemManager.CanManageAsync(kind))
         {
@@ -321,6 +323,7 @@ public sealed class ThemeProfileItemsController : Controller
         }
 
         viewModel.IsNew = true;
+        viewModel.ReturnUrl = GetReturnUrl(returnUrl);
         viewModel.Item = new ThemeProfileItem { Kind = kind };
         viewModel.File = await FindFileAsync(profileId, kind, place, file);
         viewModel.Editor = await _itemDisplayManager.UpdateEditorAsync(viewModel.Item, _updateModelAccessor.ModelUpdater, isNew: true);
@@ -329,7 +332,7 @@ public sealed class ThemeProfileItemsController : Controller
     }
 
     [Admin("appearance-customizations/{profileId:length(26)}/edit/{itemId}", "ThemeProfileItemsEdit")]
-    public async Task<IActionResult> Edit(string profileId, string itemId, string place, string file)
+    public async Task<IActionResult> Edit(string profileId, string itemId, string place, string file, string returnUrl)
     {
         if (!await _profileManager.CanDesignAsync())
         {
@@ -348,7 +351,8 @@ public sealed class ThemeProfileItemsController : Controller
 
         viewModel.Item = item;
         viewModel.Name = item.Name;
-        viewModel.Revision = item.Revision;
+        viewModel.ReturnUrl = GetReturnUrl(returnUrl);
+        viewModel.Revision = viewModel.Source.IsEditedInSteps ? null : item.Revision;
         viewModel.File = await FindFileAsync(profileId, item.Kind, place, file);
 
         if (viewModel.File is { IsLiquid: true, Content: not null } source)
@@ -369,6 +373,7 @@ public sealed class ThemeProfileItemsController : Controller
         string itemId,
         [FromQuery] string place,
         [FromQuery] string file,
+        [FromQuery] string returnUrl,
         [FromForm] string revision,
         [FromForm(Name = "submit")] string submit)
     {
@@ -384,6 +389,7 @@ public sealed class ThemeProfileItemsController : Controller
 
         viewModel.Item = item;
         viewModel.Name = item.Name;
+        viewModel.ReturnUrl = GetReturnUrl(returnUrl);
         viewModel.Revision = revision;
         viewModel.File = await FindFileAsync(profileId, item.Kind, place, file);
         viewModel.Editor = await _itemDisplayManager.UpdateEditorAsync(item, _updateModelAccessor.ModelUpdater, isNew: false);
@@ -415,13 +421,13 @@ public sealed class ThemeProfileItemsController : Controller
 
     [HttpPost]
     [Admin("appearance-customizations/{profileId:length(26)}/remove/{itemId}", "ThemeProfileItemsRemove")]
-    public async Task<IActionResult> Remove(string profileId, string itemId)
-        => await ChangeAsync(profileId, () => _itemManager.RemoveAsync(profileId, itemId), H["The item is taken out of the profile."]);
+    public async Task<IActionResult> Remove(string profileId, string itemId, string returnUrl)
+        => await ChangeAsync(profileId, () => _itemManager.RemoveAsync(profileId, itemId), H["The item is taken out of the profile."], returnUrl);
 
     [HttpPost]
     [Admin("appearance-customizations/{profileId:length(26)}/revert/{itemId}", "ThemeProfileItemsRevert")]
-    public async Task<IActionResult> Revert(string profileId, string itemId)
-        => await ChangeAsync(profileId, () => _itemManager.RevertAsync(profileId, itemId), H["The item is as it was last published."]);
+    public async Task<IActionResult> Revert(string profileId, string itemId, string returnUrl)
+        => await ChangeAsync(profileId, () => _itemManager.RevertAsync(profileId, itemId), H["The item is as it was last published."], returnUrl);
 
     [HttpPost]
     [Admin("appearance-customizations/{profileId:length(26)}/revert", "ThemeProfileItemsRevertAll")]
@@ -603,12 +609,12 @@ public sealed class ThemeProfileItemsController : Controller
             ? H["'{0}' is saved. Visitors see the change when you publish the profile again.", item.Name]
             : H["'{0}' is saved. Visitors see it when you publish the profile.", item.Name]);
 
-        return submit == SaveAndContinue
-            ? RedirectToAction(nameof(Edit), new { profileId, itemId = result.Id })
-            : RedirectToIndex(profileId);
+        return submit == SaveAndContinue || (viewModel.IsNew && viewModel.Source.IsEditedInSteps)
+            ? RedirectToAction(nameof(Edit), new { profileId, itemId = result.Id, returnUrl = viewModel.ReturnUrl })
+            : RedirectBack(profileId, viewModel.ReturnUrl);
     }
 
-    private async Task<IActionResult> ChangeAsync(string profileId, Func<Task<ThemeDesignResult>> change, LocalizedHtmlString success)
+    private async Task<IActionResult> ChangeAsync(string profileId, Func<Task<ThemeDesignResult>> change, LocalizedHtmlString success, string returnUrl = null)
     {
         if (!await _profileManager.CanDesignAsync())
         {
@@ -617,7 +623,7 @@ public sealed class ThemeProfileItemsController : Controller
 
         await _notifier.NotifyAsync(await change(), success);
 
-        return RedirectToIndex(profileId);
+        return RedirectBack(profileId, GetReturnUrl(returnUrl));
     }
 
     private async Task<ThemeProfileItemEditViewModel> PrepareAsync(string profileId, string kind)
@@ -630,6 +636,13 @@ public sealed class ThemeProfileItemsController : Controller
         => ThemeProfileItemKinds.IsTemplate(kind) && !string.IsNullOrEmpty(file)
             ? await _fileTemplates.FindAsync(profileId, ThemeProfileItemKinds.GetScope(kind), place, file)
             : null;
+
+    // Only an address of this site is followed.
+    private string GetReturnUrl(string returnUrl)
+        => Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+
+    private IActionResult RedirectBack(string profileId, string returnUrl)
+        => returnUrl is null ? RedirectToIndex(profileId) : LocalRedirect(returnUrl);
 
     private RedirectToActionResult RedirectToIndex(string profileId)
         => RedirectToAction(nameof(Index), new { profileId });

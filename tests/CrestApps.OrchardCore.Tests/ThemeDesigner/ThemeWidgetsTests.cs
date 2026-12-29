@@ -1,21 +1,24 @@
-using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using OrchardCore.Contents;
 using OrchardCore.Security.Permissions;
+using LayersPermissions = OrchardCore.Layers.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
 /// <summary>
 /// Widgets are items of a profile like any other: published, restored and rolled back with it. Someone needs the
-/// permissions for the widget's content type besides the one for the widgets of profiles.
+/// permissions for the widget's content type besides the one for layers.
 /// </summary>
 public sealed class ThemeWidgetsTests : IAsyncLifetime
 {
     private ThemeDesignHarness _harness;
 
     public async ValueTask InitializeAsync()
-        => _harness = await ThemeDesignHarness.CreateAsync();
+    {
+        _harness = await ThemeDesignHarness.CreateAsync();
+        await _harness.AddLayerAsync();
+    }
 
     public ValueTask DisposeAsync()
         => _harness.DisposeAsync();
@@ -73,6 +76,46 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(new double[] { 0, 1, 2 }, 2, 1, new double[] { 0, 1, 0.5 }, 1)]
+    [InlineData(new double[] { 0, 1, 2 }, 0, 2, new double[] { 3, 1, 2 }, 1)]
+    [InlineData(new double[] { 0.5, 1, 2 }, 1, 0, new double[] { 0.5, 0, 2 }, 1)]
+    [InlineData(new double[] { 0, 0, 0 }, 2, 1, new double[] { 0, 2, 1 }, 2)]
+    public void Place_AWidgetAmongOthers_ChangesNoMoreThanItNeeds(double[] before, int moved, int index, double[] after, int changes)
+    {
+        // Arrange: names in their order, which decides between widgets of the same order.
+        var items = before.Select((position, i) =>
+        {
+            var item = _harness.CreateWidget($"Widget {i}", position: position);
+            item.ItemId = $"widget-{i}";
+
+            return item;
+        }).ToArray();
+
+        // Act
+        var changed = _harness.Widgets.Place(new ThemeProfileContent(items), items[moved].ItemId, "Footer", index);
+
+        // Assert
+        Assert.Equal(changes, changed.Count);
+        Assert.Equal(after, items.Select(item => _harness.Widgets.Read(changed.FirstOrDefault(other => other.ItemId == item.ItemId) ?? item).Position));
+    }
+
+    [Fact]
+    public void Place_InAnotherZone_GoesAfterItsLastWidget()
+    {
+        // Arrange
+        var moved = _harness.CreateWidget("Moved", "Header");
+        moved.ItemId = "moved";
+        var content = new ThemeProfileContent([moved, _harness.CreateWidget("Other", "Footer", position: 4)]);
+
+        // Act
+        var widget = _harness.Widgets.Read(Assert.Single(_harness.Widgets.Place(content, "moved", "Footer", 9)));
+
+        // Assert
+        Assert.Equal(("Footer", 5d), (widget.Zone, widget.Position));
+        Assert.Empty(_harness.Widgets.Place(content, "gone", "Footer", 0));
+    }
+
+    [Theory]
     [InlineData("", "Footer", "Enter a name")]
     [InlineData("Banner", " ", "Choose the zone")]
     public async Task SaveAsync_WithoutANameOrZone_IsRefused(string name, string zone, string error)
@@ -82,14 +125,14 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
 
         // Assert
         Assert.Contains(result.Errors, message => message.Contains(error, StringComparison.Ordinal));
-        Assert.Empty((await _harness.GetContentAsync()).Items);
+        Assert.Empty((await _harness.GetContentAsync()).OfKind(ThemeProfileItemKinds.Widget));
     }
 
     [Fact]
     public async Task SaveAsync_WithoutPermissionForTheContentType_IsRefused()
     {
         // Arrange
-        _harness.SignInWith([ThemeDesignerPermissions.ManageWidgets]);
+        _harness.SignInWith([LayersPermissions.ManageLayers]);
 
         // Act
         var result = await _harness.SaveAsync(_harness.CreateWidget("Banner"));
@@ -102,7 +145,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     public async Task PublishAsync_WithoutPermissionToPublishTheContentType_IsRefused()
     {
         // Arrange
-        Permission[] permissions = [ThemeDesignerPermissions.ManageWidgets, CommonPermissions.EditContent];
+        Permission[] permissions = [LayersPermissions.ManageLayers, CommonPermissions.EditContent];
         _harness.SignInWith(permissions);
         Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Banner"))).Errors);
 
@@ -132,18 +175,6 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
 
         _harness.ContentTypes[ThemeDesignHarness.WidgetType] = type;
         Assert.NotNull(await _harness.Widgets.GetTypeAsync(ThemeDesignHarness.WidgetType));
-    }
-
-    [Fact]
-    public void Read_AConditionOfAFeatureThatIsOff_NeverShowsTheWidget()
-    {
-        // Arrange
-        var item = _harness.CreateWidget("Banner");
-        item.Properties["Rule"]["Conditions"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["$type"] = "Gone.Condition, Gone" });
-
-        // Act & Assert
-        Assert.Null(_harness.Widgets.Read(item));
-        Assert.Empty(_harness.Widgets.List(new ThemeProfileContent([item])));
     }
 
     [Fact]

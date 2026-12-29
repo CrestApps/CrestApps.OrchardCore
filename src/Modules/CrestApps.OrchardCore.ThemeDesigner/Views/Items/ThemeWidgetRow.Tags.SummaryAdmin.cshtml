@@ -6,7 +6,7 @@
 
 @if (!widget.IsReadable)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["A feature the widget needs is off, so no page shows it."]">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The widget can't be read, so no page shows it. Its history has earlier versions."]">
         <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: can't be read"]
     </span>
 
@@ -16,12 +16,18 @@
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Type of widget"]">
     <i class="fa-solid fa-shapes text-secondary me-1" aria-hidden="true"></i>@widget.WidgetType
 </span>
-<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Zone"]">
-    <i class="fa-solid fa-table-columns text-secondary me-1" aria-hidden="true"></i>@widget.Zone
-</span>
-<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["When it shows"]">
-    <i class="fa-solid fa-filter text-secondary me-1" aria-hidden="true"></i>@(widget.ConditionCount == 0 ? T["Every page"] : T.Plural(widget.ConditionCount, "1 condition", "{0} conditions"))
-</span>
+@if (widget.HasLayer)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Layer"]">
+        <i class="fa-solid fa-layer-group text-secondary me-1" aria-hidden="true"></i>@widget.Layer
+    </span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The profile has no such layer, so no page shows the widget. Edit it to choose another one."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Not used: no layer"]
+    </span>
+}
 @if (!widget.HasType)
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site no longer has this type of widget, so no page shows it. It shows again when the type is back."]">
@@ -30,7 +36,7 @@
 }
 @if (!widget.HasZone)
 {
-    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site's layout has no zone by this name, so the widget may not show. Edit it to choose another zone."]">
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Neither the site's layout nor its list of zones has a zone by this name, so the widget may not show. Edit it to choose another zone."]">
         <i class="fa-solid fa-triangle-exclamation text-warning me-1" aria-hidden="true"></i>@T["Zone not found"]
     </span>
 }

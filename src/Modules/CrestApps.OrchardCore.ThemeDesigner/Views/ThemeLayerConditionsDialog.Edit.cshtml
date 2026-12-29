@@ -1,0 +1,4 @@
+@using OrchardCore.Rules.ViewModels
+@model ShapeViewModel<ThemeLayerRuleViewModel>
+
+@await DisplayAsync(new RuleConditionsModalViewModel { RouteValues = Model.Value.RouteValues })

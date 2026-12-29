@@ -22,6 +22,7 @@
            asp-controller="ThemeProfileItems"
            asp-route-profileId="@row.ProfileId"
            asp-route-itemId="@row.Item.ItemId"
+           asp-route-returnUrl="@row.ReturnUrl"
            class="btn btn-secondary btn-sm"
            data-url-af="UnsafeUrl">@T["Use it again"]</a>
     }
@@ -31,6 +32,7 @@
            asp-controller="ThemeProfileItems"
            asp-route-profileId="@row.ProfileId"
            asp-route-itemId="@row.Item.ItemId"
+           asp-route-returnUrl="@row.ReturnUrl"
            class="btn btn-primary btn-sm">@T["Edit"]</a>
     }
 }

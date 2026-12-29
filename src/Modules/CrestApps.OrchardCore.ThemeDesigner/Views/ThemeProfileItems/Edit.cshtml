@@ -53,6 +53,12 @@
     <div class="action-bar-bottom">
         <button class="btn btn-primary" type="submit" name="submit" value="Save">@T["Save"]</button>
         <button class="btn btn-secondary action-bar-secondary" type="submit" name="submit" value="SaveAndContinue">@T["Save and continue"]</button>
-        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-profileId="@profile.ProfileId">@T["Cancel"]</a>
+        <a class="btn btn-secondary cancel" role="button" href="@(Model.ReturnUrl ?? Url.Action("Index", new { profileId = profile.ProfileId }))">@T["Cancel"]</a>
     </div>
 </form>
+
+@* An editor puts what has a form of its own, such as a dialog, in this zone. *@
+@if (Model.Editor.TryGetProperty<IShape>("Dialogs", out var dialogs))
+{
+    @await DisplayAsync(dialogs)
+}

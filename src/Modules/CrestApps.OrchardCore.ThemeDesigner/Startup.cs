@@ -55,10 +55,6 @@ public sealed class Startup : StartupBase
         services.AddScoped<ThemeProfilePublisher>();
         services.AddScoped<IThemeProfilePublisher>(serviceProvider => serviceProvider.GetRequiredService<ThemeProfilePublisher>());
         services.AddScoped<IThemeProfileItemHandler, ThemeTemplateAndResourceHandler>();
-        services.AddScoped<IThemeProfileItemHandler, ThemeWidgetHandler>();
-        services.AddScoped<ThemeWidgets>();
-        services.AddScoped<ThemeZones>();
-        services.AddPermissionProvider<ThemeDesignerPermissionsProvider>();
         services.AddScoped<IThemeShapeExplorer, ThemeShapeExplorer>();
         services.AddScoped<IThemeFileTemplates, ThemeFileTemplates>();
         services.AddScoped<IThemePagePreviewer, ThemePagePreviewer>();
@@ -86,13 +82,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ThemeFileTemplate, ThemeFileTemplateDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeTemplateItemDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeResourceItemDisplayDriver>();
-        services.AddDisplayDriver<ThemeProfileItem, ThemeWidgetItemDisplayDriver>();
-        services.AddDisplayDriver<ThemeProfileItemRow, ThemeWidgetRowDisplayDriver>();
-        services.Configure<MvcOptions>(options =>
-        {
-            options.Filters.Add<ThemeProfilePreviewFilter>();
-            options.Filters.Add<ThemeProfileWidgetFilter>();
-        });
+        services.Configure<MvcOptions>(options => options.Filters.Add<ThemeProfilePreviewFilter>());
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();
     }
 
@@ -143,16 +133,6 @@ public sealed class Startup : StartupBase
             source.Order = 40;
             source.Permissions = [SiteResourcesPermissions.ManageSiteResources];
         });
-        options.AddSource(ThemeProfileItemKinds.Widget, source =>
-        {
-            source.DisplayName = S["Widget"];
-            source.PluralName = S["Widgets"];
-            source.Description = S["A piece of content, such as a banner or a list of links, in a zone of the layout. It can show on every page, or only when its conditions are met."];
-            source.Icon = "fa-solid fa-shapes";
-            source.Order = 50;
-            source.HasUniqueNames = false;
-            source.Permissions = [ThemeDesignerPermissions.ManageWidgets];
-        });
     }
 
     private static void InsertFirst<TService, TImplementation>(IServiceCollection services)
@@ -173,18 +153,6 @@ public sealed class Startup : StartupBase
         }
 
         services.Insert(index, descriptor);
-    }
-}
-
-/// <summary>
-/// Lets the pages say that the widgets of the site's layers show with every profile.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Layers)]
-public sealed class LayersStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.Configure<ThemeWidgetOptions>(options => options.HasLayers = true);
     }
 }
 

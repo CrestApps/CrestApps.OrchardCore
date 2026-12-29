@@ -54,4 +54,11 @@ public sealed class ThemeProfileItemSource
     /// Gets or sets whether a profile can hold only one item of the kind by each name.
     /// </summary>
     public bool HasUniqueNames { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether an item is edited in steps that are saved one by one, such as the conditions of a layer. Its
+    /// editor opens again once it is added, for the next step, and only changes what it shows, so saving it keeps what
+    /// the other steps changed since it was opened.
+    /// </summary>
+    public bool IsEditedInSteps { get; set; }
 }
