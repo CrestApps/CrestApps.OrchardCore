@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Agreements.Invoicing.Models;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.AI;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;

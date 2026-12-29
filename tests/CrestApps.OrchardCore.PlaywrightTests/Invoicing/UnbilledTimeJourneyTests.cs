@@ -90,7 +90,7 @@ public sealed class UnbilledTimeJourneyTests
         await CheckAsync(admin, "invoice-unbilled-time-of-its-customer");
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add the time chosen" }).ClickAsync();
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        var entries = await InTenantAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserId = userId }, TestContext.Current.CancellationToken));
+        var entries = await InTenantAsync(services => services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserIds = [userId] }, TestContext.Current.CancellationToken));
 
         // Assert
         Assert.Equal([(OwnWork, invoiceId), (OtherWork, null)], entries.OrderBy(entry => entry.StartUtc).Select(entry => (entry.Note, entry.BilledInvoiceId)));
