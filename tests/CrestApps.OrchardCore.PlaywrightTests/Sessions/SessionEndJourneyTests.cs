@@ -483,6 +483,9 @@ public sealed class SessionEndJourneyTests
             var ended = await page.Page.Locator(Notice).InnerTextAsync();
             await page.Page.WaitForTimeoutAsync(1_000);
             await page.ScreenshotAsync($"session-ended-{name}");
+
+            // A full-page screenshot resizes the page for a moment, and the menu is read while it is still moving.
+            await page.Page.WaitForTimeoutAsync(500);
             var findings = (await FindingsAsync(page)).Except(before, StringComparer.Ordinal).ToArray();
 
             await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
