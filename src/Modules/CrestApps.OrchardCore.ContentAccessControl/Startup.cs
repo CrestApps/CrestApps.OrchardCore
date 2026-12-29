@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.ContentAccessControl.Sitemaps;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Indexing;
 using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +41,8 @@ public sealed class Startup : StartupBase
 
         services.AddScopedIndexProvider<ContentAccessRoleIndexProvider>();
         services.AddDataMigration<ContentAccessControlMigrations>();
+        services.AddScoped<RestrictedItemsIndexer>();
+        services.AddResumableStep<RestrictedItemsReindexStep>();
 
         // Keeps lists and searches to what their reader may open, in SQL.
         services.AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>();

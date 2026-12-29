@@ -166,10 +166,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         await _session.SaveChangesAsync(cancellationToken);
 
         string failure;
+        var waitsForPerson = false;
 
         try
         {
-            failure = await SetupAsync(job, cancellationToken);
+            (failure, waitsForPerson) = await SetupAsync(job, cancellationToken);
         }
         catch (OperationCanceledException exception)
         {
@@ -204,12 +205,13 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
             job.LastError = failure;
 
-            if (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))
+            if (waitsForPerson || IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))
             {
                 // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
                 // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,
                 // and "remove it under Tenants, then retry" still works; it is checked again every hour meanwhile. A plan that
-                // names no feature profile, or one that doesn't exist, is a person's to fix the same way.
+                // names no feature profile, or one that doesn't exist, is a person's to fix the same way, and so is every other
+                // rule a site bought before the rule existed breaks: the customer paid, and nothing was tried yet.
                 job.AttemptCount = Math.Max(0, job.AttemptCount - 1);
                 job.NextAttemptUtc = now + _leftoverRecheck;
                 job.Status = TenantProvisioningStatus.Failed;
@@ -279,7 +281,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             existing.IsUninitialized() &&
             !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
 
-    private async Task<string> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    // Returns why the site was not created, or a null error when it was, and whether only a person can change that: the site
+    // was refused before anything was set up, for the plan, the recipe or the onboarding rules. A setup that ran and failed
+    // may work on a retry.
+    private async Task<(string Error, bool WaitsForPerson)> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
         // check. It cannot be resolved automatically without renaming the customer's site behind their back.
@@ -293,9 +298,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         if (_shellHost.TryGetSettings(job.TenantName, out var existing) &&
             (!existing.IsUninitialized() || !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal)))
         {
-            return existing.IsUninitialized()
+            // A leftover waits for a person too, which the caller tells from the tenant itself.
+            return (existing.IsUninitialized()
                 ? $"The site name '{job.TenantName}' is already in use by a tenant this job didn't create. If it is left over from another purchase, remove it under Tenants, then retry."
-                : $"The site name '{job.TenantName}' is already in use.";
+                : $"The site name '{job.TenantName}' is already in use.", false);
         }
 
         // A sold site without a feature profile lets its buyer enable any feature the host has, including the ones
@@ -306,14 +312,14 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (string.IsNullOrWhiteSpace(requestedProfile))
         {
-            return "The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding and publish it, then retry.";
+            return ("The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding and publish it, then retry.", true);
         }
 
         var recipes = await _setupService.GetSetupRecipesAsync();
 
         if (!recipes.Any())
         {
-            return "No setup recipes are available.";
+            return ("No setup recipes are available.", true);
         }
 
         // The plan's recipe or nothing: falling back to another recipe would build a site the operator never offered.
@@ -321,7 +327,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (recipe is null)
         {
-            return $"The setup recipe '{job.RecipeName}' is not available, so the site was not created.";
+            return ($"The setup recipe '{job.RecipeName}' is not available, so the site was not created.", true);
         }
 
         // The recipe is compared with the one the plan named when it was bought, never with the job's own: a job
@@ -330,7 +336,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (string.IsNullOrEmpty(planRecipe))
         {
-            return "The recipe the plan named can't be found on the checkout this site was bought with, so the site was not created.";
+            return ("The recipe the plan named can't be found on the checkout this site was bought with, so the site was not created.", true);
         }
 
         // Checked again here, so a purchase recorded before a rule existed can't create a site on a reserved prefix,
@@ -353,16 +359,16 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (errors.Count > 0)
         {
-            return "The site's address is not allowed by the store's onboarding rules (" +
+            return ("The site's address is not allowed by the store's onboarding rules (" +
                 string.Join(", ", errors.Select(error => $"{error.Field}: {error.Code}")) +
-                "), so it was not created. Correct the job, or the onboarding settings, then retry.";
+                "), so it was not created. Correct the job, or the onboarding settings, then retry.", true);
         }
 
         var featureProfile = await ResolvePlanFeatureProfileAsync(job, profileNamedSince, rules, cancellationToken);
 
         if (featureProfile is null)
         {
-            return "The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.";
+            return ("The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.", true);
         }
 
         // Recorded only now that it is known to exist: a job without one waits for a person and is never abandoned.
@@ -406,9 +412,9 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         await _setupService.SetupAsync(setupContext);
 
-        return setupContext.Errors.Count == 0
+        return (setupContext.Errors.Count == 0
             ? null
-            : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}"));
+            : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}")), false);
     }
 
     // The profile the tenant gets is the plan's, read from the checkout as the recipe is, never the job's alone; and it is

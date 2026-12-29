@@ -158,24 +158,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IPaymentFollowUpScheduler, AfterResponsePaymentFollowUpScheduler>();
         // The attempt policies are always on and need no middleware: card testing and code guessing are stopped whether
         // or not Orchard Core's Rate Limits feature is enabled. Each can be overridden by name in configuration.
-        services
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginSite, 120, TimeSpan.FromMinutes(10))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, 8, TimeSpan.FromHours(24))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, 5, TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, 15, TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, 5, TimeSpan.FromHours(1), blockDuration: TimeSpan.FromHours(1))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, 50, TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, 30, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(30))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAttempt, 3, TimeSpan.FromHours(24), blockDuration: TimeSpan.FromHours(24))
-            // Stripe redelivers an event for up to three days.
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineEvent, 1, TimeSpan.FromDays(3))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentStatus, 120, TimeSpan.FromMinutes(5))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, 600, TimeSpan.FromMinutes(5))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, 60, TimeSpan.FromHours(1))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCode, 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
-            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCodeAgentPlatform, 100, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
-            .AddAttemptPolicyOverrides(_shellConfiguration.GetSection(AttemptLimitOptions.SectionName));
+        AddAttemptPolicies(services);
 
 #pragma warning disable CS0618 // The obsolete limiter stays registered for one release for code outside this repository.
         services.AddAttemptPolicy(PaymentAttemptLimiter.LegacyPolicyName, 20, TimeSpan.FromMinutes(5));
@@ -225,6 +208,29 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<CheckoutFlow, DefaultCheckoutFlowDisplayDriver>();
         services.AddDisplayDriver<CheckoutFlow, PaymentStepCheckoutFlowDisplayDriver>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, CheckoutResourceManagementOptionsConfiguration>();
+    }
+
+    private void AddAttemptPolicies(IServiceCollection services)
+    {
+        services
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginSite, 120, TimeSpan.FromMinutes(10))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, 120, TimeSpan.FromMinutes(10))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, 8, TimeSpan.FromHours(24))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, 5, TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, 15, TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, 5, TimeSpan.FromHours(1), blockDuration: TimeSpan.FromHours(1))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, 50, TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, 30, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(30))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAttempt, 3, TimeSpan.FromHours(24), blockDuration: TimeSpan.FromHours(24))
+            // Stripe redelivers an event for up to three days.
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineEvent, 1, TimeSpan.FromDays(3))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentStatus, 120, TimeSpan.FromMinutes(5))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, 600, TimeSpan.FromMinutes(5))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, 60, TimeSpan.FromHours(1))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCode, 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
+            .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCodeAgentPlatform, 100, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
+            .AddAttemptPolicyOverrides(_shellConfiguration.GetSection(AttemptLimitOptions.SectionName));
     }
 
     /// <inheritdoc/>

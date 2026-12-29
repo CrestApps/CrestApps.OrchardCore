@@ -80,7 +80,6 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Banking/Disbursements/DataPipelines/ReadDisbursementBatchFileStep.cs: ExecuteAsync"] = 188, // from main's #1651 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Banking/Drivers/BankAccountDisplayDriver.cs: UpdateAsync"] = 153, // from main's #1582-#1673 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Carts/Drivers/AddToCartDisplayDriver.cs: DisplayAsync"] = 226,
-        ["src/Modules/CrestApps.OrchardCore.Checkout/Startup.cs: ConfigureServices"] = 158, // from main's #1649-#1674 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/BackgroundTasks/DialerPacingBackgroundTask.cs: DoWorkAsync"] = 187,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/BackgroundTasks/ReservationExpiryBackgroundTask.cs: RunAsync"] = 295,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Endpoints/SupervisorDashboardEndpoints.cs: HandleStateAsync"] = 229,

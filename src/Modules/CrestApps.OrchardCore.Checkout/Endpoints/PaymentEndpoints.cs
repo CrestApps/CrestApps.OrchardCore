@@ -69,9 +69,7 @@ public static class PaymentEndpoints
 
         if (await AcquireBeginPaymentAsync(limiter, httpContext, sessionId, cancellationToken) is { Allowed: false } begun)
         {
-            SetRetryAfter(httpContext, begun.RetryAfter);
-
-            return Error("Too many payment attempts. Please wait a moment and try again.", StatusCodes.Status429TooManyRequests);
+            return TooManyPayments(httpContext, begun.RetryAfter);
         }
 
         // Resolving through the ownership-checked lookup keeps one visitor from starting a payment on
@@ -84,6 +82,11 @@ public static class PaymentEndpoints
         if (session is null)
         {
             return TypedResults.NotFound();
+        }
+
+        if (await AcquireProxiedStoreAsync(limiter, httpContext, cancellationToken) is { Allowed: false } store)
+        {
+            return TooManyPayments(httpContext, store.RetryAfter);
         }
 
         var outcome = await engine.BeginPaymentAsync(
@@ -227,10 +230,13 @@ public static class PaymentEndpoints
     internal static string GetBeginPaymentKey(HttpContext httpContext)
         => ClientNetworkKey.NetworkOnly(httpContext);
 
+    // One budget for the store, whichever of its proxies a request came through.
+    private const string ProxiedStoreKey = "store";
+
     // Beginning a payment is counted per network and, for IPv6, per site too: one holder of a /48 has 65,536 /64 networks,
     // and rotating through them gave a fresh network budget with each. Behind a proxy whose forwarded address no one applied,
-    // every buyer shares the network, so one visitor could stop the store's payments: it is counted per checkout there, and
-    // the per-checkout, customer and store-wide card limits stop a card tester.
+    // every buyer shares the network, so the network's budget would let one visitor stop the store's payments: it is counted
+    // per checkout there, and AcquireProxiedStoreAsync counts the proxy as a whole.
     internal static async Task<AttemptLimitResult> AcquireBeginPaymentAsync(IAttemptLimiter limiter, HttpContext httpContext, string checkoutId, CancellationToken cancellationToken)
     {
         if (ClientNetworkKey.IsUnappliedPrivateProxy(httpContext))
@@ -250,7 +256,22 @@ public static class PaymentEndpoints
         return await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginSite, site, cancellationToken);
     }
 
+    // A card tester starts a checkout for each card, so behind a proxy whose forwarded address no one applied a much higher
+    // budget counts every payment begun. Call it only once the caller's own checkout was found and passed its own limit:
+    // made-up ids, or one checkout begun again and again, would otherwise spend everybody's budget.
+    internal static async Task<AttemptLimitResult?> AcquireProxiedStoreAsync(IAttemptLimiter limiter, HttpContext httpContext, CancellationToken cancellationToken)
+        => ClientNetworkKey.IsUnappliedPrivateProxy(httpContext)
+            ? await limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, ProxiedStoreKey, cancellationToken)
+            : null;
+
     // Tells the buyer's page when to try again.
+    private static JsonHttpResult<CheckoutErrorResponse> TooManyPayments(HttpContext httpContext, TimeSpan retryAfter)
+    {
+        SetRetryAfter(httpContext, retryAfter);
+
+        return Error("Too many payment attempts. Please wait a moment and try again.", StatusCodes.Status429TooManyRequests);
+    }
+
     private static JsonHttpResult<CheckoutErrorResponse> TooManyStatusChecks(HttpContext httpContext, TimeSpan retryAfter)
     {
         SetRetryAfter(httpContext, retryAfter);

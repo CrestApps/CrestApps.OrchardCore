@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Settings;
@@ -19,14 +20,17 @@ namespace CrestApps.OrchardCore.Subscriptions.Migrations;
 internal sealed class TenantOnboardingMigrations : DataMigration
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly ResumableSteps _steps;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantOnboardingMigrations"/> class.
     /// </summary>
     /// <param name="contentDefinitionManager">The content definition manager used to update content part definitions.</param>
-    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager)
+    /// <param name="steps">Asks for the background step that marks the sites billing disabled.</param>
+    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager, ResumableSteps steps)
     {
         _contentDefinitionManager = contentDefinitionManager;
+        _steps = steps;
     }
 
     /// <summary>
@@ -42,7 +46,7 @@ internal sealed class TenantOnboardingMigrations : DataMigration
             .WithDescription("Provides the key properties for tenant onboarding subscription.")
         );
 
-        return 3;
+        return 4;
     }
 
     /// <summary>
@@ -87,5 +91,17 @@ internal sealed class TenantOnboardingMigrations : DataMigration
             scope.ServiceProvider.GetRequiredService<ISiteService>()));
 
         return 3;
+    }
+
+    /// <summary>
+    /// Billing now switches a site back on only when it recorded that it disabled the site. The sites an earlier version
+    /// disabled have no such record, so they are marked in the background.
+    /// </summary>
+    /// <returns>The migration version.</returns>
+    public async Task<int> UpdateFrom3Async()
+    {
+        await _steps.RequestAsync(SuspendedSitesUpgradeStep.StepName);
+
+        return 4;
     }
 }

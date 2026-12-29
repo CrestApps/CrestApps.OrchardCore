@@ -583,9 +583,9 @@ public sealed class ContentAccessListFilteringTests
     }
 
     [Fact]
-    public async Task TheLongRoleNameUpgrade_IndexesOnlyItemsWithALongRole_EvenOneNoLongerDefined_AndQueuesThemForTheSearchIndexes()
+    public async Task TheUpgrade_IndexesEveryRestrictedItemWithNoRows_EvenOneWithALongRoleNoLongerDefined_AndQueuesThemForTheSearchIndexes()
     {
-        // Arrange: items saved before long role names were indexed: no role rows yet.
+        // Arrange: items published before their type was restricted, or before long role names were indexed: no role rows.
         var longRole = "Members of the " + new string('x', 300);
         var tasks = new List<string>();
         var indexingTasks = new Mock<global::OrchardCore.Indexing.IIndexingTaskManager>();
@@ -616,17 +616,17 @@ public sealed class ContentAccessListFilteringTests
         var before = await harness.RunAsync(VersionsAsync, commit: false);
 
         // Act
-        await harness.RunAsync(ContentAccessControlMigrations.IndexItemsWithLongRoleNamesAsync, commit: false);
+        await harness.RunAsync(async services => Assert.True(await new RestrictedItemsReindexStep(Indexer(services)).RunAsync(new global::CrestApps.OrchardCore.YesSql.Core.Upgrades.ResumableStepContext(), TestContext.Current.CancellationToken)), commit: false);
         var after = await harness.RunAsync(VersionsAsync, commit: false);
         var rows = await harness.RunAsync(
             async services => (await services.GetRequiredService<ISession>().QueryIndex<global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex>().ListAsync(TestContext.Current.CancellationToken)).Select(row => row.ContentItemId).ToList(),
             commit: false);
 
-        // Assert: the long role was renamed or deleted since; the item with a short role isn't written again.
-        Assert.Equal(before["short"], after["short"]);
+        // Assert: both can be found by the people allowed to see them, though the long role was renamed or deleted since.
+        Assert.True(after["short"] > before["short"]);
         Assert.True(after["long"] > before["long"]);
-        Assert.Equal(["long"], rows);
-        Assert.Equal(["long"], tasks);
+        Assert.Equal(["long", "short"], rows.Order(StringComparer.Ordinal));
+        Assert.Equal(["long", "short"], tasks.Order(StringComparer.Ordinal));
 
         static async Task<Dictionary<string, long>> VersionsAsync(IServiceProvider services)
         {
@@ -647,6 +647,30 @@ public sealed class ContentAccessListFilteringTests
         }
     }
 
+    private static RestrictedItemsIndexer Indexer(IServiceProvider services)
+        => ActivatorUtilities.CreateInstance<RestrictedItemsIndexer>(services);
+
+    /// <summary>
+    /// A large site is indexed a few batches at a time, each run going on from where the last one got to.
+    /// </summary>
+    [Fact]
+    public async Task ReIndexing_GoesOnFromWhereTheLastRunGotTo()
+    {
+        // Arrange
+        await using var harness = await CreateReIndexHarnessAsync();
+
+        // Act
+        var first = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, afterId: 0, maxBatches: 1), commit: false);
+        var second = await harness.RunAsync(services => Indexer(services).IndexBatchesAsync([Restricted], include: null, first.LastId, maxBatches: 1), commit: false);
+
+        // Assert
+        var (_, rows) = await harness.RunAsync(PublishedAndRowsAsync, commit: false);
+        Assert.False(first.Done);
+        Assert.True(second.Done);
+        Assert.Equal(first.LastId, second.LastId);
+        Assert.Equal(["a", "b"], rows);
+    }
+
     [Fact]
     public async Task ReIndexing_LeavesAnItemDeletedBetweenReadingAndWriting_Deleted()
     {
@@ -655,7 +679,7 @@ public sealed class ContentAccessListFilteringTests
         var deleted = false;
 
         // Act
-        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Restricted], include: async (_, item) =>
+        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Restricted], include: async (_, item) =>
         {
             if (item.ContentItemId == "a" && !deleted)
             {
@@ -680,7 +704,7 @@ public sealed class ContentAccessListFilteringTests
         var edits = 0;
 
         // Act
-        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Restricted], include: async (_, item) =>
+        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Restricted], include: async (_, item) =>
         {
             if (item.ContentItemId == "a")
             {
@@ -862,11 +886,11 @@ public sealed class ContentAccessListFilteringTests
 
         // Act
         restrictedTypes.Add(Open);
-        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Open]), commit: false);
+        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Open]), commit: false);
         var on = await harness.RunAsync(RoleRowsAsync, commit: false);
 
         restrictedTypes.Clear();
-        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Open]), commit: false);
+        await harness.RunAsync(services => Indexer(services).IndexItemsAsync([Open]), commit: false);
         var off = await harness.RunAsync(RoleRowsAsync, commit: false);
 
         // Assert

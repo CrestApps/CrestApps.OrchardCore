@@ -368,6 +368,65 @@ public sealed class TenantProvisioningServiceTests
     }
 
     /// <summary>
+    /// A site paid for before a rule existed is checked against the rule before anything is tried. It was abandoned after
+    /// five checks and the buyer's password erased, so correcting the settings and retrying could no longer create it. It
+    /// waits for a person instead, as one blocked by a leftover tenant does.
+    /// </summary>
+    [Theory]
+    [InlineData("reserved-prefix")]
+    [InlineData("recipe-not-available")]
+    [InlineData("recipe-not-the-plans")]
+    [InlineData("profile-not-the-plans")]
+    [InlineData("profile-gone")]
+    public async Task ProvisionAsync_RefusedByARule_IsNeverAbandoned_AndKeepsItsPassword(string refusedFor)
+    {
+        // Arrange
+        var onboarding = new SubscriptionOnboardingSettings { AllowCustomPrefix = true };
+        var (service, setup, store) = refusedFor switch
+        {
+            "reserved-prefix" => CreateService(onboarding, prefix: "admin"),
+            "recipe-not-available" => CreateService(onboarding, recipeName: "SaaS"),
+            "recipe-not-the-plans" => CreateService(onboarding, recipeName: "Agency", planRecipe: "Blog"),
+            "profile-not-the-plans" => CreateService(onboarding, knownProfiles: ["sold-tenant", "unrestricted"], featureProfile: "unrestricted"),
+            _ => CreateService(onboarding, knownProfiles: ["another-profile"]),
+        };
+
+        // Act
+        for (var i = 0; i < 10; i++)
+        {
+            store.Jobs.First().NextAttemptUtc = null;
+            await service.ProvisionAsync("job-1", TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        var job = store.Jobs.First();
+
+        Assert.Null(setup.Captured);
+        Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
+        Assert.NotNull(job.ProtectedAdminPassword);
+        Assert.Equal(_now.AddHours(1), job.NextAttemptUtc);
+    }
+
+    /// <summary>
+    /// A setup that ran and keeps failing is still given up after five attempts, and its password dropped.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenSetupKeepsFailing_IsAbandoned_AndDropsItsPassword()
+    {
+        var (service, setup, store) = CreateService(new SubscriptionOnboardingSettings());
+        setup.Error = "The provided connection string is invalid.";
+
+        for (var i = 0; i < 5; i++)
+        {
+            store.Jobs.First().NextAttemptUtc = null;
+            await service.ProvisionAsync("job-1", TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(TenantProvisioningStatus.Abandoned, store.Jobs.First().Status);
+        Assert.Null(store.Jobs.First().ProtectedAdminPassword);
+    }
+
+    /// <summary>
     /// SEC-C16: the subscription gains the tenant entitlement only once the site exists, and it names the job that
     /// created it.
     /// </summary>

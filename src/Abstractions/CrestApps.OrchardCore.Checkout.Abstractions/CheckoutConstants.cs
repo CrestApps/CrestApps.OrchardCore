@@ -41,6 +41,13 @@ public static class CheckoutConstants
         public const string PaymentDeclineNetwork = "payment-decline-network";
 
         /// <summary>
+        /// Payments begun behind a private proxy whose forwarded address no one applied, across the whole store: 120 per 10
+        /// minutes. Every buyer has the proxy's address there, so <see cref="PaymentBeginNetwork"/> counts each checkout by
+        /// itself, and this holds back a card tester who starts a new checkout for each card.
+        /// </summary>
+        public const string PaymentBeginProxy = "payment-begin-proxy";
+
+        /// <summary>
         /// Declined or failed card payments per IPv6 site (the /48): 15 per 30 minutes, then blocked 30 minutes. One holder
         /// of a /48 has 65,536 /64 networks, so rotating through them would otherwise get a fresh
         /// <see cref="PaymentDeclineNetwork"/> budget with each. An IPv4 caller is counted by

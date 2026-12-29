@@ -108,11 +108,12 @@ visitor's: only restricted items are left out, others come back as Orchard Core 
   discarded draft in the instant between that check and the write can still be overwritten, as Orchard Core saves
   those without a concurrency check. Each item indexed again is queued for the search indexes, so the AI knowledge
   bases built from them copy it again with its new visibility.
-- **Upgrading to role names longer than 255 characters:** such a role name used to get no row, so an item restricted
-  only to such roles counted as open to everyone (in an AI knowledge base copy too). On upgrade, the items that have
-  a role name that long are indexed again and queued for the search indexes as above, whether or not the role is
-  still defined (the restricted items are read once; only those are written). The work runs once, after the upgrade:
-  if the site stops before it ends, re-save those items or rebuild the AI knowledge bases built from content.
+- **Upgrading:** an item published before its type was restricted, before the type got a second role picker, or
+  restricted to a role name longer than 255 characters has missing or outdated rows, and lists and searches would hide
+  it even from the people allowed to see it. So every restricted item is indexed again, whether or not its roles are
+  still defined, and queued for the search indexes as above. The work (`RestrictedItemsReindexStep`) runs in the
+  background, up to 2,000 items a minute, and goes on from where it got to if the site stops. Until an item is indexed,
+  lists and searches leave it out for everyone but administrators.
 
 ### Known gaps
 

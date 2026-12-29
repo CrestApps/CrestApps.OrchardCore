@@ -143,6 +143,11 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
         if (state == TenantState.Running &&
             (!suspendedByBilling || !string.Equals(job.SuspendedTenantVersionId, settings.VersionId, StringComparison.Ordinal)))
         {
+            _logger.LogWarning(
+                "Tenant '{TenantName}' stays disabled although subscription '{SubscriptionId}' is current: a person disabled it, or changed it after billing did. Enable it under Tenants if it should run.",
+                settings.Name,
+                context.Subscription?.ItemId);
+
             return;
         }
 

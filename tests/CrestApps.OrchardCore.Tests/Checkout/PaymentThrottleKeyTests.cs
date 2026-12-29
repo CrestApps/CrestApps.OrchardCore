@@ -168,6 +168,7 @@ public sealed class PaymentThrottleKeyTests
         // Arrange
         var options = new AttemptLimitOptions();
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, 120, TimeSpan.FromMinutes(10));
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, 600, TimeSpan.FromMinutes(5));
 
         var limiter = new DistributedAttemptLimiter(
@@ -204,6 +205,78 @@ public sealed class PaymentThrottleKeyTests
                 : [sessionId, httpContext, Mock.Of<ICheckoutEngine>(), Mock.Of<ICheckoutSessionStore>(), limiter, CancellationToken.None];
 
             return ((IStatusCodeHttpResult)await (Task<IResult>)method.Invoke(null, arguments)).StatusCode ?? 0;
+        }
+    }
+
+    /// <summary>
+    /// Counting each checkout by itself behind such a proxy left guests with no limit across checkouts, so a card tester who
+    /// started a checkout for each card was never held back. The proxy as a whole has a much higher budget, and one
+    /// checkout's repeated begins, or made-up ids, don't spend it: either would let one visitor stop the store's payments.
+    /// </summary>
+    [Theory]
+    [InlineData(typeof(PaymentEndpoints), "BeginAsync")]
+    [InlineData(typeof(CheckoutApiEndpoints), "BeginPaymentAsync")]
+    public async Task BehindAProxyNoOneApplied_BeginningAPaymentInEachOfManyCheckouts_IsRefusedOnceTheStoresBudgetIsSpent(Type endpoints, string endpoint)
+    {
+        // Arrange
+        var options = new AttemptLimitOptions();
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginProxy, 120, TimeSpan.FromMinutes(10));
+
+        var limiter = new DistributedAttemptLimiter(
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            new ShellSettings { Name = "Default" },
+            Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow),
+            Options.Create(options),
+            NullLogger<DistributedAttemptLimiter>.Instance);
+
+        // The store returns the caller's own checkouts, and nothing for an id somebody made up.
+        var store = new Mock<ICheckoutSessionStore>();
+        store.Setup(value => value.GetAsync(It.Is<string>(id => id.StartsWith("own-", StringComparison.Ordinal)), It.IsAny<CheckoutSessionStatus>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CheckoutSession());
+        var engine = new Mock<ICheckoutEngine>();
+        engine.Setup(value => value.BeginPaymentAsync(It.IsAny<string>(), It.IsAny<BeginPaymentOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PaymentBeginOutcome { Succeeded = true });
+        var method = endpoints.GetMethod(endpoint, BindingFlags.NonPublic | BindingFlags.Static);
+        var madeUp = new List<int>();
+        var others = new List<int>();
+
+        // Act: 150 made-up ids, one checkout begun 50 times, of which 30 are allowed, then 91 others through two proxies.
+        for (var i = 0; i < 150; i++)
+        {
+            madeUp.Add(await CallAsync("made-up-" + i, "10.0.0.4"));
+        }
+
+        for (var i = 0; i < 50; i++)
+        {
+            await CallAsync("own-busy", "10.0.0.4");
+        }
+
+        for (var i = 0; i < 91; i++)
+        {
+            others.Add(await CallAsync("own-" + i, i % 2 == 0 ? "10.0.0.4" : "10.0.0.5"));
+        }
+
+        var direct = await CallAsync("own-direct", "203.0.113.7");
+
+        // Assert
+        Assert.All(madeUp, status => Assert.Equal(StatusCodes.Status404NotFound, status));
+        Assert.All(others.Take(90), status => Assert.Equal(StatusCodes.Status200OK, status));
+        Assert.Equal(StatusCodes.Status429TooManyRequests, others[^1]);
+        Assert.Equal(StatusCodes.Status200OK, direct);
+
+        async Task<int> CallAsync(string checkoutId, string address)
+        {
+            var httpContext = CreateContext(address);
+            object[] arguments = endpoints == typeof(PaymentEndpoints)
+                ? [checkoutId, new PaymentEndpoints.BeginPaymentRequest { ProviderKey = "card" }, httpContext, store.Object, engine.Object, limiter, CancellationToken.None]
+                : [checkoutId, new ApiBeginPaymentRequest { PaymentMethod = "card" }, httpContext, store.Object, engine.Object, limiter];
+            var task = (Task)method.Invoke(null, arguments);
+            await task;
+            var result = task.GetType().GetProperty("Result").GetValue(task);
+
+            return ((IStatusCodeHttpResult)(result is INestedHttpResult nested ? nested.Result : result)).StatusCode ?? 0;
         }
     }
 

@@ -92,7 +92,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             subscription.GraceEndsUtc = null;
             subscription.Status = SubscriptionStatus.Active;
 
-            var reachedLimit = subscription.BillingCycleLimit.HasValue && subscription.CyclesBilled >= subscription.BillingCycleLimit.Value;
+            var reachedLimit = ReachedCycleLimit(subscription);
 
             // An agreement that reached its agreed number of cycles, or one the customer already asked to
             // end, must stop scheduling a next bill even though this cycle succeeded.
@@ -208,18 +208,32 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             return SubscriptionTransition.Changed;
         }, cancellationToken, source);
 
+    // Whether every cycle the agreement was sold for was billed.
+    private static bool ReachedCycleLimit(Subscription subscription)
+        => subscription.BillingCycleLimit.HasValue && subscription.CyclesBilled >= subscription.BillingCycleLimit.Value;
+
+    // The end of the current period before anything cut it short.
+    private static DateTime GetFullPeriodEnd(Subscription subscription)
+    {
+        var periodEnd = subscription.Advance(subscription.CurrentPeriodStartUtc);
+
+        return periodEnd > subscription.CurrentPeriodEndUtc ? periodEnd : subscription.CurrentPeriodEndUtc;
+    }
+
     /// <inheritdoc/>
     public Task<Subscription> ResumeAsync(string subscriptionId, CancellationToken cancellationToken = default)
         => MutateAsync(SubscriptionsTelemetry.OperationResume, subscriptionId, subscription =>
         {
             // An expired offline agreement can be restored, for example once its overdue invoice was paid after the grace
             // window. One a gateway billed is not: the gateway owns that schedule, and an agreement active here that the
-            // gateway no longer bills would be access given away.
+            // gateway no longer bills would be access given away. Neither is one that billed every cycle it was sold for and
+            // whose last period is over: nothing is left to bill, so it would run on for free.
             var restorable = subscription.Status is SubscriptionStatus.PastDue or SubscriptionStatus.Paused or SubscriptionStatus.Incomplete ||
                 (subscription.Status == SubscriptionStatus.Expired &&
                     OfflineSubscriptionBilling.IsOffline(subscription, _providerResolver) &&
                     subscription.CanceledUtc is null &&
-                    !subscription.CancelAtPeriodEnd);
+                    !subscription.CancelAtPeriodEnd &&
+                    !(ReachedCycleLimit(subscription) && GetFullPeriodEnd(subscription) <= _clock.UtcNow));
 
             if (!restorable)
             {
@@ -246,6 +260,12 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
                 });
 
                 return SubscriptionTransition.Changed;
+            }
+
+            // Expiring cut the period short. The invoices still follow the whole period, so the agreement does too.
+            if (subscription.Status == SubscriptionStatus.Expired)
+            {
+                subscription.CurrentPeriodEndUtc = GetFullPeriodEnd(subscription);
             }
 
             subscription.Status = SubscriptionStatus.Active;

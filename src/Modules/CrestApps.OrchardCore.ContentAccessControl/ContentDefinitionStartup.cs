@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.ContentAccessControl.Migrations;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.Core;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +22,6 @@ public sealed class ContentDefinitionStartup : StartupBase
         // Deferred, so it runs once the scope that changed the type has saved the definition.
         ServiceDecorators.Decorate<IContentDefinitionManager>(services, (_, inner) => new ContentAccessDefinitionManager(
             inner,
-            contentType => ShellScope.AddDeferredTask(scope => ContentAccessControlMigrations.IndexItemsAsync(scope.ServiceProvider, [contentType]))));
+            contentType => ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<RestrictedItemsIndexer>().IndexItemsAsync([contentType]))));
     }
 }

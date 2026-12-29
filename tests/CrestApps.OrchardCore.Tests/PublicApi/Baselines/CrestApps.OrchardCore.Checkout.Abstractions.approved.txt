@@ -48,6 +48,7 @@ namespace CrestApps.OrchardCore.Checkout
             public const string CouponCodeAgentPlatform = "coupon-code-agent-platform";
             public const string PaymentBeginCheckout = "payment-begin-checkout";
             public const string PaymentBeginNetwork = "payment-begin-network";
+            public const string PaymentBeginProxy = "payment-begin-proxy";
             public const string PaymentBeginSite = "payment-begin-site";
             public const string PaymentDeclineAgentPlatform = "payment-decline-agent-platform";
             public const string PaymentDeclineAttempt = "payment-decline-attempt";

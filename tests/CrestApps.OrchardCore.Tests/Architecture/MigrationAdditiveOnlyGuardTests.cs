@@ -1086,7 +1086,7 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "src/Modules/CrestApps.OrchardCore.Subscriptions/Migrations/TenantOnboardingMigrations.cs",
             "TenantOnboardingMigrations",
             "UpdateFrom1",
-            "89a99d2d32ffb80d",
+            "73993fadbb265bf1",
             "Not SQL text at all: a YesSql LINQ query, in a deferred task, that reads the tenant provisioning jobs once to decide whether an existing store keeps offering custom prefixes and domains. It only reads documents and saves the site settings; it never creates, alters or drops a schema object."),
     ];
 

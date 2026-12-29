@@ -38,7 +38,8 @@ A payment begun from a loopback or private address (IPv4 10/8, 172.16/12, 192.16
 ::1, fc00::/7, fe80::/10) is never counted or blocked per network: that address is a proxy or load balancer whose forwarded address no
 one applied, whether or not it adds `X-Forwarded-For`, so every buyer behind it shares it. The checkout remembers this
 from the begin, so a decline reported later is judged the same way. The customer, per-payment, agent platform and
-store-wide limits still apply. `payment-begin-network` and `payment-status-network` then count each checkout by itself, and
+store-wide limits still apply. `payment-begin-network` and `payment-status-network` then count each checkout by itself,
+`payment-begin-proxy` counts every payment begun behind such a proxy together, with a much higher limit, and
 `checkout-start-network` counts only signed-in shoppers, each by their account
 (see [behind a proxy](#behind-a-proxy-a-load-balancer-or-a-cdn)). It is decided from the connection's own address
 alone: a request from a public address is counted as usual whatever headers it sends, and no header can switch the
@@ -76,6 +77,7 @@ policy off.
 | --- | --- | --- |
 | `payment-begin-network` | 30 per 10 minutes | Payments begun from one network, or on one checkout behind a private proxy no one applied |
 | `payment-begin-site` | 120 per 10 minutes | Payments begun from one IPv6 site (the /48), so a holder rotating through its /64 networks gets no fresh budget; an IPv4 caller counts against `payment-begin-network` only |
+| `payment-begin-proxy` | 120 per 10 minutes | Every payment begun behind a private proxy whose forwarded address no one applied, across the store |
 | `payment-begin-checkout` | 8 per 24 hours | Card payments begun on one checkout |
 | `payment-decline-network` | 5 per 30 minutes, then blocked 30 minutes | Declined card payments from one network |
 | `payment-decline-site` | 15 per 30 minutes, then blocked 30 minutes | Declined card payments from one IPv6 site (the /48), so a holder rotating through its /64 networks gets no fresh budget; an IPv4 caller counts against `payment-decline-network` only |
@@ -159,8 +161,12 @@ from the proxy's address unless the **Reverse Proxy** feature is on, forwards `X
 default) and trusts the proxy; otherwise the whole store shares one limit. What that means depends on the proxy's address:
 
 - **A loopback or private address**, such as a reverse proxy on the same server or network: starting a checkout, beginning a
-  payment and asking for its status never stop one buyer for what others do. A payment and its status are counted per
-  checkout, a signed-in shopper's checkouts by their account, and a guest's checkouts not at all. It is never blocked after
+  payment and asking for its status don't share the small limits meant for one network. A payment and its status are counted
+  per checkout, a signed-in shopper's checkouts by their account, and a guest's checkouts not at all. All payments begun
+  behind the proxy also share one high limit, 120 per 10 minutes (`payment-begin-proxy`, counted once the visitor's own
+  checkout was found), so a card tester who starts a
+  checkout for each card is held back; a store that takes more payments than that must apply the forwarded address or raise
+  the limit. The **Payment Rate Limits** feature's own limits still count by the proxy's address. The proxy is never blocked after
   declines either (see [the card-testing protection](#the-card-testing-protection)), which leaves card testing to the
   per-checkout, customer and store-wide limits. Other limits per network, such as gift card and coupon guesses, order
   lookups and self-service bookings, are still shared by everyone.

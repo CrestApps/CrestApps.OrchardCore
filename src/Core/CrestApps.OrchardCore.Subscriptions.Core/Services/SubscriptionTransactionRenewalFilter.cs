@@ -57,9 +57,15 @@ public sealed class SubscriptionTransactionRenewalFilter : ITransactionRenewalFi
         };
     }
 
-    // The first cycle carries the subscription's own obligation; each renewal appends ":cycle-<n>" to the one before it.
-    private static bool Bills(Subscription subscription, Transaction transaction)
+    /// <summary>
+    /// Whether a transaction bills a cycle of a subscription. The first cycle carries the subscription's own obligation;
+    /// each renewal appends ":cycle-" and its number to the one before it.
+    /// </summary>
+    /// <param name="subscription">A subscription of the transaction's checkout.</param>
+    /// <param name="transaction">The transaction.</param>
+    internal static bool Bills(Subscription subscription, Transaction transaction)
         => !string.IsNullOrEmpty(subscription.ObligationId) &&
+            !string.IsNullOrEmpty(transaction.ObligationId) &&
             (string.Equals(transaction.ObligationId, subscription.ObligationId, StringComparison.Ordinal) ||
                 transaction.ObligationId.StartsWith(subscription.ObligationId + CycleSeparator, StringComparison.Ordinal));
 }

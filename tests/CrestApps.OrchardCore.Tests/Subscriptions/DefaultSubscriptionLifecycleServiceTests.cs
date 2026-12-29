@@ -353,6 +353,49 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
     }
 
     /// <summary>
+    /// Expiring cuts the period short, but the invoices follow the whole period, so the restored agreement does too.
+    /// </summary>
+    [Fact]
+    public async Task ResumeAsync_AnExpiredSubscription_GivesItsWholePeriodBack()
+    {
+        var seed = CreateSubscription();
+        seed.ProviderKey = "PayLater";
+        var (service, _) = CreateService(seed);
+
+        var expired = await service.ExpireAsync("sub-1", "The grace period elapsed.", TestContext.Current.CancellationToken);
+        Assert.Equal(_now, expired.CurrentPeriodEndUtc);
+
+        var subscription = await service.ResumeAsync("sub-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(subscription.CurrentPeriodStartUtc.AddMonths(1), subscription.CurrentPeriodEndUtc);
+        Assert.Equal(subscription.CurrentPeriodEndUtc, subscription.NextBillingUtc);
+    }
+
+    /// <summary>
+    /// A subscription that billed every cycle it was sold for has nothing left to bill, so restoring it once its last
+    /// period is over gave it away. While that period runs, a late payment still brings it back, and the sweep ends it after.
+    /// </summary>
+    [Theory]
+    [InlineData(-40, SubscriptionStatus.Expired)]
+    [InlineData(-10, SubscriptionStatus.Active)]
+    public async Task ResumeAsync_AFinishedFixedTerm_IsRestoredOnlyWhileItsLastPeriodRuns(int periodStartedDays, SubscriptionStatus expected)
+    {
+        var seed = CreateSubscription();
+        seed.ProviderKey = "PayLater";
+        seed.BillingCycleLimit = 1;
+        seed.CurrentPeriodStartUtc = _now.AddDays(periodStartedDays);
+        seed.CurrentPeriodEndUtc = _now.AddDays(-1);
+        seed.NextBillingUtc = null;
+        seed.Status = SubscriptionStatus.Expired;
+        var (service, _) = CreateService(seed);
+
+        var subscription = await service.ResumeAsync("sub-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, subscription.Status);
+        Assert.Equal(expected == SubscriptionStatus.Active ? seed.CurrentPeriodStartUtc.AddMonths(1) : null, subscription.NextBillingUtc);
+    }
+
+    /// <summary>
     /// A gateway owns the schedule of the agreements it bills, so one it no longer bills is not made active here, and an
     /// agreement the customer canceled stays over.
     /// </summary>
