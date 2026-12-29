@@ -30,6 +30,7 @@
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/IntegrationAccountingProvider.cs" Link="Hosting/IntegrationAccountingProvider.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/RecordingCredentialRevoker.cs" Link="Hosting/RecordingCredentialRevoker.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/TestPhoneProvider.cs" Link="Hosting/TestPhoneProvider.cs" />
+    <Compile Include="../CrestApps.OrchardCore.PlaywrightTests/Infrastructure/PageAssert.cs" Link="Infrastructure/PageAssert.cs" />
   </ItemGroup>
 
   <ItemGroup>

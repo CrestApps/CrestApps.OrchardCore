@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Tickets.Email.Indexes;
@@ -14,12 +15,14 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 public interface ITicketEmailThreads
 {
     /// <summary>
-    /// Finds the ticket the newest of some e-mails belongs to.
+    /// Finds the e-mails of tickets' threads that have one of some <c>Message-ID</c>s. A sender chooses the id of their
+    /// e-mail, so several tickets may have one with the same id, and one the site did not send proves nothing by itself.
     /// </summary>
     /// <param name="messageIds">The <c>Message-ID</c>s, the most relevant first.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The ticket's identifier, or <see langword="null"/>.</returns>
-    Task<string> FindTicketIdAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default);
+    /// <returns>The e-mails in the order of the ids, those the site sent before the others with the same id. Each id is
+    /// looked up only when the e-mails before it were read, so a caller who stops early asks for no more.</returns>
+    IAsyncEnumerable<TicketEmailMessage> FindMessagesAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the e-mail thread of a ticket.
@@ -88,27 +91,19 @@ public sealed class TicketEmailThreads : ITicketEmailThreads
             : "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(trimmed)));
     }
 
-    /// <summary>
-    /// Finds the ticket the newest of some e-mails belongs to, such as the ones a reply names in <c>In-Reply-To</c> and
-    /// <c>References</c>.
-    /// </summary>
-    /// <param name="messageIds">The <c>Message-ID</c>s, the most relevant first.</param>
-    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns>The ticket's identifier, or <see langword="null"/>.</returns>
-    public async Task<string> FindTicketIdAsync(IEnumerable<string> messageIds, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    public async IAsyncEnumerable<TicketEmailMessage> FindMessagesAsync(IEnumerable<string> messageIds, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         foreach (var key in (messageIds ?? []).Select(Key).Where(key => key is not null).Distinct(StringComparer.Ordinal).Take(MaxReferences + 1))
         {
-            var match = await _session.QueryIndex<TicketEmailMessageIndex>(index => index.MessageId == key, collection: Collection)
-                .FirstOrDefaultAsync(cancellationToken);
+            var messages = await _session.Query<TicketEmailMessage, TicketEmailMessageIndex>(index => index.MessageId == key, collection: Collection)
+                .ListAsync(cancellationToken);
 
-            if (match is not null)
+            foreach (var message in messages.OrderByDescending(message => message.IsOutbound).ThenBy(message => message.Id))
             {
-                return match.TicketId;
+                yield return message;
             }
         }
-
-        return null;
     }
 
     /// <summary>
