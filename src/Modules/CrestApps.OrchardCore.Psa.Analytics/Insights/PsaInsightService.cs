@@ -73,10 +73,10 @@ public sealed class PsaInsightService
         var first = new[]
         {
             detector.VolumeRange(asOf).Start,
-            asOf.AddDays(1 - settings.MarginDays),
             asOf.AddDays(1 - settings.SlaBreachDays),
         }.Min();
-        var data = await _loader.LoadAsync(user, new KpiPeriod(first, asOf), timeZone, currency, cancellationToken);
+        var options = new KpiLoadOptions(PsaInsightDetector.MarginPeriod(settings, asOf));
+        var data = await _loader.LoadAsync(user, new KpiPeriod(first, asOf), timeZone, currency, options, cancellationToken);
         var found = new PsaInsightDetector(data, timeZone, settings).Detect(asOf);
 
         await NameAccountsAsync(found);

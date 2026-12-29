@@ -106,7 +106,7 @@ public static class InvoicingServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers billing review (plan M17): the review and posting service, the built-in Combined and Subject grouping
+    /// Registers billing review: the review and posting service, the built-in Combined and Subject grouping
     /// policies, and the posting rules' store and manager. Needs <see cref="AddInvoicingBilling"/>. The feature that
     /// imports posting rules registers their rules (<c>BillingPostingRuleHandler</c>), so a recipe and the editor check
     /// the same set.

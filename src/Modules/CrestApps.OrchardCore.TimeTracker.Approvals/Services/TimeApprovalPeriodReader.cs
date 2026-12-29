@@ -22,14 +22,15 @@ internal sealed class TimeApprovalPeriodReader
     }
 
     /// <summary>
-    /// Reads the days of a period: every day, with the entries that start on it.
+    /// Reads the days of a period: every day, with the entries that start on it. With an approval, without the entries
+    /// another approval holds, whose period overlaps this one.
     /// </summary>
-    public async Task<(IList<TimeApprovalDay> Days, int TotalMinutes, int BillableMinutes)> ReadAsync(string userId, DateOnly start, DateOnly end, string timeZoneId, CancellationToken cancellationToken = default)
+    public async Task<(IList<TimeApprovalDay> Days, int TotalMinutes, int BillableMinutes)> ReadAsync(string userId, DateOnly start, DateOnly end, string timeZoneId, TimeApproval approval = null, CancellationToken cancellationToken = default)
     {
         var fromUtc = TimeApprovalDays.StartUtc(start, timeZoneId);
         var toUtc = TimeApprovalDays.StartUtc(end.AddDays(1), timeZoneId);
         var entries = (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [userId], FromUtc = fromUtc, ToUtc = toUtc }, cancellationToken))
-            .Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc)
+            .Where(entry => entry.StartUtc >= fromUtc && entry.StartUtc < toUtc && (approval is null || TimeApprovalService.BelongsTo(entry, approval)))
             .ToList();
         var days = new List<TimeApprovalDay>();
 

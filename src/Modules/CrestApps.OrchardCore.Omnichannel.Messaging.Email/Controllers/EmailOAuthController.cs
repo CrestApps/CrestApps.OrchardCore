@@ -2,12 +2,12 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -22,8 +22,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers;
 /// <summary>
 /// Signs an email address in to its Microsoft 365 or Google mailbox with the OAuth 2.0 authorization code flow and PKCE:
 /// <see cref="Start"/> sends the person to the provider, <see cref="Callback"/> takes the code back, keeps the refresh
-/// token in Orchard Core Secrets and returns to the address. The PKCE verifier and the state travel in a protected,
-/// short-lived cookie, never in the address the provider sees.
+/// token in Orchard Core Secrets and returns to the address. The PKCE verifier and the state travel in a signed,
+/// short-lived cookie bound to the person, never in the address the provider sees.
 /// </summary>
 [Feature(EmailChannelConstants.Features.OAuth)]
 public sealed class EmailOAuthController : Controller
@@ -33,14 +33,14 @@ public sealed class EmailOAuthController : Controller
     /// </summary>
     public const string StateCookieName = "crestapps-email-oauth";
 
-    private const string ProtectorPurpose = "CrestApps.Omnichannel.Messaging.Email.OAuth.State";
+    private const string StatePurpose = "CrestApps.Omnichannel.Messaging.Email.OAuth.State";
 
     private static readonly TimeSpan _stateLifetime = TimeSpan.FromMinutes(10);
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IOmnichannelChannelEndpointManager _endpointManager;
     private readonly IEmailOAuthTokenService _tokens;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
+    private readonly SignedTokenService _signedTokens;
     private readonly INotifier _notifier;
     private readonly ILogger _logger;
 
@@ -53,7 +53,7 @@ public sealed class EmailOAuthController : Controller
         IAuthorizationService authorizationService,
         IOmnichannelChannelEndpointManager endpointManager,
         IEmailOAuthTokenService tokens,
-        IDataProtectionProvider dataProtectionProvider,
+        SignedTokenService signedTokens,
         INotifier notifier,
         ILogger<EmailOAuthController> logger,
         IHtmlLocalizer<EmailOAuthController> htmlLocalizer)
@@ -61,7 +61,7 @@ public sealed class EmailOAuthController : Controller
         _authorizationService = authorizationService;
         _endpointManager = endpointManager;
         _tokens = tokens;
-        _dataProtectionProvider = dataProtectionProvider;
+        _signedTokens = signedTokens;
         _notifier = notifier;
         _logger = logger;
         H = htmlLocalizer;
@@ -110,9 +110,8 @@ public sealed class EmailOAuthController : Controller
         }
 
         var payload = JsonSerializer.Serialize(new SignInState(addressId, state, verifier, User.Identity?.Name));
-        var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose).ToTimeLimitedDataProtector();
 
-        Response.Cookies.Append(StateCookieName, protector.Protect(payload, _stateLifetime), new CookieOptions
+        Response.Cookies.Append(StateCookieName, _signedTokens.Protect(StatePurpose, payload, _stateLifetime), new CookieOptions
         {
             HttpOnly = true,
             Secure = Request.IsHttps,
@@ -190,21 +189,9 @@ public sealed class EmailOAuthController : Controller
 
     private SignInState ReadState()
     {
-        if (!Request.Cookies.TryGetValue(StateCookieName, out var cookie) || string.IsNullOrEmpty(cookie))
-        {
-            return null;
-        }
+        var payload = _signedTokens.Unprotect(StatePurpose, Request.Cookies[StateCookieName]);
 
-        try
-        {
-            var protector = _dataProtectionProvider.CreateProtector(ProtectorPurpose).ToTimeLimitedDataProtector();
-
-            return JsonSerializer.Deserialize<SignInState>(protector.Unprotect(cookie));
-        }
-        catch (Exception ex) when (ex is CryptographicException or JsonException)
-        {
-            return null;
-        }
+        return payload is null ? null : JsonSerializer.Deserialize<SignInState>(payload);
     }
 
     // The callback address registered with the provider: the site's own, on the scheme and host the person uses.

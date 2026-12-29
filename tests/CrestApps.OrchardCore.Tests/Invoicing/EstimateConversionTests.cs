@@ -48,13 +48,15 @@ public sealed class EstimateConversionTests
         // Act
         var retried = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, "services", FakeTarget.TargetName, TestContext.Current.CancellationToken));
         var oneTime = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, EstimateSections.MainSectionId, FakeTarget.TargetName, TestContext.Current.CancellationToken));
-        var unknown = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, "nothing", FakeTarget.TargetName, TestContext.Current.CancellationToken));
         var leftOut = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, "extras", FakeTarget.TargetName, TestContext.Current.CancellationToken));
+        var unknown = await EstimateQuoteTests.Kit.RunAsync(harness, commands => commands.ConvertSectionAsync(estimate.ItemId, "nowhere", FakeTarget.TargetName, TestContext.Current.CancellationToken));
 
-        // Assert: one the target can't convert is recorded as failed, and one the estimate doesn't have is refused.
+        // Assert: one the target can't convert is recorded as failed, and one the customer left
+        // out, or the estimate doesn't have, is refused.
         Assert.True(retried.Succeeded, string.Join(" ", retried.Errors));
         Assert.Equal((EstimateConversionStatus.Done, 2, "Fake:2"), (retried.Conversion.Status, retried.Conversion.Attempts, retried.Conversion.TargetRef));
         Assert.Equal((EstimateConversionStatus.Failed, null), (oneTime.Conversion.Status, oneTime.Conversion.TargetRef));
+        Assert.False(leftOut.Succeeded);
         Assert.False(unknown.Succeeded);
         Assert.Equal(2, target.Calls);
         Assert.False(leftOut.Succeeded);

@@ -4,11 +4,9 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.DataConnectors.Http;
 using CrestApps.OrchardCore.DataConnectors.Models;
-using CrestApps.OrchardCore.Integrations.Rmm;
 using CrestApps.OrchardCore.Integrations.Rmm.NinjaOne;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
-using Moq;
-using OrchardCore.Modules;
+using CrestApps.OrchardCore.Tests.DataConnectors;
 
 namespace CrestApps.OrchardCore.Tests.Integrations.Rmm;
 
@@ -142,16 +140,59 @@ public sealed class NinjaOneProviderTests
         handler.Statuses["/ws/oauth/token"] = HttpStatusCode.Unauthorized;
         var provider = Provider(handler);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => provider.ListDevicesAsync(Connection(), TestContext.Current.CancellationToken));
+        var exception = await Assert.ThrowsAsync<DataConnectorException>(() => provider.ListDevicesAsync(Connection(), TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("secret-1", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListOrganizations_Throttled_TriesAgain()
+    {
+        var handler = new RecordingHandler();
+        handler.Answers["/ws/oauth/token"] = NinjaOneSamplePayloads.Token;
+        handler.Answers["/v2/organizations"] = NinjaOneSamplePayloads.Organizations;
+        handler.FirstStatuses["/v2/organizations"] = new([HttpStatusCode.TooManyRequests, HttpStatusCode.TooManyRequests]);
+
+        var organizations = await Provider(handler).ListOrganizationsAsync(Connection(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, organizations.Count);
+        Assert.Equal(3, handler.Requests.Count(request => request.Path == "/v2/organizations"));
+    }
+
+    [Fact]
+    public async Task ListOrganizations_ARevokedToken_IsAskedForAgain()
+    {
+        var handler = new RecordingHandler();
+        handler.Answers["/ws/oauth/token"] = NinjaOneSamplePayloads.Token;
+        handler.Answers["/v2/organizations"] = NinjaOneSamplePayloads.Organizations;
+        handler.FirstStatuses["/v2/organizations"] = new([HttpStatusCode.Unauthorized]);
+
+        var organizations = await Provider(handler).ListOrganizationsAsync(Connection(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, organizations.Count);
+        Assert.Equal(2, handler.Requests.Count(request => request.Path == "/ws/oauth/token"));
+    }
+
+    [Fact]
+    public async Task ListOrganizations_UsesTheConnectionsTokenAddressAndScope()
+    {
+        var handler = new RecordingHandler();
+        handler.Answers["/custom/token"] = NinjaOneSamplePayloads.Token;
+        handler.Answers["/v2/organizations"] = NinjaOneSamplePayloads.Organizations;
+        var connection = Connection();
+        connection.Connection.Put(new HttpConnectionSettings
+        {
+            BaseUrl = "https://app.ninjarmm.example",
+            Authentication = new HttpAuthenticationSettings { ClientId = "client-1", TokenUrl = "https://app.ninjarmm.example/custom/token", Scope = "monitoring management" },
+        });
+
+        await Provider(handler).ListOrganizationsAsync(connection, TestContext.Current.CancellationToken);
+
+        Assert.Contains("scope=monitoring+management", handler.Requests.Single(request => request.Path == "/custom/token").Body, StringComparison.Ordinal);
     }
 
     private static NinjaOneRmmProvider Provider(RecordingHandler handler)
-    {
-        var factory = new Mock<IHttpClientFactory>();
-        factory.Setup(value => value.CreateClient(RmmConstants.HttpClientName)).Returns(() => new HttpClient(handler, disposeHandler: false));
-
-        return new NinjaOneRmmProvider(factory.Object, Mock.Of<IClock>(clock => clock.UtcNow == RmmTestHarness.Now));
-    }
+        => new(new DataConnectionHttpSender(DataConnectorHttpTests.CreateClient(handler)));
 
     private static DataConnectorContext Connection(string baseUrl = "https://app.ninjarmm.example")
     {
@@ -171,6 +212,9 @@ public sealed class NinjaOneProviderTests
 
         public Dictionary<string, HttpStatusCode> Statuses { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>The statuses a path answers with first, one a call, before its answer.</summary>
+        public Dictionary<string, Queue<HttpStatusCode>> FirstStatuses { get; } = new(StringComparer.Ordinal);
+
         public Func<string, string> PageAnswer { get; set; }
 
         public List<(string Path, string Query, string Body, string Authorization)> Requests { get; } = [];
@@ -180,6 +224,11 @@ public sealed class NinjaOneProviderTests
             var path = request.RequestUri.AbsolutePath;
             var body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
             Requests.Add((path, request.RequestUri.Query, body, request.Headers.Authorization?.ToString()));
+
+            if (FirstStatuses.TryGetValue(path, out var first) && first.TryDequeue(out var firstStatus))
+            {
+                return new HttpResponseMessage(firstStatus);
+            }
 
             if (Statuses.TryGetValue(path, out var status))
             {

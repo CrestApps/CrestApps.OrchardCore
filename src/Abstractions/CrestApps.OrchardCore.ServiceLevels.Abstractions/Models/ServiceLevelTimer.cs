@@ -120,4 +120,11 @@ public sealed class ServiceLevelTimer : CatalogItem
     /// </summary>
     [JsonIgnore]
     public bool IsBreached => BreachedUtc is not null;
+
+    /// <summary>
+    /// Gets whether the timer met its target: it ended without passing it. Every report, data set and KPI counts met
+    /// targets with this.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsMet => EndedUtc is not null && !IsBreached;
 }

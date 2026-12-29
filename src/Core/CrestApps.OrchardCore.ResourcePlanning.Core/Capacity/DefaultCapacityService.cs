@@ -203,7 +203,7 @@ public sealed class DefaultCapacityService : ICapacityService
     // else the Staff contract over the site's work days, else the site's default day.
     private static CapacityInput BaseInput(StaffMember member, CapacityProfile profile, ResourcePlanningSettings settings)
     {
-        var workDays = profile?.WorkDays is { Count: > 0 } days ? days : settings.DefaultWorkDays ?? [];
+        var workDays = profile?.WorkDays is { Count: > 0 } days ? days : settings.GetDefaultWorkDays();
         var input = new CapacityInput { WorkDays = [.. workDays] };
 
         if (profile?.Source == CapacitySourceKind.ShiftPattern)

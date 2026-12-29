@@ -10,8 +10,8 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
-using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -26,7 +26,7 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// The client portal's v2 sections in the browser (WP14-T04): a portal administrator of an account finds My Invoices,
+/// The client portal's sections in the browser: a portal administrator of an account finds My Invoices,
 /// Agreements, Projects and Quotes on the portal page, reads the agreement's balance, approves a change order of the
 /// project, and opens a quote on its signing page. No internal figure is on the pages.
 /// </summary>
@@ -58,7 +58,7 @@ public sealed class PortalSectionsTests
             var today = DateOnly.FromDateTime(services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow);
             var user = new User { UserName = userName, Email = userName + "@example.com", EmailConfirmed = true, IsEnabled = true };
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var created = await users.CreateAsync(user, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(user, TestSiteLogin.Password);
             Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(error => error.Description)));
 
             // The PSA recipe requires a second factor of some roles: the user has one, and signs in below with a cookie.

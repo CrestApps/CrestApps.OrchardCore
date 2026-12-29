@@ -33,10 +33,11 @@
                     <span asp-validation-for="Hours" class="text-danger"></span>
                 </div>
             </div>
-            <div class="ocat-limited-wrapper">
+            <div class="ocat-limited-wrapper" asp-validation-class-for="StageId">
                 <label asp-for="StageId" class="ocat-label ocat-label-required">@T["Stage"]</label>
                 <div class="ocat-limited">
                     <select asp-for="StageId" asp-items="Model.Stages" class="form-select" required></select>
+                    <span asp-validation-for="StageId" class="text-danger"></span>
                     <span class="hint">@T["The kind of work; its categories decide whether it is billed and paid."]</span>
                 </div>
             </div>

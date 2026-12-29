@@ -88,12 +88,21 @@ public class ValidationOwnershipArchitectureTests
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Editor inputs that exist only in the editor, keyed by the driver that reads them. A problem with such an input is
-    /// reported where it is read, because no other write path ever carries it, so there is no rule for a recipe to skip.
-    /// Each entry names the input and why no other write path has it.
+    /// Editor inputs a rule of the entry can't cover, keyed by the driver that reads them. A problem with such an input is
+    /// reported where it is read, either because no other write path ever carries it, or because it is about the person who
+    /// saves the entry and not about the entry, and a recipe has no such person. Each entry names the input and says why
+    /// there is no rule for a recipe to skip.
     /// </summary>
     private static readonly (string DriverPath, string InputMarker, string Justification)[] _editorOnlyInputs =
     [
+        (
+            "src/Modules/CrestApps.OrchardCore.Projects/Drivers/ProjectDisplayDriver.cs",
+            "nameof(model.AccountId)",
+            "Whether the signed-in person may view the account they name. The API runs the same ProjectReferenceCheck; a recipe has no such person."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Projects/Drivers/ProjectDisplayDriver.cs",
+            "nameof(model.AgreementId)",
+            "Whether the signed-in person may view the agreement they name. The API runs the same ProjectReferenceCheck; a recipe has no such person. That the agreement is of the project's account is in ProjectAgreementHandler, for every write path."),
         (
             "src/Modules/CrestApps.OrchardCore.BusinessHours/Drivers/BusinessHoursScheduleDisplayDriver.cs",
             "nameof(BusinessHoursScheduleViewModel.Days)",
@@ -162,6 +171,10 @@ public class ValidationOwnershipArchitectureTests
             "src/Modules/CrestApps.OrchardCore.Rates/Drivers/RateCardDisplayDriver.cs",
             "nameof(grid.Cells)",
             "The grid's rates and multipliers are typed as text and read in the user's culture or with a dot; a recipe carries the lines' numbers, which the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Drivers/RmmDisplayDrivers.cs",
+            "nameof(model.WebhookKey)",
+            "The webhook key is a secret of the data connection, not of the RMM connection: only the editor takes both at once. A recipe sets the key on the data connection, and never carries it here."),
     ];
 
     private static readonly Regex _typeNameRegex = new(

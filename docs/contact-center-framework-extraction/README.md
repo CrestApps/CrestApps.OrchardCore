@@ -63,7 +63,7 @@ Out of scope: AI suite (already extracted), CRM content types and Orchard conten
 ## Non-negotiables
 
 1. **No Orchard Core in the framework.** No `CrestApps.Core.*` project may reference an `OrchardCore.*` package or a `CrestApps.OrchardCore.*` project. This is enforced by a grep gate and by the Phase 1 test project, which references only framework projects.
-2. **Layer boundary preserved.** CRM (Omnichannel) owns business work data, Contact Center owns orchestration, Telephony owns media execution. `OmnichannelActivity` stays the universal work item; `Interaction` stays communication history for one attempt and never owns workflow or disposition.
+2. **Layer boundary preserved.** CRM (Omnichannel) owns business work data, Contact Center owns orchestration, Telephony owns media execution. `OmnichannelActivity` stays the work item of contact work; `Interaction` stays communication history for one attempt and never owns workflow or disposition.
 3. **No competitor product names** in identifiers, comments, or docs.
 4. **Orchard features unchanged.** Feature ids, names, categories, dependencies, `EnabledByDependencyOnly`, permissions, admin menus, recipes, deployment steps, workflows, and UI stay identical. FeatureActivationTests must pass unmodified except for assembly/namespace references.
 5. **Stored data stays readable.** JSON shapes, property names, collection names, index table names, and index columns do not change. Every moved document type gets a stored type-name rewrite migration (the pattern already used by `AILegacyDocumentTypeNameMigrations`).

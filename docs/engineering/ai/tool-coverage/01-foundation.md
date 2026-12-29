@@ -163,7 +163,7 @@ About 105 tools exist today (listed in the README). The catalog files found thes
 | `getContentItemById`, `cloneContentItem`, `deleteContentItem`, `unpublishContentItem`, `getLinkForContentItem` | Load the published version only, so a draft-only item is "not found" | Load the latest version, as the admin does |
 | `createOrUpdateContentItem` | Replaces arrays whole and runs no display driver | Keep; add the dedicated tools of 1.6 and say so in its description |
 | `removeContentTypeDefinition`, `removeContentPartDefinition` | Do not go through `IContentDefinitionService` (system-defined guard, removal events) | Fix in place |
-| `searchForUsers` | The search term is not applied, and the result does not use the allow-list projection `getUserInfo` uses | Replace with `listUsers` |
+| `searchForUsers` | Fixed: it finds users by user name or email with the parser of the Users page, and returns the fields of `listUsers` only (`UserToolProjection.Summarize`) | Replace with `listUsers` |
 | `getUserInfo` | Reports lockout from `IsLockoutEnabled`, which is not the lockout state | Replace with `getUser` |
 | `getRoleInfo` | Serializes the role with its claims and gives no effective permissions (those inherited from Anonymous and Authenticated) | Replace with `getRole` |
 | `createOrUpdateWorkflow` | Takes a recipe; no approval; answers before the import ran; the model must invent activity ids | Replace with `saveWorkflowType` |

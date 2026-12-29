@@ -120,7 +120,7 @@ public sealed partial class ProjectPlanEvaluationTests
     }
 
     [Fact]
-    public async Task WithoutEstimateRights_TheAIToolIsRefused_AndOnlyARequestOfTheSiteDraftsThePlan()
+    public async Task WithoutEstimateRights_TheAIToolIsRefused()
     {
         // Arrange: a user without the estimate and project rights.
         var input = AIEvaluationKit.LoadCases("project-plan-draft.json")[0]["input"]!.AsObject();
@@ -128,14 +128,12 @@ public sealed partial class ProjectPlanEvaluationTests
         var kind = CreateKind(input, prompts, allow: false);
         var estimateId = AIEvaluationKit.String(input["quote"], "id");
 
-        // Act: the tool's access rule asks the kind first; a request the site makes (a workflow's) checks no one's rights.
+        // Act: the tool's access rule asks the kind first.
         var canAsk = await kind.CanSuggestAsync(new AISuggestionContext { SubjectId = estimateId, User = CalendarTestHarness.User("u-ann") }, TestContext.Current.CancellationToken);
-        var result = await kind.SuggestAsync(new AISuggestionContext { SubjectId = estimateId, User = CalendarTestHarness.User("u-ann"), CheckAccess = false }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(canAsk);
-        Assert.True(result.Succeeded, result.Error);
-        Assert.Single(prompts);
+        Assert.Empty(prompts);
     }
 
     private static int Depth(IReadOnlyList<JsonObject> phases)

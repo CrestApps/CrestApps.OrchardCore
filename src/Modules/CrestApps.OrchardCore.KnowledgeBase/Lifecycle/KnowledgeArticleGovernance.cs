@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
 
@@ -24,6 +25,35 @@ public interface IKnowledgeArticleApprovalGateway
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>Why it couldn't be asked, or none when it was.</returns>
     Task<IReadOnlyList<string>> RequestAsync(ContentItem article, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether an article changed since approval was asked, so its pending request can't be decided any more and
+    /// publishing it again asks about it as it is now.
+    /// </summary>
+    /// <param name="article">The latest version of the article.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="false"/> when nothing is asked, or the request is about the article as it is.</returns>
+    Task<bool> HasChangedSinceRequestAsync(ContentItem article, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
+
+    /// <summary>
+    /// Lists the requests still pending about an article.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Their ids.</returns>
+    Task<IReadOnlyList<string>> ListPendingRequestIdsAsync(string contentItemId, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([]);
+
+    /// <summary>
+    /// Withdraws requests about an article that was published without them, such as under a category that needs no
+    /// approval any more: there is nothing left to decide. Does nothing while the article is not published.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <param name="requestIds">The requests that were pending when it was published.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    Task WithdrawIfPublishedAsync(string contentItemId, IReadOnlyList<string> requestIds, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }
 
 /// <summary>
@@ -42,7 +72,7 @@ public interface IKnowledgeArticleLifecycleObserver
         => Task.CompletedTask;
 
     /// <summary>
-    /// An article is due for review and its owner was reminded.
+    /// An article is due for review: a step of its follow-up went out, after its owner was told.
     /// </summary>
     /// <param name="article">The article.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -52,12 +82,14 @@ public interface IKnowledgeArticleLifecycleObserver
 
 /// <summary>
 /// The articles of the request that may publish or be retired: one approved to publish (the approval publishes it), one
-/// being retired. Kept for the request.
+/// being imported, one being retired. Kept for the request.
 /// </summary>
 public sealed class KnowledgeArticlePublishGate
 {
     private readonly HashSet<string> _approved = new(StringComparer.Ordinal);
     private readonly HashSet<string> _retiring = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _importing = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<string>> _superseded = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Lets an article publish in this request although its category is governed.
@@ -73,6 +105,25 @@ public sealed class KnowledgeArticlePublishGate
     public bool IsApproved(string contentItemId) => _approved.Contains(contentItemId);
 
     /// <summary>
+    /// Marks an article as being imported, so it publishes as it was imported although its category is governed.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    public void BeginImport(string contentItemId) => _importing.Add(contentItemId);
+
+    /// <summary>
+    /// Ends the import of an article.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    public void EndImport(string contentItemId) => _importing.Remove(contentItemId);
+
+    /// <summary>
+    /// Gets whether an article is being imported.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsImporting(string contentItemId) => _importing.Contains(contentItemId);
+
+    /// <summary>
     /// Marks an article as being retired, so its unpublishing retires it.
     /// </summary>
     /// <param name="contentItemId">The article.</param>
@@ -84,6 +135,21 @@ public sealed class KnowledgeArticlePublishGate
     /// <param name="contentItemId">The article.</param>
     /// <returns>Whether it is.</returns>
     public bool IsRetiring(string contentItemId) => _retiring.Contains(contentItemId);
+
+    /// <summary>
+    /// Notes the requests pending about an article that publishes without them, to withdraw once it is published.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <param name="requestIds">The requests.</param>
+    public void Supersede(string contentItemId, IReadOnlyList<string> requestIds) => _superseded[contentItemId] = requestIds;
+
+    /// <summary>
+    /// Takes the requests noted for an article, leaving none.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <returns>The requests.</returns>
+    public IReadOnlyList<string> TakeSuperseded(string contentItemId)
+        => _superseded.Remove(contentItemId, out var requestIds) ? requestIds : [];
 }
 
 /// <summary>
@@ -146,8 +212,8 @@ public class KnowledgeArticleGovernance
 
 /// <summary>
 /// Keeps an article's lifecycle state with its publishing: publishing an article of a governed category is held for
-/// approval (it is in review meanwhile) unless the approval publishes it; a published article is Published; an article
-/// unpublished to retire it is Retired, otherwise a Draft again.
+/// approval (it is in review meanwhile) unless the approval publishes it or an import brings it in; a published article
+/// is Published; an article unpublished to retire it is Retired, otherwise a Draft again.
 /// </summary>
 public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
 {
@@ -176,6 +242,24 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
     }
 
     /// <inheritdoc/>
+    public override Task ImportingAsync(ImportContentContext context)
+    {
+        // An import brings content in as it was published elsewhere. Orchard announces the publish after it replaced the
+        // previous version and does not ask whether it was canceled, so it is not held.
+        _gate.BeginImport(context.ContentItem.ContentItemId);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public override Task ImportedAsync(ImportContentContext context)
+    {
+        _gate.EndImport(context.ContentItem.ContentItemId);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
     public override async Task PublishingAsync(PublishContentContext context)
     {
         var article = context.ContentItem;
@@ -187,19 +271,44 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
 
         var part = article.GetOrCreate<KnowledgeArticleLifecyclePart>();
 
-        if (!_gate.IsApproved(article.ContentItemId)
-            && _services.GetService<IKnowledgeArticleApprovalGateway>() is { } gateway
-            && await _governance.IsGovernedAsync(article))
+        // What an earlier publish of this request noted no longer counts.
+        _gate.TakeSuperseded(article.ContentItemId);
+
+        var gateway = _gate.IsApproved(article.ContentItemId) ? null : _services.GetService<IKnowledgeArticleApprovalGateway>();
+
+        if (gateway is not null && !_gate.IsImporting(article.ContentItemId) && await _governance.IsGovernedAsync(article))
         {
             // Held: the approval publishes it. It is in review meanwhile, unless the request was refused.
             context.Cancel = true;
 
-            var errors = await gateway.RequestAsync(article);
+            // Creating a content item published saves it as published first and does not ask whether the publish was
+            // canceled, so it is made a draft again. A publish of a draft has not marked it published yet.
+            article.Published = false;
+
+            var contentManager = _services.GetRequiredService<IContentManager>();
             var previous = part.State;
 
-            part.State = errors.Count == 0 ? KnowledgeArticleState.InReview : part.State;
+            // Saved first: what other modules complete on a save, such as Autoroute's path, is then part of what the
+            // approvers are asked about, not a change made after it.
+            part.State = KnowledgeArticleState.InReview;
             article.Apply(part);
-            await _services.GetRequiredService<IContentManager>().UpdateAsync(article);
+            await contentManager.UpdateAsync(article);
+
+            var errors = await gateway.RequestAsync(article);
+
+            // Asking about a changed article withdraws the earlier request, which makes the article a draft again.
+            part = article.GetOrCreate<KnowledgeArticleLifecyclePart>();
+
+            var state = errors.Count == 0
+                ? KnowledgeArticleState.InReview
+                : part.State == KnowledgeArticleState.InReview ? previous : part.State;
+
+            if (part.State != state)
+            {
+                part.State = state;
+                article.Apply(part);
+                await contentManager.UpdateAsync(article);
+            }
 
             if (_services.GetService<INotifier>() is { } notifier)
             {
@@ -213,12 +322,37 @@ public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
             return;
         }
 
+        // Published other than by an approval: what is asked about it now is withdrawn once it is published. Read before
+        // anyone hears of the publish, so a request made because of it is kept.
+        if (gateway is not null)
+        {
+            _gate.Supersede(article.ContentItemId, await gateway.ListPendingRequestIdsAsync(article.ContentItemId));
+        }
+
         var before = part.State;
 
         part.State = KnowledgeArticleState.Published;
         article.Apply(part);
 
         await TellAsync(article, before, part.State);
+    }
+
+    /// <inheritdoc/>
+    public override Task PublishedAsync(PublishContentContext context)
+    {
+        var articleId = context.ContentItem.ContentItemId;
+        var requestIds = _gate.TakeSuperseded(articleId);
+
+        // After the request's work, so a publish that was not saved withdraws nothing. A held publish noted nothing,
+        // whether or not the caller honors that it was canceled.
+        if (requestIds.Count > 0)
+        {
+            ShellScope.AddDeferredTask(scope => scope.ServiceProvider
+                .GetRequiredService<IKnowledgeArticleApprovalGateway>()
+                .WithdrawIfPublishedAsync(articleId, requestIds));
+        }
+
+        return Task.CompletedTask;
     }
 
     /// <inheritdoc/>

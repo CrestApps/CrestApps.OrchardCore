@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Expenses.Core.Indexes;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Expenses.Billing;
 using CrestApps.OrchardCore.Expenses.Drivers;
@@ -51,8 +52,8 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<ExpenseItemIndexProvider>();
         services.AddIndexProvider<ExpenseCategoryIndexProvider>();
         services.AddIndexProvider<ExpensePolicyIndexProvider>();
-        services.AddIndexProvider<MileageRateIndexProvider>();
-        services.AddIndexNumberReading();
+        services.AddIndexProvider<MileageRateIndexProvider>()
+            .AddIndexNumberReading();
         services.AddDataMigration<ExpensesMigrations>();
         services.AddDisplayDriver<ExpenseReport, ExpenseReportDisplayDriver>();
         services.AddDisplayDriver<ExpenseCategory, ExpenseCategoryDisplayDriver>();
@@ -76,6 +77,19 @@ public sealed class ProjectsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddProjectCostSource<ProjectExpenseCostSource>();
+    }
+}
+
+/// <summary>
+/// With Agreements on, the approved expenses spent under an agreement are a cost of it in its profitability.
+/// </summary>
+[RequireFeatures(AgreementsConstants.Features.Agreements)]
+public sealed class AgreementsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementProfitabilitySource, ExpenseAgreementProfitabilitySource>());
     }
 }
 
@@ -157,7 +171,7 @@ public sealed class DeploymentStartup : StartupBase
 }
 
 /// <summary>
-/// Describes the Expenses recipe and deployment steps to CrestApps Recipes.
+/// Describes the Expenses recipe and deployment steps and settings to CrestApps Recipes.
 /// </summary>
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class RecipesSchemaStartup : StartupBase

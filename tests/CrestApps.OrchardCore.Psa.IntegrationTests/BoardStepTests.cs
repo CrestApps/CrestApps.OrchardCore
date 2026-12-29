@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Boards.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -11,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The step that moves the ticket boards kept by the service desk to boards of the Boards building block (WP02-T03), on
+/// The step that moves the ticket boards kept by the service desk to boards of the Boards building block, on
 /// a real tenant and database: it copies each board once, with its id, and running it again changes nothing; a new site
 /// seeds its board in Boards directly, and a board deleted while the step is pending stays deleted.
 /// </summary>
@@ -142,13 +143,13 @@ public sealed class BoardStepTests
         Assert.DoesNotContain(after, board => board.StartsWith(boardId + "|", StringComparison.Ordinal));
     }
 
-    private Task<bool> RunStepAsync(PsaTenant tenant)
+    private Task<bool> RunStepAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, services => services.GetServices<IResumableStep>()
             .Single(step => step.Name == TicketBoardsToBoardsStep.StepName)
             .RunAsync(new ResumableStepContext(), TestContext.Current.CancellationToken));
 
     // Each board as one line: id, name, source, owner, desks, and each column's id, name, number of statuses and limit.
-    private Task<List<string>> SnapshotAsync(PsaTenant tenant)
+    private Task<List<string>> SnapshotAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ICatalog<Board>>().GetAllAsync(TestContext.Current.CancellationToken))
             .Select(board => string.Join('|',
                 board.ItemId,

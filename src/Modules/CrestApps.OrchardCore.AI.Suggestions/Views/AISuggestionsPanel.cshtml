@@ -10,20 +10,32 @@
 @{
     string subjectKind = Model.SubjectKind;
     string subjectId = Model.SubjectId;
+    string title = Model.Title;
     var kinds = Kinds.Where(kind => kind.SubjectKind == subjectKind).OrderBy(kind => kind.DisplayName.ToString(), StringComparer.CurrentCultureIgnoreCase).ToList();
     var canRequest = kinds.Count > 0 && await Access.CanRequestAsync(User);
+    var offered = new List<IAISuggestionKind>();
+
+    // Only what the user may ask for about this record; the latest suggestions stay listed.
+    foreach (var kind in canRequest ? kinds : [])
+    {
+        if (await kind.CanSuggestAsync(new AISuggestionContext { SubjectId = subjectId, User = User }, Context.RequestAborted))
+        {
+            offered.Add(kind);
+        }
+    }
+
     var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
     var recent = kinds.Count == 0 || string.IsNullOrEmpty(userId)
         ? []
         : (await Store.ListAsync(new AISuggestionScope(false, userId), new AISuggestionQuery { Subject = new RecordRef(subjectKind, subjectId), Take = 5 })).Suggestions;
 }
 
-@if (canRequest || recent.Count > 0)
+@if (offered.Count > 0 || recent.Count > 0)
 {
     <div class="card mb-3">
         <div class="card-body">
-            <h2 class="h6">@T["AI suggestions"]</h2>
-            @foreach (var kind in canRequest ? kinds : [])
+            <h2 class="h6">@(string.IsNullOrEmpty(title) ? T["AI suggestions"].Value : title)</h2>
+            @foreach (var kind in offered)
             {
                 <form asp-area="@AISuggestionsConstants.Feature.Area" asp-controller="AISuggestions" asp-action="Suggest" method="post" class="@(kind.InputLabel is null ? "d-inline" : "d-block mb-2") no-multisubmit">
                     <input type="hidden" name="kind" value="@kind.Name" />
@@ -50,7 +62,7 @@
                     }
                 </ul>
             }
-            @if (canRequest)
+            @if (offered.Count > 0)
             {
                 <span class="hint d-block">@T["Each suggestion opens as a draft for you to check; nothing is applied, sent or published until you accept it."]</span>
             }

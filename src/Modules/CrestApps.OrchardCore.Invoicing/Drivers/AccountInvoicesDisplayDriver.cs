@@ -54,7 +54,7 @@ public sealed class AccountInvoicesDisplayDriver : ContentDisplayDriver
     {
         var user = _httpContextAccessor.HttpContext?.User;
 
-        // The section shows only on the page of an account whose invoices the user may see (plan 16.2).
+        // The section shows only on the page of an account whose invoices the user may see.
         if (context.DisplayType != OrchardCoreConstants.DisplayType.DetailAdmin ||
             await _access.GetScopeAsync(user, _httpContextAccessor.HttpContext?.RequestAborted ?? default) is not { } scope ||
             !scope.Includes(contentItem.ContentItemId))

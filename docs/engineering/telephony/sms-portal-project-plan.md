@@ -61,7 +61,7 @@ Contact Center is already partitioned so the reusable primitives sit below Voice
 | `ContactCenter.Voice` | voice call router + telephony wiring | — (depends on Queues + RealTime + Telephony) |
 
 `QueuesStartup` registers the routing strategies and `IActivityAssignmentService` with **no voice-provider
-dependency**, and the router routes **activities** (the CRM activity is the universal work item), not calls. So
+dependency**, and the router routes **activities** (the CRM activity is the work item of contact work), not calls. So
 no new "shared services" abstraction is needed: the SMS module simply takes a dependency on
 `ContactCenter.Queues` (which pulls in Agents + Area) and `ContactCenter.RealTime`. The **only** Voice-shaped,
 Voice-gated primitive we deliberately do **not** reuse is `ContactCenterEntryPoint` (it carries spoken

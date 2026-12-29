@@ -52,7 +52,7 @@ public interface IAISuggestionKind
 
     /// <summary>
     /// Writes a suggestion for a record, as the user: it returns an error when the user may not see the record or act
-    /// on it, unless <see cref="AISuggestionContext.CheckAccess"/> is off.
+    /// on it, and reads only what they may see, from the record's page and from the AI tool alike.
     /// </summary>
     /// <param name="context">The record, the user and the extra values.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
@@ -126,20 +126,6 @@ public sealed class AISuggestionContext
     /// Gets the extra values, such as the day of time suggestions or a receipt's attachment.
     /// </summary>
     public IDictionary<string, string> Values { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Gets or sets whether the kind checks that the user may see the record and act on it, and reads only what they may
-    /// see, as the record's page does. On by default, the AI tool of a kind included: its access rule
-    /// (<see cref="IAISuggestionKind.CanSuggestAsync"/>) decided the caller may ask, and the kind still reads only what
-    /// they may see. Turn it off only for a request made by the site itself, such as a workflow's.
-    /// </summary>
-    public bool CheckAccess { get; set; } = true;
-
-    /// <summary>
-    /// Gets or sets whether a rule may apply the suggestion on its own when the kind allows it (a triage above its
-    /// desk's threshold).
-    /// </summary>
-    public bool AllowAutoApply { get; set; }
 }
 
 /// <summary>
@@ -161,6 +147,11 @@ public sealed class AISuggestionApplyResult
     /// Gets what was applied, kept on the suggestion (ids of the drafts, values replaced), or <see langword="null"/>.
     /// </summary>
     public System.Text.Json.Nodes.JsonObject Result { get; init; }
+
+    /// <summary>
+    /// Gets what could not be applied when the rest was, for the person who accepted, or <see langword="null"/>.
+    /// </summary>
+    public string Warning { get; init; }
 
     /// <summary>
     /// Gets whether it was applied.

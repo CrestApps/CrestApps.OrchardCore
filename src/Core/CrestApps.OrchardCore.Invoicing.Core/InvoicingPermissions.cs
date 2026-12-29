@@ -75,14 +75,14 @@ public static class InvoicingPermissions
         isSecurityCritical: true);
 
     /// <summary>
-    /// Approve or reject estimates whose margin or discount crosses a threshold, so they can be sent (plan M10).
+    /// Approve or reject estimates whose margin or discount crosses a threshold, so they can be sent.
     /// </summary>
     public static readonly Permission ApproveEstimateMargins = new(
         "ApproveEstimateMargins",
         LocalizationSource.Create("Approve estimate margins", typeof(InvoicingPermissions)));
 
     /// <summary>
-    /// Post approved billable work onto draft invoices, and reverse posted items before their invoice is issued (plan M17).
+    /// Post approved billable work onto draft invoices, and reverse posted items before their invoice is issued.
     /// </summary>
     public static readonly Permission PostBilling = new(
         "PostBilling",
@@ -90,7 +90,7 @@ public static class InvoicingPermissions
         isSecurityCritical: true);
 
     /// <summary>
-    /// Change the price of a billable item in billing review (plan M17).
+    /// Change the price of a billable item in billing review.
     /// </summary>
     public static readonly Permission AdjustBillableRates = new(
         "AdjustBillableRates",
@@ -99,7 +99,7 @@ public static class InvoicingPermissions
 
     /// <summary>
     /// See the billing review queue of every customer and approve, adjust (quantity and description), mark non-billable or
-    /// defer billable work, and manage the posting rules (plan M17); a rule that posts needs <see cref="PostBilling"/>.
+    /// defer billable work, and manage the posting rules; a rule that posts needs <see cref="PostBilling"/>.
     /// Implied by posting and by adjusting rates.
     /// </summary>
     public static readonly Permission ReviewBilling = new(
@@ -108,7 +108,7 @@ public static class InvoicingPermissions
         [PostBilling, AdjustBillableRates]);
 
     /// <summary>
-    /// See the billing review queue of the accounts the user looks after (their account team names them, plan 16.2,
+    /// See the billing review queue of the accounts the user looks after (their account team names them,
     /// "my accounts") and approve, adjust, mark non-billable or defer their billable work. <see cref="ReviewBilling"/>
     /// implies it for every customer.
     /// </summary>
@@ -144,7 +144,7 @@ public static class InvoicingPermissions
 
     /// <summary>
     /// See the invoices billed to the accounts the user looks after: those whose account team names them as the account
-    /// manager or one of the team (plan 16.2, "my accounts"). <see cref="ViewInvoices"/> implies it for every invoice.
+    /// manager or one of the team ("my accounts"). <see cref="ViewInvoices"/> implies it for every invoice.
     /// </summary>
     public static readonly Permission ViewAccountInvoices = new(
         "ViewAccountInvoices",

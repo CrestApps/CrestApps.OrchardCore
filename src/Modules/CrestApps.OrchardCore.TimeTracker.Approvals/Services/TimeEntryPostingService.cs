@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -100,23 +98,21 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
     }
 
     /// <summary>
+    /// Gives the name of the lock a period is posted under; a recall takes it too, so the period's charges are never made
+    /// while they are withdrawn.
+    /// </summary>
+    /// <param name="approvalId">The approval.</param>
+    /// <returns>The name.</returns>
+    public static string LockKeyOf(string approvalId)
+        => "TIMETRACKER_POST_" + approvalId;
+
+    /// <summary>
     /// Gives the id of a billable item from its key: the same key always gives the same id.
     /// </summary>
     /// <param name="key">The key, such as <c>time:{entryId}</c>.</param>
     /// <returns>The id, 26 characters.</returns>
     public static string ItemIdOf(string key)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
-        const string alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
-        var id = new StringBuilder(26);
-
-        for (var index = 0; index < 26; index++)
-        {
-            id.Append(alphabet[hash[index] % 32]);
-        }
-
-        return id.ToString();
-    }
+        => StableIds.From(key);
 
     public async Task<TimePostingResult> PostAsync(string approvalId, CancellationToken cancellationToken = default)
     {
@@ -125,7 +121,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             return Failed(TimeApprovalErrors.NotFound, S["The time approval doesn't exist."]);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("TIMETRACKER_POST_" + approvalId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(LockKeyOf(approvalId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -134,7 +130,8 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
 
         await using (locker)
         {
-            if (await _approvals.FindByIdAsync(approvalId, cancellationToken) is not { } approval)
+            // As it is stored, not the copy read before the lock: the period may be recalled since.
+            if (await _approvals.FindCommittedAsync(approvalId, cancellationToken) is not { } approval)
             {
                 return Failed(TimeApprovalErrors.NotFound, S["The time approval doesn't exist."]);
             }

@@ -2,11 +2,12 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Core.AI;
+using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Portal;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
-using CrestApps.OrchardCore.Tickets.Portal;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 
@@ -15,8 +16,7 @@ namespace CrestApps.OrchardCore.Tickets.AI.Suggestions;
 /// <summary>
 /// Reads a ticket for an AI suggestion, as the user who asks: the ticket only when they may see it, and who they are to
 /// it (an agent who reads internal notes, or a customer of its account), from the ticket's page and from the AI tools
-/// alike. A request the site makes (<see cref="AISuggestionContext.CheckAccess"/> off, such as a workflow's) reads the
-/// ticket with <see cref="FindAsync(AISuggestionContext, TicketOperation, CancellationToken)"/> whole, as an agent.
+/// alike. The model that reads it is the AI assistant of its desk, if the desk has one.
 /// </summary>
 public sealed class TicketAIReader
 {
@@ -25,62 +25,46 @@ public sealed class TicketAIReader
     private readonly ITicketService _tickets;
     private readonly ITicketAccessService _access;
     private readonly ITimelineService _timeline;
+    private readonly ITicketAIModelProvider _models;
     private readonly IServiceProvider _services;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketAIReader"/> class.
     /// </summary>
-    public TicketAIReader(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, IServiceProvider services)
+    public TicketAIReader(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, ITicketAIModelProvider models, IServiceProvider services)
     {
         _tickets = tickets;
         _access = access;
         _timeline = timeline;
+        _models = models;
         _services = services;
     }
 
     /// <summary>
-    /// Finds the ticket of a suggestion request, by id or number: one the user may do something with, or any ticket when
-    /// the request does not check access (an AI tool's).
+    /// Returns whether a user may ask for a suggestion about a ticket: they may do what the suggestion is for, the ticket
+    /// can still change when it changes the ticket, and its desk has an AI assistant.
     /// </summary>
     /// <param name="context">The request.</param>
-    /// <param name="operation">What the user wants to do, when access is checked.</param>
+    /// <param name="operation">What the suggestion is for.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The ticket, or <see langword="null"/>.</returns>
-    public async Task<ContentItem> FindAsync(AISuggestionContext context, TicketOperation operation, CancellationToken cancellationToken = default)
+    /// <returns><see langword="true"/> when they may ask.</returns>
+    public async Task<bool> CanAskAsync(AISuggestionContext context, TicketOperation operation, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.CheckAccess)
-        {
-            return await FindAsync(context.SubjectId, context.User, operation, cancellationToken);
-        }
-
-        return string.IsNullOrWhiteSpace(context.SubjectId) || context.User?.Identity?.IsAuthenticated != true
-            ? null
-            : await _tickets.GetAsync(context.SubjectId) ?? await _tickets.FindByNumberAsync(context.SubjectId);
+        return await FindAsync(context.SubjectId, context.User, operation, cancellationToken) is { } ticket
+            && (operation == TicketOperation.ViewAssigned || !TicketLifecycle.IsReadOnly(ticket.GetOrCreate<TicketPart>()))
+            && await ModelAsync(ticket, cancellationToken) is not null;
     }
 
     /// <summary>
-    /// Gets who the user of a suggestion request is to a ticket: as <see cref="ViewerAsync(ClaimsPrincipal, ContentItem, CancellationToken)"/>
-    /// when access is checked, and otherwise an agent, who reads the whole ticket.
+    /// Gets the model that may read a ticket: the AI assistant of its desk.
     /// </summary>
-    /// <param name="context">The request.</param>
     /// <param name="ticket">The ticket.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The viewer.</returns>
-    public Task<TicketAIViewer> ViewerAsync(AISuggestionContext context, ContentItem ticket, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        return context.CheckAccess
-            ? ViewerAsync(context.User, ticket, cancellationToken)
-            : Task.FromResult(new TicketAIViewer
-            {
-                UserId = context.User?.FindFirstValue(ClaimTypes.NameIdentifier),
-                SeesInternal = true,
-                AccountIds = null,
-            });
-    }
+    /// <returns>The model, or <see langword="null"/> when the desk has no assistant: the ticket is not sent anywhere.</returns>
+    public Task<IAISuggestionModel> ModelAsync(ContentItem ticket, CancellationToken cancellationToken = default)
+        => _models.FindAsync(ticket, cancellationToken);
 
     /// <summary>
     /// Finds a ticket the user may do something with, by id or number.
@@ -169,15 +153,7 @@ public sealed class TicketAIReader
             Status = statusName ?? part.StatusCategory.ToString(),
             Thread = [.. page.Entries
                 .Where(entry => !string.IsNullOrWhiteSpace(entry.Body))
-                .Select(entry => new TicketAIMessage
-                {
-                    Author = entry.AuthorName,
-                    Internal = entry.Kind == TicketsConstants.EntryKinds.Note || entry.Visibility == TimelineVisibility.Internal,
-                    FromCustomer = !part.Requester.IsEmpty && entry.Author.Kind == part.Requester.Kind && entry.Author.Id == part.Requester.Id
-                        || entry.Author.IsEmpty && !string.IsNullOrEmpty(entry.AuthorName) && entry.AuthorName == part.RequesterContact?.Name,
-                    SentUtc = entry.CreatedUtc,
-                    Text = entry.Body.Trim(),
-                })
+                .Select(entry => TicketAIMessage.From(part, entry))
                 .OrderBy(message => message.SentUtc)],
         };
     }

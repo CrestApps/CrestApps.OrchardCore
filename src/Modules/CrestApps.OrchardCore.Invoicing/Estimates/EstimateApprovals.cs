@@ -15,7 +15,7 @@ using System.Security.Claims;
 namespace CrestApps.OrchardCore.Invoicing.Estimates;
 
 /// <summary>
-/// The <c>Estimate</c> approval type (plan M10): an estimate whose margin or discount crosses a threshold waits for an
+/// The <c>Estimate</c> approval type: an estimate whose margin or discount crosses a threshold waits for an
 /// approver chosen by an Approvals policy. Approving it lets it be sent; rejecting it sends it back to a draft.
 /// </summary>
 internal sealed class EstimateApprovalTypeHandler : ApprovalTypeHandlerBase
@@ -64,7 +64,7 @@ internal sealed class EstimateApprovalTypeHandler : ApprovalTypeHandlerBase
 
 /// <summary>
 /// Asks Approvals for a decision when an estimate is submitted for approval, and withdraws the request when the estimate
-/// is decided on its own page instead, or canceled while it waits.
+/// is decided some other way, such as by a workflow, or canceled while it waits. Its own page refuses to decide it while the request waits.
 /// </summary>
 internal sealed class EstimateApprovalRequestObserver : IEstimateObserver
 {
@@ -104,7 +104,7 @@ internal sealed class EstimateApprovalRequestObserver : IEstimateObserver
     }
 
     public Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
-        => WithdrawAsync(estimate, "Decided on the estimate's page.", cancellationToken);
+        => WithdrawAsync(estimate, "The estimate was decided outside Approvals.", cancellationToken);
 
     public Task CanceledAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => WithdrawAsync(estimate, "The estimate was canceled.", cancellationToken);

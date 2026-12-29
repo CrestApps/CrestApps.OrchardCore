@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.WorkQueues;
+using CrestApps.OrchardCore.YesSql.Core.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
@@ -27,6 +28,7 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
 
+    private readonly ILeasedWorkQueue<AccountingSyncEntry> _queue;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
@@ -41,6 +43,7 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
     /// Initializes a new instance of the <see cref="DefaultAccountingSyncService"/> class.
     /// </summary>
     public DefaultAccountingSyncService(
+        ILeasedWorkQueue<AccountingSyncEntry> queue,
         IServiceScopeFactory scopeFactory,
         IDistributedLock distributedLock,
         ISiteService siteService,
@@ -51,6 +54,7 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
         IClock clock,
         ILogger<DefaultAccountingSyncService> logger)
     {
+        _queue = queue;
         _scopeFactory = scopeFactory;
         _distributedLock = distributedLock;
         _siteService = siteService;
@@ -273,24 +277,24 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
             return false;
         }
 
-        await using (var scope = _scopeFactory.CreateAsyncScope())
+        var retried = await _queue.UpdateAsync(entryId, entry =>
         {
-            var store = scope.ServiceProvider.GetRequiredService<AccountingSyncEntryStore>();
-            var entry = await store.FindByIdAsync(entryId, cancellationToken);
-
             // A claimed entry is being sent; a completed one is done. Only one that waits or was given up goes back.
-            if (entry is null || entry.Status is LeasedWorkItemStatus.Completed or LeasedWorkItemStatus.Claimed)
+            if (entry.Status is LeasedWorkItemStatus.Completed or LeasedWorkItemStatus.Claimed)
             {
                 return false;
             }
 
             entry.Status = LeasedWorkItemStatus.Pending;
             entry.AttemptCount = 0;
-            entry.OwnerToken = null;
             entry.NextAttemptUtc = _clock.UtcNow;
 
-            await store.UpdateAsync(entry, cancellationToken);
-            await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);
+            return true;
+        }, cancellationToken);
+
+        if (retried is null)
+        {
+            return false;
         }
 
         ScheduleRun(entryId);
@@ -356,7 +360,7 @@ public sealed class DefaultAccountingSyncService : IAccountingSyncService
         // Sent once the request is over, so a slow accounting package never holds it up.
         if (ShellScope.Current is not null)
         {
-            ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<AccountingSyncProcessor>().RunAsync(entryId));
+            ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<LeasedWorkRunner<AccountingSyncEntry>>().RunAsync([entryId]));
         }
     }
 }

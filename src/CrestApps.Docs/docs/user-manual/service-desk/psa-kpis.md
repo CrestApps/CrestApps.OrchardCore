@@ -40,8 +40,9 @@ You only see KPIs over the records you may see. A team lead who sees their team'
 | **Open tickets** | Tickets still open today, by age. |
 | **Realization** | What was billed for billable time, compared with its value at standard rates. |
 | **MRR, ARR and churn** | Monthly and yearly recurring revenue from active agreements, and the share lost to cancellations. Drafts and agreements waiting for a signature don't count; a renewal is neither new revenue nor a loss. |
-| **Entitlement consumption** | How many of the hours an agreement grants a month were used, and when they run out at this pace. |
-| **Project margin** | Each project's budget, cost so far, estimated cost at completion and forecast margin. |
+| **Entitlement consumption** | How much of the hours or incidents an agreement grants was used in its current period, and when it runs out at this pace. |
+| **Agreement profitability** | What each agreement earned and cost in the period: billed work and recurring charges against time, expenses and parts. Work, and what was billed for it, count on the day of the work. |
+| **Project margin** | Each project's budget, cost so far, estimated cost at completion and forecast margin, the same figures as on the project. |
 | **Unbilled work** | Approved work and expenses not yet on an invoice, by age. Work waiting for review or marked non-billable is not counted. |
 | **DSO** | How many days of sales are still owed, on average. |
 | **Time approval compliance** | Weekly timesheets submitted on time. |

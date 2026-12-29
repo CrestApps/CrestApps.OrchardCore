@@ -9,7 +9,7 @@ using Microsoft.Playwright;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// The planning board in the browser (WP10-T04): the administrator opens Workforce > Resource Planning, finds a
+/// The planning board in the browser: the administrator opens Workforce > Resource Planning, finds a
 /// person on a 40-hour contract with their week's capacity, books two tentative hours a day from the person's cell,
 /// and comes back to the board with the hours counted; the allocation is then checked in the site.
 /// </summary>

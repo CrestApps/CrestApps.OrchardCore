@@ -67,4 +67,20 @@ public static class AccountingSyncKeys
     /// <returns>The reference.</returns>
     public static string PaymentReference(string providerName, string paymentId)
         => $"{AccountingSyncConstants.PaymentReferencePrefix}{providerName}:{paymentId}";
+
+    /// <summary>
+    /// Returns the id of the payment a ledger reference stands for, or <see langword="null"/> when the payment was not
+    /// imported from the provider.
+    /// </summary>
+    /// <param name="providerName">The provider.</param>
+    /// <param name="reference">The reference.</param>
+    /// <returns>The payment's id at the accounting package.</returns>
+    public static string PaymentIdOf(string providerName, string reference)
+    {
+        var prefix = PaymentReference(providerName, string.Empty);
+
+        return reference?.StartsWith(prefix, StringComparison.Ordinal) == true && reference.Length > prefix.Length
+            ? reference[prefix.Length..]
+            : null;
+    }
 }

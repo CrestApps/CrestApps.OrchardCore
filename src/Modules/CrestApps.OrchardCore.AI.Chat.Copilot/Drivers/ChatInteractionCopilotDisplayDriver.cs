@@ -55,7 +55,6 @@ internal sealed class ChatInteractionCopilotDisplayDriver : DisplayDriver<ChatIn
             var copilotSettings = interaction.GetOrCreate<CopilotSessionMetadata>();
 
             model.CopilotModel = copilotSettings.CopilotModel;
-            model.IsAllowAll = copilotSettings.IsAllowAll;
             model.CopilotReasoningEffort = copilotSettings.ReasoningEffort;
 
             // Load site-level settings to determine auth mode.

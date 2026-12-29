@@ -31,14 +31,13 @@ internal sealed class ProjectManagerApproverSource : ITimeApprovalApproverSource
     {
         ArgumentNullException.ThrowIfNull(approval);
 
-        var taskIds = ProjectTimeEntries.TaskIdsOf(entries);
+        var projectIds = await ProjectTimeEntries.ProjectIdsOfAsync(entries, _tasks, cancellationToken);
 
-        if (taskIds.Count == 0)
+        if (projectIds.Count == 0)
         {
             return [];
         }
 
-        var projectIds = (await _tasks.GetAsync(taskIds, cancellationToken)).Select(task => task.ProjectId).Distinct(StringComparer.Ordinal).ToList();
         var projects = await _projects.GetAsync(projectIds, cancellationToken);
 
         return [.. projects
@@ -75,19 +74,17 @@ internal sealed class ProjectBudgetTimeApprovalObserver : ITimeApprovalObserver
             ToUtc = approval.PeriodEndUtc,
             Source = ProjectsConstants.TimeSource,
         }, cancellationToken);
-        var taskIds = ProjectTimeEntries.TaskIdsOf(entries);
-
-        if (taskIds.Count == 0)
+        if (entries.Count == 0)
         {
             return;
         }
 
         ShellScope.AddDeferredTask(async scope =>
         {
-            var tasks = await scope.ServiceProvider.GetRequiredService<ProjectTaskStore>().GetAsync(taskIds);
+            var projectIds = await ProjectTimeEntries.ProjectIdsOfAsync(entries, scope.ServiceProvider.GetRequiredService<ProjectTaskStore>(), CancellationToken.None);
             var budgets = scope.ServiceProvider.GetRequiredService<IProjectBudgetService>();
 
-            foreach (var projectId in tasks.Select(task => task.ProjectId).Distinct(StringComparer.Ordinal))
+            foreach (var projectId in projectIds)
             {
                 await budgets.CheckThresholdsAsync(projectId);
             }
@@ -99,16 +96,43 @@ internal sealed class ProjectBudgetTimeApprovalObserver : ITimeApprovalObserver
 }
 
 /// <summary>
-/// Reads the project tasks of time entries.
+/// Reads the projects of time entries.
 /// </summary>
 internal static class ProjectTimeEntries
 {
-    public static List<string> TaskIdsOf(IEnumerable<TimeEntry> entries)
-        => [.. (entries ?? [])
+    /// <summary>
+    /// Lists the projects entries were logged on, themselves or a task of theirs.
+    /// </summary>
+    public static async Task<List<string>> ProjectIdsOfAsync(IEnumerable<TimeEntry> entries, ProjectTaskStore tasks, CancellationToken cancellationToken)
+    {
+        var refs = (entries ?? [])
             .Where(entry => string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal))
-            .Select(entry => ProjectTime.TaskIdOf(entry.SourceRef))
-            .Where(taskId => taskId is not null)
-            .Distinct(StringComparer.Ordinal)];
+            .Select(entry => entry.SourceRef)
+            .ToList();
+        var taskIds = refs.Select(ProjectTime.TaskIdOf).Where(taskId => taskId is not null).Distinct(StringComparer.Ordinal).ToList();
+        var ofTasks = taskIds.Count == 0 ? [] : (await tasks.GetAsync(taskIds, cancellationToken)).Select(task => task.ProjectId);
+
+        return [.. refs.Select(ProjectTime.ProjectIdOf).Concat(ofTasks).Where(projectId => !string.IsNullOrEmpty(projectId)).Distinct(StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Finds the project an entry was logged on, itself or a task of its, or <see langword="null"/> when it wasn't logged
+    /// on one.
+    /// </summary>
+    public static async Task<Project> FindProjectAsync(TimeEntry entry, ProjectTaskStore tasks, ProjectStore projects, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var projectId = ProjectTime.ProjectIdOf(entry.SourceRef)
+            ?? (ProjectTime.TaskIdOf(entry.SourceRef) is { } taskId ? (await tasks.FindByIdAsync(taskId, cancellationToken))?.ProjectId : null);
+
+        return string.IsNullOrEmpty(projectId) ? null : await projects.FindByIdAsync(projectId, cancellationToken);
+    }
 }
 
 /// <summary>
@@ -131,15 +155,12 @@ internal sealed class ProjectUnapprovedTimeCloseCheck : IProjectCloseCheck
 
     public async Task<IReadOnlyList<ProjectCloseBlocker>> GetBlockersAsync(Project project, IReadOnlyList<ProjectTask> tasks, CancellationToken cancellationToken = default)
     {
-        if (tasks is not { Count: > 0 })
-        {
-            return [];
-        }
+        ArgumentNullException.ThrowIfNull(project);
 
         var entries = await _time.ListAsync(new TimeEntryQuery
         {
             Source = ProjectsConstants.TimeSource,
-            SourceRefs = [.. tasks.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
+            SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. (tasks ?? []).Select(task => ProjectTime.SourceRefOf(task.ItemId))],
         }, cancellationToken);
 
         // Without Time Approval, nothing is ever approved, so only running time keeps a project open.
@@ -172,12 +193,7 @@ internal sealed class ClosedProjectTimeEntryValidator : ITimeEntryValidator
 
     public async Task<string> ValidateAsync(TimeEntry entry, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-
-        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
-            || ProjectTime.TaskIdOf(entry.SourceRef) is not { } taskId
-            || await _tasks.FindByIdAsync(taskId, cancellationToken) is not { } task
-            || await _projects.FindByIdAsync(task.ProjectId, cancellationToken) is not { } project
+        if (await ProjectTimeEntries.FindProjectAsync(entry, _tasks, _projects, cancellationToken) is not { } project
             || project.Status is not (ProjectStatus.Closed or ProjectStatus.Cancelled))
         {
             return null;
@@ -190,8 +206,8 @@ internal sealed class ClosedProjectTimeEntryValidator : ITimeEntryValidator
 }
 
 /// <summary>
-/// With Time Tracker on, time not approved yet keeps a project from closing, and no time is logged on the tasks of a
-/// closed or cancelled project.
+/// With Time Tracker on, time not approved yet keeps a project from closing, no time is logged on the tasks of a closed
+/// or cancelled project, and time on a project's tasks is billed as the project is, to its account.
 /// </summary>
 [RequireFeatures(TimeTrackerConstants.Features.TimeTracker)]
 public sealed class TimeTrackerStartup : StartupBase
@@ -201,6 +217,12 @@ public sealed class TimeTrackerStartup : StartupBase
     {
         services.AddProjectCloseCheck<ProjectUnapprovedTimeCloseCheck>();
         services.AddTimeEntryValidator<ClosedProjectTimeEntryValidator>();
+        services.AddTimeEntryBillingRule<ProjectTimeBillingRule>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryPartyResolver, ProjectTimeEntryPartyResolver>());
+        services.AddTimeEntryRecordSource(ProjectsConstants.RecordKinds.ProjectTask, ProjectsConstants.TimeSource);
+        services.AddTimeEntryRecordSource(ProjectsConstants.RecordKinds.Project, ProjectsConstants.TimeSource);
+        services.AddTimeEntryRecordAccess<ProjectTimeEntryRecordAccess>();
+        services.AddTimeEntryDefaultsProvider<ProjectTaskTimeEntryDefaults>();
     }
 }
 

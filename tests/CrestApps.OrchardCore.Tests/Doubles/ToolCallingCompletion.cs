@@ -40,6 +40,16 @@ internal sealed class ToolCallingCompletion
     public string Answer { get; init; } = string.Empty;
 
     /// <summary>
+    /// Gets a value indicating whether the provider fails once it has the tool's result, so the model never answers.
+    /// </summary>
+    public bool FailsAfterTheTool { get; init; }
+
+    /// <summary>
+    /// Gets what the tools returned to the model, in order.
+    /// </summary>
+    public List<string> ToolResults { get; } = [];
+
+    /// <summary>
     /// Completes with the tools attached to <paramref name="context"/>.
     /// </summary>
     /// <param name="context">The completion context, with the tools the caller attached.</param>
@@ -81,6 +91,11 @@ internal sealed class ToolCallingCompletion
         {
             var results = messages.Count(message => message.Role == ChatRole.Tool);
 
+            completion.ToolResults.Clear();
+            completion.ToolResults.AddRange(messages
+                .SelectMany(message => message.Contents.OfType<FunctionResultContent>())
+                .Select(content => content.Result?.ToString()));
+
             if (completion.FirstToolName is not null)
             {
                 if (results == 0)
@@ -89,6 +104,11 @@ internal sealed class ToolCallingCompletion
                 }
 
                 results--;
+            }
+
+            if (results > 0 && completion.FailsAfterTheTool)
+            {
+                throw new InvalidOperationException("The provider failed.");
             }
 
             return Task.FromResult(results == 0

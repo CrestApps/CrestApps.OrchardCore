@@ -72,7 +72,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
         ArgumentNullException.ThrowIfNull(context);
 
         return context.User?.Identity?.IsAuthenticated == true
-            && await FindAsync(context.SubjectId, context.User, true, cancellationToken) is not null;
+            && await FindAsync(context.SubjectId, context.User, cancellationToken) is not null;
     }
 
     /// <inheritdoc/>
@@ -80,7 +80,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (context.User?.Identity?.IsAuthenticated != true || await FindAsync(context.SubjectId, context.User, context.CheckAccess, cancellationToken) is not { } insight)
+        if (context.User?.Identity?.IsAuthenticated != true || await FindAsync(context.SubjectId, context.User, cancellationToken) is not { } insight)
         {
             return AISuggestionResult.Fail(S["The insight doesn't exist, or you may not change it."]);
         }
@@ -101,7 +101,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is not { } insight)
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is not { } insight)
         {
             return AISuggestionApplyResult.Fail(S["The insight doesn't exist, or you may not change it."]);
         }
@@ -125,7 +125,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, checkAccess: true, cancellationToken) is not { } insight)
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is not { } insight)
         {
             return S["The insight doesn't exist, or you may not change it."];
         }
@@ -177,14 +177,9 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
             reasons = insight.Reasons.Select(reason => new { code = reason.Code, text = _text.Reason(reason) }),
         });
 
-    // The card, when the user may change it (they then see every reason of it), or when access isn't checked.
-    private async Task<PsaInsight> FindAsync(string id, ClaimsPrincipal user, bool checkAccess, CancellationToken cancellationToken)
-    {
-        if (await _insights.FindAsync(id, cancellationToken) is not { } insight)
-        {
-            return null;
-        }
-
-        return !checkAccess || await _access.CanManageAsync(user, insight, cancellationToken) ? insight : null;
-    }
+    // The card, when the user may change it; they then see every reason of it.
+    private async Task<PsaInsight> FindAsync(string id, ClaimsPrincipal user, CancellationToken cancellationToken)
+        => await _insights.FindAsync(id, cancellationToken) is { } insight && await _access.CanManageAsync(user, insight, cancellationToken)
+            ? insight
+            : null;
 }

@@ -69,9 +69,31 @@ public static class AssetsConstants
     public const string SoftwareLicensesRecipeStep = "SoftwareLicenses";
 
     /// <summary>
+    /// How many days before its last day a software license is shown as expiring soon in the list.
+    /// </summary>
+    public const int ExpiringSoonDays = 30;
+
+    /// <summary>
     /// The deepest an impact query follows relationships.
     /// </summary>
     public const int MaxImpactDepth = 10;
+
+    /// <summary>
+    /// The kinds of follow-up the Assets module registers when the Follow-ups feature is on. They are stored on every
+    /// follow-up, so they never change.
+    /// </summary>
+    public static class FollowUpKinds
+    {
+        /// <summary>
+        /// An asset's warranty ends soon.
+        /// </summary>
+        public const string WarrantyEnding = "AssetWarrantyEnding";
+
+        /// <summary>
+        /// A software license expires soon.
+        /// </summary>
+        public const string SoftwareLicenseExpiring = "SoftwareLicenseExpiring";
+    }
 
     /// <summary>
     /// The workflow events of the Assets module.
@@ -94,12 +116,12 @@ public static class AssetsConstants
         public const string SoftwareLicenseDeleted = "SoftwareLicenseDeleted";
 
         /// <summary>
-        /// A software license is about to expire; raised once per expiry date.
+        /// A software license is about to expire; raised by each step of its follow-up.
         /// </summary>
         public const string SoftwareLicenseExpiring = "SoftwareLicenseExpiring";
 
         /// <summary>
-        /// An asset's warranty is about to end; raised once per end date.
+        /// An asset's warranty is about to end; raised by each step of its follow-up.
         /// </summary>
         public const string AssetWarrantyExpiring = "AssetWarrantyExpiring";
     }

@@ -16,6 +16,6 @@ internal sealed class AccountHealthSettingsSchema : SiteSettingsSchemaBase
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildSchemaCore()
         => Record(
-            "How much each signal counts in the health of an account.",
-            (nameof(AccountHealthSettings.Weights), MapOf(WholeNumber("The weight, from 0 to 10. 0 leaves the signal out of the score."), "The weight of each signal, by the signal's key. A signal left out counts 1.")));
+            "How much each signal counts in the health score of an account.",
+            (nameof(AccountHealthSettings.Weights), MapOf(WholeNumber("The weight, 0 to 10; 0 leaves the signal out of the score.").Minimum(0).Maximum(AccountHealthSettings.MaxWeight), "The weights, by the key of the signal, such as tickets.open. A signal without a weight counts 1.")));
 }

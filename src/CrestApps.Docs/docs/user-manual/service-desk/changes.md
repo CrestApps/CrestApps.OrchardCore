@@ -11,7 +11,7 @@ A change is a ticket that plans a change to your systems or a customer's, such a
 | | |
 | --- | --- |
 | **Menu** | **Service desk** → **Changes**, **Change calendar** |
-| **Permission** | Manage changes to move changes; View changes to see the list and the calendar |
+| **Permission** | Manage changes to move changes and make templates of approved ones; Approve changes to approve a template; View changes to see the list and the calendar |
 | **Feature** | Tickets Changes; Calendars for the change calendar |
 
 <AskYourAdmin />
@@ -53,7 +53,14 @@ If another change is planned at the same time on one of the same assets, the pan
 
 ## Standard changes
 
-To keep a routine change as a template, write it as a **Standard** change and tick **Standard change template** before submitting. Templates are listed under **Service desk** → **Changes** → **Standard changes**; **Use template** makes a new change from one, ready to plan and submit.
+A standard change skips approval, so its template needs a second person. There are two ways to make one:
+
+- **From a change your CAB approved.** Open the change and choose **Make template** in the **Change** panel. The approved plan is copied to a new template, and the change goes on as it is. You need Manage changes.
+- **From a draft.** Write the plan as a **Standard** change and save it. Then someone else, who has Approve changes and didn't write any of the plan, opens it and ticks **Standard change template**.
+
+Templates are listed under **Service desk** → **Changes** → **Standard changes**. **Use template** makes a new change from one: set its planned start and end, and submit it.
+
+Only people with Manage changes can edit a template's plan. When the plan changes, the template turns off and leaves the list until someone else ticks it again, and changes already made from it can't be submitted. A template that is imported from another site must be approved again too.
 
 ## The change calendar
 

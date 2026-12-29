@@ -15,7 +15,8 @@ public static class TicketsChangesPermissions
     public static readonly Permission ManageChanges = new("ManageChanges", LocalizationSource.Create("Manage changes", typeof(TicketsChangesPermissions)));
 
     /// <summary>
-    /// Allows approving changes, for policies that name approvers by this permission.
+    /// Allows approving changes, for policies that name approvers by this permission, and making a standard change template
+    /// of a plan someone else wrote.
     /// </summary>
     public static readonly Permission ApproveChanges = new("ApproveChanges", LocalizationSource.Create("Approve changes", typeof(TicketsChangesPermissions)));
 

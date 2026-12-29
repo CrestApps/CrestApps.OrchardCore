@@ -40,9 +40,10 @@ public static class KnowledgeLifecycleConstants
     public const string GovernancePartName = "KnowledgeCategoryGovernancePart";
 
     /// <summary>
-    /// The notification type of review reminders.
+    /// The kind of follow-up that reminds an article's owner to review it, when the Follow-ups feature is on. It is
+    /// stored on every follow-up, so it never changes.
     /// </summary>
-    public const string ReviewNotificationType = "KnowledgeArticleReview";
+    public const string ReviewFollowUpKind = "KnowledgeArticleReview";
 }
 
 /// <summary>
@@ -88,11 +89,6 @@ public sealed class KnowledgeArticleLifecyclePart : ContentPart
     public DateOnly? ReviewDate { get; set; }
 
     /// <summary>
-    /// Gets or sets the review date its owner was reminded of, so a reminder is sent once per review date.
-    /// </summary>
-    public DateOnly? ReviewReminderSentFor { get; set; }
-
-    /// <summary>
     /// Gets or sets where the article is in its life.
     /// </summary>
     public KnowledgeArticleState State { get; set; }
@@ -121,8 +117,8 @@ public sealed class KnowledgeCategoryGovernancePart : ContentPart
 }
 
 /// <summary>
-/// The latest version of each article with a lifecycle: its state, owner and review date, for the review reminders and
-/// the articles data set.
+/// The latest version of each article with a lifecycle: its state, owner and review date, for the articles data set
+/// and for scheduling the reviews of articles written before Follow-ups was turned on.
 /// </summary>
 public sealed class KnowledgeArticleLifecycleIndex : MapIndex
 {
@@ -135,8 +131,6 @@ public sealed class KnowledgeArticleLifecycleIndex : MapIndex
     public KnowledgeArticleState State { get; set; }
 
     public DateTime? ReviewDate { get; set; }
-
-    public bool ReviewReminderDue { get; set; }
 
     public bool KnownError { get; set; }
 
@@ -155,7 +149,6 @@ public sealed class KnowledgeArticleLifecycleIndex : MapIndex
             .Column<string>("OwnerId", column => column.Nullable().WithLength(26))
             .Column<int>("State")
             .Column<DateTime>("ReviewDate", column => column.Nullable())
-            .Column<bool>("ReviewReminderDue")
             .Column<bool>("KnownError")
             .Column<DateTime>("ModifiedUtc", column => column.Nullable()));
 
@@ -163,7 +156,7 @@ public sealed class KnowledgeArticleLifecycleIndex : MapIndex
             .CreateIndex("IDX_KnowledgeArticleLifecycle_Item", "ContentItemId", "DocumentId"));
 
         await schemaBuilder.AlterIndexTableAsync<KnowledgeArticleLifecycleIndex>(table => table
-            .CreateIndex("IDX_KnowledgeArticleLifecycle_Review", "ReviewReminderDue", "ReviewDate", "DocumentId"));
+            .CreateIndex("IDX_KnowledgeArticleLifecycle_Review", "ReviewDate", "DocumentId"));
     }
 }
 
@@ -193,9 +186,6 @@ public sealed class KnowledgeArticleLifecycleIndexProvider : IndexProvider<Conte
                     OwnerId = part.OwnerId,
                     State = part.State,
                     ReviewDate = part.ReviewDate?.ToDateTime(TimeOnly.MinValue),
-
-                    // Due a reminder: it has a review date its owner wasn't reminded of yet, and readers see it.
-                    ReviewReminderDue = part.ReviewDate is not null && part.ReviewReminderSentFor != part.ReviewDate && part.State == KnowledgeArticleState.Published && !string.IsNullOrEmpty(part.OwnerId),
                     KnownError = part.KnownError,
                     ModifiedUtc = item.ModifiedUtc,
                 };

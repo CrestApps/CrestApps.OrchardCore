@@ -14,7 +14,7 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// End-to-end workflow W4 of the PSA plan (WP04-T08): an administrator sets up the desk's escalation chain in the
+/// Escalation end to end in the browser: an administrator sets up the desk's escalation chain in the
 /// browser; a ticket comes in with service-level targets; its first-response target reaches its warning point and the
 /// service-level monitor raises the warning, which runs the escalation step; the agent sees the escalation on the
 /// ticket's page and solves the ticket from the composer.

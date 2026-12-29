@@ -21,4 +21,25 @@ public sealed class HoursSchedule
     /// Gets or sets the dates that don't follow the weekly windows: holidays and days with special hours.
     /// </summary>
     public IList<HoursDateException> DateExceptions { get; set; } = [];
+
+    /// <summary>
+    /// Creates the usual office week, for a consumer that needs hours where nobody chose a schedule: Monday to Friday,
+    /// 09:00 to 17:00.
+    /// </summary>
+    /// <param name="timeZoneId">The time zone the hours are in.</param>
+    /// <returns>The schedule.</returns>
+    public static HoursSchedule OfficeWeek(string timeZoneId)
+        => new()
+        {
+            TimeZoneId = timeZoneId,
+            Windows =
+            [
+                .. Enumerable.Range((int)DayOfWeek.Monday, 5).Select(day => new HoursWindow
+                {
+                    Day = (DayOfWeek)day,
+                    OpenMinute = 9 * 60,
+                    CloseMinute = 17 * 60,
+                }),
+            ],
+        };
 }

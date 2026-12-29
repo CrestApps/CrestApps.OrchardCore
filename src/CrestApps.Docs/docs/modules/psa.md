@@ -46,10 +46,10 @@ The recipe adds these roles, each holding only permissions that exist. Change th
 | Service Manager | Running the service desk: every ticket, assignment, boards, service levels and business hours. |
 | Dispatcher | Assigning tickets. |
 | Field Technician | Working the tickets assigned to them. |
-| Project Manager | Running projects with their team's tickets and time, and reviewing the billing of the accounts they look after. |
+| Project Manager | Running projects with their team's tickets and time, and seeing the agreements and reviewing the billing of the accounts they look after. |
 | Resource Manager | Staff and their time. |
-| Account Manager | Accounts, their tickets and rates, and reviewing the billing of the accounts they look after. |
-| Sales | Winning and growing accounts. |
+| Account Manager | Accounts, their tickets and rates, and reviewing the billing of the accounts they look after. Edits and publishes accounts, no other content. |
+| Sales | Winning and growing accounts. Edits and publishes accounts, no other content. |
 | Finance | Rates, costs, exchange rates, time and pay. |
 | Executive | Seeing how the business is doing. |
 | PSA Administrator | Setting the PSA up: settings, desks, service levels, rates, staff and account teams. It can't manage users or roles. |
@@ -64,7 +64,7 @@ The recipe turns on Orchard Core's **Admin Dashboard** and gives each staff role
 | Widget | Report | Size | Shown to |
 | --- | --- | --- | --- |
 | PSA KPIs | [PSA KPIs](./psa-analytics.md), this month, figures | 6 x 3 | Service Manager, Project Manager, Resource Manager, Account Manager, Executive |
-| SLA attainment | Ticket service level attainment, last 30 days, figures | 3 x 2 | Service Manager, Executive |
+| SLA attainment | Ticket service level compliance, last 30 days, figures | 3 x 2 | Service Manager, Executive |
 | Payments collected | Payments collected, this month, figures | 3 x 2 | Finance, Executive |
 | Financial KPIs | PSA financial KPIs, this month, figures | 4 x 2 | Finance, Executive |
 | Ticket backlog trend | Ticket volume and backlog, last 30 days, chart | 2 x 2 | Service Manager, Executive |
@@ -85,11 +85,10 @@ The recipe also gives Account Manager *View agreements* and gives Finance and Ex
 
 **Settings > PSA** (permission `ManagePsaSettings`) has one card per setting, each a label and field per line with its hint under the field:
 
-- **Time approval** (`PsaSettings_Edit`): the period people's time is approved for: weekly, every two weeks, twice a month or monthly. Its first line links to Get Started.
-- **Default stage per desk** (`PsaDeskStages_Edit`): one line per desk, labelled with the desk's name, with the Time Tracker stage time logged on a ticket of the desk starts in, which decides the rate it is billed at.
+- **Time approval** (`PsaSettings_Edit`): the period the time of people without a pay schedule is approved for: weekly, every two weeks (counted from Monday, January 5, 2026), twice a month or monthly. `PsaSettings.TimeApprovalPeriod` is a Payroll `PayFrequency`, and the periods are those of a `PaySchedule`. Its first line links to Get Started.
 - **Billing** (`PsaBillingSettings_Edit`, with Invoicing Billing on): the default invoice grouping of billing review.
 
-Both PSA cards are shapes of `PsaSettingsDisplayDriver`, bound to the same `PsaSettingsViewModel`, and are saved together.
+The Time Tracker stage that time logged on a desk's tickets starts in is set on the desk (**Tickets** → **Desks**, the **Time tracking** card), not here.
 
 ## Get Started
 

@@ -283,6 +283,11 @@ public sealed class AISuggestionsController : Controller
 
             await _notifier.SuccessAsync(H["The suggestion was accepted."]);
 
+            if (!string.IsNullOrEmpty(applied.Warning))
+            {
+                await _notifier.WarningAsync(H["{0}", applied.Warning]);
+            }
+
             return applied.Route is null
                 ? RedirectToAction(nameof(Display), new { id })
                 : RedirectToRoute(new RouteValueDictionary(applied.Route));

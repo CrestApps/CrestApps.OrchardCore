@@ -6,7 +6,8 @@ namespace CrestApps.OrchardCore.Tickets.Core.Indexes;
 /// A requester message: the ticket it is about, its kind, the requester and the message as Tickets wrote it, which
 /// <see cref="Services.TicketEmailOutbox"/> sends as a notification or through the templated e-mail outbox. Earlier
 /// versions kept these in the service desk's collection as an outbox of their own; the ones still stored are handed to
-/// the templated e-mail outbox (<see cref="Services.TicketEmailHandOverStep"/>) and removed.
+/// the templated e-mail outbox (<see cref="Services.TicketEmailHandOverStep"/>) and removed. The collection also keeps the
+/// e-mails their ticket's own mailbox holds back until it may send again.
 /// </summary>
 public sealed class TicketEmailOutboxItem
 {

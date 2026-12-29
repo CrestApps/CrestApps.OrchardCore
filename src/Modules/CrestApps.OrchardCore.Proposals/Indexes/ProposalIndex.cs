@@ -15,7 +15,7 @@ public sealed class ProposalIndex : MapIndex
     public string ItemId { get; set; }
 
     /// <summary>
-    /// Whether it can still be signed: a draft or a sent one.
+    /// Whether it can still be signed: a draft, one waiting for approval or a sent one.
     /// </summary>
     public bool IsOpen { get; set; }
 

@@ -46,13 +46,20 @@ internal abstract class PsaKpiReportBase
 
     protected static ReportDefaultDateRange Last30Days { get; } = ReportDefaultDateRange.LastDays(30);
 
-    protected async Task<(PsaKpiCalculator Calculator, KpiPeriod Period, DateOnly AsOf)> ComputeAsync(ReportContext context, CancellationToken cancellationToken)
+    /// <summary>
+    /// Computes the KPIs of the report's dates as the viewer.
+    /// </summary>
+    /// <param name="context">The report's context.</param>
+    /// <param name="money">Whether the report shows the profitability of agreements and projects, which each block computes
+    /// one agreement and one project at a time.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    protected async Task<(PsaKpiCalculator Calculator, KpiPeriod Period, DateOnly AsOf)> ComputeAsync(ReportContext context, bool money, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var range = context.Filter.GetDateRange();
         var (period, asOf) = await Kpis.ResolveAsync(range.FromUtc, range.ToUtc);
-        var calculator = await Kpis.ComputeAsync(context.User, period, cancellationToken);
+        var calculator = await Kpis.ComputeAsync(context.User, period, money ? new KpiLoadOptions(period, Projects: true) : null, cancellationToken);
 
         return (calculator, period, asOf);
     }
@@ -101,7 +108,7 @@ internal abstract class PsaKpiReportBase
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(calculator);
 
-        var issues = calculator.Issues.Where(issue => money || issue.Kind != KpiDataIssueKind.NoExchangeRate).ToList();
+        var issues = calculator.Issues.Where(issue => money || issue.Kind is KpiDataIssueKind.Unreadable or KpiDataIssueKind.Truncated).ToList();
 
         if (issues.Count == 0)
         {
@@ -120,6 +127,8 @@ internal abstract class PsaKpiReportBase
                 {
                     KpiDataIssueKind.Unreadable => S["It couldn't be read, so none of its records are counted. The site's log has the error."].Value,
                     KpiDataIssueKind.Truncated => S["It has more than {0} rows, so only the first {0} are counted.", ReportFormat.Number(PsaAnalyticsConstants.MaxRows)].Value,
+                    KpiDataIssueKind.NotPermitted => S["You may not see the figures of agreements, so no agreement's profitability is shown."].Value,
+                    KpiDataIssueKind.NoProfitability => S["{0} agreements have revenue or costs in a currency with no exchange rate to their own, so their profitability is left out.", ReportFormat.Number(issue.Count)].Value,
                     _ => S["{0} amounts in {1} have no exchange rate to {2}, so they are left out.", ReportFormat.Number(issue.Count), issue.Currency, calculator.Currency].Value,
                 },
             ])));
@@ -202,6 +211,10 @@ internal abstract class PsaKpiReportBase
 /// </summary>
 internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
 {
+    // The kinds of entitlement the report shows, as the balances data set names them.
+    private const string HoursKind = "Hours";
+    private const string IncidentsKind = "Incidents";
+
     public PsaKpisReport(IServiceProvider services, IStringLocalizer<PsaKpisReport> stringLocalizer)
         : base(services, stringLocalizer)
     {
@@ -221,7 +234,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
 
     public async Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
     {
-        var (calculator, period, asOf) = await ComputeAsync(context, cancellationToken);
+        var (calculator, period, asOf) = await ComputeAsync(context, money: false, cancellationToken);
         var utilization = calculator.Utilization(period);
         var sla = calculator.SlaAttainment(period);
         var times = calculator.ResponseAndResolutionTimes(period);
@@ -236,14 +249,39 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
         var met = sla.Sum(row => row.Met);
         var completed = sla.Sum(row => row.Completed);
         var people = await PersonNamesAsync(utilization.Staff.Select(row => row.Staff), cancellationToken);
-        var entitlements = calculator.Agreements
-            .Where(agreement => agreement.EntitlementMinutesPerMonth > 0)
-            .Select(agreement => calculator.EntitlementConsumption(agreement.Id, period, asOf))
-            .ToList();
+
+        // The balances are of the period that holds today, whatever the report's dates. Entitlements of money are left to
+        // the agreement's own reports, as this one shows no money.
+        var today = await Kpis.GetTodayAsync();
+        var entitlements = ReportSection.ForTable(S["Entitlement consumption"].Value,
+            [
+                new ReportColumn(S["Agreement"].Value),
+                new ReportColumn(S["Entitlement"].Value),
+                new ReportColumn(S["Allowance"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Used"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Used %"].Value, ReportColumnAlign.End),
+                new ReportColumn(S["Runs out"].Value, ReportColumnAlign.End),
+            ],
+            calculator.EntitlementBalances
+                .Where(balance => IsKind(balance, HoursKind) || IsKind(balance, IncidentsKind))
+                .Select(balance => (Balance: balance, Row: PsaKpiCalculator.EntitlementConsumption(balance, today)))
+                .Where(item => item.Row.Allowance > 0 || item.Row.Used > 0)
+                .Select(item => new ReportRow(
+                [
+                    AgreementName(calculator, item.Row.Agreement),
+                    item.Row.Name,
+                    Quantity(item.Balance, item.Row.Allowance),
+                    Quantity(item.Balance, item.Row.Used),
+                    Percent(item.Row.ConsumptionPercent) ?? NoValue,
+                    item.Row.ForecastExhaustionDate?.ToString("d", CultureInfo.CurrentCulture) ?? NoValue,
+                ])));
+
+        entitlements.Description = S["The balances of the entitlement periods that hold today. The percent is of everything available: the allowance, what was carried over and what was bought."].Value;
+
         var document = new ReportDocument()
             .Add(ReportSection.ForMetrics(S["Service"].Value,
             [
-                Metric(S["Service level attainment"].Value, Percent(PsaKpiCalculator.Percent(met, completed)), S["{0} of {1} timers met.", met, completed].Value).WithDescription(S["Timers met over timers completed."].Value).WithUrl(tickets),
+                Metric(S["Service level attainment"].Value, Percent(PsaKpiCalculator.Percent(met, completed)), S["{0} of {1} targets met.", met, completed].Value).WithDescription(S["Targets that ended without a breach over targets that ended."].Value).WithUrl(tickets),
                 Metric(S["Median first response"].Value, Duration(times.FirstResponse.MedianSeconds), S["90% within {0}.", Duration(times.FirstResponse.P90Seconds)].Value).WithUrl(tickets),
                 Metric(S["Median resolution"].Value, Duration(times.Resolution.MedianSeconds), S["90% within {0}.", Duration(times.Resolution.P90Seconds)].Value).WithUrl(tickets),
                 Metric(S["First contact resolution"].Value, Percent(firstContact.Percent), S["{0} of {1} solved tickets.", firstContact.Numerator, firstContact.Denominator].Value).WithUrl(tickets),
@@ -274,22 +312,7 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
                 new ReportColumn(S["Utilization"].Value, ReportColumnAlign.End),
             ],
             utilization.Staff.Select(row => new ReportRow([people.GetValueOrDefault(row.Staff ?? string.Empty) ?? row.Staff, Hours(row.UtilizationMinutes), Hours(row.CapacityMinutes), Percent(row.Percent) ?? NoValue]))))
-            .Add(ReportSection.ForTable(S["Entitlement consumption"].Value,
-            [
-                new ReportColumn(S["Agreement"].Value),
-                new ReportColumn(S["Hours a month"].Value, ReportColumnAlign.End),
-                new ReportColumn(S["Hours used"].Value, ReportColumnAlign.End),
-                new ReportColumn(S["Used"].Value, ReportColumnAlign.End),
-                new ReportColumn(S["Runs out"].Value, ReportColumnAlign.End),
-            ],
-            entitlements.Select(row => new ReportRow(
-            [
-                AgreementName(calculator, row.Agreement),
-                Hours(row.GrantedMinutes),
-                Hours(row.UsedMinutes),
-                Percent(row.ConsumptionPercent) ?? NoValue,
-                row.ForecastExhaustionDate?.ToString("d", CultureInfo.CurrentCulture) ?? NoValue,
-            ]))))
+            .Add(entitlements)
             .Add(ReportSection.ForBars(S["Open tickets by age (days)"].Value,
                 backlog.Buckets.Select(bucket => new ReportBar(bucket.Bucket, ReportFormat.Number(bucket.Count), backlog.OpenTickets == 0 ? 0 : (double)bucket.Count / backlog.OpenTickets))));
 
@@ -305,6 +328,15 @@ internal sealed class PsaKpisReport : PsaKpiReportBase, IReport
 
         return WithIssues(document, calculator, money: false);
     }
+
+    private static bool IsKind(KpiEntitlementBalance balance, string kind)
+        => string.Equals(balance.Kind, kind, StringComparison.OrdinalIgnoreCase);
+
+    // An amount of an entitlement with its unit: hours are kept in minutes.
+    private string Quantity(KpiEntitlementBalance balance, decimal amount)
+        => IsKind(balance, HoursKind)
+            ? S["{0} hours", Hours((long)Math.Round(amount))].Value
+            : S["{0} incidents", Decimal(amount)].Value;
 }
 
 /// <summary>
@@ -335,7 +367,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
 
     public async Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
     {
-        var (calculator, period, asOf) = await ComputeAsync(context, cancellationToken);
+        var (calculator, period, asOf) = await ComputeAsync(context, money: true, cancellationToken);
         var currency = calculator.Currency;
         string Money(decimal? amount) => amount is { } value ? _money.Format(value, currency) : null;
 
@@ -345,7 +377,7 @@ internal sealed class PsaFinancialKpisReport : PsaKpiReportBase, IReport
         var dso = calculator.Dso(period, asOf);
 
         // The agreements with revenue, time or costs in the period.
-        var agreements = calculator.AgreementEconomics(period)
+        var agreements = calculator.AgreementEconomics
             .Where(row => row.Revenue != 0 || row.MinutesWorked != 0 || row.LaborCost != 0 || row.Expenses != 0 || row.Parts != 0)
             .ToList();
         var projects = calculator.Projects

@@ -38,6 +38,18 @@ public interface IOpenHoursService
     Task<IReadOnlyList<TimeWindow>> GetOpenWindowsAsync(string scheduleId, DateTime fromUtc, DateTime toUtc, string timeZoneId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds a schedule, for a consumer that evaluates it itself with <see cref="HoursScheduleEvaluator"/> or reads its
+    /// holidays.
+    /// </summary>
+    /// <param name="scheduleId">The schedule.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>
+    /// The schedule of the first source that knows it, or <see langword="null"/> when the id is empty or no source does
+    /// (or it is disabled).
+    /// </returns>
+    Task<HoursSchedule> FindScheduleAsync(string scheduleId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the schedules every source offers, each once, ordered by name, for editor pickers.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
