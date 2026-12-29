@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
@@ -156,10 +157,10 @@ public sealed class EstimateOrderSectionsTests
 
     // The order is made at the price accepted, less the line's share of the discounts, so the invoice takes off the rest.
     [Theory]
-    [InlineData(false, 240, 50, 10, 230.6, 554)]
-    [InlineData(true, 240, 50, 10, 211, 505)]
-    [InlineData(false, 100, 10, 0, 122.61, 510)]
-    public async Task TheOrderAndTheInvoice_ComeToWhatTheCustomerAccepted(bool pricesIncludeTax, decimal setup, decimal amountOff, decimal percentOff, decimal invoiceTotal, decimal estimateTotal)
+    [InlineData(false, 240, 50, 10, "230.60", 554)]
+    [InlineData(true, 240, 50, 10, "211.00", 505)]
+    [InlineData(false, 100, 10, 0, "122.61", 510)]
+    public async Task TheOrderAndTheInvoice_ComeToWhatTheCustomerAccepted(bool pricesIncludeTax, decimal setup, decimal amountOff, decimal percentOff, string invoiceTotal, decimal estimateTotal)
     {
         // Arrange: 10% tax on both lines, two discounts on the estimate and $15 of untaxed shipping.
         var target = new OrderTarget();
@@ -189,7 +190,7 @@ public sealed class EstimateOrderSectionsTests
         // Assert
         var ordered = pricesIncludeTax ? target.Amount : target.Amount * 1.1m;
         Assert.Equal(estimateTotal, stored.Totals.Total);
-        Assert.Equal(invoiceTotal, invoice.Totals.Total);
+        Assert.Equal(decimal.Parse(invoiceTotal, CultureInfo.InvariantCulture), invoice.Totals.Total);
         Assert.Equal(estimateTotal, Math.Round(ordered, 2, MidpointRounding.AwayFromZero) + invoice.Totals.Total);
     }
 
