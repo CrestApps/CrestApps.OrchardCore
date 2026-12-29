@@ -127,6 +127,37 @@ public sealed class MigrationToolkitTests
     }
 
     [Fact]
+    public async Task ImportingTicketsAgain_AddsNoTicketTwice_AndTellsTheSameNumberOfAnotherSystemApart()
+    {
+        // Arrange: a file whose first import stopped after its tickets were saved, so the person imports it again, with one
+        // more row, and a file of another system that has a ticket with the same number as one of them.
+        var tenant = await _host.CreateTenantAsync();
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("n") + ".csv");
+        string[] rows = ["ExternalId,Subject,Desk", "1001,Mail is slow,Service Desk", "1002,VPN drops,Service Desk"];
+
+        await File.WriteAllLinesAsync(path, rows, TestContext.Current.CancellationToken);
+        AssertImported(await ImportFileAsync(tenant, "Tickets.Ticket", "tickets.csv", path), "tickets.csv");
+
+        // Act
+        await File.WriteAllLinesAsync(path, [.. rows, "1003,Screen flickers,Service Desk"], TestContext.Current.CancellationToken);
+        AssertImported(await ImportFileAsync(tenant, "Tickets.Ticket", "tickets.csv", path), "tickets.csv");
+        await File.WriteAllLinesAsync(path, [rows[0], "1001,Replace the toner,Service Desk"], TestContext.Current.CancellationToken);
+        AssertImported(await ImportFileAsync(tenant, "Tickets.Ticket", "other-tickets.csv", path), "other-tickets.csv");
+        File.Delete(path);
+
+        // Assert
+        var subjects = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ISession>()
+            .Query<ContentItem, ContentItemIndex>(index => index.Latest)
+            .ListAsync())
+            .Where(item => item.Has<TicketPart>())
+            .Select(item => item.DisplayText)
+            .Order(StringComparer.Ordinal)
+            .ToList());
+
+        Assert.Equal(["Mail is slow", "Replace the toner", "Screen flickers", "VPN drops"], subjects);
+    }
+
+    [Fact]
     public async Task RowsThatNameUnknownRecords_FailWithTheirReason()
     {
         // Arrange: one good ticket, one for an account that doesn't exist and one for a desk that doesn't.

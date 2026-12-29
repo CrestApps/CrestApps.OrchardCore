@@ -5,11 +5,13 @@ using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Users;
@@ -44,6 +46,7 @@ internal sealed class TicketsImportTarget : IContentTransferRecordImporter
     private const string AssigneeColumn = "Assignee";
 
     private readonly ITicketService _tickets;
+    private readonly IContentManager _contentManager;
     private readonly ICatalog<TicketDesk> _desks;
     private readonly ICatalog<TicketPriority> _priorities;
     private readonly IContentDefinitionManager _contentDefinitionManager;
@@ -54,6 +57,7 @@ internal sealed class TicketsImportTarget : IContentTransferRecordImporter
 
     public TicketsImportTarget(
         ITicketService tickets,
+        IContentManager contentManager,
         ICatalog<TicketDesk> desks,
         ICatalog<TicketPriority> priorities,
         IContentDefinitionManager contentDefinitionManager,
@@ -62,6 +66,7 @@ internal sealed class TicketsImportTarget : IContentTransferRecordImporter
         IStringLocalizer<TicketsImportTarget> stringLocalizer)
     {
         _tickets = tickets;
+        _contentManager = contentManager;
         _desks = desks;
         _priorities = priorities;
         _contentDefinitionManager = contentDefinitionManager;
@@ -89,7 +94,7 @@ internal sealed class TicketsImportTarget : IContentTransferRecordImporter
             new ImportColumn
             {
                 Name = ExternalIdColumn,
-                Description = S["The ticket's number in the system you are moving from. It starts the first reply, and a resumed import never adds the same one twice."],
+                Description = S["The ticket's number in the system you are moving from. It starts the first reply, and an import that is resumed or repeated never adds the same one twice."],
             },
             new ImportColumn
             {
@@ -170,6 +175,20 @@ internal sealed class TicketsImportTarget : IContentTransferRecordImporter
 
             if (externalId is not null)
             {
+                // Each ticket is saved at once, but which rows were imported only after the whole batch. An import that
+                // stopped in between, or a file imported again after an error, finds the ticket by its id, which is made
+                // from the previous system's; with the subject, as two systems can use the same numbers.
+                var ticketId = TicketIdOf(externalId, request.Subject);
+
+                if (await _tickets.GetAsync(ticketId) is not null)
+                {
+                    imported.Add(externalId);
+
+                    continue;
+                }
+
+                request.Ticket = await _contentManager.NewAsync(request.ContentType ?? TicketsConstants.DefaultContentType);
+                request.Ticket.ContentItemId = ticketId;
                 request.Body = string.IsNullOrEmpty(request.Body)
                     ? S["Ticket {0} in the previous system.", externalId]
                     : S["Ticket {0} in the previous system.", externalId] + Environment.NewLine + Environment.NewLine + request.Body;
@@ -192,6 +211,15 @@ internal sealed class TicketsImportTarget : IContentTransferRecordImporter
 
         batch.Entry.Properties[ImportedKey] = JsonSerializer.SerializeToNode(imported);
     }
+
+    /// <summary>
+    /// Gives the id of the ticket a row is imported as: the same ticket of the previous system always gets the same one.
+    /// </summary>
+    /// <param name="externalId">The ticket's number in the previous system.</param>
+    /// <param name="subject">Its subject.</param>
+    /// <returns>The id.</returns>
+    internal static string TicketIdOf(string externalId, string subject)
+        => StableIds.From("ticket-import", externalId, subject);
 
     // Reads one row into a request. Returns why it can't, or null.
     private async Task<(TicketCreateRequest Request, string Error)> ReadAsync(
