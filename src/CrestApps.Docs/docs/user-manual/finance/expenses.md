@@ -20,17 +20,17 @@ An **expense report** gathers what you spent for work: taxis, hotels, meals, mil
 1. Go to **My work** → **Expenses** and click **New expense report**. Give the report a **Title**, such as the trip or the month, and click **Create**. The report opens as a draft and takes its number; leaving the form without creating keeps nothing.
 2. Under **Add expense**, enter the **Day**, the **Category**, a description, the merchant, the amount and its currency (chosen from a list when Products manages currencies). For mileage, enter the distance in **Distance or days**; for a per diem, the number of days. The amount is worked out for you.
 3. Choose **Paid by**: **Me (reimbursed)** when you paid and want it back, **Company card** when the company paid.
-4. To pass the expense on to a customer, tick **Bill to the customer** and choose the **Project**, the **Agreement** or the **Customer** with its picker.
+4. To pass the expense on to a customer, tick **Bill to the customer** and choose the **Project**, the **Agreement** or the **Customer** with its picker. You can only choose records you can view.
 5. Attach the **Receipt** (a photo or a PDF) and click **Save expense**.
 6. When the report is complete, click **Submit for approval**.
 
 An expense in another currency is converted at the rate of its own day. An expense that breaks a policy, such as a meal over the daily limit or a missing receipt, is marked, such as **Over the daily limit** or **Receipt missing**: explain it in **Reason, if outside policy**. While the report is a draft (or was rejected), select **Edit** next to a saved expense to change it, or **Explain** next to one outside policy without a reason; leave **Receipt** empty to keep the receipt already attached. An expense that looks like one you already claimed (same amount, currency and merchant on a nearby day) is marked **Possible duplicate**; check it before you submit.
 
-You can change a report while it is a draft, or after it is rejected and before you submit it again.
+You can change a report while it is a draft, or after it is rejected and before you submit it again. A submitted report says at the top of its page where it is decided. If it waits in **Approvals** and you need to change it, click **Open approval**, then **Withdraw**: the report becomes a draft again, and you submit it again when it is ready.
 
 ## Approve a report
 
-When the site uses Approvals, a submitted report waits in **Approvals**: its page says so and links to the request. Open it, check the expenses and receipts, and approve or reject it there. If the report has expenses outside policy, a second stage asks someone who can approve policy exceptions. You can never approve your own report.
+When the site uses Approvals, a submitted report waits in **Approvals**: its page says so and links to the request. It can't be decided anywhere else while it waits. Open it, check the expenses and receipts, and approve or reject it there. If the report has expenses outside policy, a second stage asks someone who can approve policy exceptions. You can never approve your own report.
 
 Without an approval policy for expense reports, approvers decide on the report's page: tick **Reject** next to any expense you won't accept and click **Approve**, or enter a reason and click **Reject report**.
 

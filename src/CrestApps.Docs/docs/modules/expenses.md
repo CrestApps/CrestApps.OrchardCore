@@ -24,7 +24,7 @@ All in the `Expenses` collection, as catalogs (`ICatalogManager<T>`):
 
 ## Rules
 
-`IExpenseReportService` (`DefaultExpenseReportService`) is the only writer of reports. Each change runs under the catalog's lock and saves once; `IExpenseObserver`s hear it after the save.
+`IExpenseReportService` (`DefaultExpenseReportService`) is the only writer of reports. Each change runs under the report's lock on a fresh read of it (`LockedChanges.ChangeLockedAsync`) and is saved before the lock is released, so of two decisions made at once one counts and the other is refused; `IExpenseObserver`s hear it after the save.
 
 - **New reports.** **New expense report** (`/Admin/my-work/expenses/create`) opens a form for the report's title. The report is created, and takes its number, only when the form is saved, so a form left without saving keeps nothing.
 
@@ -33,10 +33,11 @@ All in the `Expenses` collection, as catalogs (`ICatalogManager<T>`):
 - **Duplicates.** An expense with the same amount and currency as another of the person's, the same merchant when both name one, and a day within the duplicate window (**Settings** → **Expenses**, in days; 0, the same day, by default) is saved with a warning naming the other; it is not refused.
 - **Receipts.** A receipt is an attachment of the report (`IAttachmentService`, owner kind `ExpenseReport`). `ExpenseReceiptAccess` lets those who can see the report read it, and no one else.
 - **Scope.** `IExpenseAccessService`: `ViewAllExpenses` sees every report, `SubmitExpenses` one's own. Only the person changes a draft or rejected report.
+- **Customer, agreement and project.** An expense is charged only to records the person who saves it may view: `ExpenseReferenceAccess` asks the record source of the agreement or project (`IRecordSource.CanViewAsync`), and for a customer checks that the content item is an account (`IAccountContentTypeProvider`) the person may view. A record that is missing and one that is hidden get the same answer, and the form forgets the id, so no picker names it. An expense keeps what it is already charged to.
 
 ## Approval
 
-With Approvals on, the `ExpenseReport` approval type (`ExpenseReportApprovalTypeHandler`) asks for a decision when a report is submitted, with the report's total as the amount, so policies can route by amount. The report's person is a subject of the request and can't decide it. When the report has policy exceptions, a **Policy exceptions** stage is added after the policy's stages for whoever has `ApproveExpensePolicyExceptions`. Approving or rejecting the request approves or rejects the report. While the report's request is pending, the report's own **Approve** and **Reject** buttons decide nothing (the page says to decide it on its approval request), so no stage is skipped. An e-mailed decision link for the type asks the approver to sign in first (`RequireSignedInDecision`). When no policy serves the type, a person with `ApproveExpenses` decides on the report's page, and approving a report with exceptions there also needs `ApproveExpensePolicyExceptions`. The Psa recipe adds the **Expense reports** policy (`ExpenseReportApproval`).
+With Approvals on, the `ExpenseReport` approval type (`ExpenseReportApprovalTypeHandler`) asks for a decision when a report is submitted, with the report's total as the amount, so policies can route by amount. The report's person is a subject of the request and can't decide it. When the report has policy exceptions, a **Policy exceptions** stage is added after the policy's stages for whoever has `ApproveExpensePolicyExceptions`. Approving or rejecting the request approves or rejects the report. Withdrawing it returns the report to a draft (`IExpenseReportService.WithdrawAsync`), so nothing is left to approve and the person can change and submit it again; a cancellation of an older submission's request, or one that arrives after the decision, changes nothing. While the report's request is pending, only Approvals decides the report: `ApproveAsync` and `RejectAsync` refuse, whether the report's page, a workflow task or other code calls them, so no stage is skipped. The report's page says where the decision is made. An e-mailed decision link for the type asks the approver to sign in first (`RequireSignedInDecision`). When no policy serves the type, a person with `ApproveExpenses` decides on the report's page, and approving a report with exceptions there also needs `ApproveExpensePolicyExceptions`. The Psa recipe adds the **Expense reports** policy (`ExpenseReportApproval`).
 
 ## Outputs
 
@@ -71,7 +72,7 @@ An approved report gives each approved expense to what uses it, once:
 
 ## Recipes, deployment and workflows
 
-Recipe and deployment steps, each with a schema: `ExpenseCategories`, `ExpensePolicies`, `MileageRates` and `ExpenseReports`. Workflow events: Expense Report Submitted, Approved, Rejected and Reimbursed, Expense Category Changed, Expense Policy Changed and Mileage Rate Changed. Workflow tasks: Approve Expense Report, Reject Expense Report, Mark Expense Report Reimbursed, Set Expense Category Enabled and Add Mileage Rate.
+Recipe and deployment steps, each with a schema: `ExpenseCategories`, `ExpensePolicies`, `MileageRates` and `ExpenseReports`. Workflow events: Expense Report Submitted, Approved, Rejected and Reimbursed, Expense Category Changed, Expense Policy Changed and Mileage Rate Changed. Workflow tasks: Approve Expense Report, Reject Expense Report, Mark Expense Report Reimbursed, Set Expense Category Enabled and Add Mileage Rate. Approve Expense Report and Reject Expense Report end with **Refused** while the report waits in Approvals.
 
 ## Reports and personal data
 

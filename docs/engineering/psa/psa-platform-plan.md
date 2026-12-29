@@ -911,7 +911,7 @@ stateDiagram-v2
 
 **G–H.** Mobile-friendly capture (photo upload through Attachments), report editor, approval inbox (Approvals), finance review list, policy editor, category editor.
 
-**I. Security.** `SubmitExpenses` (own), `ApproveExpenses` (via policies, scoped by staff hierarchy), `ViewAllExpenses`, `ManageExpensePolicies`. Receipts are protected files with access through `IAttachmentAccessProvider`. Personal data contributor for expense data.
+**I. Security.** `SubmitExpenses` (own), `ApproveExpenses` (via policies, scoped by staff hierarchy), `ViewAllExpenses`, `ManageExpensePolicies`. Receipts are protected files with access through `IAttachmentAccessProvider`. Personal data contributor for expense data. An expense is charged only to a customer, agreement or project its writer may view (status: built). While a report waits in Approvals only its request decides it, and withdrawing the request returns the report to Draft (status: built).
 
 **J–K.** Billing via `IBillableSource`; Projects via `IProjectCostSource`; Payroll via `IPayInputSource`. Catalog `Expenses`; `ExpenseReportIndex(StaffMemberId, Status, SubmittedUtc)`, `ExpenseItemIndex(SubjectKind, SubjectId, Billable, Billed, CategoryId, Date)`.
 

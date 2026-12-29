@@ -63,6 +63,7 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(ExpensesConstants.SettingsGroupId, ExpensesPermissions.ManageExpensePolicies);
         services.AddNavigationProvider<ExpensesAdminMenu>();
         services.AddAttachmentAccessProvider<ExpenseReceiptAccess>();
+        services.AddScoped<ExpenseReferenceAccess>();
         services.AddPersonalDataContributor<ExpensePersonalDataContributor>();
     }
 }
