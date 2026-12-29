@@ -17,7 +17,7 @@ Expenses is the building block for money people spend for work and claim back or
 
 All in the `Expenses` collection, as catalogs (`ICatalogManager<T>`):
 
-- `ExpenseCategory` (`ExpenseCategoryIndex`): name, kind (`Amount`, `Mileage` priced from the mileage rate, `DailyAllowance` priced from its daily allowance), GL code, tax category, billable by default, receipt required above, markup percent when rebilled, enabled.
+- `ExpenseCategory` (`ExpenseCategoryIndex`): name, kind (`Amount`, `Mileage` priced from the mileage rate in the rate's currency, `DailyAllowance` priced from its daily allowance in the base currency, whatever currency was picked), GL code, tax category, billable by default, receipt required above, markup percent when rebilled, enabled.
 - `ExpensePolicy` (`ExpensePolicyIndex`): a category (or every category), roles (or everyone), limit per item, limit per day, receipt required above, allowed currencies, enabled. Amounts are in the site's base currency.
 - `MileageRate` (`MileageRateIndex`): rate per unit (`km` or `mi`) and currency from a day; the rate of an expense's day prices it.
 - `ExpenseReport` (`ExpenseReportIndex`, and `ExpenseItemIndex` with one row per expense): number (number series `Expenses.Report`), person, title, status (`Draft`, `Submitted`, `Approved`, `Rejected`, `Reimbursed`), currency, total and reimbursable, policy exceptions, and its `ExpenseItem`s: day, category, description, merchant, amount and currency, quantity (distance or days), payment method (personal or company card), billable with the account, agreement or project, receipt attachment, justification, converted amount and rate, policy flags, duplicate warning, approval state, and the billable item that bills it.

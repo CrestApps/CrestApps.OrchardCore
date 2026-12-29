@@ -166,7 +166,9 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
 
             var mileageRate = category.Kind == ExpenseCategoryKind.Mileage ? await _mileageRates.FindEffectiveAsync(item.Date, cancellationToken) : null;
 
-            if (!ExpenseCalculator.Price(item, category, mileageRate))
+            var baseCurrency = category.Kind == ExpenseCategoryKind.PerDiem ? await _exchangeRates.GetBaseCurrencyAsync(cancellationToken) ?? report.Currency : null;
+
+            if (!ExpenseCalculator.Price(item, category, mileageRate, baseCurrency))
             {
                 result.Fail(category.Kind == ExpenseCategoryKind.Mileage && mileageRate is null
                     ? S["No mileage rate is in effect on {0}.", item.Date.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]

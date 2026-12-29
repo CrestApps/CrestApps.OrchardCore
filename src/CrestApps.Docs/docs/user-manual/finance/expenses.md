@@ -18,7 +18,7 @@ An **expense report** gathers what you spent for work: taxis, hotels, meals, mil
 ## Claim your expenses
 
 1. Go to **My work** → **Expenses** and click **New expense report**. Give the report a **Title**, such as the trip or the month, and click **Create**. The report opens as a draft and takes its number; leaving the form without creating keeps nothing.
-2. Under **Add expense**, enter the **Day**, the **Category**, a description, the merchant, the amount and its currency (chosen from a list when Products manages currencies). For mileage, enter the distance in **Distance or days**; for a per diem, the number of days. The amount is worked out for you.
+2. Under **Add expense**, enter the **Day**, the **Category**, a description, the merchant, the amount and its currency (chosen from a list when Products manages currencies). For mileage, enter the distance in **Distance or days**; for a per diem, the number of days. The amount is worked out for you, in the currency of the mileage rate or, for a per diem, in the site's base currency.
 3. Choose **Paid by**: **Me (reimbursed)** when you paid and want it back, **Company card** when the company paid.
 4. To pass the expense on to a customer, tick **Bill to the customer** and choose the **Project**, the **Agreement** or the **Customer** with its picker. You can only choose records you can view.
 5. Attach the **Receipt** (a photo or a PDF) and click **Save expense**.

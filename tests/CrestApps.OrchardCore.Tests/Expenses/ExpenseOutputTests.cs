@@ -60,6 +60,34 @@ public sealed class ExpenseOutputTests
         Assert.Single((await harness.FindReportAsync(report.ItemId)).Items);
     }
 
+    [Theory]
+    [InlineData("GBP")]
+    [InlineData("JPY")]
+    [InlineData(null)]
+    public async Task PerDiem_IsInTheBaseCurrency_WhateverCurrencyWasPicked(string picked)
+    {
+        // Arrange: an allowance of 60 dollars a day; a pound is worth 1.30 dollars and a yen 0.0065.
+        await using var harness = await ExpensesTestHarness.CreateAsync(baseCurrency: "USD");
+        var perDiem = await harness.AddCategoryAsync("Per diem", category =>
+        {
+            category.Kind = ExpenseCategoryKind.PerDiem;
+            category.DailyAllowance = 60m;
+        });
+        harness.Rates[("GBP", new DateOnly(2026, 11, 3))] = 1.30m;
+        harness.Rates[("JPY", new DateOnly(2026, 11, 3))] = 0.0065m;
+        var report = await harness.CreateReportAsync(Employee);
+
+        // Act: three days.
+        var saved = await harness.AddItemAsync(report.ItemId, Employee, new ExpenseItem { Date = new DateOnly(2026, 11, 3), CategoryId = perDiem.ItemId, Quantity = 3m, Currency = picked });
+
+        // Assert
+        Assert.True(saved.Succeeded, string.Join(" ", saved.Errors));
+
+        var item = Assert.Single(saved.Report.Items);
+
+        Assert.Equal((180m, "USD", 180m), (item.Amount, item.Currency, item.ConvertedAmount));
+    }
+
     [Fact]
     public async Task PolicyException_AddsApprovalStage()
     {

@@ -11,14 +11,16 @@ namespace CrestApps.OrchardCore.Expenses.Core.Services;
 public static class ExpenseCalculator
 {
     /// <summary>
-    /// Prices a mileage or per-diem item from its quantity: distance times the rate in effect on its day, or days
-    /// times the category's daily allowance. A standard item keeps its amount.
+    /// Prices a mileage or per-diem item from its quantity: distance times the rate in effect on its day, in the rate's
+    /// currency, or days times the category's daily allowance, in the base currency. A standard item keeps its amount and
+    /// currency.
     /// </summary>
     /// <param name="item">The item.</param>
     /// <param name="category">Its category.</param>
     /// <param name="mileageRate">The mileage rate on its day, for a mileage item.</param>
+    /// <param name="baseCurrency">The currency daily allowances are in.</param>
     /// <returns>Whether the item could be priced.</returns>
-    public static bool Price(ExpenseItem item, ExpenseCategory category, MileageRate mileageRate)
+    public static bool Price(ExpenseItem item, ExpenseCategory category, MileageRate mileageRate, string baseCurrency)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(category);
@@ -42,6 +44,7 @@ public static class ExpenseCalculator
                     return false;
                 }
 
+                item.Currency = string.IsNullOrWhiteSpace(baseCurrency) ? item.Currency : baseCurrency;
                 item.Amount = Round(item.Quantity.Value * category.DailyAllowance.Value, item.Currency);
 
                 return true;
