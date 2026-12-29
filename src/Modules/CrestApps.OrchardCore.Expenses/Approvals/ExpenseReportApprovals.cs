@@ -92,6 +92,13 @@ internal sealed class ExpenseReportApprovalTypeHandler : ApprovalTypeHandlerBase
     public override Task<string> GetSubjectUrlAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => Task.FromResult(request is null ? null : $"~/Admin/expenses/report/{request.SubjectId}");
 
+    // A request made without a version, as the workflow Request approval task makes it, is about the submission as it is, so
+    // it never replaces the one that waits, which would return the report to a draft.
+    public override async Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
+        => await _reports.FindByIdAsync(submission.SubjectId.Trim(), cancellationToken) is { } report
+            ? VersionOf(report)
+            : null;
+
     public override Task ApprovedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => DecideLaterAsync(request, approve: true);
 
@@ -99,10 +106,13 @@ internal sealed class ExpenseReportApprovalTypeHandler : ApprovalTypeHandlerBase
         => DecideLaterAsync(request, approve: false);
 
     // A request is also canceled when a newer submission replaces it, or after its report was decided: the service only
-    // withdraws the submission this request was about, while it still waits.
+    // withdraws the submission this request was about, while it still waits. A request made before requests of this type had
+    // a version is about the submission that waits.
     public override Task CanceledAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
     {
-        if (ParseVersion(request?.SubjectVersion) is not { } submittedUtc)
+        var submittedUtc = ParseVersion(request.SubjectVersion);
+
+        if (submittedUtc is null && !string.IsNullOrEmpty(request.SubjectVersion))
         {
             return Task.CompletedTask;
         }
@@ -115,10 +125,10 @@ internal sealed class ExpenseReportApprovalTypeHandler : ApprovalTypeHandlerBase
     }
 
     /// <summary>
-    /// The version of a report a request is about: when it was submitted.
+    /// The version of a report a request is about: when it was submitted, to the second, as the report is stored.
     /// </summary>
     internal static string VersionOf(ExpenseReport report)
-        => report.SubmittedUtc?.Ticks.ToString(CultureInfo.InvariantCulture);
+        => report.SubmittedUtc is { } submitted ? (submitted.Ticks - (submitted.Ticks % TimeSpan.TicksPerSecond)).ToString(CultureInfo.InvariantCulture) : null;
 
     /// <summary>
     /// Reads back what <see cref="VersionOf"/> wrote, or <see langword="null"/> when it is something else.

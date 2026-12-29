@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
@@ -78,6 +79,7 @@ public sealed class ExpenseDecisionTests
         var employee = await _host.UserAsync(tenant, "pending-employee", "Field Technician");
         var reportId = await _host.DraftReportAsync(tenant, employee);
         await _host.SubmitReportAsync(tenant, reportId, employee);
+        var request = await _host.PendingRequestAsync(tenant, reportId);
 
         // Act: code that is not the approval, such as a workflow task, decides the report.
         var approved = await ApproveAsync(tenant, reportId);
@@ -87,7 +89,30 @@ public sealed class ExpenseDecisionTests
         Assert.False(approved.Succeeded);
         Assert.False(rejected.Succeeded);
         Assert.Equal(ExpenseReportStatus.Submitted, (await _host.ReportAsync(tenant, reportId)).Status);
-        Assert.NotNull(await _host.PendingRequestAsync(tenant, reportId));
+        Assert.Equal(request.ItemId, (await _host.PendingRequestAsync(tenant, reportId))?.ItemId);
+    }
+
+    [Fact]
+    public async Task AskingAgainWithoutAVersion_KeepsTheRequestThatWaits()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(ExpensesConstants.Features.Expenses);
+        var employee = await _host.UserAsync(tenant, "again-employee", "Field Technician");
+        var reportId = await _host.DraftReportAsync(tenant, employee);
+        await _host.SubmitReportAsync(tenant, reportId, employee);
+        var request = await _host.PendingRequestAsync(tenant, reportId);
+
+        // Act: a workflow's Request approval task names the report, and no version of it.
+        var asked = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().RequestAsync(
+            new ApprovalSubmission { SubjectKind = ExpensesConstants.ApprovalTypes.ExpenseReport, SubjectId = reportId, Title = "Asked by a workflow" },
+            await ExpenseReportFixtureData.PrincipalAsync(services, employee),
+            TestContext.Current.CancellationToken));
+
+        // Assert: the same request still waits, and so does the report.
+        Assert.True(asked.Succeeded, string.Join(" ", asked.Errors));
+        Assert.Equal(request.ItemId, asked.Request.ItemId);
+        Assert.Equal(request.ItemId, (await _host.PendingRequestAsync(tenant, reportId))?.ItemId);
+        Assert.Equal(ExpenseReportStatus.Submitted, (await _host.ReportAsync(tenant, reportId)).Status);
     }
 
     [Fact]
@@ -134,9 +159,9 @@ public sealed class ExpenseDecisionTests
         }
     }
 
-    private Task<ExpenseResult> ApproveAsync(PsaTenant tenant, string reportId)
+    private Task<ExpenseResult> ApproveAsync(TestTenant tenant, string reportId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IExpenseReportService>().ApproveAsync(reportId, "Workflow", cancellationToken: TestContext.Current.CancellationToken));
 
-    private Task<ExpenseResult> RejectAsync(PsaTenant tenant, string reportId)
+    private Task<ExpenseResult> RejectAsync(TestTenant tenant, string reportId)
         => _host.InTenantAsync(tenant, services => services.GetRequiredService<IExpenseReportService>().RejectAsync(reportId, "Workflow", "No.", TestContext.Current.CancellationToken));
 }

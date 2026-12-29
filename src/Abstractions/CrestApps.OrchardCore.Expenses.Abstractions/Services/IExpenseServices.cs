@@ -87,10 +87,10 @@ public interface IExpenseReportService
     /// meanwhile. Refused when the report was decided, or submitted again since.
     /// </summary>
     /// <param name="reportId">The report.</param>
-    /// <param name="submittedUtc">When the submission that is withdrawn was made (<see cref="ExpenseReport.SubmittedUtc"/>).</param>
+    /// <param name="submittedUtc">When the submission that is withdrawn was made (<see cref="ExpenseReport.SubmittedUtc"/>), to the second, or <see langword="null"/> for the one that waits.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The report, or why it can't be withdrawn.</returns>
-    Task<ExpenseResult> WithdrawAsync(string reportId, DateTime submittedUtc, CancellationToken cancellationToken = default);
+    Task<ExpenseResult> WithdrawAsync(string reportId, DateTime? submittedUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Records that approved reports were paid back.

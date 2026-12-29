@@ -77,15 +77,18 @@ public sealed class ExpenseReportDecisionTests
         Assert.Equal(ExpenseReportStatus.Approved, (await harness.FindReportAsync(report.ItemId)).Status);
     }
 
-    [Fact]
-    public async Task Withdraw_ReturnsTheReportToADraft_WhichNobodyDecides()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Withdraw_ReturnsTheReportToADraft_WhichNobodyDecides(bool versioned)
     {
         // Arrange
         await using var harness = await ExpensesTestHarness.CreateAsync();
         var report = await SubmittedAsync(harness);
 
-        // A site stores a report to the whole second; the request keeps the time as the clock gave it.
-        var submitted = report.SubmittedUtc.Value.AddTicks(1234567);
+        // A site stores a report to the whole second, while the submission may still hold the time as the clock gave it. A
+        // request made without a version is about the submission that waits.
+        DateTime? submitted = versioned ? report.SubmittedUtc.Value.AddTicks(1234567) : null;
 
         // Act
         var withdrawn = await harness.RunAsync(service => service.WithdrawAsync(report.ItemId, submitted, TestContext.Current.CancellationToken));
@@ -141,11 +144,15 @@ public sealed class ExpenseReportDecisionTests
     }
 
     [Fact]
-    public void RequestVersion_IsTheSubmission_ToTheTick()
+    public void RequestVersion_IsTheSubmission_ToTheSecond()
     {
-        var submitted = new DateTime(2026, 12, 27, 18, 30, 15, DateTimeKind.Utc).AddTicks(1234567);
+        // The report as it was submitted and as it is stored, to the whole second, are one version.
+        var submitted = new DateTime(2026, 12, 27, 18, 30, 15, DateTimeKind.Utc);
+        var version = ExpenseReportApprovalTypeHandler.VersionOf(new ExpenseReport { SubmittedUtc = submitted.AddTicks(1234567) });
 
-        Assert.Equal(submitted, ExpenseReportApprovalTypeHandler.ParseVersion(ExpenseReportApprovalTypeHandler.VersionOf(new ExpenseReport { SubmittedUtc = submitted })));
+        Assert.Equal(submitted, ExpenseReportApprovalTypeHandler.ParseVersion(version));
+        Assert.Equal(version, ExpenseReportApprovalTypeHandler.VersionOf(new ExpenseReport { SubmittedUtc = submitted }));
+        Assert.Null(ExpenseReportApprovalTypeHandler.VersionOf(new ExpenseReport()));
         Assert.Null(ExpenseReportApprovalTypeHandler.ParseVersion(null));
         Assert.Null(ExpenseReportApprovalTypeHandler.ParseVersion("draft"));
         Assert.Null(ExpenseReportApprovalTypeHandler.ParseVersion("9223372036854775807"));
