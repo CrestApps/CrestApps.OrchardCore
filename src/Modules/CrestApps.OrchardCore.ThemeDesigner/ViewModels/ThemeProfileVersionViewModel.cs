@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using OrchardCore.Admin;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 
@@ -18,4 +19,9 @@ public class ThemeProfileVersionViewModel
     /// Gets or sets what restoring the version does to the profile.
     /// </summary>
     public IReadOnlyList<ThemeProfileChange> Changes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets everything the version holds.
+    /// </summary>
+    public AdminListContext<ThemeProfileVersionItem> List { get; set; }
 }

@@ -334,7 +334,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [Admin("appearance-customizations/{profileId:length(26)}/versions/{id}", "ThemeDesignerVersion")]
-    public async Task<IActionResult> Version(string profileId, string id)
+    public async Task<IActionResult> Version(string profileId, string id, [FromServices] IOptions<ThemeProfileItemOptions> itemOptions)
     {
         if (!await _profileManager.CanDesignAsync())
         {
@@ -349,13 +349,30 @@ public sealed class ThemeDesignerController : Controller
         }
 
         var summary = await _profileManager.GetSummaryAsync(profileId);
+        var changes = await _publisher.CompareAsync(version);
+        var different = changes.Select(change => change.ItemId).ToHashSet(StringComparer.Ordinal);
 
         return View(new ThemeProfileVersionViewModel
         {
             Profile = summary,
             Version = version,
             IsLive = summary.IsPublished && profile.LastPublishedVersionId == version.VersionId,
-            Changes = await _publisher.CompareAsync(version),
+            Changes = changes,
+            List = new AdminListContext<ThemeProfileVersionItem>
+            {
+                Source = version.Items
+                    .OrderBy(item => item.Kind, StringComparer.Ordinal)
+                    .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(item => new ThemeProfileVersionItem
+                    {
+                        ProfileId = profileId,
+                        VersionId = version.VersionId,
+                        Item = item,
+                        Source = itemOptions.Value.Sources.GetValueOrDefault(item.Kind),
+                        IsDifferent = different.Contains(item.ItemId),
+                    })
+                    .ToArray(),
+            },
         });
     }
 

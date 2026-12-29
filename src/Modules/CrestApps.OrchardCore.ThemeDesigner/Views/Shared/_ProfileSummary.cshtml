@@ -38,7 +38,7 @@
         @if (profile.HasUnpublishedChanges && profile.LastPublishedUtc is not null)
         {
             <form asp-action="RevertAll" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId" method="post" class="d-inline no-multisubmit">
-                <button type="submit" class="btn btn-danger btn-sm" data-title="@T["Undo the unpublished changes"]" data-message="@T["The whole profile goes back to how it was last published. Each item keeps the changes in its history, but items added since are taken out. Continue?"]" data-url-af="RemoveUrl">@T["Undo changes"]</button>
+                <button type="submit" class="btn btn-danger btn-sm" data-title="@T["Undo the unpublished changes"]" data-message="@T["The whole profile goes back to how it was last published. Items added since are taken out. The history of each item keeps the changes, and the 'Taken out' filter of the profile's items lists the ones that are gone. Continue?"]" data-url-af="RemoveUrl">@T["Undo changes"]</button>
             </form>
         }
         @if (!profile.IsPublished || profile.HasUnpublishedChanges)

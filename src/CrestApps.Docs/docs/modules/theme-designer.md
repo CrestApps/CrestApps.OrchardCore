@@ -50,8 +50,8 @@ Publishing writes one document: the published snapshot with a new version id. Ev
 
 `IThemeProfileManager` creates, duplicates, renames and deletes profiles, and keeps which one a person works on. A published profile can't be deleted. `IThemeProfileItemManager` changes the items. A profile holds up to 200.
 
-- Each kind of item needs the permissions of whoever owns that kind, so a designer can only do here what they could do by hand elsewhere. Changing a layer or a widget needs **Manage layers**, and a widget also **Edit content** for its content type, and publishing it **Publish content**.
-- `SaveAsync` takes the revision the person started from. When someone else saved the item in the meantime, nothing is saved and the page says so; saving again replaces their change, which stays in the item's history.
+- Each kind of item needs the permissions of whoever owns that kind, so a designer can only do here what they could do by hand elsewhere. Changing a layer or a widget needs **Manage layers**, and a widget also **Edit content** for its content type, also to see its content or to take it out of the profile. Publishing a widget, or taking a published one off the site, needs **Publish content**.
+- `SaveAsync` takes the revision the person started from. When someone else saved the item in the meantime, nothing is saved and the page says so; saving again replaces their change, which stays in the item's history. `SaveAllAsync` saves several items, all or nothing.
 - A template's Liquid is validated before it is saved. Names are shape types or alternates: letters, digits, underscores, dashes and dots. A Layout must keep the resource tags and `render_body`.
 - A template that asks by name for a stylesheet or script nothing defines (`{% style name: "..." %}`, `{% script name: "..." %}`) is refused, because Orchard Core fails every page that uses it. The same check refuses taking out a resource a template asks for. It runs on every save, publish, restore and import.
 - A stylesheet or script is validated with `SiteResourceValidator` and minified. One that can't be minified is refused until it is fixed or **Minify** is turned off.
@@ -62,9 +62,9 @@ Publishing writes one document: the published snapshot with a new version id. Ev
 `IThemeProfilePublisher` publishes, unpublishes and restores.
 
 - `GetPlanAsync` says what a publish changes for visitors, compared with what they see now, and what is in the way. `PublishAsync` with the plan's token is refused when the profile or what is published changed since, so nobody publishes something they didn't review.
-- A publish checks the permission for every item that changes and the site as it would be afterwards. When anything is in the way, nothing is published.
-- `RestoreAsync` takes the profile back to an earlier published version, and publishes it when asked. `RestoreItemAsync` takes back one item of it.
-- `IThemeProfileItemManager.RollBackAsync` takes one item back to an earlier save. It changes the profile only; visitors see it with the next publish.
+- A publish checks the permission for every item that changes and the site as it would be afterwards. When anything is in the way, nothing is published. Unpublishing gets the same checks, because one of the site's own templates may ask for a stylesheet only the profile has. While the feature that brings a kind of item is off, only someone who may do everything on the site can publish, unpublish or delete changes to such items.
+- `RestoreAsync` takes the profile back to an earlier published version, and publishes it when asked. `RestoreItemAsync` takes back one item of it. When that publish is refused, the profile stays as it was too.
+- `IThemeProfileItemManager.RollBackAsync` takes one item back to an earlier save. It changes the profile only; visitors see it with the next publish. It also takes back an item that isn't in the profile any more: `ListAsync` with `ThemeProfileItemShow.TakenOut` lists those, also the ones a restore took out.
 
 ## Layers and widgets
 
@@ -94,7 +94,7 @@ The feature is separate because it turns Orchard Core's `OrchardCore.Layers.Core
 - **Publishing takes a snapshot.** Visitors get the conditions a layer had when the profile was published. Changing a condition changes nothing for them until the next publish.
 - **Removing a layer** that has widgets is refused, and the message names them. So is saving a widget in a layer the profile doesn't have.
 - **Conditions** are edited with the rule editor of `OrchardCore.Rules` and take every condition the site's features add. A condition that fails, for example because of an error in its script, is logged and hides the widgets of that layer alone. When the feature that brings a condition is off, the layer can't be read: its widgets don't show, the list says so, and a recipe with such a layer is refused.
-- **Zones** are the ones on the site's list, the ones the layout in use renders (read from its `render_section` or `RenderSectionAsync` calls), and any other that a widget of the profile is in. **Edit zones** changes the site's list. It is the setting (`LayerSettings`) that Orchard Core's Layers edits under **Settings > Zones**, so both pages show the same list. A zone that a saved or published profile uses, or a widget of the site's own layers, can't be taken off it.
+- **Zones** are the ones on the site's list, the ones the layout in use renders (read from its `render_section` or `RenderSectionAsync` calls), and any other that a widget of the profile is in. **Edit zones** changes the site's list. It is the setting (`LayerSettings`) that Orchard Core's Layers edits under **Settings > Zones**, so both pages show the same list. A zone that a saved or published profile uses, or a widget of the site's own layers, can't be taken off it. A layout finds a zone by its exact name, so a widget saved or imported with other capitals gets the name as the list or the layout writes it.
 - **Deleted types.** When the widget type is deleted, no page shows the widget, and the list says **Not used: type deleted**. The profile keeps it, and it shows again when the type is back.
 - **Handlers.** The content item gets the handlers of creating, editing and validating, like the items of a Flow or a Bag. It is never saved on its own, so what runs on saving or publishing a content item, such as a route, a title pattern or indexing, doesn't run for it.
 - **Media.** Files picked from the media library work as anywhere. Files uploaded to an attached media field are kept in the folder of the widget, which stays the same in the profile's versions and duplicates. With **Secure Media** on, visitors are refused those attached files, because no content item exists to check them against. Use the media library there.
@@ -122,7 +122,7 @@ The admin pages of the Theme Designer render without the profile's admin templat
 
 ## Recipes and deployment
 
-The `AppearanceProfiles` recipe step adds profiles, or replaces the items of those the site has by the same `ProfileId` or name. It checks what it imports like a designer's save. A profile that would break the site isn't imported, and the recipe reports why.
+The `AppearanceProfiles` recipe step adds profiles, or replaces the items of those the site has by the same `ProfileId` or name. It checks what it imports like a designer's save. A profile that would break the site isn't imported, and the recipe reports why. A `ProfileId` or `ItemId` is one a site made, 26 characters long; leave them out in a recipe you write yourself.
 
 ```json
 {
@@ -160,7 +160,7 @@ The `AppearanceProfiles` recipe step adds profiles, or replaces the items of tho
 }
 ```
 
-`Publish: true` publishes the profile once it is imported. The **Appearance profiles** deployment step exports every profile as it is now, with its unpublished changes, and has an option to publish the published one on import.
+`Publish: true` publishes the profile once it is imported. The **Appearance profiles** deployment step exports every profile as it is now, with its unpublished changes. It has an option to publish the published one on import. That profile is then exported as visitors see it, without its unpublished changes.
 
 A layer's `LayerRule` is written as Orchard Core exports the layers of a site, so one can be copied from there. A widget's `Properties` hold its `Layer`, `Zone`, `Position`, `ShowName` and `ContentItem`; the easiest way to write one is to export it. Both need the **Theme Designer Layers** feature on the site that imports them.
 

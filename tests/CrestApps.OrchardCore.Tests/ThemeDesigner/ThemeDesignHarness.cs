@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Migrations;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
+using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -171,6 +172,11 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     public ThemeZones Zones { get; private set; }
 
     /// <summary>
+    /// Whether the feature that brings layers and widgets is on, from the next sign-in.
+    /// </summary>
+    public bool HasLayers { get; set; } = true;
+
+    /// <summary>
     /// The widgets in the site's own layers.
     /// </summary>
     public List<LayerMetadata> SiteWidgets { get; } = [];
@@ -231,7 +237,11 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         var options = new ThemeProfileItemOptions();
 
         CrestApps.OrchardCore.ThemeDesigner.Startup.AddSources(options, Localizer<CrestApps.OrchardCore.ThemeDesigner.Startup>());
-        LayersStartup.AddSources(options, Localizer<LayersStartup>());
+
+        if (HasLayers)
+        {
+            LayersStartup.AddSources(options, Localizer<LayersStartup>());
+        }
 
         var clock = new FixedClock();
         var access = new ThemeDesignAccess(_httpContextAccessor, new PermissionClaimsAuthorizationService(), Options.Create(options), Localizer<ThemeDesignAccess>());
@@ -279,13 +289,6 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         Layers = new ThemeLayers(conditionIds.Object, serializerOptions, NullLogger<ThemeLayers>.Instance);
         Widgets = new ThemeWidgets(definitions.Object, serializerOptions, NullLogger<ThemeWidgets>.Instance);
 
-        IThemeProfileItemHandler[] handlers =
-        [
-            handler,
-            new ThemeLayerHandler(Layers, Widgets, Localizer<ThemeLayerHandler>()),
-            new ThemeWidgetHandler(Widgets, new PermissionClaimsAuthorizationService(), _httpContextAccessor, Localizer<ThemeWidgetHandler>()),
-        ];
-
         var layerService = new Mock<ILayerService>();
 
         layerService
@@ -297,6 +300,13 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(_site);
         siteService.Setup(service => service.LoadSiteSettingsAsync()).ReturnsAsync(_site);
         Zones = new ThemeZones(explorer.Object, siteItems, Store, Widgets, siteService.Object, layerService.Object, Localizer<ThemeZones>());
+
+        IThemeProfileItemHandler[] handlers = !HasLayers ? [handler] :
+        [
+            handler,
+            new ThemeLayerHandler(Layers, Widgets, Localizer<ThemeLayerHandler>()),
+            new ThemeWidgetHandler(Widgets, Zones, new PermissionClaimsAuthorizationService(), _httpContextAccessor, Localizer<ThemeWidgetHandler>()),
+        ];
 
         var editor = new ThemeProfileEditor(access, Store, handlers, clock, Localizer<ThemeProfileEditor>());
 
@@ -401,6 +411,12 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     }
 
     /// <summary>
+    /// Makes the driver of the widget editor.
+    /// </summary>
+    public ThemeWidgetItemDisplayDriver CreateWidgetDriver(IServiceProvider services)
+        => new(Widgets, Zones, Profiles, Mock.Of<IContentManager>(), new PermissionClaimsAuthorizationService(), _httpContextAccessor, services, Localizer<ThemeWidgetItemDisplayDriver>());
+
+    /// <summary>
     /// Signs everyone out, as when a recipe runs.
     /// </summary>
     public void SignOut()
@@ -467,7 +483,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         await Resources.UpdateAsync(document);
     }
 
-    private static FormattingLocalizer<T> Localizer<T>() => new();
+    public static FormattingLocalizer<T> Localizer<T>() => new();
 
     // The conditions the site knows, registered as the Rules module does its own.
     private static IOptions<DocumentJsonSerializerOptions> CreateSerializerOptions()
@@ -498,7 +514,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         public HttpContext HttpContext { get; set; }
     }
 
-    private sealed class FormattingLocalizer<T> : IStringLocalizer<T>
+    public sealed class FormattingLocalizer<T> : IStringLocalizer<T>
     {
         public LocalizedString this[string name] => new(name, name);
 

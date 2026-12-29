@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore.Localization;
+using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
@@ -12,6 +14,12 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// </summary>
 internal sealed class ThemeDesignAccess
 {
+    /// <summary>
+    /// Lets someone change items whose feature is off, which nothing checks. No role can be given it, so only people who
+    /// may do everything on the site have it. Without it, a feature that never comes back would block a profile for good.
+    /// </summary>
+    internal static readonly Permission ChangeItemsOfMissingFeatures = new("ChangeAppearanceItemsOfMissingFeatures", LocalizationSource.Create<ThemeDesignAccess>("Change appearance items of features that are off"), isSecurityCritical: true);
+
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly ThemeProfileItemOptions _options;
@@ -129,7 +137,7 @@ internal sealed class ThemeDesignAccess
 
         if (GetSource(kind) is not { } source)
         {
-            return S["The feature that brings items of the type '{0}' is off.", kind];
+            return S["The feature that brings items of the type '{0}' is off. Turn it on to change them.", kind];
         }
 
         return await CanManageAsync(kind)
@@ -138,16 +146,21 @@ internal sealed class ThemeDesignAccess
     }
 
     /// <summary>
-    /// Gets why the user can't change items of some kinds. Kinds whose feature is off are left out, because they do
-    /// nothing.
+    /// Gets why the user can't change items of some kinds. The rules of a kind come with its feature, so while that is off
+    /// only someone who may do everything can change such items.
     /// </summary>
     /// <param name="kinds">The kinds.</param>
     public async Task<IReadOnlyList<string>> GetRefusalsAsync(IEnumerable<string> kinds)
     {
         var refusals = new List<string>();
 
-        foreach (var kind in kinds.Distinct(StringComparer.Ordinal).Where(kind => GetSource(kind) is not null))
+        foreach (var kind in kinds.Distinct(StringComparer.Ordinal))
         {
+            if (GetSource(kind) is null && User is { } user && await _authorizationService.AuthorizeAsync(user, ChangeItemsOfMissingFeatures))
+            {
+                continue;
+            }
+
             if (await GetRefusalAsync(kind) is { } refusal)
             {
                 refusals.Add(refusal);

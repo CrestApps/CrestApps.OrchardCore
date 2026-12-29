@@ -1,0 +1,13 @@
+@model ShapeViewModel<ThemeProfileVersionItem>
+
+@if (Model.Value.IsDifferent)
+{
+    <a asp-action="RestoreItem"
+       asp-controller="ThemeDesigner"
+       asp-route-profileId="@Model.Value.ProfileId"
+       asp-route-id="@Model.Value.VersionId"
+       asp-route-itemId="@Model.Value.Item.ItemId"
+       class="btn btn-secondary btn-sm"
+       aria-label="@T["Take back {0}", Model.Value.Item.Name]"
+       data-url-af="UnsafeUrl">@T["Take back this item"]</a>
+}

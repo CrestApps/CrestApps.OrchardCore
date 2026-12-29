@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Navigation;
 using CrestApps.OrchardCore.ThemeDesigner.Recipes;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
+using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
@@ -77,6 +78,7 @@ public sealed class Startup : StartupBase
 
         services.AddDisplayDriver<ThemeProfileSummary, ThemeProfileSummaryDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileVersionSummary, ThemeProfileVersionSummaryDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileVersionItem, ThemeProfileVersionItemDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItemRow, ThemeProfileItemRowDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItemVersionSummary, ThemeProfileItemVersionSummaryDisplayDriver>();
         services.AddDisplayDriver<ThemeFileTemplate, ThemeFileTemplateDisplayDriver>();

@@ -19,6 +19,6 @@ internal sealed class AppearanceProfilesDeploymentStepSchema : DeploymentStepSch
     {
         yield return (nameof(AppearanceProfilesDeploymentStep.PublishOnImport), new JsonSchemaBuilder()
             .Type(SchemaValueType.Boolean)
-            .Description("Whether the site that receives them also publishes the profile that is published here."));
+            .Description("Whether the site that receives them also publishes the profile that is published here, which is then exported as visitors see it, without its unpublished changes."));
     }
 }

@@ -34,18 +34,31 @@
         });
     }
 
-    // The card says that the profile has changes from now on, and has the button that publishes them.
-    function refreshSummary() {
+    // The card says whether the profile has changes, and has the button that publishes them. Each widget says how it differs
+    // from what is published, and a move can change that for its neighbors too.
+    function refresh() {
         var selector = '[data-appearance-profile-summary]';
 
         return fetch(window.location.href).then(function (response) {
             return response.text();
-        }).then(function (page) {
-            var summary = new DOMParser().parseFromString(page, 'text/html').querySelector(selector);
+        }).then(function (html) {
+            var page = new DOMParser().parseFromString(html, 'text/html');
+            var summary = page.querySelector(selector);
+            var rows = {};
 
             if (summary) {
                 document.querySelector(selector).replaceWith(document.adoptNode(summary));
             }
+
+            page.querySelectorAll('[data-appearance-zones] [data-item-id]').forEach(function (row) {
+                rows[row.dataset.itemId] = row;
+            });
+
+            zones.querySelectorAll('[data-item-id]').forEach(function (row) {
+                if (rows[row.dataset.itemId]) {
+                    row.replaceChildren.apply(row, Array.from(rows[row.dataset.itemId].childNodes));
+                }
+            });
         });
     }
 
@@ -75,7 +88,7 @@
                     failed.classList.add('d-none');
                     moved.classList.remove('d-none');
 
-                    return refreshSummary();
+                    return refresh();
                 }).catch(showFailure);
             },
         });

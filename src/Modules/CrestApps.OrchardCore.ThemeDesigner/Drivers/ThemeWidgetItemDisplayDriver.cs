@@ -1,11 +1,13 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display;
+using OrchardCore.Contents;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -29,6 +31,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
     private readonly ThemeZones _zones;
     private readonly IThemeProfileManager _profileManager;
     private readonly IContentManager _contentManager;
+    private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IServiceProvider _serviceProvider;
 
@@ -39,6 +42,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         ThemeZones zones,
         IThemeProfileManager profileManager,
         IContentManager contentManager,
+        IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IServiceProvider serviceProvider,
         IStringLocalizer<ThemeWidgetItemDisplayDriver> stringLocalizer)
@@ -47,6 +51,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         _zones = zones;
         _profileManager = profileManager;
         _contentManager = contentManager;
+        _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         _serviceProvider = serviceProvider;
         S = stringLocalizer;
@@ -89,6 +94,11 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
             }).Location("Content:1");
         }
 
+        if (!await CanEditAsync(widget))
+        {
+            return ShowForbidden(type.DisplayName);
+        }
+
         var editor = await ContentItemDisplayManager.BuildEditorAsync(widget.ContentItem, context.Updater, context.IsNew, string.Empty, ContentPrefix);
 
         return Show(item, widget, type.DisplayName, editor, context.IsNew);
@@ -111,6 +121,13 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.WidgetType), S["There is no such type of widget."]);
 
             return await EditAsync(item, context);
+        }
+
+        if (!await CanEditAsync(widget))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.WidgetType), S["You may not edit content of the type '{0}'.", type.DisplayName]);
+
+            return ShowForbidden(type.DisplayName);
         }
 
         item.Name = model.Name?.Trim();
@@ -151,6 +168,17 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
         return Show(item, widget, type.DisplayName, editor, context.IsNew);
     }
+
+    // What the widget shows is content like any other, so it takes the same permission to see it in an editor.
+    private Task<bool> CanEditAsync(ThemeWidget widget)
+        => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, CommonPermissions.EditContent, widget.ContentItem);
+
+    private ShapeResult ShowForbidden(string typeName)
+        => Initialize<ThemeWidgetEditViewModel>("ThemeWidgetUnavailable_Edit", model =>
+        {
+            model.IsForbidden = true;
+            model.TypeName = typeName;
+        }).Location("Content:1");
 
     // The fields are the page's own, so they keep their plain names.
     protected override void BuildPrefix(ThemeProfileItem item, string htmlFieldPrefix)

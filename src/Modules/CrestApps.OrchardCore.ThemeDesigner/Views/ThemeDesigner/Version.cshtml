@@ -1,10 +1,7 @@
 @model ThemeProfileVersionViewModel
 
-@inject Microsoft.Extensions.Options.IOptions<ThemeProfileItemOptions> ItemOptions
-
 @{
     var version = Model.Version;
-    var different = Model.Changes.Select(change => change.ItemId).ToHashSet();
     Microsoft.AspNetCore.Html.IHtmlContent publishedAt = await DisplayAsync(await New.DateTime(Utc: version.PublishedUtc, Format: "g"));
 }
 
@@ -36,37 +33,24 @@
     </div>
 </div>
 
-<div class="card mb-3">
-    <div class="card-header">@T["Items"]</div>
-    <ul class="list-group list-group-flush" data-appearance-version-items>
-        @foreach (var item in version.Items.OrderBy(item => item.Kind, StringComparer.Ordinal).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase))
-        {
-            <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
-                <div class="me-auto">
-                    <strong>@item.Name</strong>
-                    <span class="text-body-secondary">@(ItemOptions.Value.Sources.TryGetValue(item.Kind, out var source) ? source.DisplayName.Value : item.Kind)</span>
-                </div>
-                @if (different.Contains(item.ItemId))
-                {
-                    <form asp-action="RestoreItem" asp-route-profileId="@version.ProfileId" asp-route-id="@version.VersionId" method="post" class="no-multisubmit">
-                        <input type="hidden" name="itemId" value="@item.ItemId" />
-                        <button type="submit" class="btn btn-secondary btn-sm" aria-label="@T["Take back {0}", item.Name]">@T["Take back this item"]</button>
-                    </form>
-                }
-                else
-                {
-                    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-equals text-secondary me-1" aria-hidden="true"></i>@T["Same now"]</span>
-                }
-            </li>
-        }
-    </ul>
-</div>
-
+@* The form also gives the row actions their antiforgery token. *@
 <form asp-action="Restore" asp-route-profileId="@version.ProfileId" asp-route-id="@version.VersionId" method="post" class="no-multisubmit">
+    <admin-list name="ThemeProfileVersionItems" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> The profile was empty when it was published."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
+            <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
     <div class="action-bar-bottom">
         @if (Model.Changes.Count > 0)
         {
-            <button type="submit" class="btn btn-primary">@T["Restore the profile"]</button>
+            <button type="submit" class="btn btn-primary" data-title="@T["Restore the profile"]" data-message="@T["The profile becomes what it was in this version. Items added since are taken out, and unpublished changes are replaced: the history of each item keeps them, and the 'Taken out' filter of the profile's items lists the ones that are gone. Visitors see nothing until you publish. Continue?"]" data-url-af="RemoveUrl">@T["Restore the profile"]</button>
         }
         @if (!Model.IsLive)
         {

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Deployments;
@@ -78,7 +79,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
     {
         // Arrange
         var item = CreateTemplate("Menu", "<nav></nav>");
-        item["ItemId"] = "item-1";
+        item["ItemId"] = UniqueId.GenerateId();
         var copy = item.DeepClone().AsObject();
         copy["Name"] = "Footer";
 
@@ -120,6 +121,79 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         var actual = await other.GetContentAsync();
         Assert.Equal(expected.Items.Select(item => item.GetFingerprint()), actual.Items.Select(item => item.GetFingerprint()));
         Assert.Equal(publish, (await other.Store.GetPublishedAsync()).ProfileId is not null);
+    }
+
+    [Fact]
+    public async Task DeploymentPlan_WithUnpublishedChanges_ShowsVisitorsOfTheOtherSiteWhatTheySeeHere()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>finished</ul>");
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        await _harness.SaveTemplateAsync("Menu", "<ul>half done</ul>");
+        await _harness.SaveTemplateAsync("Footer", "<footer>half done</footer>");
+
+        // Act
+        var published = await ExportAndImportAsync(publish: true);
+        var waiting = await ExportAndImportAsync(publish: false);
+
+        // Assert
+        Assert.Equal(("<ul>finished</ul>", null), published);
+        Assert.Equal(("<ul>half done</ul>", "<footer>half done</footer>"), waiting);
+
+        async Task<(string Menu, string Footer)> ExportAndImportAsync(bool publish)
+        {
+            var plan = new DeploymentPlanResult(null, new RecipeDescriptor());
+
+            await new AppearanceProfilesDeploymentSource(_harness.Store).ProcessDeploymentStepAsync(new AppearanceProfilesDeploymentStep { PublishOnImport = publish }, plan);
+            await using var other = await ThemeDesignHarness.CreateAsync();
+            Assert.Empty((await RunAsync(Assert.Single(plan.Steps), other)).Errors);
+
+            return publish
+                ? (await other.GetPublishedTemplateAsync("Menu"), await other.GetPublishedTemplateAsync("Footer"))
+                : ((await other.FindTemplateAsync("Menu"))?.Content, (await other.FindTemplateAsync("Footer"))?.Content);
+        }
+    }
+
+    /// <summary>
+    /// The addresses of the pages only take identifiers as Orchard Core and the CrestApps catalogs make them.
+    /// </summary>
+    [Theory]
+    [InlineData("holiday", null)]
+    [InlineData(null, "menu-template")]
+    [InlineData(null, "a-much-longer-identifier-than-the-database-has-room-for")]
+    public async Task Recipe_WithAnIdentifierNoPageCouldOpen_IsRefused(string profileId, string itemId)
+    {
+        // Arrange
+        var item = CreateTemplate("Menu", "<nav></nav>");
+        item["ItemId"] = itemId;
+        var recipe = CreateRecipe("Holiday", publish: false, item);
+        recipe["Profiles"][0]["ProfileId"] = profileId;
+
+        // Act
+        var context = await RunAsync(recipe);
+
+        // Assert
+        Assert.Contains($"'{profileId ?? itemId}' can't be an identifier", Assert.Single(context.Errors));
+        Assert.Equal("Standard", Assert.Single(await _harness.Store.ListAsync()).Name);
+    }
+
+    [Fact]
+    public async Task Recipe_WithEmptyIdentifiers_GivesNewOnes()
+    {
+        // Arrange
+        var item = CreateTemplate("Menu", "<nav></nav>");
+        item["ItemId"] = "";
+        var recipe = CreateRecipe("Holiday", publish: false, item);
+        recipe["Profiles"][0]["ProfileId"] = "";
+
+        // Act
+        var context = await RunAsync(recipe);
+
+        // Assert
+        Assert.Empty(context.Errors);
+        var profile = Assert.Single(await _harness.Store.ListAsync(), profile => profile.Name == "Holiday");
+        Assert.True(UniqueId.IsValid(profile.ProfileId));
+        Assert.True(UniqueId.IsValid(Assert.Single(profile.Items).ItemId));
     }
 
     private static JsonObject CreateTemplate(string name, string content)

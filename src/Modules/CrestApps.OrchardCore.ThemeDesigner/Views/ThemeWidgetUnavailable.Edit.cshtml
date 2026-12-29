@@ -1,7 +1,11 @@
 @model ThemeWidgetEditViewModel
 
 <div class="alert alert-warning" role="alert">
-    @if (Model.IsNew)
+    @if (Model.IsForbidden)
+    {
+        @T["You may not edit content of the type '{0}', so you can't see or change this widget here.", Model.TypeName]
+    }
+    else if (Model.IsNew)
     {
         @T["Choose the type of widget to add first, in the 'Add' dialog of the profile."]
     }

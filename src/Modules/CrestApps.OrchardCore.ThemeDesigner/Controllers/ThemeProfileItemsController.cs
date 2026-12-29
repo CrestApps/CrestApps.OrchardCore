@@ -115,6 +115,9 @@ public sealed class ThemeProfileItemsController : Controller
                 Source = rows.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
                 Pager = await shapeFactory.PagerAsync(pager, rows.Count, routeData),
                 ToolbarActions = await shapeFactory.CreateAsync("ThemeProfileItemsFilters", Arguments.From(new { Sources = sources, Kind = kind, Show = show })),
+
+                // Nothing can be done to several items the profile doesn't have any more, so they can't be selected either.
+                ShowSelectAll = show != ThemeProfileItemShow.TakenOut,
                 BulkActions =
                 [
                     new SelectListItem(S["Take out of the profile"], nameof(ThemeProfileItemsBulkAction.Remove)),
@@ -375,14 +378,25 @@ public sealed class ThemeProfileItemsController : Controller
         [FromQuery] string file,
         [FromQuery] string returnUrl,
         [FromForm] string revision,
-        [FromForm(Name = "submit")] string submit)
+        [FromForm(Name = "submit")] string submit,
+        [FromForm] bool addBack = false)
     {
         if (!await _profileManager.CanDesignAsync())
         {
             return Forbid();
         }
 
-        if (await _itemManager.GetAsync(profileId, itemId) is not { Hidden: false } item || await PrepareAsync(profileId, item.Kind) is not { } viewModel)
+        var item = await _itemManager.GetAsync(profileId, itemId);
+
+        // Someone may have taken it out after the page was opened. What was entered isn't lost: saving says so, and saving
+        // again adds the item back.
+        if (item is null)
+        {
+            item = await GetLastSavedAsync(profileId, itemId);
+            revision = addBack ? null : item?.Revision;
+        }
+
+        if (item is not { Hidden: false } || await PrepareAsync(profileId, item.Kind) is not { } viewModel)
         {
             return NotFound();
         }
@@ -501,8 +515,14 @@ public sealed class ThemeProfileItemsController : Controller
         var pager = new Pager(pagerParameters, pagerOptions.Value);
 
         if (await _profileManager.GetSummaryAsync(profileId) is not { } profile ||
-            await _itemManager.GetAsync(profileId, itemId) is not { } item ||
             await _itemManager.ListVersionsAsync(profileId, itemId, pager.GetStartIndex(), pager.PageSize) is not { } page)
+        {
+            return NotFound();
+        }
+
+        var current = await _itemManager.GetAsync(profileId, itemId);
+
+        if ((current ?? await GetLastSavedAsync(profileId, itemId)) is not { } item)
         {
             return NotFound();
         }
@@ -515,6 +535,7 @@ public sealed class ThemeProfileItemsController : Controller
         {
             Profile = profile,
             Item = item,
+            IsTakenOut = current is null,
             List = new AdminListContext<ThemeProfileItemVersionSummary>
             {
                 Source = page.Versions,
@@ -630,6 +651,13 @@ public sealed class ThemeProfileItemsController : Controller
         => await _profileManager.GetSummaryAsync(profileId) is { } profile &&
             (await _itemManager.ListSourcesAsync()).FirstOrDefault(source => source.Name == kind) is { } source
                 ? new ThemeProfileItemEditViewModel { Profile = profile, Source = source }
+                : null;
+
+    // Gets an item that was taken out of the profile as it was last saved.
+    private async Task<ThemeProfileItem> GetLastSavedAsync(string profileId, string itemId)
+        => await _itemManager.ListVersionsAsync(profileId, itemId, 0, 1) is { Versions: [var newest, ..] } &&
+            await _itemManager.GetVersionAsync(newest.VersionId) is { } version
+                ? version.Item.Clone()
                 : null;
 
     private async Task<ThemeFileTemplate> FindFileAsync(string profileId, string kind, string place, string file)

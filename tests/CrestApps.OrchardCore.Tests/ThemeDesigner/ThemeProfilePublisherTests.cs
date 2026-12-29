@@ -4,6 +4,9 @@ using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Moq;
+using OrchardCore.Contents;
+using OrchardCore.Security.Permissions;
+using LayersPermissions = OrchardCore.Layers.Permissions;
 
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
@@ -173,6 +176,150 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         Assert.Null(await _harness.GetPublishedTemplateAsync("Menu"));
         Assert.NotNull(await _harness.FindTemplateAsync("Menu"));
         Assert.True((await _harness.PublishAsync()).Succeeded);
+    }
+
+    /// <summary>
+    /// Orchard Core fails every page whose template asks by name for a stylesheet nothing defines.
+    /// </summary>
+    [Fact]
+    public async Task UnpublishAsync_AStylesheetTheSitesOwnTemplateAsksFor_IsRefused()
+    {
+        // Arrange
+        await _harness.SaveStylesheetAsync("brand");
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        await _harness.SetLiveTemplateAsync("Menu", """{% style name: "brand" %}""");
+
+        // Act
+        var result = await _harness.Publisher.UnpublishAsync();
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Contains("brand", Assert.Single(result.Errors));
+        Assert.Equal(_harness.ProfileId, (await _harness.Store.GetPublishedAsync()).ProfileId);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_AndPublishWhenThatIsRefused_LeavesTheProfileAsItWas()
+    {
+        // Arrange: two published versions, and work after them that nobody published yet.
+        await _harness.AddLayerAsync();
+        var banner = _harness.CreateWidget("Banner", position: 1);
+        banner.ItemId = (await _harness.SaveAsync(banner)).Id;
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+
+        foreach (var position in new[] { 2, 3 })
+        {
+            var moved = _harness.CreateWidget("Banner", position: position);
+            moved.ItemId = banner.ItemId;
+            Assert.Empty((await _harness.SaveAsync(moved)).Errors);
+
+            if (position == 2)
+            {
+                Assert.Empty((await _harness.PublishAsync()).Errors);
+            }
+        }
+
+        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions[^1];
+        _harness.SignInWith([LayersPermissions.ManageLayers, CommonPermissions.EditContent]);
+
+        // Act
+        var result = await _harness.Publisher.RestoreAsync(first.VersionId, publish: true);
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(result.Errors));
+        Assert.Equal(3, _harness.Widgets.Read((await _harness.GetContentAsync()).FindById(banner.ItemId)).Position);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_AndPublishTheVersionEveryoneSees_TakesTheProfileBack()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.PublishAsync();
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions);
+
+        // Act
+        var result = await _harness.Publisher.RestoreAsync(version.VersionId, publish: true);
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal("<ul>one</ul>", (await _harness.FindTemplateAsync("Menu")).Content);
+    }
+
+    [Fact]
+    public async Task RestoreItemAsync_WhenItWasTakenOutAndAddedAgain_TakesThePlaceOfTheNewOne()
+    {
+        // Arrange
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
+        await _harness.PublishAsync();
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.CommitAsync();
+        await _harness.SaveTemplateAsync("Menu", "<ul>again</ul>");
+        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions);
+
+        // Act
+        var result = await _harness.Publisher.RestoreItemAsync(version.VersionId, menu);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        var item = Assert.Single((await _harness.GetContentAsync()).Items);
+        Assert.Equal((menu, "<ul>one</ul>"), (item.ItemId, item.Content));
+    }
+
+    /// <summary>
+    /// The rules of a kind come with its feature. While that is off nobody checks who may change such items, so only
+    /// someone who may do everything can.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PublishAndUnpublish_ItemsOfAFeatureThatIsOff_NeedSomeoneWhoMayDoEverything(bool mayDoEverything)
+    {
+        // Arrange: the widget is published, and then taken out of the profile.
+        await _harness.AddLayerAsync();
+        var banner = (await _harness.SaveAsync(_harness.CreateWidget("Banner"))).Id;
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, banner)).Errors);
+        await _harness.CommitAsync();
+
+        _harness.HasLayers = false;
+        _harness.SignInWith(mayDoEverything
+            ? [.. ThemeDesignHarness.Everything, new Permission("ChangeAppearanceItemsOfMissingFeatures")]
+            : ThemeDesignHarness.Everything);
+
+        // Act
+        var published = await _harness.PublishAsync();
+        var unpublished = await _harness.Publisher.UnpublishAsync();
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Equal(mayDoEverything, published.Succeeded);
+        Assert.Equal(mayDoEverything, unpublished.Succeeded);
+        Assert.Equal(mayDoEverything, (await _harness.Store.GetPublishedAsync()).ProfileId is null);
+        Assert.All(published.Errors.Concat(unpublished.Errors), error => Assert.Contains("is off", error));
+    }
+
+    [Fact]
+    public async Task PublishAsync_WhenTheItemsOfAFeatureThatIsOffAreTheSame_IsNotInTheWay()
+    {
+        // Arrange
+        await _harness.AddLayerAsync();
+        await _harness.SaveAsync(_harness.CreateWidget("Banner"));
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        _harness.HasLayers = false;
+        _harness.SignInWith(ThemeDesignHarness.Everything);
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+
+        // Act
+        var result = await _harness.PublishAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Single((await _harness.Store.GetPublishedAsync()).Content.OfKind(ThemeProfileItemKinds.Widget));
     }
 
     [Fact]

@@ -142,17 +142,15 @@ public sealed class ThemeLayersController : Controller
 
         var changed = Widgets.Place(new ThemeProfileContent((await _profileManager.GetAsync(profileId))?.Items), itemId, zone.Trim(), index);
 
-        foreach (var item in changed)
+        if (changed.Count == 0)
         {
-            var result = await _itemManager.SaveAsync(profileId, item, item.Revision);
-
-            if (!result.Succeeded)
-            {
-                return Conflict(string.Join(' ', result.Errors));
-            }
+            return NotFound();
         }
 
-        return changed.Count == 0 ? NotFound() : Ok();
+        // Its new neighbors may get another order too. When one of them can't, none does.
+        var result = await _itemManager.SaveAllAsync(profileId, changed);
+
+        return result.Succeeded ? Ok() : Conflict(string.Join(' ', result.Errors));
     }
 
     // The type is internal, which the constructor of a public controller can't take.

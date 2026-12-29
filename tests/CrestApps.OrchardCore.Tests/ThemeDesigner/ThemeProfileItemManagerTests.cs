@@ -37,6 +37,108 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ListVersionsAsync_AnItemThatWasTakenOut_CanBeTakenBack()
+    {
+        // Arrange: it was never published, so no published version has it either.
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
+        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, menu)).Errors);
+        await _harness.CommitAsync();
+
+        // Act
+        var page = await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10);
+
+        // Assert
+        Assert.NotNull(page);
+        Assert.False(Assert.Single(page.Versions).IsCurrent);
+        Assert.Empty((await _harness.Items.RollBackAsync(page.Versions[0].VersionId)).Errors);
+        Assert.Equal("<ul></ul>", (await _harness.FindTemplateAsync("Menu")).Content);
+    }
+
+    /// <summary>
+    /// Restoring a version takes out what was added since, which no page listed any more.
+    /// </summary>
+    [Fact]
+    public async Task ListAsync_TakenOut_ListsWhatARestoreTookOutAsItWasLastSaved()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.PublishAsync();
+        await _harness.SaveTemplateAsync("Footer", "<footer>one</footer>");
+        var footer = (await _harness.SaveTemplateAsync("Footer", "<footer>two</footer>")).Id;
+        await _harness.SetLiveTemplateAsync("Content", "<div></div>");
+        await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Content");
+        await _harness.CommitAsync();
+        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions);
+        Assert.Empty((await _harness.Publisher.RestoreAsync(version.VersionId, publish: false)).Errors);
+        await _harness.CommitAsync();
+
+        // Act
+        var takenOut = await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.TakenOut);
+        var all = await _harness.Items.ListAsync(_harness.ProfileId);
+
+        // Assert: leaving out the site's own template is nothing to take back.
+        var row = Assert.Single(takenOut);
+        Assert.Equal((footer, "<footer>two</footer>"), (row.Item.ItemId, row.Item.Content));
+        Assert.True(row.IsTakenOut);
+        Assert.True(row.CanManage);
+        Assert.Null(row.Status);
+        Assert.Equal(["Menu", "Content"], all.Select(other => other.Item.Name));
+        Assert.DoesNotContain(all, other => other.IsTakenOut);
+    }
+
+    [Fact]
+    public async Task ListVersionsAsync_AnItemThatWasTakenOut_NeedsThePermissionForItsKind()
+    {
+        // Arrange
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.CommitAsync();
+        _harness.SignInWith([SiteResourcesPermissions.ManageSiteResources]);
+
+        // Act & Assert
+        Assert.Null(await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10));
+    }
+
+    [Fact]
+    public async Task RevertAsync_AnItemThatWasTakenOutAndAddedAgain_IsThePublishedOneAgain()
+    {
+        // Arrange
+        var published = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
+        await _harness.PublishAsync();
+        await _harness.Items.RemoveAsync(_harness.ProfileId, published);
+        await _harness.CommitAsync();
+        var added = (await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>")).Id;
+        var row = Assert.Single(await _harness.Items.ListAsync(_harness.ProfileId));
+
+        // Act
+        var result = await _harness.Items.RevertAsync(_harness.ProfileId, added);
+
+        // Assert
+        Assert.NotEqual(published, added);
+        Assert.Equal(ThemeDesignChangeStatus.Changed, row.Status);
+        Assert.Empty(result.Errors);
+        var item = Assert.Single((await _harness.GetContentAsync()).Items);
+        Assert.Equal((published, "<ul>one</ul>"), (item.ItemId, item.Content));
+    }
+
+    [Fact]
+    public async Task RevertAsync_AnItemByTheOldNameOfARenamedOne_IsTakenOut()
+    {
+        // Arrange: the published menu has another name now, so it isn't what the new one replaced.
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
+        await _harness.PublishAsync();
+        await _harness.SaveAsync(new ThemeProfileItem { ItemId = menu, Kind = ThemeProfileItemKinds.SiteTemplate, Name = "Navigation", Content = "<ul>one</ul>" });
+        var added = (await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>")).Id;
+
+        // Act
+        var result = await _harness.Items.RevertAsync(_harness.ProfileId, added);
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal((menu, "Navigation"), (Assert.Single((await _harness.GetContentAsync()).Items).ItemId, (await _harness.GetContentAsync()).Items[0].Name));
+    }
+
+    [Fact]
     public async Task SaveAsync_WhenTheLiquidDoesNotParse_LeavesTheProfileAsItWas()
     {
         // Arrange

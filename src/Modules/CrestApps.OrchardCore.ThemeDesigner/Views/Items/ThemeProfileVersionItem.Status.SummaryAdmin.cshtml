@@ -1,0 +1,14 @@
+@model ShapeViewModel<ThemeProfileVersionItem>
+
+@if (Model.Value.IsDifferent)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The profile has it in another state now, or not at all."]">
+        <i class="fa-solid fa-pen text-primary me-1" aria-hidden="true"></i>@T["Different now"]
+    </span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The profile has it like this now."]">
+        <i class="fa-solid fa-equals text-secondary me-1" aria-hidden="true"></i>@T["Same now"]
+    </span>
+}

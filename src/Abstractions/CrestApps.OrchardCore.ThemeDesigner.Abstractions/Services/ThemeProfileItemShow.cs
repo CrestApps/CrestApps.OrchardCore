@@ -24,4 +24,9 @@ public enum ThemeProfileItemShow
     /// What the site has of its own, made outside the profiles.
     /// </summary>
     Site,
+
+    /// <summary>
+    /// The items the profile had and has no more. Their history has every save, so they can be taken back.
+    /// </summary>
+    TakenOut,
 }

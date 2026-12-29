@@ -29,6 +29,12 @@ public sealed class AppearanceCustomizationsJourneyTests
         "focus-visible: button \"Everything\":",
     ];
 
+    private static readonly string[] _takenOutFilters =
+    [
+        "focus-visible: button \"All types\":",
+        "focus-visible: button \"Taken out\":",
+    ];
+
     private static readonly string[] _fileFilters =
     [
         "focus-visible: button \"For the front end\":",
@@ -187,13 +193,48 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
         await AssertVisitorSeesAsync(admin, "Second design");
 
-        // Act: go back to the first published version of the whole profile.
+        // Act: go back to the first published version of the whole profile, after adding something nobody published yet.
         await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
+        await AddAsync(admin, "Stylesheet");
+        await admin.Page.Locator("input[name$='Name']").First.FillAsync("late-extras");
+        await TypeAsync(admin, ".late { color: rgb(4, 5, 6); }");
+        await SaveAsync(admin);
+        await Expect(Row(admin, "late-extras")).ToBeVisibleAsync();
         await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Published versions" }).ClickAsync();
         await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(3);
         await CheckAsync(admin, "appearance-versions");
+
+        // The template was rolled back, so it is like the first version and unlike the newest.
+        await admin.Page.Locator(".item").First.GetByRole(AriaRole.Link).First.ClickAsync();
+        await Expect(admin.Page.Locator(".item").Filter(new() { HasText = TemplateName })).ToContainTextAsync("Different now");
+        await admin.Page.GoBackAsync();
         await admin.Page.Locator(".item").Last.GetByRole(AriaRole.Link).First.ClickAsync();
+        await Expect(admin.Page.Locator(".item").Filter(new() { HasText = TemplateName })).ToContainTextAsync("Same now");
+        await Expect(admin.Page.Locator(".item").Filter(new() { HasText = "site-colors" })).ToContainTextAsync("Same now");
         await CheckAsync(admin, "appearance-version");
+        await ClickButtonAsync(admin, "Restore the profile");
+        await ConfirmAsync(admin);
+        await Expect(Row(admin, TemplateName)).ToBeVisibleAsync();
+        await Expect(Row(admin, "late-extras")).ToHaveCountAsync(0);
+        await AssertVisitorSeesAsync(admin, "Second design");
+
+        // Act: what the restore took out is taken back from its history.
+        await admin.Page.GotoAsync(admin.Page.Url + "?show=TakenOut");
+        await Expect(Row(admin, "late-extras")).ToContainTextAsync("Taken out");
+        await Expect(admin.Page.Locator("[data-list-management] input[type='checkbox']")).ToHaveCountAsync(0);
+        await CheckAsync(admin, "appearance-taken-out", _takenOutFilters);
+        await ActAsync(admin, "late-extras", "History");
+        await Expect(admin.Page.GetByText("The profile doesn't have this item any more.")).ToBeVisibleAsync();
+        await CheckAsync(admin, "appearance-taken-out-history");
+        await admin.Page.Locator(".item").First.GetByRole(AriaRole.Link).First.ClickAsync();
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
+        await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
+        await Expect(Row(admin, "late-extras")).ToBeVisibleAsync();
+
+        // Act: this time everyone gets the first version at once.
+        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Published versions" }).ClickAsync();
+        await admin.Page.Locator(".item").Last.GetByRole(AriaRole.Link).First.ClickAsync();
         var restore = admin.Page.Locator(".action-bar-bottom button[name='publish']");
 
         // On a phone the button is in the menu of the action bar.
@@ -388,6 +429,9 @@ public sealed class AppearanceCustomizationsJourneyTests
             await CloseMessagesAsync(admin);
             await DragBeforeAsync(admin, Zone(admin, "Footer").Locator("[data-item-id]").Nth(1), Zone(admin, "Footer").Locator("[data-item-id]").Nth(0));
             await Expect(admin.Page.Locator("[data-appearance-moved]")).ToBeVisibleAsync();
+
+            // The row says so without opening the page again.
+            await Expect(Zone(admin, "Footer").Locator("[data-item-id]").First).ToContainTextAsync("Changed since published");
             await admin.Page.ReloadAsync();
         }
         else

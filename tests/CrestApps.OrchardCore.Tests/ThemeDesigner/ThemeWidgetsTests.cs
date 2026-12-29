@@ -1,6 +1,13 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using Moq;
 using OrchardCore.Contents;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.DisplayManagement.Shapes;
+using OrchardCore.DisplayManagement.Views;
+using OrchardCore.DisplayManagement.Zones;
 using OrchardCore.Security.Permissions;
 using LayersPermissions = OrchardCore.Layers.Permissions;
 
@@ -155,6 +162,79 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         // Assert
         Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(result.Errors));
         Assert.Null((await _harness.Store.GetPublishedAsync()).ProfileId);
+    }
+
+    [Fact]
+    public async Task PublishAsync_TakingAWidgetOffTheSite_NeedsThePermissionToPublishItsContent()
+    {
+        // Arrange
+        var banner = (await _harness.SaveAsync(_harness.CreateWidget("Banner"))).Id;
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        _harness.SignInWith([LayersPermissions.ManageLayers, CommonPermissions.EditContent]);
+        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, banner)).Errors);
+        await _harness.CommitAsync();
+
+        // Act
+        var published = await _harness.PublishAsync();
+        var unpublished = await _harness.Publisher.UnpublishAsync();
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(published.Errors));
+        Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(unpublished.Errors));
+        Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content));
+    }
+
+    [Fact]
+    public async Task RemoveAsync_WithoutPermissionForTheContentType_IsRefused()
+    {
+        // Arrange
+        var banner = (await _harness.SaveAsync(_harness.CreateWidget("Banner"))).Id;
+        _harness.SignInWith([LayersPermissions.ManageLayers]);
+
+        // Act
+        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, banner);
+
+        // Assert
+        Assert.Contains("you may not edit content of the type 'Notice'", Assert.Single(result.Errors));
+    }
+
+    [Fact]
+    public async Task EditAsync_WithoutPermissionForTheContentType_DoesNotShowTheContent()
+    {
+        // Arrange: building the editor of the content would ask for the service that isn't there.
+        _harness.SignInWith([LayersPermissions.ManageLayers]);
+        var driver = _harness.CreateWidgetDriver(new Mock<IServiceProvider>(MockBehavior.Strict).Object);
+        var shape = new Shape();
+
+        // Act
+        var result = await driver.EditAsync(
+            _harness.CreateWidget("Banner"),
+            new BuildEditorContext(shape, string.Empty, isNew: false, string.Empty, Mock.Of<IShapeFactory>(), new ZoneHolding(() => new ValueTask<IShape>(new Shape())), Mock.Of<IUpdateModel>()));
+
+        // Assert
+        Assert.IsType<ShapeResult>(result, exactMatch: false);
+    }
+
+    /// <summary>
+    /// Orchard Core finds the zone of a layout by its exact name, so a widget in 'header' would be in the admin's list and
+    /// on no page.
+    /// </summary>
+    [Theory]
+    [InlineData("header", "Header")]
+    [InlineData(" FOOTER ", "Footer")]
+    [InlineData("Attic", "Attic")]
+    public async Task SaveAsync_AZoneInOtherCapitals_IsTheOneTheLayoutRenders(string zone, string expected)
+    {
+        // Arrange
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer"]));
+
+        // Act
+        var result = await _harness.SaveAsync(_harness.CreateWidget("Banner", zone));
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal(expected, _harness.Widgets.Read((await _harness.GetContentAsync()).FindById(result.Id)).Zone);
     }
 
     [Fact]

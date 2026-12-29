@@ -19,7 +19,7 @@
             <span class="hint">@T["Names separated by commas, in the order you want to see them. A zone only shows its widgets when a layout renders it by that name."]</span>
             @if (Model.LayoutZones.Count > 0)
             {
-                <span class="hint">@T["The site's layout renders these, and you can use them without adding them here: {0}.", string.Join(", ", Model.LayoutZones)]</span>
+                <span class="hint">@T["The site's layout also renders these, and you can use them without adding them here: {0}.", string.Join(", ", Model.LayoutZones)]</span>
             }
         </div>
     </div>

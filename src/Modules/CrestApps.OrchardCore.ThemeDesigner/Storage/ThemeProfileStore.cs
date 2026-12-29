@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Models;
 using OrchardCore.Documents;
 using OrchardCore.Modules;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Storage;
 
@@ -17,6 +18,11 @@ internal sealed class ThemeProfileStore
     /// How many versions of an item, and how many published versions of a profile, are kept; older ones are deleted.
     /// </summary>
     public const int MaxVersions = 50;
+
+    /// <summary>
+    /// How many of the items that were taken out of a profile are listed.
+    /// </summary>
+    public const int MaxTakenOut = 200;
 
     private readonly ISession _session;
     private readonly IDocumentManager<ThemePublishedProfileDocument> _publishedManager;
@@ -226,6 +232,32 @@ internal sealed class ThemeProfileStore
                 .Take(take)
                 .ListAsync()).ToArray(),
             await QueryItemVersionIndex(profileId, itemId).CountAsync());
+
+    /// <summary>
+    /// Lists the items a profile had and has no more, newest first, each as it was last saved.
+    /// </summary>
+    public async Task<IReadOnlyList<ThemeProfileItemVersion>> ListTakenOutAsync(ThemeProfile profile)
+    {
+        var profileId = profile.ProfileId;
+        var present = profile.Items.Select(item => item.ItemId).ToHashSet(StringComparer.Ordinal);
+
+        // One that only left out the site's own item has nothing to take back.
+        var saves = await _session.QueryIndex<ThemeProfileItemVersionIndex>(index => index.ProfileId == profileId && index.Hidden == false, ThemeDesignerStorage.CollectionName).ListAsync();
+        var newest = saves
+            .Where(save => !present.Contains(save.ItemId))
+            .GroupBy(save => save.ItemId, StringComparer.Ordinal)
+            .Select(item => item.MaxBy(save => (save.RecordedUtc, save.Id)))
+            .OrderByDescending(save => save.RecordedUtc)
+            .Take(MaxTakenOut)
+            .Select(save => save.VersionId)
+            .ToArray();
+
+        return newest.Length == 0
+            ? []
+            : (await _session.Query<ThemeProfileItemVersion, ThemeProfileItemVersionIndex>(index => index.VersionId.IsIn(newest), collection: ThemeDesignerStorage.CollectionName).ListAsync())
+                .OrderByDescending(version => version.RecordedUtc)
+                .ToArray();
+    }
 
     /// <summary>
     /// Gets what a designer is doing, also as this request changed it, to read only.

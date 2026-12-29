@@ -5,7 +5,13 @@
     var row = Model.Value;
 }
 
-@if (!row.IsInProfile)
+@if (row.IsTakenOut)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The profile has it no more. Its history has every save, to take it back."]">
+        <i class="fa-solid fa-box-archive text-secondary me-1" aria-hidden="true"></i>@T["Taken out"]
+    </span>
+}
+else if (!row.IsInProfile)
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The site has it of its own, made outside the profiles. It shows with this profile too, because the profile has nothing by this name."]">
         <i class="fa-solid fa-globe text-secondary me-1" aria-hidden="true"></i>@T["The site's own"]

@@ -63,12 +63,15 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         var published = await GetLastPublishedAsync(profile);
         var themes = await _shapeExplorer.GetActiveThemesAsync();
         var manageable = (await _access.ListSourcesAsync()).Select(source => source.Name).ToHashSet(StringComparer.Ordinal);
+        var all = show == ThemeProfileItemShow.TakenOut
+            ? (await _store.ListTakenOutAsync(profile)).Select(version => CreateRow(version.Item, isInProfile: false, isOnSite: false))
+            : content.Items
+                .Select(item => CreateRow(item, isInProfile: true, isOnSite: site.Find(item.Kind, item.Name) is not null))
+                .Concat(site.Items
+                    .Where(item => content.Find(item.Kind, item.Name) is null)
+                    .Select(item => CreateRow(item, isInProfile: false, isOnSite: true)));
 
-        return content.Items
-            .Select(item => CreateRow(item, isInProfile: true, isOnSite: site.Find(item.Kind, item.Name) is not null))
-            .Concat(site.Items
-                .Where(item => content.Find(item.Kind, item.Name) is null)
-                .Select(item => CreateRow(item, isInProfile: false, isOnSite: true)))
+        return all
             .Where(row => kind is null || row.Item.Kind == kind)
             .Where(row => show switch
             {
@@ -93,7 +96,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
                 Source = _access.GetSource(item.Kind),
                 IsInProfile = isInProfile,
                 IsOnSite = isOnSite,
-                Status = isInProfile && published is not null ? GetStatus(item, published) : null,
+                Status = isInProfile && published is not null ? GetStatus(profile, item, published) : null,
                 Notice = GetNotice(item, themes),
                 CanManage = manageable.Contains(item.Kind),
             };
@@ -115,8 +118,9 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
 
     /// <inheritdoc />
     public async Task<ThemeProfileItem> GetPublishedAsync(string profileId, string itemId)
-        => await _store.FindAsync(profileId) is { } profile &&
-            (await GetLastPublishedAsync(profile))?.FindById(itemId) is { } item &&
+        => await FindAsync(profileId, itemId) is { Item: { } current } found &&
+            await GetLastPublishedAsync(found.Profile) is { } published &&
+            FindPublished(found.Profile, current, published) is { } item &&
             await _access.CanManageAsync(item.Kind)
                 ? item.Clone()
                 : null;
@@ -149,6 +153,26 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
+    public async Task<ThemeDesignResult> SaveAllAsync(string profileId, IReadOnlyCollection<ThemeProfileItem> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+
+        if (await _access.GetRefusalAsync() is { } refusal)
+        {
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        if (await _store.FindAsync(profileId) is not { } profile)
+        {
+            return ProfileNotFound();
+        }
+
+        return items.FirstOrDefault(item => profile.Items.Find(other => other.ItemId == item.ItemId)?.Revision != item.Revision) is { } changed
+            ? ThemeDesignResult.Conflict(S["Someone changed or took out '{0}' in the meantime, so nothing is saved. Open the page again.", changed.Name])
+            : await _editor.ApplyAsync(profile, items.Select(item => item.Clone()).ToArray(), [], ThemeProfileItemVersionSource.Saved);
+    }
+
+    /// <inheritdoc />
     public async Task<ThemeDesignResult> RemoveAsync(string profileId, string itemId)
     {
         var (profile, item) = await FindAsync(profileId, itemId);
@@ -173,8 +197,8 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
             return NeverPublished(profile);
         }
 
-        return published.FindById(itemId) is { } before
-            ? await _editor.ApplyAsync(profile, [before.Clone()], [], ThemeProfileItemVersionSource.RolledBack)
+        return FindPublished(profile, item, published) is { } before
+            ? await _editor.PutBackAsync(profile, before, ThemeProfileItemVersionSource.RolledBack)
             : await _editor.ApplyAsync(profile, [], [itemId], ThemeProfileItemVersionSource.RolledBack);
     }
 
@@ -293,15 +317,24 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     /// <inheritdoc />
     public async Task<ThemeVersionPage<ThemeProfileItemVersionSummary>> ListVersionsAsync(string profileId, string itemId, int skip, int take)
     {
-        var (_, item) = await FindAsync(profileId, itemId);
+        var (profile, item) = await FindAsync(profileId, itemId);
 
-        if (item is null || !await _access.CanManageAsync(item.Kind))
+        if (profile is null)
         {
             return null;
         }
 
         var (versions, total) = await _store.ListItemVersionsAsync(profileId, itemId, skip, take);
-        var fingerprint = item.GetFingerprint();
+
+        // An item that was taken out of the profile keeps its history, so it can be taken back.
+        var kind = item?.Kind ?? (versions.Count > 0 ? (await _store.FindItemVersionAsync(versions[0].VersionId))?.Item.Kind : null);
+
+        if (!await _access.CanManageAsync(kind))
+        {
+            return null;
+        }
+
+        var fingerprint = item?.GetFingerprint();
         var current = versions.FirstOrDefault(version => version.Fingerprint == fingerprint);
 
         return new ThemeVersionPage<ThemeProfileItemVersionSummary>(
@@ -361,8 +394,18 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
             : await _store.FindVersionAsync(profile.LastPublishedVersionId) is { } version ? new ThemeProfileContent(version.Items) : null;
     }
 
-    private static ThemeDesignChangeStatus? GetStatus(ThemeProfileItem item, ThemeProfileContent published)
-        => published.FindById(item.ItemId) is not { } before
+    // One that was taken out and added again by the same name has another identifier, and is still a change to the
+    // published one.
+    private ThemeProfileItem FindPublished(ThemeProfile profile, ThemeProfileItem item, ThemeProfileContent published)
+        => published.FindById(item.ItemId) ??
+            (_access.GetSource(item.Kind)?.HasUniqueNames == true &&
+                published.Find(item.Kind, item.Name) is { } sameName &&
+                !profile.Items.Exists(other => other.ItemId == sameName.ItemId)
+                    ? sameName
+                    : null);
+
+    private ThemeDesignChangeStatus? GetStatus(ThemeProfile profile, ThemeProfileItem item, ThemeProfileContent published)
+        => FindPublished(profile, item, published) is not { } before
             ? ThemeDesignChangeStatus.Added
             : before.GetFingerprint() == item.GetFingerprint() ? null : ThemeDesignChangeStatus.Changed;
 

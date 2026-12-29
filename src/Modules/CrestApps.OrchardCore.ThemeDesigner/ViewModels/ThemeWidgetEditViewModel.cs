@@ -54,6 +54,12 @@ public class ThemeWidgetEditViewModel
     public bool IsNew { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the person may not edit content of the type, so the page doesn't show it.
+    /// </summary>
+    [BindNever]
+    public bool IsForbidden { get; set; }
+
+    /// <summary>
     /// Gets or sets what a person calls the content type.
     /// </summary>
     [BindNever]

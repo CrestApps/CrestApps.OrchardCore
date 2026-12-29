@@ -49,6 +49,15 @@ internal sealed class ThemeProfileImporter
             return ThemeDesignResult.Failed(S["Every profile needs a name of up to {0} characters.", ThemeProfileManager.MaxNameLength]);
         }
 
+        // The addresses of the pages, and the columns of the database, only have room for the identifiers this module makes.
+        if (imported.Items
+            .Select(item => item.ItemId)
+            .Prepend(imported.ProfileId)
+            .FirstOrDefault(id => !string.IsNullOrEmpty(id) && !UniqueId.IsValid(id)) is { } invalid)
+        {
+            return ThemeDesignResult.Failed(S["The profile '{0}' isn't imported: {1}", name, S["'{0}' can't be an identifier. Leave it out, or use one another site exported.", invalid]]);
+        }
+
         var sameName = (await _store.ListAsync()).FirstOrDefault(profile => string.Equals(profile.Name, name, StringComparison.OrdinalIgnoreCase));
         var profile = await _store.FindAsync(imported.ProfileId) ?? sameName;
 
@@ -72,7 +81,7 @@ internal sealed class ThemeProfileImporter
 
         foreach (var item in imported.Items)
         {
-            item.ItemId ??= existing.Find(item.Kind, item.Name)?.ItemId;
+            item.ItemId = string.IsNullOrEmpty(item.ItemId) ? existing.Find(item.Kind, item.Name)?.ItemId : item.ItemId;
         }
 
         if (imported.Items.Where(item => item.ItemId is not null).GroupBy(item => item.ItemId, StringComparer.Ordinal).Any(group => group.Skip(1).Any()))

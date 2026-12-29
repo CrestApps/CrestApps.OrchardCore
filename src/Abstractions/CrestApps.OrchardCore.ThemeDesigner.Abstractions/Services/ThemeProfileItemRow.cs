@@ -39,6 +39,11 @@ public sealed class ThemeProfileItemRow
     public ThemeDesignChangeStatus? Status { get; set; }
 
     /// <summary>
+    /// Gets whether the profile had the item and has it no more. The row then shows it as it was last saved.
+    /// </summary>
+    public bool IsTakenOut => !IsInProfile && !IsOnSite;
+
+    /// <summary>
     /// Gets or sets why no page gets the item, if so.
     /// </summary>
     public ThemeDesignItemNotice Notice { get; set; }

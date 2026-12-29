@@ -146,6 +146,21 @@ internal sealed class ThemeProfileEditor
             source,
             checkPermissions);
 
+    /// <summary>
+    /// Puts an item of a published version back. One that was added by its name after it was taken out makes place for it.
+    /// </summary>
+    /// <param name="profile">The stored profile.</param>
+    /// <param name="item">The item as it was.</param>
+    /// <param name="source">How the item came to be like this.</param>
+    public Task<ThemeDesignResult> PutBackAsync(ThemeProfile profile, ThemeProfileItem item, ThemeProfileItemVersionSource source)
+    {
+        var replaced = _access.GetSource(item.Kind)?.HasUniqueNames == true && !profile.Items.Exists(other => other.ItemId == item.ItemId)
+            ? new ThemeProfileContent(profile.Items).Find(item.Kind, item.Name)
+            : null;
+
+        return ApplyAsync(profile, [item.Clone()], replaced is null ? [] : [replaced.ItemId], source);
+    }
+
     private static ThemeProfileItem Complete(ThemeProfileItem item)
     {
         // The settings of a stylesheet or script are the source of its name, and of which of the two it is.

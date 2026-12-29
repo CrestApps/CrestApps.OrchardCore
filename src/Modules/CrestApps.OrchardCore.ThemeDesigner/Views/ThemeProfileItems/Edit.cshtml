@@ -20,9 +20,13 @@
 @if (Model.HasConflict)
 {
     <div class="alert alert-warning" role="alert">
-        @T["Someone changed this item after you opened it. What you entered isn't saved yet. Save again to replace their change: it stays in the item's history."]
-        @if (Model.Revision is not null)
+        @if (Model.Revision is null)
         {
+            @T["Someone took this item out of the profile after you opened it. What you entered isn't saved yet. Save again to add the item back with it."]
+        }
+        else
+        {
+            @T["Someone changed this item after you opened it. What you entered isn't saved yet. Save again to replace their change: it stays in the item's history."]
             <a class="alert-link" asp-action="History" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@Model.Item.ItemId" target="_blank" rel="noopener">@T["Open the history in a new tab"]</a>
         }
     </div>
@@ -47,6 +51,10 @@
 
 <form method="post" enctype="multipart/form-data" class="no-multisubmit">
     <input type="hidden" name="revision" value="@Model.Revision" />
+    @if (Model.HasConflict && Model.Revision is null)
+    {
+        <input type="hidden" name="addBack" value="true" />
+    }
     @Html.ValidationSummary()
     @await DisplayAsync(Model.Editor)
 

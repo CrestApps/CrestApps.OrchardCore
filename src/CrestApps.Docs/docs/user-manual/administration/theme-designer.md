@@ -38,7 +38,7 @@ To change something later, click **Edit** on its row. Nothing changes for your v
 
 A template that would break the site is not saved. The message says what is wrong, for example that it asks for a stylesheet that doesn't exist. Add the stylesheet first, then save the template.
 
-If someone else changed the same item while you had it open, the page tells you before it replaces their change. Their version stays in the item's history.
+If someone else changed the same item while you had it open, the page tells you before it replaces their change. Their version stays in the item's history. If they took it out of the profile, saving again adds it back with what you entered.
 
 ## Start from the theme's own template
 
@@ -85,12 +85,12 @@ Click **Preview** on a profile, then **Open the site**. Only you see it. A bar a
 2. Read what changes for visitors.
 3. Click **Publish**. Everyone sees the profile, in place of the one that was published.
 
-A profile is always published as a whole. You can keep changing it afterwards; visitors see the changes when you publish it again. **Unpublish** shows visitors the theme as it came.
+A profile is always published as a whole. You can keep changing it afterwards; visitors see the changes when you publish it again. **Unpublish** shows visitors the theme as it came. If one of the site's own templates needs a stylesheet or script of the profile, the page says so and nothing is unpublished.
 
 ## Go back
 
 - **The whole profile:** open the profile, click **Published versions**, and open a version to see how it differs. **Restore the profile** takes your profile back to it. **Restore and publish** also shows it to visitors at once.
-- **One item:** choose **History** in the item's row, then **Roll back** on the version you want. Visitors see it when you publish the profile.
+- **One item:** choose **History** in the item's row, then **Roll back** on the version you want. Visitors see it when you publish the profile. An item that isn't in the profile any more is there when you filter the list by **Taken out**.
 - **What you changed since the last publish:** **Undo changes** takes back everything, and **Undo unpublished changes** on a row takes back that item.
 
 The 50 newest versions are kept.

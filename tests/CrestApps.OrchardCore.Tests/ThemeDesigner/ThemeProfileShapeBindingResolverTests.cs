@@ -93,6 +93,26 @@ public sealed class ThemeProfileShapeBindingResolverTests
         Assert.Equal("theme content", html.ToString());
     }
 
+    /// <summary>
+    /// A wrapper is rendered around what the shape rendered already, which has to stay when the wrapper is left out.
+    /// </summary>
+    [Fact]
+    public async Task GetShapeBindingAsync_AWrapperTheProfileLeavesOut_KeepsWhatItWraps()
+    {
+        // Arrange
+        var resolver = CreateResolver([new ThemeProfileItem { Kind = ThemeProfileItemKinds.SiteTemplate, Name = "Widget_Wrapper__Aside", Hidden = true }]);
+        var shape = new Shape();
+        shape.Metadata.Type = "Widget";
+        shape.Metadata.ChildContent = new HtmlString("<p>Opening hours</p>");
+
+        // Act
+        var binding = await resolver.GetShapeBindingAsync("Widget_Wrapper__Aside");
+        var html = await binding.BindingAsync(new DisplayContext { Value = shape });
+
+        // Assert
+        Assert.Equal("<p>Opening hours</p>", html.ToString());
+    }
+
     [Fact]
     public void GetNextTemplates_FollowsTheOrderOrchardCoreLooksTemplatesUpIn()
     {

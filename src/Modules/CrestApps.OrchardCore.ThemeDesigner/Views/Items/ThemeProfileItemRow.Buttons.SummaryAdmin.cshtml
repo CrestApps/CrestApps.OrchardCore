@@ -6,7 +6,11 @@
 
 @if (row.CanManage)
 {
-    @if (!row.IsInProfile)
+    @if (row.IsTakenOut)
+    {
+        <a asp-action="History" asp-controller="ThemeProfileItems" asp-route-profileId="@row.ProfileId" asp-route-itemId="@row.Item.ItemId" class="btn btn-primary btn-sm">@T["History"]</a>
+    }
+    else if (!row.IsInProfile)
     {
         <a asp-action="Copy"
            asp-controller="ThemeProfileItems"

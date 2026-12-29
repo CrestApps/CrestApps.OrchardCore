@@ -186,7 +186,8 @@ internal sealed class ThemeProfileShapeBindingResolver : IShapeBindingResolver
             }
         }
 
-        return HtmlString.Empty;
+        // Left out around something, such as a wrapper: that stays.
+        return displayContext.Value?.Metadata.ChildContent ?? HtmlString.Empty;
     }
 
     private async Task<IDictionary<string, ShapeBinding>> GetThemeBindingsAsync()

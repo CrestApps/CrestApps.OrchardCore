@@ -57,7 +57,7 @@ public sealed class ThemeZonesController : Controller
             return Forbid();
         }
 
-        var errors = await Zones.SaveSiteListAsync((model.Zones ?? string.Empty).Split(_separators, StringSplitOptions.RemoveEmptyEntries));
+        var errors = await Zones.SaveSiteListAsync(Split(model.Zones));
 
         if (errors.Count > 0)
         {
@@ -78,11 +78,14 @@ public sealed class ThemeZonesController : Controller
     private ThemeZones Zones
         => _serviceProvider.GetRequiredService<ThemeZones>();
 
+    private static string[] Split(string zones)
+        => (zones ?? string.Empty).Split(_separators, StringSplitOptions.RemoveEmptyEntries);
+
     private async Task<IActionResult> ShowAsync(string zones, string returnUrl)
         => View(nameof(Index), new ThemeZonesViewModel
         {
             Zones = zones,
-            LayoutZones = await Zones.FindInLayoutAsync(ThemeProfileContent.Empty),
+            LayoutZones = (await Zones.FindInLayoutAsync(ThemeProfileContent.Empty)).Except(Split(zones), StringComparer.OrdinalIgnoreCase).ToArray(),
             ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null,
         });
 }

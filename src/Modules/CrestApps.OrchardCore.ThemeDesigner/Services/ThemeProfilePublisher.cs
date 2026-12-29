@@ -35,16 +35,32 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     public async Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId)
     {
         return await _access.CanDesignAsync() && await _store.FindAsync(profileId) is { } profile
-            ? await CreatePlanAsync(profile, checkPermissions: true)
+            ? await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), checkPermissions: true)
             : null;
     }
 
-    private async Task<ThemeProfilePublishPlan> CreatePlanAsync(ThemeProfile profile, bool checkPermissions)
+    // The items are those of the profile, or those of a version that takes their place first.
+    private async Task<ThemeProfilePublishPlan> CreatePlanAsync(ThemeProfile profile, ThemeProfileContent after, bool checkPermissions)
     {
         var published = await _store.GetPublishedAsync();
-        var after = new ThemeProfileContent(profile.Items);
         var changes = ThemeProfileComparer.Compare(published.Content, after);
-        var context = new ThemeProfilePublishingContext(published.Content, after)
+        var errors = await CheckAsync(published.Content, after, changes, checkPermissions);
+        var state = await _store.GetStateAsync(_access.UserId);
+
+        return new ThemeProfilePublishPlan
+        {
+            Profile = ThemeProfileManager.Summarize(profile, published.ProfileId, state, state?.CurrentProfileId),
+            PublishedName = published.ProfileName,
+            Changes = changes,
+            Errors = errors,
+            Token = $"{profile.Revision}.{published.VersionId}",
+        };
+    }
+
+    // Gets why visitors can't get what comes after instead of what they see now.
+    private async Task<IReadOnlyList<string>> CheckAsync(ThemeProfileContent before, ThemeProfileContent after, IEnumerable<ThemeProfileChange> changes, bool checkPermissions)
+    {
+        var context = new ThemeProfilePublishingContext(before, after)
         {
             ChecksPermissions = checkPermissions,
         };
@@ -59,16 +75,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             await handler.PublishingAsync(context);
         }
 
-        var state = await _store.GetStateAsync(_access.UserId);
-
-        return new ThemeProfilePublishPlan
-        {
-            Profile = ThemeProfileManager.Summarize(profile, published.ProfileId, state, state?.CurrentProfileId),
-            PublishedName = published.ProfileName,
-            Changes = changes,
-            Errors = context.Errors.Distinct(StringComparer.Ordinal).ToArray(),
-            Token = $"{profile.Revision}.{published.VersionId}",
-        };
+        return context.Errors.Distinct(StringComparer.Ordinal).ToArray();
     }
 
     /// <inheritdoc />
@@ -110,7 +117,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        var plan = await CreatePlanAsync(profile, checkPermissions: false);
+        var plan = await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), checkPermissions: false);
 
         if (plan.Errors.Count > 0)
         {
@@ -152,12 +159,14 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ThemeDesignResult.Failed(S["No profile is published."]);
         }
 
-        if (await _access.GetRefusalsAsync(published.Content.Items.Select(item => item.Kind)) is { Count: > 0 } refusals)
-        {
-            return ThemeDesignResult.Failed(refusals);
-        }
-
+        // The site's own templates may ask for a stylesheet or script only the profile has.
         var before = published.Content;
+        var changes = ThemeProfileComparer.Compare(before, ThemeProfileContent.Empty);
+
+        if (await CheckAsync(before, ThemeProfileContent.Empty, changes, checkPermissions: true) is { Count: > 0 } errors)
+        {
+            return ThemeDesignResult.Failed(errors);
+        }
 
         await _store.SetPublishedAsync(null, null);
         await SwitchedAsync(before, ThemeProfileContent.Empty);
@@ -222,9 +231,18 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ProfileNotFound();
         }
 
+        // What is in the way of publishing is found first, so a refusal leaves the profile as it was.
+        var plan = publish ? await CreatePlanAsync(profile, new ThemeProfileContent(version.Items), checkPermissions: true) : null;
+
+        if (plan?.Errors.Count > 0)
+        {
+            return ThemeDesignResult.Failed(plan.Errors);
+        }
+
         var result = await _editor.ReplaceAllAsync(profile, version.Items, ThemeProfileItemVersionSource.Restored);
 
-        return result.Succeeded && publish
+        // When everyone sees that version already, only the profile was different.
+        return result.Succeeded && plan is { CanPublish: true }
             ? await PublishAsync(profile.ProfileId)
             : result;
     }
@@ -243,7 +261,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         }
 
         return await _store.FindAsync(version.ProfileId) is { } profile
-            ? await _editor.ApplyAsync(profile, [item.Clone()], [], ThemeProfileItemVersionSource.Restored)
+            ? await _editor.PutBackAsync(profile, item, ThemeProfileItemVersionSource.Restored)
             : ProfileNotFound();
     }
 

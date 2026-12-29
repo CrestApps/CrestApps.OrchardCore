@@ -15,6 +15,13 @@
     @T["Every save of the item in this profile. Rolling back changes the profile only: visitors see it when you publish the profile."]
 </p>
 
+@if (Model.IsTakenOut)
+{
+    <div class="alert alert-info" role="status">
+        @T["The profile doesn't have this item any more. Roll back to a version to add it again."]
+    </div>
+}
+
 @* The form is necessary to generate an antiforgery token for the row actions. *@
 <form asp-action="History" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@Model.Item.ItemId" method="post" class="no-multisubmit">
     <admin-list name="ThemeProfileItemVersions" context="Model.List"

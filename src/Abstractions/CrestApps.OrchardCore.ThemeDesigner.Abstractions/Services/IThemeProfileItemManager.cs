@@ -65,6 +65,13 @@ public interface IThemeProfileItemManager
     Task<ThemeDesignResult> SaveAsync(string profileId, ThemeProfileItem item, string revision = null);
 
     /// <summary>
+    /// Saves several items of a profile, all or nothing.
+    /// </summary>
+    /// <param name="profileId">The identifier of the profile.</param>
+    /// <param name="items">The new state of the items. When one isn't in the profile as its <see cref="ThemeProfileItem.Revision"/> says, nothing is saved.</param>
+    Task<ThemeDesignResult> SaveAllAsync(string profileId, IReadOnlyCollection<ThemeProfileItem> items);
+
+    /// <summary>
     /// Takes an item out of a profile.
     /// </summary>
     /// <param name="profileId">The identifier of the profile.</param>

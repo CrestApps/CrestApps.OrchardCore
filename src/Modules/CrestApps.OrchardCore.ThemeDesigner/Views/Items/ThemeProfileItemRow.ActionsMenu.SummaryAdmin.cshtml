@@ -4,7 +4,7 @@
     var row = Model.Value;
 }
 
-@if (row.CanManage)
+@if (row.CanManage && !row.IsTakenOut)
 {
     @if (row.IsInProfile)
     {
@@ -32,7 +32,7 @@
                asp-route-returnUrl="@row.ReturnUrl"
                class="dropdown-item text-danger"
                data-title="@T["Take it out of the profile"]"
-               data-message="@T["Visitors see nothing until you publish the profile. The profile's published versions keep it. Continue?"]"
+               data-message="@T["Visitors see nothing until you publish the profile. To take it back, filter the profile's items by 'Taken out' and open its history. Continue?"]"
                data-url-af="RemoveUrl UnsafeUrl">@T["Take out of the profile"]</a>
         }
     }

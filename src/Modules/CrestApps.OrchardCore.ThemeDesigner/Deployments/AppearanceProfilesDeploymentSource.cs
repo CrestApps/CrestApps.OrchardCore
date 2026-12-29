@@ -18,7 +18,8 @@ internal sealed class AppearanceProfilesDeploymentSource : DeploymentSourceBase<
 
     protected override async Task ProcessAsync(AppearanceProfilesDeploymentStep step, DeploymentPlanResult result)
     {
-        var publishedId = step.PublishOnImport ? (await _store.GetPublishedAsync()).ProfileId : null;
+        // A site that publishes a profile as it imports it shows visitors what they see here, not work that isn't finished.
+        var published = step.PublishOnImport ? await _store.GetPublishedAsync() : null;
 
         result.Steps.Add(new JsonObject
         {
@@ -29,8 +30,10 @@ internal sealed class AppearanceProfilesDeploymentSource : DeploymentSourceBase<
                     [nameof(ThemeProfile.ProfileId)] = profile.ProfileId,
                     [nameof(ThemeProfile.Name)] = profile.Name,
                     [nameof(ThemeProfile.Description)] = profile.Description,
-                    ["Publish"] = profile.ProfileId == publishedId,
-                    [nameof(ThemeProfile.Items)] = new JsonArray(profile.Items.Select(item => (JsonNode)Export(item)).ToArray()),
+                    ["Publish"] = profile.ProfileId == published?.ProfileId,
+                    [nameof(ThemeProfile.Items)] = new JsonArray((profile.ProfileId == published?.ProfileId ? published.Content.Items : profile.Items)
+                        .Select(item => (JsonNode)Export(item))
+                        .ToArray()),
                 })
                 .ToArray()),
         });

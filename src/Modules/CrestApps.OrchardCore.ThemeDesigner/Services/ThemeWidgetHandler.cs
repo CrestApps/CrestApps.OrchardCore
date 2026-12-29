@@ -15,6 +15,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
 {
     private readonly ThemeWidgets _widgets;
+    private readonly ThemeZones _zones;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
@@ -22,11 +23,13 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
 
     public ThemeWidgetHandler(
         ThemeWidgets widgets,
+        ThemeZones zones,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<ThemeWidgetHandler> stringLocalizer)
     {
         _widgets = widgets;
+        _zones = zones;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
@@ -35,6 +38,8 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     /// <inheritdoc />
     public override async Task ChangingAsync(ThemeProfileChangingContext context)
     {
+        IReadOnlyList<string> zones = null;
+
         foreach (var item in context.Changed.Where(item => item.Kind == ThemeProfileItemKinds.Widget && !item.Hidden))
         {
             if (string.IsNullOrWhiteSpace(item.Name))
@@ -50,6 +55,20 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
             if (string.IsNullOrWhiteSpace(widget.Zone))
             {
                 context.Errors.Add(S["Choose the zone '{0}' goes in.", item.Name]);
+            }
+            else
+            {
+                // A layout finds its zones by their exact name.
+                zones ??= (await _zones.ListAsync(context.After.Items)).Names;
+
+                var typed = widget.Zone.Trim();
+                var zone = zones.FirstOrDefault(name => string.Equals(name, typed, StringComparison.OrdinalIgnoreCase)) ?? typed;
+
+                if (zone != widget.Zone)
+                {
+                    widget.Zone = zone;
+                    _widgets.Write(item, widget);
+                }
             }
 
             if (string.IsNullOrWhiteSpace(widget.Layer))
@@ -67,14 +86,34 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
             context.Changed,
             CommonPermissions.EditContent,
             (name, type) => context.Errors.Add(S["You aren't allowed to change '{0}', because you may not edit content of the type '{1}'.", name, type]));
+        await CheckAsync(
+            GetRemoved(context.Before, context.After),
+            CommonPermissions.EditContent,
+            (name, type) => context.Errors.Add(S["You aren't allowed to take out '{0}', because you may not edit content of the type '{1}'.", name, type]));
     }
 
     /// <inheritdoc />
-    public override Task PublishingAsync(ThemeProfilePublishingContext context)
-        => !context.ChecksPermissions ? Task.CompletedTask : CheckAsync(
+    public override async Task PublishingAsync(ThemeProfilePublishingContext context)
+    {
+        if (!context.ChecksPermissions)
+        {
+            return;
+        }
+
+        await CheckAsync(
             context.After.Items.Where(item => context.Before.FindById(item.ItemId)?.GetFingerprint() != item.GetFingerprint()),
             CommonPermissions.PublishContent,
             (name, type) => context.Errors.Add(S["You aren't allowed to publish '{0}', because you may not publish content of the type '{1}'.", name, type]));
+
+        // Visitors stop seeing these, which takes the same permission as unpublishing content.
+        await CheckAsync(
+            GetRemoved(context.Before, context.After),
+            CommonPermissions.PublishContent,
+            (name, type) => context.Errors.Add(S["You aren't allowed to take '{0}' off the site, because you may not publish content of the type '{1}'.", name, type]));
+    }
+
+    private static IEnumerable<ThemeProfileItem> GetRemoved(ThemeProfileContent before, ThemeProfileContent after)
+        => before.Items.Where(item => after.FindById(item.ItemId) is null);
 
     private async Task CheckAsync(IEnumerable<ThemeProfileItem> items, Permission permission, Action<string, string> refuse)
     {
