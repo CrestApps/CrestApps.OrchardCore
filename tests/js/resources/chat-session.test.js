@@ -10,6 +10,7 @@ const activityUrl = '/api/crestapps/session/activity';
 const sentTexts = [];
 let signedIn;
 let requests;
+let reachable;
 let focusNotice;
 
 const input = () => document.getElementById('prompt');
@@ -53,10 +54,15 @@ const chatConfig = { inputElementSelector: '#prompt', sendButtonElementSelector:
 beforeEach(() => {
     vi.useFakeTimers();
     signedIn = true;
+    reachable = true;
     requests = [];
     sentTexts.length = 0;
     vi.stubGlobal('fetch', vi.fn(async (url) => {
         requests.push(url);
+
+        if (!reachable) {
+            throw new TypeError('Failed to fetch');
+        }
 
         return url === stateUrl
             ? new Response(JSON.stringify({ signedIn, user: signedIn ? 'ana' : null }), { status: 200 })
@@ -109,6 +115,44 @@ describe('a message in a chat', () => {
         await settle();
 
         expect(sentTexts).toEqual(['Hello']);
+    });
+
+    it.each([
+        [true, ['Hello']],
+        [false, []],
+    ])('stays in the box while nobody answers, such as right after sleep (still signed in: %s)', async (goesOn, sent) => {
+        await render('data-coreai-chat-config', chatConfig);
+        await vi.advanceTimersByTimeAsync(20000);
+        reachable = false;
+        input().value = 'Hello';
+        press('Enter');
+        await vi.advanceTimersByTimeAsync(10000);
+
+        expect(sentTexts).toEqual([]);
+        expect(input().value).toBe('Hello');
+
+        reachable = true;
+        signedIn = goesOn;
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(sentTexts).toEqual(sent);
+        expect(input().value).toBe(goesOn ? '' : 'Hello');
+        expect(focusNotice).toHaveBeenCalledTimes(goesOn ? 0 : 1);
+    });
+
+    it('is not sent half written when the person went on typing before an answer came', async () => {
+        await render('data-coreai-chat-config', chatConfig);
+        await vi.advanceTimersByTimeAsync(20000);
+        reachable = false;
+        input().value = 'Hello';
+        press('Enter');
+        await vi.advanceTimersByTimeAsync(1000);
+        input().value = 'Hello, where is';
+        input().dispatchEvent(new Event('input', { bubbles: true }));
+        reachable = true;
+        await vi.advanceTimersByTimeAsync(10000);
+
+        expect(sentTexts).toEqual([]);
+        expect(input().value).toBe('Hello, where is');
     });
 
     it('is not held for a new line', async () => {

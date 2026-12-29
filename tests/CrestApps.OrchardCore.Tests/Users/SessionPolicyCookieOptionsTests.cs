@@ -124,6 +124,23 @@ public sealed class SessionPolicyCookieOptionsTests
     }
 
     [Fact]
+    public async Task WhenNobodyCanSayWhetherAPersonIsActive_TheSessionEnds_AndTheRequestGoesOn()
+    {
+        // Arrange
+        using var kit = new Kit(_now, rejects: false, policyFirst: true);
+        kit.Calls
+            .Setup(source => source.GetLastActiveUtcAsync(UserId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("No connection"));
+
+        // Act
+        var context = await kit.ValidateAsync(lastSeen: _now.AddMinutes(-40));
+
+        // Assert: signed out, rather than an error on every page, the sign-in page included.
+        Assert.Null(context.Principal);
+        Assert.Equal(1, kit.Closed);
+    }
+
+    [Fact]
     public async Task ASessionInUse_AsksNobodyAboutCalls()
     {
         // Arrange

@@ -141,25 +141,21 @@ import { pageSession } from './session/page-session.js';
 
         connection.on('CardsChanged', onPing);
         connection.onreconnecting(() => onConnected(false));
-        connection.onreconnected(async () => {
+
+        // The board is read again each time it joins: what changed before that was never told.
+        const join = async () => {
             onConnected(Boolean(await connection.invoke('Subscribe')));
             onPing();
-        });
+        };
+
+        connection.onreconnected(join);
         connection.onclose(() => onConnected(false));
 
-        // Started again after it closed for good, and what changed meanwhile is read then.
-        let wasConnected = false;
-
+        // Started again after it closed for good.
         await pageSession().followConnection(connection, async () => {
             try {
                 await connection.start();
-                onConnected(Boolean(await connection.invoke('Subscribe')));
-
-                if (wasConnected) {
-                    onPing();
-                }
-
-                wasConnected = true;
+                await join();
             } catch {
                 onConnected(false);
                 pageSession().check();

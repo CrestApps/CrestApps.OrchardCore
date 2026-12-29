@@ -47,16 +47,32 @@ internal static class ClientRecordedCallPolicy
             utcNow - LastHeardUtc(interaction) > silenceTimeout;
 
     /// <summary>
-    /// Records a report that the call is still up, and when it first connected. Returns whether anything changed.
+    /// Whether the phone may still speak for the call: it is in progress, or only the phone's silence settled it.
+    /// </summary>
+    public static bool IsOpen(TelephonyInteraction interaction)
+        => IsClientRecorded(interaction) &&
+            (interaction.Outcome == CallOutcome.InProgress || ActivityOf(interaction)?.EndedUnreported == true);
+
+    /// <summary>
+    /// Records a report that the call is still up, and when it first connected. A call that was settled because the phone
+    /// couldn't be heard, such as while the site was unreachable, is in progress again. Returns whether anything changed.
     /// </summary>
     public static bool MarkAlive(TelephonyInteraction interaction, bool connected, DateTime utcNow)
     {
-        if (!IsClientRecorded(interaction) || interaction.Outcome != CallOutcome.InProgress)
+        if (!IsOpen(interaction))
         {
             return false;
         }
 
         var activity = ActivityOf(interaction) ?? new ClientRecordedCallActivity();
+
+        if (activity.EndedUnreported)
+        {
+            activity.EndedUnreported = false;
+            interaction.Outcome = CallOutcome.InProgress;
+            interaction.EndedUtc = null;
+            interaction.DurationSeconds = 0;
+        }
 
         activity.LastReportedUtc = utcNow;
 

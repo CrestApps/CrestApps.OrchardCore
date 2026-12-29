@@ -52,7 +52,7 @@ internal sealed class ClientRecordedCallRecorder
         {
             var interaction = await _interactionStore.FindByCallIdAsync(userId, callId, cancellationToken);
 
-            if (!ClientRecordedCallPolicy.IsClientRecorded(interaction) || interaction.Outcome != CallOutcome.InProgress)
+            if (!ClientRecordedCallPolicy.IsOpen(interaction))
             {
                 continue;
             }

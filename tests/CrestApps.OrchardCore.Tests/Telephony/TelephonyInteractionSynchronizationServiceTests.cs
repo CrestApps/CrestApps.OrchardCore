@@ -340,6 +340,91 @@ public sealed class TelephonyInteractionSynchronizationServiceTests
         store.Verify(value => value.DeleteAsync(interaction, It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    // Bug: the provider forgot the call before its hangup event came, and the record was removed. Nothing then said when
+    // the call ended, so the person was signed out a minute after a long call.
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(null, 40)]
+    [InlineData(35, 35)]
+    public async Task ReconcileProviderInteractionsAsync_WhenAnAnsweredCallIsMissing_KeepsItWithAnEnd(int? lastLiveMinutesAgo, int endedMinutesAgo)
+    {
+        // Arrange
+        var interaction = CreateInteraction();
+        interaction.StartedUtc = _now.AddMinutes(-41);
+        interaction.AnsweredUtc = _now.AddMinutes(-40);
+        interaction.LastLiveUtc = lastLiveMinutesAgo is { } minutes ? _now.AddMinutes(-minutes) : null;
+        var store = new Mock<ITelephonyInteractionStore>();
+        store
+            .Setup(value => value.GetActiveAsync("provider-1", It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([interaction]);
+        store.SetupRetryingUpdates(interaction);
+        var (hubContext, client) = CreateHubContext();
+        var service = CreateService(store, hubContext, new TelephonyCallLookupResult { Succeeded = true, Found = false }, lockAcquired: true);
+
+        // Act
+        var changed = await service.ReconcileProviderInteractionsAsync("provider-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(1, changed);
+        Assert.Equal(CallOutcome.Completed, interaction.Outcome);
+        Assert.Equal(_now.AddMinutes(-endedMinutesAgo), interaction.EndedUtc);
+        store.Verify(value => value.DeleteAsync(It.IsAny<TelephonyInteraction>(), It.IsAny<CancellationToken>()), Times.Never);
+        client.Verify(value => value.CallStateChanged(It.Is<TelephonyCall>(call => call.State == CallState.Disconnected)), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(CallState.Connected, true, true)]
+    [InlineData(CallState.OnHold, true, true)]
+    [InlineData(CallState.Connected, false, false)]
+    [InlineData(CallState.Ringing, true, false)]
+    public async Task ReconcileActiveInteractionsAsync_NotesThatTheCallThePersonIsOnGoesOn(CallState state, bool answered, bool noted)
+    {
+        // Arrange
+        var interaction = CreateInteraction();
+        interaction.AnsweredUtc = answered ? _now.AddMinutes(-2) : null;
+        var store = new Mock<ITelephonyInteractionStore>();
+        store
+            .Setup(value => value.GetActiveAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([interaction]);
+        store.SetupRetryingUpdates(interaction);
+        var (hubContext, _) = CreateHubContext();
+        var lookup = new TelephonyCallLookupResult { Succeeded = true, Found = true, Call = new TelephonyCall { CallId = "call-1", State = state } };
+        var service = CreateService(store, hubContext, lookup, lockAcquired: true);
+
+        // Act
+        await service.ReconcileActiveInteractionsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(noted ? _now : null, interaction.LastLiveUtc);
+        Assert.Equal(CallOutcome.InProgress, interaction.Outcome);
+    }
+
+    // A call of more than four hours is still a call while the phone reports it.
+    [Fact]
+    public async Task ReconcileActiveInteractionsAsync_WhenALongClientRecordedCallIsStillReported_LeavesItInProgress()
+    {
+        // Arrange
+        var interaction = CreateInteraction("browser-1");
+        interaction.ProviderName = null;
+        interaction.StartedUtc = _now.AddHours(-5);
+        interaction.Put(new ClientRecordedCallActivity { LastReportedUtc = _now.AddSeconds(-30), ConnectedUtc = _now.AddHours(-5) });
+        var store = new Mock<ITelephonyInteractionStore>();
+        store
+            .Setup(value => value.GetActiveAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([interaction]);
+        store.SetupRetryingUpdates(interaction);
+        var (hubContext, _) = CreateHubContext();
+        var service = CreateService(store, hubContext, new TelephonyCallLookupResult(), lockAcquired: true);
+
+        // Act
+        var changed = await service.ReconcileActiveInteractionsAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(0, changed);
+        Assert.Equal(CallOutcome.InProgress, interaction.Outcome);
+        store.Verify(value => value.DeleteAsync(It.IsAny<TelephonyInteraction>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task ReconciliationBackgroundTask_FreshScope_PerformsTelephonyReconciliation()
     {

@@ -5,15 +5,18 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // a few tries: a dispatcher planned on a board that no longer changed.
 
 const texts = { live: 'Live', refreshing: 'Updates every minute', signedOut: 'Signed out' };
+const board = { title: 'Monday', zone: 'UTC', rows: [], visits: [], unscheduled: [], positions: [], fromUtc: '2026-12-28T00:00:00Z', nowUtc: null, firstHour: 0, lastHour: 24 };
 let connection;
 let loads;
+let readable;
+let unreachableAtFirst;
 
 class FakeConnection {
     state = 'Disconnected';
     handlers = {};
-    reachable = true;
+    reachable = !unreachableAtFirst;
 
-    on() { }
+    on(name, handler) { this.handlers[name] = [handler]; }
     onreconnecting(handler) { (this.handlers.reconnecting ??= []).push(handler); }
     onreconnected(handler) { (this.handlers.reconnected ??= []).push(handler); }
     onclose(handler) { (this.handlers.close ??= []).push(handler); }
@@ -37,10 +40,12 @@ const label = () => document.querySelector('[data-board-live]').textContent;
 beforeEach(() => {
     vi.useFakeTimers();
     loads = 0;
+    readable = true;
+    unreachableAtFirst = false;
     vi.stubGlobal('fetch', vi.fn(async () => {
         loads++;
 
-        return new Response(null, { status: 503 });
+        return readable ? new Response(JSON.stringify(board), { status: 200 }) : new Response(null, { status: 503 });
     }));
     vi.stubGlobal('signalR', {
         HubConnectionBuilder: class {
@@ -49,7 +54,7 @@ beforeEach(() => {
             build() { return (connection = new FakeConnection()); }
         },
     });
-    document.body.innerHTML = '<span data-board-live></span><div id="dispatch-board" data-hub-url="/hub" data-data-url="/data" data-day="2026-12-28"><div data-board-error></div></div>';
+    document.body.innerHTML = '<span data-board-live></span><div id="dispatch-board" data-hub-url="/hub" data-data-url="/data" data-day="2026-12-28"><div data-board-error></div><div data-board-timeline></div><span data-board-queue-count></span><div data-board-queue></div></div>';
     document.getElementById('dispatch-board').dataset.texts = JSON.stringify(texts);
     vi.resetModules();
 });
@@ -89,4 +94,45 @@ it('says that it refreshes every minute once the connection is gone, does so, an
     loads = 0;
     await vi.advanceTimersByTimeAsync(180000);
     expect(loads).toBe(0);
+});
+
+it('is not live until it was read again after a dropped connection came back', async () => {
+    await import('../../../src/Modules/CrestApps.OrchardCore.Dispatch/Assets/js/dispatch-board.js');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(label()).toBe('Live');
+
+    // The connection is back before the site answers again.
+    connection.fire('reconnecting');
+    readable = false;
+    connection.fire('reconnected');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(label()).toBe('Updates every minute');
+
+    // It goes on trying by itself.
+    readable = true;
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(label()).toBe('Live');
+});
+
+it('is not live once a change could not be read', async () => {
+    await import('../../../src/Modules/CrestApps.OrchardCore.Dispatch/Assets/js/dispatch-board.js');
+    await vi.advanceTimersByTimeAsync(0);
+
+    readable = false;
+    connection.fire('VisitChanged');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(label()).toBe('Updates every minute');
+});
+
+it('is read again when the first connection failed and a later one worked', async () => {
+    unreachableAtFirst = true;
+    await import('../../../src/Modules/CrestApps.OrchardCore.Dispatch/Assets/js/dispatch-board.js');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(label()).toBe('Updates every minute');
+
+    connection.reachable = true;
+    loads = 0;
+    await vi.advanceTimersByTimeAsync(31000);
+    expect(label()).toBe('Live');
+    expect(loads).toBe(1);
 });

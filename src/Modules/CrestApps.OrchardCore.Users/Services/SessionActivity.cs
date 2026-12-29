@@ -29,9 +29,19 @@ internal static class SessionActivity
 
         foreach (var source in services.GetServices<ISessionActivitySource>())
         {
-            if (await source.GetLastActiveUtcAsync(session.UserId, session.LastSeen.UtcDateTime, cancellationToken) is { } active && active > last)
+            try
             {
-                last = active < now ? active : now;
+                if (await source.GetLastActiveUtcAsync(session.UserId, session.LastSeen.UtcDateTime, cancellationToken) is { } active && active > last)
+                {
+                    last = active < now ? active : now;
+                }
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Asked on each request of an idle session, the ones that lead to the sign-in page included.
+                services.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger(typeof(SessionActivity))
+                    .LogError(exception, "'{Source}' could not say whether a person is still active. Their session goes on only if they were active otherwise.", source.GetType().Name);
             }
         }
 

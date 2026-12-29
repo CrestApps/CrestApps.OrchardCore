@@ -355,12 +355,14 @@ describe('a guarded form', () => {
     function createForm() {
         const form = {
             sent: 0,
-            addEventListener: (_, handler) => { form.handler = handler; },
+            handlers: {},
+            addEventListener: (name, handler) => { form.handlers[name] = handler; },
+            removeEventListener: (name) => { delete form.handlers[name]; },
             requestSubmit: () => form.submit(),
             submit: () => {
                 let prevented = false;
 
-                form.handler({ submitter: null, preventDefault: () => { prevented = true; }, stopImmediatePropagation: () => { } });
+                form.handlers.submit({ submitter: null, preventDefault: () => { prevented = true; }, stopImmediatePropagation: () => { } });
                 form.sent += prevented ? 0 : 1;
             },
         };
@@ -400,5 +402,27 @@ describe('a guarded form', () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect(form.sent).toBe(1);
+    });
+
+    it('waits while nobody answers, such as right after sleep', async () => {
+        const site = createSite();
+        const form = createForm();
+        const onRefused = vi.fn();
+        const answer = site.fetch.getMockImplementation();
+
+        createMonitor(site).guardForm(form, onRefused);
+        site.signedIn = false;
+        site.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+        form.submit();
+        await vi.advanceTimersByTimeAsync(10000);
+
+        expect(form.sent).toBe(0);
+        expect(onRefused).not.toHaveBeenCalled();
+
+        site.fetch.mockImplementation(answer);
+        await vi.advanceTimersByTimeAsync(3000);
+
+        expect(form.sent).toBe(0);
+        expect(onRefused).toHaveBeenCalledTimes(1);
     });
 });

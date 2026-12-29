@@ -24,6 +24,9 @@ const endedIntervalMs = 30000;
 // A person who switches between windows asks no more often than this.
 const lookAgainMs = 5000;
 
+// What a person sent while nobody answered waits this long before the session is checked again.
+const askAgainMs = 3000;
+
 // How long a dropped connection waits before it is started again.
 const restartMs = 30000;
 
@@ -58,6 +61,7 @@ export function createSessionMonitor(options) {
     let checking = null;
     let lastCheck = now();
     let lastAnswer = now();
+    let answers = 0;
     let nextCheck = now() + activeIntervalMs;
     let lastActivity = now();
     let activityTimer = null;
@@ -110,6 +114,7 @@ export function createSessionMonitor(options) {
             .then((answer) => {
                 if (answer && typeof answer.signedIn === 'boolean') {
                     answered = true;
+                    answers++;
                     lastAnswer = now();
                     setState(!answer.signedIn ? 'ended' : answer.user === user ? 'active' : 'other');
                 }
@@ -123,6 +128,42 @@ export function createSessionMonitor(options) {
             });
 
         return checking;
+    };
+
+    // Checks the session for something the person is about to send, and asks until an answer comes: right after sleep the
+    // network isn't back yet, and what is sent then is lost if the session did end. Resolves to 'active', 'ended', or
+    // 'changed' when the person went on writing in the area meanwhile, so nothing half written is sent.
+    const checkBeforeSending = async (area) => {
+        let changed = false;
+        const onInput = () => {
+            changed = true;
+        };
+
+        area?.addEventListener('input', onInput, true);
+
+        try {
+            for (;;) {
+                const before = answers;
+
+                if (await check()) {
+                    return 'ended';
+                }
+
+                if (answers !== before) {
+                    return 'active';
+                }
+
+                await new Promise((resolve) => {
+                    setTimeout(resolve, askAgainMs);
+                });
+
+                if (changed) {
+                    return 'changed';
+                }
+            }
+        } finally {
+            area?.removeEventListener('input', onInput, true);
+        }
     };
 
     // The browser's fetch for a page's own requests. Once the session ended it answers 401 without a request, which is
@@ -266,7 +307,8 @@ export function createSessionMonitor(options) {
 
         // Keeps what the person wrote in a box that a script sends, such as a chat's: the script clears the box and
         // sends it over a connection that ended with the session. Enter in the box and a click on the button wait for
-        // the answer unless one just came, and go on as they were when the session didn't end.
+        // the answer unless one just came, and go on as they were when the session didn't end. Without an answer the
+        // text stays in the box.
         guardSend: (input, button, onRefused) => {
             let passing = false;
             let waiting = false;
@@ -285,12 +327,14 @@ export function createSessionMonitor(options) {
                 }
 
                 waiting = true;
-                check().then((ended) => {
+                checkBeforeSending(input).then((answer) => {
                     waiting = false;
 
-                    if (ended) {
+                    if (answer === 'ended') {
                         onRefused?.();
+                    }
 
+                    if (answer !== 'active') {
                         return;
                     }
 
@@ -329,12 +373,14 @@ export function createSessionMonitor(options) {
                 }
 
                 waiting = true;
-                check().then((ended) => {
+                checkBeforeSending(form).then((answer) => {
                     waiting = false;
 
-                    if (ended) {
+                    if (answer === 'ended') {
                         onRefused?.();
+                    }
 
+                    if (answer !== 'active') {
                         return;
                     }
 

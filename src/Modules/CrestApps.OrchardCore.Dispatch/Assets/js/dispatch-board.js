@@ -35,6 +35,11 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
     let markerLayer = null;
     let positionLayer = null;
     let reloadTimer = null;
+    let readVersion = 0;
+
+    // What the server tells the board about, from when it joined; null while it isn't told.
+    let membership = null;
+    let setLive = (/** @type {boolean} */ _) => { };
 
     const format = (text, ...values) => values.reduce((result, value, index) => result.replace(`{${index}}`, value), text || '');
 
@@ -82,7 +87,9 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
         errorBox.classList.remove('d-none');
     };
 
-    const load = async () => {
+    // Reads the board. Resolves to whether it shows the newest answer, or to null when a later read took over.
+    const read = async () => {
+        const version = ++readVersion;
         const url = new URL(root.dataset.dataUrl, window.location.origin);
 
         url.searchParams.set('day', root.dataset.day);
@@ -98,17 +105,36 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
         try {
             const response = await pageSession().fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
 
-            if (!response.ok) {
-                return;
+            const next = response.ok ? await response.json() : null;
+
+            if (version !== readVersion) {
+                return null;
             }
 
-            data = await response.json();
+            if (!next) {
+                return false;
+            }
+
+            data = next;
         } catch {
             // The board keeps what it shows; the next change or refresh tries again.
-            return;
+            return version === readVersion ? false : null;
         }
 
         render();
+
+        return true;
+    };
+
+    // The board is live once it was read after it joined, and refreshes every minute until then: a read that failed
+    // leaves it behind, however well it is connected.
+    const load = async () => {
+        const joined = membership;
+        const isRead = await read();
+
+        if (isRead !== null) {
+            setLive(isRead && joined !== null && joined === membership);
+        }
     };
 
     const scheduleReload = () => {
@@ -640,8 +666,8 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
         let refreshTimer = null;
 
         // The board refreshes every minute for as long as the server doesn't tell it about changes, and says which.
-        const setLive = (connected) => {
-            if (connected) {
+        setLive = (isLive) => {
+            if (isLive) {
                 window.clearInterval(refreshTimer);
                 refreshTimer = null;
             } else {
@@ -649,33 +675,33 @@ import { pageSession } from '../../../CrestApps.OrchardCore.Resources/Assets/js/
             }
 
             if (!session.isEnded()) {
-                live.textContent = connected ? texts.live : texts.refreshing;
+                live.textContent = isLive ? texts.live : texts.refreshing;
             }
         };
 
-        const subscribe = async () => setLive(Boolean(await connection.invoke('Subscribe')));
+        const leave = () => {
+            membership = null;
+            setLive(false);
+        };
+
+        // Joins, and then reads the board: what changed before that was never told.
+        const join = async () => {
+            membership = await connection.invoke('Subscribe') ? {} : null;
+            await load();
+        };
 
         connection.on('VisitChanged', scheduleReload);
-        connection.onreconnecting(() => setLive(false));
-        connection.onreconnected(() => subscribe().then(scheduleReload).catch(() => setLive(false)));
-        connection.onclose(() => setLive(false));
-
-        // What changed while the connection was down is read once it is back.
-        let wasConnected = false;
+        connection.onreconnecting(leave);
+        connection.onreconnected(() => join().catch(leave));
+        connection.onclose(leave);
 
         await session.followConnection(connection, async () => {
             try {
                 await connection.start();
-                await subscribe();
-
-                if (wasConnected) {
-                    scheduleReload();
-                }
-
-                wasConnected = true;
+                await join();
             } catch {
                 await session.check();
-                setLive(false);
+                leave();
             }
         })();
     };
