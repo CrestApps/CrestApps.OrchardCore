@@ -1,0 +1,13 @@
+@model ShapeViewModel<ThemeProfileSummary>
+
+@if (!Model.Value.IsPublished || Model.Value.HasUnpublishedChanges)
+{
+    <a asp-action="Publish"
+       asp-controller="ThemeDesigner"
+       asp-route-profileId="@Model.Value.ProfileId"
+       class="btn btn-success btn-sm">@T["Publish"]</a>
+}
+<a asp-action="Index"
+   asp-controller="ThemeProfileItems"
+   asp-route-profileId="@Model.Value.ProfileId"
+   class="btn btn-primary btn-sm">@T["Open"]</a>

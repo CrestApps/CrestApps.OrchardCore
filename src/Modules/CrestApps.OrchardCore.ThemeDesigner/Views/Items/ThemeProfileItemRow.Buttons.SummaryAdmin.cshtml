@@ -1,0 +1,36 @@
+@model ShapeViewModel<ThemeProfileItemRow>
+
+@{
+    var row = Model.Value;
+}
+
+@if (row.CanManage)
+{
+    @if (!row.IsInProfile)
+    {
+        <a asp-action="Copy"
+           asp-controller="ThemeProfileItems"
+           asp-route-profileId="@row.ProfileId"
+           asp-route-kind="@row.Item.Kind"
+           asp-route-name="@row.Item.Name"
+           class="btn btn-primary btn-sm"
+           data-url-af="UnsafeUrl">@T["Copy into the profile"]</a>
+    }
+    else if (row.Item.Hidden)
+    {
+        <a asp-action="Remove"
+           asp-controller="ThemeProfileItems"
+           asp-route-profileId="@row.ProfileId"
+           asp-route-itemId="@row.Item.ItemId"
+           class="btn btn-secondary btn-sm"
+           data-url-af="UnsafeUrl">@T["Use it again"]</a>
+    }
+    else
+    {
+        <a asp-action="Edit"
+           asp-controller="ThemeProfileItems"
+           asp-route-profileId="@row.ProfileId"
+           asp-route-itemId="@row.Item.ItemId"
+           class="btn btn-primary btn-sm">@T["Edit"]</a>
+    }
+}

@@ -8,10 +8,12 @@ Category: Theme Design
 {% raw %}
 How to design an Orchard Core theme with these tools.
 
-Your changes and the draft:
+Your changes and the profile:
 
-- Every change goes to the user's theme draft. Only the user sees it, while previewing, until it is published.
-- Preview before and after you change things: previewThemeDraftPage renders a page with the draft and returns its status, the stylesheets it loads with their size and whether they are yours, the scripts, the templates that drew each part (renderedTemplates, with the name a replacement must take) and the markup. Fix what is wrong and preview again. Never report a design as done before a preview shows it working.
+- An appearance profile is a named set of templates, stylesheets and scripts. The site can have several, such as Standard and Holiday, and shows the published one as it was when it was last published. Every change goes to the current profile, and visitors see it only when that profile is published, as a whole.
+- A profile holds everything it needs: what one profile has does not show with another. To start a new look from an existing one, create it with copyFrom.
+- The site can also have templates, stylesheets and scripts of its own, made outside the profiles. They show under every profile. Saving one under the same name puts your version in the profile in its place; removing one makes the profile leave it out.
+- Preview before and after you change things: previewThemePage renders a page with the profile the user previews and returns its status, the stylesheets it loads with their size and whether they are yours, the scripts, the templates that drew each part (renderedTemplates, with the name a replacement must take) and the markup. Fix what is wrong and preview again. Never report a design as done before a preview shows it working.
 
 First decide which kind of job it is:
 

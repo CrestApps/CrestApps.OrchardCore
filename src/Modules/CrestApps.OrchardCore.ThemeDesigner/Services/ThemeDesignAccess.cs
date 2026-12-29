@@ -1,32 +1,32 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.SiteResources;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
-using OrchardCore.Security.Permissions;
-using LiquidPermissions = OrchardCore.Liquid.Permissions;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// What the signed-in user may change. A template needs the permission of its side of the site and the one to manage
-/// Liquid templates, as on Orchard Core's own template pages, so nobody can publish what they couldn't change by hand.
+/// What the signed-in user may change. Every kind of item names the permissions it needs, those of the module that owns
+/// what it changes, so nobody can publish what they couldn't change by hand.
 /// </summary>
 internal sealed class ThemeDesignAccess
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
+    private readonly ThemeProfileItemOptions _options;
 
     internal readonly IStringLocalizer S;
 
     public ThemeDesignAccess(
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
+        IOptions<ThemeProfileItemOptions> options,
         IStringLocalizer<ThemeDesignAccess> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
+        _options = options.Value;
         S = stringLocalizer;
     }
 
@@ -46,49 +46,114 @@ internal sealed class ThemeDesignAccess
         => User?.Identity?.Name;
 
     /// <summary>
+    /// Gets a kind, or <see langword="null"/> when the feature that brings it is off.
+    /// </summary>
+    /// <param name="kind">The name of the kind.</param>
+    public ThemeProfileItemSource GetSource(string kind)
+        => string.IsNullOrEmpty(kind) ? null : _options.Sources.GetValueOrDefault(kind);
+
+    /// <summary>
+    /// Lists the kinds the user may change, in the order they are offered.
+    /// </summary>
+    public async Task<IReadOnlyList<ThemeProfileItemSource>> ListSourcesAsync()
+    {
+        var sources = new List<ThemeProfileItemSource>();
+
+        foreach (var source in _options.Sources.Values.OrderBy(source => source.Order).ThenBy(source => source.DisplayName?.Value))
+        {
+            if (await CanManageAsync(source.Name))
+            {
+                sources.Add(source);
+            }
+        }
+
+        return sources;
+    }
+
+    /// <summary>
     /// Gets whether the user may change items of a kind.
     /// </summary>
     /// <param name="kind">The kind of item.</param>
-    public async Task<bool> CanManageAsync(ThemeDesignChangeKind kind)
-        => kind switch
+    public async Task<bool> CanManageAsync(string kind)
+    {
+        if (GetSource(kind) is not { } source || User is not { } user || string.IsNullOrEmpty(UserId))
         {
-            ThemeDesignChangeKind.SiteResource => await CanAsync(SiteResourcesPermissions.ManageSiteResources),
-            ThemeDesignChangeKind.AdminTemplate => await CanAsync(ThemeDesignerPermissions.ManageAdminTemplates) && await CanAsync(LiquidPermissions.ManageLiquidTemplates),
-            _ => await CanAsync(ThemeDesignerPermissions.ManageTemplates) && await CanAsync(LiquidPermissions.ManageLiquidTemplates),
-        };
+            return false;
+        }
+
+        foreach (var permission in source.Permissions)
+        {
+            if (!await _authorizationService.AuthorizeAsync(user, permission))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Gets whether the user may change items of any kind.
     /// </summary>
     public async Task<bool> CanDesignAsync()
-        => await CanManageAsync(ThemeDesignChangeKind.SiteTemplate) ||
-            await CanManageAsync(ThemeDesignChangeKind.AdminTemplate) ||
-            await CanManageAsync(ThemeDesignChangeKind.SiteResource);
+    {
+        foreach (var kind in _options.Sources.Keys)
+        {
+            if (await CanManageAsync(kind))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gets why the user can't change how the site looks at all, or <see langword="null"/> when they can.
+    /// </summary>
+    public async Task<string> GetRefusalAsync()
+        => string.IsNullOrEmpty(UserId)
+            ? S["Sign in to change how the site looks."]
+            : await CanDesignAsync() ? null : S["You aren't allowed to change how the site looks."];
 
     /// <summary>
     /// Gets why the user can't change items of a kind now, or <see langword="null"/> when they can.
     /// </summary>
     /// <param name="kind">The kind of item.</param>
-    public async Task<string> GetRefusalAsync(ThemeDesignChangeKind kind)
+    public async Task<string> GetRefusalAsync(string kind)
     {
         if (string.IsNullOrEmpty(UserId))
         {
             return S["Sign in to change how the site looks."];
         }
 
-        if (await CanManageAsync(kind))
+        if (GetSource(kind) is not { } source)
         {
-            return null;
+            return S["The feature that brings items of the type '{0}' is off.", kind];
         }
 
-        return kind switch
-        {
-            ThemeDesignChangeKind.SiteResource => S["You aren't allowed to manage the site's stylesheets and scripts."],
-            ThemeDesignChangeKind.AdminTemplate => S["You aren't allowed to manage the admin templates."],
-            _ => S["You aren't allowed to manage the front-end templates."],
-        };
+        return await CanManageAsync(kind)
+            ? null
+            : S["You aren't allowed to change this type of item: {0}.", source.DisplayName.Value];
     }
 
-    private async Task<bool> CanAsync(Permission permission)
-        => User is { } user && !string.IsNullOrEmpty(UserId) && await _authorizationService.AuthorizeAsync(user, permission);
+    /// <summary>
+    /// Gets why the user can't change items of some kinds. Kinds whose feature is off are left out, because they do
+    /// nothing.
+    /// </summary>
+    /// <param name="kinds">The kinds.</param>
+    public async Task<IReadOnlyList<string>> GetRefusalsAsync(IEnumerable<string> kinds)
+    {
+        var refusals = new List<string>();
+
+        foreach (var kind in kinds.Distinct(StringComparer.Ordinal).Where(kind => GetSource(kind) is not null))
+        {
+            if (await GetRefusalAsync(kind) is { } refusal)
+            {
+                refusals.Add(refusal);
+            }
+        }
+
+        return refusals;
+    }
 }

@@ -16,12 +16,12 @@ public enum ThemeFileTemplateShow
     Liquid,
 
     /// <summary>
-    /// The files a live template or one of the draft takes the place of.
+    /// The files a template of the profile or of the site takes the place of.
     /// </summary>
     Customized,
 
     /// <summary>
-    /// The files that changed since the live template was started from them.
+    /// The files that changed since the template was started from them.
     /// </summary>
     Changed,
 }

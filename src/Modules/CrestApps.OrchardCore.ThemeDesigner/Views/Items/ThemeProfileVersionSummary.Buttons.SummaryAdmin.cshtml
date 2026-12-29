@@ -1,0 +1,11 @@
+@model ShapeViewModel<ThemeProfileVersionSummary>
+
+<a asp-action="Version" asp-controller="ThemeDesigner" asp-route-profileId="@Model.Value.ProfileId" asp-route-id="@Model.Value.VersionId" class="btn btn-primary btn-sm">@T["View"]</a>
+<a asp-action="Restore"
+   asp-controller="ThemeDesigner"
+   asp-route-profileId="@Model.Value.ProfileId"
+   asp-route-id="@Model.Value.VersionId"
+   class="btn btn-secondary btn-sm"
+   data-title="@T["Restore this version"]"
+   data-message="@T["The profile becomes what it was in this version. Changes you haven't published are replaced, and each item keeps them in its history. Visitors see nothing until you publish. Continue?"]"
+   data-url-af="RemoveUrl UnsafeUrl">@T["Restore"]</a>

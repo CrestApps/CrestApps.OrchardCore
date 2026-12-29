@@ -2,16 +2,14 @@ using CrestApps.Core.Services;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.SiteResources.Services;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Liquid;
-using OrchardCore.ResourceManagement;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// The checks a template or site resource passes before it goes into a draft or goes live, whoever changes it: a person,
-/// the AI, a publish or a restore. They keep a mistake from making pages fail.
+/// The checks a template or site resource passes before it goes into a profile and before it is published, whoever changes
+/// it: a person, the AI, a rollback or a restore. They keep a mistake from making pages fail.
 /// </summary>
 internal sealed partial class ThemeDesignChecks
 {
@@ -21,7 +19,7 @@ internal sealed partial class ThemeDesignChecks
     public const int MaxTemplateNameLength = 255;
 
     /// <summary>
-    /// The largest template a draft may hold, in characters.
+    /// The largest template a profile may hold, in characters.
     /// </summary>
     public const int MaxTemplateLength = 512 * 1024;
 
@@ -30,7 +28,6 @@ internal sealed partial class ThemeDesignChecks
     private readonly ILiquidTemplateManager _liquidTemplateManager;
     private readonly SiteResourceValidator _resourceValidator;
     private readonly INamedCatalogManager<SiteResource> _siteResourceManager;
-    private readonly IResourceManager _resourceManager;
 
     internal readonly IStringLocalizer S;
 
@@ -38,13 +35,11 @@ internal sealed partial class ThemeDesignChecks
         ILiquidTemplateManager liquidTemplateManager,
         SiteResourceValidator resourceValidator,
         INamedCatalogManager<SiteResource> siteResourceManager,
-        IResourceManager resourceManager,
         IStringLocalizer<ThemeDesignChecks> stringLocalizer)
     {
         _liquidTemplateManager = liquidTemplateManager;
         _resourceValidator = resourceValidator;
         _siteResourceManager = siteResourceManager;
-        _resourceManager = resourceManager;
         S = stringLocalizer;
     }
 
@@ -112,18 +107,6 @@ internal sealed partial class ThemeDesignChecks
     }
 
     /// <summary>
-    /// Gets the templates <paramref name="changes"/> would make fail because they ask for something nothing defines.
-    /// </summary>
-    public IReadOnlyList<ThemeDesignBrokenTemplate> GetBrokenTemplates(ThemeDesignItemSet before, IReadOnlyCollection<ThemeDesignSnapshot> changes)
-        => before.GetTemplatesBrokenBy(changes, _resourceManager);
-
-    /// <summary>
-    /// Gets whether something defines the name of a tag among <paramref name="items"/>, a module or a theme.
-    /// </summary>
-    public bool IsDefined(ThemeResourceTag tag, ThemeDesignItemSet items)
-        => ThemeResourceTags.CreateLookup(_resourceManager, items.Resources)(tag);
-
-    /// <summary>
     /// Says why a template would fail.
     /// </summary>
     public string Describe(ThemeDesignBrokenTemplate broken)
@@ -140,17 +123,6 @@ internal sealed partial class ThemeDesignChecks
             ? S["The template '{0}' asks for the script '{1}' by name, but no module, theme or site resource defines it, so every page that uses the template would fail. Add the script first, or change the template.", name, resource]
             : S["The template '{0}' asks for the stylesheet '{1}' by name, but no module, theme or site resource defines it, so every page that uses the template would fail. Add the stylesheet first, or change the template.", name, resource];
     }
-
-    /// <summary>
-    /// Gets what a person calls a kind of item, such as "front-end template".
-    /// </summary>
-    public string DescribeKind(ThemeDesignChangeKind kind)
-        => kind switch
-        {
-            ThemeDesignChangeKind.AdminTemplate => S["admin template"],
-            ThemeDesignChangeKind.SiteResource => S["site resource"],
-            _ => S["front-end template"],
-        };
 
     /// <summary>
     /// Gets whether <paramref name="name"/> can name a shape template.

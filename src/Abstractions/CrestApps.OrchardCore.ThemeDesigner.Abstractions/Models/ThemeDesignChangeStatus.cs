@@ -3,23 +3,23 @@ using System.Text.Json.Serialization;
 namespace CrestApps.OrchardCore.ThemeDesigner.Models;
 
 /// <summary>
-/// What publishing a change in a theme draft does to the published item.
+/// What a change does to an item.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<ThemeDesignChangeStatus>))]
 public enum ThemeDesignChangeStatus
 {
     /// <summary>
-    /// The item is not published yet; publishing adds it.
+    /// It is new.
     /// </summary>
     Added,
 
     /// <summary>
-    /// The item is published; publishing replaces it.
+    /// It is different.
     /// </summary>
     Changed,
 
     /// <summary>
-    /// The item is published; publishing removes it.
+    /// It is gone.
     /// </summary>
     Removed,
 }

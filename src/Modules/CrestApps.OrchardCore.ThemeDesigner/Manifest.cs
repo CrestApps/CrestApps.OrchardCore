@@ -14,7 +14,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = ThemeDesignerConstants.Features.ThemeDesigner,
     Name = "Theme Designer",
-    Description = "Change the front-end templates, the admin templates and the site's stylesheets and scripts in a draft that only you see while you browse the site, then publish it one change at a time or all together, and go back to an earlier version when needed. The AI Agent's theme design tools write to the same draft.",
+    Description = "Keep several looks for the site, such as one for the holidays, and publish the one visitors see. Each profile holds templates, stylesheets and scripts, which you preview before anyone else sees them, publish together, and take back to an earlier version when needed. The AI Agent's theme design tools work on the same profiles.",
     Category = "Theming",
     Dependencies =
     [

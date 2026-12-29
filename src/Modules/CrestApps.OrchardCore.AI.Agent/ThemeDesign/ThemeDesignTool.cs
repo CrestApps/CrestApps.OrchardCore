@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -13,8 +15,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// The base of the theme design tools: they read the active themes and change the signed-in user's theme draft, which
-/// only that user sees until it is published.
+/// The base of the theme design tools: they read the active themes and change the appearance profile the signed-in user
+/// works on, which visitors don't see until it is published.
 /// </summary>
 public abstract class ThemeDesignTool : AIFunction
 {
@@ -82,7 +84,7 @@ public abstract class ThemeDesignTool : AIFunction
         => JsonSerializer.Serialize(value, ResultOptions);
 
     /// <summary>
-    /// Writes the outcome of a change to the draft for the model.
+    /// Writes the outcome of a change to a profile for the model.
     /// </summary>
     /// <param name="result">The outcome.</param>
     /// <param name="success">What to say when the change was made.</param>
@@ -113,9 +115,201 @@ public abstract class ThemeDesignTool : AIFunction
             : CrestApps.OrchardCore.ThemeDesigner.ThemeDesignerPermissions.ManageTemplates;
 
     /// <summary>
-    /// Gets the draft service.
+    /// What to say when there is no profile to work on.
+    /// </summary>
+    protected const string NoProfile = "The site has no appearance profile yet. Saving a template, stylesheet or script creates one, and so does createThemeProfile.";
+
+    /// <summary>
+    /// Gets the service that manages the profiles.
     /// </summary>
     /// <param name="services">The request's services.</param>
-    protected static IThemeDesignDraftService GetDraftService(IServiceProvider services)
-        => services.GetRequiredService<IThemeDesignDraftService>();
+    protected static IThemeProfileManager GetProfileManager(IServiceProvider services)
+        => services.GetRequiredService<IThemeProfileManager>();
+
+    /// <summary>
+    /// Gets the service that changes the items of a profile.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    protected static IThemeProfileItemManager GetItemManager(IServiceProvider services)
+        => services.GetRequiredService<IThemeProfileItemManager>();
+
+    /// <summary>
+    /// Finds a profile by its name or identifier.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="name">The name or identifier.</param>
+    /// <returns>The profile, or <see langword="null"/>.</returns>
+    protected static async Task<ThemeProfileSummary> FindProfileAsync(IServiceProvider services, string name)
+    {
+        var profiles = await GetProfileManager(services).ListAsync();
+
+        return profiles.FirstOrDefault(profile => string.Equals(profile.Name, name.Trim(), StringComparison.OrdinalIgnoreCase))
+            ?? profiles.FirstOrDefault(profile => profile.ProfileId == name.Trim());
+    }
+
+    /// <summary>
+    /// Says that there is no profile by a name.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    protected static string NoSuchProfile(string name)
+        => $"There is no profile named '{name}'. getThemeDesignOverview lists the profiles.";
+
+    /// <summary>
+    /// Saves an item into the profile the user works on, creating a profile the user previews when the site has none.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="item">The item.</param>
+    /// <param name="revision">The revision the model read, or <see langword="null"/>.</param>
+    /// <returns>The outcome, and the profile the item went into.</returns>
+    protected static async Task<(ThemeDesignResult Result, ThemeProfile Profile)> SaveItemAsync(IServiceProvider services, ThemeProfileItem item, string revision)
+    {
+        var manager = GetProfileManager(services);
+        var profile = await manager.GetCurrentAsync();
+
+        if (profile is null)
+        {
+            var created = await manager.CreateAsync("New design", null);
+
+            if (!created.Succeeded)
+            {
+                return (created, null);
+            }
+
+            await manager.SetPreviewAsync(created.Id);
+
+            profile = await manager.GetAsync(created.Id);
+        }
+
+        // A person who works on the same profile must not lose a change the model never read.
+        var existing = profile.Items.Find(other => other.ItemId == item.ItemId);
+        var userId = AIToolCallerPrincipal.Get(services)?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(revision) && !string.IsNullOrEmpty(existing?.ModifiedById) && existing.ModifiedById != userId)
+        {
+            return (ThemeDesignResult.Conflict($"{existing.ModifiedBy} changed '{existing.Name}' last. Read it first, keep what they did unless the user says otherwise, and save again with its revision."), profile);
+        }
+
+        return (await GetItemManager(services).SaveAsync(profile.ProfileId, item, revision), profile);
+    }
+
+    /// <summary>
+    /// Takes an item out of the profile the user works on, or makes the profile leave out what the site has of its own.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="name">The name.</param>
+    protected static async Task<string> RemoveItemAsync(IServiceProvider services, string kind, string name)
+    {
+        var items = GetItemManager(services);
+        var profile = await GetProfileManager(services).GetCurrentAsync();
+        var item = profile is null ? null : new ThemeProfileContent(profile.Items).Find(kind, name);
+
+        if (item is { Hidden: true })
+        {
+            return $"The profile '{profile.Name}' leaves out '{item.Name}' already.";
+        }
+
+        var siteItem = await items.GetSiteItemAsync(kind, name);
+
+        if (item is not null)
+        {
+            return Report(
+                await items.RemoveAsync(profile.ProfileId, item.ItemId),
+                $"'{item.Name}' is taken out of the profile '{profile.Name}'." +
+                    (siteItem is null ? string.Empty : " The site has one of its own by this name, which shows with the profile now. Remove it again to leave that out too."));
+        }
+
+        if (siteItem is null)
+        {
+            return $"Neither the profile nor the site has '{name}'.";
+        }
+
+        return profile is null
+            ? NoProfile
+            : Report(await items.HideAsync(profile.ProfileId, siteItem.Kind, siteItem.Name), $"The profile '{profile.Name}' leaves out the site's own '{siteItem.Name}'.");
+    }
+
+    /// <summary>
+    /// Lists items of the profile the user works on, and what the site has of its own underneath.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="predicate">Which ones to list.</param>
+    protected static async Task<IReadOnlyList<object>> ListItemsAsync(IServiceProvider services, Func<ThemeProfileItemRow, bool> predicate)
+    {
+        var profile = await GetProfileManager(services).GetCurrentAsync();
+        var rows = await GetItemManager(services).ListAsync(profile?.ProfileId);
+
+        return rows
+            .Where(predicate)
+            .Select(row => (object)new
+            {
+                row.Item.Kind,
+                row.Item.Name,
+                row.Item.Description,
+                From = row.IsInProfile ? "profile" : "site",
+                LeftOut = row.Item.Hidden ? true : (bool?)null,
+                ReplacesSiteItem = row.IsInProfile && row.IsOnSite && !row.Item.Hidden ? true : (bool?)null,
+                SinceLastPublished = row.Status,
+                Resource = row.Item.Resource is null ? null : DescribeSettings(row.Item.Resource),
+            })
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Describes an item as the profile the user works on has it, as it was last published and as the site has it.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The JSON, or <see langword="null"/> when neither has it.</returns>
+    protected static async Task<string> DescribeItemAsync(IServiceProvider services, string kind, string name)
+    {
+        var items = GetItemManager(services);
+        var profile = await GetProfileManager(services).GetCurrentAsync();
+        var item = profile is null ? null : new ThemeProfileContent(profile.Items).Find(kind, name);
+        var siteItem = await items.GetSiteItemAsync(kind, name);
+
+        if (item is null && siteItem is null)
+        {
+            return null;
+        }
+
+        var published = item is null ? null : await items.GetPublishedAsync(profile.ProfileId, item.ItemId);
+        var isChanged = published is not null && published.GetFingerprint() != item.GetFingerprint();
+
+        return Serialize(new
+        {
+            profile = profile?.Name,
+            inProfile = item is null ? null : Describe(item),
+            lastPublished = isChanged ? Describe(published) : null,
+            siteOwn = siteItem is null ? null : Describe(siteItem),
+        });
+    }
+
+    private static object Describe(ThemeProfileItem item)
+        => item.Hidden
+            ? new { item.Name, LeftOut = true, item.Revision }
+            : new
+            {
+                item.Kind,
+                item.Name,
+                item.Description,
+                item.Revision,
+                item.ModifiedBy,
+                Resource = item.Resource is null ? null : DescribeSettings(item.Resource),
+                Content = item.Resource?.Content ?? item.Content,
+            };
+
+    private static object DescribeSettings(SiteResource resource)
+        => new
+        {
+            resource.Target,
+            resource.Themes,
+            resource.Placement,
+            resource.Location,
+            resource.Dependencies,
+            resource.Position,
+            resource.Minify,
+            resource.Enabled,
+        };
 }

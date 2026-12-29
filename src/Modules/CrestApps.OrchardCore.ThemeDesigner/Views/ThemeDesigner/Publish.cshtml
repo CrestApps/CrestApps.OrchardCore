@@ -1,40 +1,21 @@
-@model ThemeDesignPublishViewModel
+@model ThemeProfilePublishPlan
 
 @{
-    var plan = Model.Plan;
-    var chosen = plan.Items.Where(item => item.RequiredBecause is null).ToArray();
-    var required = plan.Items.Where(item => item.RequiredBecause is not null).ToArray();
-    var conflicts = plan.Items.Where(item => item.HasConflict).ToArray();
-}
-
-@functions {
-    private Microsoft.AspNetCore.Mvc.Localization.LocalizedHtmlString Describe(ThemeDesignChange change)
-        => (change.Kind, change.Status) switch
-        {
-            (ThemeDesignChangeKind.SiteResource, ThemeDesignChangeStatus.Added) => T["Site resource, added"],
-            (ThemeDesignChangeKind.SiteResource, ThemeDesignChangeStatus.Removed) => T["Site resource, removed"],
-            (ThemeDesignChangeKind.SiteResource, _) => T["Site resource, replaced"],
-            (ThemeDesignChangeKind.AdminTemplate, ThemeDesignChangeStatus.Added) => T["Admin template, added"],
-            (ThemeDesignChangeKind.AdminTemplate, ThemeDesignChangeStatus.Removed) => T["Admin template, removed: the theme's own file is used again"],
-            (ThemeDesignChangeKind.AdminTemplate, _) => T["Admin template, replaced"],
-            (_, ThemeDesignChangeStatus.Added) => T["Front-end template, added"],
-            (_, ThemeDesignChangeStatus.Removed) => T["Front-end template, removed: the theme's own file is used again"],
-            _ => T["Front-end template, replaced"],
-        };
+    var profile = Model.Profile;
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizationsPublish" title="@(Model.Keys.Length == 1 && chosen.Length == 1 ? T["Publish {0}", chosen[0].Change.Name] : T["Publish draft"])">
+    <breadcrumb name="AppearanceCustomizationsPublish" title="@T["Publish {0}", profile.Name]">
         <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-@if (plan.Errors.Count > 0)
+@if (Model.Errors.Count > 0)
 {
     <div class="alert alert-danger" role="alert">
-        <p>@T["This can't be published yet. Nothing has changed on the site."]</p>
+        <p>@T["This profile can't be published yet. Nothing has changed on the site."]</p>
         <ul class="mb-0">
-            @foreach (var error in plan.Errors)
+            @foreach (var error in Model.Errors)
             {
                 <li>@error</li>
             }
@@ -42,64 +23,42 @@
     </div>
 }
 
-@if (conflicts.Length > 0)
-{
-    <div class="alert alert-warning" role="alert">
-        <p>@T["These were changed on the site after you started your draft, for example by someone else or by a recipe. Publishing overwrites the newer version. It stays in the history, so you can restore it."]</p>
-        <ul class="mb-0">
-            @foreach (var item in conflicts)
-            {
-                <li>
-                    @item.Change.Name
-                    <a class="alert-link ms-1" asp-action="Compare" asp-route-kind="@item.Change.Kind" asp-route-name="@item.Change.Name">@T["Compare"]</a>
-                </li>
-            }
-        </ul>
-    </div>
-}
-
-@if (chosen.Length > 0)
-{
-    <div class="card mb-3">
-        <div class="card-header">@T["What goes live for everyone"]</div>
-        <div class="card-body">
-            <ul class="mb-0">
-                @foreach (var item in chosen)
-                {
-                    <li><strong>@item.Change.Name</strong> <span class="text-body-secondary">@Describe(item.Change)</span></li>
-                }
-            </ul>
-        </div>
-    </div>
-}
-
-@if (required.Length > 0)
-{
-    <div class="card mb-3" data-appearance-publish-required>
-        <div class="card-header">@T["What goes live with it"]</div>
-        <div class="card-body">
-            <p>@T["These changes of your draft are needed for the site to keep working, so they are published together."]</p>
-            <ul class="mb-0">
-                @foreach (var item in required)
-                {
-                    <li><strong>@item.Change.Name</strong> <span class="text-body-secondary">@Describe(item.Change)</span><br />@item.RequiredBecause</li>
-                }
-            </ul>
-        </div>
-    </div>
-}
-
-<form asp-action="Publish" method="post" class="no-multisubmit">
-    @foreach (var key in Model.Keys)
+<p>
+    @if (profile.IsPublished)
     {
-        <input type="hidden" name="keys" value="@key" />
+        @T["Everyone sees '{0}' as it was last published. Publishing it again shows them the changes below, all together.", profile.Name]
     }
-    <input type="hidden" name="token" value="@plan.Token" />
-    <div class="action-bar-bottom">
-        @if (plan.CanPublish)
+    else if (Model.PublishedName is not null)
+    {
+        @T["Everyone sees '{0}' now. Publishing shows them '{1}' in its place. '{0}' is kept, so you can publish it again later.", Model.PublishedName, profile.Name]
+    }
+    else
+    {
+        @T["Everyone sees the theme as it is now. Publishing shows them '{0}'.", profile.Name]
+    }
+</p>
+
+<div class="card mb-3" data-appearance-publish-changes>
+    <div class="card-header">@T["What changes for visitors"]</div>
+    <div class="card-body">
+        @if (Model.Changes.Count > 0)
         {
-            <button type="submit" class="btn btn-primary">@(plan.HasConflicts ? T["Overwrite and publish"] : T["Publish"])</button>
+            <partial name="_Changes" model="Model.Changes" />
         }
-        <a class="btn btn-secondary cancel" role="button" asp-action="Index">@T["Cancel"]</a>
+        else
+        {
+            <span class="text-body-secondary">@T["Nothing: the site looks the same with it."]</span>
+        }
+    </div>
+</div>
+
+<form asp-action="Publish" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit">
+    <input type="hidden" name="token" value="@Model.Token" />
+    <div class="action-bar-bottom">
+        @if (Model.CanPublish)
+        {
+            <button type="submit" class="btn btn-primary">@T["Publish"]</button>
+        }
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@profile.ProfileId">@T["Cancel"]</a>
     </div>
 </form>

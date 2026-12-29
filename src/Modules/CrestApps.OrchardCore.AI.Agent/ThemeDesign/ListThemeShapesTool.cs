@@ -46,7 +46,7 @@ public sealed class ListThemeShapesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Lists the shape types and alternates the active front-end or admin theme can render, with the file that renders each one today, and whether a published or drafted template replaces it. A template named after one of these shapes replaces it. Filter with search, such as Layout, Content, Menu or a content type name.";
+    public override string Description => "Lists the shape types and alternates the active front-end or admin theme can render, with the file that renders each one today, and whether a template of the current profile or of the site replaces it. A template named after one of these shapes replaces it. Filter with search, such as Layout, Content, Menu or a content type name.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;

@@ -1,0 +1,35 @@
+@model ThemeProfileItemHistoryViewModel
+
+@{
+    var profile = Model.Profile;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsHistory" title="@T["History of {0}", Model.Item.Name]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizationsProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Every save of the item in this profile. Rolling back changes the profile only: visitors see it when you publish the profile."]
+</p>
+
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form asp-action="History" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@Model.Item.ItemId" method="post" class="no-multisubmit">
+    <admin-list name="ThemeProfileItemVersions" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> The item has no versions."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["When"]" />
+            <admin-list-column name="What" position="30" title="@T["What"]" width="auto" />
+            <admin-list-column name="By" position="40" title="@T["By"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary" asp-action="Index" asp-route-profileId="@profile.ProfileId">@T["Back"]</a>
+    </div>
+</form>

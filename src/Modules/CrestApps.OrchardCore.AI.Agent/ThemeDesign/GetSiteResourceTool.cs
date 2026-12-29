@@ -1,15 +1,12 @@
 using System.Text.Json;
-using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Reads a site stylesheet or script as it is published and as the draft has it.
+/// Reads a stylesheet or script as the profile and the site have it.
 /// </summary>
 public sealed class GetSiteResourceTool : ThemeDesignTool
 {
@@ -37,7 +34,7 @@ public sealed class GetSiteResourceTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Returns a site stylesheet or script, with its content, as it is published and as the user's theme draft has it.";
+    public override string Description => "Returns a stylesheet or script, with its content and settings, as the current profile has it, as it was when the profile was last published, and as the site has it of its own. Pass its revision to saveSiteResource when someone else changed it last.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -50,34 +47,7 @@ public sealed class GetSiteResourceTool : ThemeDesignTool
             return "The name argument is required.";
         }
 
-        var details = await GetDraftService(services).GetResourceAsync(name);
-
-        return details is null
-            ? $"There is no published or drafted site resource named '{name}'."
-            : Serialize(new
-            {
-                details.DraftStatus,
-                published = Describe(details.Published),
-                draft = Describe(details.Draft),
-            });
+        return await DescribeItemAsync(services, ThemeProfileItemKinds.Stylesheet, name)
+            ?? $"Neither the profile nor the site has a stylesheet or script named '{name}'.";
     }
-
-    private static object Describe(SiteResource resource)
-        => resource is null
-            ? null
-            : new
-            {
-                resource.Name,
-                resource.Description,
-                resource.Type,
-                resource.Target,
-                resource.Themes,
-                resource.Placement,
-                resource.Location,
-                resource.Dependencies,
-                resource.Position,
-                resource.Minify,
-                resource.Enabled,
-                resource.Content,
-            };
 }

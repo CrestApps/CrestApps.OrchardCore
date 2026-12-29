@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign.Access;
 
 /// <summary>
 /// Checks that the caller may change some part of the theme: the front-end templates, the admin templates or the site's
-/// stylesheets and scripts. The theme draft checks the permission of each change it publishes.
+/// stylesheets and scripts. The profile checks the permission of each item it changes and publishes.
 /// </summary>
 internal sealed class DesignThemePolicy : AIToolPermissionPolicy
 {

@@ -3,14 +3,19 @@ using CrestApps.OrchardCore.ThemeDesigner.Models;
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// A template file of a theme or module, and what the site and the user's draft do to the shape it renders.
+/// A template file of a theme or module, and what the site and a profile do to the shape it renders.
 /// </summary>
 public sealed class ThemeFileTemplate
 {
     /// <summary>
+    /// Gets or sets the identifier of the profile whose templates it is compared with.
+    /// </summary>
+    public string ProfileId { get; set; }
+
+    /// <summary>
     /// Gets or sets whether it is looked at for a front-end or an admin template.
     /// </summary>
-    public ThemeDesignChangeKind Kind { get; set; }
+    public ThemeDesignScope Scope { get; set; }
 
     /// <summary>
     /// Gets or sets where it was listed: the value of a <see cref="ThemeFileTemplatePlace"/>.
@@ -50,17 +55,18 @@ public sealed class ThemeFileTemplate
     public string OverriddenBy { get; set; }
 
     /// <summary>
-    /// Gets or sets whether a template by this name is live.
+    /// Gets or sets whether the site has a template of its own by this name.
     /// </summary>
-    public bool IsLive { get; set; }
+    public bool IsOnSite { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the user's draft changes the template by this name.
+    /// Gets or sets the identifier of the profile's template by this name, or <see langword="null"/> when the profile has
+    /// none.
     /// </summary>
-    public bool IsInDraft { get; set; }
+    public string ProfileItemId { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the file changed since the live template was started from it, for example because the theme
+    /// Gets or sets whether the file changed since the profile's or the site's template was started from it, for example because the theme
     /// was updated.
     /// </summary>
     public bool HasChanged { get; set; }

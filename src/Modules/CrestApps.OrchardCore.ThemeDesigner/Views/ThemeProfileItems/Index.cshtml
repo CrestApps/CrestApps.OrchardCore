@@ -1,0 +1,137 @@
+@model ThemeProfileItemsViewModel
+
+@{
+    var profile = Model.Profile;
+    var isFiltered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Kind is not null || Model.Show != ThemeProfileItemShow.All;
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsProfile" title="@T["{0}", profile.Name]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
+<form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="get" id="appearance-customizations-filter" class="no-multisubmit">
+    @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
+    {
+        <input type="hidden" name="pageSize" value="@pageSize" />
+    }
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" name="search" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search"]" type="search" autocomplete="off" />
+                        <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                @if (Model.Sources.Count > 0)
+                {
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-secondary create" data-bs-toggle="modal" data-bs-target="#modalAddThemeProfileItem">@T["Add"]</button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(profile.Description))
+{
+    <p>@profile.Description</p>
+}
+
+<div class="card mb-3" data-appearance-profile-summary>
+    <div class="card-body d-flex flex-wrap align-items-center gap-2">
+        <div class="me-auto">
+            @if (!profile.IsPublished)
+            {
+                <span>@T["Visitors don't see this profile."]</span>
+            }
+            else if (profile.HasUnpublishedChanges)
+            {
+                <span>@T["Everyone sees this profile as it was last published. It has changes since."]</span>
+            }
+            else
+            {
+                <span>@T["Everyone sees this profile."]</span>
+            }
+            @if (profile.IsPreviewed)
+            {
+                <span class="badge text-bg-info ms-1">@T["You preview it while you browse"]</span>
+            }
+        </div>
+        <form asp-action="Preview" asp-controller="ThemeDesigner" method="post" class="d-inline no-multisubmit">
+            <input type="hidden" name="profileId" value="@(profile.IsPreviewed ? null : profile.ProfileId)" />
+            <input type="hidden" name="returnUrl" value="@Url.Action("Index", "ThemeProfileItems", new { profileId = profile.ProfileId })" />
+            <button type="submit" class="btn btn-secondary btn-sm">@(profile.IsPreviewed ? T["Stop preview"] : T["Preview"])</button>
+        </form>
+        <a class="btn btn-secondary btn-sm" href="~/" target="_blank" rel="noopener">@T["Open the site"]</a>
+        <a class="btn btn-secondary btn-sm" asp-action="Versions" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Published versions"]</a>
+        @if (profile.HasUnpublishedChanges && profile.LastPublishedUtc is not null)
+        {
+            <form asp-action="RevertAll" asp-route-profileId="@profile.ProfileId" method="post" class="d-inline no-multisubmit">
+                <button type="submit" class="btn btn-danger btn-sm" data-title="@T["Undo the unpublished changes"]" data-message="@T["The whole profile goes back to how it was last published. Each item keeps the changes in its history, but items added since are taken out. Continue?"]" data-url-af="RemoveUrl">@T["Undo changes"]</button>
+            </form>
+        }
+        @if (!profile.IsPublished || profile.HasUnpublishedChanges)
+        {
+            <a class="btn btn-primary btn-sm" asp-action="Publish" asp-controller="ThemeDesigner" asp-route-profileId="@profile.ProfileId">@T["Publish profile"]</a>
+        }
+    </div>
+</div>
+
+@* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
+<form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
+    <input type="hidden" name="bulkAction" value="@ThemeProfileItemsBulkAction.None" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" tabindex="-1" aria-hidden="true" />
+    <admin-list name="ThemeProfileItems" context="Model.List"
+                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No item matches."] : T["<strong>Nothing here!</strong> With this profile the site shows the theme as it is. Add a template, stylesheet or script to change how it looks."])">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Name"]" />
+            <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
+            <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
+            <admin-list-column name="Modified" position="90" title="@T["Last changed"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<div class="modal fade" id="modalAddThemeProfileItem" tabindex="-1" role="dialog" aria-labelledby="available-theme-profile-item-sources-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="available-theme-profile-item-sources-title">@T["Available sources"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row row-cols-1 row-cols-md-2 g-2">
+                    @foreach (var source in Model.Sources)
+                    {
+                        IShape shape = await New.ThemeProfileItemSource_Link(Source: source, ProfileId: profile.ProfileId);
+                        shape.Metadata.Alternates.Add("ThemeProfileItemSource_Link__" + source.Name);
+
+                        @await DisplayAsync(shape)
+                    }
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script asp-name="list-management-ui" at="Foot"></script>
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<script at="Foot" asp-name="appearance-customizations-filters">
+    document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
+        select.addEventListener('change', function () {
+            select.form.requestSubmit();
+        });
+    });
+</script>

@@ -1,14 +1,11 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Discards the user's theme draft.
+/// Discards the unpublished changes of an appearance profile.
 /// </summary>
 public sealed class DiscardThemeDesignTool : ThemeDesignTool
 {
@@ -22,9 +19,13 @@ public sealed class DiscardThemeDesignTool : ThemeDesignTool
     {
       "type": "object",
       "properties": {
-
+        "profile": {
+          "type": "string",
+          "description": "The name of the profile, as getThemeDesignOverview returns it."
+        }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": ["profile"]
     }
     """);
 
@@ -32,7 +33,7 @@ public sealed class DiscardThemeDesignTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Deletes the user's theme draft without publishing it. Only call it when the user asks to discard or start over.";
+    public override string Description => "Takes an appearance profile back to how it was last published, or deletes it when it was never published. Only call it when the user asks to discard the changes or start over.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -40,8 +41,18 @@ public sealed class DiscardThemeDesignTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var result = await GetDraftService(services).DiscardAsync();
+        if (!arguments.TryGetFirstString("profile", out var name))
+        {
+            return "The profile argument is required.";
+        }
 
-        return Report(result, "The draft is discarded. The site is as published.");
+        if (await FindProfileAsync(services, name) is not { } profile)
+        {
+            return NoSuchProfile(name);
+        }
+
+        return profile.LastPublishedUtc is null
+            ? Report(await GetProfileManager(services).DeleteAsync(profile.ProfileId), $"The profile '{profile.Name}' was never published, so it is deleted.")
+            : Report(await GetItemManager(services).RevertAllAsync(profile.ProfileId), $"The profile '{profile.Name}' is back to how it was last published.");
     }
 }

@@ -1,54 +1,77 @@
-@model ThemeDesignVersionViewModel
+@model ThemeProfileVersionViewModel
+
+@inject Microsoft.Extensions.Options.IOptions<ThemeProfileItemOptions> ItemOptions
 
 @{
     var version = Model.Version;
-    var isResource = version.Kind == ThemeDesignChangeKind.SiteResource;
-    Microsoft.AspNetCore.Html.IHtmlContent recordedAt = await DisplayAsync(await New.DateTime(Utc: version.RecordedUtc, Format: "g"));
+    var different = Model.Changes.Select(change => change.ItemId).ToHashSet();
+    Microsoft.AspNetCore.Html.IHtmlContent publishedAt = await DisplayAsync(await New.DateTime(Utc: version.PublishedUtc, Format: "g"));
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizationsVersion" title="@T["Earlier version of {0}", version.Name]">
+    <breadcrumb name="AppearanceCustomizationsVersion" title="@T["Version {0} of {1}", version.Number, Model.Profile.Name]">
         <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-<div class="row g-3">
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">@T["Kept {0}", recordedAt]</div>
-            <div class="card-body">
-                @if (Model.Source is null)
-                {
-                    <span class="text-body-secondary">@(isResource ? T["Nothing was live by this name."] : T["Nothing was live by this name: the theme's own file was used."])</span>
-                }
-                else
-                {
-                    <partial name="_Source" model="Model.Source" />
-                }
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">@T["Live now"]</div>
-            <div class="card-body">
-                @if (Model.Live is null)
-                {
-                    <span class="text-body-secondary">@(isResource ? T["Nothing is live by this name."] : T["Nothing is live by this name: the theme's own file is used."])</span>
-                }
-                else
-                {
-                    <partial name="_Source" model="Model.Live" />
-                }
-            </div>
-        </div>
+<p class="text-body-secondary">
+    @T["Published {0}.", publishedAt]
+    @if (Model.IsLive)
+    {
+        @T["This is what everyone sees now."]
+    }
+</p>
+
+<div class="card mb-3">
+    <div class="card-header">@T["What restoring it does to the profile"]</div>
+    <div class="card-body">
+        @if (Model.Changes.Count > 0)
+        {
+            <partial name="_Changes" model="Model.Changes" />
+        }
+        else
+        {
+            <span class="text-body-secondary">@T["Nothing: the profile is like this now."]</span>
+        }
     </div>
 </div>
 
-<form asp-action="Restore" method="post" class="no-multisubmit">
-    <input type="hidden" name="id" value="@version.VersionId" />
+<div class="card mb-3">
+    <div class="card-header">@T["Items"]</div>
+    <ul class="list-group list-group-flush" data-appearance-version-items>
+        @foreach (var item in version.Items.OrderBy(item => item.Kind, StringComparer.Ordinal).ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                <div class="me-auto">
+                    <strong>@item.Name</strong>
+                    <span class="text-body-secondary">@(ItemOptions.Value.Sources.TryGetValue(item.Kind, out var source) ? source.DisplayName.Value : item.Kind)</span>
+                </div>
+                @if (different.Contains(item.ItemId))
+                {
+                    <form asp-action="RestoreItem" asp-route-profileId="@version.ProfileId" asp-route-id="@version.VersionId" method="post" class="no-multisubmit">
+                        <input type="hidden" name="itemId" value="@item.ItemId" />
+                        <button type="submit" class="btn btn-secondary btn-sm" aria-label="@T["Take back {0}", item.Name]">@T["Take back this item"]</button>
+                    </form>
+                }
+                else
+                {
+                    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-equals text-secondary me-1" aria-hidden="true"></i>@T["Same now"]</span>
+                }
+            </li>
+        }
+    </ul>
+</div>
+
+<form asp-action="Restore" asp-route-profileId="@version.ProfileId" asp-route-id="@version.VersionId" method="post" class="no-multisubmit">
     <div class="action-bar-bottom">
-        <button type="submit" class="btn btn-primary" data-title="@T["Restore this version"]" data-message="@T["It goes live for everyone at once. What is live now stays in the history. Continue?"]" data-url-af="RemoveUrl">@T["Restore"]</button>
-        <a class="btn btn-secondary" asp-action="History" asp-route-kind="@version.Kind" asp-route-name="@version.Name">@T["Back"]</a>
+        @if (Model.Changes.Count > 0)
+        {
+            <button type="submit" class="btn btn-primary">@T["Restore the profile"]</button>
+        }
+        @if (!Model.IsLive)
+        {
+            <button type="submit" name="publish" value="true" class="btn btn-secondary action-bar-secondary" data-title="@T["Restore and publish"]" data-message="@T["Everyone sees the site as it was in this version at once. Continue?"]" data-url-af="RemoveUrl">@T["Restore and publish"]</button>
+        }
+        <a class="btn btn-secondary" asp-action="Versions" asp-route-profileId="@version.ProfileId">@T["Back"]</a>
     </div>
 </form>

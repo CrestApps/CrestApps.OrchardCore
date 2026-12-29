@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Tells the AI which themes are active, what the user may change, and what their theme draft holds.
+/// Tells the AI which themes are active, what the user may change, which profiles there are and what the one they work on holds.
 /// </summary>
 public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
 {
@@ -38,7 +38,7 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Call this first when designing the theme. Returns the active front-end and admin themes, what the user may change, the changes in their unpublished theme draft, the address of the page where they review it, and a guide to designing an Orchard Core theme with these tools. Read the guide before you change anything.";
+    public override string Description => "Call this first when designing the theme. Returns the active front-end and admin themes, what the user may change, the appearance profiles with the one your changes go to and what it holds, the address of the page where they review and publish it, and a guide to designing an Orchard Core theme with these tools. Read the guide before you change anything.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -46,8 +46,8 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var draftService = GetDraftService(services);
-        var draft = await draftService.GetDraftAsync();
+        var profiles = await GetProfileManager(services).ListAsync();
+        var current = profiles.FirstOrDefault(profile => profile.IsCurrent);
         var themes = await services.GetRequiredService<IThemeShapeExplorer>().GetActiveThemesAsync();
         var httpContext = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
         var adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
@@ -58,15 +58,19 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
             canManageSiteTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Site)),
             canManageAdminTemplates = await CanAsync(services, GetTemplatesPermission(ThemeDesignScope.Admin)),
             canManageSiteResources = await CanAsync(services, SiteResourcesPermissions.ManageSiteResources),
-            draft = draft is null ? null : new
+            profiles = profiles.Select(profile => new
             {
-                draft.Preview,
-                draft.ChangeCount,
-                draft.CreatedUtc,
-                draft.ModifiedUtc,
-                changes = await draftService.GetChangesAsync(),
-            },
-            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/appearance-customizations",
+                profile.Name,
+                profile.Description,
+                profile.IsPublished,
+                profile.HasUnpublishedChanges,
+                profile.IsPreviewed,
+                profile.IsCurrent,
+                profile.ItemCount,
+            }),
+            currentProfile = current is null ? NoProfile : current.Name,
+            items = await ListItemsAsync(services, _ => true),
+            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/appearance-customizations" + (current is null ? string.Empty : $"/{current.ProfileId}"),
             guide = await services.GetRequiredService<ITemplateService>().RenderAsync(ThemeDesignTemplateIds.Guide, cancellationToken: cancellationToken),
         });
     }

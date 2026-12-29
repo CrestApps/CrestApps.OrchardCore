@@ -1,3 +1,3 @@
 @model ShapeViewModel<ThemeFileTemplate>
 
-<a asp-action="ViewFile" asp-route-kind="@Model.Value.Kind" asp-route-place="@Model.Value.Place" asp-route-name="@Model.Value.Name">@Model.Value.Name</a>
+<a asp-action="ViewFile" asp-route-profileId="@Model.Value.ProfileId" asp-route-scope="@Model.Value.Scope" asp-route-place="@Model.Value.Place" asp-route-name="@Model.Value.Name">@Model.Value.Name</a>

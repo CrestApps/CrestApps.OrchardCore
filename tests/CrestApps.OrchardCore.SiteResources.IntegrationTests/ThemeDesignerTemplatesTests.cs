@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Deployment;
 using OrchardCore.Environment.Shell;
@@ -62,13 +64,13 @@ public sealed class ThemeDesignerTemplatesTests : IClassFixture<SiteResourcesTes
         Assert.Contains("AllTemplatesDeploymentStep", deploymentSteps);
         Assert.Contains("AllAdminTemplatesDeploymentStep", deploymentSteps);
 
-        // Act: templates still arrive by recipe, and show in the list.
+        // Act: templates still arrive by recipe, and show under the items of a profile.
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {
             ["name"] = "Templates",
             ["steps"] = new JsonArray(CreateStep("Templates", "Footer"), CreateStep("AdminTemplates", "Header")),
         });
-        var list = await GetAsync(admin, "Admin/appearance-customizations");
+        var list = await GetAsync(admin, await ThemeProfilePages.AddProfileAsync(admin, "Standard"));
 
         // Assert
         Assert.Contains(">Footer</a>", list, StringComparison.Ordinal);
@@ -90,8 +92,9 @@ public sealed class ThemeDesignerTemplatesTests : IClassFixture<SiteResourcesTes
         using var admin = await SignInAsync(tenant);
 
         // Act: the theme's Liquid files are listed, and one opens in the editor with its source.
-        var files = await GetAsync(admin, $"Admin/appearance-customizations/files?kind=SiteTemplate&place={BlogTheme}&show=Liquid&search=Layout");
-        var createPage = $"Admin/appearance-customizations/create?type=SiteTemplate&place={BlogTheme}&file=Layout";
+        var profile = await ThemeProfilePages.AddProfileAsync(admin, "Standard");
+        var files = await GetAsync(admin, $"{profile}/files?scope=Site&place={BlogTheme}&show=Liquid&search=Layout");
+        var createPage = $"{profile}/add/SiteTemplate?place={BlogTheme}&file=Layout";
         var page = await GetAsync(admin, createPage);
         var source = await _host.InTenantAsync(tenant.Name, async services =>
         {
@@ -109,26 +112,18 @@ public sealed class ThemeDesignerTemplatesTests : IClassFixture<SiteResourcesTes
             new("submit", "Save"),
         ]);
         using var saved = await admin.PostAsync(createPage, form, TestContext.Current.CancellationToken);
-        var (action, confirmation) = TestForm.Read(await GetAsync(admin, "Admin/appearance-customizations/publish"), "/appearance-customizations/publish");
-        using var confirmed = new FormUrlEncodedContent(confirmation);
-        using var published = await admin.PostAsync(action, confirmed, TestContext.Current.CancellationToken);
+        await ThemeProfilePages.PublishAsync(admin, profile);
 
         // Assert
         Assert.Contains("name=Layout", files, StringComparison.Ordinal);
         Assert.Contains("render_body", page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
-        Assert.Equal(HttpStatusCode.Redirect, published.StatusCode);
 
-        var entry = await _host.InTenantAsync(tenant.Name, async services =>
-        {
-            var templates = services.GetRequiredService<SourceTemplatesService>();
-
-            return await templates.GetEntryAsync(templates.GetSource(ThemeTemplateSource.SourceName), "Layout", adminTemplates: false, "TheBlogTheme");
-        });
-        Assert.True(entry.IsOverridden);
-        Assert.True(entry.IsCloned);
-        Assert.False(entry.IsModified);
-        Assert.False(entry.IsSourceChanged);
+        var item = await _host.InTenantAsync(tenant.Name, async services
+            => (await services.GetRequiredService<IThemeProfileContext>().GetActiveAsync())?.Content.Find(ThemeProfileItemKinds.SiteTemplate, "Layout"));
+        Assert.NotNull(item);
+        Assert.Equal(source.ReplaceLineEndings(), item.Content.ReplaceLineEndings());
+        Assert.NotNull(item.Origin);
     }
 
     private static JsonObject CreateStep(string name, string template)

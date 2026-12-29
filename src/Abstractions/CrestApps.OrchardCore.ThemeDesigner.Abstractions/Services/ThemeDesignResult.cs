@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// The outcome of a change to a theme draft.
+/// The outcome of a change to an appearance profile.
 /// </summary>
 public sealed class ThemeDesignResult
 {
@@ -23,10 +23,34 @@ public sealed class ThemeDesignResult
     public IReadOnlyList<string> Errors { get; }
 
     /// <summary>
+    /// Gets the identifier of the profile or item the change was made to, when there is one.
+    /// </summary>
+    public string Id { get; private init; }
+
+    /// <summary>
+    /// Gets whether the change was not made because someone changed the same thing since it was opened.
+    /// </summary>
+    public bool IsConflict { get; private init; }
+
+    /// <summary>
     /// Gets a result for a change that was made.
     /// </summary>
     public static ThemeDesignResult Success()
         => _success;
+
+    /// <summary>
+    /// Gets a result for a change that was made.
+    /// </summary>
+    /// <param name="id">The identifier of the profile or item.</param>
+    public static ThemeDesignResult Success(string id)
+        => new([]) { Id = id };
+
+    /// <summary>
+    /// Gets a result for a change that was not made, because someone changed the same thing since it was opened.
+    /// </summary>
+    /// <param name="error">Who changed it.</param>
+    public static ThemeDesignResult Conflict(string error)
+        => new([error]) { IsConflict = true };
 
     /// <summary>
     /// Gets a result for a change that was not made.

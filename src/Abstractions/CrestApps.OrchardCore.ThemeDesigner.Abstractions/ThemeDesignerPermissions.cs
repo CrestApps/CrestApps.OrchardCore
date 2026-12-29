@@ -4,8 +4,8 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.ThemeDesigner;
 
 /// <summary>
-/// The permissions a theme draft is checked against. They are the permissions of the modules that own what the draft
-/// changes, matched by name, so a designer can draft and publish only what they could change by hand.
+/// The permissions an appearance profile is checked against. They are the permissions of the modules that own what it
+/// changes, matched by name, so a designer can change and publish only what they could change by hand.
 /// </summary>
 public static class ThemeDesignerPermissions
 {

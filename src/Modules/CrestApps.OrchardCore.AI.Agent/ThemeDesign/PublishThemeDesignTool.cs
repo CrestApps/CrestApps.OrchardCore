@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Publishes the user's theme draft.
+/// Publishes an appearance profile as a whole.
 /// </summary>
 public sealed class PublishThemeDesignTool : ThemeDesignTool
 {
@@ -22,9 +21,13 @@ public sealed class PublishThemeDesignTool : ThemeDesignTool
     {
       "type": "object",
       "properties": {
-
+        "profile": {
+          "type": "string",
+          "description": "The name of the profile to publish, as getThemeDesignOverview returns it."
+        }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "required": ["profile"]
     }
     """);
 
@@ -32,7 +35,7 @@ public sealed class PublishThemeDesignTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Publishes every change in the user's theme draft: templates and site resources go live for everyone at once, and the draft is deleted. Nothing is published when any change can't be, or when something was changed on the site after the draft was started. Only call it when the user asks to publish.";
+    public override string Description => "Publishes an appearance profile as a whole: everyone sees the site with it, in place of the profile that was published. The other profile is kept and can be published again. Nothing is published when anything in the profile would break the site. Only call it when the user asks to publish.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -40,9 +43,23 @@ public sealed class PublishThemeDesignTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var count = (await GetDraftService(services).GetDraftAsync())?.ChangeCount ?? 0;
-        var result = await services.GetRequiredService<IThemeDesignPublisher>().PublishAsync();
+        if (!arguments.TryGetFirstString("profile", out var name))
+        {
+            return "The profile argument is required.";
+        }
 
-        return Report(result, $"The draft is published: {count} change(s) are live for everyone.");
+        if (await FindProfileAsync(services, name) is not { } profile)
+        {
+            return NoSuchProfile(name);
+        }
+
+        var publisher = services.GetRequiredService<IThemeProfilePublisher>();
+        var plan = await publisher.GetPlanAsync(profile.ProfileId);
+        var result = await publisher.PublishAsync(profile.ProfileId, plan?.Token);
+        var replaced = plan?.PublishedName is { } published && !profile.IsPublished
+            ? $" It took the place of '{published}', which is kept."
+            : string.Empty;
+
+        return Report(result, $"The profile '{profile.Name}' is published: everyone sees it.{replaced}");
     }
 }

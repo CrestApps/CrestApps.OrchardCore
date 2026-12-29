@@ -1,0 +1,222 @@
+using CrestApps.OrchardCore.SiteResources;
+using CrestApps.OrchardCore.SiteResources.Models;
+using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
+using Moq;
+
+namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
+
+/// <summary>
+/// What visitors see: one profile as it was when it was last published, or none.
+/// </summary>
+public sealed class ThemeProfilePublisherTests : IAsyncLifetime
+{
+    private ThemeDesignHarness _harness;
+
+    public async ValueTask InitializeAsync()
+        => _harness = await ThemeDesignHarness.CreateAsync();
+
+    public ValueTask DisposeAsync()
+        => _harness.DisposeAsync();
+
+    [Fact]
+    public async Task PublishAsync_SwitchesTheWholeSiteToAnotherProfileAndBack()
+    {
+        // Arrange: the standard look has a menu and a stylesheet, the holiday look only another menu.
+        await _harness.SaveTemplateAsync("Menu", "<ul>standard</ul>");
+        await _harness.SaveStylesheetAsync("brand");
+        await _harness.PublishAsync();
+        var holiday = await _harness.CreateProfileAsync("Holiday");
+        await _harness.SaveTemplateAsync("Menu", "<ul>holiday</ul>", holiday);
+
+        // Act
+        await _harness.PublishAsync(holiday);
+        var duringTheHolidays = (await _harness.Store.GetPublishedAsync()).Content;
+        await _harness.PublishAsync();
+        var after = (await _harness.Store.GetPublishedAsync()).Content;
+
+        // Assert: nothing of one stays behind in the other, and the site's own templates are never touched.
+        Assert.Equal("<ul>holiday</ul>", Assert.Single(duringTheHolidays.Items).Content);
+        Assert.Equal(2, after.Items.Count);
+        Assert.Equal("<ul>standard</ul>", await _harness.GetPublishedTemplateAsync("Menu"));
+        Assert.Null(_harness.GetLiveTemplate("Menu"));
+        Assert.Null(_harness.GetLiveResource("brand"));
+        _harness.TagCache.Verify(cache => cache.RemoveTagAsync(ThemeProfileContext.PublishedCacheTag), Times.Exactly(3));
+    }
+
+    [Fact]
+    public async Task PublishAsync_ThenEditing_ChangesNothingForVisitorsUntilItIsPublishedAgain()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.PublishAsync();
+
+        // Act
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+        var before = await _harness.GetPublishedTemplateAsync("Menu");
+        var summary = await _harness.Profiles.GetSummaryAsync(_harness.ProfileId);
+        await _harness.PublishAsync();
+
+        // Assert
+        Assert.Equal("<ul>one</ul>", before);
+        Assert.True(summary.IsPublished && summary.HasUnpublishedChanges);
+        Assert.Equal("<ul>two</ul>", await _harness.GetPublishedTemplateAsync("Menu"));
+    }
+
+    [Fact]
+    public async Task GetPlanAsync_ListsWhatChangesForVisitors()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.SaveTemplateAsync("Content", "<div></div>");
+        await _harness.PublishAsync();
+        var holiday = await _harness.CreateProfileAsync("Holiday");
+        await _harness.SaveTemplateAsync("Menu", "<ul>holiday</ul>", holiday);
+        await _harness.SaveTemplateAsync("Footer", "<footer></footer>", holiday);
+
+        // Act
+        var plan = await _harness.Publisher.GetPlanAsync(holiday);
+
+        // Assert
+        Assert.True(plan.CanPublish);
+        Assert.Equal("Standard", plan.PublishedName);
+        Assert.Equal(
+            [("Content", ThemeDesignChangeStatus.Removed), ("Footer", ThemeDesignChangeStatus.Added), ("Menu", ThemeDesignChangeStatus.Changed)],
+            plan.Changes.Select(change => (change.Name, change.Status)).OrderBy(change => change.Name, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task PublishAsync_WhenTheProfileChangedSinceTheReview_AsksToReviewItAgain()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+
+        // Act
+        var result = await _harness.Publisher.PublishAsync(_harness.ProfileId, plan.Token);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Null(await _harness.GetPublishedTemplateAsync("Menu"));
+    }
+
+    [Fact]
+    public async Task PublishAsync_ATemplateWhoseStylesheetIsGoneFromTheSite_PublishesNothing()
+    {
+        // Arrange: the site's own stylesheet was deleted on another page after the profile used it.
+        await _harness.SetLiveResourceAsync(new SiteResource { ItemId = "brand", Name = "brand", Content = "a{}" });
+        await _harness.SaveTemplateAsync("Menu", "{% style name: \"brand\" %}");
+        var document = await _harness.Resources.GetOrCreateMutableAsync(null);
+        document.Records.Clear();
+        await _harness.Resources.UpdateAsync(document);
+
+        // Act
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var result = await _harness.PublishAsync();
+
+        // Assert
+        Assert.False(plan.CanPublish);
+        Assert.Contains("brand", Assert.Single(result.Errors));
+        Assert.Null(await _harness.GetPublishedTemplateAsync("Menu"));
+    }
+
+    [Fact]
+    public async Task PublishAsync_WithoutThePermissionOfAKindThatChanges_PublishesNothing()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.SaveStylesheetAsync("brand");
+        _harness.SignInWith([.. ThemeDesignHarness.Everything.Except([SiteResourcesPermissions.ManageSiteResources])]);
+
+        // Act
+        var result = await _harness.PublishAsync();
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Null(await _harness.GetPublishedTemplateAsync("Menu"));
+    }
+
+    [Fact]
+    public async Task UnpublishAsync_ShowsTheThemeAsItIsAndKeepsTheProfile()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.PublishAsync();
+
+        // Act
+        var result = await _harness.Publisher.UnpublishAsync();
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Null(await _harness.GetPublishedTemplateAsync("Menu"));
+        Assert.NotNull(await _harness.FindTemplateAsync("Menu"));
+        Assert.True((await _harness.PublishAsync()).Succeeded);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_TakesTheWholeProfileBackAndPublishesOnlyWhenAsked()
+    {
+        // Arrange: the first version has a menu, the second another menu and a stylesheet.
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.PublishAsync();
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+        await _harness.SaveStylesheetAsync("brand");
+        await _harness.PublishAsync();
+        var versions = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions;
+
+        // Act
+        await _harness.Publisher.RestoreAsync(versions[1].VersionId, publish: false);
+        await _harness.CommitAsync();
+        var inProfile = (await _harness.GetContentAsync()).Items;
+        var stillPublished = await _harness.GetPublishedTemplateAsync("Menu");
+        await _harness.Publisher.RestoreAsync(versions[1].VersionId, publish: true);
+        await _harness.CommitAsync();
+
+        // Assert
+        Assert.Equal([2, 1], versions.Select(version => version.Number));
+        Assert.Equal("<ul>one</ul>", Assert.Single(inProfile).Content);
+        Assert.Equal("<ul>two</ul>", stillPublished);
+        Assert.Equal("<ul>one</ul>", await _harness.GetPublishedTemplateAsync("Menu"));
+    }
+
+    [Fact]
+    public async Task RestoreItemAsync_TakesOneItemBackAndLeavesTheOthers()
+    {
+        // Arrange
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
+        await _harness.SaveTemplateAsync("Content", "<div>one</div>");
+        await _harness.PublishAsync();
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.SaveTemplateAsync("Content", "<div>two</div>");
+        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions[0];
+
+        // Act
+        var result = await _harness.Publisher.RestoreItemAsync(version.VersionId, menu);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Equal("<ul>one</ul>", (await _harness.FindTemplateAsync("Menu")).Content);
+        Assert.Equal("<div>two</div>", (await _harness.FindTemplateAsync("Content")).Content);
+    }
+
+    [Fact]
+    public async Task ListVersionsAsync_ManyPublishes_KeepsOnlyTheNewest()
+    {
+        // Act
+        for (var i = 1; i <= 52; i++)
+        {
+            await _harness.SaveTemplateAsync("Menu", $"<ul>{i}</ul>");
+            await _harness.PublishAsync();
+        }
+
+        // Assert
+        var page = await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 100);
+        Assert.Equal((50, 52), (page.TotalCount, page.Versions[0].Number));
+        Assert.True(page.Versions[0].IsLive);
+
+        // The database gives the time back without a kind, and the pages then showed UTC as if it were local.
+        Assert.Equal(DateTimeKind.Utc, page.Versions[0].PublishedUtc.Kind);
+    }
+}

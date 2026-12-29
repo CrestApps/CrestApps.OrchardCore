@@ -1,13 +1,19 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 
 /// <summary>
-/// The source of a template file, beside the live template that takes its place.
+/// A template file, next to the template that takes its place.
 /// </summary>
 public class ThemeFileTemplateViewModel
 {
+    public ThemeProfileSummary Profile { get; set; }
+
     public ThemeFileTemplate File { get; set; }
 
-    public ThemeDesignSourceViewModel Live { get; set; }
+    /// <summary>
+    /// Gets or sets the profile's template by the same name, else the site's own, else <see langword="null"/>.
+    /// </summary>
+    public ThemeProfileItem Template { get; set; }
 }

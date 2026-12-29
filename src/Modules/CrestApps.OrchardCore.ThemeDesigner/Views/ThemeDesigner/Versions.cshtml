@@ -1,0 +1,30 @@
+@model ThemeProfileVersionsViewModel
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsVersions" title="@T["Published versions of {0}", Model.Profile.Name]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Every publish keeps the whole profile as it was. Restore a version to go back to it, or view it to take back a single item."]
+</p>
+
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form asp-action="Versions" asp-route-profileId="@Model.Profile.ProfileId" method="post" class="no-multisubmit">
+    <admin-list name="ThemeProfileVersions" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> The profile was never published."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Version"]" />
+            <admin-list-column name="What" position="30" title="@T["What"]" width="auto" />
+            <admin-list-column name="By" position="40" title="@T["By"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary" asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@Model.Profile.ProfileId">@T["Back"]</a>
+    </div>
+</form>

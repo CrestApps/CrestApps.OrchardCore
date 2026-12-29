@@ -1,7 +1,6 @@
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.Drivers;
@@ -13,11 +12,7 @@ internal sealed class ThemeFileTemplateDisplayDriver : DisplayDriver<ThemeFileTe
 {
     public override Task<IDisplayResult> DisplayAsync(ThemeFileTemplate file, BuildDisplayContext context)
     {
-        if (context.DisplayType is OrchardCoreConstants.DisplayType.SummaryAdmin or OrchardCoreConstants.DisplayType.SummaryAdminGrid
-            && context.Shape is Shape rowShape)
-        {
-            rowShape.Classes.Add("item");
-        }
+        context.PrepareRow();
 
         return CombineAsync(
             View("ThemeFileTemplate_Fields_SummaryAdmin", file)

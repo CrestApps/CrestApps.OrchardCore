@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Adds a stylesheet or script to the user's theme draft or changes it there.
+/// Adds a stylesheet or script to the profile the user works on or changes it there.
 /// </summary>
 public sealed class SaveSiteResourceTool : ThemeDesignTool
 {
@@ -39,6 +39,10 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
         "description": {
           "type": "string",
           "description": "What the resource is for."
+        },
+        "revision": {
+          "type": "string",
+          "description": "The revision getSiteResource returned. Needed only to change one someone else changed last."
         },
         "target": {
           "type": "string",
@@ -87,7 +91,7 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Adds a site stylesheet or script to the user's theme draft, or changes it there, matched by name. When it exists, only the arguments you give change. A Global resource is added to every page of its target; an OnDemand one only where a template asks for it by name. The content is minified; fix and save again when it reports errors.";
+    public override string Description => "Adds a stylesheet or script to the profile the user works on, or changes it there, matched by name. Visitors get it once the profile is published. When the site has no profile, one is created and shown to the user. When it exists, only the arguments you give change. A Global resource is added to every page of its target; an OnDemand one only where a template asks for it by name. The content is minified; fix and save again when it reports errors.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -100,9 +104,11 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
             return "The name argument is required.";
         }
 
-        var draftService = GetDraftService(services);
-        var existing = await draftService.GetResourceAsync(name);
-        var resource = existing?.Draft ?? existing?.Published ?? new SiteResource { Name = name.Trim() };
+        // One the site has of its own is copied into the profile with the changes.
+        var current = await GetProfileManager(services).GetCurrentAsync();
+        var existing = current is null ? null : new ThemeProfileContent(current.Items).FindResource(name);
+        var siteItem = existing?.Resource is null ? await GetItemManager(services).GetSiteItemAsync(ThemeProfileItemKinds.Stylesheet, name) : null;
+        var resource = existing?.Resource ?? siteItem?.Resource ?? new SiteResource { Name = name.Trim() };
 
         if (arguments.TryGetFirstString("type", out var type))
         {
@@ -161,8 +167,17 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
             resource.Enabled = enabled;
         }
 
-        var result = await draftService.SaveResourceAsync(resource);
+        arguments.TryGetFirstString("revision", out var revision);
 
-        return Report(result, $"The {(resource.Type == SiteResourceType.Script ? "script" : "stylesheet")} '{resource.Name}' is saved in the draft. The user sees it while previewing; it goes live when the draft is published.");
+        var item = existing ?? new ThemeProfileItem { Name = resource.Name };
+
+        item.Kind = ThemeProfileItemKinds.GetResourceKind(resource.Type);
+        item.Hidden = false;
+        item.Description = resource.Description;
+        item.Resource = resource;
+
+        var (result, profile) = await SaveItemAsync(services, item, revision);
+
+        return Report(result, $"The {(resource.Type == SiteResourceType.Script ? "script" : "stylesheet")} '{resource.Name}' is saved in the profile '{profile?.Name}'. Visitors get it when the profile is published.");
     }
 }

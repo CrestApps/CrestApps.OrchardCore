@@ -8,6 +8,8 @@ namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 /// </summary>
 public class ThemeFileTemplatesViewModel
 {
+    public ThemeProfileSummary Profile { get; set; }
+
     public string Search { get; set; }
 
     public AdminListContext<ThemeFileTemplate> List { get; set; }

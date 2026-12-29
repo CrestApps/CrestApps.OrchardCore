@@ -24,7 +24,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
     private readonly IShapeTemplateFileProviderAccessor _fileProviderAccessor;
     private readonly IDocumentManager<TemplatesDocument> _templatesManager;
     private readonly IDocumentManager<AdminTemplatesDocument> _adminTemplatesManager;
-    private readonly IThemeDesignDraftService _draftService;
+    private readonly IThemeProfileManager _profileManager;
 
     public ThemeShapeExplorer(
         ISiteService siteService,
@@ -34,7 +34,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         IShapeTemplateFileProviderAccessor fileProviderAccessor,
         IDocumentManager<TemplatesDocument> templatesManager,
         IDocumentManager<AdminTemplatesDocument> adminTemplatesManager,
-        IThemeDesignDraftService draftService)
+        IThemeProfileManager profileManager)
     {
         _siteService = siteService;
         _adminThemeService = adminThemeService;
@@ -43,7 +43,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         _fileProviderAccessor = fileProviderAccessor;
         _templatesManager = templatesManager;
         _adminTemplatesManager = adminTemplatesManager;
-        _draftService = draftService;
+        _profileManager = profileManager;
     }
 
     public async Task<ActiveThemes> GetActiveThemesAsync()
@@ -66,7 +66,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         var published = scope == ThemeDesignScope.Admin
             ? await _adminTemplatesManager.GetOrCreateImmutableAsync()
             : (TemplatesDocument)await _templatesManager.GetOrCreateImmutableAsync();
-        var draft = await _draftService.GetDraftAsync();
+        var profile = new ThemeProfileContent((await _profileManager.GetCurrentAsync())?.Items);
 
         var matches = shapeTable.Bindings
             .Where(binding => string.IsNullOrWhiteSpace(search) ||
@@ -81,8 +81,8 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
             {
                 ShapeType = binding.Key,
                 BindingSource = binding.Value.BindingSource,
-                HasPublishedTemplate = published.Templates.ContainsKey(binding.Key),
-                HasDraftTemplate = draft?.FindTemplate(scope, binding.Key) is not null,
+                HasSiteTemplate = published.Templates.ContainsKey(binding.Key),
+                HasProfileTemplate = profile.FindTemplate(scope, binding.Key) is not null,
             })
             .ToArray();
 

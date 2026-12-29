@@ -1,0 +1,13 @@
+@model ShapeViewModel<ThemeProfileItemVersionSummary>
+
+<a asp-action="Version" asp-controller="ThemeProfileItems" asp-route-profileId="@Model.Value.ProfileId" asp-route-itemId="@Model.Value.ItemId" asp-route-id="@Model.Value.VersionId" class="btn btn-primary btn-sm">@T["View"]</a>
+@if (!Model.Value.IsCurrent)
+{
+    <a asp-action="RollBack"
+       asp-controller="ThemeProfileItems"
+       asp-route-profileId="@Model.Value.ProfileId"
+       asp-route-itemId="@Model.Value.ItemId"
+       asp-route-id="@Model.Value.VersionId"
+       class="btn btn-secondary btn-sm"
+       data-url-af="UnsafeUrl">@T["Roll back"]</a>
+}

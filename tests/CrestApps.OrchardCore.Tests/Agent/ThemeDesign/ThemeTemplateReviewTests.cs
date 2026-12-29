@@ -110,8 +110,8 @@ public sealed class ThemeTemplateReviewTests
         var advice = ThemeTemplateReview.GetNewThemeAdvice(
             [
                 ("content__blog", "Areas/TheBlogTheme/Views/Content-Blog.liquid"),
-                ("Layout", "theme draft"),
-                ("Content_Summary__BlogPost", "theme draft"),
+                ("Layout", "template of the profile"),
+                ("Content_Summary__BlogPost", "template of the profile"),
             ],
             siteStylesheetBytes: 700);
 
@@ -124,7 +124,7 @@ public sealed class ThemeTemplateReviewTests
 
     [Fact]
     public void GetNewThemeAdvice_ADoneThemeHasNothingLeft()
-        => Assert.Empty(ThemeTemplateReview.GetNewThemeAdvice([("content__blog", "theme draft")], siteStylesheetBytes: 9000));
+        => Assert.Empty(ThemeTemplateReview.GetNewThemeAdvice([("content__blog", "template of the profile")], siteStylesheetBytes: 9000));
 
     [Fact]
     public void CountInlineStyles_CountsStyleAttributesOnly()

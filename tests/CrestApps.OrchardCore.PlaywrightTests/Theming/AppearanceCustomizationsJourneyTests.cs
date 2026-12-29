@@ -12,20 +12,20 @@ using OrchardCore.Templates.Services;
 namespace CrestApps.OrchardCore.PlaywrightTests.Theming;
 
 /// <summary>
-/// The appearance customizations end to end: a designer adds a stylesheet and a template by hand, is stopped from saving
-/// a template that would break the site, publishes the template with the stylesheet it needs, is warned before
-/// overwriting a newer edit, and goes back to an earlier version and to the theme's own file.
+/// The appearance customizations end to end: a designer fills a profile from the 'Add' dialog, is stopped from saving a
+/// template that would break the site, publishes the profile as a whole, keeps a second one for the holidays next to
+/// it, switches visitors between the two, and goes back to earlier versions of a profile and of one item.
 /// </summary>
 public sealed class AppearanceCustomizationsJourneyTests
 {
+    private const string Profiles = "Admin/appearance-customizations";
     private const string TemplateName = "Content__Page";
 
     // The list's filters are Orchard Core's select picker, whose style sheet takes the focus outline away.
     private static readonly string[] _filters =
     [
         "focus-visible: button \"All types\":",
-        "focus-visible: button \"Live and draft\":",
-        "focus-visible: button \"In my draft\":",
+        "focus-visible: button \"Everything\":",
     ];
 
     private static readonly string[] _fileFilters =
@@ -34,6 +34,10 @@ public sealed class AppearanceCustomizationsJourneyTests
         "focus-visible: button \"All files\":",
         "focus-visible: button \"CrestApps Theme (active)\":",
     ];
+
+    // The check clicks beside the dialog before it presses Tab, so Bootstrap gives the focus to this link by script, for which
+    // browsers show no outline. Someone who only uses the keyboard sees it.
+    private static readonly string[] _dialog = [.. _filters, "focus-visible: a \"From a theme\":"];
 
     // Monaco draws the caret itself, on top of the text area it types in.
     private static readonly string[] _codeEditor = ["focus-visible: textarea \"{% style name:"];
@@ -49,7 +53,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
     [Theory]
     [MemberData(nameof(Viewports))]
-    public async Task Designer_AddsPublishesAndRestoresATemplate(string viewportName)
+    public async Task Designer_KeepsTwoProfilesAndSwitchesBetweenThem(string viewportName)
     {
         // Arrange
         var viewport = Viewport.Named(viewportName);
@@ -74,9 +78,7 @@ public sealed class AppearanceCustomizationsJourneyTests
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await using var visitor = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
-
-        // Act: add a stylesheet from the empty list.
-        await admin.GotoAsync("Admin/appearance-customizations");
+        await admin.GotoAsync(Profiles);
         await Expect(admin.Page.GetByText("Nothing here!")).ToBeVisibleAsync();
 
         // Assert: the menu has one entry for templates, which stays on one line while it is selected.
@@ -90,103 +92,129 @@ public sealed class AppearanceCustomizationsJourneyTests
                 "title => { const range = document.createRange(); range.selectNodeContents(title); return new Set([...range.getClientRects()].map(line => Math.round(line.top))).size; }"));
         }
 
-        await CheckAsync(admin, "appearance-empty", _filters);
+        await CheckAsync(admin, "appearance-empty");
+
+        // Act: add a profile, and a stylesheet from its 'Add' dialog.
+        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Add profile", Exact = true }).ClickAsync();
+        await admin.Page.Locator("#Name").FillAsync("Standard");
+        await CheckAsync(admin, "appearance-add-profile");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+        await Expect(admin.Page.Locator("#modalAddThemeProfileItem.show [data-appearance-source]")).ToHaveCountAsync(4);
+        await WaitForDialogAsync(admin);
+        await CheckAsync(admin, "appearance-add-dialog", _dialog);
+        await admin.Page.Locator("#modalAddThemeProfileItem").GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Expect(admin.Page.Locator("#modalAddThemeProfileItem")).ToBeHiddenAsync();
         await AddAsync(admin, "Stylesheet");
         await admin.Page.Locator("input[name$='Name']").First.FillAsync("site-colors");
         await TypeAsync(admin, ".designed { color: rgb(1, 2, 3); }");
         await SaveAsync(admin);
-        await Expect(Row(admin, "site-colors")).ToContainTextAsync("Added in your draft");
         await Expect(Row(admin, "site-colors")).ToContainTextAsync("Front end, every page");
-        await Expect(admin.Page.Locator("a[href*='/site-resources']")).ToHaveCountAsync(0);
 
         // Act: a template that asks for a stylesheet nothing defines would fail every page, so it is not saved.
         await AddAsync(admin, "Front-end template");
         await admin.Page.Locator("#Name").FillAsync(TemplateName);
-        await TypeAsync(admin, "{% style name: \"site-colours\" %}<h1 class=\"designed\">First design</h1>");
+        await TypeAsync(admin, "{% style name: \"site-colours\" %}<h1 class=\"designed\">Standard design</h1>");
         await SaveAsync(admin);
         await Expect(admin.Page.Locator(".validation-summary-errors")).ToContainTextAsync("site-colours");
         await CheckAsync(admin, "appearance-template-refused", _codeEditor);
 
-        // Act: with the right name it is.
-        await TypeAsync(admin, "{% style name: \"site-colors\" %}<h1 class=\"designed\">First design</h1>");
+        // Act: with the right name it is, and the designer looks at the profile before anyone else does.
+        await TypeAsync(admin, "{% style name: \"site-colors\" %}<h1 class=\"designed\">Standard design</h1>");
         await SaveAsync(admin);
-        await Expect(Row(admin, TemplateName)).ToContainTextAsync("Not live");
-        await CheckAsync(admin, "appearance-list", _filters);
-
-        // Assert: only the designer sees the draft.
+        await Expect(Row(admin, TemplateName)).ToBeVisibleAsync();
+        await ClickButtonAsync(admin, "Preview");
+        await Expect(Summary(admin)).ToContainTextAsync("You preview it while you browse");
+        await CheckAsync(admin, "appearance-profile", _filters);
         await admin.GotoAsync("");
         await Expect(admin.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
-        await Expect(admin.Page.Locator("link[href*='/appearance-customizations/resources/site-colors']")).ToHaveCountAsync(1);
-        Assert.DoesNotContain("theme-designer", await admin.Page.ContentAsync(), StringComparison.Ordinal);
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+        await Expect(admin.Page.Locator("[data-appearance-preview-bar]")).ToContainTextAsync("Standard");
+        await AssertVisitorSeesAsync(visitor, null);
 
-        // Act: publishing the template takes the stylesheet it asks for along.
-        await admin.GotoAsync("Admin/appearance-customizations");
-        await ActAsync(admin, TemplateName, "Publish");
-        await Expect(admin.Page.Locator("[data-appearance-publish-required]")).ToContainTextAsync("site-colors");
-        await CheckAsync(admin, "appearance-publish");
-        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
-        await Expect(Row(admin, TemplateName)).ToContainTextAsync("Live");
+        // Assert: nothing publishes a single item.
+        await admin.GotoAsync(Profiles);
+        await OpenAsync(admin, "Standard");
+        await Expect(Row(admin, TemplateName).GetByText("Publish", new() { Exact = true })).ToHaveCountAsync(0);
 
-        // Assert: the list keeps people in its own editors, because Orchard Core's save straight to the live site.
-        await Expect(Row(admin, TemplateName).Locator("a[href*='/appearance-customizations/history']")).ToHaveCountAsync(1);
-        await Expect(Row(admin, TemplateName).Locator("a[href*='/Templates/']")).ToHaveCountAsync(0);
-        Assert.DoesNotContain("theme-designer", await admin.Page.ContentAsync(), StringComparison.Ordinal);
-
-        // Assert
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("First design");
+        // Act: publish the profile as a whole.
+        await PublishAsync(admin, "appearance-publish");
+        await AssertVisitorSeesAsync(visitor, "Standard design");
         await Expect(visitor.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)");
 
-        // Act: someone changes the live template elsewhere while the designer drafts another change.
+        // Act: keep a second look for the holidays, made from the first.
+        await admin.GotoAsync(Profiles);
+        await ActAsync(admin, "Standard", "Duplicate");
+        await admin.Page.Locator("#Name").FillAsync("Holiday");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await ActAsync(admin, TemplateName, "Edit");
+        await TypeAsync(admin, "<h1 class=\"designed\">Holiday design</h1>");
+        await SaveAsync(admin);
+        await AssertVisitorSeesAsync(visitor, "Standard design");
+        await admin.GotoAsync(Profiles);
+        await Expect(Row(admin, "Standard")).ToContainTextAsync("Published");
+        await Expect(Row(admin, "Holiday")).ToContainTextAsync("Not published");
+        await CheckAsync(admin, "appearance-profiles");
+
+        // Act: switch to the holidays, and back.
+        await OpenAsync(admin, "Holiday");
+        await PublishAsync(admin, "appearance-publish-other");
+        await AssertVisitorSeesAsync(visitor, "Holiday design");
+        await admin.GotoAsync(Profiles);
+        await OpenAsync(admin, "Standard");
+        await PublishAsync(admin);
+        await AssertVisitorSeesAsync(visitor, "Standard design");
+
+        // Act: change the published profile, and roll the item back from its history.
         await ActAsync(admin, TemplateName, "Edit");
         await TypeAsync(admin, "<h1 class=\"designed\">Second design</h1>");
         await SaveAsync(admin);
-        await _site.Host.InTenantAsync(tenant.Name, async services =>
-        {
-            await services.GetRequiredService<TemplatesManager>().UpdateTemplateAsync(TemplateName, new Template { Content = "<h1 class=\"designed\">Made elsewhere</h1>" });
-
-            return true;
-        });
-        await admin.GotoAsync("Admin/appearance-customizations");
-        await Expect(Row(admin, TemplateName)).ToContainTextAsync("Newer version live");
-        await ActAsync(admin, TemplateName, "Compare with live");
-        await Expect(admin.Page.GetByText("Made elsewhere")).ToBeVisibleAsync();
+        await Expect(Row(admin, TemplateName)).ToContainTextAsync("Changed since published");
+        await AssertVisitorSeesAsync(visitor, "Standard design");
+        await ActAsync(admin, TemplateName, "Compare");
+        await Expect(admin.Page.GetByText("Second design")).ToBeVisibleAsync();
         await CheckAsync(admin, "appearance-compare");
-        await ClickAsync(admin, ".action-bar-bottom a.btn-primary");
-
-        // Assert: the newer version is only overwritten after the warning.
-        await Expect(admin.Page.Locator(".alert-warning")).ToContainTextAsync(TemplateName);
-        await CheckAsync(admin, "appearance-publish-conflict");
-        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Overwrite and publish" }).ClickAsync();
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("Second design");
-
-        // Act: go back to the first version.
+        await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
+        await PublishAsync(admin);
+        await AssertVisitorSeesAsync(visitor, "Second design");
         await ActAsync(admin, TemplateName, "History");
-        await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(4);
-        await Expect(admin.Page.Locator(".item").Nth(1)).ToContainTextAsync("Changed elsewhere");
+        await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(2);
         await CheckAsync(admin, "appearance-history");
-        var recordedAt = (await admin.Page.Locator(".item").Nth(2).GetByRole(AriaRole.Link).First.InnerTextAsync()).Trim();
-        await admin.Page.Locator(".item").Nth(2).GetByRole(AriaRole.Link, new() { Name = "View" }).ClickAsync();
-        await Expect(admin.Page.GetByText("First design")).ToBeVisibleAsync();
+        var recordedAt = (await admin.Page.Locator(".item").Nth(1).GetByRole(AriaRole.Link).First.InnerTextAsync()).Trim();
+        await admin.Page.Locator(".item").Nth(1).GetByRole(AriaRole.Link).First.ClickAsync();
 
         // The list and the version show the same time, in the site's time zone.
-        await Expect(admin.Page.GetByText("Kept " + recordedAt)).ToBeVisibleAsync();
-        await CheckAsync(admin, "appearance-version");
+        await Expect(admin.Page.GetByText("Saved " + recordedAt)).ToBeVisibleAsync();
+        await CheckAsync(admin, "appearance-item-version");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
-        await ConfirmAsync(admin);
-        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Restored");
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync("First design");
+        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
+        await AssertVisitorSeesAsync(visitor, "Second design");
 
-        // Act: go back to the theme's own file.
-        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Use the theme's own file" }).ClickAsync();
+        // Act: go back to the first published version of the whole profile.
+        await admin.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Link, new() { Name = "Back" }).ClickAsync();
+        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Published versions" }).ClickAsync();
+        await Expect(admin.Page.Locator(".item")).ToHaveCountAsync(3);
+        await CheckAsync(admin, "appearance-versions");
+        await admin.Page.Locator(".item").Last.GetByRole(AriaRole.Link).First.ClickAsync();
+        await CheckAsync(admin, "appearance-version");
+        var restore = admin.Page.Locator(".action-bar-bottom button[name='publish']");
+
+        // On a phone the button is in the menu of the action bar.
+        if (!await restore.IsVisibleAsync())
+        {
+            await admin.Page.Locator(".action-bar-menu-toggle").ClickAsync();
+        }
+
+        await restore.ClickAsync();
         await ConfirmAsync(admin);
-        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Removed");
-        await visitor.GotoAsync("");
-        await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+        await AssertVisitorSeesAsync(visitor, "Standard design");
+
+        // Act: show the theme as it is.
+        await admin.GotoAsync(Profiles);
+        await ActAsync(admin, "Standard", "Unpublish");
+        await ConfirmAsync(admin);
+        await Expect(Row(admin, "Standard")).ToContainTextAsync("Not published");
+        await AssertVisitorSeesAsync(visitor, null);
         await Expect(visitor.Page.GetByText("Find your next trail")).ToBeVisibleAsync();
         Assert.Empty(visitor.Problems);
     }
@@ -206,14 +234,28 @@ public sealed class AppearanceCustomizationsJourneyTests
         var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
 
+        // The site has a template of its own, made outside the profiles.
+        await _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            await services.GetRequiredService<TemplatesManager>().UpdateTemplateAsync("Content__Imported", new Template { Content = "<p>Imported</p>" });
+
+            return true;
+        });
+
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+        await admin.GotoAsync(Profiles + "/add-profile");
+        await admin.Page.Locator("#Name").FillAsync("Standard");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        var profile = new Uri(admin.Page.Url).AbsolutePath.TrimStart('/');
+        profile = profile[profile.IndexOf("Admin/", StringComparison.Ordinal)..];
 
         // Act: find a Liquid file of a theme that isn't active.
-        await admin.GotoAsync("Admin/appearance-customizations");
-        await AddAsync(admin, "From a theme or feature");
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+        await admin.Page.Locator("[data-appearance-source='SiteTemplate']").GetByRole(AriaRole.Link, new() { Name = "From a theme" }).ClickAsync();
         await CheckAsync(admin, "appearance-files", _fileFilters);
-        await admin.GotoAsync("Admin/appearance-customizations/files?kind=SiteTemplate&place=Theme:TheBlogTheme&show=Liquid&search=Content__Article");
+        await admin.GotoAsync(profile + "/files?scope=Site&place=Theme:TheBlogTheme&show=Liquid&search=Content__Article");
         await Expect(Row(admin, "Content__Article")).ToContainTextAsync("Not in use");
         await Row(admin, "Content__Article").GetByRole(AriaRole.Link, new() { Name = "Content__Article", Exact = true }).ClickAsync();
         await Expect(admin.Page.Locator("pre code")).ToContainTextAsync("Model.ContentItem");
@@ -225,37 +267,94 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(admin.Page.Locator("#Content")).ToHaveValueAsync(new Regex("Model.ContentItem"));
         await Expect(admin.Page.Locator(".monaco-editor").First).ToBeVisibleAsync();
         await SaveAsync(admin);
-        await Expect(Row(admin, "Content__Article")).ToContainTextAsync("Added in your draft");
+        await Expect(Row(admin, "Content__Article")).ToBeVisibleAsync();
 
         // Act: give it another name, and add a second one.
         await ActAsync(admin, "Content__Article", "Edit");
         await admin.Page.Locator("#Name").FillAsync("Content__Story");
         await SaveAsync(admin);
-        await Expect(Row(admin, "Content__Story")).ToContainTextAsync("Added in your draft");
+        await Expect(Row(admin, "Content__Story")).ToBeVisibleAsync();
         await Expect(Row(admin, "Content__Article")).ToHaveCountAsync(0);
         await AddAsync(admin, "Front-end template");
         await admin.Page.Locator("#Name").FillAsync("Content__News");
         await TypeAsync(admin, "<p>News</p>");
         await SaveAsync(admin);
 
-        // Act: publish both together.
-        await ActOnAllAsync(admin, "Publish");
-        await Expect(admin.Page.Locator("main")).ToContainTextAsync("Content__Story");
-        await Expect(admin.Page.Locator("main")).ToContainTextAsync("Content__News");
-        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
-        await Expect(Row(admin, "Content__Story")).ToContainTextAsync("Live");
-        await Expect(Row(admin, "Content__News")).ToContainTextAsync("Live");
+        // Act: look at the site's own template, and bring it into the profile.
+        await Expect(Row(admin, "Content__Imported")).ToContainTextAsync("The site's own");
+        await ActAsync(admin, "Content__Imported", "View");
+        await CheckAsync(admin, "appearance-site-item");
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Copy into the profile" }).ClickAsync();
+        await Expect(admin.Page.Locator("#Name")).ToHaveValueAsync("Content__Imported");
+        await ClickAsync(admin, ".action-bar-bottom a.cancel");
+        await Expect(Row(admin, "Content__Imported")).ToContainTextAsync("Replaces the site's own");
+        await PublishAsync(admin);
 
-        // Act: remove both in the draft, then think again.
-        await ActOnAllAsync(admin, "Remove");
-        await Expect(Row(admin, "Content__Story")).ToContainTextAsync("Removed in your draft");
-        await Expect(Row(admin, "Content__News")).ToContainTextAsync("Removed in your draft");
-        await ActOnAllAsync(admin, "Drop from draft");
+        // Act: take everything out of the profile, then think again.
+        await ActOnAllAsync(admin, "Take out of the profile");
+        await Expect(Row(admin, "Content__Story")).ToHaveCountAsync(0);
+        await Expect(Row(admin, "Content__News")).ToHaveCountAsync(0);
+        await Expect(Summary(admin)).ToContainTextAsync("It has changes since");
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Undo changes" }).ClickAsync();
+        await ConfirmAsync(admin);
 
         // Assert
-        await Expect(Row(admin, "Content__Story")).Not.ToContainTextAsync("Removed in your draft");
-        await Expect(admin.Page.Locator("[data-appearance-draft-summary]")).ToHaveCountAsync(0);
+        await Expect(Row(admin, "Content__Story")).ToBeVisibleAsync();
+        await Expect(Row(admin, "Content__News")).ToBeVisibleAsync();
+        await Expect(Summary(admin)).Not.ToContainTextAsync("It has changes since");
     }
+
+    private static ILocator Summary(SitePage admin)
+        => admin.Page.Locator("[data-appearance-profile-summary]");
+
+    private static async Task OpenAsync(SitePage admin, string profile)
+    {
+        await Row(admin, profile).GetByRole(AriaRole.Link, new() { Name = profile, Exact = true }).ClickAsync();
+        await Expect(Summary(admin)).ToBeVisibleAsync();
+    }
+
+    private static async Task ClickButtonAsync(SitePage admin, string name)
+    {
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true }).ClickAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    private static async Task PublishAsync(SitePage admin, string screenshot = null)
+    {
+        await CloseMessagesAsync(admin);
+        await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Publish profile" }).ClickAsync();
+        await Expect(admin.Page.Locator("[data-appearance-publish-changes]")).ToContainTextAsync("Content__");
+
+        if (screenshot is not null)
+        {
+            await CheckAsync(admin, screenshot);
+        }
+
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(Summary(admin)).ToContainTextAsync("Everyone sees this profile.");
+    }
+
+    private static async Task AssertVisitorSeesAsync(SitePage visitor, string heading)
+    {
+        await visitor.GotoAsync("");
+
+        if (heading is null)
+        {
+            await Expect(visitor.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+        }
+        else
+        {
+            await Expect(visitor.Page.Locator("h1.designed")).ToHaveTextAsync(heading);
+        }
+
+        await Expect(visitor.Page.Locator("[data-appearance-preview-bar]")).ToHaveCountAsync(0);
+    }
+
+    // Bootstrap fades the dialog in, and a half transparent text fails the contrast check.
+    private static Task<IJSHandle> WaitForDialogAsync(SitePage admin)
+        => admin.Page.WaitForFunctionAsync("() => getComputedStyle(document.querySelector('.modal.show')).opacity === '1' && getComputedStyle(document.querySelector('.modal-backdrop')).opacity === '0.5'");
 
     private static async Task ActOnAllAsync(SitePage admin, string action)
     {
@@ -285,7 +384,7 @@ public sealed class AppearanceCustomizationsJourneyTests
     {
         await CloseMessagesAsync(admin);
         await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
-        await admin.Page.Locator(".dropdown-menu.show").GetByText(kind, new() { Exact = true }).ClickAsync();
+        await admin.Page.Locator("#modalAddThemeProfileItem.show").GetByRole(AriaRole.Link, new() { Name = "Add " + kind, Exact = true }).ClickAsync();
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 

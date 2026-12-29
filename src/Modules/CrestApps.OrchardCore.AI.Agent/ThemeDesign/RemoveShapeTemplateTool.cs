@@ -1,14 +1,12 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Removes a shape template in the user's theme draft.
+/// Takes a shape template out of the profile.
 /// </summary>
 public sealed class RemoveShapeTemplateTool : ThemeDesignTool
 {
@@ -41,7 +39,7 @@ public sealed class RemoveShapeTemplateTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Marks a published front-end or admin template for removal in the user's theme draft, so the theme's own template is used again once the draft is published. A template the draft added is simply dropped.";
+    public override string Description => "Takes a front-end or admin template out of the current profile. When only the site has it of its own, the profile leaves it out instead, so the theme's own template is used with this profile. Visitors see nothing until the profile is published.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -49,15 +47,8 @@ public sealed class RemoveShapeTemplateTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var scope = GetScope(arguments);
-
-        if (!arguments.TryGetFirstString("name", out var name))
-        {
-            return "The name argument is required.";
-        }
-
-        var result = await GetDraftService(services).RemoveTemplateAsync(scope, name);
-
-        return Report(result, $"The template '{name}' is removed in the draft.");
+        return arguments.TryGetFirstString("name", out var name)
+            ? await RemoveItemAsync(services, ThemeProfileItemKinds.GetTemplateKind(GetScope(arguments)), name)
+            : "The name argument is required.";
     }
 }

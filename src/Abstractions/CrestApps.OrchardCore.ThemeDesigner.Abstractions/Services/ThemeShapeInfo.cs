@@ -17,12 +17,12 @@ public sealed class ThemeShapeInfo
     public string BindingSource { get; set; }
 
     /// <summary>
-    /// Gets or sets whether a published template replaces it.
+    /// Gets or sets whether the site has a template of its own for it.
     /// </summary>
-    public bool HasPublishedTemplate { get; set; }
+    public bool HasSiteTemplate { get; set; }
 
     /// <summary>
-    /// Gets or sets whether the draft changes its template.
+    /// Gets or sets whether the profile the user works on has a template for it.
     /// </summary>
-    public bool HasDraftTemplate { get; set; }
+    public bool HasProfileTemplate { get; set; }
 }

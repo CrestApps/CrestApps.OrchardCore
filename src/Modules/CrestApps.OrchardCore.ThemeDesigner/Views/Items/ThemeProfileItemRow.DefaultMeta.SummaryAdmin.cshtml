@@ -1,0 +1,13 @@
+@using System.Globalization
+
+@model ShapeViewModel<ThemeProfileItemRow>
+
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@if (Model.Value.Item.ModifiedUtc is var modifiedAt && modifiedAt != default)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(modifiedAt)).ToString("g", CultureInfo.CurrentUICulture))">
+        <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
+        @await DisplayAsync(await New.Timespan(Utc: modifiedAt))
+    </span>
+}

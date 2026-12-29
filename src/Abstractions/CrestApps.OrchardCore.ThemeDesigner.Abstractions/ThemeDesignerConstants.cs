@@ -6,9 +6,14 @@ namespace CrestApps.OrchardCore.ThemeDesigner;
 public static class ThemeDesignerConstants
 {
     /// <summary>
-    /// The path, under the tenant, that serves the site resources of the signed-in designer's draft.
+    /// The path, under the tenant, that serves the stylesheets and scripts of the profile the signed-in user previews.
     /// </summary>
-    public const string DraftResourcesRoutePrefix = "appearance-customizations/resources";
+    public const string PreviewResourcesRoutePrefix = "appearance-customizations/preview";
+
+    /// <summary>
+    /// The path, under the tenant, that serves the stylesheets and scripts of the published profile.
+    /// </summary>
+    public const string PublishedResourcesRoutePrefix = "appearance-customizations/published";
 
     /// <summary>
     /// The feature identifiers of the Theme Designer module.

@@ -1,0 +1,26 @@
+namespace CrestApps.OrchardCore.ThemeDesigner.Services;
+
+/// <summary>
+/// The rules of a kind of item: what is wrong with it when it is saved or published, and what happens when the site
+/// starts or stops showing it. Handlers get the items of every kind and look at their own.
+/// </summary>
+public interface IThemeProfileItemHandler
+{
+    /// <summary>
+    /// Checks a change to a profile before it is saved, and completes the changed items, such as minifying them.
+    /// </summary>
+    /// <param name="context">The change.</param>
+    Task ChangingAsync(ThemeProfileChangingContext context);
+
+    /// <summary>
+    /// Checks a profile before it is published, whole.
+    /// </summary>
+    /// <param name="context">What the site shows and what it is about to show.</param>
+    Task PublishingAsync(ThemeProfilePublishingContext context);
+
+    /// <summary>
+    /// Runs after the site changed to another profile, to another version of one, or to none.
+    /// </summary>
+    /// <param name="context">What the site showed and what it shows now.</param>
+    Task PublishedAsync(ThemeProfilePublishedContext context);
+}

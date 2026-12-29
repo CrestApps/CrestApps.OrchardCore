@@ -1,14 +1,12 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Lists the published and drafted shape templates.
+/// Lists the shape templates of the profile and the site.
 /// </summary>
 public sealed class ListShapeTemplatesTool : ThemeDesignTool
 {
@@ -36,7 +34,7 @@ public sealed class ListShapeTemplatesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Lists the front-end or admin shape templates: the published ones merged with the changes in the user's theme draft, with what the draft does to each.";
+    public override string Description => "Lists the front-end or admin shape templates: those of the current profile, with how each changed since the profile was last published, and those the site has of its own underneath.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -45,8 +43,11 @@ public sealed class ListShapeTemplatesTool : ThemeDesignTool
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var scope = GetScope(arguments);
-        var templates = await GetDraftService(services).ListTemplatesAsync(scope);
 
-        return Serialize(new { scope, templates });
+        return Serialize(new
+        {
+            scope,
+            templates = await ListItemsAsync(services, row => row.Item.Kind == ThemeProfileItemKinds.GetTemplateKind(scope)),
+        });
     }
 }

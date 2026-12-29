@@ -113,13 +113,13 @@ internal static partial class ThemeTemplateReview
     public const int MinNewThemeStylesheetBytes = 3000;
 
     /// <summary>
-    /// Gets whether a draft layout builds a new theme: it leaves out stylesheets or scripts the theme's own layout
+    /// Gets whether a layout builds a new theme: it leaves out stylesheets or scripts the theme's own layout
     /// loads.
     /// </summary>
     /// <param name="themeLayout">The source of the theme's own layout.</param>
-    /// <param name="draftLayout">The draft's layout.</param>
-    public static bool IsNewTheme(string themeLayout, string draftLayout)
-        => !string.IsNullOrEmpty(draftLayout) && GetDroppedResources(themeLayout, draftLayout).Count > 0;
+    /// <param name="layout">The profile's layout.</param>
+    public static bool IsNewTheme(string themeLayout, string layout)
+        => !string.IsNullOrEmpty(layout) && GetDroppedResources(themeLayout, layout).Count > 0;
 
     /// <summary>
     /// Builds the to-do list a preview of a new theme returns: the parts of the page the theme still draws and a
@@ -132,7 +132,7 @@ internal static partial class ThemeTemplateReview
         var advice = new List<string>();
 
         var themeDrawn = rendered
-            .Where(template => template.Source is not ("theme draft" or "published template"))
+            .Where(template => template.Source is not ("template of the profile" or "template of the site"))
             .Where(template => !IsLayout(template.Name))
             .Select(template => $"{template.Name} ({template.Source})")
             .Distinct(StringComparer.OrdinalIgnoreCase)

@@ -1,4 +1,3 @@
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.ViewModels;
@@ -22,12 +21,6 @@ public class ThemeTemplateEditViewModel
     /// Gets or sets the Liquid.
     /// </summary>
     public string Content { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether it is a front-end or an admin template.
-    /// </summary>
-    [BindNever]
-    public ThemeDesignChangeKind Kind { get; set; }
 
     /// <summary>
     /// Gets or sets whether the template is being added.

@@ -1,14 +1,11 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Turns the preview of the user's theme draft on or off.
+/// Turns the preview of the profile the user works on on or off.
 /// </summary>
 public sealed class SetThemeDesignPreviewTool : ThemeDesignTool
 {
@@ -24,7 +21,7 @@ public sealed class SetThemeDesignPreviewTool : ThemeDesignTool
       "properties": {
         "enabled": {
           "type": "boolean",
-          "description": "True to show the draft, false to show the published site."
+          "description": "True to show the profile, false to show the site as visitors see it."
         }
       },
       "additionalProperties": false,
@@ -36,7 +33,7 @@ public sealed class SetThemeDesignPreviewTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Turns on or off whether the user sees their theme draft while browsing the site. The draft is kept either way.";
+    public override string Description => "Turns on or off whether the user sees the profile they work on while browsing the site. The profile is kept either way.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -49,10 +46,15 @@ public sealed class SetThemeDesignPreviewTool : ThemeDesignTool
             return "The enabled argument is required.";
         }
 
-        var result = await GetDraftService(services).SetPreviewAsync(enabled);
+        var manager = GetProfileManager(services);
 
-        return Report(result, enabled
-            ? "The user sees the draft while browsing the site."
-            : "The user sees the published site while browsing. The draft is kept.");
+        if (!enabled)
+        {
+            return Report(await manager.SetPreviewAsync(null), "The user sees the site as visitors do while browsing. The profile is kept.");
+        }
+
+        return await manager.GetCurrentAsync() is { } profile
+            ? Report(await manager.SetPreviewAsync(profile.ProfileId), $"The user sees the profile '{profile.Name}' while browsing the site.")
+            : NoProfile;
     }
 }

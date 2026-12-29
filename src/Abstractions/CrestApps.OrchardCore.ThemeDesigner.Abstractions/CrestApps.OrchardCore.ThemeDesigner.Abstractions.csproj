@@ -6,10 +6,10 @@
     <Description>
       $(CrestAppsDescription)
 
-      Public contracts for theme drafts: changes to the front-end templates, the admin templates and the site
-      resources that only their designer sees until they are published, and the shapes a theme renders.
+      Public contracts for appearance profiles: the templates, stylesheets, scripts and other items that make up a look
+      of the site, the source of each kind of item, publishing and versions, and the shapes a theme renders.
     </Description>
-    <PackageTags>$(PackageTags) Theming Templates Liquid Design Drafts Abstractions</PackageTags>
+    <PackageTags>$(PackageTags) Theming Templates Liquid Design Profiles Abstractions</PackageTags>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,0 +1,237 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Storage;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Environment.Cache;
+
+namespace CrestApps.OrchardCore.ThemeDesigner.Services;
+
+internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
+{
+    private readonly ThemeDesignAccess _access;
+    private readonly ThemeProfileStore _store;
+    private readonly ThemeProfileEditor _editor;
+    private readonly IEnumerable<IThemeProfileItemHandler> _handlers;
+    private readonly ITagCache _tagCache;
+
+    internal readonly IStringLocalizer S;
+
+    public ThemeProfilePublisher(
+        ThemeDesignAccess access,
+        ThemeProfileStore store,
+        ThemeProfileEditor editor,
+        IEnumerable<IThemeProfileItemHandler> handlers,
+        ITagCache tagCache,
+        IStringLocalizer<ThemeProfilePublisher> stringLocalizer)
+    {
+        _access = access;
+        _store = store;
+        _editor = editor;
+        _handlers = handlers;
+        _tagCache = tagCache;
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId)
+    {
+        if (!await _access.CanDesignAsync() || await _store.FindAsync(profileId) is not { } profile)
+        {
+            return null;
+        }
+
+        var published = await _store.GetPublishedAsync();
+        var after = new ThemeProfileContent(profile.Items);
+        var changes = ThemeProfileComparer.Compare(published.Content, after);
+        var context = new ThemeProfilePublishingContext(published.Content, after);
+
+        context.Errors.AddRange(await _access.GetRefusalsAsync(changes.Select(change => change.Kind)));
+
+        foreach (var handler in _handlers)
+        {
+            await handler.PublishingAsync(context);
+        }
+
+        var state = await _store.GetStateAsync(_access.UserId);
+
+        return new ThemeProfilePublishPlan
+        {
+            Profile = ThemeProfileManager.Summarize(profile, published.ProfileId, state, state?.CurrentProfileId),
+            PublishedName = published.ProfileName,
+            Changes = changes,
+            Errors = context.Errors.Distinct(StringComparer.Ordinal).ToArray(),
+            Token = $"{profile.Revision}.{published.VersionId}",
+        };
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> PublishAsync(string profileId, string token = null)
+    {
+        if (await _access.GetRefusalAsync() is { } refusal)
+        {
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        if (await GetPlanAsync(profileId) is not { } plan)
+        {
+            return ProfileNotFound();
+        }
+
+        if (token is not null && token != plan.Token)
+        {
+            return ThemeDesignResult.Failed(S["The profile, or what the site shows, changed after you opened this page. Look at the changes again, then publish."]);
+        }
+
+        if (plan.Errors.Count > 0)
+        {
+            return ThemeDesignResult.Failed(plan.Errors);
+        }
+
+        if (!plan.CanPublish)
+        {
+            return ThemeDesignResult.Failed(S["The site shows '{0}' as it is already.", plan.Profile.Name]);
+        }
+
+        var profile = await _store.FindAsync(profileId);
+        var before = (await _store.GetPublishedAsync()).Content;
+        var version = await _store.AddVersionAsync(profile, _access.UserName);
+
+        profile.LastPublishedVersionId = version.VersionId;
+        profile.LastPublishedUtc = version.PublishedUtc;
+        profile.LastPublishedFingerprint = profile.GetFingerprint();
+
+        await _store.SaveAsync(profile);
+        await _store.SetPublishedAsync(profile, version);
+        await SwitchedAsync(before, new ThemeProfileContent(version.Items));
+
+        return ThemeDesignResult.Success(profileId);
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> UnpublishAsync()
+    {
+        if (await _access.GetRefusalAsync() is { } refusal)
+        {
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        var published = await _store.GetPublishedAsync();
+
+        if (string.IsNullOrEmpty(published.ProfileId))
+        {
+            return ThemeDesignResult.Failed(S["No profile is published."]);
+        }
+
+        if (await _access.GetRefusalsAsync(published.Content.Items.Select(item => item.Kind)) is { Count: > 0 } refusals)
+        {
+            return ThemeDesignResult.Failed(refusals);
+        }
+
+        var before = published.Content;
+
+        await _store.SetPublishedAsync(null, null);
+        await SwitchedAsync(before, ThemeProfileContent.Empty);
+
+        return ThemeDesignResult.Success();
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeVersionPage<ThemeProfileVersionSummary>> ListVersionsAsync(string profileId, int skip, int take)
+    {
+        if (!await _access.CanDesignAsync() || await _store.FindAsync(profileId) is null)
+        {
+            return null;
+        }
+
+        var live = (await _store.GetPublishedAsync()).VersionId;
+        var (versions, total) = await _store.ListVersionsAsync(profileId, skip, take);
+
+        return new ThemeVersionPage<ThemeProfileVersionSummary>(
+            versions.Select(version => new ThemeProfileVersionSummary
+            {
+                VersionId = version.VersionId,
+                ProfileId = version.ProfileId,
+                Number = version.Number,
+                ItemCount = version.ItemCount,
+                PublishedUtc = DateTime.SpecifyKind(version.PublishedUtc, DateTimeKind.Utc),
+                PublishedBy = version.PublishedBy,
+                IsLive = version.VersionId == live,
+            }).ToArray(),
+            total);
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeProfileVersion> GetVersionAsync(string versionId)
+        => await _access.CanDesignAsync() ? await _store.FindVersionAsync(versionId) : null;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ThemeProfileChange>> CompareAsync(ThemeProfileVersion version)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+
+        return await _access.CanDesignAsync() && await _store.FindAsync(version.ProfileId) is { } profile
+            ? ThemeProfileComparer.Compare(new ThemeProfileContent(profile.Items), new ThemeProfileContent(version.Items))
+            : [];
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> RestoreAsync(string versionId, bool publish)
+    {
+        if (await _access.GetRefusalAsync() is { } refusal)
+        {
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        if (await _store.FindVersionAsync(versionId) is not { } version)
+        {
+            return VersionNotFound();
+        }
+
+        if (await _store.FindAsync(version.ProfileId) is not { } profile)
+        {
+            return ProfileNotFound();
+        }
+
+        var result = await _editor.ReplaceAllAsync(profile, version.Items, ThemeProfileItemVersionSource.Restored);
+
+        return result.Succeeded && publish
+            ? await PublishAsync(profile.ProfileId)
+            : result;
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> RestoreItemAsync(string versionId, string itemId)
+    {
+        if (await _access.GetRefusalAsync() is { } refusal)
+        {
+            return ThemeDesignResult.Failed(refusal);
+        }
+
+        if (await _store.FindVersionAsync(versionId) is not { } version || version.Items.Find(item => item.ItemId == itemId) is not { } item)
+        {
+            return VersionNotFound();
+        }
+
+        return await _store.FindAsync(version.ProfileId) is { } profile
+            ? await _editor.ApplyAsync(profile, [item.Clone()], [], ThemeProfileItemVersionSource.Restored)
+            : ProfileNotFound();
+    }
+
+    private async Task SwitchedAsync(ThemeProfileContent before, ThemeProfileContent after)
+    {
+        // Every server also does this for itself when it first sees the new version.
+        await _tagCache.RemoveTagAsync(ThemeProfileContext.PublishedCacheTag);
+
+        var context = new ThemeProfilePublishedContext(before, after);
+
+        foreach (var handler in _handlers)
+        {
+            await handler.PublishedAsync(context);
+        }
+    }
+
+    private ThemeDesignResult ProfileNotFound()
+        => ThemeDesignResult.Failed(S["There is no such profile. Someone may have deleted it."]);
+
+    private ThemeDesignResult VersionNotFound()
+        => ThemeDesignResult.Failed(S["There is no such version."]);
+}

@@ -1,0 +1,6 @@
+@model ShapeViewModel<ThemeProfileItemRow>
+
+@if (!string.IsNullOrWhiteSpace(Model.Value.Item.Description))
+{
+    <div class="admin-list-secondary">@Model.Value.Item.Description</div>
+}

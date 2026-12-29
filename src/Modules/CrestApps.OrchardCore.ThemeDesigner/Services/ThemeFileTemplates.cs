@@ -17,7 +17,7 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
     private readonly SourceTemplatesService _sourceTemplates;
     private readonly IExtensionManager _extensionManager;
     private readonly ThemeDesignAccess _access;
-    private readonly ThemeDesignDraftStore _draftStore;
+    private readonly ThemeProfileStore _store;
 
     internal readonly IStringLocalizer S;
 
@@ -25,20 +25,20 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
         SourceTemplatesService sourceTemplates,
         IExtensionManager extensionManager,
         ThemeDesignAccess access,
-        ThemeDesignDraftStore draftStore,
+        ThemeProfileStore store,
         IStringLocalizer<ThemeFileTemplates> stringLocalizer)
     {
         _sourceTemplates = sourceTemplates;
         _extensionManager = extensionManager;
         _access = access;
-        _draftStore = draftStore;
+        _store = store;
         S = stringLocalizer;
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeFileTemplatePlace>> ListPlacesAsync(ThemeDesignChangeKind kind)
+    public async Task<IReadOnlyList<ThemeFileTemplatePlace>> ListPlacesAsync(ThemeDesignScope scope)
     {
-        if (!await CanReadAsync(kind))
+        if (!await CanReadAsync(scope))
         {
             return [];
         }
@@ -54,7 +54,7 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
                 _ => source.DisplayName.Value,
             };
 
-            places.AddRange((await source.GetScopesAsync(IsAdmin(kind))).Select(scope => new ThemeFileTemplatePlace
+            places.AddRange((await source.GetScopesAsync(IsAdmin(scope))).Select(scope => new ThemeFileTemplatePlace
             {
                 Value = $"{source.Name}{Separator}{scope.Name}",
                 Name = scope.DisplayName,
@@ -67,7 +67,8 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<ThemeFileTemplate>> ListAsync(
-        ThemeDesignChangeKind kind,
+        string profileId,
+        ThemeDesignScope scope,
         string place,
         string search = null,
         ThemeFileTemplateShow show = ThemeFileTemplateShow.All)
@@ -75,8 +76,8 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
         search = search?.Trim();
 
         // A file named for the admin, such as an editor, renders no page of the front end.
-        return (await GetEntriesAsync(kind, place))
-            .Where(entry => IsAdmin(kind) || entry.Template.IsAdmin != true)
+        return (await GetEntriesAsync(profileId, scope, place))
+            .Where(entry => IsAdmin(scope) || entry.Template.IsAdmin != true)
             .Select(entry => entry.File)
             .Where(file => string.IsNullOrEmpty(search) ||
                 file.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
@@ -84,7 +85,7 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
             .Where(file => show switch
             {
                 ThemeFileTemplateShow.Liquid => file.IsLiquid,
-                ThemeFileTemplateShow.Customized => file.IsLive || file.IsInDraft,
+                ThemeFileTemplateShow.Customized => file.IsOnSite || file.ProfileItemId is not null,
                 ThemeFileTemplateShow.Changed => file.HasChanged,
                 _ => true,
             })
@@ -92,14 +93,14 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
     }
 
     /// <inheritdoc />
-    public async Task<ThemeFileTemplate> FindAsync(ThemeDesignChangeKind kind, string place, string name)
+    public async Task<ThemeFileTemplate> FindAsync(string profileId, ThemeDesignScope scope, string place, string name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
             return null;
         }
 
-        var (file, template) = (await GetEntriesAsync(kind, place))
+        var (file, template) = (await GetEntriesAsync(profileId, scope, place))
             .FirstOrDefault(entry => string.Equals(entry.File.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (file is null)
@@ -122,22 +123,26 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
         return file;
     }
 
-    private async Task<IReadOnlyList<(ThemeFileTemplate File, SourceTemplate Template)>> GetEntriesAsync(ThemeDesignChangeKind kind, string place)
+    private async Task<IReadOnlyList<(ThemeFileTemplate File, SourceTemplate Template)>> GetEntriesAsync(string profileId, ThemeDesignScope scope, string place)
     {
         var parts = place?.Split(Separator, 2);
 
-        if (parts is not { Length: 2 } || !await CanReadAsync(kind) || _sourceTemplates.GetSource(parts[0]) is not { } source)
+        if (parts is not { Length: 2 } || !await CanReadAsync(scope) || _sourceTemplates.GetSource(parts[0]) is not { } source)
         {
             return [];
         }
 
-        var draft = await _draftStore.GetAsync(_access.UserId);
-        var scope = IsAdmin(kind) ? ThemeDesignScope.Admin : ThemeDesignScope.Site;
+        var profile = new ThemeProfileContent((await _store.FindAsync(profileId))?.Items);
+        var entries = new List<(ThemeFileTemplate File, SourceTemplate Template)>();
 
-        return (await _sourceTemplates.GetEntriesAsync(source, IsAdmin(kind), parts[1]))
-            .Select(entry => (new ThemeFileTemplate
+        foreach (var entry in await _sourceTemplates.GetEntriesAsync(source, IsAdmin(scope), parts[1]))
+        {
+            var item = profile.FindTemplate(scope, entry.Template.Name);
+
+            entries.Add((new ThemeFileTemplate
             {
-                Kind = kind,
+                ProfileId = profileId,
+                Scope = scope,
                 Place = place,
                 Name = entry.Template.Name,
                 ExtensionName = GetExtensionName(entry.Template.ExtensionId),
@@ -145,22 +150,32 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
                 IsLiquid = entry.Template.IsLiquid,
                 IsInUse = entry.Template.IsInUse,
                 OverriddenBy = GetExtensionName(entry.Template.OverriddenBy),
-                IsLive = entry.IsOverridden,
-                IsInDraft = draft?.FindTemplate(scope, entry.Template.Name) is not null,
-                HasChanged = entry.IsSourceChanged,
-            }, entry.Template))
-            .ToArray();
+                IsOnSite = entry.IsOverridden,
+                ProfileItemId = item?.ItemId,
+                HasChanged = item?.Origin is { } origin
+                    ? await HasChangedAsync(origin, entry.Template)
+                    : item is null && entry.IsSourceChanged,
+            }, entry.Template));
+        }
+
+        return entries;
     }
 
-    // Site resources have no files, and reading the files needs what changing the templates does.
-    private async Task<bool> CanReadAsync(ThemeDesignChangeKind kind)
-        => kind != ThemeDesignChangeKind.SiteResource && await _access.CanManageAsync(kind);
+    private async Task<bool> HasChangedAsync(ThemeTemplateFile origin, SourceTemplate template)
+        => string.Equals(origin.ExtensionId, template.ExtensionId, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(origin.RelativePath, template.RelativePath, StringComparison.OrdinalIgnoreCase) &&
+            await _sourceTemplates.ReadAsync(template) is { } content &&
+            SourceTemplatesService.ComputeHash(content) != origin.Hash;
+
+    // Reading the files needs what changing the templates does.
+    private Task<bool> CanReadAsync(ThemeDesignScope scope)
+        => _access.CanManageAsync(ThemeProfileItemKinds.GetTemplateKind(scope));
 
     private string GetExtensionName(string extensionId)
         => string.IsNullOrEmpty(extensionId)
             ? null
             : _extensionManager.GetExtension(extensionId)?.Manifest?.Name ?? extensionId;
 
-    private static bool IsAdmin(ThemeDesignChangeKind kind)
-        => kind == ThemeDesignChangeKind.AdminTemplate;
+    private static bool IsAdmin(ThemeDesignScope scope)
+        => scope == ThemeDesignScope.Admin;
 }

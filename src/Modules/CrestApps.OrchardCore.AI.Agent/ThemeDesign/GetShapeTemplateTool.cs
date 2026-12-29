@@ -1,14 +1,12 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Reads a shape template as it is published and as the draft has it.
+/// Reads a shape template as the profile and the site have it.
 /// </summary>
 public sealed class GetShapeTemplateTool : ThemeDesignTool
 {
@@ -41,7 +39,7 @@ public sealed class GetShapeTemplateTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Returns a front-end or admin shape template's Liquid as it is published and as the user's theme draft has it.";
+    public override string Description => "Returns a front-end or admin shape template's Liquid as the current profile has it, as it was when the profile was last published, and as the site has it of its own. Pass its revision to saveShapeTemplate when someone else changed it last.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -49,17 +47,12 @@ public sealed class GetShapeTemplateTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var scope = GetScope(arguments);
-
         if (!arguments.TryGetFirstString("name", out var name))
         {
             return "The name argument is required.";
         }
 
-        var template = await GetDraftService(services).GetTemplateAsync(scope, name);
-
-        return template is null
-            ? $"There is no published or drafted template named '{name}'. Use getThemeShapeSource to read the theme's own template."
-            : Serialize(template);
+        return await DescribeItemAsync(services, ThemeProfileItemKinds.GetTemplateKind(GetScope(arguments)), name)
+            ?? $"Neither the profile nor the site has a template named '{name}'. Use getThemeShapeSource to read the theme's own template.";
     }
 }

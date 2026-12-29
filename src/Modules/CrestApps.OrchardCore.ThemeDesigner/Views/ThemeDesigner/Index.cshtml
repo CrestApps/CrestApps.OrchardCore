@@ -1,17 +1,10 @@
-@model ThemeDesignerIndexViewModel
-
-@{
-    var draft = Model.Draft;
-    var hasChanges = draft is not null && draft.ChangeCount > 0;
-    var isFiltered = !string.IsNullOrWhiteSpace(Model.Search) || Model.Type is not null || Model.Show != ThemeDesignItemShow.All;
-}
+@model ThemeProfilesViewModel
 
 <zone Name="Title">
     <breadcrumb name="AppearanceCustomizations" title="@T["Appearance customization"]" />
 </zone>
 
-@* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
-<form asp-action="Index" method="get" id="appearance-customizations-filter" class="no-multisubmit">
+<form asp-action="Index" method="get" class="no-multisubmit">
     @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
     {
         <input type="hidden" name="pageSize" value="@pageSize" />
@@ -25,99 +18,43 @@
                         <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                @if (Model.AddableKinds.Count > 0)
-                {
-                    <div class="col-auto">
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-secondary dropdown-toggle create" data-bs-toggle="dropdown" aria-expanded="false">@T["Add"]</button>
-                            <div class="dropdown-menu dropdown-menu-end">
-                                @if (Model.AddableKinds.Contains(ThemeDesignChangeKind.SiteTemplate))
-                                {
-                                    <a class="dropdown-item" asp-action="Create" asp-route-type="@ThemeDesignItemType.SiteTemplate">@T["Front-end template"]</a>
-                                }
-                                @if (Model.AddableKinds.Contains(ThemeDesignChangeKind.AdminTemplate))
-                                {
-                                    <a class="dropdown-item" asp-action="Create" asp-route-type="@ThemeDesignItemType.AdminTemplate">@T["Admin template"]</a>
-                                }
-                                @if (Model.AddableKinds.Contains(ThemeDesignChangeKind.SiteResource))
-                                {
-                                    <a class="dropdown-item" asp-action="Create" asp-route-type="@ThemeDesignItemType.Stylesheet">@T["Stylesheet"]</a>
-                                    <a class="dropdown-item" asp-action="Create" asp-route-type="@ThemeDesignItemType.Script">@T["Script"]</a>
-                                }
-                                @if (Model.AddableKinds.Any(kind => kind != ThemeDesignChangeKind.SiteResource))
-                                {
-                                    <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item" asp-action="Files">@T["From a theme or feature"]</a>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                }
+                <div class="col-auto">
+                    <a class="btn btn-secondary create" asp-action="Create">@T["Add profile"]</a>
+                </div>
             </div>
         </div>
     </div>
 </form>
 
 <p class="text-body-secondary">
-    @T["Everything that changes how the site looks: templates and site resources that are live, wherever they were added, and the changes in your draft. Only you see your draft until you publish it. Front-end theme: <strong>{0}</strong>. Admin theme: <strong>{1}</strong>.", Model.Themes?.SiteThemeName ?? T["none"].Value, Model.Themes?.AdminThemeName ?? T["none"].Value]
+    @T["A profile is one way the site can look: its templates, stylesheets and scripts. Keep several, such as one for the holidays, and publish the one visitors should see. Front-end theme: <strong>{0}</strong>. Admin theme: <strong>{1}</strong>.", Model.Themes?.SiteThemeName ?? T["none"].Value, Model.Themes?.AdminThemeName ?? T["none"].Value]
 </p>
 
-@if (hasChanges)
+@if (Model.Published is null && Model.List.Source.Any())
 {
-    <div class="card mb-3" data-appearance-draft-summary>
-        <div class="card-body d-flex flex-wrap align-items-center gap-2">
-            <div class="me-auto">
-                @{
-                    Microsoft.AspNetCore.Html.IHtmlContent started = await DisplayAsync(await New.Timespan(Utc: draft.CreatedUtc));
-                }
-                <span>@T.Plural(draft.ChangeCount, "Your draft has 1 change, started {1}.", "Your draft has {0} changes, started {1}.", started)</span>
-                @if (draft.Preview)
-                {
-                    <span class="badge text-bg-info ms-1">@T["You see it while you browse"]</span>
-                }
-                else
-                {
-                    <span class="badge text-bg-secondary ms-1">@T["Preview off"]</span>
-                }
-            </div>
-            <form asp-action="Preview" method="post" class="d-inline no-multisubmit">
-                <input type="hidden" name="preview" value="@(draft.Preview ? "false" : "true")" />
-                <button type="submit" class="btn btn-secondary btn-sm">@(draft.Preview ? T["Stop preview"] : T["Preview"])</button>
-            </form>
-            <a class="btn btn-secondary btn-sm" href="~/" target="_blank" rel="noopener">@T["Open the site"]</a>
-            <form asp-action="Discard" method="post" class="d-inline no-multisubmit">
-                <button type="submit" class="btn btn-danger btn-sm" data-title="@T["Discard the draft"]" data-message="@T["All the changes in your draft will be lost. What is live stays as it is. Continue?"]" data-url-af="RemoveUrl">@T["Discard draft"]</button>
-            </form>
-            <a class="btn btn-primary btn-sm" asp-action="Publish">@T["Publish draft"]</a>
-        </div>
+    <div class="alert alert-info" role="status">
+        @T["No profile is published, so visitors see the theme as it is."]
+    </div>
+}
+@if (Model.SiteItemCount > 0)
+{
+    <div class="alert alert-info" role="status" data-appearance-site-items>
+        @T.Plural(Model.SiteItemCount, "The site also has 1 template, stylesheet or script of its own, made outside the profiles, for example by a recipe. It shows wherever the published profile has nothing by its name. Open a profile to see it, copy it into the profile or remove it.", "The site also has {0} templates, stylesheets and scripts of its own, made outside the profiles, for example by a recipe. They show wherever the published profile has nothing by their name. Open a profile to see them, copy them into the profile or remove them.")
     </div>
 }
 
-@* The filters of the toolbar belong to the form above, so this one only runs the bulk actions and the row actions. *@
-<form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false" data-filter-submit="false" data-bulk-action-input-name="bulkAction">
-    <input type="hidden" name="bulkAction" value="@ThemeDesignBulkAction.None" />
-    <input type="submit" name="submit.BulkAction" class="visually-hidden" tabindex="-1" aria-hidden="true" />
-    <admin-list name="ThemeDesignItems" context="Model.List"
-                empty-message="@(isFiltered ? T["<strong>Nothing here!</strong> No template, stylesheet or script matches."] : T["<strong>Nothing here!</strong> The themes' own files are used as they are. Add a template, stylesheet or script to change how the site looks."])">
+@* The form is necessary to generate an antiforgery token for the row actions. *@
+<form asp-action="Index" method="post" class="no-multisubmit">
+    <admin-list name="ThemeProfiles" context="Model.List"
+                show-select-all="false"
+                empty-message="@(string.IsNullOrWhiteSpace(Model.Search) ? T["<strong>Nothing here!</strong> The site shows the theme as it is. Add a profile to change how it looks."] : T["<strong>Nothing here!</strong> No profile matches."])">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
-            <admin-list-column type="Select" />
             <admin-list-column name="Name" position="20" title="@T["Name"]" />
-            <admin-list-column name="Type" position="30" title="@T["Type"]" width="auto" />
-            <admin-list-column name="Status" position="40" title="@T["State"]" width="auto" />
+            <admin-list-column name="Status" position="30" title="@T["State"]" width="auto" />
+            <admin-list-column name="Items" position="40" title="@T["Items"]" width="auto" />
             <admin-list-column name="Modified" position="90" title="@T["Last changed"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />
         </admin-list-grid>
     </admin-list>
 </form>
-
-<script asp-name="list-management-ui" at="Foot"></script>
-<style asp-name="bootstrap-select"></style>
-<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
-<script at="Foot" asp-name="appearance-customizations-filters">
-    document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
-        select.addEventListener('change', function () {
-            select.form.requestSubmit();
-        });
-    });
-</script>

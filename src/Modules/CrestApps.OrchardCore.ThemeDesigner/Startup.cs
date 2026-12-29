@@ -1,25 +1,29 @@
+using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.SiteResources.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using CrestApps.OrchardCore.ThemeDesigner.Endpoints;
 using CrestApps.OrchardCore.ThemeDesigner.Filters;
 using CrestApps.OrchardCore.ThemeDesigner.Indexes;
 using CrestApps.OrchardCore.ThemeDesigner.Migrations;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Navigation;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
-using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Implementation;
+using OrchardCore.DynamicCache;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using YesSql.Indexes;
+using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
 namespace CrestApps.OrchardCore.ThemeDesigner;
 
@@ -29,47 +33,99 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ThemeDesignerStorage.CollectionName));
         services
-            .AddIndexProvider<ThemeDesignVersionIndexProvider>()
-            .AddDataMigration<ThemeDesignerMigrations>();
-        services.AddScoped<ThemeDesignHistoryStore>();
-        services.AddScoped<ThemeDesignDraftStore>();
-        services.AddScoped<ThemeDesignPreview>();
+            .AddIndexProvider<ThemeProfileIndexProvider>()
+            .AddIndexProvider<ThemeProfileVersionIndexProvider>()
+            .AddIndexProvider<ThemeProfileItemVersionIndexProvider>()
+            .AddDataMigration<ThemeProfileMigrations>();
+        services.AddScoped<ThemeProfileStore>();
         services.AddScoped<ThemeDesignAccess>();
-        services.AddScoped<ThemeDesignLiveItems>();
+        services.AddScoped<ThemeSiteItems>();
         services.AddScoped<ThemeDesignChecks>();
-        services.AddScoped<IThemeDesignDraftService, ThemeDesignDraftService>();
-        services.AddScoped<IThemeDesignPublisher, ThemeDesignPublisher>();
-        services.AddScoped<IThemeDesignHistory, ThemeDesignHistory>();
-        services.AddScoped<IThemeDesignOverview, ThemeDesignOverview>();
+        services.AddScoped<ThemeProfileEditor>();
+        services.AddSingleton<ThemePublishedProfileMonitor>();
+        services.AddScoped<IThemeProfileContext, ThemeProfileContext>();
+        services.AddScoped<IThemeProfileManager, ThemeProfileManager>();
+        services.AddScoped<IThemeProfileItemManager, ThemeProfileItemManager>();
+        services.AddScoped<IThemeProfilePublisher, ThemeProfilePublisher>();
+        services.AddScoped<IThemeProfileItemHandler, ThemeTemplateAndResourceHandler>();
         services.AddScoped<IThemeShapeExplorer, ThemeShapeExplorer>();
         services.AddScoped<IThemeFileTemplates, ThemeFileTemplates>();
-        services.AddScoped<IThemeDraftPagePreviewer, ThemeDraftPagePreviewer>();
+        services.AddScoped<IThemePagePreviewer, ThemePagePreviewer>();
+
+        services
+            .AddOptions<ThemeProfileItemOptions>()
+            .Configure<IStringLocalizer<Startup>>(AddSources);
 
         // Previews request the site's own pages; a redirect (to the login page, say) is reported, not followed.
-        services.AddHttpClient(ThemeDraftPagePreviewer.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
+        services.AddHttpClient(ThemePagePreviewer.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
-        services.AddScoped<ISiteResourcesHandler, ThemeDesignSiteResourcesHandler>();
+        services.AddScoped<ISiteResourcesHandler, ThemeProfileSiteResourcesHandler>();
 
         // Shape binding resolvers and display events run in the order they are registered, and the first resolver
-        // that returns a binding wins. The draft's resolver goes before Orchard Core's template resolvers, and the
-        // draft's cache events before Dynamic Cache's.
-        InsertFirst<IShapeBindingResolver, ThemeDesignPreviewShapeBindingResolver>(services);
-        InsertFirst<IShapeDisplayEvents, ThemeDesignPreviewCacheEvents>(services);
-        services.AddScoped<IShapeDisplayEvents, ThemeDesignShapeTraceEvents>();
+        // that returns a binding wins. The profile's resolver goes before Orchard Core's template resolvers, and the
+        // profile's cache events before Dynamic Cache's.
+        InsertFirst<IShapeBindingResolver, ThemeProfileShapeBindingResolver>(services);
+        InsertFirst<IShapeDisplayEvents, ThemeProfileCacheEvents>(services);
+        services.AddScoped<IShapeDisplayEvents, ThemeShapeTraceEvents>();
 
-        services.AddDisplayDriver<ThemeDesignItem, ThemeDesignItemDisplayDriver>();
-        services.AddDisplayDriver<ThemeDesignVersionSummary, ThemeDesignVersionSummaryDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileSummary, ThemeProfileSummaryDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileVersionSummary, ThemeProfileVersionSummaryDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileItemRow, ThemeProfileItemRowDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileItemVersionSummary, ThemeProfileItemVersionSummaryDisplayDriver>();
         services.AddDisplayDriver<ThemeFileTemplate, ThemeFileTemplateDisplayDriver>();
-        services.AddDisplayDriver<ThemeTemplateEditViewModel, ThemeTemplateEditDisplayDriver>();
-        services.Configure<MvcOptions>(options => options.Filters.Add<ThemeDesignPreviewFilter>());
+        services.AddDisplayDriver<ThemeProfileItem, ThemeTemplateItemDisplayDriver>();
+        services.AddDisplayDriver<ThemeProfileItem, ThemeResourceItemDisplayDriver>();
+        services.Configure<MvcOptions>(options => options.Filters.Add<ThemeProfilePreviewFilter>());
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
-        // The draft's stylesheets and scripts, served to the designer who owns the draft.
-        routes.MapGet("/" + ThemeDesignerConstants.DraftResourcesRoutePrefix + "/{fileName}", DraftResourceEndpoint.HandleAsync)
-            .WithName("ThemeDesignerDraftResource");
+        // The stylesheets and scripts of the published profile, and of the one a designer previews.
+        routes.MapGet("/" + ThemeDesignerConstants.PublishedResourcesRoutePrefix + "/{fileName}", ProfileResourceEndpoints.GetPublishedAsync)
+            .WithName("ThemeDesignerPublishedResource");
+        routes.MapGet("/" + ThemeDesignerConstants.PreviewResourcesRoutePrefix + "/{fileName}", ProfileResourceEndpoints.GetPreviewAsync)
+            .WithName("ThemeDesignerPreviewResource");
+    }
+
+    internal static void AddSources(ThemeProfileItemOptions options, IStringLocalizer S)
+    {
+        options.AddSource(ThemeProfileItemKinds.SiteTemplate, source =>
+        {
+            source.DisplayName = S["Front-end template"];
+            source.PluralName = S["Front-end templates"];
+            source.Description = S["Liquid that takes the place of what the theme renders on the site's pages, such as its layout, its menu or a type of content."];
+            source.Icon = "fa-solid fa-palette";
+            source.Order = 10;
+            source.Permissions = [ThemeDesignerPermissions.ManageTemplates, LiquidPermissions.ManageLiquidTemplates];
+        });
+        options.AddSource(ThemeProfileItemKinds.AdminTemplate, source =>
+        {
+            source.DisplayName = S["Admin template"];
+            source.PluralName = S["Admin templates"];
+            source.Description = S["Liquid that takes the place of what the admin theme renders on the admin's pages."];
+            source.Icon = "fa-solid fa-gauge";
+            source.Order = 20;
+            source.Permissions = [ThemeDesignerPermissions.ManageAdminTemplates, LiquidPermissions.ManageLiquidTemplates];
+        });
+        options.AddSource(ThemeProfileItemKinds.Stylesheet, source =>
+        {
+            source.DisplayName = S["Stylesheet"];
+            source.PluralName = S["Stylesheets"];
+            source.Description = S["CSS for every page, for one side of the site, or for the pages whose templates ask for it."];
+            source.Icon = "fa-solid fa-paintbrush";
+            source.Order = 30;
+            source.Permissions = [SiteResourcesPermissions.ManageSiteResources];
+        });
+        options.AddSource(ThemeProfileItemKinds.Script, source =>
+        {
+            source.DisplayName = S["Script"];
+            source.PluralName = S["Scripts"];
+            source.Description = S["JavaScript for every page, for one side of the site, or for the pages whose templates ask for it."];
+            source.Icon = "fa-solid fa-file-code";
+            source.Order = 40;
+            source.Permissions = [SiteResourcesPermissions.ManageSiteResources];
+        });
     }
 
     private static void InsertFirst<TService, TImplementation>(IServiceCollection services)
@@ -90,5 +146,32 @@ public sealed class Startup : StartupBase
         }
 
         services.Insert(index, descriptor);
+    }
+}
+
+/// <summary>
+/// Keeps previews out of the cache the visitors' pages come from.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.DynamicCache)]
+public sealed class DynamicCacheStartup : StartupBase
+{
+    // After Dynamic Cache has registered the service this one wraps.
+    public override int Order => 100;
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        var inner = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IDynamicCacheService));
+
+        if (inner is null)
+        {
+            return;
+        }
+
+        services.Remove(inner);
+        services.AddScoped<IDynamicCacheService>(serviceProvider => new ThemePreviewDynamicCacheService(
+            (IDynamicCacheService)(inner.ImplementationInstance ??
+                inner.ImplementationFactory?.Invoke(serviceProvider) ??
+                ActivatorUtilities.CreateInstance(serviceProvider, inner.ImplementationType)),
+            serviceProvider));
     }
 }

@@ -5,54 +5,40 @@ using OrchardCore.ResourceManagement;
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// The templates and site resources of the site at one moment: as they are live, or as they would be with some changes.
+/// The templates, stylesheets and scripts pages get while the site shows a profile: the profile's, and what the site has
+/// of its own where the profile has nothing.
 /// </summary>
 internal sealed class ThemeDesignItemSet
 {
-    private readonly Dictionary<string, ThemeDesignSnapshot> _items;
+    private readonly Dictionary<string, ThemeProfileItem> _items = new(StringComparer.OrdinalIgnoreCase);
 
-    public ThemeDesignItemSet(IEnumerable<ThemeDesignSnapshot> items)
+    public ThemeDesignItemSet(ThemeProfileContent site, ThemeProfileContent profile)
     {
-        _items = new Dictionary<string, ThemeDesignSnapshot>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var item in items)
+        foreach (var item in site.Items)
         {
-            _items[item.Key] = item;
+            _items[ThemeProfileContent.GetKey(item.Kind, item.Name)] = item;
         }
-    }
 
-    public IEnumerable<ThemeDesignSnapshot> Items => _items.Values;
-
-    public IEnumerable<SiteResource> Resources
-        => _items.Values.Where(item => item.Resource is not null).Select(item => item.Resource);
-
-    /// <summary>
-    /// Gets an item, or a snapshot that says nothing is there.
-    /// </summary>
-    public ThemeDesignSnapshot Get(ThemeDesignChangeKind kind, string name)
-        => _items.TryGetValue(ThemeDesignChange.GetKey(kind, name), out var item) ? item : ThemeDesignSnapshot.Nothing(kind, name);
-
-    /// <summary>
-    /// Gets the items as they would be with <paramref name="changes"/>.
-    /// </summary>
-    public ThemeDesignItemSet With(params IEnumerable<ThemeDesignSnapshot> changes)
-    {
-        var after = new ThemeDesignItemSet(_items.Values);
-
-        foreach (var change in changes)
+        foreach (var item in profile.Items)
         {
-            if (change.Removed)
+            var key = ThemeProfileContent.GetKey(item.Kind, item.Name);
+
+            if (item.Hidden)
             {
-                after._items.Remove(change.Key);
+                _items.Remove(key);
             }
             else
             {
-                after._items[change.Key] = change;
+                _items[key] = item;
             }
         }
-
-        return after;
     }
+
+    /// <summary>
+    /// Gets the stylesheets and scripts.
+    /// </summary>
+    public IEnumerable<SiteResource> Resources
+        => _items.Values.Where(item => item.Resource is not null).Select(item => item.Resource);
 
     /// <summary>
     /// Gets the templates that ask for a stylesheet or script nothing defines.
@@ -62,28 +48,32 @@ internal sealed class ThemeDesignItemSet
         var isDefined = ThemeResourceTags.CreateLookup(resourceManager, Resources);
 
         return _items.Values
-            .Where(item => item.Kind != ThemeDesignChangeKind.SiteResource)
+            .Where(item => ThemeProfileItemKinds.IsTemplate(item.Kind))
             .SelectMany(item => ThemeResourceTags.GetUndefined(item.Content, isDefined).Select(tag => new ThemeDesignBrokenTemplate(item, tag)))
             .ToArray();
     }
 
     /// <summary>
-    /// Gets the templates that would fail because of <paramref name="changes"/>: the changed ones that ask for something
-    /// nothing defines, and the others that would start to. A template that fails already isn't blamed on them.
+    /// Gets the templates that fail here and didn't in <paramref name="before"/>, and the changed ones that fail. A
+    /// template that fails already isn't blamed on the change.
     /// </summary>
-    public IReadOnlyList<ThemeDesignBrokenTemplate> GetTemplatesBrokenBy(IReadOnlyCollection<ThemeDesignSnapshot> changes, IResourceManager resourceManager)
+    /// <param name="before">The items before the change.</param>
+    /// <param name="changed">The items the change adds or replaces.</param>
+    /// <param name="resourceManager">The resource manager.</param>
+    public IReadOnlyList<ThemeDesignBrokenTemplate> GetTemplatesBrokenSince(ThemeDesignItemSet before, IEnumerable<ThemeProfileItem> changed, IResourceManager resourceManager)
     {
-        var broken = With(changes).GetBrokenTemplates(resourceManager);
+        var broken = GetBrokenTemplates(resourceManager);
 
         if (broken.Count == 0)
         {
             return broken;
         }
 
-        var before = GetBrokenTemplates(resourceManager);
+        var brokenBefore = before.GetBrokenTemplates(resourceManager);
+        var changedKeys = changed.Select(item => ThemeProfileContent.GetKey(item.Kind, item.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return broken
-            .Where(entry => changes.Any(change => string.Equals(change.Key, entry.Template.Key, StringComparison.OrdinalIgnoreCase)) || !before.Any(entry.IsSameAs))
+            .Where(entry => changedKeys.Contains(entry.Key) || !brokenBefore.Any(entry.IsSameAs))
             .ToArray();
     }
 }

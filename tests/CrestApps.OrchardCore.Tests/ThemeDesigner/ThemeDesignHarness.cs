@@ -36,8 +36,8 @@ using TemplateOverridesManager = OrchardCore.Templates.Services.TemplateOverride
 namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
 
 /// <summary>
-/// The Theme Designer's services over templates and site resources kept in memory, and the history in a real SQLite
-/// store.
+/// The Theme Designer's services over the site's own templates and resources kept in memory, and the profiles in a real
+/// SQLite store.
 /// </summary>
 internal sealed class ThemeDesignHarness : IAsyncDisposable
 {
@@ -61,7 +61,8 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     ];
 
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"theme-designer-{Guid.NewGuid():N}.db");
-    private readonly InMemoryDocumentManager<ThemeDesignDraftsDocument> _drafts = new();
+    private readonly InMemoryDocumentManager<ThemePublishedProfileDocument> _published = new();
+    private readonly InMemoryDocumentManager<ThemeDesignUserStatesDocument> _states = new();
     private readonly Mock<INamedCatalogManager<SiteResource>> _resourceManager = new();
     private readonly Mock<IResourceManager> _orchardResources = new();
     private readonly SignedInHttpContextAccessor _httpContextAccessor = new();
@@ -115,22 +116,29 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
     public ISession Session { get; private set; }
 
-    public ThemeDesignDraftService Drafts { get; private set; }
+    public Mock<ITagCache> TagCache { get; } = new();
 
-    public ThemeDesignPublisher Publisher { get; private set; }
+    public ThemeProfileStore Store { get; private set; }
 
-    public ThemeDesignHistory History { get; private set; }
+    public ThemeProfileManager Profiles { get; private set; }
 
-    public ThemeDesignHistoryStore HistoryStore { get; private set; }
+    public ThemeProfileItemManager Items { get; private set; }
 
-    public ThemeDesignOverview Overview { get; private set; }
+    public ThemeProfilePublisher Publisher { get; private set; }
+
+    /// <summary>
+    /// The profile the tests change, unless they name another one.
+    /// </summary>
+    public string ProfileId { get; private set; }
 
     public static async Task<ThemeDesignHarness> CreateAsync()
     {
         var harness = new ThemeDesignHarness();
 
         harness._store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={harness._databasePath};Pooling=False"));
-        harness._store.RegisterIndexes([new ThemeDesignVersionIndexProvider()], ThemeDesignerStorage.CollectionName);
+        harness._store.RegisterIndexes(
+            [new ThemeProfileIndexProvider(), new ThemeProfileVersionIndexProvider(), new ThemeProfileItemVersionIndexProvider()],
+            ThemeDesignerStorage.CollectionName);
 
         await harness._store.InitializeAsync();
         await harness._store.InitializeCollectionAsync(ThemeDesignerStorage.CollectionName);
@@ -139,12 +147,13 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         {
             var transaction = await session.BeginTransactionAsync();
 
-            await new ThemeDesignerMigrations { SchemaBuilder = new SchemaBuilder(harness._store.Configuration, transaction) }.CreateAsync();
+            await new ThemeProfileMigrations { SchemaBuilder = new SchemaBuilder(harness._store.Configuration, transaction) }.CreateAsync();
             await transaction.CommitAsync();
         }
 
         harness.Session = harness._store.CreateSession();
         harness.SignInWith(Everything);
+        harness.ProfileId = await harness.CreateProfileAsync("Standard");
 
         return harness;
     }
@@ -152,23 +161,26 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     /// <summary>
     /// Signs the designer in with other permissions.
     /// </summary>
-    public void SignInWith(Permission[] permissions)
+    public void SignInWith(Permission[] permissions, string userId = UserId)
     {
         var identity = new ClaimsIdentity(
             permissions.Select(permission => new Claim(Permission.ClaimType, permission.Name))
-                .Append(new Claim(ClaimTypes.NameIdentifier, UserId))
-                .Append(new Claim(ClaimTypes.Name, "designer")),
+                .Append(new Claim(ClaimTypes.NameIdentifier, userId))
+                .Append(new Claim(ClaimTypes.Name, userId)),
             "Test");
 
         _httpContextAccessor.HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
 
+        var options = new ThemeProfileItemOptions();
+
+        CrestApps.OrchardCore.ThemeDesigner.Startup.AddSources(options, Localizer<CrestApps.OrchardCore.ThemeDesigner.Startup>());
+
         var clock = new FixedClock();
-        var access = new ThemeDesignAccess(_httpContextAccessor, new PermissionClaimsAuthorizationService(), Localizer<ThemeDesignAccess>());
-        var draftStore = new ThemeDesignDraftStore(_drafts, Mock.Of<ITagCache>());
+        var access = new ThemeDesignAccess(_httpContextAccessor, new PermissionClaimsAuthorizationService(), Options.Create(options), Localizer<ThemeDesignAccess>());
         var overrides = new TemplateOverridesManager(Overrides, new InMemoryDocumentManager<AdminTemplateOverridesDocument>());
-        var live = new ThemeDesignLiveItems(Templates, AdminTemplates, Resources, _resourceManager.Object, overrides);
+        var siteItems = new ThemeSiteItems(Templates, AdminTemplates, Resources, _resourceManager.Object, overrides);
         var validator = new SiteResourceValidator(Resources, Options.Create(new ResourceManagementOptions()), Localizer<SiteResourceValidator>());
-        var checks = new ThemeDesignChecks(Liquid.Object, validator, _resourceManager.Object, _orchardResources.Object, Localizer<ThemeDesignChecks>());
+        var checks = new ThemeDesignChecks(Liquid.Object, validator, _resourceManager.Object, Localizer<ThemeDesignChecks>());
 
         // The catalog runs its own rules, then the rules other modules add.
         _resourceManager.Setup(manager => manager.ValidateAsync(It.IsAny<SiteResource>(), It.IsAny<CancellationToken>()))
@@ -194,12 +206,22 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         explorer.Setup(service => service.GetActiveThemesAsync()).ReturnsAsync(new ActiveThemes { SiteThemeId = "SiteTheme", AdminThemeId = "AdminTheme" });
 
-        HistoryStore = new ThemeDesignHistoryStore(Session, access, clock);
-        Drafts = new ThemeDesignDraftService(access, draftStore, live, checks, Templates, AdminTemplates, Resources, validator, siteResourceService, clock, Localizer<ThemeDesignDraftService>());
-        Publisher = new ThemeDesignPublisher(access, draftStore, live, checks, HistoryStore, clock, Localizer<ThemeDesignPublisher>());
-        History = new ThemeDesignHistory(access, live, checks, HistoryStore, Localizer<ThemeDesignHistory>());
-        Overview = new ThemeDesignOverview(access, draftStore, live, explorer.Object);
+        var handler = new ThemeTemplateAndResourceHandler(siteItems, checks, siteResourceService, _orchardResources.Object, Localizer<ThemeTemplateAndResourceHandler>());
+
+        Store = new ThemeProfileStore(Session, _published, _states, clock);
+
+        var editor = new ThemeProfileEditor(access, Store, [handler], clock, Localizer<ThemeProfileEditor>());
+
+        Profiles = new ThemeProfileManager(access, Store, clock, Localizer<ThemeProfileManager>());
+        Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, Localizer<ThemeProfileItemManager>());
+        Publisher = new ThemeProfilePublisher(access, Store, editor, [handler], TagCache.Object, Localizer<ThemeProfilePublisher>());
+        Context = new ThemeProfileContext(_httpContextAccessor, Store, access, new ThemePublishedProfileMonitor(), TagCache.Object);
     }
+
+    /// <summary>
+    /// Gets what a page is rendered with, worked out for one request: sign in again for the next one.
+    /// </summary>
+    public ThemeProfileContext Context { get; private set; }
 
     /// <summary>
     /// Makes a front-end template live the way Orchard Core's own page does, past the Theme Designer.
@@ -227,27 +249,67 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     public SiteResource GetLiveResource(string name)
         => Resources.Stored?.Records.Values.FirstOrDefault(resource => string.Equals(resource.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    public Task<ThemeDesignResult> SaveTemplateAsync(string name, string content)
-        => Drafts.SaveTemplateAsync(ThemeDesignScope.Site, name, content, null);
+    public async Task<string> CreateProfileAsync(string name)
+    {
+        var result = await Profiles.CreateAsync(name, null);
+
+        Assert.Empty(result.Errors);
+        await CommitAsync();
+
+        return result.Id;
+    }
+
+    public Task<ThemeDesignResult> SaveTemplateAsync(string name, string content, string profileId = null)
+        => SaveAsync(new ThemeProfileItem { Kind = ThemeProfileItemKinds.SiteTemplate, Name = name, Content = content }, profileId);
 
     public Task<ThemeDesignResult> SaveStylesheetAsync(string name, string content = "body { color: red; }", params string[] dependencies)
-        => Drafts.SaveResourceAsync(new SiteResource { Name = name, Content = content, Dependencies = [.. dependencies] });
+        => SaveResourceAsync(new SiteResource { Name = name, Content = content, Dependencies = [.. dependencies] });
+
+    public Task<ThemeDesignResult> SaveResourceAsync(SiteResource resource, string profileId = null)
+        => SaveAsync(new ThemeProfileItem { Kind = ThemeProfileItemKinds.GetResourceKind(resource.Type), Name = resource.Name, Resource = resource }, profileId);
 
     /// <summary>
-    /// Publishes some changes the way the review page does: with the plan the designer saw.
+    /// Saves an item the way the editor does: over the profile's own by that name, if it has one.
     /// </summary>
-    public async Task<ThemeDesignResult> PublishAsync(params string[] keys)
+    public async Task<ThemeDesignResult> SaveAsync(ThemeProfileItem item, string profileId = null)
     {
-        var plan = await Publisher.GetPlanAsync(keys);
-        var result = await Publisher.PublishAsync(keys, plan.Token);
+        profileId ??= ProfileId;
+        item.ItemId ??= (await GetContentAsync(profileId)).Find(item.Kind, item.Name)?.ItemId;
 
-        await Session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var result = await Items.SaveAsync(profileId, item);
+
+        await CommitAsync();
 
         return result;
     }
 
-    public async Task<IReadOnlyList<ThemeDesignVersionSummary>> ListVersionsAsync(string name, ThemeDesignChangeKind kind = ThemeDesignChangeKind.SiteTemplate)
-        => (await History.ListAsync(kind, name, 0, 100)).Versions;
+    /// <summary>
+    /// Publishes a profile the way the review page does: with the plan the designer saw.
+    /// </summary>
+    public async Task<ThemeDesignResult> PublishAsync(string profileId = null)
+    {
+        var plan = await Publisher.GetPlanAsync(profileId ?? ProfileId);
+        var result = await Publisher.PublishAsync(profileId ?? ProfileId, plan.Token);
+
+        await CommitAsync();
+
+        return result;
+    }
+
+    public async Task<ThemeProfileContent> GetContentAsync(string profileId = null)
+        => new((await Store.FindAsync(profileId ?? ProfileId)).Items);
+
+    public async Task<ThemeProfileItem> FindTemplateAsync(string name, string profileId = null)
+        => (await GetContentAsync(profileId)).FindTemplate(ThemeDesignScope.Site, name)?.Clone();
+
+    /// <summary>
+    /// Gets what visitors get for a front-end template: the published profile's, or null.
+    /// </summary>
+    public async Task<string> GetPublishedTemplateAsync(string name)
+        => (await Store.GetPublishedAsync()).Content.FindTemplate(ThemeDesignScope.Site, name)?.Content;
+
+    public Task CommitAsync()
+        => Session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
     public async ValueTask DisposeAsync()
     {

@@ -1,0 +1,37 @@
+@model ThemeProfileItemVersionViewModel
+
+@{
+    var profile = Model.Profile;
+    var version = Model.Version;
+    var isCurrent = Model.Current?.GetFingerprint() == version.Item.GetFingerprint();
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceCustomizationsItemVersion" title="@T["Earlier version of {0}", version.Item.Name]">
+        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceCustomizationsProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="text-body-secondary">
+    @T["Saved {0}.", await DisplayAsync(await New.DateTime(Utc: version.RecordedUtc, Format: "g"))]
+</p>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <partial name="_ItemCard" model="@((T["This version"].Value, version.Item, string.Empty))" />
+    </div>
+    <div class="col-lg-6">
+        <partial name="_ItemCard" model="@((T["In the profile now"].Value, Model.Current, T["It was taken out of the profile."].Value))" />
+    </div>
+</div>
+
+<form asp-action="RollBack" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@version.Item.ItemId" asp-route-id="@version.VersionId" method="post" class="no-multisubmit">
+    <div class="action-bar-bottom">
+        @if (!isCurrent)
+        {
+            <button type="submit" class="btn btn-primary">@T["Roll back"]</button>
+        }
+        <a class="btn btn-secondary" asp-action="History" asp-route-profileId="@profile.ProfileId" asp-route-itemId="@version.Item.ItemId">@T["Back"]</a>
+    </div>
+</form>

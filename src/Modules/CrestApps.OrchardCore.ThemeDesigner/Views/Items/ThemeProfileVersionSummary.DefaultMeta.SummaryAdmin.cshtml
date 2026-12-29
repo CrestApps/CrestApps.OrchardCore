@@ -1,0 +1,6 @@
+@model ShapeViewModel<ThemeProfileVersionSummary>
+
+@if (!string.IsNullOrEmpty(Model.Value.PublishedBy))
+{
+    <user-display-name user-name="@(Model.Value.PublishedBy)" display-type="SummaryAdmin" cache-id="user-display-name-author" />
+}

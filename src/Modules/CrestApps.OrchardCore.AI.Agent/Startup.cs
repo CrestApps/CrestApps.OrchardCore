@@ -866,9 +866,25 @@ public sealed class ThemeDesignToolsStartup : StartupBase
     {
         services.AddCoreAITool<GetThemeDesignOverviewTool>(GetThemeDesignOverviewTool.TheName)
             .WithTitle(S["Get theme design overview"])
-            .WithDescription(S["Returns the active themes, what the user may change, the changes in their theme draft and how templates and site resources work."])
+            .WithDescription(S["Returns the active themes, what the user may change, the appearance profiles and how templates and site resources work."])
             .WithCategory(S["Theme design"])
             .AsRead()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<CreateThemeProfileTool>(CreateThemeProfileTool.TheName)
+            .WithTitle(S["Create profile"])
+            .WithDescription(S["Creates an appearance profile, empty or as a copy of another one, and works on it."])
+            .WithCategory(S["Theme design"])
+            .AsWrite()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<SelectThemeProfileTool>(SelectThemeProfileTool.TheName)
+            .WithTitle(S["Work on profile"])
+            .WithDescription(S["Makes an appearance profile the one the other tools change, and previews it."])
+            .WithCategory(S["Theme design"])
+            .AsWrite()
             .RequirePolicy<DesignThemePolicy>()
             .Selectable();
 
@@ -890,7 +906,7 @@ public sealed class ThemeDesignToolsStartup : StartupBase
 
         services.AddCoreAITool<ListShapeTemplatesTool>(ListShapeTemplatesTool.TheName)
             .WithTitle(S["List shape templates"])
-            .WithDescription(S["Lists the published and drafted front-end or admin templates."])
+            .WithDescription(S["Lists the front-end or admin templates of the profile the user works on and of the site."])
             .WithCategory(S["Theme design"])
             .AsRead()
             .RequirePolicy<ManageThemeTemplatesPolicy>()
@@ -898,25 +914,25 @@ public sealed class ThemeDesignToolsStartup : StartupBase
 
         services.AddCoreAITool<GetShapeTemplateTool>(GetShapeTemplateTool.TheName)
             .WithTitle(S["Get shape template"])
-            .WithDescription(S["Reads a template as it is published and as the theme draft has it."])
+            .WithDescription(S["Reads a template as the profile the user works on and the site have it."])
             .WithCategory(S["Theme design"])
             .AsRead()
             .RequirePolicy<ManageThemeTemplatesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<SaveShapeTemplateTool>(SaveShapeTemplateTool.TheName)
-            .WithTitle(S["Save shape template to draft"])
-            .WithDescription(S["Adds or changes a Liquid template in the user's theme draft, after checking it parses."])
+            .WithTitle(S["Save shape template"])
+            .WithDescription(S["Adds or changes a Liquid template in the profile the user works on, after checking it parses."])
             .WithCategory(S["Theme design"])
 
-            // The designer's own pages render the draft, so a template is code that runs as them: a person approves it.
+            // The designer's own pages render the profile, so a template is code that runs as them: a person approves it.
             .AsSecurity()
             .RequirePolicy<ManageThemeTemplatesPolicy>()
             .Selectable();
 
         services.AddCoreAITool<RemoveShapeTemplateTool>(RemoveShapeTemplateTool.TheName)
-            .WithTitle(S["Remove shape template in draft"])
-            .WithDescription(S["Removes a template in the user's theme draft."])
+            .WithTitle(S["Remove shape template"])
+            .WithDescription(S["Takes a template out of the profile the user works on."])
             .WithCategory(S["Theme design"])
             .AsWrite()
             .RequirePolicy<ManageThemeTemplatesPolicy>()
@@ -924,7 +940,7 @@ public sealed class ThemeDesignToolsStartup : StartupBase
 
         services.AddCoreAITool<ListSiteResourcesTool>(ListSiteResourcesTool.TheName)
             .WithTitle(S["List site resources"])
-            .WithDescription(S["Lists the published and drafted site stylesheets and scripts."])
+            .WithDescription(S["Lists the stylesheets and scripts of the profile the user works on and of the site."])
             .WithCategory(S["Theme design"])
             .AsRead()
             .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
@@ -932,57 +948,57 @@ public sealed class ThemeDesignToolsStartup : StartupBase
 
         services.AddCoreAITool<GetSiteResourceTool>(GetSiteResourceTool.TheName)
             .WithTitle(S["Get site resource"])
-            .WithDescription(S["Reads a site stylesheet or script as it is published and as the theme draft has it."])
+            .WithDescription(S["Reads a stylesheet or script as the profile the user works on and the site have it."])
             .WithCategory(S["Theme design"])
             .AsRead()
             .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
             .Selectable();
 
         services.AddCoreAITool<SaveSiteResourceTool>(SaveSiteResourceTool.TheName)
-            .WithTitle(S["Save site resource to draft"])
-            .WithDescription(S["Adds or changes a stylesheet or script in the user's theme draft, minified."])
+            .WithTitle(S["Save site resource"])
+            .WithDescription(S["Adds or changes a stylesheet or script in the profile the user works on, minified."])
             .WithCategory(S["Theme design"])
 
-            // A script in the draft runs in the designer's browser, on the admin too: a person approves it.
+            // A script in the profile runs in the designer's browser, on the admin too: a person approves it.
             .AsSecurity()
             .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
             .Selectable();
 
         services.AddCoreAITool<RemoveSiteResourceTool>(RemoveSiteResourceTool.TheName)
-            .WithTitle(S["Remove site resource in draft"])
-            .WithDescription(S["Removes a stylesheet or script in the user's theme draft."])
+            .WithTitle(S["Remove site resource"])
+            .WithDescription(S["Takes a stylesheet or script out of the profile the user works on."])
             .WithCategory(S["Theme design"])
             .AsWrite()
             .RequirePermission(SiteResourcesPermissions.ManageSiteResources)
             .Selectable();
 
-        services.AddCoreAITool<PreviewThemeDraftPageTool>(PreviewThemeDraftPageTool.TheName)
-            .WithTitle(S["Preview page with theme draft"])
-            .WithDescription(S["Renders a page as the user sees it with their theme draft: status, errors, stylesheets, scripts and markup."])
+        services.AddCoreAITool<PreviewThemePageTool>(PreviewThemePageTool.TheName)
+            .WithTitle(S["Preview page with profile"])
+            .WithDescription(S["Renders a page as the user sees it, with the profile they preview: status, errors, stylesheets, scripts and markup."])
             .WithCategory(S["Theme design"])
             .AsRead()
             .RequirePolicy<DesignThemePolicy>()
             .Selectable();
 
         services.AddCoreAITool<RevertThemeDesignChangeTool>(RevertThemeDesignChangeTool.TheName)
-            .WithTitle(S["Drop theme draft change"])
-            .WithDescription(S["Drops one change from the user's theme draft."])
+            .WithTitle(S["Undo profile change"])
+            .WithDescription(S["Takes one item of the profile the user works on back to how it was last published."])
             .WithCategory(S["Theme design"])
             .AsWrite()
             .RequirePolicy<DesignThemePolicy>()
             .Selectable();
 
         services.AddCoreAITool<SetThemeDesignPreviewTool>(SetThemeDesignPreviewTool.TheName)
-            .WithTitle(S["Preview theme draft"])
-            .WithDescription(S["Turns on or off whether the user sees their theme draft while browsing."])
+            .WithTitle(S["Preview profile"])
+            .WithDescription(S["Turns on or off whether the user sees the profile they work on while browsing."])
             .WithCategory(S["Theme design"])
             .AsWrite()
             .RequirePolicy<DesignThemePolicy>()
             .Selectable();
 
         services.AddCoreAITool<PublishThemeDesignTool>(PublishThemeDesignTool.TheName)
-            .WithTitle(S["Publish theme draft"])
-            .WithDescription(S["Publishes every change in the user's theme draft for everyone."])
+            .WithTitle(S["Publish profile"])
+            .WithDescription(S["Publishes an appearance profile as a whole: everyone sees the site with it."])
             .WithCategory(S["Theme design"])
             .AsSecurity()
             .RequirePolicy<DesignThemePolicy>()
@@ -990,8 +1006,8 @@ public sealed class ThemeDesignToolsStartup : StartupBase
             .Selectable();
 
         services.AddCoreAITool<DiscardThemeDesignTool>(DiscardThemeDesignTool.TheName)
-            .WithTitle(S["Discard theme draft"])
-            .WithDescription(S["Deletes the user's theme draft without publishing it."])
+            .WithTitle(S["Discard profile changes"])
+            .WithDescription(S["Takes a profile back to how it was last published, or deletes it when it never was."])
             .WithCategory(S["Theme design"])
             .AsDestructive()
             .RequirePolicy<DesignThemePolicy>()

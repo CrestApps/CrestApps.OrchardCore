@@ -1,0 +1,31 @@
+@* Whether visitors see the profile, whether it changed since, and whether the user previews it. *@
+@model ShapeViewModel<ThemeProfileSummary>
+
+@{
+    var profile = Model.Value;
+}
+
+@if (profile.IsPublished)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Everyone sees the site with this profile."]">
+        <i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Published"]
+    </span>
+    @if (profile.HasUnpublishedChanges)
+    {
+        <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Visitors see the profile as it was last published."]">
+            <i class="fa-solid fa-pen text-primary me-1" aria-hidden="true"></i>@T["Unpublished changes"]
+        </span>
+    }
+}
+else
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Visitors don't see it."]">
+        <i class="fa-regular fa-circle text-secondary me-1" aria-hidden="true"></i>@T["Not published"]
+    </span>
+}
+@if (profile.IsPreviewed)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Only you see it, while you browse the site."]">
+        <i class="fa-solid fa-eye text-info me-1" aria-hidden="true"></i>@T["You preview it"]
+    </span>
+}

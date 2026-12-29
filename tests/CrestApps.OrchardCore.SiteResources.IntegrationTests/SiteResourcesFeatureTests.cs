@@ -5,6 +5,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Deployment;
 using OrchardCore.Environment.Shell;
@@ -85,7 +86,8 @@ public sealed partial class SiteResourcesFeatureTests : IClassFixture<SiteResour
         Assert.DoesNotContain(SiteResourcesConstants.Features.SiteResources, await GetEnabledFeaturesAsync(tenant));
         Assert.Equal(HttpStatusCode.NotFound, await GetStatusAsync(admin, AdminPage));
 
-        const string createPage = "Admin/appearance-customizations/create?type=Script";
+        var profile = await ThemeProfilePages.AddProfileAsync(admin, "Standard");
+        var createPage = profile + "/add/Script";
         var page = await GetAsync(admin, createPage);
         var fields = GetFieldNames(page);
 
@@ -111,14 +113,13 @@ public sealed partial class SiteResourcesFeatureTests : IClassFixture<SiteResour
 
         Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
 
-        var (action, confirmation) = TestForm.Read(await GetAsync(admin, "Admin/appearance-customizations/publish"), "/appearance-customizations/publish");
-        using var confirmed = new FormUrlEncodedContent(confirmation);
-        using var published = await admin.PostAsync(action, confirmed, TestContext.Current.CancellationToken);
+        await ThemeProfilePages.PublishAsync(admin, profile);
 
-        // Assert
-        Assert.Equal(HttpStatusCode.Redirect, published.StatusCode);
+        // Assert: the profile serves it, and the site's own resources stay as they were.
+        Assert.Null(await _host.InTenantAsync(tenant.Name, async services
+            => await services.GetRequiredService<INamedCatalogManager<SiteResource>>().FindByNameAsync("slider")));
         var resource = await _host.InTenantAsync(tenant.Name, async services
-            => await services.GetRequiredService<INamedCatalogManager<SiteResource>>().FindByNameAsync("slider"));
+            => (await services.GetRequiredService<IThemeProfileContext>().GetActiveAsync())?.Content.FindResource("slider")?.Resource);
         Assert.NotNull(resource);
         Assert.Equal("Moves the slides.", resource.Description);
         Assert.Equal(SiteResourceType.Script, resource.Type);

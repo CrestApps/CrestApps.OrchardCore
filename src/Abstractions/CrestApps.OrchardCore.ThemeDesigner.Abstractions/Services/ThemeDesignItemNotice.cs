@@ -1,22 +1,27 @@
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
-/// Why a live template or site resource changes nothing.
+/// Why no page gets an item.
 /// </summary>
 public enum ThemeDesignItemNotice
 {
     /// <summary>
-    /// It is in effect.
+    /// Pages get it.
     /// </summary>
     None,
 
     /// <summary>
-    /// The resource is turned off.
+    /// It is turned off.
     /// </summary>
     TurnedOff,
 
     /// <summary>
-    /// The resource is kept for themes that aren't active.
+    /// It is kept for themes that aren't active.
     /// </summary>
     OtherTheme,
+
+    /// <summary>
+    /// The feature that brings its kind is off.
+    /// </summary>
+    UnknownKind,
 }

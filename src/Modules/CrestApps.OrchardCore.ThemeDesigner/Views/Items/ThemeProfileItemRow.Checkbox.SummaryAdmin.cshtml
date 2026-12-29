@@ -1,0 +1,10 @@
+@model ShapeViewModel<ThemeProfileItemRow>
+
+@{
+    var id = "itemIds-" + Model.Value.Key.Replace(':', '-');
+}
+
+<div class="form-check">
+    <input type="checkbox" class="form-check-input" value="@Model.Value.Key" name="itemIds" id="@id" aria-label="@T["Select {0}", Model.Value.Item.Name]">
+    <label class="form-check-label" for="@id">&nbsp;</label>
+</div>

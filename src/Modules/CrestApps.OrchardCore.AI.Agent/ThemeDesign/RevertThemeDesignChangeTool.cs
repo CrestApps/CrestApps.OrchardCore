@@ -1,14 +1,12 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
-using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Drops one change from the user's theme draft.
+/// Takes one item of the profile back to how it was last published.
 /// </summary>
 public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
 {
@@ -24,12 +22,12 @@ public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["SiteTemplate", "AdminTemplate", "SiteResource"],
-          "description": "What the change is about."
+          "enum": ["SiteTemplate", "AdminTemplate", "Stylesheet", "Script"],
+          "description": "What the item is."
         },
         "name": {
           "type": "string",
-          "description": "The template or resource name."
+          "description": "The template, stylesheet or script name."
         }
       },
       "additionalProperties": false,
@@ -41,7 +39,7 @@ public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Drops one change from the user's theme draft, so the published template or resource is left as it is.";
+    public override string Description => "Takes one item of the current profile back to how it was when the profile was last published, or out of the profile when it was added since.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -49,15 +47,21 @@ public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (!arguments.TryGetFirstString("kind", out var kindValue) ||
-            !Enum.TryParse<ThemeDesignChangeKind>(kindValue, true, out var kind) ||
-            !arguments.TryGetFirstString("name", out var name))
+        if (!arguments.TryGetFirstString("kind", out var kind) || !arguments.TryGetFirstString("name", out var name))
         {
             return "The kind and name arguments are required.";
         }
 
-        var result = await GetDraftService(services).RevertAsync(kind, name);
+        if (await GetProfileManager(services).GetCurrentAsync() is not { } profile)
+        {
+            return NoProfile;
+        }
 
-        return Report(result, $"The change to '{name}' is dropped from the draft.");
+        if (new ThemeProfileContent(profile.Items).Find(kind, name) is { } item)
+        {
+            return Report(await GetItemManager(services).RevertAsync(profile.ProfileId, item.ItemId), $"'{item.Name}' is back to how it was last published in the profile '{profile.Name}'.");
+        }
+
+        return $"The profile '{profile.Name}' has no such item. If it was taken out of the profile, the user can take it back from a published version of the profile.";
     }
 }

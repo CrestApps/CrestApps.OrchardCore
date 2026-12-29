@@ -14,7 +14,7 @@ using OrchardCore.ResourceManagement;
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
 /// <summary>
-/// Adds a Liquid shape template to the user's theme draft or changes it there.
+/// Adds a Liquid shape template to the profile the user works on or changes it there.
 /// </summary>
 public sealed class SaveShapeTemplateTool : ThemeDesignTool
 {
@@ -45,6 +45,10 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
           "type": "string",
           "description": "What the template is for."
         },
+        "revision": {
+          "type": "string",
+          "description": "The revision getShapeTemplate returned. Needed only to change one someone else changed last."
+        },
         "dropThemeResources": {
           "type": "array",
           "items": { "type": "string" },
@@ -60,7 +64,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Adds a front-end or admin shape template to the user's theme draft, or replaces it there. The template replaces the shape with the same name once published; until then only the user sees it while previewing. The Liquid is checked before it is saved; fix and save again when it reports errors. Send the whole template every time.";
+    public override string Description => "Adds a front-end or admin shape template to the profile the user works on, or replaces it there. The template takes the place of the shape with the same name; visitors see it once the profile is published. When the site has no profile, one is created and shown to the user. The Liquid is checked before it is saved; fix and save again when it reports errors. Send the whole template every time.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -131,8 +135,19 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
             droppedOnPurpose = allowedDrops is { Count: > 0 };
         }
 
-        var result = await GetDraftService(services).SaveTemplateAsync(scope, name, content, description);
-        var message = Report(result, $"The {(scope == ThemeDesignScope.Admin ? "admin" : "front-end")} template '{name}' is saved in the draft. The user sees it while previewing; it goes live when the draft is published.");
+        arguments.TryGetFirstString("revision", out var revision);
+
+        var current = await GetProfileManager(services).GetCurrentAsync();
+        var kind = ThemeProfileItemKinds.GetTemplateKind(scope);
+        var item = (current is null ? null : new ThemeProfileContent(current.Items).Find(kind, name))
+            ?? new ThemeProfileItem { Kind = kind, Name = name.Trim() };
+
+        item.Hidden = false;
+        item.Content = content;
+        item.Description = description ?? item.Description;
+
+        var (result, profile) = await SaveItemAsync(services, item, revision);
+        var message = Report(result, $"The {(scope == ThemeDesignScope.Admin ? "admin" : "front-end")} template '{name}' is saved in the profile '{profile?.Name}'. Visitors see it when the profile is published.");
 
         if (!result.Succeeded)
         {
@@ -151,7 +166,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
         {
             var (shapes, _) = await explorer.ListShapesAsync(scope, name + "__", 500);
             var winners = shapes
-                .Where(shape => shape.ShapeType.StartsWith(name + "__", StringComparison.OrdinalIgnoreCase) && !shape.HasDraftTemplate && !shape.HasPublishedTemplate)
+                .Where(shape => shape.ShapeType.StartsWith(name + "__", StringComparison.OrdinalIgnoreCase) && !shape.HasProfileTemplate && !shape.HasSiteTemplate)
                 .Select(shape => shape.ShapeType)
                 .Take(8)
                 .ToArray();
@@ -224,13 +239,13 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
     {
         var resourceManager = services.GetRequiredService<IResourceManager>();
         var published = await services.GetRequiredService<IDocumentManager<DictionaryDocument<SiteResource>>>().GetOrCreateImmutableAsync();
-        var draft = await GetDraftService(services).GetDraftAsync();
+        var content = new ThemeProfileContent((await GetProfileManager(services).GetCurrentAsync())?.Items);
 
-        // A site resource is only defined while a page renders, so it is looked up in the site and in the draft. One the
-        // draft removes is gone once the draft is published.
+        // A site resource is only defined while a page renders, so it is looked up in the site and in the profile, which
+        // can replace or leave out one of the site's own.
         var siteResources = published.Records.Values
-            .Where(resource => draft?.FindResource(resource.Name) is not { Removed: true })
-            .Concat(draft?.Resources?.Where(resource => !resource.Removed && resource.Resource is not null).Select(resource => resource.Resource) ?? []);
+            .Where(resource => content.FindResource(resource.Name) is null)
+            .Concat(content.Items.Where(item => !item.Hidden && item.Resource is not null).Select(item => item.Resource));
 
         return ThemeResourceTags.CreateLookup(resourceManager, siteResources);
     }

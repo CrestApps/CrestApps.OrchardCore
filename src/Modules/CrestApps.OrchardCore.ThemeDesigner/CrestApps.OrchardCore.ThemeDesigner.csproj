@@ -6,11 +6,11 @@
     <Description>
       $(OCCMSDescription)
 
-      Theme drafts: change the front-end templates, the admin templates and the site's stylesheets and scripts in a
-      draft that only you see while you browse the site, then publish it in one step. The AI Agent's theme design
-      tools write to the same draft, so the admin chat widget can restyle the site for you.
+      Appearance profiles: keep several looks for the site, each with its own templates, stylesheets and scripts,
+      preview them while you browse, and publish the one visitors see in one step. The AI Agent's theme design tools
+      work on the same profiles, so the admin chat widget can restyle the site for you.
     </Description>
-    <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS Theming Templates Liquid Design Drafts Preview</PackageTags>
+    <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS Theming Templates Liquid Design Profiles Preview</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup>
