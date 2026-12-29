@@ -151,7 +151,7 @@ export function createSessionMonitor(options) {
                 }
 
                 if (answers !== before) {
-                    return 'active';
+                    return changed ? 'changed' : 'active';
                 }
 
                 await new Promise((resolve) => {
