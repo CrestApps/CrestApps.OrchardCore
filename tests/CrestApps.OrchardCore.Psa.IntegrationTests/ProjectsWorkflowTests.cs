@@ -97,6 +97,38 @@ public sealed class ProjectsWorkflowTests
     }
 
     [Fact]
+    public async Task QuoteSectionsWithTheSameTitle_BecomeAProjectEach()
+    {
+        // Arrange: an accepted quote with an installation per site, 40 and 60 hours, under the same title.
+        var tenant = await _host.CreateTenantAsync(_features);
+        var estimateId = await AcceptedQuoteAsync(tenant,
+        [
+            new DocumentLine { Id = "north", Kind = DocumentLineKind.Section, Name = "Installation", Quantity = 0m },
+            new DocumentLine { Id = "north-work", Kind = DocumentLineKind.Labor, Name = "Install the north site", Quantity = 40m, UnitPrice = 125m },
+            new DocumentLine { Id = "south", Kind = DocumentLineKind.Section, Name = "Installation", Quantity = 0m },
+            new DocumentLine { Id = "south-work", Kind = DocumentLineKind.Labor, Name = "Install the south site", Quantity = 60m, UnitPrice = 125m },
+        ]);
+
+        // Act: each section, the second one twice.
+        var made = new List<string>();
+
+        foreach (var section in new[] { "north", "south", "south" })
+        {
+            var result = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, section, ProjectsConstants.RecordKinds.Project, TestContext.Current.CancellationToken));
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+            made.Add(result.Conversion.TargetRef);
+        }
+
+        var projects = await _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ICatalogManager<Project>>().GetAllAsync(TestContext.Current.CancellationToken)).Where(project => project.EstimateId == estimateId).ToList());
+
+        // Assert
+        Assert.Equal([40m, 60m], projects.Select(project => project.BudgetLines.Sum(line => line.Hours)).Order());
+        Assert.NotEqual(made[0], made[1]);
+        Assert.Equal(made[1], made[2]);
+    }
+
+    [Fact]
     public async Task Milestone_IsInvoicedOnce()
     {
         // Arrange: a fixed-price project with a billing milestone its agreement's milestone is due on.
@@ -681,7 +713,7 @@ public sealed class ProjectsWorkflowTests
 
     // An accepted quote for acc-quote with hardware and a labor section "labor": 12 h of design and 20 h of migration
     // by a technician, at a cost of 40.00 an hour.
-    private async Task<string> AcceptedQuoteAsync(TestTenant tenant)
+    private async Task<string> AcceptedQuoteAsync(TestTenant tenant, IList<DocumentLine> lines = null)
     {
         var estimateId = await _host.InTenantAsync(tenant, async services =>
         {
@@ -690,7 +722,7 @@ public sealed class ProjectsWorkflowTests
 
             estimate.Currency = "USD";
             estimate.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, "acc-quote"), Contact = new() { Name = "Fabrikam Ltd." } };
-            estimate.Lines =
+            estimate.Lines = lines ??
             [
                 new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 900m },
                 new DocumentLine { Id = "labor", Kind = DocumentLineKind.Section, Name = "Migration services", Quantity = 0m },

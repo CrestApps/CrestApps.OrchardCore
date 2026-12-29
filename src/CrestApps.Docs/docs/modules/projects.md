@@ -79,7 +79,7 @@ Projects also registers record sources `Project` and `ProjectTask` (so tickets c
 
 ## Templates and quotes
 
-`IProjectTemplateService.CreateProjectAsync` copies a template's phases, tasks, dependencies and budget under new ids and schedules the project. With Estimates on, the `Project` conversion target turns an accepted estimate's section of `Labor` lines into a project: from the template named like the section when there is one, else one task per labor line with its work role and hours, and the labor at cost as the budget. The project is billed at a **Fixed price**, because the estimate's invoice already bills the labor; choose another billing method on the project when its time and expenses are billed on top. A project drafted by AI from an estimate starts the same way. Invoicing runs it once per estimate and section.
+`IProjectTemplateService.CreateProjectAsync` copies a template's phases, tasks, dependencies and budget under new ids and schedules the project. With Estimates on, the `Project` conversion target turns an accepted estimate's section of `Labor` lines into a project: from the template named like the section when there is one, else one task per labor line with its work role and hours, and the labor at cost as the budget. The project is billed at a **Fixed price**, because the estimate's invoice already bills the labor; choose another billing method on the project when its time and expenses are billed on top. A project drafted by AI from an estimate starts the same way. Invoicing runs it once per estimate and section. Each section becomes a project of its own, once: the project keeps the section's id (`EstimateSectionId`), so two sections with the same title make two projects.
 
 ## Time billing
 

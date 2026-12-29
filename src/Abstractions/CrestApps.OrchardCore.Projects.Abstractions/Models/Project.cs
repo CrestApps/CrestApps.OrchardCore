@@ -89,6 +89,11 @@ public sealed class Project : CatalogItem, IAuditedModel
     public string EstimateId { get; set; }
 
     /// <summary>
+    /// Gets or sets the section of the estimate the project was made from, when it was made from one.
+    /// </summary>
+    public string EstimateSectionId { get; set; }
+
+    /// <summary>
     /// Gets or sets the template the project was made from, or <see langword="null"/>.
     /// </summary>
     public string TemplateId { get; set; }

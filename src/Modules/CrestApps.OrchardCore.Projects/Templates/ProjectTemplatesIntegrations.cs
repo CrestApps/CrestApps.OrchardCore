@@ -106,9 +106,10 @@ internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarge
             return null;
         }
 
-        // Invoicing converts a section once; a project already made from this estimate's section is never made again.
+        // Invoicing converts a section once; a project already made from this estimate's section is never made again. The
+        // section is known by its id: two sections can have the same title, such as one installation per site.
         var existing = (await _store.ListByEstimateAsync(estimate.ItemId, cancellationToken))
-            .FirstOrDefault(project => string.Equals(project.Description, SectionMarker(estimate, section), StringComparison.Ordinal));
+            .FirstOrDefault(project => string.Equals(project.EstimateSectionId, section.Id, StringComparison.Ordinal));
 
         if (existing is not null)
         {
@@ -119,9 +120,10 @@ internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarge
         var project = await _projects.NewAsync(cancellationToken: cancellationToken);
 
         project.Name = string.IsNullOrWhiteSpace(section.Title) ? $"Project from estimate {estimate.Number}" : $"{section.Title} ({estimate.Number})";
-        project.Description = SectionMarker(estimate, section);
+        project.Description = $"From estimate {estimate.Number}, section {section.Title ?? section.Id}.";
         project.AccountId = estimate.BillTo?.Party is { Kind: PartyKinds.Account, IsEmpty: false } party ? party.Id : null;
         project.EstimateId = estimate.ItemId;
+        project.EstimateSectionId = section.Id;
 
         // The customer accepted a price for this labor, which the estimate's invoice bills: its time isn't billed again.
         project.BillingMethod = ProjectBillingMethod.FixedPrice;
@@ -165,9 +167,6 @@ internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarge
 
     internal static List<DocumentLine> LaborLines(EstimateSection section)
         => [.. section.IncludedLines.Where(line => line.Kind == DocumentLineKind.Labor && line.Quantity > 0)];
-
-    private static string SectionMarker(Estimate estimate, EstimateSection section)
-        => $"From estimate {estimate.Number}, section {section.Title ?? section.Id}.";
 }
 
 /// <summary>Starts when a project template is added, changed or removed. Input: ProjectTemplateId, Name, Active, Change.</summary>
