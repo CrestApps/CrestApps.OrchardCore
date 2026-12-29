@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.ExchangeRates.Models;
+using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Expenses;
 using CrestApps.OrchardCore.Expenses.Approvals;
 using CrestApps.OrchardCore.Expenses.Billing;
@@ -11,10 +13,15 @@ using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.Staff.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Expenses;
 
@@ -192,6 +199,61 @@ public sealed class ExpenseOutputTests
 
     private static ExpenseItem Item(string id, int day, decimal amount, string currency, decimal converted, string agreementId = null, string projectId = null, ExpenseItemStatus status = ExpenseItemStatus.Approved, int month = 11)
         => new() { Id = id, Date = new DateOnly(2026, month, day), Amount = amount, Currency = currency, ConvertedAmount = converted, AgreementId = agreementId, ProjectId = projectId, Status = status };
+
+    [Theory]
+    [InlineData("USD", 1000)]
+    [InlineData("EUR", 900)]
+    [InlineData("CHF", null)]
+    public async Task Reimbursement_IsPaidInTheEmployersCurrency(string employerCurrency, int? expected)
+    {
+        // Arrange: an approved report of 1,000 dollars; a dollar was worth 0.90 euros the day it was approved, and no rate
+        // to francs is known.
+        var approvedOn = new DateOnly(2026, 11, 30);
+        var staff = new Mock<IStaffMemberManager>();
+        staff.Setup(manager => manager.GetByUserIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new StaffMember { ItemId = "staff-1", UserId = Employee, DisplayName = "Ana" }]);
+        var codes = new Mock<IPayCodeManager>();
+        codes.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new PayCode { ItemId = "code-1", Kind = PayCodeKinds.Reimbursement, Enabled = true }]);
+        var employers = new Mock<IEmployerManager>();
+        employers.Setup(manager => manager.FindByIdAsync("employer-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Employer { ItemId = "employer-1", Currency = employerCurrency });
+        var clock = new Mock<ILocalClock>();
+        clock.Setup(service => service.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
+
+        var rates = new Mock<IExchangeRateService>();
+        rates.Setup(service => service.GetRateAsync("USD", "EUR", approvedOn, It.IsAny<CancellationToken>())).ReturnsAsync(new ExchangeRateQuote(0.90m, approvedOn, "Test"));
+
+        await using var harness = await ExpensesTestHarness.CreateAsync(configureServices: services => services
+            .AddSingleton(staff.Object)
+            .AddSingleton(codes.Object)
+            .AddSingleton(employers.Object)
+            .AddSingleton(Mock.Of<IPayrollEmployeeDirectory>())
+            .AddSingleton(rates.Object)
+            .AddSingleton(clock.Object)
+            .AddScoped<IPayInputSource, ExpenseReimbursementPayInputSource>());
+        await harness.InScopeAsync(async services =>
+        {
+            await services.GetRequiredService<ExpenseReportStore>().CreateAsync(new ExpenseReport
+            {
+                ItemId = "report-1",
+                Number = "EXP-1",
+                UserId = Employee,
+                Currency = "USD",
+                Status = ExpenseReportStatus.Approved,
+                DecidedUtc = approvedOn.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc),
+                Items = [new ExpenseItem { Id = "flight", Amount = 1000m, Currency = "USD", ConvertedAmount = 1000m, Status = ExpenseItemStatus.Approved }],
+            }, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        // Act
+        var inputs = await harness.InScopeAsync(services => services.GetRequiredService<IPayInputSource>().GetInputsAsync(new PayInputQuery { EmployerId = "employer-1", StaffMemberIds = ["staff-1"] }, TestContext.Current.CancellationToken));
+
+        // Assert: without a rate the report waits instead of being paid at the wrong amount.
+        Assert.Equal((decimal?)expected, inputs.SingleOrDefault()?.Amount);
+    }
 
     private static Task<bool> StoreAsync(ExpensesTestHarness harness, ExpenseReportStatus status, params ExpenseItem[] items)
         => harness.InScopeAsync(async services =>

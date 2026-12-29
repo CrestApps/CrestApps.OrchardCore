@@ -1,4 +1,6 @@
 using System.Globalization;
+using CrestApps.Core.Support;
+using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Expenses.Core.Services;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Services;
@@ -8,6 +10,7 @@ using CrestApps.OrchardCore.PersonalData;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Staff.Services;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -68,8 +71,9 @@ internal sealed class ProjectExpenseCostSource : IProjectCostSource
 /// <summary>
 /// Hands what approved expense reports owe their people to payroll (plan M14 J): one input per report, its expenses paid
 /// personally and approved, on the reimbursement pay code chosen in the Expenses settings (else the first enabled
-/// reimbursement pay code), dated the day it was approved. A pay run that takes a report reimburses it; a voided run
-/// gives it back. A report already reimbursed another way, such as by the reimbursement export, isn't offered.
+/// reimbursement pay code), dated the day it was approved, in the currency of the person's employer at that day's exchange
+/// rate. A pay run that takes a report reimburses it; a voided run gives it back. A report already reimbursed another way,
+/// such as by the reimbursement export, isn't offered, and one whose exchange rate isn't known waits until it is.
 /// </summary>
 internal sealed class ExpenseReimbursementPayInputSource : IPayInputSource
 {
@@ -82,23 +86,35 @@ internal sealed class ExpenseReimbursementPayInputSource : IPayInputSource
     private readonly IExpenseReportService _service;
     private readonly IStaffMemberManager _staff;
     private readonly IPayCodeManager _codes;
+    private readonly IEmployerManager _employers;
+    private readonly IPayrollEmployeeDirectory _employees;
+    private readonly IExchangeRateService _exchangeRates;
     private readonly ISiteService _siteService;
     private readonly ILocalClock _localClock;
+    private readonly ILogger _logger;
 
     public ExpenseReimbursementPayInputSource(
         ExpenseReportStore reports,
         IExpenseReportService service,
         IStaffMemberManager staff,
         IPayCodeManager codes,
+        IEmployerManager employers,
+        IPayrollEmployeeDirectory employees,
+        IExchangeRateService exchangeRates,
         ISiteService siteService,
-        ILocalClock localClock)
+        ILocalClock localClock,
+        ILogger<ExpenseReimbursementPayInputSource> logger)
     {
         _reports = reports;
         _service = service;
         _staff = staff;
         _codes = codes;
+        _employers = employers;
+        _employees = employees;
+        _exchangeRates = exchangeRates;
         _siteService = siteService;
         _localClock = localClock;
+        _logger = logger;
     }
 
     public string SourceKind => Kind;
@@ -152,12 +168,28 @@ internal sealed class ExpenseReimbursementPayInputSource : IPayInputSource
             .GroupBy(member => member.UserId, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var inputs = new List<PayInput>();
+        var payCurrencies = await PayCurrenciesAsync(query.EmployerId, cancellationToken);
 
         foreach (var (report, day) in reports)
         {
             if (people.GetValueOrDefault(report.UserId) is not { } member
                 || (query.StaffMemberIds is { Count: > 0 } && !query.StaffMemberIds.Contains(member.ItemId)))
             {
+                continue;
+            }
+
+            // A pay input has no currency of its own: its amount is paid in the employer's.
+            var payCurrency = payCurrencies(member.ItemId) ?? report.Currency;
+
+            if (await ConvertAsync(report, payCurrency, day, cancellationToken) is not { } amount)
+            {
+                _logger.LogWarning(
+                    "The expense report {Number} isn't offered to payroll: no exchange rate from {Currency} to the employer's {PayCurrency} is known on {Day}. Add the rate under Exchange Rates.",
+                    report.Number.SanitizeLogValue(),
+                    report.Currency.SanitizeLogValue(),
+                    payCurrency.SanitizeLogValue(),
+                    day);
+
                 continue;
             }
 
@@ -174,13 +206,57 @@ internal sealed class ExpenseReimbursementPayInputSource : IPayInputSource
                 PeriodEnd = query.PeriodEnd ?? day,
                 PayCodeId = code.ItemId,
                 Date = day,
-                Amount = ExpenseCalculator.Round(report.Reimbursable, report.Currency),
+                Amount = amount,
                 Consumed = !string.IsNullOrEmpty(report.PayInputConsumerId),
             });
         }
 
         return inputs;
     }
+
+    private async Task<decimal?> ConvertAsync(ExpenseReport report, string payCurrency, DateOnly day, CancellationToken cancellationToken)
+    {
+        if (string.Equals(report.Currency, payCurrency, StringComparison.OrdinalIgnoreCase))
+        {
+            return ExpenseCalculator.Round(report.Reimbursable, payCurrency);
+        }
+
+        return await _exchangeRates.GetRateAsync(report.Currency, payCurrency, day, cancellationToken) is { } quote
+            ? ExpenseCalculator.Round(report.Reimbursable * quote.Rate, payCurrency)
+            : null;
+    }
+
+    // The currency each person is paid in: the employer's asked about, else that of the employers who pay the person. Null
+    // when no employer says, or a person's employers don't agree, so the amount stays in the report's.
+    private async Task<Func<string, string>> PayCurrenciesAsync(string employerId, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(employerId))
+        {
+            var currency = CurrencyOf(await _employers.FindByIdAsync(employerId, cancellationToken));
+
+            return _ => currency;
+        }
+
+        var employers = (await _employers.GetAllAsync(cancellationToken)).Where(employer => CurrencyOf(employer) is not null).ToList();
+        var currencies = employers.Select(CurrencyOf).Distinct(StringComparer.Ordinal).ToList();
+
+        if (currencies.Count <= 1)
+        {
+            return _ => currencies.FirstOrDefault();
+        }
+
+        var paidIn = new List<(string Currency, IReadOnlySet<string> StaffMemberIds)>();
+
+        foreach (var group in employers.GroupBy(CurrencyOf, StringComparer.Ordinal))
+        {
+            paidIn.Add((group.Key, await _employees.GetStaffMemberIdsAsync([.. group.Select(employer => employer.ItemId)], cancellationToken)));
+        }
+
+        return staffMemberId => paidIn.Where(pair => pair.StaffMemberIds.Contains(staffMemberId)).Select(pair => pair.Currency).ToList() is [var only] ? only : null;
+    }
+
+    private static string CurrencyOf(Employer employer)
+        => string.IsNullOrWhiteSpace(employer?.Currency) ? null : employer.Currency.Trim().ToUpperInvariant();
 
     public async Task MarkConsumedAsync(string consumerId, IReadOnlyCollection<string> sourceIds, CancellationToken cancellationToken = default)
     {
