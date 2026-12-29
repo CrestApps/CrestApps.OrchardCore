@@ -235,6 +235,26 @@ public sealed class AgentSessionServiceTests
     }
 
     [Fact]
+    public async Task DisconnectAsync_WhenEveryConnectionOfTheAgentClosesAtOnce_RemovesThisOneToo()
+    {
+        // Arrange
+        // The agent's session ended with six pages open. Each of the other five removals commits first.
+        var existing = new AgentSession { ItemId = "s1", UserId = "u1", ConnectionIds = ["c1"], IsOnline = true };
+        var sessionManager = new Mock<IAgentSessionManager>();
+        sessionManager.Setup(m => m.FindByUserIdAsync("u1", It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+        var scopeExecutor = new FlakyScopeExecutor(sessionManager.Object, new ConcurrencyException(new Document()), failuresBeforeSuccess: 5);
+        var service = CreateService(sessionManager, new Mock<IAgentProfileManager>(), scopeExecutor: scopeExecutor);
+
+        // Act
+        var session = await service.DisconnectAsync("u1", "c1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(session);
+        Assert.Empty(session.ConnectionIds);
+        Assert.False(session.IsOnline);
+    }
+
+    [Fact]
     public async Task DisconnectAsync_WhenOtherConnectionsRemain_StaysOnline()
     {
         // Arrange

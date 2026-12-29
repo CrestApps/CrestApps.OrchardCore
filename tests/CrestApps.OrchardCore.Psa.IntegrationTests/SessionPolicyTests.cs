@@ -152,14 +152,19 @@ public sealed partial class SessionPolicyTests
     [InlineData(HttpTransportType.LongPolling)]
     public async Task ALiveConnection_ClosesWithItsSession_SoTheAgentIsNoLongerRouted(HttpTransportType transport)
     {
-        // Arrange: two agents whose sessions run out in a few seconds, each with the live connection their page opens.
+        // Arrange: two agents whose sessions run out in a few seconds, with the live connections their pages open. The
+        // idle one has five, which all close at the same moment.
         var tenant = await _host.CreateTenantAsync(ContactCenterConstants.Feature.InboundVoice);
         var idleId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "idle", "Administrator"));
         var activeId = await _host.InTenantAsync(tenant, services => OrchardTestHost.CreateUserAsync(services, "active", "Administrator"));
         var signedIn = DateTimeOffset.UtcNow.AddMinutes(-60);
-        var lastSeen = DateTimeOffset.UtcNow.AddMinutes(-30).AddSeconds(15);
+        var lastSeen = DateTimeOffset.UtcNow.AddMinutes(-30).AddSeconds(25);
 
         await using var idle = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
+        await using var second = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
+        await using var third = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
+        await using var fourth = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
+        await using var fifth = await ConnectAgentAsync(tenant, "idle", signedIn, lastSeen, transport);
         var activeCookies = new CookieContainer();
         await using var active = await ConnectAgentAsync(tenant, "active", signedIn, lastSeen, transport, activeCookies);
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -45,6 +45,10 @@ public static class SoftPhoneAssets
         // Loading it would make the harness validate every number against a country, which the extension and
         // short-code dials these tests place are not.
         ["intl-tel-input"] = "Optional enhancement of the number field; the soft phone falls back to its own formatter.",
+
+        // It belongs to the Resources module and asks the site about the person's session. This harness has neither a
+        // sign-in nor that endpoint; the phone with an ended session is tested on a real site (SessionEndJourneyTests).
+        ["crestapps-session"] = "Tells a signed-in person that their session ended; without it the soft phone sends its requests as they are.",
     };
 
     private static readonly Lazy<string> _moduleDirectory = new(FindModuleDirectory);

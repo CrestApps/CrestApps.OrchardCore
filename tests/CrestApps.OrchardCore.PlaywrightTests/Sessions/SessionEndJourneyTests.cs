@@ -1,19 +1,29 @@
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Boards;
+using CrestApps.OrchardCore.Boards.Models;
+using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Dispatch.Core.Services;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Dispatch.Services;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
+using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Models;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
+using CrestApps.OrchardCore.Workforce.ContactCenter;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
@@ -33,6 +43,7 @@ public sealed class SessionEndJourneyTests
     private const string Notice = "[data-session-notice-region]";
 
     private readonly SiteFixture _site;
+    private BrowserContextCookiesResult _issued;
 
     public SessionEndJourneyTests(SiteFixture site)
     {
@@ -112,6 +123,121 @@ public sealed class SessionEndJourneyTests
         await page.ScreenshotAsync("session-ended-technician-signed-in");
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task CompletingAnActivity_KeepsWhatThePersonTyped_AndSavesItAfterSigningIn(string viewportName)
+    {
+        // Arrange: a person writes their notes, and their session ends before they are done.
+        const string Text = "They want a call back on Monday";
+        var tenant = await CreateTenantAsync(OmnichannelConstants.Features.Managements);
+        var activityId = await CreateActivityAsync(tenant);
+        await using var page = await OpenAsync(tenant, viewportName);
+        await page.GotoAsync($"Admin/omnichannel/activities/complete/{activityId}", LoadState.Load);
+        var notes = page.Page.Locator("textarea[name$='Notes']");
+        var complete = page.Page.Locator(".action-bar-bottom button[type='submit']");
+        await notes.FillAsync(Text);
+        var before = await FindingsAsync(page);
+        await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(-31));
+
+        // Act
+        await complete.ClickAsync();
+
+        // Assert: nothing was sent, and the notes are still there.
+        await Assertions.Expect(page.Page.Locator(Notice)).ToContainTextAsync("Your session ended.");
+        await Assertions.Expect(notes).ToHaveValueAsync(Text);
+        Assert.NotEqual(ActivityStatus.Completed, (await FindActivityAsync(tenant, activityId)).Status);
+        await AssertCoversNothingAsync(page);
+        await CheckAsync(page, "session-ended-complete-activity", before);
+
+        // Act: they sign in on another tab, come back and complete it.
+        await SignInFromNoticeAsync(page);
+        await Assertions.Expect(page.Page.Locator(Notice)).ToBeEmptyAsync();
+        await complete.ClickAsync();
+        await page.Page.WaitForURLAsync(url => !url.Contains("/complete/", StringComparison.OrdinalIgnoreCase), new() { Timeout = 60_000 });
+
+        // Assert
+        var activity = await FindActivityAsync(tenant, activityId);
+        Assert.Equal(ActivityStatus.Completed, activity.Status);
+        Assert.Equal(Text, activity.Notes);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task EveryPageThatRefreshesItself_StopsWithTheSession_AndGoesOnAfterwards(string viewportName)
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(
+            ContactCenterConstants.Feature.InboundVoice,
+            ContactCenterConstants.Feature.Supervision,
+            TelephonyConstants.Feature.SoftPhone,
+            TelephonyConstants.Feature.SoftPhoneExtension,
+            MessagingConstants.Feature.Workspace,
+            WorkforceContactCenterConstants.Features.Adherence,
+            DispatchConstants.Features.Dispatch,
+            TicketsConstants.Features.Tickets,
+            BoardsConstants.Features.Boards);
+        var boardId = await CreateBoardAsync(tenant);
+        await using var page = await OpenAsync(tenant, viewportName);
+        var failures = new List<string>();
+
+        foreach (var (name, path) in new[]
+        {
+            ("supervisor-dashboard", "Admin/contact-center/dashboard"),
+            ("agent-workspace", "Admin/contact-center/workspace"),
+            ("soft-phone", "softphone"),
+            ("messaging", "Admin/messaging"),
+            ("adherence", "Admin/workforce/adherence"),
+            ("dispatch-board", "Admin/dispatch/board"),
+            ("board", $"Admin/board/{boardId}"),
+        })
+        {
+            await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
+            page.ClearProblems();
+            var response = await page.GotoAsync(path, LoadState.Load);
+
+            if (!response.Ok || await page.Page.Locator("[data-session-notice]").CountAsync() != 1)
+            {
+                failures.Add($"{name}: status {response.Status}, {await page.Page.Locator("[data-session-notice]").CountAsync()} notices");
+
+                continue;
+            }
+
+            // The map of the dispatch board draws itself a moment later.
+            await page.Page.WaitForTimeoutAsync(2_000);
+            var before = await FindingsAsync(page);
+
+            // Act: the session ends, and the person signs in again elsewhere.
+            await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow.AddMinutes(-31));
+            await page.Page.EvaluateAsync("() => window.crestAppsSession.check()");
+            var ended = await page.Page.Locator(Notice).InnerTextAsync();
+            await page.Page.WaitForTimeoutAsync(1_000);
+            await page.ScreenshotAsync($"session-ended-{name}");
+            var findings = (await FindingsAsync(page)).Except(before, StringComparer.Ordinal).ToArray();
+
+            await SetSessionAsync(page, tenant, DateTimeOffset.UtcNow);
+            var resumed = await page.Page.Locator(Notice).InnerTextAsync();
+
+            // As each time the person comes back to the page: a check that was already on its way knows the old session.
+            for (var attempt = 0; attempt < 10 && resumed.Length > 0; attempt++)
+            {
+                await page.Page.EvaluateAsync("() => window.crestAppsSession.check()");
+                resumed = await page.Page.Locator(Notice).InnerTextAsync();
+            }
+
+            await page.Page.WaitForTimeoutAsync(1_000);
+
+            // Assert
+            if (!ended.Contains("Your session ended.", StringComparison.Ordinal) || resumed.Length > 0)
+            {
+                failures.Add($"{name}: the notice said '{ended}' and afterwards '{resumed}'");
+            }
+
+            failures.AddRange(findings.Concat(page.Problems.Where(problem => problem.StartsWith("script:", StringComparison.Ordinal))).Select(problem => $"{name}: {problem}"));
+        }
+
+        Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
+    }
+
     private async Task<TestTenant> CreateTenantAsync(params string[] features)
     {
         if (_site.SkipReason is not null || _site.Host is null)
@@ -145,7 +271,9 @@ public sealed class SessionEndJourneyTests
     private async Task SetSessionAsync(SitePage page, TestTenant tenant, DateTimeOffset lastSeen)
     {
         var (name, cookies) = await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.CreateSessionCookieAsync(services, TestSiteLogin.UserName, lastSeen.AddMinutes(-5), lastSeen));
-        var current = (await page.Context.CookiesAsync()).First(cookie => cookie.Name.StartsWith(name, StringComparison.Ordinal));
+
+        // The site takes the cookie of an ended session away, so where it belongs is read from the first one.
+        _issued ??= (await page.Context.CookiesAsync()).First(cookie => cookie.Name.StartsWith(name, StringComparison.Ordinal));
 
         foreach (var cookie in (await page.Context.CookiesAsync()).Where(cookie => cookie.Name.StartsWith(name, StringComparison.Ordinal)))
         {
@@ -156,8 +284,8 @@ public sealed class SessionEndJourneyTests
         {
             Name = parts[0],
             Value = parts[1],
-            Domain = current.Domain,
-            Path = current.Path,
+            Domain = _issued.Domain,
+            Path = _issued.Path,
             HttpOnly = true,
         }));
     }
@@ -194,7 +322,8 @@ public sealed class SessionEndJourneyTests
                 };
 
                 // The field the person is in, wherever the page is scrolled to.
-                const field = document.activeElement !== document.body ? covers(document.activeElement) : '';
+                const focused = document.activeElement;
+                const field = focused !== document.body && !region.contains(focused) ? covers(focused) : '';
 
                 // The rest once the page is at its top: the notice takes its own room.
                 window.scrollTo({ top: 0, behavior: 'instant' });
@@ -250,6 +379,37 @@ public sealed class SessionEndJourneyTests
 
         Assert.Equal(expected, online);
     }
+
+    private Task<string> CreateActivityAsync(TestTenant tenant)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var activities = services.GetRequiredService<IOmnichannelActivityManager>();
+            var activity = await activities.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            activity.AssignedToId = await users.GetUserIdAsync(await users.FindByNameAsync(TestSiteLogin.UserName));
+            activity.AssignedToUsername = TestSiteLogin.UserName;
+            activity.ScheduledUtc = DateTime.UtcNow;
+            await activities.CreateAsync(activity, TestContext.Current.CancellationToken);
+
+            return activity.ItemId;
+        });
+
+    private Task<OmnichannelActivity> FindActivityAsync(TestTenant tenant, string activityId)
+        => _site.Host.InTenantAsync(tenant.Name, async services => await services.GetRequiredService<IOmnichannelActivityManager>().FindByIdAsync(activityId, TestContext.Current.CancellationToken));
+
+    private Task<string> CreateBoardAsync(TestTenant tenant)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var boards = services.GetRequiredService<ICatalogManager<Board>>();
+            var statuses = await services.GetRequiredService<IBoardService>().GetSource(TicketsConstants.RecordKind).GetStatusesAsync(TestContext.Current.CancellationToken);
+            var board = await boards.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+            board.Name = "Open work";
+            board.Source = TicketsConstants.RecordKind;
+            board.Columns = [new BoardColumn { Name = "New", StatusIds = [statuses[0].Id] }];
+            await boards.CreateAsync(board, TestContext.Current.CancellationToken);
+
+            return board.ItemId;
+        });
 
     // The administrator is a technician with a visit in an hour.
     private Task<string> CreateVisitAsync(TestTenant tenant)
