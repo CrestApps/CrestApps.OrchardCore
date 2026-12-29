@@ -63,6 +63,9 @@ internal sealed class RmmTestHarness : IAsyncDisposable
     /// <summary>The status changes, by ticket.</summary>
     public List<(string TicketId, TicketUpdate Update)> Updates { get; } = [];
 
+    /// <summary>Whether the site stops right after the next ticket is committed.</summary>
+    public bool StopAfterNextTicket { get; set; }
+
     /// <summary>What the fake provider lists.</summary>
     public FakeRmmProvider Provider { get; } = new();
 
@@ -115,7 +118,8 @@ internal sealed class RmmTestHarness : IAsyncDisposable
                         return new TicketResult { Errors = ["Choose a desk for the ticket."] };
                     }
 
-                    var ticket = new ContentItem { ContentItemId = $"ticket-{harness.Tickets.Count + 1}", ContentType = "Ticket", DisplayText = request.Subject };
+                    var ticket = request.Ticket ?? new ContentItem { ContentItemId = $"ticket-{harness.Tickets.Count + 1}", ContentType = "Ticket" };
+                    ticket.DisplayText = request.Subject;
                     ticket.Alter<TicketPart>(part =>
                     {
                         part.DeskId = request.DeskId;
@@ -125,6 +129,13 @@ internal sealed class RmmTestHarness : IAsyncDisposable
                     harness.Tickets[ticket.ContentItemId] = ticket;
                     harness.Created.Add(request);
                     await session.SaveChangesAsync(cancellationToken);
+
+                    if (harness.StopAfterNextTicket)
+                    {
+                        harness.StopAfterNextTicket = false;
+
+                        throw new InvalidOperationException("The site stopped.");
+                    }
 
                     return new TicketResult { Ticket = ticket };
                 });
@@ -142,6 +153,11 @@ internal sealed class RmmTestHarness : IAsyncDisposable
 
             return tickets.Object;
         });
+
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(manager => manager.NewAsync(It.IsAny<string>()))
+            .ReturnsAsync((string type) => new ContentItem { ContentItemId = $"ticket-{harness.Tickets.Count + 1}", ContentType = type });
+        services.AddSingleton(contentManager.Object);
 
         var statuses = new Mock<ICatalog<TicketStatus>>();
         statuses.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>()))

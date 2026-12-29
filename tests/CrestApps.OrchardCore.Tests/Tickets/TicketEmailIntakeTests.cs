@@ -699,6 +699,40 @@ public sealed class TicketEmailIntakeTests
     }
 
     [Fact]
+    public async Task ARetryAfterTheTicketWasSaved_GoesOnWithThatTicket()
+    {
+        // Arrange: the site stops, or the database fails, right after the ticket is saved, before its thread is.
+        var kit = new Kit();
+        var email = Kit.Email("CAF8@mail.example.com", "Printer offline", "It says paper jam.");
+        kit.Threads.FailNextRecord = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => kit.Intake.ConsumeAsync(email, TestContext.Current.CancellationToken));
+
+        // Act: the durable inbox hands the same e-mail over again.
+        var taken = await kit.Intake.ConsumeAsync(email, TestContext.Current.CancellationToken);
+
+        // Assert: one ticket, with its thread, and the desk is told once.
+        Assert.True(taken);
+
+        var ticketId = Assert.Single(kit.Created).Ticket.ContentItemId;
+        Assert.Equal(ticketId, kit.Threads.Messages["CAF8@mail.example.com"]);
+        Assert.Equal((ticketId, TicketEmailKind.NewTicket), Assert.Single(kit.Observed));
+    }
+
+    [Fact]
+    public async Task TwoEmailsWithTheSameSubject_OpenTwoTickets()
+    {
+        // Arrange
+        var kit = new Kit();
+
+        // Act
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF9@mail.example.com", "Printer offline", "Floor 1."), TestContext.Current.CancellationToken);
+        await kit.Intake.ConsumeAsync(Kit.Email("CAF10@mail.example.com", "Printer offline", "Floor 2."), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(2, kit.Created.Select(request => request.Ticket.ContentItemId).Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [Fact]
     public async Task MailToAnAddressNoDeskTakes_StaysInTheWorkspace()
     {
         // Arrange
@@ -912,6 +946,8 @@ public sealed class TicketEmailIntakeTests
 
         public List<string> Asked { get; } = [];
 
+        public bool FailNextRecord { get; set; }
+
         // The site's own e-mails have an id that starts with "out-".
         public async IAsyncEnumerable<TicketEmailMessage> FindMessagesAsync(IEnumerable<string> messageIds, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
@@ -932,6 +968,13 @@ public sealed class TicketEmailIntakeTests
 
         public Task<TicketEmailThread> RecordAsync(string ticketId, string addressId, string messageId, string subject, bool outbound, CancellationToken cancellationToken = default)
         {
+            if (FailNextRecord)
+            {
+                FailNextRecord = false;
+
+                throw new InvalidOperationException("The database is out of reach.");
+            }
+
             var thread = Threads.GetValueOrDefault(ticketId) ?? new TicketEmailThread { TicketId = ticketId, AddressId = addressId, Subject = subject };
             var key = TicketEmailThreads.Key(messageId);
 

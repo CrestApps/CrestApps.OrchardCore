@@ -198,6 +198,16 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
     }
 
     /// <summary>
+    /// Gives the id of the ticket an e-mail opens: the same e-mail to the same address always opens the same one.
+    /// </summary>
+    /// <param name="addressId">The address it was sent to.</param>
+    /// <param name="sender">Who sent it.</param>
+    /// <param name="messageId">Its <c>Message-ID</c>.</param>
+    /// <returns>The id, or <see langword="null"/> for an e-mail without a <c>Message-ID</c>.</returns>
+    internal static string TicketIdOf(string addressId, string sender, string messageId)
+        => string.IsNullOrWhiteSpace(messageId) ? null : StableIds.From("ticket-email", addressId, sender, messageId.Trim());
+
+    /// <summary>
     /// Cuts a body longer than a ticket keeps, with a note that says so.
     /// </summary>
     /// <param name="body">The e-mail's text.</param>
@@ -299,8 +309,21 @@ public sealed class TicketEmailIntake : IEmailInboundConsumer
         string body,
         CancellationToken cancellationToken)
     {
+        // The ticket is saved before its thread is: when the site stops in between, the durable inbox hands the same e-mail
+        // over again, and nothing leads it to the ticket yet. The ticket's id is made from the e-mail, so the ticket it
+        // opened is found, and the rest of the intake goes on with it.
+        var ticketId = TicketIdOf(endpoint.ItemId, sender, message.ProviderMessageId);
+
+        if (ticketId is not null && await _tickets.GetAsync(ticketId) is { } opened)
+        {
+            return (opened, TicketEmailKind.NewTicket, null);
+        }
+
         var contentManager = _services.GetRequiredService<IContentManager>();
         var ticket = await contentManager.NewAsync(string.IsNullOrEmpty(mapping.TicketType) ? TicketsConstants.DefaultContentType : mapping.TicketType);
+
+        ticket.ContentItemId = ticketId ?? ticket.ContentItemId;
+
         var (requester, unverified) = await ResolveRequesterAsync(mapping, sender, metadata.FromName, metadata.IsFromDomainAuthenticated, cancellationToken);
         var attachmentIds = await CopyFilesAsync(message, ticket.ContentItemId, requester, cancellationToken);
 

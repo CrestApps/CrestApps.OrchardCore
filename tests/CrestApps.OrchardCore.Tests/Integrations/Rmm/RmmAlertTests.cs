@@ -66,6 +66,42 @@ public sealed class RmmAlertTests
     }
 
     [Fact]
+    public async Task ADeliveryRetried_AfterTheSiteStoppedPastTheTicket_OpensNoSecondTicket()
+    {
+        // Arrange: the site stops right after the alert's ticket is committed.
+        await using var harness = await RmmTestHarness.CreateAsync();
+        await harness.AddConnectionAsync();
+        await harness.MapAsync("org-1", "acc-1");
+        var alert = new RmmAlertEvent { AlertKey = "series-1", ExternalDeviceId = "dev-1", ExternalOrganizationId = "org-1", Title = "Disk almost full" };
+        harness.StopAfterNextTicket = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => harness.HandleAsync(alert));
+
+        // Act: the inbox hands the delivery over again.
+        await harness.HandleAsync(alert);
+
+        // Assert: one ticket, which the alert names.
+        Assert.Single(harness.Created);
+        Assert.Equal("ticket-1", Assert.Single(await harness.AlertsAsync()).TicketId);
+    }
+
+    [Fact]
+    public async Task AnAlertWhoseTicketIsRefused_IsNotKept_AndTheNextDeliveryTriesAgain()
+    {
+        // Arrange: no desk takes the alert yet.
+        await using var harness = await RmmTestHarness.CreateAsync();
+        var connection = await harness.AddConnectionAsync(item => item.TriageDeskId = null);
+        var alert = new RmmAlertEvent { AlertKey = "series-1", ExternalDeviceId = "dev-1", Title = "Offline" };
+
+        // Act
+        var refused = await harness.HandleAsync(alert);
+
+        // Assert
+        Assert.Equal(RmmAlertOutcome.Failed, refused.Outcome);
+        Assert.Empty(await harness.AlertsAsync());
+        Assert.NotNull(connection);
+    }
+
+    [Fact]
     public async Task SameAlertTwice_AfterItCleared_OpensANewTicket()
     {
         await using var harness = await RmmTestHarness.CreateAsync();

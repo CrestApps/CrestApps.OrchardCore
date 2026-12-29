@@ -27,6 +27,7 @@ public sealed class DefaultRmmAlertService : IRmmAlertService
     private readonly RmmAccountMappingStore _mappings;
     private readonly RmmDeviceStore _devices;
     private readonly ITicketService _tickets;
+    private readonly IContentManager _contentManager;
     private readonly ICatalog<TicketStatus> _statuses;
     private readonly IDistributedLock _distributedLock;
     private readonly IEnumerable<IRmmObserver> _observers;
@@ -43,6 +44,7 @@ public sealed class DefaultRmmAlertService : IRmmAlertService
         RmmAccountMappingStore mappings,
         RmmDeviceStore devices,
         ITicketService tickets,
+        IContentManager contentManager,
         ICatalog<TicketStatus> statuses,
         IDistributedLock distributedLock,
         IEnumerable<IRmmObserver> observers,
@@ -54,6 +56,7 @@ public sealed class DefaultRmmAlertService : IRmmAlertService
         _mappings = mappings;
         _devices = devices;
         _tickets = tickets;
+        _contentManager = contentManager;
         _statuses = statuses;
         _distributedLock = distributedLock;
         _observers = observers;
@@ -140,8 +143,16 @@ public sealed class DefaultRmmAlertService : IRmmAlertService
             LastSeenUtc = now,
         };
 
+        // The alert is saved with its ticket, in the ticket's own commit: when the site stops right after it, the tool's next
+        // delivery of the alert finds it open instead of opening a second ticket.
+        var ticket = await _contentManager.NewAsync(TicketsConstants.DefaultContentType);
+
+        record.TicketId = ticket.ContentItemId;
+        await _alerts.CreateAsync(record, cancellationToken);
+
         var result = await _tickets.CreateAsync(new TicketCreateRequest
         {
+            Ticket = ticket,
             Subject = Subject(record),
             Body = Body(connection, record, mapping is null),
             DeskId = deskId,
@@ -151,13 +162,13 @@ public sealed class DefaultRmmAlertService : IRmmAlertService
 
         if (!result.Succeeded)
         {
+            // Nothing was committed: the alert goes, and the next delivery tries again.
+            await _alerts.DeleteAsync(record, cancellationToken);
+
             _logger.LogWarning("An RMM alert of connection {Connection} could not open a ticket: {Errors}", connection.ItemId, string.Join(" ", result.Errors));
 
             return new RmmAlertResult(RmmAlertOutcome.Failed, null, string.Join(" ", result.Errors));
         }
-
-        record.TicketId = result.Ticket.ContentItemId;
-        await _alerts.CreateAsync(record, cancellationToken);
 
         foreach (var observer in _observers)
         {
