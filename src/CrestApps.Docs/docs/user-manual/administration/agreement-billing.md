@@ -49,6 +49,8 @@ An agreement that starts, changes or ends inside a period is billed by the day f
 
 Hours past what the agreement gives, when it has no **Overage rate**, are listed on the card under **Not billed**. They still belong to the agreement, so you don't find them when you bill time on another invoice. An overage rate you enter now bills the periods that start from now on: the period that runs keeps the rate it started with, or none. Hours of earlier periods stay listed. To bill them too, open the **Lifecycle** card and, under **What you change now**, enter a **Reason** and the first day of the earliest period to bill under **In effect from**, and save. **Billed from** still limits how far back it goes. When the agreement is collected automatically, this charges the customer, so you need **Issue invoices**. You need it for every other change that bills days before today, such as a later end for an agreement that ended or a milestone that was due.
 
+Extra hours of periods that ended before you added the agreement here are listed too, but never billed, whatever rate you enter: they count as settled. If the customer still owes them, add them to an invoice by hand.
+
 Enter **0** as the rate when extra hours are free: they are then neither billed nor listed.
 
 Hours logged for a day before the agreement starts or after it ends aren't its own: bill them on any invoice. So are hours you log more than 90 days after an agreement ended.
