@@ -140,6 +140,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         await _store.SaveAsync(profile);
         await _store.SetPublishedAsync(profile, version);
         await SwitchedAsync(before, new ThemeProfileContent(version.Items));
+        await StopPreviewAsync();
 
         return ThemeDesignResult.Success(profile.ProfileId);
     }
@@ -170,6 +171,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
 
         await _store.SetPublishedAsync(null, null);
         await SwitchedAsync(before, ThemeProfileContent.Empty);
+        await StopPreviewAsync();
 
         return ThemeDesignResult.Success();
     }
@@ -241,10 +243,20 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
 
         var result = await _editor.ReplaceAllAsync(profile, version.Items, ThemeProfileItemVersionSource.Restored);
 
-        // When everyone sees that version already, only the profile was different.
-        return result.Succeeded && plan is { CanPublish: true }
-            ? await PublishAsync(profile.ProfileId)
-            : result;
+        if (!result.Succeeded || plan is null)
+        {
+            return result;
+        }
+
+        if (plan.CanPublish)
+        {
+            return await PublishAsync(profile.ProfileId);
+        }
+
+        // Everyone sees that version already, only the profile was different.
+        await StopPreviewAsync();
+
+        return result;
     }
 
     /// <inheritdoc />
@@ -263,6 +275,16 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
         return await _store.FindAsync(version.ProfileId) is { } profile
             ? await _editor.PutBackAsync(profile, item, ThemeProfileItemVersionSource.Restored)
             : ProfileNotFound();
+    }
+
+    // A preview that stays on hides what the user just did: they would still see the profile they took down. Other people
+    // keep theirs.
+    private async Task StopPreviewAsync()
+    {
+        if (await _store.GetStateAsync(_access.UserId) is { PreviewProfileId: not null } state)
+        {
+            await _store.SetStateAsync(_access.UserId, state.CurrentProfileId, null);
+        }
     }
 
     private async Task SwitchedAsync(ThemeProfileContent before, ThemeProfileContent after)

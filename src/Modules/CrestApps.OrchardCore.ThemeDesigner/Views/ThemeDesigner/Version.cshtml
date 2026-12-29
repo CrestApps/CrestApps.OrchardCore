@@ -3,11 +3,14 @@
 @{
     var version = Model.Version;
     Microsoft.AspNetCore.Html.IHtmlContent publishedAt = await DisplayAsync(await New.DateTime(Utc: version.PublishedUtc, Format: "g"));
+    var publishMessage = Model.UnpublishedName is null
+        ? T["Everyone sees the site as it was in this version at once. Continue?"]
+        : T["Everyone sees the site as it was in this version at once. '{0}' is unpublished: visitors stop seeing it. It is kept, so you can publish it again later. Continue?", Model.UnpublishedName];
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizationsVersion" title="@T["Version {0} of {1}", version.Number, Model.Profile.Name]">
-        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    <breadcrumb name="AppearanceAndStylingVersion" title="@T["Version {0} of {1}", version.Number, Model.Profile.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -54,7 +57,7 @@
         }
         @if (!Model.IsLive)
         {
-            <button type="submit" name="publish" value="true" class="btn btn-secondary action-bar-secondary" data-title="@T["Restore and publish"]" data-message="@T["Everyone sees the site as it was in this version at once. Continue?"]" data-url-af="RemoveUrl">@T["Restore and publish"]</button>
+            <button type="submit" name="publish" value="true" class="btn btn-secondary action-bar-secondary" data-title="@T["Restore and publish"]" data-message="@publishMessage" data-url-af="RemoveUrl">@T["Restore and publish"]</button>
         }
         <a class="btn btn-secondary" asp-action="Versions" asp-route-profileId="@version.ProfileId">@T["Back"]</a>
     </div>

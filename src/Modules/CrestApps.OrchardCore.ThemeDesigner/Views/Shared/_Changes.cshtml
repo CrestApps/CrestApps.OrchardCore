@@ -12,6 +12,7 @@
                 @(ItemOptions.Value.Sources.TryGetValue(change.Kind, out var source) ? source.DisplayName.Value : change.Kind),
                 @(change.Status switch
                 {
+                    ThemeDesignChangeStatus.Removed when change.WasHidden => T["the site's own is no longer left out"],
                     ThemeDesignChangeStatus.Removed => T["taken out"],
                     _ when change.Hidden => T["the site's own is left out"],
                     ThemeDesignChangeStatus.Added => T["added"],

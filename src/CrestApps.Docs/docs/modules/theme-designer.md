@@ -11,7 +11,7 @@ user_manual: user-manual/administration/theme-designer
 | **Feature ID** | `CrestApps.OrchardCore.ThemeDesigner` |
 | **Dependencies** | `OrchardCore.Templates.Core`, `OrchardCore.AdminTemplates.Core`, `OrchardCore.Templates.Assisted.Core`, `CrestApps.OrchardCore.Resources`, `CrestApps.OrchardCore.SiteResources.Core` |
 | **Permissions** | Orchard Core's **Manage templates** and **Manage admin templates**, each with **Manage Liquid templates**; **Manage site stylesheets and scripts** |
-| **Admin menu** | Design > Customizations |
+| **Admin menu** | Design > Appearance & styling |
 
 The Theme Designer keeps several looks for one site. Each is an **appearance profile**: a named set of front-end templates, admin templates, stylesheets and scripts, and with the [Theme Designer Layers](#layers-and-widgets) feature also of layers and widgets. At most one profile is published, and visitors see the site with it. With none published they see the theme as it is.
 
@@ -32,7 +32,7 @@ The site's own items stay under every profile. A profile's page lists them, and 
 
 | Way to change the look | When visitors see it |
 | --- | --- |
-| **Design > Customizations**, the AI tools, the `AppearanceProfiles` recipe step | When the profile is published |
+| **Design > Appearance & styling**, the AI tools, the `AppearanceProfiles` recipe step | When the profile is published |
 | The `Templates`, `AdminTemplates` and `SiteResources` recipe and deployment steps | At once, where the published profile has nothing by that name |
 | The pages of Orchard Core's **Templates**, **Admin Templates** and **Assisted Templates** features, and of the **Site Resources** feature | At once, where the published profile has nothing by that name. The module depends on the core features only, which have no pages, so it adds no other template menu. A site that has these pages keeps them. |
 
@@ -61,7 +61,8 @@ Publishing writes one document: the published snapshot with a new version id. Ev
 
 `IThemeProfilePublisher` publishes, unpublishes and restores.
 
-- `GetPlanAsync` says what a publish changes for visitors, compared with what they see now, and what is in the way. `PublishAsync` with the plan's token is refused when the profile or what is published changed since, so nobody publishes something they didn't review.
+- `GetPlanAsync` says what a publish changes for visitors, compared with what they see now, and what is in the way. `PublishAsync` with the plan's token is refused when the profile or what is published changed since, so nobody publishes something they didn't review. When another profile is published, the plan names it (`UnpublishedName`) and lists what visitors stop seeing (`UnpublishedItems`) and what they see instead (`PublishedItems`). The page shows both.
+- A publish and an unpublish end the preview of the person who does it, whichever profile they previewed, so they see what visitors see. Other people keep their preview. That is part of `PublishAsync`, `UnpublishAsync` and a `RestoreAsync` that publishes, so it also holds for the AI tool.
 - A publish checks the permission for every item that changes and the site as it would be afterwards. When anything is in the way, nothing is published. Unpublishing gets the same checks, because one of the site's own templates may ask for a stylesheet only the profile has. While the feature that brings a kind of item is off, only someone who may do everything on the site can publish, unpublish or delete changes to such items.
 - `RestoreAsync` takes the profile back to an earlier published version, and publishes it when asked. `RestoreItemAsync` takes back one item of it. When that publish is refused, the profile stays as it was too.
 - `IThemeProfileItemManager.RollBackAsync` takes one item back to an earlier save. It changes the profile only; visitors see it with the next publish. It also takes back an item that isn't in the profile any more: `ListAsync` with `ThemeProfileItemShow.TakenOut` lists those, also the ones a restore took out. When the profile has another item by that name now, that one is taken out in its place.
@@ -102,6 +103,8 @@ The feature is separate because it turns Orchard Core's `OrchardCore.Layers.Core
 - **Turning the feature off** keeps the layers and widgets in the profiles. Nothing shows them until it is on again.
 
 ## Preview
+
+A person turns the preview on with **Preview**. Adding, duplicating or opening a profile doesn't. These AI tools do, for the person they act for: `createThemeProfile`, `selectThemeProfile`, `setThemeDesignPreview`, and the first save on a site that has no profile yet. The preview stays on, also after signing out and in again, until the person stops it, publishes, unpublishes or deletes that profile.
 
 While a designer previews a profile:
 
@@ -197,4 +200,4 @@ The tools are built to keep a model's theme working, not only valid:
 - A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
 - `previewThemePage` lets the model check each change on the real page, and tells it which template drew each part, so it replaces the right one.
 
-The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". An agent made from this template has no publish or discard tool: the user publishes from **Design > Customizations**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.
+The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance & styling**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.

@@ -13,7 +13,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 
 /// <summary>
-/// Design › Customizations: the appearance profiles, which of them the site shows, and their published versions. The
+/// Design › Appearance & styling: the appearance profiles, which of them the site shows, and their published versions. The
 /// pages always show the published admin, so a profile that breaks the admin can still be corrected here.
 /// </summary>
 [Admin]
@@ -43,7 +43,7 @@ public sealed class ThemeDesignerController : Controller
         S = stringLocalizer;
     }
 
-    [Admin("appearance-customizations", "ThemeDesignerIndex")]
+    [Admin("appearance-and-styling", "ThemeDesignerIndex")]
     public async Task<IActionResult> Index(
         string search,
         PagerParameters pagerParameters,
@@ -79,13 +79,13 @@ public sealed class ThemeDesignerController : Controller
         });
     }
 
-    [Admin("appearance-customizations/add-profile", "ThemeDesignerCreate")]
+    [Admin("appearance-and-styling/add-profile", "ThemeDesignerCreate")]
     public async Task<IActionResult> Create()
         => await _profileManager.CanDesignAsync() ? View("Settings", new ThemeProfileSettingsViewModel()) : Forbid();
 
     [HttpPost]
     [ActionName(nameof(Create))]
-    [Admin("appearance-customizations/add-profile", "ThemeDesignerCreate")]
+    [Admin("appearance-and-styling/add-profile", "ThemeDesignerCreate")]
     public async Task<IActionResult> CreatePost(ThemeProfileSettingsViewModel model)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -110,7 +110,7 @@ public sealed class ThemeDesignerController : Controller
         return View("Settings", model);
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/duplicate", "ThemeDesignerDuplicate")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/duplicate", "ThemeDesignerDuplicate")]
     public async Task<IActionResult> Duplicate(string profileId)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -131,7 +131,7 @@ public sealed class ThemeDesignerController : Controller
 
     [HttpPost]
     [ActionName(nameof(Duplicate))]
-    [Admin("appearance-customizations/{profileId:length(26)}/duplicate", "ThemeDesignerDuplicate")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/duplicate", "ThemeDesignerDuplicate")]
     public async Task<IActionResult> DuplicatePost(string profileId, ThemeProfileSettingsViewModel model)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -164,7 +164,7 @@ public sealed class ThemeDesignerController : Controller
         return View("Settings", model);
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/settings", "ThemeDesignerSettings")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/settings", "ThemeDesignerSettings")]
     public async Task<IActionResult> Settings(string profileId)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -184,7 +184,7 @@ public sealed class ThemeDesignerController : Controller
 
     [HttpPost]
     [ActionName(nameof(Settings))]
-    [Admin("appearance-customizations/{profileId:length(26)}/settings", "ThemeDesignerSettings")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/settings", "ThemeDesignerSettings")]
     public async Task<IActionResult> SettingsPost(string profileId, ThemeProfileSettingsViewModel model)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -217,7 +217,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/delete", "ThemeDesignerDelete")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/delete", "ThemeDesignerDelete")]
     public async Task<IActionResult> Delete(string profileId)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -236,7 +236,7 @@ public sealed class ThemeDesignerController : Controller
     /// Lets the user see a profile while they browse the site, or the published site again.
     /// </summary>
     [HttpPost]
-    [Admin("appearance-customizations/preview", "ThemeDesignerPreview")]
+    [Admin("appearance-and-styling/preview", "ThemeDesignerPreview")]
     public async Task<IActionResult> Preview(string profileId, string returnUrl)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -255,7 +255,7 @@ public sealed class ThemeDesignerController : Controller
             : RedirectToAction(nameof(Index));
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/publish", "ThemeDesignerPublish")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/publish", "ThemeDesignerPublish")]
     public async Task<IActionResult> Publish(string profileId)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -268,7 +268,7 @@ public sealed class ThemeDesignerController : Controller
 
     [HttpPost]
     [ActionName(nameof(Publish))]
-    [Admin("appearance-customizations/{profileId:length(26)}/publish", "ThemeDesignerPublish")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/publish", "ThemeDesignerPublish")]
     public async Task<IActionResult> PublishPost(string profileId, string token)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -278,15 +278,15 @@ public sealed class ThemeDesignerController : Controller
 
         var result = await _publisher.PublishAsync(profileId, token);
 
-        await _notifier.NotifyAsync(result, H["Published. Everyone sees '{0}' now.", (await _profileManager.GetSummaryAsync(profileId))?.Name]);
+        await _notifier.NotifyAsync(result, H["Published. Everyone sees '{0}' now, and so do you.", (await _profileManager.GetSummaryAsync(profileId))?.Name]);
 
         return result.Succeeded
-            ? RedirectToAction("Index", "ThemeProfileItems", new { profileId })
+            ? RedirectToAction(nameof(Index))
             : RedirectToAction(nameof(Publish), new { profileId });
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/unpublish", "ThemeDesignerUnpublish")]
+    [Admin("appearance-and-styling/unpublish", "ThemeDesignerUnpublish")]
     public async Task<IActionResult> Unpublish()
     {
         if (!await _profileManager.CanDesignAsync())
@@ -294,12 +294,12 @@ public sealed class ThemeDesignerController : Controller
             return Forbid();
         }
 
-        await _notifier.NotifyAsync(await _publisher.UnpublishAsync(), H["No profile is published. Everyone sees the theme as it is."]);
+        await _notifier.NotifyAsync(await _publisher.UnpublishAsync(), H["No profile is published. Everyone sees the theme as it is, and so do you."]);
 
         return RedirectToAction(nameof(Index));
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/versions", "ThemeDesignerVersions")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/versions", "ThemeDesignerVersions")]
     public async Task<IActionResult> Versions(
         string profileId,
         PagerParameters pagerParameters,
@@ -333,7 +333,7 @@ public sealed class ThemeDesignerController : Controller
         });
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/versions/{id}", "ThemeDesignerVersion")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/versions/{id}", "ThemeDesignerVersion")]
     public async Task<IActionResult> Version(string profileId, string id, [FromServices] IOptions<ThemeProfileItemOptions> itemOptions)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -356,6 +356,7 @@ public sealed class ThemeDesignerController : Controller
         {
             Profile = summary,
             Version = version,
+            UnpublishedName = summary.IsPublished ? null : (await _profileManager.ListAsync()).FirstOrDefault(other => other.IsPublished)?.Name,
             IsLive = summary.IsPublished && profile.LastPublishedVersionId == version.VersionId,
             Changes = changes,
             List = new AdminListContext<ThemeProfileVersionItem>
@@ -377,7 +378,7 @@ public sealed class ThemeDesignerController : Controller
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/versions/{id}/restore", "ThemeDesignerRestore")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/versions/{id}/restore", "ThemeDesignerRestore")]
     public async Task<IActionResult> Restore(string profileId, string id, bool publish)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -385,15 +386,17 @@ public sealed class ThemeDesignerController : Controller
             return Forbid();
         }
 
-        await _notifier.NotifyAsync(await _publisher.RestoreAsync(id, publish), publish
-            ? H["The profile is what it was in that version, and everyone sees it now."]
+        var result = await _publisher.RestoreAsync(id, publish);
+
+        await _notifier.NotifyAsync(result, publish
+            ? H["The profile is what it was in that version. Everyone sees it now, and so do you."]
             : H["The profile is what it was in that version. Visitors see it when you publish it."]);
 
-        return RedirectToItems(profileId);
+        return publish && result.Succeeded ? RedirectToAction(nameof(Index)) : RedirectToItems(profileId);
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/versions/{id}/restore-item", "ThemeDesignerRestoreItem")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/versions/{id}/restore-item", "ThemeDesignerRestoreItem")]
     public async Task<IActionResult> RestoreItem(string profileId, string id, string itemId)
     {
         if (!await _profileManager.CanDesignAsync())

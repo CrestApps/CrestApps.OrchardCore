@@ -47,20 +47,21 @@ internal static class ThemeProfileComparer
 
         return pairs
             .Where(pair => pair.Before?.GetFingerprint() != pair.After.GetFingerprint())
-            .Select(pair => Create(pair.After, pair.Before is null ? ThemeDesignChangeStatus.Added : ThemeDesignChangeStatus.Changed))
-            .Concat(left.Select(item => Create(item, ThemeDesignChangeStatus.Removed)))
+            .Select(pair => Create(pair.After, pair.Before is null ? ThemeDesignChangeStatus.Added : ThemeDesignChangeStatus.Changed, pair.Before))
+            .Concat(left.Select(item => Create(item, ThemeDesignChangeStatus.Removed, item)))
             .OrderBy(change => change.Kind, StringComparer.Ordinal)
             .ThenBy(change => change.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 
-    private static ThemeProfileChange Create(ThemeProfileItem item, ThemeDesignChangeStatus status)
+    private static ThemeProfileChange Create(ThemeProfileItem item, ThemeDesignChangeStatus status, ThemeProfileItem before)
         => new()
         {
             ItemId = item.ItemId,
             Kind = item.Kind,
             Name = item.Name,
             Hidden = item.Hidden,
+            WasHidden = before?.Hidden == true,
             Status = status,
         };
 }

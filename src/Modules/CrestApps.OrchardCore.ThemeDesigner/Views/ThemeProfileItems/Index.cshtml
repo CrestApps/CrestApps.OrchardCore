@@ -10,13 +10,13 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizationsProfile" title="@T["{0}", profile.Name]">
-        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    <breadcrumb name="AppearanceAndStylingProfile" title="@T["{0}", profile.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
 @* The filters render in the list's toolbar, after this form, and name it with their form attribute. *@
-<form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="get" id="appearance-customizations-filter" class="no-multisubmit">
+<form asp-action="Index" asp-route-profileId="@profile.ProfileId" method="get" id="appearance-and-styling-filter" class="no-multisubmit">
     @if (Context.Request.Query.TryGetValue("pageSize", out var pageSize))
     {
         <input type="hidden" name="pageSize" value="@pageSize" />
@@ -94,7 +94,7 @@
 <script asp-name="list-management-ui" at="Foot"></script>
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
-<script at="Foot" asp-name="appearance-customizations-filters">
+<script at="Foot" asp-name="appearance-and-styling-filters">
     document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
         select.addEventListener('change', function () {
             select.form.requestSubmit();

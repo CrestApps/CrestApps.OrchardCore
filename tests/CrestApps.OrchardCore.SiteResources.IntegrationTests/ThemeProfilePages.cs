@@ -5,11 +5,11 @@ using CrestApps.OrchardCore.Testing;
 namespace CrestApps.OrchardCore.SiteResources.IntegrationTests;
 
 /// <summary>
-/// The steps of the appearance customization pages the tests share: add a profile and publish it.
+/// The steps of the appearance and styling pages the tests share: add a profile and publish it.
 /// </summary>
 internal static partial class ThemeProfilePages
 {
-    public const string List = "Admin/appearance-customizations";
+    public const string List = "Admin/appearance-and-styling";
 
     /// <summary>
     /// Adds a profile and returns the address of its page.
@@ -44,6 +44,6 @@ internal static partial class ThemeProfilePages
         Assert.Equal(HttpStatusCode.Redirect, published.StatusCode);
     }
 
-    [GeneratedRegex("/appearance-customizations/(?<id>[a-z0-9]{26})$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("/appearance-and-styling/(?<id>[a-z0-9]{26})$", RegexOptions.IgnoreCase)]
     private static partial Regex ProfileAddressRegex();
 }

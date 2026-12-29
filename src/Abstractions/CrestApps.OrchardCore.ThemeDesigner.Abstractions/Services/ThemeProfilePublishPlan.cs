@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+
 namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 
 /// <summary>
@@ -14,6 +16,25 @@ public sealed class ThemeProfilePublishPlan
     /// Gets or sets the name of the profile the site shows now, or <see langword="null"/> when it shows none.
     /// </summary>
     public string PublishedName { get; set; }
+
+    /// <summary>
+    /// Gets the name of the profile publishing takes down, or <see langword="null"/> when it takes none down: the site
+    /// shows no profile, or this one already.
+    /// </summary>
+    public string UnpublishedName => Profile.IsPublished ? null : PublishedName;
+
+    /// <summary>
+    /// Gets the items of the profile that is taken down which visitors stop seeing: the ones this profile doesn't have, and
+    /// the ones it has in another form.
+    /// </summary>
+    public IReadOnlyList<ThemeProfileChange> UnpublishedItems
+        => UnpublishedName is null ? [] : Changes.Where(IsUnpublished).ToArray();
+
+    /// <summary>
+    /// Gets what visitors see from this profile that they don't see now.
+    /// </summary>
+    public IReadOnlyList<ThemeProfileChange> PublishedItems
+        => UnpublishedName is null ? Changes : Changes.Where(change => change.Status != ThemeDesignChangeStatus.Removed || !IsUnpublished(change)).ToArray();
 
     /// <summary>
     /// Gets or sets what changes for visitors.
@@ -34,4 +55,8 @@ public sealed class ThemeProfilePublishPlan
     /// Gets whether the profile can be published and publishing it does something.
     /// </summary>
     public bool CanPublish => Errors.Count == 0 && (Changes.Count > 0 || !Profile.IsPublished);
+
+    // Visitors never saw an item that only left out the site's own.
+    private static bool IsUnpublished(ThemeProfileChange change)
+        => change.Status != ThemeDesignChangeStatus.Added && !change.WasHidden;
 }

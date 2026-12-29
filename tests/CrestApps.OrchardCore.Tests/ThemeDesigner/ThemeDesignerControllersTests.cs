@@ -137,6 +137,59 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         Assert.Equal(["Header", "Messages"], model.LayoutZones);
     }
 
+    [Fact]
+    public async Task PublishPost_OpensTheListOfProfiles()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        using var controller = CreateDesignerController();
+
+        // Act: with a plan that is out of date, then with the right one.
+        var refused = await controller.PublishPost(_harness.ProfileId, "another plan");
+        var published = await controller.PublishPost(_harness.ProfileId, (await _harness.Publisher.GetPlanAsync(_harness.ProfileId)).Token);
+
+        // Assert
+        Assert.Equal(nameof(ThemeDesignerController.Publish), Assert.IsType<RedirectToActionResult>(refused).ActionName);
+        AssertOpensTheProfiles(published);
+    }
+
+    [Fact]
+    public async Task Restore_OpensTheListOfProfilesOnlyWhenItPublishes()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.PublishAsync();
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+        await _harness.PublishAsync();
+        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 1, 1)).Versions[0].VersionId;
+        using var controller = CreateDesignerController();
+
+        // Act
+        var restored = await controller.Restore(_harness.ProfileId, first, publish: false);
+        await _harness.CommitAsync();
+        var published = await controller.Restore(_harness.ProfileId, first, publish: true);
+
+        // Assert
+        Assert.Equal("ThemeProfileItems", Assert.IsType<RedirectToActionResult>(restored).ControllerName);
+        AssertOpensTheProfiles(published);
+    }
+
+    private static void AssertOpensTheProfiles(IActionResult result)
+    {
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+
+        Assert.Equal((nameof(ThemeDesignerController.Index), null), (redirect.ActionName, redirect.ControllerName));
+    }
+
+    private ThemeDesignerController CreateDesignerController()
+        => new(
+            _harness.Profiles,
+            _harness.Items,
+            _harness.Publisher,
+            Mock.Of<INotifier>(),
+            new HtmlLocalizer<ThemeDesignerController>(new PlainHtmlLocalizerFactory()),
+            ThemeDesignHarness.Localizer<ThemeDesignerController>());
+
     private ThemeProfileItemsController CreateItemsController(Action<ThemeProfileItem> type)
     {
         var editor = new Mock<IDisplayManager<ThemeProfileItem>>();

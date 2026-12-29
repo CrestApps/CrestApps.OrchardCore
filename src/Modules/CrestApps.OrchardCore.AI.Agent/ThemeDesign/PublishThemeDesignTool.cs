@@ -60,6 +60,6 @@ public sealed class PublishThemeDesignTool : ThemeDesignTool
             ? $" It took the place of '{published}', which is kept."
             : string.Empty;
 
-        return Report(result, $"The profile '{profile.Name}' is published: everyone sees it.{replaced}");
+        return Report(result, $"The profile '{profile.Name}' is published: everyone sees it.{replaced} The user's preview is off, so they see what visitors see. Turn it on with setThemeDesignPreview before you change a profile again.");
     }
 }

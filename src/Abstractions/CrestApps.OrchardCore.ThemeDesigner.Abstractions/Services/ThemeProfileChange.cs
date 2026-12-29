@@ -31,4 +31,9 @@ public sealed class ThemeProfileChange
     /// Gets or sets whether the item only leaves out what the site has of its own.
     /// </summary>
     public bool Hidden { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the item that is replaced or taken out only left out what the site has of its own.
+    /// </summary>
+    public bool WasHidden { get; set; }
 }

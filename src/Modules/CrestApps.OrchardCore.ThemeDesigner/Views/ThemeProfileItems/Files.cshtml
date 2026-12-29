@@ -5,9 +5,9 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizationsFiles" title="@T["Theme and feature templates"]">
-        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
-        <breadcrumb-item id="AppearanceCustomizationsProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
+    <breadcrumb name="AppearanceAndStylingFiles" title="@T["Theme and feature templates"]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@profile.ProfileId">@profile.Name</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -45,7 +45,7 @@
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
-<script at="Foot" asp-name="appearance-customizations-filters">
+<script at="Foot" asp-name="appearance-and-styling-filters">
     document.querySelectorAll('[data-appearance-filter]').forEach(function (select) {
         select.addEventListener('change', function () {
             select.form.requestSubmit();

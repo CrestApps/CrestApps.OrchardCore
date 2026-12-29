@@ -16,7 +16,8 @@ public interface IThemeProfilePublisher
     Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId);
 
     /// <summary>
-    /// Makes the site show a profile, in place of the one it shows now.
+    /// Makes the site show a profile, in place of the one it shows now. The user stops previewing, so they see what
+    /// visitors see.
     /// </summary>
     /// <param name="profileId">The identifier of the profile.</param>
     /// <param name="token">The token of the plan the user agreed to. When something changed since, nothing is published.
@@ -24,7 +25,8 @@ public interface IThemeProfilePublisher
     Task<ThemeDesignResult> PublishAsync(string profileId, string token = null);
 
     /// <summary>
-    /// Makes the site show no profile: the theme as it is, with what the site has of its own.
+    /// Makes the site show no profile: the theme as it is, with what the site has of its own. The user stops previewing, so
+    /// they see what visitors see.
     /// </summary>
     Task<ThemeDesignResult> UnpublishAsync();
 
@@ -52,7 +54,7 @@ public interface IThemeProfilePublisher
     /// Makes a profile what it was in a version, whole.
     /// </summary>
     /// <param name="versionId">The identifier of the version.</param>
-    /// <param name="publish">Whether to publish it too.</param>
+    /// <param name="publish">Whether to publish it too, which also ends the user's preview.</param>
     Task<ThemeDesignResult> RestoreAsync(string versionId, bool publish);
 
     /// <summary>

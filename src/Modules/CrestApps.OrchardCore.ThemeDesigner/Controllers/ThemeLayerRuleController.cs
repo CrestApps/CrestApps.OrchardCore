@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 /// names it expects. Every change is saved at once and kept in the layer's history.
 /// </summary>
 [Feature(ThemeDesignerConstants.Features.Layers)]
-[Admin("appearance-customizations/{profileId:length(26)}/layers/{itemId}/conditions/{action}", "ThemeLayerRule.{action}")]
+[Admin("appearance-and-styling/{profileId:length(26)}/layers/{itemId}/conditions/{action}", "ThemeLayerRule.{action}")]
 public sealed class ThemeLayerRuleController : Controller
 {
     private readonly IThemeProfileManager _profileManager;

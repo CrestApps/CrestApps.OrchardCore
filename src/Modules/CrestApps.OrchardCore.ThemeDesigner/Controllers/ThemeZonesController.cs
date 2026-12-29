@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 /// The site's list of zones, for sites without Orchard Core's own page of it. Both change the same setting.
 /// </summary>
 [Feature(ThemeDesignerConstants.Features.Layers)]
-[Admin("appearance-customizations/zones", "ThemeZones")]
+[Admin("appearance-and-styling/zones", "ThemeZones")]
 public sealed class ThemeZonesController : Controller
 {
     private static readonly char[] _separators = [' ', ',', '\r', '\n'];

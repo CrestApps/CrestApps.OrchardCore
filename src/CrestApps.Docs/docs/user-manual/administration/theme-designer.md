@@ -12,7 +12,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 | | |
 | --- | --- |
-| **Menu** | Design > Customizations |
+| **Menu** | Design > Appearance & styling |
 | **Permission** | Manage templates (front-end templates) and Manage admin templates (admin templates), both with Manage Liquid templates; Manage site stylesheets and scripts; Manage layers (layers and widgets) |
 | **Feature** | Theme Designer, and Theme Designer Layers for layers and widgets. They turn on what else they need. |
 
@@ -20,7 +20,7 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 ## Add a profile
 
-1. Open **Design > Customizations** and click **Add profile**.
+1. Open **Design > Appearance & styling** and click **Add profile**.
 2. Give it a name you will recognize, such as `Holiday`, and click **Save**.
 
 To start from a look you already have, open the actions of its row and choose **Duplicate**.
@@ -77,15 +77,17 @@ If your site uses Orchard Core's own layers, the widgets under **Design > Widget
 
 ## Look before you publish
 
-Click **Preview** on a profile, then **Open the site**. Only you see it. A bar at the bottom left names the profile you are looking at. Click **Stop preview** to see what visitors see.
+Click **Preview** on a profile, then **Open the site**. Only you see it. A bar at the bottom left names the profile you are looking at. Click **Stop preview** to see what visitors see. Publishing or unpublishing a profile also stops your preview.
+
+The AI assistant turns the preview on when it makes a profile or changes to another one, so you can see its work.
 
 ## Publish
 
 1. Open the profile and click **Publish profile**, or choose **Publish** on its row.
-2. Read what changes for visitors.
-3. Click **Publish**. Everyone sees the profile, in place of the one that was published.
+2. Read what changes for visitors. If another profile is published now, the page names it under **What is unpublished**, with what visitors stop seeing. That profile is kept, so you can publish it again later.
+3. Click **Publish**. Everyone sees the profile, you included, and the list of profiles opens.
 
-A profile is always published as a whole. You can keep changing it afterwards; visitors see the changes when you publish it again. **Unpublish** shows visitors the theme as it came. If one of the site's own templates needs a stylesheet or script of the profile, the page says so and nothing is unpublished.
+A profile is always published as a whole. You can keep changing it afterwards; visitors see the changes when you publish it again. **Unpublish**, in the actions of its row, shows everyone the theme as it came. If one of the site's own templates needs a stylesheet or script of the profile, the page says so and nothing is unpublished.
 
 ## Go back
 
@@ -109,7 +111,7 @@ A recipe, or another page of the admin, can add templates, stylesheets and scrip
 2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change. Ask for a new profile to keep your current look next to it.
 3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your profile, then tells you what it did. Your own pages run what is in the profile you preview, so read what it is about to save.
 4. Open the site in another tab to look at it, and ask for more changes until you like it.
-5. Publish the profile on **Design > Customizations**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
+5. Publish the profile on **Design > Appearance & styling**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 
 The assistant doesn't add or change layers and widgets.
 

@@ -70,7 +70,7 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
             }),
             currentProfile = current is null ? NoProfile : current.Name,
             items = await ListItemsAsync(services, _ => true),
-            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/appearance-customizations" + (current is null ? string.Empty : $"/{current.ProfileId}"),
+            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/appearance-and-styling" + (current is null ? string.Empty : $"/{current.ProfileId}"),
             guide = await services.GetRequiredService<ITemplateService>().RenderAsync(ThemeDesignTemplateIds.Guide, cancellationToken: cancellationToken),
         });
     }

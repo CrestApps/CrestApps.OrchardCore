@@ -8,12 +8,12 @@ public static class ThemeDesignerConstants
     /// <summary>
     /// The path, under the tenant, that serves the stylesheets and scripts of the profile the signed-in user previews.
     /// </summary>
-    public const string PreviewResourcesRoutePrefix = "appearance-customizations/preview";
+    public const string PreviewResourcesRoutePrefix = "appearance-and-styling/preview";
 
     /// <summary>
     /// The path, under the tenant, that serves the stylesheets and scripts of the published profile.
     /// </summary>
-    public const string PublishedResourcesRoutePrefix = "appearance-customizations/published";
+    public const string PublishedResourcesRoutePrefix = "appearance-and-styling/published";
 
     /// <summary>
     /// The name of the recipe step that brings profiles, and of the deployment step that exports them.

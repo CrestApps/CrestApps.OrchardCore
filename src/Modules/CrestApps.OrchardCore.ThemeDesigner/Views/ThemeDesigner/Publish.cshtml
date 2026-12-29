@@ -1,12 +1,15 @@
+@* What publishing a profile does for visitors, and what it takes down. *@
 @model ThemeProfilePublishPlan
+
+@inject Microsoft.Extensions.Options.IOptions<ThemeProfileItemOptions> ItemOptions
 
 @{
     var profile = Model.Profile;
 }
 
 <zone Name="Title">
-    <breadcrumb name="AppearanceCustomizationsPublish" title="@T["Publish {0}", profile.Name]">
-        <breadcrumb-item id="AppearanceCustomizations" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance customization"]</breadcrumb-item>
+    <breadcrumb name="AppearanceAndStylingPublish" title="@T["Publish {0}", profile.Name]">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance & styling"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -28,9 +31,9 @@
     {
         @T["Everyone sees '{0}' as it was last published. Publishing it again shows them the changes below, all together.", profile.Name]
     }
-    else if (Model.PublishedName is not null)
+    else if (Model.UnpublishedName is not null)
     {
-        @T["Everyone sees '{0}' now. Publishing shows them '{1}' in its place. '{0}' is kept, so you can publish it again later.", Model.PublishedName, profile.Name]
+        @T["Everyone sees '{0}' now. Publishing shows them '{1}' in its place.", Model.UnpublishedName, profile.Name]
     }
     else
     {
@@ -38,12 +41,48 @@
     }
 </p>
 
+@if (Model.UnpublishedName is not null)
+{
+    <div class="card mb-3" data-appearance-unpublished>
+        <div class="card-header">@T["What is unpublished"]</div>
+        <div class="card-body">
+            <p>@T["'{0}' is taken down. It is kept with everything in it, so you can publish it again later.", Model.UnpublishedName]</p>
+            @if (Model.UnpublishedItems.Count > 0)
+            {
+                <p class="mb-1">@T["Visitors stop seeing these items of it:"]</p>
+                <ul class="mb-0">
+                    @foreach (var item in Model.UnpublishedItems)
+                    {
+                        <li>
+                            <strong>@item.Name</strong>
+                            <span class="text-body-secondary">
+                                @(ItemOptions.Value.Sources.TryGetValue(item.Kind, out var source) ? source.DisplayName.Value : item.Kind),
+                                @(item.Status == ThemeDesignChangeStatus.Removed
+                                    ? T["not in '{0}'", profile.Name]
+                                    : item.Hidden ? T["left out by '{0}'", profile.Name] : T["replaced by the one in '{0}'", profile.Name])
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="mb-0 text-body-secondary">@T["Visitors lose nothing: '{0}' has the same items.", profile.Name]</p>
+            }
+        </div>
+    </div>
+}
+
 <div class="card mb-3" data-appearance-publish-changes>
-    <div class="card-header">@T["What changes for visitors"]</div>
+    <div class="card-header">@(Model.UnpublishedName is null ? T["What changes for visitors"] : T["What visitors see instead"])</div>
     <div class="card-body">
-        @if (Model.Changes.Count > 0)
+        @if (Model.PublishedItems.Count > 0)
         {
-            <partial name="_Changes" model="Model.Changes" />
+            <partial name="_Changes" model="Model.PublishedItems" />
+        }
+        else if (Model.Changes.Count > 0)
+        {
+            <span class="text-body-secondary">@T["Nothing new: '{0}' only has less.", profile.Name]</span>
         }
         else
         {

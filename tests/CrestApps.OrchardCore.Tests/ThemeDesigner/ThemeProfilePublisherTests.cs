@@ -24,6 +24,119 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         => _harness.DisposeAsync();
 
     [Fact]
+    public async Task GetPlanAsync_AnotherProfileIsPublished_SaysWhatIsTakenDownAndWhatVisitorsStopSeeing()
+    {
+        // Arrange: the holiday look has another menu, the same footer, no stylesheet, and a banner of its own. The standard
+        // look also leaves out one of the site's own templates, which visitors get back.
+        await _harness.SetLiveTemplateAsync("Search", "<p>search</p>");
+        await _harness.SaveTemplateAsync("Menu", "<ul>standard</ul>");
+        await _harness.SaveTemplateAsync("Footer", "<p>footer</p>");
+        await _harness.SaveStylesheetAsync("brand");
+        Assert.Empty((await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Search")).Errors);
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        var holiday = await _harness.CreateProfileAsync("Holiday");
+        await _harness.SaveTemplateAsync("Menu", "<ul>holiday</ul>", holiday);
+        await _harness.SaveTemplateAsync("Footer", "<p>footer</p>", holiday);
+        await _harness.SaveTemplateAsync("Banner", "<p>banner</p>", holiday);
+
+        // Act
+        var plan = await _harness.Publisher.GetPlanAsync(holiday);
+
+        // Assert
+        Assert.Equal("Standard", plan.UnpublishedName);
+        Assert.Equal(
+            [("Menu", ThemeDesignChangeStatus.Changed), ("brand", ThemeDesignChangeStatus.Removed)],
+            plan.UnpublishedItems.Select(item => (item.Name, item.Status)));
+        Assert.Equal(["Banner", "Menu", "Search"], plan.PublishedItems.Select(item => item.Name));
+    }
+
+    [Fact]
+    public async Task GetPlanAsync_NothingElseIsPublished_SaysNothingAboutUnpublishing()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.SaveTemplateAsync("Footer", "<p>footer</p>");
+
+        // Act: the first publish, and the next one of the same profile, which has one item less.
+        var first = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        await _harness.PublishAsync();
+        await _harness.Items.RemoveAsync(_harness.ProfileId, (await _harness.FindTemplateAsync("Footer")).ItemId);
+        await _harness.CommitAsync();
+        var again = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+
+        // Assert
+        Assert.Null(first.UnpublishedName);
+        Assert.Empty(first.UnpublishedItems);
+        Assert.Equal(["Footer", "Menu"], first.PublishedItems.Select(item => item.Name));
+        Assert.Null(again.UnpublishedName);
+        Assert.Empty(again.UnpublishedItems);
+        Assert.Equal(("Footer", ThemeDesignChangeStatus.Removed), (Assert.Single(again.PublishedItems).Name, again.PublishedItems[0].Status));
+    }
+
+    [Fact]
+    public async Task PublishAndUnpublish_EndThePreviewOfWhoDidIt_AndNobodyElses()
+    {
+        // Arrange: two designers preview the profile.
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        _harness.SignInWith(ThemeDesignHarness.Everything, "designer-2");
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        await _harness.CommitAsync();
+
+        // Act: the second one publishes, previews again and unpublishes.
+        Assert.Empty((await _harness.PublishAsync()).Errors);
+        var afterPublish = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed;
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        var previewing = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed;
+        Assert.Empty((await _harness.Publisher.UnpublishAsync()).Errors);
+        await _harness.CommitAsync();
+        var afterUnpublish = await _harness.Profiles.GetSummaryAsync(_harness.ProfileId);
+        _harness.SignInWith(ThemeDesignHarness.Everything);
+        var other = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed;
+
+        // Assert: the profile is still the one the second designer works on.
+        Assert.False(afterPublish);
+        Assert.True(previewing);
+        Assert.False(afterUnpublish.IsPreviewed);
+        Assert.True(afterUnpublish.IsCurrent);
+        Assert.True(other);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RestoreAsync_EndsThePreviewOnlyWhenVisitorsGetTheVersionToo(bool publish)
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
+        await _harness.PublishAsync();
+        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1)).Versions[0].VersionId;
+        await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+
+        // Act: visitors see that version already, so publishing it changes nothing for them.
+        Assert.Empty((await _harness.Publisher.RestoreAsync(version, publish)).Errors);
+
+        // Assert
+        Assert.Equal(!publish, (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed);
+    }
+
+    [Fact]
+    public async Task PublishAsync_WhenItIsRefused_KeepsThePreview()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+
+        // Act
+        var result = await _harness.Publisher.PublishAsync(_harness.ProfileId, "another plan");
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.True((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed);
+    }
+
+    [Fact]
     public async Task PublishAsync_SwitchesTheWholeSiteToAnotherProfileAndBack()
     {
         // Arrange: the standard look has a menu and a stylesheet, the holiday look only another menu.

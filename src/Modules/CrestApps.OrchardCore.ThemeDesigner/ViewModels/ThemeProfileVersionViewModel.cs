@@ -16,6 +16,11 @@ public class ThemeProfileVersionViewModel
     public bool IsLive { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of the profile that publishing the version takes down, if any.
+    /// </summary>
+    public string UnpublishedName { get; set; }
+
+    /// <summary>
     /// Gets or sets what restoring the version does to the profile.
     /// </summary>
     public IReadOnlyList<ThemeProfileChange> Changes { get; set; } = [];

@@ -38,7 +38,7 @@ public sealed class ThemeLayersController : Controller
         _serviceProvider = serviceProvider;
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/layers", "ThemeLayersIndex")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/layers", "ThemeLayersIndex")]
     public async Task<IActionResult> Index(
         string profileId,
         [FromServices] IDisplayManager<ThemeProfileItemRow> rowDisplayManager,
@@ -127,7 +127,7 @@ public sealed class ThemeLayersController : Controller
     /// Moves a widget to a place in a zone. The script of the page calls it after one is dragged.
     /// </summary>
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/layers/move", "ThemeLayersMove")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/layers/move", "ThemeLayersMove")]
     public async Task<IActionResult> Move(string profileId, string itemId, string zone, int index)
     {
         if (!await _itemManager.CanManageAsync(ThemeProfileItemKinds.Widget))

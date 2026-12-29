@@ -58,7 +58,7 @@ public sealed class ThemeProfileItemsController : Controller
         S = stringLocalizer;
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}", "ThemeProfileItemsIndex")]
+    [Admin("appearance-and-styling/{profileId:length(26)}", "ThemeProfileItemsIndex")]
     public async Task<IActionResult> Index(
         string profileId,
         string search,
@@ -131,7 +131,7 @@ public sealed class ThemeProfileItemsController : Controller
     [HttpPost]
     [ActionName(nameof(Index))]
     [FormValueRequired("submit.BulkAction")]
-    [Admin("appearance-customizations/{profileId:length(26)}", "ThemeProfileItemsIndex")]
+    [Admin("appearance-and-styling/{profileId:length(26)}", "ThemeProfileItemsIndex")]
     public async Task<IActionResult> IndexBulkPost(string profileId, ThemeProfileItemsBulkAction bulkAction, string[] itemIds)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -187,7 +187,7 @@ public sealed class ThemeProfileItemsController : Controller
         return RedirectToIndex(profileId);
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/files", "ThemeProfileItemsFiles")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/files", "ThemeProfileItemsFiles")]
     public async Task<IActionResult> Files(
         string profileId,
         ThemeDesignScope? scope,
@@ -256,7 +256,7 @@ public sealed class ThemeProfileItemsController : Controller
         });
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/files/view", "ThemeProfileItemsViewFile")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/files/view", "ThemeProfileItemsViewFile")]
     public async Task<IActionResult> ViewFile(string profileId, ThemeDesignScope scope, string place, string name)
     {
         var kind = ThemeProfileItemKinds.GetTemplateKind(scope);
@@ -279,7 +279,7 @@ public sealed class ThemeProfileItemsController : Controller
         });
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/add/{kind}", "ThemeProfileItemsCreate")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/add/{kind}", "ThemeProfileItemsCreate")]
     public async Task<IActionResult> Create(string profileId, string kind, string place, string file, string returnUrl)
     {
         if (!await _itemManager.CanManageAsync(kind))
@@ -312,7 +312,7 @@ public sealed class ThemeProfileItemsController : Controller
 
     [HttpPost]
     [ActionName(nameof(Create))]
-    [Admin("appearance-customizations/{profileId:length(26)}/add/{kind}", "ThemeProfileItemsCreate")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/add/{kind}", "ThemeProfileItemsCreate")]
     public async Task<IActionResult> CreatePost(string profileId, string kind, [FromQuery] string place, [FromQuery] string file, [FromQuery] string returnUrl, [FromForm(Name = "submit")] string submit)
     {
         if (!await _itemManager.CanManageAsync(kind))
@@ -334,7 +334,7 @@ public sealed class ThemeProfileItemsController : Controller
         return await SaveAsync(viewModel, submit);
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/edit/{itemId}", "ThemeProfileItemsEdit")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/edit/{itemId}", "ThemeProfileItemsEdit")]
     public async Task<IActionResult> Edit(string profileId, string itemId, string place, string file, string returnUrl)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -370,7 +370,7 @@ public sealed class ThemeProfileItemsController : Controller
 
     [HttpPost]
     [ActionName(nameof(Edit))]
-    [Admin("appearance-customizations/{profileId:length(26)}/edit/{itemId}", "ThemeProfileItemsEdit")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/edit/{itemId}", "ThemeProfileItemsEdit")]
     public async Task<IActionResult> EditPost(
         string profileId,
         string itemId,
@@ -411,7 +411,7 @@ public sealed class ThemeProfileItemsController : Controller
         return await SaveAsync(viewModel, submit);
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/compare/{itemId}", "ThemeProfileItemsCompare")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/compare/{itemId}", "ThemeProfileItemsCompare")]
     public async Task<IActionResult> Compare(string profileId, string itemId)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -434,21 +434,21 @@ public sealed class ThemeProfileItemsController : Controller
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/remove/{itemId}", "ThemeProfileItemsRemove")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/remove/{itemId}", "ThemeProfileItemsRemove")]
     public async Task<IActionResult> Remove(string profileId, string itemId, string returnUrl)
         => await ChangeAsync(profileId, () => _itemManager.RemoveAsync(profileId, itemId), H["The item is taken out of the profile."], returnUrl);
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/revert/{itemId}", "ThemeProfileItemsRevert")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/revert/{itemId}", "ThemeProfileItemsRevert")]
     public async Task<IActionResult> Revert(string profileId, string itemId, string returnUrl)
         => await ChangeAsync(profileId, () => _itemManager.RevertAsync(profileId, itemId), H["The item is as it was last published."], returnUrl);
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/revert", "ThemeProfileItemsRevertAll")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/revert", "ThemeProfileItemsRevertAll")]
     public async Task<IActionResult> RevertAll(string profileId)
         => await ChangeAsync(profileId, () => _itemManager.RevertAllAsync(profileId), H["The profile is as it was last published."]);
 
-    [Admin("appearance-customizations/{profileId:length(26)}/site-item", "ThemeProfileItemsSiteItem")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/site-item", "ThemeProfileItemsSiteItem")]
     public async Task<IActionResult> SiteItem(string profileId, string kind, string name)
     {
         if (!await _itemManager.CanManageAsync(kind))
@@ -472,7 +472,7 @@ public sealed class ThemeProfileItemsController : Controller
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/site-item/copy", "ThemeProfileItemsCopy")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/site-item/copy", "ThemeProfileItemsCopy")]
     public async Task<IActionResult> Copy(string profileId, string kind, string name)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -490,16 +490,16 @@ public sealed class ThemeProfileItemsController : Controller
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/site-item/leave-out", "ThemeProfileItemsHide")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/site-item/leave-out", "ThemeProfileItemsHide")]
     public async Task<IActionResult> Hide(string profileId, string kind, string name)
         => await ChangeAsync(profileId, () => _itemManager.HideAsync(profileId, kind, name), H["The profile leaves '{0}' out. Visitors keep getting it until you publish the profile.", name]);
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/site-item/remove", "ThemeProfileItemsRemoveFromSite")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/site-item/remove", "ThemeProfileItemsRemoveFromSite")]
     public async Task<IActionResult> RemoveFromSite(string profileId, string kind, string name)
         => await ChangeAsync(profileId, () => _itemManager.RemoveFromSiteAsync(kind, name), H["'{0}' is removed from the site.", name]);
 
-    [Admin("appearance-customizations/{profileId:length(26)}/history/{itemId}", "ThemeProfileItemsHistory")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/history/{itemId}", "ThemeProfileItemsHistory")]
     public async Task<IActionResult> History(
         string profileId,
         string itemId,
@@ -547,7 +547,7 @@ public sealed class ThemeProfileItemsController : Controller
         });
     }
 
-    [Admin("appearance-customizations/{profileId:length(26)}/history/{itemId}/{id}", "ThemeProfileItemsVersion")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/history/{itemId}/{id}", "ThemeProfileItemsVersion")]
     public async Task<IActionResult> Version(string profileId, string itemId, string id)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -572,7 +572,7 @@ public sealed class ThemeProfileItemsController : Controller
     }
 
     [HttpPost]
-    [Admin("appearance-customizations/{profileId:length(26)}/history/{itemId}/{id}/roll-back", "ThemeProfileItemsRollBack")]
+    [Admin("appearance-and-styling/{profileId:length(26)}/history/{itemId}/{id}/roll-back", "ThemeProfileItemsRollBack")]
     public async Task<IActionResult> RollBack(string profileId, string itemId, string id)
     {
         if (!await _profileManager.CanDesignAsync())

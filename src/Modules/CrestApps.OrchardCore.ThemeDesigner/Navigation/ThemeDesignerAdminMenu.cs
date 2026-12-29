@@ -6,9 +6,8 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.ThemeDesigner.Navigation;
 
 /// <summary>
-/// Adds Design › Customizations to the admin menu, for users who may change any kind of item. A menu item asks for every
-/// permission it names, so the check is made here. The label is shorter than the page's title, so it stays on one line
-/// when it is selected, which makes it bold.
+/// Adds Design › Appearance &amp; styling to the admin menu, for users who may change any kind of item. A menu item asks for
+/// every permission it names, so the check is made here.
 /// </summary>
 internal sealed class ThemeDesignerAdminMenu : AdminNavigationProvider
 {
@@ -46,8 +45,8 @@ internal sealed class ThemeDesignerAdminMenu : AdminNavigationProvider
 
         builder
             .Add(S["Design"], design => design
-                .Add(S["Customizations"], S["Customizations"].PrefixPosition(), customizations => customizations
-                    .Id("appearanceCustomizations")
+                .Add(S["Appearance & styling"], S["Appearance & styling"].PrefixPosition(), appearance => appearance
+                    .Id("appearanceAndStyling")
                     .Action(_routeValues)
                     .LocalNav()
                 )

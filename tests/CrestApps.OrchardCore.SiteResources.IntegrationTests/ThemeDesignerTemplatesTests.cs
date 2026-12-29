@@ -59,7 +59,7 @@ public sealed class ThemeDesignerTemplatesTests : IClassFixture<SiteResourcesTes
         Assert.Contains(OrchardCoreFeatureIds.AdminTemplatesCore, features);
         Assert.Contains(OrchardCoreFeatureIds.TemplatesAssistedCore, features);
         Assert.Empty(features.Intersect(_pageFeatures));
-        Assert.Contains("/Admin/appearance-customizations", dashboard, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/Admin/appearance-and-styling", dashboard, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("/Admin/Templates", dashboard, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("AllTemplatesDeploymentStep", deploymentSteps);
         Assert.Contains("AllAdminTemplatesDeploymentStep", deploymentSteps);

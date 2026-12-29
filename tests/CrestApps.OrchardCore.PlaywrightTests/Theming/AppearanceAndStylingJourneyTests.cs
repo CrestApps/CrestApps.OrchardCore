@@ -12,14 +12,14 @@ using OrchardCore.Templates.Services;
 namespace CrestApps.OrchardCore.PlaywrightTests.Theming;
 
 /// <summary>
-/// The appearance customizations end to end: a designer fills a profile from the 'Add' dialog, is stopped from saving a
+/// The appearance and styling pages end to end: a designer fills a profile from the 'Add' dialog, is stopped from saving a
 /// template that would break the site, publishes the profile as a whole, keeps a second one for the holidays next to
 /// it, switches visitors between the two, and goes back to earlier versions of a profile and of one item. With the layers
 /// feature, a designer also says what shows in the zones of the layout, and where.
 /// </summary>
-public sealed class AppearanceCustomizationsJourneyTests
+public sealed class AppearanceAndStylingJourneyTests
 {
-    private const string Profiles = "Admin/appearance-customizations";
+    private const string Profiles = "Admin/appearance-and-styling";
     private const string TemplateName = "Content__Page";
 
     // The list's filters are Orchard Core's select picker, whose style sheet takes the focus outline away.
@@ -49,7 +49,7 @@ public sealed class AppearanceCustomizationsJourneyTests
 
     private readonly SiteFixture _site;
 
-    public AppearanceCustomizationsJourneyTests(SiteFixture site)
+    public AppearanceAndStylingJourneyTests(SiteFixture site)
     {
         _site = site;
     }
@@ -86,8 +86,8 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(admin.Page.GetByText("Nothing here!")).ToBeVisibleAsync();
 
         // Assert: the menu has one entry for templates, which stays on one line while it is selected.
-        var menuItem = admin.Page.Locator("#ta-left-sidebar a[href$='/Admin/appearance-customizations']");
-        await Expect(menuItem).ToContainTextAsync("Customizations");
+        var menuItem = admin.Page.Locator("#ta-left-sidebar a[href$='/Admin/appearance-and-styling']");
+        await Expect(menuItem).ToContainTextAsync("Appearance & styling");
         await Expect(admin.Page.Locator("#ta-left-sidebar a[href*='/Admin/Templates']")).ToHaveCountAsync(0);
 
         if (await menuItem.IsVisibleAsync())
@@ -142,7 +142,8 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(Row(admin, TemplateName).GetByText("Publish", new() { Exact = true })).ToHaveCountAsync(0);
 
         // Act: publish the profile as a whole.
-        await PublishAsync(admin, "appearance-publish");
+        await PublishAsync(admin, screenshot: "appearance-publish");
+        await AssertDesignerSeesAsync(admin, "Standard design");
         await AssertVisitorSeesAsync(admin, "Standard design", async () => await Expect(admin.Page.Locator("h1.designed")).ToHaveCSSAsync("color", "rgb(1, 2, 3)"));
 
         // Act: keep a second look for the holidays, made from the first.
@@ -161,11 +162,10 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         // Act: switch to the holidays, and back.
         await OpenAsync(admin, "Holiday");
-        await PublishAsync(admin, "appearance-publish-other");
+        await PublishAsync(admin, "Holiday", "appearance-publish-other", takesDown: "Standard");
         await AssertVisitorSeesAsync(admin, "Holiday design");
         await admin.GotoAsync(Profiles);
-        await OpenAsync(admin, "Standard");
-        await PublishAsync(admin);
+        await PublishAsync(admin, takesDown: "Holiday");
         await AssertVisitorSeesAsync(admin, "Standard design");
 
         // Act: change the published profile, and roll the item back from its history.
@@ -250,14 +250,16 @@ public sealed class AppearanceCustomizationsJourneyTests
 
         await restore.ClickAsync();
         await ConfirmAsync(admin);
-        await Expect(Summary(admin)).ToContainTextAsync("Everyone sees this profile.");
+        await Expect(Row(admin, "Standard")).ToContainTextAsync("Published");
         await AssertVisitorSeesAsync(admin, "Standard design");
 
-        // Act: show the theme as it is.
-        await admin.GotoAsync(Profiles);
+        // Act: show the theme as it is, also to the designer, who previews the profile until then.
+        await ActAsync(admin, "Standard", "Preview");
+        await Expect(Row(admin, "Standard")).ToContainTextAsync("You preview it");
         await ActAsync(admin, "Standard", "Unpublish");
         await ConfirmAsync(admin);
         await Expect(Row(admin, "Standard")).ToContainTextAsync("Not published");
+        await AssertDesignerSeesAsync(admin, null);
         await AssertVisitorSeesAsync(admin, null, async () => await Expect(admin.Page.GetByText("Find your next trail")).ToBeVisibleAsync());
     }
 
@@ -421,7 +423,7 @@ public sealed class AppearanceCustomizationsJourneyTests
         await CheckAsync(admin, "appearance-layers");
 
         // Act: publish them with the profile.
-        await PublishAsync(admin, contains: "Opening hours");
+        await PublishAsync(admin, "Holiday", contains: "Opening hours");
         await AssertNoticesAsync(admin, string.Empty, "Closed on New Year's Day", "Welcome");
         await AssertNoticesAsync(admin, "Login", "Closed on New Year's Day");
         await AsVisitorAsync(admin, "Login", () => admin.ScreenshotAsync("appearance-widget-visitor"));
@@ -449,7 +451,7 @@ public sealed class AppearanceCustomizationsJourneyTests
         await Expect(Zone(admin, "Footer").Locator("[data-item-id]").First).ToContainTextAsync("Welcome");
         await Expect(Summary(admin)).ToContainTextAsync("It has changes since");
         await AssertNoticesAsync(admin, string.Empty, "Closed on New Year's Day", "Welcome");
-        await PublishAsync(admin, contains: "Welcome");
+        await PublishAsync(admin, "Holiday", contains: "Welcome");
         await AssertNoticesAsync(admin, string.Empty, "Welcome", "Closed on New Year's Day");
 
         // Act: a layer with widgets can't be taken out, and neither can a zone.
@@ -559,11 +561,31 @@ public sealed class AppearanceCustomizationsJourneyTests
         await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
-    private static async Task PublishAsync(SitePage admin, string screenshot = null, string contains = "Content__")
+    // Publishes from the page of the profile, or from its row in the list, and opens the profile again.
+    private static async Task PublishAsync(SitePage admin, string profile = "Standard", string screenshot = null, string contains = "Content__", string takesDown = null)
     {
         await CloseMessagesAsync(admin);
-        await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Publish profile" }).ClickAsync();
+
+        if (await Summary(admin).CountAsync() > 0)
+        {
+            await Summary(admin).GetByRole(AriaRole.Link, new() { Name = "Publish profile" }).ClickAsync();
+        }
+        else
+        {
+            await ActAsync(admin, profile, "Publish");
+        }
+
         await Expect(admin.Page.Locator("[data-appearance-publish-changes]")).ToContainTextAsync(contains);
+
+        // The page says which profile goes, and nothing about it when none does.
+        var unpublished = admin.Page.Locator("[data-appearance-unpublished]");
+        await Expect(unpublished).ToHaveCountAsync(takesDown is null ? 0 : 1);
+
+        if (takesDown is not null)
+        {
+            await Expect(unpublished).ToContainTextAsync($"'{takesDown}' is taken down.");
+            await Expect(unpublished).ToContainTextAsync(contains);
+        }
 
         if (screenshot is not null)
         {
@@ -571,22 +593,41 @@ public sealed class AppearanceCustomizationsJourneyTests
         }
 
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        Assert.EndsWith("/" + Profiles, new Uri(admin.Page.Url).AbsolutePath, StringComparison.OrdinalIgnoreCase);
+        await Expect(Row(admin, profile)).ToContainTextAsync("Published");
+        await Expect(Row(admin, profile)).Not.ToContainTextAsync("You preview it");
+        await OpenAsync(admin, profile);
         await Expect(Summary(admin)).ToContainTextAsync("Everyone sees this profile.");
+    }
+
+    // What the signed-in designer sees while browsing, without a preview, then back to where they were.
+    private static async Task AssertDesignerSeesAsync(SitePage admin, string heading)
+    {
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var address = admin.Page.Url;
+        await admin.GotoAsync(string.Empty);
+        await AssertSiteShowsAsync(admin, heading);
+        await admin.GotoAsync(address);
+    }
+
+    private static async Task AssertSiteShowsAsync(SitePage admin, string heading)
+    {
+        if (heading is null)
+        {
+            await Expect(admin.Page.Locator("h1.designed")).ToHaveCountAsync(0);
+        }
+        else
+        {
+            await Expect(admin.Page.Locator("h1.designed")).ToHaveTextAsync(heading);
+        }
+
+        await Expect(admin.Page.Locator("[data-appearance-preview-bar]")).ToHaveCountAsync(0);
     }
 
     private static Task AssertVisitorSeesAsync(SitePage admin, string heading, Func<Task> look = null)
         => AsVisitorAsync(admin, string.Empty, async () =>
         {
-            if (heading is null)
-            {
-                await Expect(admin.Page.Locator("h1.designed")).ToHaveCountAsync(0);
-            }
-            else
-            {
-                await Expect(admin.Page.Locator("h1.designed")).ToHaveTextAsync(heading);
-            }
-
-            await Expect(admin.Page.Locator("[data-appearance-preview-bar]")).ToHaveCountAsync(0);
+            await AssertSiteShowsAsync(admin, heading);
 
             if (look is not null)
             {

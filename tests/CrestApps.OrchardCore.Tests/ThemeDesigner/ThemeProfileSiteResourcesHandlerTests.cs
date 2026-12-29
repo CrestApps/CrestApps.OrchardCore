@@ -36,8 +36,8 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
     }
 
     [Theory]
-    [InlineData(false, "/appearance-customizations/published/")]
-    [InlineData(true, "/appearance-customizations/preview/")]
+    [InlineData(false, "/appearance-and-styling/published/")]
+    [InlineData(true, "/appearance-and-styling/preview/")]
     public async Task ResolvingAsync_AResourceOfTheProfile_TakesThePlaceOfTheSitesOwn(bool isPreview, string expected)
     {
         // Arrange
