@@ -22,6 +22,15 @@ The **Knowledge Base Lifecycle** feature (`CrestApps.OrchardCore.KnowledgeBase.L
 
 A category whose **Publishing needs approval** is checked (`KnowledgeCategoryGovernancePart.RequiresApproval`) governs its articles and those of the categories under it (`KnowledgeArticleGovernance`). With [Approvals](../approvals.md) on, publishing such an article is cancelled and an approval request of the **Knowledge article** type (`KnowledgeArticle`) is asked about it through `IKnowledgeArticleApprovalGateway`; the article is In review meanwhile and the editor says so. Once the request is approved, the approval type's handler publishes the article (`KnowledgeArticlePublishGate` lets it through); refused or canceled, it is a Draft again. The policy that decides is the Approvals policy matching the Knowledge article type, as for any approval. Without Approvals, governed articles publish as any other.
 
+### Ways of publishing that do not ask
+
+Orchard Core honors a canceled publish only in `IContentManager.PublishAsync`, which the editor, the content API, the workflow content tasks, **Publish Later**, Content Transfer file imports and the AI tools use. The other ways in save the article as published first and announce the publish afterwards:
+
+| Way in | Governed article |
+| --- | --- |
+| `CreateAsync(article, VersionOptions.Published)`, such as the `createContentItem` script function told to publish, or the data pipeline step **Save content items** creating published items | Held: the handler saves it as a draft again and approval is asked, as for any publish. Orchard still runs its "published" handlers, so the **Content Published** workflow event starts and the audit trail records a publish, and code in the same request can still read the article as published |
+| An import: a recipe's or a deployment's **Content** step | Published as it is, without asking, and a request still pending about it is withdrawn. Importing is an administrator's act that brings content in as it was published elsewhere, and Orchard has already replaced the previous version by the time the publish is announced |
+
 ### An approval is for the reviewed text
 
 An article can be edited while it is In review, and a draft edited in place keeps its version id. So the request keeps a fingerprint of the article in `ApprovalRequest.SubjectVersion`, and the handler's `DecidingAsync` compares it with the article as it is now:
@@ -32,8 +41,9 @@ An article can be edited while it is In review, and a draft edited in place keep
 | The article changed | Approving and rejecting are refused on every way in (the request page, the e-mailed link, the workflow tasks and the AI tool), with the reason. The request stays pending |
 | Someone publishes the changed article again | The earlier request is withdrawn as replaced, and approval is asked for the text as it is now |
 | Someone publishes the unchanged article again | The pending request is kept |
+| The article is published without the request, such as after it moved to a category that needs no approval | The requests pending when it was published are withdrawn once the publish is saved (`IKnowledgeArticleApprovalGateway.WithdrawIfPublishedAsync`); one asked for because of the publish is kept |
 
-The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state and the counts of readers' answers. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
+The fingerprint (`KnowledgeArticleFingerprint`) covers the title and everything in the article's content: its body, summary, category, roles, owner, review date, and the parts and fields a site added to the type. It leaves out what the site keeps itself: the state and the counts of readers' answers. A request made without a version, such as by the workflow **Request approval** task, gets the fingerprint of the article as it is then. Whoever asks, the request is about the article's owner too, who doesn't decide it unless the policy lets them. A changed article is pointed out on the request page (`KnowledgeArticleChanged_DetailAdmin`) and in the article's editor.
 
 ## Review reminders
 

@@ -177,10 +177,10 @@ public sealed class ProjectBudgetTests
         });
 
         // Act
-        var draftApproval = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, "sponsor", null, TestContext.Current.CancellationToken));
+        var draftApproval = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, null, "sponsor", null, TestContext.Current.CancellationToken));
         var submitted = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().SubmitAsync(created.Value.ItemId, null, TestContext.Current.CancellationToken));
-        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, "sponsor", "Agreed on the call.", TestContext.Current.CancellationToken));
-        var twice = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, "sponsor", null, TestContext.Current.CancellationToken));
+        var approved = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, null, "sponsor", "Agreed on the call.", TestContext.Current.CancellationToken));
+        var twice = await kit.RunAsync(services => services.GetRequiredService<IChangeOrderService>().ApproveAsync(created.Value.ItemId, null, "sponsor", null, TestContext.Current.CancellationToken));
         var stored = await kit.RunAsync(services => services.GetRequiredService<IProjectService>().FindAsync(project.ItemId, TestContext.Current.CancellationToken));
 
         // Assert

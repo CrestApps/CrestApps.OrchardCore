@@ -43,7 +43,7 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-wrapper" asp-validation-class-for="AccountId">
     <label for="@(Html.IdFor(m => m.AccountId))-selector" class="ocat-label">@T["Account"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("ItemSelector", new
@@ -62,6 +62,7 @@
             availableItemsLabel = T["Accounts"].Value,
             smallButton = false,
         })
+        <span asp-validation-for="AccountId" class="text-danger"></span>
         <span class="hint">@T["The customer the project is for. Leave it empty for an internal project."]</span>
     </div>
 </div>
@@ -96,7 +97,7 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-wrapper" asp-validation-class-for="AgreementId">
     <label asp-for="AgreementId" class="ocat-label">@T["Agreement"]</label>
     <div class="ocat-end">
         @await Component.InvokeAsync("RecordPicker", new
@@ -106,6 +107,7 @@
             selectedValues = string.IsNullOrEmpty(Model.AgreementId) ? Array.Empty<string>() : new[] { Model.AgreementId },
             buttonText = T["Choose an agreement"].Value,
         })
+        <span asp-validation-for="AgreementId" class="text-danger"></span>
         <span class="hint">@T["The agreement the project's work is charged to. Time on the project's tasks counts against it."]</span>
     </div>
 </div>

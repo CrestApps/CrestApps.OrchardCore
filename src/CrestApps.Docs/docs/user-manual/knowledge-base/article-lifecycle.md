@@ -32,6 +32,8 @@ On the review date, the owner gets a notification, once, unless your administrat
 
 When someone publishes an article of a governed category, it isn't published yet: the article is **In review** and an approval is asked. Once approved, the article is published. If it is refused, it goes back to **Draft**.
 
+A recipe or deployment import is different: an article that arrives published in one is published without asking. Only give the right to import recipes and deployment packages to people who may publish governed articles. A file import of content asks for approval as publishing does.
+
 ### When the article changes while it is in review
 
 An approval is for the text the approver reviewed. If someone edits the article after approval was asked, the request can't be approved or rejected any more, and the request page and the article's editor say that the article changed.
@@ -42,6 +44,10 @@ To ask again:
 2. Check the text and select **Publish**. Approval is asked for the text as it is now, and the earlier request is withdrawn.
 
 Who asks again is the new requester. Unless the policy lets requesters approve their own requests, someone else decides.
+
+### When the article no longer needs approval
+
+If the article moves to a category that needs no approval, or its category stops asking for it, publish the article as usual. The request still waiting for it is withdrawn.
 
 ## Article states
 
