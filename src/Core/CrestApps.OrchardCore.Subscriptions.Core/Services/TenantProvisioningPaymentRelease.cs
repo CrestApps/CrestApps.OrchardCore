@@ -30,21 +30,22 @@ public sealed class TenantProvisioningPaymentRelease
     /// Initializes a new instance of the <see cref="TenantProvisioningPaymentRelease"/> class.
     /// </summary>
     /// <param name="jobStore">The provisioning job store.</param>
-    /// <param name="transactionStore">The transaction store.</param>
+    /// <param name="transactionStores">The transaction store, when the Transactions feature is on. Without it nothing is bought with a
+    /// promise to pay, so no payment is found.</param>
     /// <param name="subscriptionManager">The subscription manager.</param>
     /// <param name="planStores">The installment plan store, when the Installment Plans feature is on.</param>
     /// <param name="issues">Records a payment that arrived for a site that is no longer built, for staff to refund.</param>
     /// <param name="clock">The clock.</param>
     public TenantProvisioningPaymentRelease(
         ITenantProvisioningJobStore jobStore,
-        ITransactionStore transactionStore,
+        IEnumerable<ITransactionStore> transactionStores,
         ISubscriptionManager subscriptionManager,
         IEnumerable<IInstallmentPlanStore> planStores,
         IPaymentIssueRecorder issues,
         IClock clock)
     {
         _jobStore = jobStore;
-        _transactionStore = transactionStore;
+        _transactionStore = transactionStores.FirstOrDefault();
         _subscriptionManager = subscriptionManager;
         _planStore = planStores.FirstOrDefault();
         _issues = issues;
@@ -293,6 +294,7 @@ public sealed class TenantProvisioningPaymentRelease
             string.IsNullOrEmpty(transaction.ReferenceId) ||
             await _planStore.FindByIdAsync(transaction.ReferenceId, cancellationToken) is not { } plan ||
             string.IsNullOrEmpty(plan.SourceTransactionId) ||
+            _transactionStore is null ||
             await _transactionStore.FindByIdAsync(plan.SourceTransactionId, cancellationToken) is not { } source ||
             string.IsNullOrEmpty(source.CheckoutSessionId))
         {
@@ -309,7 +311,7 @@ public sealed class TenantProvisioningPaymentRelease
     {
         var found = false;
 
-        foreach (var transaction in await _transactionStore.GetByCheckoutSessionAsync(checkoutSessionId, cancellationToken))
+        foreach (var transaction in await GetTransactionsAsync(checkoutSessionId, cancellationToken))
         {
             if (!PaysForSite(transaction, subscriptions))
             {
@@ -341,6 +343,9 @@ public sealed class TenantProvisioningPaymentRelease
         return !found;
     }
 
+    private async Task<IReadOnlyCollection<Transaction>> GetTransactionsAsync(string checkoutSessionId, CancellationToken cancellationToken)
+        => _transactionStore is null ? [] : await _transactionStore.GetByCheckoutSessionAsync(checkoutSessionId, cancellationToken);
+
     private async Task AbandonAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
         MarkSubscriptionEnded(job, _clock.UtcNow);
@@ -359,7 +364,7 @@ public sealed class TenantProvisioningPaymentRelease
             return true;
         }
 
-        foreach (var transaction in await _transactionStore.GetByCheckoutSessionAsync(checkoutSessionId, cancellationToken))
+        foreach (var transaction in await GetTransactionsAsync(checkoutSessionId, cancellationToken))
         {
             if (!PaysForSite(transaction, subscriptions))
             {

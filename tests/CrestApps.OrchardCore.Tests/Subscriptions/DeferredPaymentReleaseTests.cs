@@ -303,7 +303,7 @@ public sealed class DeferredPaymentReleaseTests
         IPaymentIssueRecorder issues = null)
         => new(
             jobs,
-            transactions ?? new FakeTransactionStore(),
+            [transactions ?? new FakeTransactionStore()],
             new SubscriptionManager(subscriptions ?? new InMemorySubscriptionStore(), [], NullLogger<CatalogManager<Subscription>>.Instance),
             plans is null ? [] : [plans],
             issues ?? Mock.Of<IPaymentIssueRecorder>(),
