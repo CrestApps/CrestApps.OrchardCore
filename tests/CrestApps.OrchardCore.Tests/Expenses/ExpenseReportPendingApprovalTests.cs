@@ -96,7 +96,7 @@ public sealed class ExpenseReportPendingApprovalTests
             access: null,
             attachments: null,
             records: null,
-            contentManager: null,
+            references: null,
             TestSecurity.Granting([ExpensesPermissions.ApproveExpenses]),
             notifier,
             new FixedOffsetLocalClock(() => DateTime.UtcNow, TimeSpan.Zero),

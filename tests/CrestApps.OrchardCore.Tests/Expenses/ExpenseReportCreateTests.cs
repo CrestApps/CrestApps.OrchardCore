@@ -93,7 +93,7 @@ public sealed class ExpenseReportCreateTests
             access: null,
             attachments: null,
             records: null,
-            contentManager: null,
+            references: null,
             TestSecurity.Granting(grants ?? [ExpensesPermissions.SubmitExpenses]),
             new RecordingNotifier(),
             new FixedOffsetLocalClock(() => _now, TimeSpan.FromHours(-8)),
