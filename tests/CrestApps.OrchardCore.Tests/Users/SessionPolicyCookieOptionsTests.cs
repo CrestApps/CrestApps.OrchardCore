@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Entities;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -167,8 +168,10 @@ public sealed class SessionPolicyCookieOptionsTests
             _signedIn = signedIn ?? now.AddHours(-1);
 
             var settings = new SessionPolicySettings { IdleMinutes = 30, AbsoluteHours = 12 };
+            var site = new SiteSettings();
+            site.Put(settings);
             var sites = new Mock<ISiteService>();
-            sites.Setup(site => site.GetSettingsAsync<SessionPolicySettings>()).ReturnsAsync(settings);
+            sites.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
             var authentication = new Mock<IAuthenticationService>();
             authentication
                 .Setup(service => service.SignOutAsync(It.IsAny<HttpContext>(), IdentityConstants.ApplicationScheme, It.IsAny<AuthenticationProperties>()))
