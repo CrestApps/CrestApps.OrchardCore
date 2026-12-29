@@ -1,9 +1,12 @@
 using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.ExchangeRates.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
@@ -16,6 +19,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using YesSql;
 
 namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
@@ -145,6 +149,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
             var postingEntries = new List<TimePostingEntry>();
             var snapshots = new Dictionary<string, RateSnapshot>(StringComparer.Ordinal);
             var taken = new HashSet<string>(StringComparer.Ordinal);
+            IReadOnlyList<string> siteCurrencies = null;
 
             // Rate each billable entry that is not work order labor; a snapshot already taken is kept. An entry under a
             // minute (it rounds to none), time an invoice already bills by hand, and time on a record that isn't billed
@@ -179,12 +184,28 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
                             StaffMemberId = approval.StaffMemberId,
                         };
 
+                        if (!request.Agreement.IsEmpty && _services.GetService<IAgreementManager>() is { } agreements && await agreements.FindByIdAsync(request.Agreement.Id, cancellationToken) is { } agreement)
+                        {
+                            request.PreferredCurrencies.Add(agreement.Currency);
+                        }
+
                         foreach (var scope in _rateScopes)
                         {
                             await scope.ApplyAsync(entry, request, cancellationToken);
                         }
 
+                        // Between default cards in several currencies, the work's own currency decides, else the site's.
+                        foreach (var siteCurrency in siteCurrencies ??= await SiteCurrenciesAsync(cancellationToken))
+                        {
+                            request.PreferredCurrencies.Add(siteCurrency);
+                        }
+
                         var resolution = await _rates.ResolveAsync(request, cancellationToken);
+
+                        if (resolution.Error == RatesConstants.Errors.CurrencyRequired)
+                        {
+                            return await FailAsync(approval, resolution.Error, S["The time of {0} can't be priced: the rate cards are in more than one currency, and none is in the currency of the agreement, the project or the site. Add a rate card in one of those currencies, then post again.", entry.UserName ?? entry.UserId], cancellationToken);
+                        }
 
                         if (!resolution.Succeeded)
                         {
@@ -349,6 +370,15 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         }
 
         return null;
+    }
+
+    // The currencies the site bills in: the one of new documents, else the one it reports in.
+    private async Task<IReadOnlyList<string>> SiteCurrenciesAsync(CancellationToken cancellationToken)
+    {
+        var documents = _services.GetService<ISiteService>() is { } site ? (await site.GetSettingsAsync<InvoicingSettings>())?.DefaultCurrency : null;
+        var reports = _services.GetService<IExchangeRateService>() is { } rates ? await rates.GetBaseCurrencyAsync(cancellationToken) : null;
+
+        return [documents, reports];
     }
 
     // Makes, changes or withdraws the items of an entry so they bill its minutes.

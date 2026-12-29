@@ -6,6 +6,8 @@ using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Rates.Models;
+using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -112,6 +114,41 @@ public sealed class TimeApprovalTests
         Assert.Equal(TimeApprovalStatus.Posted, approval.Status);
         Assert.Empty(await ItemsAsync(tenant));
         Assert.Equal((75m, 15m), (balance.Current.Used, balance.Current.Overage));
+    }
+
+    [Theory]
+    [InlineData("USD", 125)]
+    [InlineData("EUR", 110)]
+    public async Task DefaultRateCardsInTwoCurrencies_PriceTheTimeInTheAgreementsCurrency(string currency, int expected)
+    {
+        // Arrange: the recipe's default card in dollars, one in euros beside it, and a customer with no card of their own.
+        var tenant = await _host.CreateTenantAsync(_features);
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IRateCardManager>();
+            var card = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            card.Name = "Standard (EUR)";
+            card.Currency = "EUR";
+            card.EffectiveFrom = new DateOnly(2020, 1, 1);
+            card.DefaultRate = 110m;
+            card.Status = RateCardStatus.Active;
+
+            var validation = await manager.ValidateAsync(card, TestContext.Current.CancellationToken);
+
+            Assert.True(validation.Succeeded, string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+
+            await manager.CreateAsync(card, TestContext.Current.CancellationToken);
+        });
+        var world = await WorldAsync(tenant, agreement => agreement.Currency = currency);
+
+        // Act
+        var approval = await SubmitAndApproveAsync(tenant, world);
+
+        // Assert: the whole period is posted, each entry at the rate of the card in the agreement's currency.
+        Assert.Null(approval.PostingError);
+        Assert.Equal(TimeApprovalStatus.Posted, approval.Status);
+        Assert.Equal([((decimal)expected, currency), ((decimal)expected, currency)], (await ItemsAsync(tenant)).Select(item => (item.UnitPrice, item.Currency)));
     }
 
     [Fact]

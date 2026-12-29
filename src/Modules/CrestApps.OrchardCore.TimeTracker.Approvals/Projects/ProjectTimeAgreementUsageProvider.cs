@@ -106,16 +106,18 @@ internal sealed class ProjectTimeAgreementUsageProvider : IAgreementUsageProvide
 }
 
 /// <summary>
-/// Prices time logged on a project task with the project's rate cards: posting puts the task's project in the rate
-/// request.
+/// Prices time logged on a project or its tasks with the project's rate cards: posting puts the project in the rate
+/// request, and prefers the project's currency between cards in several.
 /// </summary>
 internal sealed class ProjectTimeRateScope : ITimeEntryRateScope
 {
     private readonly IProjectTaskService _tasks;
+    private readonly IProjectService _projects;
 
-    public ProjectTimeRateScope(IProjectTaskService tasks)
+    public ProjectTimeRateScope(IProjectTaskService tasks, IProjectService projects)
     {
         _tasks = tasks;
+        _projects = projects;
     }
 
     public async Task ApplyAsync(TimeEntry entry, RateRequest request, CancellationToken cancellationToken = default)
@@ -123,22 +125,25 @@ internal sealed class ProjectTimeRateScope : ITimeEntryRateScope
         ArgumentNullException.ThrowIfNull(entry);
         ArgumentNullException.ThrowIfNull(request);
 
-        if (string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
-            && ProjectTime.ProjectIdOf(entry.SourceRef) is { } projectId)
-        {
-            request.Project = new RecordRef(ProjectsConstants.RecordKinds.Project, projectId);
-
-            return;
-        }
-
-        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
-            || ProjectTime.TaskIdOf(entry.SourceRef) is not { } taskId
-            || await _tasks.FindAsync(taskId, cancellationToken) is not { ProjectId.Length: > 0 } task)
+        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal))
         {
             return;
         }
 
-        request.Project = new RecordRef(ProjectsConstants.RecordKinds.Project, task.ProjectId);
+        var projectId = ProjectTime.ProjectIdOf(entry.SourceRef)
+            ?? (ProjectTime.TaskIdOf(entry.SourceRef) is { } taskId ? (await _tasks.FindAsync(taskId, cancellationToken))?.ProjectId : null);
+
+        if (string.IsNullOrEmpty(projectId))
+        {
+            return;
+        }
+
+        request.Project = new RecordRef(ProjectsConstants.RecordKinds.Project, projectId);
+
+        if (await _projects.FindAsync(projectId, cancellationToken) is { } project)
+        {
+            request.PreferredCurrencies.Add(project.Currency);
+        }
     }
 }
 

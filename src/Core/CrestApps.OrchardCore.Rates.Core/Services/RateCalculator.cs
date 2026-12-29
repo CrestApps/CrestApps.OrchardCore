@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Rates.Core.Services;
 /// <list type="number">
 /// <item>The entry's own rate beats every card; a stage that isn't billed bills zero, even then.</item>
 /// <item>The scopes are walked in their registered order (project, agreement, party, then any scope a module added with
-/// <c>AddRateScope</c>), then default; each is represented by its one card in force on the work date (the requested currency's, else the one whose currency sorts first). The first card that prices the work
+/// <c>AddRateScope</c>), then default; each is represented by its one card in force on the work date (the requested currency's, else the one whose currency sorts first; with none requested, the first preferred currency's). The first card that prices the work
 /// decides: a card that prices nothing is skipped.</item>
 /// <item>In that card: the role and stage line, a stage multiplier, the role line, a stage line, the default rate.</item>
 /// <item>A multiplier scales the role's rate: the role line, else the default rate, of the deciding card or the first
@@ -68,7 +68,7 @@ public static class RateCalculator
 
         for (var index = 0; index < walk.Count; index++)
         {
-            var pick = Pick(inForce, walk[index], requested);
+            var pick = Pick(inForce, walk[index], requested, request.PreferredCurrencies);
 
             if (pick.Error is not null)
             {
@@ -95,7 +95,7 @@ public static class RateCalculator
 
                 for (var below = index; below < walk.Count; below++)
                 {
-                    var basePick = below == index ? pick : Pick(inForce, walk[below], requested);
+                    var basePick = below == index ? pick : Pick(inForce, walk[below], requested, request.PreferredCurrencies);
 
                     if (basePick.Error is not null)
                     {
@@ -182,7 +182,7 @@ public static class RateCalculator
         return walk;
     }
 
-    private static (RateCard Card, string Error) Pick(List<RateCard> cards, string scopeKey, string requested)
+    private static (RateCard Card, string Error) Pick(List<RateCard> cards, string scopeKey, string requested, IEnumerable<string> preferred)
     {
         var ofScope = cards.Where(card => string.Equals(RateCardScopes.Key(card.ScopeKind, card.Scope), scopeKey, StringComparison.Ordinal)).ToList();
 
@@ -202,6 +202,18 @@ public static class RateCalculator
 
         if (ofScope.Select(card => card.Currency).Distinct(StringComparer.OrdinalIgnoreCase).Skip(1).Any())
         {
+            foreach (var currency in preferred.Where(currency => !string.IsNullOrWhiteSpace(currency)))
+            {
+                var inPreferred = ofScope.Where(card => string.Equals(card.Currency, currency.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(card => card.ItemId, StringComparer.Ordinal)
+                    .FirstOrDefault();
+
+                if (inPreferred is not null)
+                {
+                    return (inPreferred, null);
+                }
+            }
+
             return (null, RatesConstants.Errors.CurrencyRequired);
         }
 

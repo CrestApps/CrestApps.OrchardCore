@@ -113,6 +113,51 @@ public sealed class RateResolverTests
         Assert.Equal(card.ItemId, result.SourceCardId);
     }
 
+    [Theory]
+    [InlineData(null, null, null)]
+    [InlineData("EUR", null, 90)]
+    [InlineData("JPY", "USD", 100)]
+    public async Task CardsInSeveralCurrencies_AreChosenByThePreferredOne_WithoutConversion(string first, string second, int? expected)
+    {
+        // Arrange: default cards in dollars and euros, and no exchange rate.
+        await using var kit = await RatesKit.CreateAsync(new ResolverDoubles().Register);
+        await kit.AddCardAsync(card => (card.Currency, card.DefaultRate, card.Status) = ("USD", 100m, RateCardStatus.Active));
+        await kit.AddCardAsync(card => (card.Currency, card.DefaultRate, card.Status) = ("EUR", 90m, RateCardStatus.Active));
+        var request = new RateRequest { Date = new DateOnly(2026, 12, 1) };
+        request.PreferredCurrencies.Add(first);
+        request.PreferredCurrencies.Add(second);
+
+        // Act
+        var result = await ResolveAsync(kit, request);
+
+        // Assert: with nothing to choose by, the caller is still asked for a currency.
+        Assert.Equal(expected, (int?)result.BillRate?.Amount);
+        Assert.Equal(expected is null ? RatesConstants.Errors.CurrencyRequired : null, result.Error);
+    }
+
+    [Fact]
+    public async Task ThePreferredCurrency_DoesNotConvertACustomersOwnCard()
+    {
+        // Arrange: the customer's card is in euros; the site prefers dollars, and no exchange rate is known.
+        await using var kit = await RatesKit.CreateAsync(new ResolverDoubles().Register);
+        await kit.AddCardAsync(card =>
+        {
+            card.ScopeKind = RatesConstants.ScopeKinds.Party;
+            card.Scope = new RecordRef("Account", "acc-1");
+            card.Currency = "EUR";
+            card.DefaultRate = 80m;
+            card.Status = RateCardStatus.Active;
+        });
+        var request = new RateRequest { Date = new DateOnly(2026, 12, 1), Party = new RecordRef("Account", "acc-1") };
+        request.PreferredCurrencies.Add("USD");
+
+        // Act
+        var result = await ResolveAsync(kit, request);
+
+        // Assert
+        Assert.Equal(new RateAmount(80m, "EUR"), result.BillRate);
+    }
+
     [Fact]
     public async Task EffectiveDate_LocalDateInNewYork()
     {

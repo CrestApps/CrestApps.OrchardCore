@@ -96,6 +96,13 @@ public sealed class RateRequest
     public string Currency { get; set; }
 
     /// <summary>
+    /// Gets the currencies that decide between the cards of one scope when no <see cref="Currency"/> is asked for and the
+    /// scope has cards in several, the first that has a card wins. The rate isn't converted to them, so a customer's own
+    /// card still answers in its currency.
+    /// </summary>
+    public IList<string> PreferredCurrencies { get; } = [];
+
+    /// <summary>
     /// Gets or sets a rate typed on the entry, which beats every card.
     /// </summary>
     public RateAmount EntryOverride { get; set; }

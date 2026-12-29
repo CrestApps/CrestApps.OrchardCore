@@ -79,6 +79,11 @@ internal sealed class RateResolver : IRateResolver
             StaffMemberId = request.StaffMemberId,
         };
 
+        foreach (var currency in request.PreferredCurrencies)
+        {
+            dated.PreferredCurrencies.Add(currency);
+        }
+
         foreach (var (kind, scope) in request.Scopes)
         {
             dated.Scopes[kind] = scope;
