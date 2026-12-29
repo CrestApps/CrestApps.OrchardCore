@@ -19,7 +19,8 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Controllers;
 
 /// <summary>
 /// The insight cards: the list of the cards a person may see, and dismissing a card, marking it handled or opening it
-/// again. Anyone who sees a card may do so; the cards are shared, so everyone sees what was decided.
+/// again. The cards are shared, so everyone sees what was decided: that needs
+/// <see cref="PsaAnalyticsPermissions.ManagePsaInsights"/> and seeing every reason of the card.
 /// </summary>
 [Admin]
 public sealed class PsaInsightsController : Controller
@@ -94,6 +95,7 @@ public sealed class PsaInsightsController : Controller
 
         return View(new PsaInsightListViewModel
         {
+            CanManage = await _access.CanManageAsync(User),
             Options = options,
             List = new AdminListContext<PsaInsight>
             {
@@ -153,7 +155,7 @@ public sealed class PsaInsightsController : Controller
             return NotFound();
         }
 
-        if (await _access.FilterAsync(User, insight, HttpContext.RequestAborted) is null)
+        if (!await _access.CanManageAsync(User, insight, HttpContext.RequestAborted))
         {
             return Forbid();
         }

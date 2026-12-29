@@ -745,7 +745,10 @@ public sealed class TicketsController : Controller
         var cancellationToken = HttpContext.RequestAborted;
         var assistant = _serviceProvider.GetService<global::CrestApps.OrchardCore.Tickets.AI.TicketAssistant>();
 
-        if (assistant is null || await _tickets.GetAsync(id) is not { } ticket)
+        // With AI Suggestions on, the assistant is asked through them, with their permission and limit.
+        if (assistant is null
+            || _serviceProvider.GetService<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionService>() is not null
+            || await _tickets.GetAsync(id) is not { } ticket)
         {
             return NotFound();
         }
@@ -772,7 +775,10 @@ public sealed class TicketsController : Controller
         var cancellationToken = HttpContext.RequestAborted;
         var assistant = _serviceProvider.GetService<global::CrestApps.OrchardCore.Tickets.AI.TicketAssistant>();
 
-        if (assistant is null || await _tickets.GetAsync(id) is not { } ticket)
+        // With AI Suggestions on, the assistant is asked through them, with their permission and limit.
+        if (assistant is null
+            || _serviceProvider.GetService<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionService>() is not null
+            || await _tickets.GetAsync(id) is not { } ticket)
         {
             return NotFound();
         }

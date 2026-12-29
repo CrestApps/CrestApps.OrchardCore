@@ -31,7 +31,8 @@ success rate.
   value (so its card says **No data**) and no hint; a table cell shows `-`.
 - `PsaKpiSnapshotBackgroundTask` keeps one snapshot a day, computed as the site's super user, measured through
   `BackgroundTaskTelemetry`. The data sets `PsaAnalytics.KpiSnapshots` and `PsaAnalytics.FinancialKpiSnapshots`
-  publish them; money is only in the second, behind `ViewPsaFinancials`.
+  publish them; money is only in the second, behind `ViewPsaFinancials`. A snapshot counts the whole site, so both data
+  sets and the reports' trend charts also need `ViewSiteWidePsaTrends`.
 - The **PSA KPI Snapshot Taken** workflow event starts when a snapshot is kept.
 - **Insight cards**: `PsaInsightBackgroundTask` (02:45) loads `PsaKpiData` once as the super user and runs
   `PsaInsightDetector`, a pure engine with no AI, then `PsaInsightService.KeepAsync` keeps one `PsaInsight` per kind and
@@ -50,11 +51,12 @@ success rate.
   sees as many tickets in its range, and an agreement card only if the viewer's read of the agreement register has the
   agreement. The accepted explanation shows only to people who see every reason.
 - **Reports** → **PSA insights** (`Admin/psa/insights`) lists the cards with `<admin-list>`, with **Mark handled**,
-  **Dismiss** and **Open again**; the **PSA Insights** dashboard widget (Admin Dashboard on) shows the most severe open
+  **Dismiss** and **Open again** for a person with `ManagePsaInsights` who sees every reason of the card
+  (`PsaInsightAccess.CanManageAsync`); the **PSA Insights** dashboard widget (Admin Dashboard on) shows the most severe open
   ones. The PSA recipe adds it to the dashboard.
 - With AI Suggestions on, the **Explain this insight** kind (`PsaInsightExplanation`, prompt
-  `psa-insight-explanation`) drafts an explanation and next step from the reasons the person sees; accepting it puts
-  it on the card. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no
+  `psa-insight-explanation`) drafts an explanation and next step for a person who may change the card; accepting it
+  puts it on the card. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no
   AI model, the cards show their reasons and no AI button.
 
 Snapshots and insight cards are derived data: there is no recipe or deployment step for them.

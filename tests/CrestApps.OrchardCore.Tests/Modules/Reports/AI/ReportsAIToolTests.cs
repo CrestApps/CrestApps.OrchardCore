@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.AI;
@@ -202,6 +203,19 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.True(json.GetProperty("truncated").GetBoolean());
         Assert.Equal("2026-03-01", json.GetProperty("appliedFilters").GetProperty("period").GetProperty("requestedFrom").GetString());
         Assert.Contains("only the period", json.GetProperty("filtersNote").GetString());
+    }
+
+    [Fact]
+    public async Task RunReport_RunsABuiltInReportAsTheCaller()
+    {
+        // Arrange: a report may hold figures back by who asks, as the PSA trends do.
+        var services = _harness.Build(true, _viewSales);
+
+        // Act
+        await InvokeAsync(RunReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name });
+
+        // Assert
+        Assert.Equal(ReportToolHarness.CallerId, services.GetRequiredService<SalesTestReport>().AskedBy?.FindFirst(ClaimTypes.NameIdentifier)?.Value);
     }
 
     [Fact]

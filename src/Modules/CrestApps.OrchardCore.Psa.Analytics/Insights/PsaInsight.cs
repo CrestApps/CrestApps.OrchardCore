@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 
 /// <summary>
@@ -110,6 +112,13 @@ public sealed class PsaInsight
     /// Gets or sets when the explanation was accepted, in UTC.
     /// </summary>
     public DateTime? ExplainedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the person this copy was made for may change the card, for its buttons. Only
+    /// <see cref="PsaInsightAccess"/> sets it, on the copy it returns; it is never kept with the card.
+    /// </summary>
+    [JsonIgnore]
+    public bool CanManage { get; set; }
 }
 
 /// <summary>

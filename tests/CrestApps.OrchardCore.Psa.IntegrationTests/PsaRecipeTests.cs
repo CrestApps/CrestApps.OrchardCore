@@ -17,6 +17,8 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Contents;
 using OrchardCore.Security;
+using OrchardCore.Security.Permissions;
+using OrchardCore.Security.Services;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -104,6 +106,22 @@ public sealed class PsaRecipeTests
             {
                 Assert.NotNull(await roleManager.FindByNameAsync(name));
             }
+
+            async Task AssertGrantedAsync(string permission, params string[] expected)
+            {
+                var holders = (await services.GetRequiredService<IRoleService>().GetRolesAsync())
+                    .OfType<Role>()
+                    .Where(role => role.RoleClaims.Any(claim => claim.ClaimType == Permission.ClaimType && claim.ClaimValue == permission))
+                    .Select(role => role.RoleName);
+
+                Assert.Equal(expected.Order(StringComparer.Ordinal), holders.Except(["Administrator"]).Order(StringComparer.Ordinal));
+            }
+
+            // The figures of the whole site go to the roles whose own records are the whole site's; a project, resource or
+            // account manager, who sees part of it, gets the KPIs of what they see and no trend.
+            await AssertGrantedAsync("ViewSiteWidePsaTrends", "Service Manager", "Finance", "Executive");
+            await AssertGrantedAsync("ManagePsaInsights", "Service Manager", "Project Manager", "Resource Manager", "Account Manager", "Finance", "Executive");
+            await AssertGrantedAsync("RequestAISuggestions", "Service Desk Agent", "Service Manager", "Dispatcher", "Field Technician", "Project Manager", "Resource Manager", "Account Manager", "Sales", "Finance", "Executive", "PSA Administrator");
 
             // The access review reports, pinned to the menu, owned by the super user and shared with the Security Administrator.
             var designs = (await services.GetRequiredService<ICatalog<ReportDesign>>().GetAllAsync()).ToDictionary(design => design.ItemId);

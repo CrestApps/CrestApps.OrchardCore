@@ -76,7 +76,7 @@ public sealed class RunReportTool : ReportsAIToolBase
 
         if (report is not null)
         {
-            return await RunBuiltInAsync(services, report, run, maxRows, cancellationToken);
+            return await RunBuiltInAsync(services, report, user, run, maxRows, cancellationToken);
         }
 
         if (ReportToolScopeChanges.Get(services).WasChanged(id))
@@ -94,7 +94,7 @@ public sealed class RunReportTool : ReportsAIToolBase
         return await RunDesignedAsync(services, design, run, maxRows, cancellationToken);
     }
 
-    private static async Task<object> RunBuiltInAsync(IServiceProvider services, ReportDescriptor report, ReportRunArguments run, int maxRows, CancellationToken cancellationToken)
+    private static async Task<object> RunBuiltInAsync(IServiceProvider services, ReportDescriptor report, ClaimsPrincipal user, ReportRunArguments run, int maxRows, CancellationToken cancellationToken)
     {
         var problem = run.CheckFor(report);
 
@@ -112,7 +112,7 @@ public sealed class RunReportTool : ReportsAIToolBase
         filter.SetDateRange(range);
 
         var reportManager = services.GetRequiredService<IReportManager>();
-        var document = await ReportTelemetry.RunCodedReportAsync(reportManager.GetReport(report.Name), report, new ReportContext(filter), cancellationToken);
+        var document = await ReportTelemetry.RunCodedReportAsync(reportManager.GetReport(report.Name), report, new ReportContext(filter) { User = user }, cancellationToken);
 
         await services.GetRequiredService<ReportDisplayValueResolver>().ResolveAsync(document);
 

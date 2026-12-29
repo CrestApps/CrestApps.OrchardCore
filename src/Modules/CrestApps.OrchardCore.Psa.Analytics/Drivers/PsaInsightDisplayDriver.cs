@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Drivers;
 
 /// <summary>
 /// Shows an insight card in the insights list (List and Grid layouts): its title linked to its record, its reasons and
-/// accepted explanation, its badges, and the buttons to dismiss it, mark it handled, open it again or explain it.
+/// accepted explanation, its badges, and, for a person who may change it, the buttons to dismiss it, mark it handled, open
+/// it again or explain it.
 /// </summary>
 internal sealed class PsaInsightDisplayDriver : DisplayDriver<PsaInsight>
 {
@@ -27,7 +28,8 @@ internal sealed class PsaInsightDisplayDriver : DisplayDriver<PsaInsight>
             row.Attributes["data-insight-id"] = insight.ItemId;
         }
 
-        return CombineAsync(
+        var results = new List<IDisplayResult>
+        {
             View("PsaInsight_Fields_SummaryAdmin", insight)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),
@@ -37,7 +39,14 @@ internal sealed class PsaInsightDisplayDriver : DisplayDriver<PsaInsight>
             View("PsaInsight_Tags_SummaryAdmin", insight)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Details:5"),
-            View("PsaInsight_Buttons_SummaryAdmin", insight).Location("Actions:5"));
+        };
+
+        if (insight.CanManage)
+        {
+            results.Add(View("PsaInsight_Buttons_SummaryAdmin", insight).Location("Actions:5"));
+        }
+
+        return CombineAsync([.. results]);
     }
 }
 

@@ -531,57 +531,57 @@
         {
           "Name": "Service Desk Agent",
           "Description": "Works the tickets of their teams: replies, notes and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard", "RequestAISuggestions" ]
         },
         {
           "Name": "Service Manager",
           "Description": "Runs the service desk: every ticket, assignment, boards, service levels and business hours.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "AccessAdminDashboard", "ViewPsaAnalytics", "ViewSiteWidePsaTrends", "ManagePsaInsights", "RequestAISuggestions" ]
         },
         {
           "Name": "Dispatcher",
           "Description": "Assigns tickets to the right people.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime", "SubmitExpenses", "AccessAdminDashboard" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime", "SubmitExpenses", "AccessAdminDashboard", "RequestAISuggestions" ]
         },
         {
           "Name": "Field Technician",
           "Description": "Works the tickets assigned to them, on site or remotely.",
-          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard", "RequestAISuggestions" ]
         },
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewAccountAgreements", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewAccountAgreements", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewPsaAnalytics", "ManagePsaInsights", "RequestAISuggestions" ]
         },
         {
           "Name": "Resource Manager",
           "Description": "Keeps staff, their time and their availability, and plans their work against their capacity.",
-          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles", "SubmitExpenses", "AccessAdminDashboard", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles", "SubmitExpenses", "AccessAdminDashboard", "ViewPsaAnalytics", "ManagePsaInsights", "RequestAISuggestions" ]
         },
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "Edit_Account", "Publish_Account", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "Edit_Account", "Publish_Account", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewAccountBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics", "ManagePsaInsights", "RequestAISuggestions" ]
         },
         {
           "Name": "Sales",
           "Description": "Wins and grows accounts.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "Edit_Account", "Publish_Account", "ViewBillRates", "SubmitExpenses", "AccessAdminDashboard" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "Edit_Account", "Publish_Account", "ViewBillRates", "SubmitExpenses", "AccessAdminDashboard", "RequestAISuggestions" ]
         },
         {
           "Name": "Finance",
           "Description": "Bills, pays and reports: rates, costs, exchange rates and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials" ]
+          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials", "ViewSiteWidePsaTrends", "ManagePsaInsights", "RequestAISuggestions" ]
         },
         {
           "Name": "Executive",
           "Description": "Sees how the business is doing.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions", "AccessAdminDashboard", "ViewInvoices", "ViewAgreements", "ViewAgreementFinancials", "ViewPsaFinancials", "ViewSiteWidePsaTrends", "ManagePsaInsights", "RequestAISuggestions" ]
         },
         {
           "Name": "PSA Administrator",
           "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates, staff and account teams. Users and roles are the Security Administrator's.",
-          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ManageAccountTeams", "ViewAllTickets", "ManageProjectTemplates", "ManageExpensePolicies", "ManageAdminDashboard" ]
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ManageAccountTeams", "ViewAllTickets", "ManageProjectTemplates", "ManageExpensePolicies", "ManageAdminDashboard", "RequestAISuggestions" ]
         },
         {
           "Name": "Security Administrator",

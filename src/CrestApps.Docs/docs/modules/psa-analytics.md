@@ -8,7 +8,7 @@ user_manual:
 
 | Feature | Feature ID | What it adds |
 | --- | --- | --- |
-| **PSA Analytics** | `CrestApps.OrchardCore.Psa.Analytics` | The **PSA KPIs** and **PSA financial KPIs** reports, the nightly KPI snapshot, the **PSA analytics** report data source with its two snapshot data sets, the **PSA KPI Snapshot Taken** workflow event, and the `ViewPsaAnalytics` and `ViewPsaFinancials` permissions. Depends on Reports and Data Pipelines Core; it reads whichever PSA blocks are enabled. |
+| **PSA Analytics** | `CrestApps.OrchardCore.Psa.Analytics` | The **PSA KPIs** and **PSA financial KPIs** reports, the nightly KPI snapshot, the **PSA analytics** report data source with its two snapshot data sets, the **PSA KPI Snapshot Taken** workflow event, and the `ViewPsaAnalytics`, `ViewPsaFinancials`, `ViewSiteWidePsaTrends` and `ManagePsaInsights` permissions. Depends on Reports and Data Pipelines Core; it reads whichever PSA blocks are enabled. |
 
 PSA Analytics owns no business records. Each block publishes its records as a data set of the [Reports](./reports.md) data source catalog (Orchard Core Data Pipelines), and this module reads those data sets **as the person the KPIs are for** and joins them by ID. Every data set applies its own scope, so a person only ever sees KPIs over the records they may see; a data source that is not enabled leaves its records out.
 
@@ -90,7 +90,7 @@ Some inputs have no data set or source yet, so the reports leave them out rather
 | **PSA KPIs** | `psa-kpis` | `ViewPsaAnalytics` |
 | **PSA financial KPIs** | `psa-financial-kpis` | `ViewPsaFinancials` |
 
-Both are under **Reports** → **Executive**. They run on a date range (the last 30 days by default; the dashboard tiles use this month) and show figures, the tables behind them and a trend chart from the snapshots. People are shown by their display name and agreements by number and name.
+Both are under **Reports** → **Executive**. They run on a date range (the last 30 days by default; the dashboard tiles use this month) and show figures, the tables behind them and, to people with `ViewSiteWidePsaTrends`, a trend chart from the snapshots. People are shown by their display name and agreements by number and name.
 
 | Report | Tables |
 | --- | --- |
@@ -107,8 +107,10 @@ The task is measured through the background task meters of `CrestAppsOrchardCore
 
 | Data set | Rows | Permission |
 | --- | --- | --- |
-| `PsaAnalytics.KpiSnapshots` | One per day: utilization, service level attainment, response and resolution medians, first contact resolution, CSAT, reopen rate, open tickets, time approval compliance and change success. | `ViewPsaAnalytics` |
-| `PsaAnalytics.FinancialKpiSnapshots` | One per day: realization, MRR, ARR, churn, unbilled work, receivables and DSO. | `ViewPsaFinancials` |
+| `PsaAnalytics.KpiSnapshots` | One per day: utilization, service level attainment, response and resolution medians, first contact resolution, CSAT, reopen rate, open tickets, time approval compliance and change success. | `ViewSiteWidePsaTrends` and `ViewPsaAnalytics` |
+| `PsaAnalytics.FinancialKpiSnapshots` | One per day: realization, MRR, ARR, churn, unbilled work, receivables and DSO. | `ViewSiteWidePsaTrends` and `ViewPsaFinancials` |
+
+A snapshot counts the records of the whole site, not those its reader may see. So the trend charts of the two reports and both data sets need `ViewSiteWidePsaTrends` on top of the permission for the figures: a project manager who sees their own projects gets the KPIs of those and no trend.
 
 Money is in its own data set, so a person without `ViewPsaFinancials` never reads it, in a report, the Report Builder or a data pipeline.
 
@@ -130,13 +132,13 @@ Every night (02:45 by default) the **PSA Insight Cards** background task looks f
 
 Set the thresholds, or turn the detection off, under **Settings** → **PSA analytics** (`ManagePsaAnalyticsSettings`). A value out of its range is refused on the form; one a recipe's `Settings` step imports as `PsaInsightSettings` is brought into its range.
 
-**Dismiss and handle.** Each card has a fingerprint: its reason codes and severity. **Dismiss** a card that needs nothing, or **Mark handled** one you dealt with; it stays so on the nights that find the same fingerprint, with its figures kept up to date, and opens again when the fingerprint changes, such as an agreement that ends in 7 days instead of 20. **Open again** undoes either. A card whose signal is gone is cleared, and deleted 180 days later. On a night a data set can't be read, the cards with a reason worked out from it stay as they are, so a dismissed card doesn't open again when the data set reads again.
+**Dismiss and handle.** A card is shared, so what one person does to it shows to everyone. **Dismiss**, **Mark handled**, **Open again** and an AI explanation need `ManagePsaInsights`, and every reason of the card: a person who sees it in part, such as without its loss, sees what they may and no buttons. Each card has a fingerprint: its reason codes and severity. **Dismiss** a card that needs nothing, or **Mark handled** one you dealt with; it stays so on the nights that find the same fingerprint, with its figures kept up to date, and opens again when the fingerprint changes, such as an agreement that ends in 7 days instead of 20. **Open again** undoes either. A card whose signal is gone is cleared, and deleted 180 days later. On a night a data set can't be read, the cards with a reason worked out from it stay as they are, so a dismissed card doesn't open again when the data set reads again.
 
-**Who sees what.** The cards are found as the site's super user and filtered for each viewer when they are shown, through the same data sets the KPIs read as the viewer: a person needs `ViewPsaAnalytics`; a financial reason needs `ViewPsaFinancials`; a reason built on tickets shows only to a person who sees as many tickets in its range; an agreement card only to a person who sees the agreement. A card with no reason left is hidden. Dismissing or handling a card is open to everyone who sees it.
+**Who sees what.** The cards are found as the site's super user and filtered for each viewer when they are shown, through the same data sets the KPIs read as the viewer: a person needs `ViewPsaAnalytics`; a financial reason needs `ViewPsaFinancials`; a reason built on tickets shows only to a person who sees as many tickets in its range; an agreement card only to a person who sees the agreement. A card with no reason left is hidden.
 
 **Where.** **Reports** → **PSA insights** (`/Admin/psa/insights`) lists the cards, most severe first, filtered by state and kind; each card links to its agreement, account or desk's tickets. The **PSA Insights** admin dashboard widget (with Admin Dashboard on) shows the most severe open cards (5 by default) to people with `ViewPsaAnalytics`; the [PSA recipe](./psa.md#role-dashboards) adds it below the KPIs.
 
-**AI explanation.** With [AI Suggestions](../ai/suggestions.md) on and a model set up, **Explain with AI** drafts what the reasons say and one next step, from the reasons the person sees (prompt `psa-insight-explanation`, kind `PsaInsightExplanation`). The draft waits in AI Suggestions; accepting it puts it on the card, and the card shows it to people who see every reason. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no AI model the cards show their reasons as they are.
+**AI explanation.** With [AI Suggestions](../ai/suggestions.md) on and a model set up, **Explain with AI** drafts what the reasons say and one next step, for a person who may change the card and has `RequestAISuggestions` (prompt `psa-insight-explanation`, kind `PsaInsightExplanation`). The draft waits in AI Suggestions; accepting it puts it on the card, and the card shows it to people who see every reason. With AI Agent on too, the `suggestPsaInsightExplanation` tool joins the AI Suggestions Agent. With no AI model the cards show their reasons as they are.
 
 ## Workflows
 
@@ -152,6 +154,8 @@ Use it, for example, to notify the service manager when service level attainment
 | --- | --- | --- |
 | `ViewPsaAnalytics` | See the service and delivery KPIs, over the records they may see. | Administrator; the PSA recipe gives it to the managers and Executive. |
 | `ViewPsaFinancials` | See the financial KPIs too. Implies `ViewPsaAnalytics`. | Administrator; the PSA recipe gives it to Finance and Executive. |
+| `ViewSiteWidePsaTrends` | See the trends and the snapshot data sets, which count the whole site. Security critical. Implies nothing and is implied by nothing but `SiteOwner`. | Administrator; the PSA recipe gives it to Service Manager, Finance and Executive. |
+| `ManagePsaInsights` | Dismiss, handle, open again and explain an insight card, when they see every reason of it. | Administrator; the PSA recipe gives it to the managers, Finance and Executive. |
 | `ManagePsaAnalyticsSettings` | Set the thresholds of the insight cards under **Settings** → **PSA analytics**. | Administrator. |
 
 ## Testing
@@ -160,4 +164,4 @@ Use it, for example, to notify the service manager when service level attainment
 
 `PsaKpiLoaderTests` (in `CrestApps.OrchardCore.Psa.IntegrationTests`) stores records on a tenant set up from the PSA recipe through the blocks' own services and runs the real loader and reports over them: agreements in every status, a renewal, a line priced per contact, invoices and work in two currencies, a payment after the period, items that are not billable and capacity over a past period. `PsaKpiDataLoaderTests` checks that a data set that fails or is cut off is reported, and that met targets, profitability and project costs are the blocks' own.
 
-`PsaInsightDetectorTests` runs the detection on `tests/fixtures/psa/analytics/insights.json`: a spike on one account and its desk, steady and quiet accounts that are not spikes, and one agreement for each at-risk reason (and some that must not be flagged), with every expected card and figure. `PsaInsightsTests` (PSA integration tests) runs the nightly detection on a tenant, dismisses a card through the signal changing, and opens the Insights page and the dashboard as people with and without the financial and agreement permissions.
+`PsaInsightDetectorTests` runs the detection on `tests/fixtures/psa/analytics/insights.json`: a spike on one account and its desk, steady and quiet accounts that are not spikes, and one agreement for each at-risk reason (and some that must not be flagged), with every expected card and figure. `PsaInsightsTests` (PSA integration tests) runs the nightly detection on a tenant, dismisses a card through the signal changing, and opens the Insights page and the dashboard as people with and without the financial, agreement and `ManagePsaInsights` permissions. `PsaInsightAccessTests` covers who may change a card, and `PsaInsightsJourneyTests` (Playwright) walks the page as a viewer and as a manager.

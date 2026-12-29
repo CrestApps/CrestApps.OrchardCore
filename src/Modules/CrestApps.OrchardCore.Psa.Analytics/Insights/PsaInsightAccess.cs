@@ -18,6 +18,8 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 /// </list>
 /// A card left with no reason the person may see is not shown. What is shown is a copy with the reasons the person may
 /// see and the severity of those; its accepted AI explanation only when they see every reason it was written from.
+/// Changing a card (dismiss, handle, open again, explain) needs <see cref="PsaAnalyticsPermissions.ManagePsaInsights"/> and
+/// seeing every reason of it: the card is shared, so a person who sees part of it would decide for those who see the rest.
 /// </summary>
 public sealed class PsaInsightAccess
 {
@@ -37,6 +39,12 @@ public sealed class PsaInsightAccess
         => user?.Identity?.IsAuthenticated == true && await _authorizationService.AuthorizeAsync(user, PsaAnalyticsPermissions.ViewPsaAnalytics);
 
     /// <summary>
+    /// Whether a person may change the cards they see with every reason.
+    /// </summary>
+    public async Task<bool> CanManageAsync(ClaimsPrincipal user)
+        => await CanViewAsync(user) && await _authorizationService.AuthorizeAsync(user, PsaAnalyticsPermissions.ManagePsaInsights);
+
+    /// <summary>
     /// Keeps the cards a person may see, each with only the reasons they may see.
     /// </summary>
     /// <param name="user">The person.</param>
@@ -53,6 +61,7 @@ public sealed class PsaInsightAccess
         }
 
         var financials = await _authorizationService.AuthorizeAsync(user, PsaAnalyticsPermissions.ViewPsaFinancials);
+        var manages = await _authorizationService.AuthorizeAsync(user, PsaAnalyticsPermissions.ManagePsaInsights);
         var tickets = await TicketsAsync(user, insights, cancellationToken);
         var agreements = await AgreementsAsync(user, insights, cancellationToken);
         var visible = new List<PsaInsight>();
@@ -74,7 +83,7 @@ public sealed class PsaInsightAccess
                 continue;
             }
 
-            visible.Add(Copy(insight, reasons));
+            visible.Add(Copy(insight, reasons, manages));
         }
 
         return visible;
@@ -85,6 +94,17 @@ public sealed class PsaInsightAccess
     /// </summary>
     public async Task<PsaInsight> FilterAsync(ClaimsPrincipal user, PsaInsight insight, CancellationToken cancellationToken = default)
         => insight is null ? null : await FilterAsync(user, [insight], cancellationToken) is [var visible] ? visible : null;
+
+    /// <summary>
+    /// Finds whether a person may change a card: they hold <see cref="PsaAnalyticsPermissions.ManagePsaInsights"/> and see
+    /// the card with every reason it has.
+    /// </summary>
+    /// <param name="user">The person.</param>
+    /// <param name="insight">The card as it is stored, with all its reasons.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when the person may change it.</returns>
+    public async Task<bool> CanManageAsync(ClaimsPrincipal user, PsaInsight insight, CancellationToken cancellationToken = default)
+        => (await FilterAsync(user, insight, cancellationToken))?.CanManage == true;
 
     // Whether the person sees at least as many of the tickets in the range, of the account or desk, as were counted.
     private static bool Sees(IReadOnlyList<VisibleTicket> tickets, PsaInsightTicketEvidence evidence)
@@ -144,7 +164,7 @@ public sealed class PsaInsightAccess
             .ToHashSet(StringComparer.Ordinal);
     }
 
-    private static PsaInsight Copy(PsaInsight insight, List<PsaInsightReason> reasons)
+    private static PsaInsight Copy(PsaInsight insight, List<PsaInsightReason> reasons, bool manages)
     {
         var whole = reasons.Count == insight.Reasons.Count;
 
@@ -170,6 +190,7 @@ public sealed class PsaInsightAccess
             ExplanationSuggestionId = whole ? insight.ExplanationSuggestionId : null,
             ExplainedByUserId = whole ? insight.ExplainedByUserId : null,
             ExplainedUtc = whole ? insight.ExplainedUtc : null,
+            CanManage = whole && manages,
         };
     }
 

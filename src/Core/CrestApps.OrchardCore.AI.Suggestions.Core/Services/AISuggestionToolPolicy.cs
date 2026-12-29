@@ -7,12 +7,13 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 
 /// <summary>
-/// The access rule of the AI tool of a suggestion kind: the caller is a signed-in user who may ask for the suggestion
-/// about the record the call names, with the check the record's page makes (<see cref="IAISuggestionKind.CanSuggestAsync"/>).
-/// The tool is offered to the people who hold the kind's <see cref="IAISuggestionKind.ToolPermission"/>.
+/// The access rule of the AI tool of a suggestion kind: the caller is a signed-in user with
+/// <see cref="AISuggestionsPermissions.RequestAISuggestions"/> who may ask for the suggestion about the record the call
+/// names, with the check the record's page makes (<see cref="IAISuggestionKind.CanSuggestAsync"/>). The tool is offered to
+/// the people who hold that permission and the kind's <see cref="IAISuggestionKind.ToolPermission"/>.
 /// </summary>
 /// <typeparam name="TKind">The suggestion kind.</typeparam>
-public sealed class AISuggestionToolPolicy<TKind> : AIToolPermissionPolicy
+public sealed class AISuggestionToolPolicy<TKind> : AllPermissionsPolicy
     where TKind : class, IAISuggestionKind
 {
     private readonly TKind _kind;
@@ -32,6 +33,9 @@ public sealed class AISuggestionToolPolicy<TKind> : AIToolPermissionPolicy
     public override Permission Permission => _kind.ToolPermission;
 
     /// <inheritdoc/>
+    protected override IEnumerable<Permission> OtherPermissions => [AISuggestionsPermissions.RequestAISuggestions];
+
+    /// <inheritdoc/>
     public override async ValueTask<AIToolAccessDecision> AuthorizeAsync(AIToolAccessContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -39,6 +43,11 @@ public sealed class AISuggestionToolPolicy<TKind> : AIToolPermissionPolicy
         if (!context.IsAuthenticated)
         {
             return AIToolAccessDecision.Refuse("Only a signed-in user can ask for suggestions.");
+        }
+
+        if (!await AuthorizationService.AuthorizeAsync(context.User, AISuggestionsPermissions.RequestAISuggestions))
+        {
+            return AIToolAccessDecision.Refuse("The user may not ask for AI suggestions.");
         }
 
         var request = AISuggestionTool<TKind>.CreateContext(context.Arguments, context.User);

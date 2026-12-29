@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 
 /// <summary>
-/// Who may see and decide a suggestion: the user it was written for, and people with
+/// Who may ask for a suggestion: people with <see cref="AISuggestionsPermissions.RequestAISuggestions"/>, about the records
+/// its kind lets them. Who may see and decide one: the user it was written for, and people with
 /// <see cref="AISuggestionsPermissions.ViewAllAISuggestions"/> (see) or
 /// <see cref="AISuggestionsPermissions.ManageAISuggestions"/> (decide).
 /// </summary>
@@ -21,6 +22,15 @@ public sealed class AISuggestionAccess
     {
         _authorizationService = authorizationService;
     }
+
+    /// <summary>
+    /// Returns whether a user may ask for suggestions. The kind still decides about which records.
+    /// </summary>
+    /// <param name="user">The user.</param>
+    /// <returns><see langword="true"/> when the user may ask.</returns>
+    public async Task<bool> CanRequestAsync(ClaimsPrincipal user)
+        => user?.Identity?.IsAuthenticated == true
+            && await _authorizationService.AuthorizeAsync(user, AISuggestionsPermissions.RequestAISuggestions);
 
     /// <summary>
     /// Gets whose suggestions a user may see.

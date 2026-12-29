@@ -21,7 +21,8 @@ public interface IPsaAnalyticsReportDataSet : IRecordDataSet
 /// <summary>
 /// The PSA analytics data source, for reports and data pipelines: the nightly KPI snapshots, for the trends. The
 /// service and delivery KPIs and the financial KPIs are separate data sets, so money is only read with
-/// <see cref="PsaAnalyticsPermissions.ViewPsaFinancials"/>.
+/// <see cref="PsaAnalyticsPermissions.ViewPsaFinancials"/>. A snapshot is computed over every record of the site, so
+/// both also need <see cref="PsaAnalyticsPermissions.ViewSiteWidePsaTrends"/>.
 /// </summary>
 public sealed class PsaAnalyticsReportDataSource : RecordDataSource, IDataSource
 {
@@ -61,7 +62,7 @@ public abstract class PsaKpiSnapshotDataSet : IndexedReportDataSet<PsaKpiSnapsho
         IStringLocalizer stringLocalizer,
         IReadOnlyList<(string Name, LocalizedString Label)> kpis,
         Permission permission)
-        : base(descriptor, session, authorizationService, PsaAnalyticsConstants.CollectionName, permission)
+        : base(descriptor, session, authorizationService, PsaAnalyticsConstants.CollectionName, permission, PsaAnalyticsPermissions.ViewSiteWidePsaTrends)
     {
         var S = stringLocalizer;
         var snapshot = S["Snapshot"].Value;
@@ -88,7 +89,8 @@ public abstract class PsaKpiSnapshotDataSet : IndexedReportDataSet<PsaKpiSnapsho
 }
 
 /// <summary>
-/// The service and delivery KPIs of each snapshot.
+/// The service and delivery KPIs of each snapshot, read only with <see cref="PsaAnalyticsPermissions.ViewPsaAnalytics"/>
+/// and <see cref="PsaAnalyticsPermissions.ViewSiteWidePsaTrends"/>.
 /// </summary>
 public sealed class PsaKpiSnapshotsDataSet : PsaKpiSnapshotDataSet
 {
@@ -122,7 +124,8 @@ public sealed class PsaKpiSnapshotsDataSet : PsaKpiSnapshotDataSet
 }
 
 /// <summary>
-/// The financial KPIs of each snapshot, read only with <see cref="PsaAnalyticsPermissions.ViewPsaFinancials"/>.
+/// The financial KPIs of each snapshot, read only with <see cref="PsaAnalyticsPermissions.ViewPsaFinancials"/> and
+/// <see cref="PsaAnalyticsPermissions.ViewSiteWidePsaTrends"/>.
 /// </summary>
 public sealed class PsaFinancialKpiSnapshotsDataSet : PsaKpiSnapshotDataSet
 {

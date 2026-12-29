@@ -17,7 +17,8 @@ namespace CrestApps.OrchardCore.Tests.AISuggestions;
 
 /// <summary>
 /// A suggestion is applied once: Accept and Undo check its stored state first, under its lock, so a second click, or an
-/// Accept on a suggestion that was rejected, changes nothing (review 4939674038).
+/// Accept on a suggestion that was rejected, changes nothing (review 4939674038). Asking for one needs a permission of its
+/// own, as every request calls a model.
 /// </summary>
 public sealed class AISuggestionDecisionTests
 {
@@ -84,6 +85,33 @@ public sealed class AISuggestionDecisionTests
         Assert.Equal(AISuggestionStatus.Pending, harness.Status);
     }
 
+    [Fact]
+    public async Task Suggest_WithoutTheRightToAsk_IsRefusedBeforeTheKindIsAsked()
+    {
+        // Arrange: a person who may decide every suggestion, but not ask for one.
+        var harness = new Harness(AISuggestionStatus.Pending);
+
+        // Act
+        var result = await harness.Controller().Suggest(CountingKind.TheName, "thing-1", null);
+
+        // Assert
+        Assert.IsType<ForbidResult>(result);
+        Assert.Equal(0, harness.Kind.Suggested);
+    }
+
+    [Fact]
+    public async Task Suggest_WithTheRightToAsk_AsksTheKind()
+    {
+        // Arrange
+        var harness = new Harness(AISuggestionStatus.Pending) { Grants = [AISuggestionsPermissions.RequestAISuggestions] };
+
+        // Act
+        await harness.Controller().Suggest(CountingKind.TheName, "thing-1", null);
+
+        // Assert
+        Assert.Equal(1, harness.Kind.Suggested);
+    }
+
     // The controller over a suggestion stored as the database keeps it: each read is a fresh copy of what was saved.
     private sealed class Harness
     {
@@ -97,6 +125,8 @@ public sealed class AISuggestionDecisionTests
         public AISuggestionStatus Status { get; private set; }
 
         public bool RefuseDecisions { get; init; }
+
+        public Permission[] Grants { get; init; } = [AISuggestionsPermissions.ManageAISuggestions];
 
         public CountingKind Kind { get; } = new();
 
@@ -127,7 +157,7 @@ public sealed class AISuggestionDecisionTests
             return new AISuggestionsController(
                 suggestions.Object,
                 store: null,
-                new AISuggestionAccess(TestSecurity.Granting(AISuggestionsPermissions.ManageAISuggestions)),
+                new AISuggestionAccess(TestSecurity.Granting(Grants)),
                 [Kind],
                 userManager: null,
                 Notifier,
@@ -150,6 +180,8 @@ public sealed class AISuggestionDecisionTests
 
         public int Undone { get; private set; }
 
+        public int Suggested { get; private set; }
+
         public override string Name => TheName;
 
         public override LocalizationSource DisplayName => LocalizationSource.Create<CountingKind>("Counting");
@@ -159,7 +191,11 @@ public sealed class AISuggestionDecisionTests
         public override string ToolDescription => "Counts.";
 
         public override Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
-            => Task.FromResult(AISuggestionResult.Fail("Not used."));
+        {
+            Suggested++;
+
+            return Task.FromResult(AISuggestionResult.Fail("Not used."));
+        }
 
         public override Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(false);

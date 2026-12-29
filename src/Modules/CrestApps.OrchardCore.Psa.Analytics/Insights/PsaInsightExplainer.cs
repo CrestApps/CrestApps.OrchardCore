@@ -1,27 +1,33 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Suggestions;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 
 /// <summary>
-/// Whether a card offers an AI explanation: AI Suggestions is on and a model is set up. Asked once per request. Without
-/// either, the cards show their reasons as they are.
+/// Whether a card offers an AI explanation: AI Suggestions is on, a model is set up and the person may ask for suggestions.
+/// Asked once per request. Without all of them, the cards show their reasons as they are.
 /// </summary>
 internal sealed class PsaInsightExplainer
 {
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAuthorizationService _authorizationService;
     private bool? _available;
 
-    public PsaInsightExplainer(IServiceProvider serviceProvider)
+    public PsaInsightExplainer(IAuthorizationService authorizationService, IServiceProvider serviceProvider)
     {
+        _authorizationService = authorizationService;
         _serviceProvider = serviceProvider;
     }
 
     /// <summary>
-    /// Whether a person may ask for an explanation of a card.
+    /// Whether a person may ask for an explanation of the cards they may change.
     /// </summary>
-    public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> IsAvailableAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
         => _available ??= _serviceProvider.GetServices<IAISuggestionKind>().Any(kind => kind.Name == PsaInsightExplanationKind.KindName)
             && _serviceProvider.GetService<IAISuggestionService>() is { } suggestions
+            && await _authorizationService.AuthorizeAsync(user, AISuggestionsPermissions.RequestAISuggestions)
             && await suggestions.IsAvailableAsync(cancellationToken);
 }

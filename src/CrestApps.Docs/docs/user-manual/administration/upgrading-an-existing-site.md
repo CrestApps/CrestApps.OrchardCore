@@ -21,6 +21,7 @@ Some features now need another feature. When a site already had the first one on
 | --- | --- | --- |
 | Tickets | Boards | Ticket boards are now boards of the Boards module. |
 | Approvals | Rate Limits (Orchard Core) | The e-mailed decision link is rate limited. |
+| AI Suggestions | Rate Limits (Orchard Core) | Each user may ask for a limited number of suggestions in ten minutes. The first time Rate Limits is on, Orchard Core also adds a **Default Global Policy** of 1,000 requests a minute for each client. Visitors who aren't signed in share the count of their IP address, so behind a proxy make sure the site sees their own addresses, or change the policy under **Tools → Rate limits**. |
 | Assets | Addresses | An asset's location is edited with the shared address editor. |
 | Contact Center queues, Agent Entitlements | CrestApps Resources | Their admin lists use the shared list scripts. |
 | Payroll | CrestApps Resources | The same. |
@@ -51,6 +52,9 @@ Check your own roles under **Access control** → **Roles** after the upgrade. T
 - **Choose the owner and team of accounts** is new. Editing an account no longer lets someone put themselves on its team: give this permission to the roles that set account owners and teams.
 - In the PSA recipe, **PSA Administrator** no longer has **Manage users** or the access review: a new **Security Administrator** role has users, roles, sign-in settings, the session policy, the access review and the audit trail. Managing users reaches every user, the site administrator too, so give the Security Administrator role only to the people who answer for the site's security. If you ran the PSA recipe on an earlier build, update your PSA Administrator role the same way.
 - In the PSA recipe, **Account Manager** and **Sales** may edit and publish accounts only, no longer every kind of content. If you ran the recipe on an earlier build, open each of the two roles under **Access control** → **Roles**, clear **Edit content for others** and **Publish or unpublish content for others**, and tick the same permissions of the **Account** type.
+- **View PSA trends for the whole site** is new. The trend charts of the PSA KPI reports and the two snapshot data sets count every record of the site, so they need it on top of the permission for the figures. Give it only to the roles that may see totals of the whole site; in the PSA recipe those are Service Manager, Finance and Executive.
+- **Manage PSA insights** is new. Dismissing, handling, opening again and explaining an insight card need it, and every reason of the card. Seeing cards needs what it did.
+- **Ask for AI suggestions** is new. Asking for a suggestion, on a record's page and in a chat, needs it as well as the permissions of the record. Give it to the roles that use AI suggestions, or their buttons are gone after the upgrade.
 - Some permissions are marked security critical (who may change money, rates and security settings), so they stand out in **Role Permissions Review**.
 
 ## Behavior changes

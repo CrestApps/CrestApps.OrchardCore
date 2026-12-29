@@ -11,7 +11,7 @@ An **AI suggestion** is a draft the AI model writes about the record you are loo
 | | |
 | --- | --- |
 | **Menu** | The **AI assistant** panel on a ticket; the **AI suggestions** panel on an expense report or an estimate; **Artificial intelligence** → **Suggestions** for the list |
-| **Permission** | The permissions of the record itself, on its page and in a chat (you can only ask about what you can see and change); View all AI suggestions to see everyone's |
+| **Permission** | Ask for AI suggestions, and the permissions of the record itself, on its page and in a chat (you can only ask about what you can see and change); View all AI suggestions to see everyone's |
 
 <AskYourAdmin />
 

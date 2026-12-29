@@ -11,9 +11,10 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 
 /// <summary>
-/// The AI explanation of an insight card: what its reasons say and a next step, drafted from the reasons the user may
-/// see, from the card's page and from the AI tool alike. The draft waits in AI Suggestions; accepting it
-/// puts it on the card, and the card shows it to the people who see every reason of the card.
+/// The AI explanation of an insight card: what its reasons say and a next step, drafted from the card's page and from the
+/// AI tool alike. The draft waits in AI Suggestions; accepting it puts it on the card, and the card shows it to the people
+/// who see every reason of the card. It changes a card everyone shares, so asking for it, accepting it and undoing it need
+/// what dismissing the card needs (<see cref="PsaInsightAccess.CanManageAsync(ClaimsPrincipal, PsaInsight, CancellationToken)"/>).
 /// </summary>
 internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
 {
@@ -63,7 +64,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     public override string ToolDescription => "Drafts an explanation and a next step for a PSA insight card (id): a spike in ticket volume or an agreement at risk, from the reasons the nightly detection found. The card shows it once the user accepts it.";
 
     /// <inheritdoc/>
-    public override Permission ToolPermission => PsaAnalyticsPermissions.ViewPsaAnalytics;
+    public override Permission ToolPermission => PsaAnalyticsPermissions.ManagePsaInsights;
 
     /// <inheritdoc/>
     public override async Task<bool> CanSuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default)
@@ -81,7 +82,7 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
 
         if (context.User?.Identity?.IsAuthenticated != true || await FindAsync(context.SubjectId, context.User, cancellationToken) is not { } insight)
         {
-            return AISuggestionResult.Fail(S["The insight doesn't exist, or you may not see it."]);
+            return AISuggestionResult.Fail(S["The insight doesn't exist, or you may not change it."]);
         }
 
         return await _suggestions.SuggestAsync(new AISuggestionRequest
@@ -100,10 +101,9 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is null
-            || await _insights.FindAsync(suggestion.Subject.Id, cancellationToken) is not { } insight)
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is not { } insight)
         {
-            return AISuggestionApplyResult.Fail(S["The insight doesn't exist, or you may not see it."]);
+            return AISuggestionApplyResult.Fail(S["The insight doesn't exist, or you may not change it."]);
         }
 
         // The text as drafted keeps its explanation and next step apart; a text the person changed is kept whole.
@@ -125,10 +125,9 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
     {
         ArgumentNullException.ThrowIfNull(suggestion);
 
-        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is null
-            || await _insights.FindAsync(suggestion.Subject.Id, cancellationToken) is not { } insight)
+        if (await FindAsync(suggestion.Subject.Id, user, cancellationToken) is not { } insight)
         {
-            return S["The insight doesn't exist, or you may not see it."];
+            return S["The insight doesn't exist, or you may not change it."];
         }
 
         await _insights.RemoveExplanationAsync(insight, suggestion.ItemId, cancellationToken);
@@ -178,9 +177,9 @@ internal sealed class PsaInsightExplanationKind : AISuggestionKindBase
             reasons = insight.Reasons.Select(reason => new { code = reason.Code, text = _text.Reason(reason) }),
         });
 
-    // The card as the user sees it.
+    // The card, when the user may change it; they then see every reason of it.
     private async Task<PsaInsight> FindAsync(string id, ClaimsPrincipal user, CancellationToken cancellationToken)
-        => await _insights.FindAsync(id, cancellationToken) is { } insight
-            ? await _access.FilterAsync(user, insight, cancellationToken)
+        => await _insights.FindAsync(id, cancellationToken) is { } insight && await _access.CanManageAsync(user, insight, cancellationToken)
+            ? insight
             : null;
 }

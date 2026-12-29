@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 using OrchardCore.RateLimits;
@@ -5,10 +6,9 @@ using OrchardCore.RateLimits;
 namespace CrestApps.OrchardCore.AI.Suggestions;
 
 /// <summary>
-/// Holds each user to a number of AI suggestion requests when Orchard Core's Rate Limits feature is on (security gap
-/// G13): every request calls a model, so the limit caps the cost one user can run up as much as it protects the site.
+/// Holds each user to a number of AI suggestion requests with Orchard Core's Rate Limits, which AI Suggestions depends on
+/// (security gap G13): every request calls a model, so the limit caps the cost one user can run up as much as it protects the site.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
 public sealed class RateLimitsStartup : StartupBase
 {
     /// <summary>
@@ -19,7 +19,7 @@ public sealed class RateLimitsStartup : StartupBase
     /// <summary>
     /// The suggestions one user may ask for in ten minutes.
     /// </summary>
-    public const int SuggestionsPerTenMinutes = 30;
+    public const int SuggestionsPerTenMinutes = AISuggestionToolBudget.PerTenMinutes;
 
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)

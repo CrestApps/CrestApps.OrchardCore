@@ -25,7 +25,7 @@ else if (insight.Status is PsaInsightStatus.Dismissed or PsaInsightStatus.Handle
         <button type="submit" class="btn btn-sm btn-secondary">@T["Open again"]</button>
     </form>
 }
-@if (insight.Status != PsaInsightStatus.Cleared && await Explainer.IsAvailableAsync())
+@if (insight.Status != PsaInsightStatus.Cleared && await Explainer.IsAvailableAsync(User))
 {
     <form asp-area="CrestApps.OrchardCore.AI.Suggestions" asp-controller="AISuggestions" asp-action="Suggest" method="post" class="d-inline no-multisubmit">
         <input type="hidden" name="kind" value="@PsaInsightExplanationKind.KindName" />

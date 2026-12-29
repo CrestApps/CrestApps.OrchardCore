@@ -35,6 +35,7 @@ public static class AISuggestionsServiceCollectionExtensions
         services.TryAddScoped<IAISuggestionModel, DeploymentAISuggestionModel>();
         services.TryAddScoped<IAISuggestionService, DefaultAISuggestionService>();
         services.TryAddScoped<AISuggestionAccess>();
+        services.TryAddSingleton<AISuggestionToolBudget>();
 
         return services;
     }
