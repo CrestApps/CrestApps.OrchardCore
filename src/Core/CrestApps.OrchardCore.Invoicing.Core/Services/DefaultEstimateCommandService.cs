@@ -880,6 +880,28 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }, cancellationToken);
 
     /// <inheritdoc/>
+    public Task<EstimateCommandResult> WithdrawApprovalAsync(string estimateId, string offerHash, string reason, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, (estimate, result) =>
+        {
+            // Decided, canceled or submitted again with another offer since: there is nothing to take back.
+            if (estimate.Status != EstimateStatus.PendingApproval || !string.Equals(estimate.MarginApproval?.OfferHash, offerHash, StringComparison.Ordinal))
+            {
+                result.AlreadyDone = true;
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            estimate.Status = EstimateStatus.Draft;
+            estimate.MarginApproval = null;
+
+            AddHistory(estimate, DocumentEventKinds.Note, string.IsNullOrWhiteSpace(reason)
+                ? S["The approval request was withdrawn, so the estimate is a draft again."].Value
+                : S["The approval request was withdrawn, so the estimate is a draft again. Reason: {0}", reason.Trim()].Value);
+
+            return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+        }, cancellationToken);
+
+    /// <inheritdoc/>
     public Task<EstimateCommandResult> ConvertSectionAsync(string estimateId, string sectionId, string targetName, CancellationToken cancellationToken = default)
         => RunAsync(estimateId, async (estimate, result) =>
         {

@@ -16,7 +16,8 @@ namespace CrestApps.OrchardCore.Invoicing.Estimates;
 
 /// <summary>
 /// The <c>Estimate</c> approval type: an estimate whose margin or discount crosses a threshold waits for an
-/// approver chosen by an Approvals policy. Approving it lets it be sent; rejecting it sends it back to a draft.
+/// approver chosen by an Approvals policy. Approving it lets it be sent; rejecting it, or withdrawing the request, sends
+/// it back to a draft.
 /// </summary>
 internal sealed class EstimateApprovalTypeHandler : ApprovalTypeHandlerBase
 {
@@ -58,8 +59,15 @@ internal sealed class EstimateApprovalTypeHandler : ApprovalTypeHandlerBase
     public override Task RejectedAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
         => EstimateApprovals.DecideLaterAsync(request, approve: false);
 
+    // A request is also canceled when a newer offer replaces it, or after its estimate was decided or canceled: the command
+    // only takes back the approval of the offer this request was about, while it still waits.
     public override Task CanceledAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
-        => EstimateApprovals.DecideLaterAsync(request, approve: false);
+        => EstimateApprovals.WithdrawLaterAsync(request);
+
+    // A request made without a version, as the workflow Request approval task makes it, is about the offer that waits, so it
+    // never replaces its request, which would return the estimate to a draft.
+    public override async Task<string> GetSubjectVersionAsync(ApprovalSubmission submission, CancellationToken cancellationToken = default)
+        => (await _estimates.FindByIdAsync(submission.SubjectId.Trim(), cancellationToken))?.MarginApproval?.OfferHash;
 }
 
 /// <summary>
@@ -128,12 +136,25 @@ internal static class EstimateApprovals
     {
         var estimateId = request.SubjectId;
         var decision = request.Decisions.Count > 0 ? request.Decisions[^1] : null;
-        var decidedBy = decision?.UserName ?? request.CancelReason;
-        var note = decision?.Note ?? request.CancelReason;
+        var decidedBy = decision?.UserName;
+        var note = decision?.Note;
 
         ShellScope.AddDeferredTask(scope => scope.ServiceProvider
             .GetRequiredService<IEstimateCommandService>()
             .DecideApprovalAsync(estimateId, approve, decidedBy, note));
+
+        return Task.CompletedTask;
+    }
+
+    public static Task WithdrawLaterAsync(ApprovalRequest request)
+    {
+        var estimateId = request.SubjectId;
+        var offerHash = request.SubjectVersion;
+        var reason = request.CancelReason;
+
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider
+            .GetRequiredService<IEstimateCommandService>()
+            .WithdrawApprovalAsync(estimateId, offerHash, reason));
 
         return Task.CompletedTask;
     }

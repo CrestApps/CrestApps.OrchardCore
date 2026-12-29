@@ -129,33 +129,8 @@ public sealed class OpportunityQuoteApprovalTests
         // Arrange: a policy for estimates, and a quote below the lowest margin submitted for approval.
         var cancellationToken = TestContext.Current.CancellationToken;
         var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, ApprovalsConstants.Features.Approvals);
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var siteService = services.GetRequiredService<ISiteService>();
-            var site = await siteService.LoadSiteSettingsAsync();
-            site.Put(new EstimateApprovalSettings { MinimumMarginPercent = 30m });
-            await siteService.UpdateSiteSettingsAsync(site);
-
-            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
-            var policy = await policies.NewAsync(cancellationToken: cancellationToken);
-            policy.Name = "EstimateMargins";
-            policy.Title = "Estimate margins";
-            policy.Type = InvoicingConstants.ApprovalTypes.Estimate;
-            policy.RequiredApprovals = 1;
-            policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = InvoicingPermissions.ApproveEstimateMargins.Name }];
-            await policies.CreateAsync(policy, cancellationToken);
-        });
-        var estimateId = await _host.InTenantAsync(tenant, async services =>
-        {
-            var estimates = services.GetRequiredService<IEstimateManager>();
-            var estimate = await estimates.NewAsync(cancellationToken: cancellationToken);
-            estimate.Currency = "USD";
-            estimate.BillTo = new DocumentParty { Contact = new ContactInfo { Name = "Pat Doe", Email = "pat@example.com" } };
-            estimate.Lines = [new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 1000m, EstimateOptions = new EstimateLineOptions { UnitCost = 900m } }];
-            await estimates.CreateAsync(estimate, cancellationToken);
-
-            return estimate.ItemId;
-        });
+        await AddPolicyAsync(tenant, stages: 1);
+        var estimateId = await CreateLowMarginEstimateAsync(tenant);
         var submitted = await CommandAsync(tenant, commands => commands.SubmitForApprovalAsync(estimateId, "sales", cancellationToken));
         Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
         using var client = await _host.CreateClientAsync(tenant);
@@ -181,6 +156,90 @@ public sealed class OpportunityQuoteApprovalTests
         Assert.NotNull(request);
         Assert.Empty(request.Decisions);
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Wrong discount.")]
+    public async Task WithdrawingTheRequest_ReturnsTheQuoteToADraft_AndNoOneSkipsTheStages(string reason)
+    {
+        // Arrange: a policy of two stages, and a quote below the lowest margin waiting for the first.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Estimates, ApprovalsConstants.Features.Approvals);
+        await AddPolicyAsync(tenant, stages: 2);
+        var estimateId = await CreateLowMarginEstimateAsync(tenant);
+        var submitted = await CommandAsync(tenant, commands => commands.SubmitForApprovalAsync(estimateId, "sales", cancellationToken));
+        Assert.True(submitted.Succeeded, string.Join(" ", submitted.Errors));
+
+        // Act: the request is withdrawn, as its page does it, and one approver then tries to approve the quote alone.
+        var withdrawn = await _host.InTenantAsync(tenant, async services => await services.GetRequiredService<IApprovalService>().CancelAsync(
+            await services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(InvoicingConstants.ApprovalTypes.Estimate, estimateId, cancellationToken: cancellationToken), reason, cancellationToken));
+        var alone = await CommandAsync(tenant, commands => commands.DecideApprovalAsync(estimateId, true, "sam", null, cancellationToken));
+        var afterwards = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IEstimateManager>().FindByIdAsync(estimateId, cancellationToken).AsTask());
+        var sent = await CommandAsync(tenant, commands => commands.SendAsync(estimateId, cancellationToken));
+        var again = await CommandAsync(tenant, commands => commands.SubmitForApprovalAsync(estimateId, "sales", cancellationToken));
+
+        // Assert: it is a draft that still needs approval, and submitting it again asks both stages again.
+        Assert.True(withdrawn);
+        Assert.False(alone.Succeeded);
+        Assert.Equal(EstimateStatus.Draft, afterwards.Status);
+        Assert.Null(afterwards.MarginApproval);
+        Assert.True(sent.NeedsApproval);
+        Assert.True(again.Succeeded, string.Join(" ", again.Errors));
+
+        var request = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IApprovalRequestManager>().FindPendingAsync(InvoicingConstants.ApprovalTypes.Estimate, estimateId, cancellationToken: cancellationToken));
+
+        Assert.NotNull(request);
+        Assert.Equal(2, request.Stages.Count);
+    }
+
+    // Estimates below a margin of 30% need approval, by a policy of one or more stages.
+    private async Task AddPolicyAsync(TestTenant tenant, int stages)
+        => await _host.InTenantAsync(tenant, async services =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.Put(new EstimateApprovalSettings { MinimumMarginPercent = 30m });
+            await siteService.UpdateSiteSettingsAsync(site);
+
+            var policies = services.GetRequiredService<INamedCatalogManager<ApprovalPolicy>>();
+            var policy = await policies.NewAsync(cancellationToken: cancellationToken);
+            policy.Name = "EstimateMargins";
+            policy.Title = "Estimate margins";
+            policy.Type = InvoicingConstants.ApprovalTypes.Estimate;
+
+            if (stages == 1)
+            {
+                policy.RequiredApprovals = 1;
+                policy.Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = InvoicingPermissions.ApproveEstimateMargins.Name }];
+            }
+            else
+            {
+                policy.Stages = [.. Enumerable.Range(1, stages).Select(number => new ApprovalStage
+                {
+                    Title = $"Stage {number}",
+                    RequiredApprovals = 1,
+                    Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = InvoicingPermissions.ApproveEstimateMargins.Name }],
+                })];
+            }
+
+            await policies.CreateAsync(policy, cancellationToken);
+        });
+
+    // A draft whose only line makes a margin of 10%.
+    private Task<string> CreateLowMarginEstimateAsync(TestTenant tenant)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var estimates = services.GetRequiredService<IEstimateManager>();
+            var estimate = await estimates.NewAsync(cancellationToken: cancellationToken);
+            estimate.Currency = "USD";
+            estimate.BillTo = new DocumentParty { Contact = new ContactInfo { Name = "Pat Doe", Email = "pat@example.com" } };
+            estimate.Lines = [new DocumentLine { Id = "fw", Kind = DocumentLineKind.Item, Name = "Firewall", Quantity = 1m, UnitPrice = 1000m, EstimateOptions = new EstimateLineOptions { UnitCost = 900m } }];
+            await estimates.CreateAsync(estimate, cancellationToken);
+
+            return estimate.ItemId;
+        });
 
     private Task<EstimateCommandResult> CommandAsync(TestTenant tenant, Func<IEstimateCommandService, Task<EstimateCommandResult>> command)
         => _host.InTenantAsync(tenant, services => command(services.GetRequiredService<IEstimateCommandService>()));

@@ -141,6 +141,16 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Takes back the approval an estimate waits for: it is a draft again, as before it was submitted, and is submitted
+    /// again before it is sent. An estimate that doesn't wait, or waits for the approval of another offer, is left as it is.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="offerHash">The fingerprint of the offer the approval was asked for.</param>
+    /// <param name="reason">Why it is taken back, kept in the estimate's history, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> WithdrawApprovalAsync(string estimateId, string offerHash, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Turns a section of an accepted estimate into the record a conversion target makes, such as an order or a project, in
     /// its own unit of work under the estimate's lock, once: a section already converted returns what it made.
     /// A target that makes nothing is recorded as failed on the estimate and can be tried again.
