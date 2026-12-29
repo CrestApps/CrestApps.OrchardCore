@@ -13,6 +13,10 @@
             _ => T["Draft"],
         })</span>
         <span class="hint">@T["Publishing an article of a governed category waits for approval; it is in review meanwhile."]</span>
+        @if (Model.ChangedSinceRequest)
+        {
+            <div class="alert alert-warning mt-2 mb-0 knowledge-article-changed">@T["The article changed after approval was asked, so that request can't be decided. Publish the article again to ask for approval of the text as it is now."]</div>
+        }
     </div>
 </div>
 

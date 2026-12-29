@@ -24,7 +24,7 @@ using YesSql;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// Workflow W6 in the browser (WP16-T10): work order → dispatch → field execution → sign-off → billing. A dispatcher makes
+/// Field service in the browser: work order → dispatch → field execution → sign-off → billing. A dispatcher makes
 /// a work order from a ticket, adds a visit, assigns a technician, moves the visit en route and on site, records the
 /// customer's signature and completes the work order, which bills it as an invoice to the ticket's account.
 /// </summary>

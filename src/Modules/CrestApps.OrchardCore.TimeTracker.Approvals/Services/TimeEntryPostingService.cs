@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -114,18 +112,7 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
     /// <param name="key">The key, such as <c>time:{entryId}</c>.</param>
     /// <returns>The id, 26 characters.</returns>
     public static string ItemIdOf(string key)
-    {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
-        const string alphabet = "0123456789abcdefghjkmnpqrstvwxyz";
-        var id = new StringBuilder(26);
-
-        for (var index = 0; index < 26; index++)
-        {
-            id.Append(alphabet[hash[index] % 32]);
-        }
-
-        return id.ToString();
-    }
+        => StableIds.From(key);
 
     public async Task<TimePostingResult> PostAsync(string approvalId, CancellationToken cancellationToken = default)
     {

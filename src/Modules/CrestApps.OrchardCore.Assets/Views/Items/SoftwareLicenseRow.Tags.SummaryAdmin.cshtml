@@ -20,7 +20,7 @@
     {
         <span class="badge text-bg-danger fw-normal">@T["Expired {0}", expires.ToString("d", culture)]</span>
     }
-    else if (expires <= Model.Value.Today.AddDays(Model.Value.LeadDays))
+    else if (expires <= Model.Value.Today.AddDays(AssetsConstants.ExpiringSoonDays))
     {
         <span class="badge text-bg-warning fw-normal">@T["Expires {0}", expires.ToString("d", culture)]</span>
     }

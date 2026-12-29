@@ -18,14 +18,14 @@ namespace CrestApps.OrchardCore.Invoicing.Core.Services;
 /// <remarks>
 /// Never change what a version writes. To write something else, add the next version and keep <see cref="Format"/> in step;
 /// acceptances kept before stay as they are, because their text is kept, not made again. <c>estimate/1</c> had the values
-/// without the document.
+/// without the document, and <c>estimate/2</c> didn't say which lines are optional and which of them were chosen.
 /// </remarks>
 public static class EstimateAcceptanceText
 {
     /// <summary>
     /// The name and version of the format, kept as <c>AssentEvidence.DocumentFormat</c>.
     /// </summary>
-    public const string Format = "estimate/2";
+    public const string Format = "estimate/3";
 
     private static readonly JsonSerializerOptions _options = new()
     {
@@ -48,6 +48,8 @@ public static class EstimateAcceptanceText
         ArgumentNullException.ThrowIfNull(estimate);
         ArgumentNullException.ThrowIfNull(document);
 
+        var included = EstimateSections.IncludedLines(estimate).ToHashSet();
+
         var content = new JsonObject
         {
             ["format"] = Format,
@@ -61,7 +63,7 @@ public static class EstimateAcceptanceText
             ["billTo"] = Party(estimate.BillTo),
             ["purchaseOrderNumber"] = estimate.PurchaseOrderNumber,
             ["reference"] = estimate.Reference,
-            ["lines"] = new JsonArray([.. (estimate.Lines ?? []).Select(Line)]),
+            ["lines"] = new JsonArray([.. (estimate.Lines ?? []).Where(line => line is not null).Select(line => Line(line, included.Contains(line)))]),
             ["charges"] = new JsonArray([.. (estimate.Charges ?? []).Select(Charge)]),
             ["taxes"] = new JsonArray([.. (estimate.Taxes ?? []).Select(Tax)]),
             ["totals"] = Totals(estimate.Totals),
@@ -196,7 +198,8 @@ public static class EstimateAcceptanceText
                 ["phone"] = address.Phone,
             };
 
-    private static JsonObject Line(DocumentLine line)
+    // Whether the customer could leave the line or the section out, and whether it is in what they accept.
+    private static JsonObject Line(DocumentLine line, bool isIncluded)
         => new()
         {
             ["kind"] = line.Kind.ToString(),
@@ -214,6 +217,8 @@ public static class EstimateAcceptanceText
             ["documentDiscount"] = Number(line.DocumentDiscount),
             ["taxAmount"] = Number(line.TaxAmount),
             ["total"] = Number(line.Total),
+            ["optional"] = line.EstimateOptions?.Optional == true,
+            ["included"] = isIncluded,
         };
 
     private static JsonObject Charge(DocumentCharge charge)

@@ -16,6 +16,6 @@ internal sealed class TimeApprovalSettingsSchema : SiteSettingsSchemaBase
     /// <inheritdoc/>
     protected override JsonSchemaBuilder BuildSchemaCore()
         => Record(
-            "How approved time reaches payroll.",
-            (nameof(TimeApprovalSettings.PayCodeId), Text("The pay code approved time is paid under, or null to give payroll no pay inputs.")));
+            "How approved time is given to payroll.",
+            (nameof(TimeApprovalSettings.PayCodeId), Text("The id of the pay code approved time is paid under, or null to give payroll no pay inputs.")));
 }

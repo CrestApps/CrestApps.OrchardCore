@@ -355,6 +355,62 @@ public sealed class LeasedWorkQueueTests : IAsyncLifetime
         Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), backoff);
     }
 
+    [Fact]
+    public async Task IndexSchema_CreatesDistinctIndexNamesPerCollectionOnSqlite()
+    {
+        var dbPath = Path.Combine(Path.GetTempPath(), $"work-queue-schema-{Guid.NewGuid():N}.db");
+        IStore store = null;
+
+        try
+        {
+            store = StoreFactory.Create(configuration =>
+            {
+                configuration.UseSqLite($"Data Source={dbPath};Pooling=False");
+                configuration.ContentSerializer = new global::YesSql.Serialization.DefaultContentJsonSerializer(JOptions.Default);
+            });
+
+            await store.InitializeAsync(TestContext.Current.CancellationToken);
+            await store.InitializeCollectionAsync("QueueAlpha", TestContext.Current.CancellationToken);
+            await store.InitializeCollectionAsync("QueueBeta", TestContext.Current.CancellationToken);
+
+            await using var session = store.CreateSession();
+            var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            var schemaBuilder = new SchemaBuilder(store.Configuration, transaction);
+
+            await LeasedWorkItemIndexSchema.CreateAsync(schemaBuilder, null);
+            await LeasedWorkItemIndexSchema.CreateAsync(schemaBuilder, "QueueAlpha");
+            await LeasedWorkItemIndexSchema.CreateAsync(schemaBuilder, "QueueBeta");
+            await transaction.CommitAsync(TestContext.Current.CancellationToken);
+
+            await using var conn = store.Configuration.ConnectionFactory.CreateConnection();
+            await conn.OpenAsync(TestContext.Current.CancellationToken);
+
+            await using var cmd = conn.CreateCommand();
+            cmd.CommandText = "SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND tbl_name LIKE '%LeasedWorkItemIndex' ORDER BY name";
+
+            var indexes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            await using var reader = await cmd.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+            while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+            {
+                indexes[reader.GetString(0)] = reader.GetString(1);
+            }
+
+            Assert.Contains("IDX_LeasedWorkItemIndex_Due", indexes.Keys);
+            Assert.Contains("IDX_LeasedWorkItemIndex_ItemId", indexes.Keys);
+            Assert.Contains("IDX_QueueAlpha_LeasedWorkItem_Due", indexes.Keys);
+            Assert.Contains("IDX_QueueAlpha_LeasedWorkItem_ItemId", indexes.Keys);
+            Assert.Contains("IDX_QueueBeta_LeasedWorkItem_Due", indexes.Keys);
+            Assert.Contains("IDX_QueueBeta_LeasedWorkItem_ItemId", indexes.Keys);
+            Assert.Equal("LeasedWorkItemIndex", indexes["IDX_LeasedWorkItemIndex_Due"]);
+            Assert.Equal("QueueAlpha_LeasedWorkItemIndex", indexes["IDX_QueueAlpha_LeasedWorkItem_Due"]);
+            Assert.Equal("QueueBeta_LeasedWorkItemIndex", indexes["IDX_QueueBeta_LeasedWorkItem_Due"]);
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, dbPath);
+        }
+    }
+
     private static bool Record(TestWorkItem item, string payload)
     {
         item.Payload = payload;

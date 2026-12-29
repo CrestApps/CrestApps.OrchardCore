@@ -4,8 +4,8 @@ using Microsoft.Playwright;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// Workflows W3 and W8 in the browser (WP06-T11): an administrator makes an agreement type, starts an agreement from it,
-/// gives it coverage and a recurring line, activates it, and finds the agreement and its types in the lists.
+/// Agreement types in the browser: an administrator makes a type with hours in it, starts an agreement from it, gives the
+/// agreement coverage and a recurring line, and finds the type and the agreement in their lists.
 /// </summary>
 public sealed class AgreementWorkflowsTests
 {
@@ -17,7 +17,7 @@ public sealed class AgreementWorkflowsTests
     }
 
     [Fact]
-    public async Task AgreementFromType_Covered_Activated()
+    public async Task AgreementFromType_WithCoverageAndARecurringLine_IsListed()
     {
         _site.SkipWhenUnavailable();
 

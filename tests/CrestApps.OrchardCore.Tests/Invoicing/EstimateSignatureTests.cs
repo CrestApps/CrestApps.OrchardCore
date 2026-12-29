@@ -1,8 +1,10 @@
+using System.Text.Json;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Signatures.Core.Services;
 using CrestApps.OrchardCore.Signatures.Models;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +12,8 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
 /// An estimate a client signs: nothing but the signature accepts or invoices it, a module can refuse to send or close it,
-/// a signature counts from the day it was made, and the first invoice takes off the prepayments the offer named.
+/// a signature counts from the day it was made, and the first invoice takes off the prepayments the offer named. One the
+/// customer accepts on its page keeps the options they chose, and never shows them what the lines cost.
 /// </summary>
 public sealed class EstimateSignatureTests
 {
@@ -115,6 +118,104 @@ public sealed class EstimateSignatureTests
         Assert.Equal(150m, invoice.Totals.Total);
         Assert.Equal(audit.ItemId, Assert.Single(invoice.Lines, line => line.Kind == DocumentLineKind.Deposit).SourceId);
         Assert.Equal([other.ItemId], left.Select(prepayment => prepayment.ItemId));
+    }
+
+    [Fact]
+    public async Task TheEvidence_HoldsTheOptionsTheCustomerChose()
+    {
+        // Arrange: the quote is sent, then accepted with the option left out chosen and the chosen one left out.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness);
+
+        // Act
+        var accepted = await RunAsync(harness, commands => commands.AcceptAsync(estimate.ItemId, new EstimateAcceptanceRequest
+        {
+            Name = "Pat Doe",
+            IpAddress = "203.0.113.9",
+            Today = _today,
+            SelectedOptionIds = ["opt-out"],
+        }, TestContext.Current.CancellationToken));
+        var stored = await FindAsync(harness, estimate.ItemId);
+        var evidence = stored.AcceptanceEvidence;
+        var said = JsonElement.Parse(evidence.DocumentText).GetProperty("lines").EnumerateArray()
+            .Where(line => line.GetProperty("optional").GetBoolean())
+            .Select(line => (line.GetProperty("name").GetString(), line.GetProperty("included").GetBoolean()));
+
+        // Assert: 2 x 100 and the option chosen (50); the option the customer left out (30) is not in it.
+        Assert.True(accepted.Succeeded, string.Join(" ", accepted.Errors));
+        Assert.Equal(250m, stored.Totals.Total);
+        Assert.Equal(("Pat Doe", InvoicingTestHarness.Now), (evidence.SignerName, evidence.SignedUtc));
+        Assert.True(AssentHashing.Matches(evidence.DocumentText, evidence.DocumentSha256));
+        Assert.Equal([("Left out", true), ("Chosen", false), ("Extras", false)], said);
+    }
+
+    [Fact]
+    public async Task WhatTheCustomerReads_HoldsNoCost()
+    {
+        // Arrange: a line costing 37.13, an approval that mentions the margin, and a note for staff.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = EstimateQuoteTests.Kit.Quote();
+        estimate.ItemId = "est-1";
+        estimate.Lines[0].EstimateOptions = new EstimateLineOptions { UnitCost = 37.13m, RateCardId = "card-secret" };
+        estimate.InternalNote = "Staff only";
+        estimate.MarginApproval = new EstimateMarginApproval { Reasons = ["The margin is 12%."] };
+        estimate.History.Add(new DocumentEvent { Id = "h1", Kind = DocumentEventKinds.Submitted, Message = "Submitted for approval. The margin is 12%." });
+
+        // Act: the document the page, the PDF and the e-mail print, and the text the evidence keeps.
+        var document = await harness.InScopeAsync(services => services.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(estimate, TestContext.Current.CancellationToken));
+        var read = JsonSerializer.Serialize(document) + EstimateAcceptanceText.Write(estimate, document);
+
+        // Assert
+        Assert.Contains("Firewall", read, StringComparison.Ordinal);
+        Assert.DoesNotContain("37.13", read, StringComparison.Ordinal);
+        Assert.DoesNotContain("card-secret", read, StringComparison.Ordinal);
+        Assert.DoesNotContain("Staff only", read, StringComparison.Ordinal);
+        Assert.DoesNotContain("The margin is", read, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChoosingOptions_ChangesTheTotals_OnlyWhileTheEstimateCanBeAnswered()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var estimate = await SendAsync(harness);
+
+        // Act: both options, then the section left out too, then after the estimate is declined.
+        var both = await RunAsync(harness, commands => commands.ChooseOptionsAsync(estimate.ItemId, ["opt-out", "opt-in"], _today, TestContext.Current.CancellationToken));
+        var withSection = await RunAsync(harness, commands => commands.ChooseOptionsAsync(estimate.ItemId, ["opt-out", "opt-in", "extras"], _today, TestContext.Current.CancellationToken));
+        await RunAsync(harness, commands => commands.DeclineAsync(estimate.ItemId, null, TestContext.Current.CancellationToken));
+        var late = await RunAsync(harness, commands => commands.ChooseOptionsAsync(estimate.ItemId, [], _today, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Equal(280m, both.Estimate.Totals.Total);
+        Assert.Equal(780m, withSection.Estimate.Totals.Total);
+        Assert.False(late.Succeeded);
+    }
+
+    [Fact]
+    public async Task OptionsAreFixed_OnceASignatureAcceptsTheEstimate_OrPartOfItWasInvoiced()
+    {
+        // Arrange
+        await using var signedHarness = await CreateAsync(new Handler());
+        await using var invoicedHarness = await InvoicingTestHarness.CreateAsync();
+        var toSign = await SendAsync(signedHarness);
+        var invoiced = await SendAsync(invoicedHarness);
+        await RunAsync(invoicedHarness, commands => commands.InvoiceProgressAsync(invoiced.ItemId, new Dictionary<string, decimal> { ["hw"] = 50m }, TestContext.Current.CancellationToken));
+
+        // Act
+        var onSigned = await RunAsync(signedHarness, commands => commands.ChooseOptionsAsync(toSign.ItemId, ["opt-out"], _today, TestContext.Current.CancellationToken));
+        var onInvoiced = await RunAsync(invoicedHarness, commands => commands.ChooseOptionsAsync(invoiced.ItemId, ["opt-out"], _today, TestContext.Current.CancellationToken));
+        var document = await signedHarness.InScopeAsync(async services => await services.GetRequiredService<IInvoiceDocumentBuilder>().BuildAsync(await services.GetRequiredService<IEstimateStore>().FindByIdAsync(toSign.ItemId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken));
+
+        // Assert: and what is signed prints only what is in the offer.
+        Assert.False(onSigned.Succeeded);
+        Assert.False(onInvoiced.Succeeded);
+        Assert.Equal(230m, (await FindAsync(signedHarness, toSign.ItemId)).Totals.Total);
+        Assert.Equal(230m, (await FindAsync(invoicedHarness, invoiced.ItemId)).Totals.Total);
+        var printed = JsonSerializer.Serialize(document);
+        Assert.Contains("Chosen", printed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Left out", printed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Extra", printed, StringComparison.Ordinal);
     }
 
     private static Task<InvoicingTestHarness> CreateAsync(Handler handler)

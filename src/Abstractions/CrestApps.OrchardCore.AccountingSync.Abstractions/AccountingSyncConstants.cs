@@ -21,6 +21,11 @@ public static class AccountingSyncConstants
     public const string SettingsGroupId = "accounting";
 
     /// <summary>
+    /// The data protection purpose of the webhook key kept in the settings.
+    /// </summary>
+    public const string WebhookKeyProtectionPurpose = "CrestApps.OrchardCore.AccountingSync.WebhookKey";
+
+    /// <summary>
     /// The name of the handler of the provider webhook inbox that turns accounting webhooks into imports.
     /// </summary>
     public const string WebhookHandlerName = "AccountingSync";

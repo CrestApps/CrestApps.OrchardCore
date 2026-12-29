@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -176,7 +177,7 @@ public sealed class TimeApprovalDecisionTests
     }
 
     // The period, its time and its request say the same, whichever came first.
-    private async Task AssertOneResultAsync(PsaTenant tenant, TimeApproval submitted, bool approved, bool recalled)
+    private async Task AssertOneResultAsync(TestTenant tenant, TimeApproval submitted, bool approved, bool recalled)
     {
         var (approval, entries, request) = await StateAsync(tenant, submitted);
 
@@ -189,7 +190,7 @@ public sealed class TimeApprovalDecisionTests
             (entry.ApprovalId, entry.ApprovalState)));
     }
 
-    private Task<(TimeApproval Approval, IReadOnlyList<TimeEntry> Entries, ApprovalRequest Request)> StateAsync(PsaTenant tenant, TimeApproval submitted)
+    private Task<(TimeApproval Approval, IReadOnlyList<TimeEntry> Entries, ApprovalRequest Request)> StateAsync(TestTenant tenant, TimeApproval submitted)
         => _host.InTenantAsync(tenant, async services => (
             await services.GetRequiredService<ITimeApprovalService>().FindByIdAsync(submitted.ItemId, TestContext.Current.CancellationToken),
             await services.GetRequiredService<ITimeTrackerService>().ListAsync(new TimeEntryQuery { UserIds = [submitted.UserId] }, TestContext.Current.CancellationToken),
@@ -206,14 +207,14 @@ public sealed class TimeApprovalDecisionTests
         return request;
     }
 
-    private async Task RecallAsync(PsaTenant tenant, string approvalId)
+    private async Task RecallAsync(TestTenant tenant, string approvalId)
     {
         var recalled = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().RecallAsync(approvalId, "admin", "Check the hours.", TestContext.Current.CancellationToken));
 
         Assert.True(recalled.Succeeded, string.Join(" ", recalled.Errors));
     }
 
-    private async Task<TimeApproval> SubmitAsync(PsaTenant tenant, World world)
+    private async Task<TimeApproval> SubmitAsync(TestTenant tenant, World world)
     {
         var submitted = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ITimeApprovalService>().SubmitAsync(world.AdminId, world.Day, null, TestContext.Current.CancellationToken));
 
@@ -230,12 +231,12 @@ public sealed class TimeApprovalDecisionTests
     }
 
     // Two entries of the administrator's yesterday in a stage that isn't billed, and a second administrator who decides.
-    private Task<World> WorldAsync(PsaTenant tenant)
+    private Task<World> WorldAsync(TestTenant tenant)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var admin = (User)await users.FindByNameAsync(PsaTestHost.AdminUserName);
-            var created = await users.CreateAsync(new User { UserName = "lead", Email = "lead@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, PsaTestHost.AdminPassword);
+            var admin = (User)await users.FindByNameAsync(TestSiteLogin.UserName);
+            var created = await users.CreateAsync(new User { UserName = "lead", Email = "lead@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 

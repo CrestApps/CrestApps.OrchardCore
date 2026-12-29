@@ -1,25 +1,11 @@
-using CrestApps.Core;
-using System.Security.Claims;
 using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Services;
-using CrestApps.OrchardCore.Tests.Approvals;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tickets;
-using CrestApps.OrchardCore.Tickets.Changes.Approvals;
-using CrestApps.OrchardCore.Tickets.Changes.Drivers;
 using CrestApps.OrchardCore.Tickets.Changes.ViewModels;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
 using CrestApps.OrchardCore.Tickets.Models;
-using CrestApps.OrchardCore.Tickets.Services;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Moq;
 using OrchardCore.ContentManagement;
-using OrchardCore.ContentManagement.Display.Models;
-using OrchardCore.ContentManagement.Metadata.Models;
-using OrchardCore.Modules;
-using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Tickets;
 
@@ -301,7 +287,7 @@ public sealed class ChangeManagementTests
         };
 
         // Act: the ticket's editor posts new plans, window and risk answers.
-        await harness.Driver(TicketsChangesPermissions.ManageChanges).UpdateAsync(part, PartContext(posted));
+        await harness.Driver(TicketsChangesPermissions.ManageChanges).UpdateAsync(part, ChangeHarness.PartContext(posted));
 
         // Assert
         Assert.Equal("Patch the firewall.", part.ImplementationPlan);
@@ -333,221 +319,26 @@ public sealed class ChangeManagementTests
         };
 
         // Act
-        await harness.Driver().UpdateAsync(part, PartContext(posted));
+        await harness.Driver().UpdateAsync(part, ChangeHarness.PartContext(posted));
 
         // Assert
         Assert.Equal("Restart the print spooler.", part.ImplementationPlan);
         Assert.Equal(start, part.PlannedStartUtc);
     }
 
-    private static UpdatePartEditorContext PartContext(ChangePartEditViewModel posted)
-        => new(
-            new ContentTypePartDefinition(nameof(ChangePart), new ContentPartDefinition(nameof(ChangePart)), new System.Text.Json.Nodes.JsonObject()),
-            PostedFormUpdateModel.CreateContext(posted));
-
-    private sealed class ChangeHarness
+    [Fact]
+    public async Task OnePerson_CantMakeATemplateOfTheirOwnChange()
     {
-        public ChangeHarness()
-        {
-            Statuses.Entries.AddRange(
-            [
-                new TicketStatus { ItemId = "s-new", Name = "New", Category = TicketStatusCategory.New },
-                new TicketStatus { ItemId = "s-open", Name = "Open", Category = TicketStatusCategory.Open },
-                new TicketStatus { ItemId = "s-hold", Name = "On hold", Category = TicketStatusCategory.OnHold },
-                new TicketStatus { ItemId = "s-solved", Name = "Solved", Category = TicketStatusCategory.Solved },
-                new TicketStatus { ItemId = "s-closed", Name = "Closed", Category = TicketStatusCategory.Closed },
-            ]);
-            Tickets = new FakeTicketService(Statuses);
+        // Arrange: a standard change riley wrote; riley manages changes and may approve them (finding S-05).
+        var harness = new ChangeHarness();
+        harness.AddChange("c-12", ChangeType.Standard, configure: part => part.ImplementationPlan = "Replace the core switch.");
+        var part = harness.Part("c-12");
+        var posted = new ChangePartEditViewModel { Type = ChangeType.Standard, ImplementationPlan = "Replace the core switch.", IsTemplate = true };
 
-            Mock.Get(Approvals.PolicyManager)
-                .Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
-                .ReturnsAsync(() => Approvals.Policies.ToArray());
+        // Act
+        await harness.Driver(TicketsChangesPermissions.ManageChanges, TicketsChangesPermissions.ApproveChanges).UpdateAsync(part, ChangeHarness.PartContext(posted));
 
-            var site = new SiteSettings();
-            var siteService = new Mock<ISiteService>();
-
-            siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
-
-            var clock = new Mock<IClock>();
-
-            clock.SetupGet(entry => entry.UtcNow).Returns(new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc));
-
-            var access = new Mock<ITicketAccessService>();
-
-            access.Setup(service => service.CanAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<ContentItem>(), It.IsAny<TicketOperation>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
-
-            var services = new ServiceCollection();
-
-            services.AddSingleton<ITicketService>(Tickets);
-            services.AddSingleton(access.Object);
-            services.AddSingleton(provider => new ChangeService(
-                Tickets,
-                Statuses,
-                Approvals.Service,
-                siteService.Object,
-                Mock.Of<IContentManager>(),
-                [],
-                clock.Object,
-                NullLogger<ChangeService>.Instance,
-                RecipeRoundTrip.Localizer<ChangeService>()));
-
-            var provider = services.BuildServiceProvider();
-
-            Changes = provider.GetRequiredService<ChangeService>();
-            Approvals.Types.Others[TicketsCmdbConstants.Changes.ApprovalType] = new ChangeApprovalTypeHandler(provider, RecipeRoundTrip.Localizer<ChangeApprovalTypeHandler>());
-        }
-
-        public ApprovalsTestContext Approvals { get; } = new();
-
-        public InMemoryCatalog<TicketStatus> Statuses { get; } = new();
-
-        public FakeTicketService Tickets { get; }
-
-        public ChangeService Changes { get; }
-
-        public void AddPolicy(string name, ChangeType[] types, params string[] teams)
-        {
-            var policy = new ApprovalPolicy
-            {
-                ItemId = "policy-" + name,
-                Name = name,
-                Title = name,
-                Type = TicketsCmdbConstants.Changes.ApprovalType,
-                Stages = [.. teams.Select(team => new ApprovalStage { Title = team, Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Team, Value = team }] })],
-            };
-
-            policy.Put(new ChangePolicyConditions { ChangeTypes = [.. types] });
-            Approvals.Policies.Add(policy);
-        }
-
-        public void AddChange(string id, ChangeType type, Dictionary<string, string> answers = null, Action<ChangePart> configure = null)
-        {
-            var ticket = new ContentItem { ContentItemId = id, ContentType = "Change", DisplayText = "Firewall upgrade " + id, Latest = true };
-            var part = new ChangePart { Type = type, RiskAnswers = answers ?? [], PlannedStartUtc = WindowStart, PlannedEndUtc = WindowStart.AddHours(2) };
-
-            configure?.Invoke(part);
-            ticket.Apply(new TicketPart { Number = "T-" + id, DeskId = "it", StatusId = "s-new", StatusCategory = TicketStatusCategory.New });
-            ticket.Apply(part);
-            Tickets.Items[id] = ticket;
-        }
-
-        public static DateTime WindowStart { get; } = new(2026, 11, 20, 22, 0, 0, DateTimeKind.Utc);
-
-        // A standard change template with a plan, as Service Desk > Changes > Standard Changes keeps it.
-        public void AddTemplate(string id, string plan = "Restart the print spooler.")
-        {
-            var ticket = new ContentItem { ContentItemId = id, ContentType = "Change", DisplayText = "Template " + id, Latest = true };
-
-            ticket.Apply(new TicketPart { Number = "T-" + id, DeskId = "it", StatusId = "s-new", StatusCategory = TicketStatusCategory.New });
-            ticket.Apply(new ChangePart { Type = ChangeType.Standard, IsTemplate = true, ImplementationPlan = plan, RiskAnswers = [] });
-            Tickets.Items[id] = ticket;
-        }
-
-        public ChangePartDisplayDriver Driver(params global::OrchardCore.Security.Permissions.Permission[] grants)
-            => new(
-                Changes,
-                overlaps: null,
-                TestSecurity.Granting(grants),
-                new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("riley") } },
-                UtcLocalClock(),
-                RecipeRoundTrip.Localizer<ChangePartDisplayDriver>());
-
-        public ContentItem Ticket(string id)
-            => Tickets.Items[id];
-
-        // The site's time zone is UTC, so the editor's times are the stored ones.
-        private static global::OrchardCore.Modules.ILocalClock UtcLocalClock()
-        {
-            var clock = new Mock<global::OrchardCore.Modules.ILocalClock>();
-            clock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(Mock.Of<global::OrchardCore.Modules.ITimeZone>(zone => zone.TimeZoneId == "UTC"));
-            clock.Setup(value => value.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
-
-            return clock.Object;
-        }
-
-        public ChangePart Part(string id)
-            => Tickets.Items[id].GetOrCreate<ChangePart>();
-    }
-
-    /// <summary>
-    /// Tickets held in memory: edits and status moves change them in place.
-    /// </summary>
-    private sealed class FakeTicketService : ITicketService
-    {
-        private readonly InMemoryCatalog<TicketStatus> _statuses;
-
-        public FakeTicketService(InMemoryCatalog<TicketStatus> statuses)
-        {
-            _statuses = statuses;
-        }
-
-        public Dictionary<string, ContentItem> Items { get; } = new(StringComparer.Ordinal);
-
-        public Dictionary<string, List<string>> StatusMoves { get; } = new(StringComparer.Ordinal);
-
-        public Task<ContentItem> GetAsync(string ticketId)
-            => Task.FromResult(Items.GetValueOrDefault(ticketId));
-
-        public HashSet<string> OnceKeys { get; } = new(StringComparer.Ordinal);
-
-        public Task<bool> TryMarkOnceAsync(string ticketId, string key, CancellationToken cancellationToken = default)
-            => Task.FromResult(OnceKeys.Add(ticketId + "|" + key));
-
-        public async Task<TicketResult> EditAsync(string ticketId, Func<ContentItem, Task<bool>> edit, TicketActor actor = null, CancellationToken cancellationToken = default)
-        {
-            if (!Items.TryGetValue(ticketId, out var item))
-            {
-                return new TicketResult { Errors = ["Not found."] };
-            }
-
-            return await edit(item) ? new TicketResult { Ticket = item } : new TicketResult { Ticket = item, Errors = ["Refused."] };
-        }
-
-        public Task<TicketResult> UpdateAsync(string ticketId, TicketUpdate update, TicketActor actor = null, CancellationToken cancellationToken = default)
-        {
-            var item = Items[ticketId];
-            var status = _statuses.Entries.Single(entry => entry.ItemId == update.StatusId);
-
-            item.Alter<TicketPart>(part =>
-            {
-                part.StatusId = status.ItemId;
-                part.StatusCategory = status.Category;
-            });
-
-            if (!StatusMoves.TryGetValue(ticketId, out var moves))
-            {
-                StatusMoves[ticketId] = moves = [];
-            }
-
-            moves.Add(status.Category.ToString());
-
-            return Task.FromResult(new TicketResult { Ticket = item });
-        }
-
-        public Task<TicketResult> CreateAsync(TicketCreateRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<ContentItem> FindByNumberAsync(string number) => throw new NotSupportedException();
-
-        public Task<TicketResult> ReplyAsync(string ticketId, TicketReply reply, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> AutoAssignAsync(string ticketId, TicketActor actor = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> MergeAsync(string ticketId, string intoTicketId, TicketActor actor = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> LinkAsync(string ticketId, global::CrestApps.OrchardCore.Records.RecordRef record, string kind, TicketActor actor = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> DeleteAsync(string ticketId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<(IReadOnlyList<ContentItem> Tickets, int Total)> ListAsync(TicketScopedQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> RateAsync(string ticketId, int score, string comment, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> RecordRatingRequestAsync(string ticketId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> StartApprovalAsync(string ticketId, IReadOnlyList<TicketApprovalStep> steps, string waitingStatusId = null, TicketActor actor = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> DecideApprovalAsync(string ticketId, string approverId, string approverName, bool approve, string comment, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TicketResult> CancelApprovalAsync(string ticketId, string reason, TicketActor actor, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        // Assert: nobody else saw the plan, so no standard change can be made from it.
+        Assert.False(part.IsTemplate);
     }
 }

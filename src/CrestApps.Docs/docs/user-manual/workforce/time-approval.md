@@ -28,11 +28,13 @@ You can't submit while time is still running: clock out first. A day with more t
 
 Your manager, and people with **Approve the time of the people one manages** for the people they manage, are asked to decide. Open the request from **Approvals**, or from **Time tracker** → **Time approvals** → **View** → **Open request**, then select **Approve** or **Reject**. A rejected period goes back to its person with your note, and can be corrected and submitted again.
 
-When a timesheet of the Workforce time clock is approved, the same period of the worker's time is approved too. If the worker already submitted that period, its request stays with its approvers: they decide it in **Approvals**, and the timesheet doesn't approve it for them.
+When a timesheet of the Workforce time clock is approved, the same period of the worker's time is approved too. If the worker already submitted that time, also as part of a longer or shorter period, its request stays with its approvers: they decide it in **Approvals**, and you see a warning that the timesheet didn't approve it. Time that is approved already stays as it is.
 
 ## Recall a period
 
 Open the period from **Time approvals** and select **Recall**, with a reason. A submitted period goes back to open and its request is withdrawn. If someone approves it before you recall it, nothing changes and you are asked to reload the page. An approved period goes back to open too, and its charges are withdrawn, unless one of them is already on an invoice: correct it instead.
+
+When another period that was submitted later also covers this time, such as two weeks submitted after the first week was approved, recall that one first. Until then, correct approved time by a reversal.
 
 ## Correct approved time
 
@@ -40,7 +42,7 @@ On **Time tracker** → **Time entries**, open the entry and change it, with a r
 
 ## What approved time bills
 
-When a period is approved, each entry of a billable stage is priced at its rate on that day, and the price is kept. Minutes the entry's agreement covers aren't billed; minutes beyond its hours, and time charged to no agreement, become charges under **Commerce** → **Unbilled charges**, one per entry, ready for the customer's next draft invoice. Work order time is billed by the work order. **Time approvals** shows **Posted** once the charges are made.
+When a period is approved, each entry of a billable stage is priced at its rate on that day, and the price is kept. Time the entry's agreement covers isn't billed here; hours past what the agreement includes are billed by [Agreement Billing](../administration/agreement-billing.md) once their period closes. Other billable time becomes charges under **Commerce** → **Unbilled charges**, one per entry, ready for the customer's next draft invoice. Work order time is billed by the work order. **Time approvals** shows **Posted** once the charges are made.
 
 | Field on Time Approvals | What it shows |
 | --- | --- |

@@ -183,7 +183,7 @@ internal sealed class ConvertEstimateToInvoiceTool : InvoiceAIToolBase
                 return (null, "Nothing was invoiced: percent must be more than 0 and at most 100.");
             }
 
-            foreach (var line in estimate.Lines.Where(line => line.HasAmount && !string.IsNullOrEmpty(line.Id)))
+            foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount && !string.IsNullOrEmpty(line.Id)))
             {
                 percents[line.Id] = every;
             }
@@ -191,7 +191,7 @@ internal sealed class ConvertEstimateToInvoiceTool : InvoiceAIToolBase
             return (percents, null);
         }
 
-        var ids = estimate.Lines.Where(line => !string.IsNullOrEmpty(line.Id)).Select(line => line.Id).ToHashSet(StringComparer.Ordinal);
+        var ids = EstimateSections.OneTimeLines(estimate).Where(line => !string.IsNullOrEmpty(line.Id)).Select(line => line.Id).ToHashSet(StringComparer.Ordinal);
 
         foreach (var item in lines)
         {
@@ -206,7 +206,7 @@ internal sealed class ConvertEstimateToInvoiceTool : InvoiceAIToolBase
 
             if (!ids.Contains(id))
             {
-                return (null, $"Nothing was invoiced: estimate {estimate.Number} has no line '{id}'. Read its lines with getRecord, kind estimate.");
+                return (null, $"Nothing was invoiced: estimate {estimate.Number} has no line '{id}' to invoice. Read its lines with getRecord, kind estimate.");
             }
 
             if (linePercent is <= 0m or > 100m)

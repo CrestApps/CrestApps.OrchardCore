@@ -13,7 +13,7 @@ using OrchardCore.ContentManagement.Metadata.Settings;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// An accepted quote's product section becomes an order from the quote's page (plan M10 F): staff pick **Order** in the
+/// An accepted quote's product section becomes an order from the quote's page: staff pick **Order** in the
 /// **Sections** card and convert, the card links to the order, and the order's page shows its products at the accepted
 /// prices and the quote it came from.
 /// </summary>

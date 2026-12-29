@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Projects.Core.Services;
+using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
@@ -13,18 +14,22 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Projects.TimeTracking;
 
 /// <summary>
-/// Charges time logged on a project task when it is logged (plan M09, M11 J): to the project's agreement when it has
+/// Charges time logged on a project or a task of its when it is logged (plan M09, M11 J): to the project's agreement when it has
 /// one, else to the agreement of the project's account that covers the work on its day, so a later change of the
-/// project's agreement only moves the time logged after it. Time of an internal project counts against nothing.
+/// project's agreement only moves the time logged after it. Time of an internal project counts against nothing. An
+/// agreement of another account than the project's, which a project saved before <see cref="Agreements.ProjectAgreementHandler"/>
+/// may still have, is passed over: one customer's work never uses up another's hours.
 /// </summary>
 internal sealed class ProjectTaskTimeChargeResolver : ITimeEntryChargeResolver
 {
     private readonly ProjectTaskStore _tasks;
     private readonly ProjectStore _projects;
     private readonly IAgreementCoverageService _coverage;
+    private readonly IAgreementManager _agreements;
 
-    public ProjectTaskTimeChargeResolver(ProjectTaskStore tasks, ProjectStore projects, IAgreementCoverageService coverage)
+    public ProjectTaskTimeChargeResolver(ProjectTaskStore tasks, ProjectStore projects, IAgreementCoverageService coverage, IAgreementManager agreements)
     {
+        _agreements = agreements;
         _tasks = tasks;
         _projects = projects;
         _coverage = coverage;
@@ -32,17 +37,12 @@ internal sealed class ProjectTaskTimeChargeResolver : ITimeEntryChargeResolver
 
     public async Task<RecordRef> ResolveAsync(TimeEntry entry, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(entry);
-
-        if (!string.Equals(entry.Source, ProjectsConstants.TimeSource, StringComparison.Ordinal)
-            || ProjectTime.TaskIdOf(entry.SourceRef) is not { } taskId
-            || await _tasks.FindByIdAsync(taskId, cancellationToken) is not { } task
-            || await _projects.FindByIdAsync(task.ProjectId, cancellationToken) is not { } project)
+        if (await ProjectTimeEntries.FindProjectAsync(entry, _tasks, _projects, cancellationToken) is not { } project)
         {
             return default;
         }
 
-        if (!string.IsNullOrEmpty(project.AgreementId))
+        if (!string.IsNullOrEmpty(project.AgreementId) && !await IsOfAnotherAccountAsync(project, cancellationToken))
         {
             return new RecordRef(AgreementsConstants.RecordKind, project.AgreementId);
         }
@@ -52,18 +52,25 @@ internal sealed class ProjectTaskTimeChargeResolver : ITimeEntryChargeResolver
             return default;
         }
 
+        var task = ProjectTime.TaskIdOf(entry.SourceRef) is { } taskId ? await _tasks.FindByIdAsync(taskId, cancellationToken) : null;
         var decision = await _coverage.ResolveAsync(new CoverageRequest
         {
             AccountId = project.AccountId,
             WorkStartUtc = entry.StartUtc,
             WorkDate = DateOnly.FromDateTime(entry.StartUtc),
-            Subject = new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId),
-            WorkRoleId = entry.WorkRoleId ?? task.WorkRoleId,
+            Subject = task is null ? new RecordRef(ProjectsConstants.RecordKinds.Project, project.ItemId) : new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId),
+            WorkRoleId = entry.WorkRoleId ?? task?.WorkRoleId,
             TimeStageId = entry.StageId,
         }, cancellationToken);
 
         return string.IsNullOrEmpty(decision?.AgreementId) ? default : new RecordRef(AgreementsConstants.RecordKind, decision.AgreementId);
     }
+
+    // A project without an account has nobody else's work on it, so it keeps its agreement.
+    private async Task<bool> IsOfAnotherAccountAsync(Project project, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(project.AccountId)
+            && await _agreements.FindByIdAsync(project.AgreementId, cancellationToken) is { } agreement
+            && !string.Equals(agreement.AccountId, project.AccountId, StringComparison.Ordinal);
 }
 
 /// <summary>

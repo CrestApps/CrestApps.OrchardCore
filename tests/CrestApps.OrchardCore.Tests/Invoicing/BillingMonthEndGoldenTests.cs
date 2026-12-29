@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
-using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Core.Services;
+using CrestApps.OrchardCore.Agreements.Invoicing.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -25,13 +25,18 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
-/// WP13-T03 against the golden fixture <c>tests/fixtures/psa/billing/month-end/</c> (WP13-T00, never edited here): the
+/// Billing review against the golden fixture <c>tests/fixtures/psa/billing/month-end/</c> (never edited here): the
 /// December month-end of 3 accounts, 5 agreements, 400 time entries and 20 expenses. The billable items are made from
 /// the input by the fixture's rules 1 to 3 (time through time approval's agreement cover, which reads each agreement's
 /// kind and its balances from the real balance service, and its posting calculator), all approved; billing
 /// review then posts them with the cut-off day of 28 December, grouped by each account's policy (Agreement Billing's
-/// per agreement, Projects Billing's per project, or the combined default). The drafts must be the fixture's 7 expected
-/// invoices, line for line, with no item posted twice and the 47 later items left waiting.
+/// per agreement, Projects Billing's per project, or the combined default). The drafts must be the fixture's expected
+/// invoices, line for line, with no item posted twice and the later items left waiting.
+/// <para>
+/// One rule changed after the fixture was written: the time over an agreement's hours is billed by Agreement Billing, at
+/// the agreement's own rate once the period closed, and no longer by posting the time. The fixture's lines for it are left
+/// out here (<see cref="HoursOverage"/>), and the test asserts that posting makes none of them.
+/// </para>
 /// </summary>
 public sealed class BillingMonthEndGoldenTests
 {
@@ -93,17 +98,31 @@ public sealed class BillingMonthEndGoldenTests
         }
 
         // Assert
+        var overage = HoursOverage(input);
+        var deferred = summary["deferredSources"].AsArray().Select(value => (string)value).ToList();
+        var lines = expected.SelectMany(invoice => invoice["lines"].AsArray()).Select(line => (string)line["source"]).ToList();
+        var postedOverage = lines.Count(overage.Contains);
+
+        Assert.NotEqual(0, postedOverage);
+        Assert.DoesNotContain(items, pair => overage.Contains(pair.Source));
         Assert.True(result.Succeeded, string.Join(" ", result.Errors));
-        Assert.Equal((int)summary["billableItems"], items.Count);
-        Assert.Equal((int)summary["posted"], result.PostedItemIds.Count);
-        Assert.Equal((int)summary["posted"], result.PostedItemIds.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal((int)summary["billableItems"] - postedOverage - deferred.Count(overage.Contains), items.Count);
+        Assert.Equal((int)summary["posted"] - postedOverage, result.PostedItemIds.Count);
+        Assert.Equal(result.PostedItemIds.Count, result.PostedItemIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(
-            summary["deferredSources"].AsArray().Select(value => (string)value).Order(StringComparer.Ordinal),
+            deferred.Where(source => !overage.Contains(source)).Order(StringComparer.Ordinal),
             items.Where(pair => !result.PostedItemIds.Contains(pair.Item.ItemId)).Select(pair => pair.Source).Order(StringComparer.Ordinal));
-        Assert.Equal((int)summary["invoices"], result.Invoices.Count);
+        Assert.Equal(expected.Count(invoice => invoice["lines"].AsArray().Any(line => !overage.Contains((string)line["source"]))), result.Invoices.Count);
 
         foreach (var invoice in expected)
         {
+            var kept = invoice["lines"].AsArray().Where(line => !overage.Contains((string)line["source"])).ToList();
+
+            if (kept.Count == 0)
+            {
+                continue;
+            }
+
             var billTo = (string)invoice["billTo"];
             var group = invoice["group"].AsObject();
             var groupValue = (string)(group["agreement"] ?? group["project"]);
@@ -111,20 +130,40 @@ public sealed class BillingMonthEndGoldenTests
 
             Assert.True(match.Count == 1, $"The invoice of {billTo} for {groupValue ?? "(none)"} was posted {match.Count} times.");
 
-            var lines = invoice["lines"].AsArray()
+            var expectedLines = kept
                 .Select(line => Line((string)line["source"], decimal.Parse((string)line["quantity"], CultureInfo.InvariantCulture), decimal.Parse((string)line["unitPrice"], CultureInfo.InvariantCulture), decimal.Parse((string)line["amount"], CultureInfo.InvariantCulture)))
                 .Order(StringComparer.Ordinal)
                 .ToList();
 
-            Assert.Equal(lines, match[0].Lines);
-            Assert.Equal((int)invoice["lineCount"], match[0].Lines.Count);
-            Assert.Equal(decimal.Parse((string)invoice["subtotal"], CultureInfo.InvariantCulture), match[0].Subtotal);
+            Assert.Equal(expectedLines, match[0].Lines);
+            Assert.Equal(AmountOf(kept), match[0].Subtotal);
+            Assert.Equal((int)invoice["lineCount"], invoice["lines"].AsArray().Count);
+            Assert.Equal(decimal.Parse((string)invoice["subtotal"], CultureInfo.InvariantCulture), AmountOf(invoice["lines"].AsArray()));
         }
 
         foreach (var (currency, total) in summary["postedTotalsByCurrency"].AsObject())
         {
-            Assert.Equal(decimal.Parse((string)total, CultureInfo.InvariantCulture), actual.Where(invoice => invoice.Currency == currency).Sum(invoice => invoice.Subtotal));
+            var left = AmountOf(expected.Where(invoice => (string)invoice["currency"] == currency).SelectMany(invoice => invoice["lines"].AsArray()).Where(line => overage.Contains((string)line["source"])));
+
+            Assert.Equal(decimal.Parse((string)total, CultureInfo.InvariantCulture) - left, actual.Where(invoice => invoice.Currency == currency).Sum(invoice => invoice.Subtotal));
         }
+    }
+
+    private static decimal AmountOf(IEnumerable<JsonNode> lines)
+        => lines.Sum(line => decimal.Parse((string)line["amount"], CultureInfo.InvariantCulture));
+
+    // The time charged to an agreement with hours: what the fixture bills of it is the time over those hours.
+    private static HashSet<string> HoursOverage(JsonObject input)
+    {
+        var hours = input["agreements"].AsArray()
+            .Where(agreement => (string)agreement["entitlement"]?["kind"] == "Hours")
+            .Select(agreement => (string)agreement["id"])
+            .ToHashSet(StringComparer.Ordinal);
+
+        return input["timeEntries"].AsArray()
+            .Where(entry => (string)entry["chargedTo"] is { } agreementId && hours.Contains(agreementId))
+            .Select(entry => "TimeEntry:" + (string)entry["id"])
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     // The billable items of the run, by the fixture's rules 1 to 3, each with its source key.

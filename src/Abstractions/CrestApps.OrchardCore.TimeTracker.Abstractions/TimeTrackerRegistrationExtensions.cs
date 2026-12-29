@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -44,6 +45,23 @@ public static class TimeTrackerRegistrationExtensions
     }
 
     /// <summary>
+    /// Registers the source of time logged on records of a kind; the entry's source ref is the record, as
+    /// <c>Kind:Id</c>.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="recordKind">The kind of the record.</param>
+    /// <param name="source">The source of its time entries.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTimeEntryRecordSource(this IServiceCollection services, string recordKind, string source)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrEmpty(recordKind);
+        ArgumentException.ThrowIfNullOrEmpty(source);
+
+        return services.Configure<TimeEntryRecordSourceOptions>(options => options.Sources[recordKind] = source);
+    }
+
+    /// <summary>
     /// Registers a lock on people's time, such as the approval of their periods.
     /// </summary>
     /// <typeparam name="TLock">The lock.</typeparam>
@@ -55,22 +73,6 @@ public static class TimeTrackerRegistrationExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryLock, TLock>());
-
-        return services;
-    }
-
-    /// <summary>
-    /// Registers the owner of a record kind, which says how time on its records is saved.
-    /// </summary>
-    /// <typeparam name="TOwner">The owner.</typeparam>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The service collection.</returns>
-    public static IServiceCollection AddTimeEntryRecordOwner<TOwner>(this IServiceCollection services)
-        where TOwner : class, ITimeEntryRecordOwner
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITimeEntryRecordOwner, TOwner>());
 
         return services;
     }

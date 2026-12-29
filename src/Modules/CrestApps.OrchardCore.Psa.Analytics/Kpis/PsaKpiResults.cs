@@ -41,7 +41,7 @@ public sealed record CsatResult(int SurveysSent, int Responses, decimal? Average
 /// <summary>Billable realization.</summary>
 public sealed record RealizationResult(long BillableMinutes, decimal StandardValue, decimal BilledAmount, decimal? Percent);
 
-/// <summary>The revenue, time and costs of an agreement in the period.</summary>
+/// <summary>The revenue, time and costs of an agreement in the period, in the reporting currency.</summary>
 public sealed record AgreementEconomics(
     string Agreement,
     decimal Revenue,
@@ -53,8 +53,11 @@ public sealed record AgreementEconomics(
     decimal Profit,
     decimal? MarginPercent);
 
-/// <summary>Entitlement consumption and the forecast day the entitlement runs out.</summary>
-public sealed record EntitlementConsumptionResult(string Agreement, long GrantedMinutes, long UsedMinutes, decimal? ConsumptionPercent, int ElapsedDays, DateOnly? ForecastExhaustionDate);
+/// <summary>
+/// The consumption of an entitlement in its period, in the unit of its kind (minutes for <c>Hours</c>), and the forecast
+/// day it runs out, <see langword="null"/> when that isn't before the period ends.
+/// </summary>
+public sealed record EntitlementConsumptionResult(string Agreement, string Name, string Kind, decimal Allowance, decimal Used, decimal? ConsumptionPercent, int ElapsedDays, DateOnly? ForecastExhaustionDate);
 
 /// <summary>Recurring revenue at the start and the end of the period, what was added and what was lost.</summary>
 public sealed record RecurringRevenueResult(decimal MrrAtStart, decimal NewMrr, decimal ChurnedMrr, decimal MrrAtEnd, decimal Arr, decimal? ChurnPercent);

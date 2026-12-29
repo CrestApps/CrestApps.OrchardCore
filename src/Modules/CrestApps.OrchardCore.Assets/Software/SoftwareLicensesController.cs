@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
-using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Parties.Models;
@@ -35,7 +34,6 @@ public sealed class SoftwareLicensesController : Controller
     private readonly INotifier _notifier;
     private readonly IDisplayManager<SoftwareLicense> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
-    private readonly AssetExpiryOptions _expiry;
 
     internal readonly IHtmlLocalizer H;
 
@@ -52,7 +50,6 @@ public sealed class SoftwareLicensesController : Controller
         INotifier notifier,
         IDisplayManager<SoftwareLicense> displayManager,
         IUpdateModelAccessor updateModelAccessor,
-        IOptions<AssetExpiryOptions> expiry,
         IHtmlLocalizer<SoftwareLicensesController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
@@ -64,7 +61,6 @@ public sealed class SoftwareLicensesController : Controller
         _notifier = notifier;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
-        _expiry = expiry.Value;
         H = htmlLocalizer;
     }
 
@@ -97,7 +93,6 @@ public sealed class SoftwareLicensesController : Controller
                 License = license,
                 AccountName = string.IsNullOrEmpty(license.AccountId) ? null : names.GetValueOrDefault(new PartyRef(PartyKinds.Account, license.AccountId)) ?? license.AccountId,
                 Today = today,
-                LeadDays = _expiry.LeadDays,
             })],
             Pager = await shapeFactory.PagerAsync(pager, count),
         };

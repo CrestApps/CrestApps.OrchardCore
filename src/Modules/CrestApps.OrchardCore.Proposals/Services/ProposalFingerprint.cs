@@ -148,7 +148,8 @@ internal static class ProposalFingerprint
     }
 
     private static JsonObject Line(DocumentLine line)
-        => new()
+    {
+        var content = new JsonObject
         {
             ["id"] = line.Id,
             ["kind"] = line.Kind.ToString(),
@@ -166,6 +167,15 @@ internal static class ProposalFingerprint
             ["frequency"] = line.EstimateOptions?.Recurrence?.Frequency.ToString(),
             ["months"] = line.EstimateOptions?.Recurrence?.TermMonths,
         };
+
+        // Only on an optional line, so the fingerprint of an offer without one stays what it was before there were any.
+        if (line.EstimateOptions is { Optional: true } options)
+        {
+            content["choice"] = options.Selected ? "included" : "leftOut";
+        }
+
+        return content;
+    }
 
     // The agreement without what an erasure may change, and where that is.
     private static JsonObject TermsOf(ProposalOffer offer)

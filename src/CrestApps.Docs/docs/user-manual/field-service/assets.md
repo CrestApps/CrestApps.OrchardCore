@@ -55,7 +55,7 @@ An asset with assets inside it can't be deleted, and neither can one that other 
 
 In the **Life cycle** card, choose where the asset is in its life: Ordered, In stock, Deployed, In repair, Retired or Disposed. Only deployed assets count toward an agreement's **Assets of the account** quantity; tick **Count on agreements** on the asset types that count.
 
-An asset another system keeps up to date, such as a monitoring tool, shows the keys it is known by under **Known by**. When you change one of its values, it is kept by hand: the other system no longer overwrites it. **Kept by hand** lists those values; clear one to let the other system write it again. When a monitoring tool first reports a device whose serial number is on one of your assets, such as a laptop you sold, shipped or fitted on a work order before its agent was installed, the tool keeps that asset up to date instead of adding a second one. It works the other way too: a serialized unit delivered after the tool reported it takes that asset. Keep serial numbers unique to make this work: when two assets have the same serial number, the tool adds a new asset.
+An asset another system keeps up to date, such as a monitoring tool, shows the keys it is known by under **Known by**. When you change one of its values, it is kept by hand: the other system no longer overwrites it. **Kept by hand** lists those values; clear one to let the other system write it again. When a monitoring tool first reports a device whose serial number is on one of your assets, such as a laptop you sold, shipped or fitted on a work order before its agent was installed, the tool keeps that asset up to date instead of adding a second one. The asset must belong to the same customer as the device, or to no customer, and its manufacturer must be the same or empty; otherwise the tool adds a new asset and leaves yours as it is. Map the tool's organizations to accounts before the first sync, because a device without an account isn't matched to a customer's asset. It works the other way too: a serialized unit delivered after the tool reported it takes that asset. Keep serial numbers unique to make this work: when two of a customer's assets have the same serial number, the tool adds a new asset.
 
 ## Relationships and impact
 
@@ -72,7 +72,7 @@ An asset linked to another record (a relationship, a ticket, a change) can't be 
 
 With **Software licenses** on, go to **Assets** → **Software licenses** and select **Add software license**. Enter the product, version, publisher, where it was bought (never the license key), the number of seats and the last day it is valid, then choose the account it belongs to and the assets it is installed on. A license can't be installed on more assets than it has seats.
 
-An asset's page lists the licenses installed on it. The people who manage assets get one notification before a license or a warranty ends (30 days before, unless your administrator changed it).
+An asset's page lists the licenses installed on it. With **Follow-ups** and **Notifications** on, the people who manage assets get one notification 30 days before a license or a warranty ends. Your administrator can change when under **Settings** → **Follow-ups**, where the days are counted from 90 days before the last day.
 
 ## Record a meter reading
 

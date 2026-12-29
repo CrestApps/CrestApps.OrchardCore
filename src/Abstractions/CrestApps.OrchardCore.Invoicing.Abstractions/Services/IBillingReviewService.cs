@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.Parties.Models;
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
-/// The one place finance reviews billable work and turns it into invoices (plan M17): it lists the billable items of
+/// The one place finance reviews billable work and turns it into invoices: it lists the billable items of
 /// every source, approves, adjusts (with a reason, before and after kept), marks non-billable or defers them, posts the
 /// approved ones up to a cut-off day onto draft invoices grouped by bill-to, currency and the bill-to's
 /// <see cref="IInvoiceGroupingPolicy"/>, and reverses a posted item before its invoice is issued. Posting is done once
@@ -285,11 +285,6 @@ public sealed class BillingPostResult
     /// Gets the items it posted.
     /// </summary>
     public List<string> PostedItemIds { get; } = [];
-
-    /// <summary>
-    /// Gets the items billing review took off the bill while posting, because another item bills the same work.
-    /// </summary>
-    public List<string> SupersededItemIds { get; } = [];
 
     /// <summary>
     /// Gets why items could not be posted.

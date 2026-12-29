@@ -137,7 +137,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 | `data-repeater-rows` | A `tbody` or any element | Where the rows live. |
 | `data-repeater-row` | Each row | One item. It carries the hidden `<prefix>.Index` field with the row's key. |
 | `data-repeater-template` | A `<template>` in the section | One blank row, with `__KEY__` wherever the row's key goes. |
-| `data-repeater-add` | A button | Adds a row from the template with a new key and focuses its first field. |
+| `data-repeater-add` | A button | Adds a row from the template with a new key, focuses its first field and starts its pickers. |
 | `data-repeater-remove` | A button in a row | Removes its row. |
 | `data-repeater-table` | Optional | Shown only while there are rows, such as the table around the rows. |
 | `data-repeater-empty` | Optional | Shown only while there are no rows, such as "No rates yet." |
@@ -207,7 +207,7 @@ ASP.NET Core's model binder reads a list from the keys in its `<prefix>.Index` f
 
 ### Script API
 
-- `crestapps:repeater-added` and `crestapps:repeater-removed` bubble from the section after a row is added or removed, with the row in `event.detail.row`. Use the first to set up a new row's widgets, such as a select picker.
+- `crestapps:repeater-added` and `crestapps:repeater-removed` bubble from the section after a row is added or removed, with the row in `event.detail.row`. The pickers of a new row (`select.selectpicker` and the `ItemSelector` component) are already started by then, so an editor adds no script for them; use the event for anything else a new row needs.
 - `window.crestAppsRepeater.init(root)` binds the repeaters in content added to the page later.
 
 ## Signature pad

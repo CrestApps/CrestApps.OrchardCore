@@ -686,8 +686,6 @@ public sealed class CrmMigrations : OmnichannelIndexMigration
         ("ConvertedFromLeadItemId", table => table.AddColumn<string>("ConvertedFromLeadItemId", column => column.WithLength(26))),
         ("CreatedUtc", table => table.AddColumn<DateTime>("CreatedUtc", column => column.Nullable())),
         ("ForecastCategory", table => table.AddColumn<int>("ForecastCategory", column => column.NotNull().WithDefault(0))),
-        ("OneTimeAmount", table => table.AddColumn<decimal>("OneTimeAmount", column => column.Nullable())),
-        ("RecurringAmount", table => table.AddColumn<decimal>("RecurringAmount", column => column.Nullable())),
     ];
 
     internal static async Task CreateLeadImportIndexAsync(ISchemaBuilder schemaBuilder)

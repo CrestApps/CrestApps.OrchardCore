@@ -97,7 +97,7 @@ See [Time on tickets](./time-on-tickets.md).
 
 ### AI assistant
 
-With AI on, the **AI assistant** card lets you choose the **AI profile** the desk's tickets use (the service desk's profile, another one, or **No AI assistant on this desk**) and whether **A triage sets the priority it suggests**. See [AI assistant](./ai-assistant.md).
+With AI on, the **AI assistant** card lets you choose the **AI profile** the desk's tickets use (the service desk's profile, another one, or **No AI assistant on this desk**) and whether **A triage sets the priority it suggests**. With AI Suggestions on, you can also let a triage set the category and the desk when it is sure enough. See [AI assistant](./ai-assistant.md).
 
 ### Contact Center queue
 

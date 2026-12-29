@@ -15,9 +15,9 @@ namespace CrestApps.OrchardCore.Psa.Analytics.Insights;
 /// <see cref="PsaInsightSettings.VolumeMinimumIncreasePercent"/> percent over it. It is high when the tickets doubled.
 /// Nothing is compared until the records reach back over every window.</item>
 /// <item><b>At-risk agreement:</b> an active agreement is at risk when an entitlement is used faster than its period
-/// passes, it ends soon with no renewal, it lost money or its margin is low (measured by the Agreements block's
-/// <c>AgreementProfitabilityCalculator</c>), its account's tickets missed service level targets, or its account's
-/// tickets spiked. Each card lists every reason that holds.</item>
+/// passes, it ends soon with no renewal, it lost money or its margin is low (as the Agreements block's
+/// <c>AgreementProfitabilityService</c> computes it over <see cref="MarginPeriod"/>), its account's tickets missed
+/// service level targets, or its account's tickets spiked. Each card lists every reason that holds.</item>
 /// </list>
 /// </summary>
 public sealed class PsaInsightDetector
@@ -55,6 +55,19 @@ public sealed class PsaInsightDetector
         => CalendarTime.ToUtc(date.ToDateTime(TimeOnly.MinValue), timeZone);
 
     /// <summary>
+    /// The days the margin of an agreement is measured over: <see cref="PsaKpiData.AgreementEconomics"/> is loaded for
+    /// them.
+    /// </summary>
+    /// <param name="settings">The thresholds.</param>
+    /// <param name="asOf">The last day.</param>
+    public static KpiPeriod MarginPeriod(PsaInsightSettings settings, DateOnly asOf)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        return new(asOf.AddDays(1 - settings.MarginDays), asOf);
+    }
+
+    /// <summary>
     /// The local days the latest window and the windows of the usual volume cover, the first and the last.
     /// </summary>
     /// <param name="asOf">The last day of the latest window.</param>
@@ -88,8 +101,7 @@ public sealed class PsaInsightDetector
         var accountSpikes = volumes
             .Where(volume => volume.SubjectKind == PsaInsightSubjects.Account && volume.Spike is not null)
             .ToDictionary(volume => volume.SubjectId, volume => volume.Spike, StringComparer.Ordinal);
-        var economics = _calculator.AgreementEconomics(new KpiPeriod(asOf.AddDays(1 - _settings.MarginDays), asOf))
-            .ToDictionary(row => row.Agreement ?? string.Empty, StringComparer.Ordinal);
+        var economics = _data.AgreementEconomics.ToDictionary(row => row.Agreement ?? string.Empty, StringComparer.Ordinal);
         var renewed = _data.Agreements
             .Where(agreement => !string.IsNullOrEmpty(agreement.RenewalOf))
             .Select(agreement => agreement.RenewalOf)
@@ -243,8 +255,8 @@ public sealed class PsaInsightDetector
         }
     }
 
-    // The tickets of each account created in the latest days with a service level timer over its target, when there are
-    // at least the minimum.
+    // The tickets of each account created in the latest days with a breached service level timer, running or ended, when
+    // there are at least the minimum.
     private Dictionary<string, PsaInsightReason> SlaBreaches(DateOnly asOf)
     {
         var reasons = new Dictionary<string, PsaInsightReason>(StringComparer.Ordinal);
@@ -263,7 +275,7 @@ public sealed class PsaInsightDetector
             .GroupBy(ticket => ticket.Account, StringComparer.Ordinal))
         {
             var tickets = account.ToList();
-            var breached = tickets.Count(ticket => (ticket.Timers ?? []).Any(timer => timer.TargetSeconds > 0 && timer.ElapsedSeconds > timer.TargetSeconds));
+            var breached = tickets.Count(ticket => (ticket.Timers ?? []).Any(timer => timer.Breached));
 
             if (breached < _settings.SlaBreachMinimum)
             {
@@ -310,20 +322,6 @@ public sealed class PsaInsightDetector
                 continue;
             }
 
-            // At the burn so far, the day the share used reaches 100 percent, when that is before the period ends.
-            DateOnly? runsOut = null;
-
-            if (used >= 100)
-            {
-                runsOut = asOf;
-            }
-            else if (used > 0)
-            {
-                var day = asOf.AddDays((int)Math.Ceiling((100m - used) / (used / elapsed)));
-
-                runsOut = day <= end ? day : null;
-            }
-
             yield return new PsaInsightReason
             {
                 Code = PsaInsightReasons.EntitlementBurn,
@@ -332,7 +330,7 @@ public sealed class PsaInsightDetector
                 Name = balance.Name,
                 Percent = PsaKpiCalculator.Round(used),
                 Baseline = PsaKpiCalculator.Round(gone),
-                Date = runsOut,
+                Date = PsaKpiCalculator.RunsOut(balance, asOf),
             };
         }
     }

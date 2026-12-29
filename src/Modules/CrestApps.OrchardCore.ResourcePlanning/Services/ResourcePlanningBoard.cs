@@ -498,7 +498,7 @@ public sealed class ResourcePlanningBoardService
         {
             TimeZoneId = zone,
             ContractMinutesPerDay = 1,
-            WorkDays = [.. settings.DefaultWorkDays ?? []],
+            WorkDays = [.. settings.GetDefaultWorkDays()],
         };
         var demands = new List<(string RoleId, BoardRoleDemand Demand, CapacityDemand Spread)>();
         var items = await _workItems.ListAsync(new WorkItemQuery

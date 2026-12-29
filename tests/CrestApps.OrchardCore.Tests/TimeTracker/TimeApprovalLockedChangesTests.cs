@@ -7,10 +7,12 @@ using CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Workforce.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Tests.TimeTracker;
@@ -35,11 +37,12 @@ public sealed class TimeApprovalLockedChangesTests
         var submitted = await kit.SubmitAsync(_tuesday);
 
         // Act: a supervisor approves her timesheet of the same week in Workforce.
-        await ApproveTimesheetAsync(kit);
+        var notifier = await ApproveTimesheetAsync(kit);
         var approval = await kit.FindAsync(_monday);
         var entry = await kit.EntryAsync("e1");
 
-        // Assert: nothing is decided, posted or withdrawn.
+        // Assert: the supervisor is told, and nothing is decided, posted or withdrawn.
+        Assert.Equal(NotifyType.Warning, Assert.Single(notifier.Entries).Type);
         Assert.Equal((TimeApprovalStatus.Submitted, submitted.Approval.ApprovalRequestId), (approval.Status, approval.ApprovalRequestId));
         Assert.Null(approval.ApprovedThrough);
         Assert.Null(approval.DecidedBy);
@@ -77,10 +80,11 @@ public sealed class TimeApprovalLockedChangesTests
         await kit.RecallAsync(submitted.Approval.ItemId);
 
         // Act
-        await ApproveTimesheetAsync(kit);
+        var notifier = await ApproveTimesheetAsync(kit);
         var approval = await kit.FindAsync(_monday);
 
         // Assert
+        Assert.Empty(notifier.Entries);
         Assert.Equal((TimeApprovalStatus.Posted, TimeApprovalSources.Timesheet), (approval.Status, approval.ApprovedThrough));
     }
 
@@ -266,12 +270,22 @@ public sealed class TimeApprovalLockedChangesTests
             return await then(service);
         });
 
-    private static Task ApproveTimesheetAsync(TimeApprovalKit kit)
-        => kit.Harness.RunAsync(services => new WorkforceTimesheetApprovalObserver(
+    // Approves Ana's timesheet of the week on a page, and gives what the page tells the supervisor.
+    private static async Task<RecordingNotifier> ApproveTimesheetAsync(TimeApprovalKit kit)
+    {
+        var notifier = new RecordingNotifier();
+
+        await kit.Harness.RunAsync(services => new WorkforceTimesheetApprovalObserver(
                 services.GetRequiredService<IStaffMemberManager>(),
                 services.GetRequiredService<ITimeApprovalService>(),
-                NullLogger<WorkforceTimesheetApprovalObserver>.Instance)
+                new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
+                notifier,
+                NullLogger<WorkforceTimesheetApprovalObserver>.Instance,
+                new EchoHtmlLocalizer<WorkforceTimesheetApprovalObserver>())
             .ApprovedAsync(new Timesheet { ItemId = "ts-1", WorkerId = TimeApprovalKit.StaffMemberId, PeriodStart = _monday, PeriodEnd = _monday.AddDays(6) }, "supervisor", TestContext.Current.CancellationToken));
+
+        return notifier;
+    }
 
     private static async Task AssertOpenTimeAsync(TimeApprovalKit kit, TimeApprovalStatus status)
     {

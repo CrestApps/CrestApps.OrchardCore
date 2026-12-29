@@ -1,9 +1,9 @@
 using System.Net;
-using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Psa;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -28,7 +28,7 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// open; quoting does not open every customer's invoices; and inviting is rate limited.
 /// </summary>
 [Collection(PsaCollection.Name)]
-public sealed partial class PortalAdministratorSecurityTests
+public sealed class PortalAdministratorSecurityTests
 {
     private const string AgentRole = "Service Desk Agent";
 
@@ -217,7 +217,7 @@ public sealed partial class PortalAdministratorSecurityTests
         var users = services.GetRequiredService<UserManager<IUser>>();
         var user = new User { UserName = $"user-{roleName.Replace(' ', '-').ToLowerInvariant()}", Email = $"{roleName.Replace(' ', '-').ToLowerInvariant()}@example.com", EmailConfirmed = true, IsEnabled = true, RoleNames = [roleName] };
 
-        Assert.True((await users.CreateAsync(user, PsaTestHost.AdminPassword)).Succeeded);
+        Assert.True((await users.CreateAsync(user, TestSiteLogin.Password)).Succeeded);
 
         var principal = await services.GetRequiredService<IUserClaimsPrincipalFactory<IUser>>().CreateAsync(user);
         var authorization = services.GetRequiredService<IAuthorizationService>();
@@ -228,12 +228,12 @@ public sealed partial class PortalAdministratorSecurityTests
             await authorization.AuthorizeAsync(principal, InvoicingPermissions.ViewAccountInvoices));
     }
 
-    private Task CreateUserAsync(PsaTenant tenant, string userName, bool twoFactor = false, string role = null)
+    private Task CreateUserAsync(TestTenant tenant, string userName, bool twoFactor = false, string role = null)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = new User { UserName = userName, Email = $"{userName}@example.com", EmailConfirmed = true, IsEnabled = true, RoleNames = role is null ? [] : [role] };
             var users = services.GetRequiredService<UserManager<IUser>>();
-            var result = await users.CreateAsync(user, PsaTestHost.AdminPassword);
+            var result = await users.CreateAsync(user, TestSiteLogin.Password);
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
 
@@ -243,10 +243,10 @@ public sealed partial class PortalAdministratorSecurityTests
             }
         });
 
-    private Task<string> UserIdAsync(PsaTenant tenant, string userName)
+    private Task<string> UserIdAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services => ((User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName)).UserId);
 
-    private Task<string> CreateAccountAsync(PsaTenant tenant, string name, params (string UserName, AccountMemberRole Role)[] members)
+    private Task<string> CreateAccountAsync(TestTenant tenant, string name, params (string UserName, AccountMemberRole Role)[] members)
         => _host.InTenantAsync(tenant, async services =>
         {
             var contentManager = services.GetRequiredService<IContentManager>();
@@ -260,7 +260,7 @@ public sealed partial class PortalAdministratorSecurityTests
             return account.ContentItemId;
         });
 
-    private Task SaveMembersAsync(PsaTenant tenant, string accountId, params (string UserName, AccountMemberRole Role)[] members)
+    private Task SaveMembersAsync(TestTenant tenant, string accountId, params (string UserName, AccountMemberRole Role)[] members)
         => _host.InTenantAsync(tenant, async services =>
         {
             var contentManager = services.GetRequiredService<IContentManager>();
@@ -284,7 +284,7 @@ public sealed partial class PortalAdministratorSecurityTests
         account.Alter<AccountMembersPart>(part => part.Members = list);
     }
 
-    private Task<AccountMemberRole?> MemberRoleAsync(PsaTenant tenant, string accountId, string userId)
+    private Task<AccountMemberRole?> MemberRoleAsync(TestTenant tenant, string accountId, string userId)
         => _host.InTenantAsync(tenant, async services =>
         {
             var account = await services.GetRequiredService<IContentManager>().GetAsync(accountId, VersionOptions.Published);
@@ -292,7 +292,7 @@ public sealed partial class PortalAdministratorSecurityTests
             return account.TryGet<AccountMembersPart>(out var part) ? part.FindMember(userId)?.Role : null;
         });
 
-    private Task<bool> IsInRoleAsync(PsaTenant tenant, string userName, string roleName)
+    private Task<bool> IsInRoleAsync(TestTenant tenant, string userName, string roleName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
@@ -300,7 +300,7 @@ public sealed partial class PortalAdministratorSecurityTests
             return await users.IsInRoleAsync(await users.FindByNameAsync(userName), roleName);
         });
 
-    private Task<bool> IsTwoFactorRequiredAsync(PsaTenant tenant, string userName)
+    private Task<bool> IsTwoFactorRequiredAsync(TestTenant tenant, string userName)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
@@ -311,7 +311,7 @@ public sealed partial class PortalAdministratorSecurityTests
     // Signs in as the user, reads the members page for its antiforgery token, and posts a form of it.
     // The antiforgery token is read from a page of the user's: the members page holds forms only for an admin, so a plain
     // member's token comes from Orchard Core's change password page.
-    private async Task<HttpStatusCode> PostMembersPageAsync(PsaTenant tenant, string userName, string path, Dictionary<string, string> fields, string tokenPage = "account/members")
+    private async Task<HttpStatusCode> PostMembersPageAsync(TestTenant tenant, string userName, string path, Dictionary<string, string> fields, string tokenPage = "account/members")
     {
         var settings = _host.GetSettings(tenant.Name);
         var cookies = await SignInCookiesAsync(tenant, userName, null, null);
@@ -327,9 +327,7 @@ public sealed partial class PortalAdministratorSecurityTests
 
         Assert.True(pageResponse.StatusCode == HttpStatusCode.OK, $"The page {tokenPage} answered {pageResponse.StatusCode}.");
 
-        var token = AntiforgeryTokenField().Match(html).Groups["token"].Value;
-
-        Assert.False(string.IsNullOrEmpty(token), $"The page {tokenPage} has no antiforgery token.");
+        var token = OrchardTestHost.AntiforgeryToken(html);
         var antiforgery = pageResponse.Headers.TryGetValues("Set-Cookie", out var setCookies)
             ? setCookies.Select(header => header.Split(';', 2)[0]).ToList()
             : [];
@@ -350,7 +348,7 @@ public sealed partial class PortalAdministratorSecurityTests
 
     // Sends a request with a sign-in cookie stamped as the session policy stamps it, and tells whether the answer
     // renewed that cookie.
-    private async Task<(HttpStatusCode Status, bool RenewedCookie)> SendWithSessionAsync(PsaTenant tenant, string userName, HttpMethod method, string path, DateTimeOffset signedIn, DateTimeOffset lastSeen)
+    private async Task<(HttpStatusCode Status, bool RenewedCookie)> SendWithSessionAsync(TestTenant tenant, string userName, HttpMethod method, string path, DateTimeOffset signedIn, DateTimeOffset lastSeen)
     {
         var settings = _host.GetSettings(tenant.Name);
         var cookies = await SignInCookiesAsync(tenant, userName, signedIn, lastSeen);
@@ -375,7 +373,7 @@ public sealed partial class PortalAdministratorSecurityTests
         return (response.StatusCode, renewed);
     }
 
-    private Task<List<string>> SignInCookiesAsync(PsaTenant tenant, string userName, DateTimeOffset? signedIn, DateTimeOffset? lastSeen)
+    private Task<List<string>> SignInCookiesAsync(TestTenant tenant, string userName, DateTimeOffset? signedIn, DateTimeOffset? lastSeen)
         => _host.InTenantAsync(tenant, async services =>
         {
             var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
@@ -401,7 +399,4 @@ public sealed partial class PortalAdministratorSecurityTests
 
             return context.Response.Headers.SetCookie.Select(header => header.Split(';', 2)[0]).ToList();
         });
-
-    [GeneratedRegex("name=\"__RequestVerificationToken\" type=\"hidden\" value=\"(?<token>[^\"]+)\"")]
-    private static partial Regex AntiforgeryTokenField();
 }

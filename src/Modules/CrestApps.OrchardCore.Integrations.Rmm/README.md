@@ -13,7 +13,8 @@ organizations are mapped to accounts. An organization nobody mapped sends its al
   (`ManageIntegrations`).
 - **Records:** `RmmConnection`, `RmmAccountMapping`, `RmmAlert`, `RmmDevice`, in the `Rmm` collection.
 - **Credentials:** an HTTP API data connection (address, OAuth client id and secret); the webhook key is its
-  `WebhookSecret` secret. Outbound calls use the egress-guarded client `CrestApps.Rmm`.
+  `WebhookSecret` secret, typed or picked from Orchard Core Secrets. Outbound calls go through Data Connectors'
+  `IDataConnectionHttpSender`.
 - **Webhooks:** `POST /rmm/webhooks/{connectionId}`, signature-checked by the provider's scheme, kept in the provider
   webhook inbox and handled after the response.
 - **Sync:** one sync of a connection at a time (a lock on the connection); each tool device id is one active device,

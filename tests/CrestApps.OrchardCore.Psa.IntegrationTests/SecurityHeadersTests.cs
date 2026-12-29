@@ -1,4 +1,5 @@
 using System.Net;
+using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
@@ -81,7 +82,7 @@ public sealed class SecurityHeadersTests
         Assert.NotEqual(CookieSecurePolicy.None, antiforgeryCookie.SecurePolicy);
     }
 
-    private async Task<HttpResponseMessage> GetAsync(PsaTenant tenant, string path)
+    private async Task<HttpResponseMessage> GetAsync(TestTenant tenant, string path)
     {
         var settings = _host.GetSettings(tenant.Name);
         using var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };

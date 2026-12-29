@@ -26,6 +26,12 @@ namespace CrestApps.OrchardCore.TimeTracker.Approvals.Services;
 /// save. While a period waits for its approval request, the request's own lock says which decision came first: Approvals
 /// saves the request and the period together, and a recall withdraws the request before it opens the period.
 /// </summary>
+/// <remarks>
+/// Periods may overlap: a timesheet follows the pay-period calendar of its policy, a submitted period the person's pay
+/// schedule. An entry belongs to one approval at a time, so a period never approves, posts or opens the time another
+/// approval holds, nor the time another approval held when the period was submitted. A period that was submitted later
+/// and covers an earlier one's time is recalled first, so that time is never left locked by it with nobody holding it.
+/// </remarks>
 internal sealed class TimeApprovalService : ITimeApprovalService
 {
     // A day has at most 24 hours of a person's time (25 on the day clocks go back, which the day's own length allows).
@@ -148,7 +154,14 @@ internal sealed class TimeApprovalService : ITimeApprovalService
                     : TimeApprovalResult.Fail(TimeApprovalErrors.AlreadyApproved, S["This period is approved already."], approval);
             }
 
-            var entries = await EntriesOfAsync(approval, cancellationToken);
+            var all = await EntriesInAsync(approval, cancellationToken);
+            var entries = OwnOf(all, approval);
+
+            // An approval of another span, such as of a timesheet, holds all of this period's time.
+            if (entries.Count == 0 && all.Count > 0)
+            {
+                return TimeApprovalResult.Fail(TimeApprovalErrors.AlreadyApproved, S["The time of this period is submitted or approved already, in another period."], approval);
+            }
 
             if (entries.Any(entry => entry.IsOpen))
             {
@@ -163,16 +176,8 @@ internal sealed class TimeApprovalService : ITimeApprovalService
             var actorName = NameOf(actor);
 
             approval.UserName ??= (entries.Count > 0 ? entries[0].UserName : null) ?? (actor?.FindFirstValue(ClaimTypes.NameIdentifier) == userId ? actorName : null);
-            approval.TotalMinutes = (int)Math.Round(entries.Sum(MinutesOf));
-            approval.BillableMinutes = 0;
-
-            foreach (var entry in entries)
-            {
-                if (await _billing.IsBillableAsync(entry.StageId, cancellationToken))
-                {
-                    approval.BillableMinutes += (int)Math.Round(MinutesOf(entry));
-                }
-            }
+            approval.LeftOutEntryIds = [.. all.Where(entry => IsHeldByAnother(entry, approval.ItemId)).Select(entry => entry.ItemId)];
+            await CountAsync(approval, entries, cancellationToken);
 
             // Approvals asks the type to fill the request (approvers from the approver sources) before it stores it.
             _submission.Approval = approval;
@@ -212,6 +217,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
                 stored.UserName = approval.UserName;
                 stored.TotalMinutes = approval.TotalMinutes;
                 stored.BillableMinutes = approval.BillableMinutes;
+                stored.LeftOutEntryIds = approval.LeftOutEntryIds;
                 approval = stored;
             }
 
@@ -262,6 +268,17 @@ internal sealed class TimeApprovalService : ITimeApprovalService
             if (approval is null)
             {
                 return TimeApprovalResult.Fail(TimeApprovalErrors.NotFound, S["The time approval doesn't exist."]);
+            }
+
+            if (approval.IsLocked)
+            {
+                if (await FindLaterCoverAsync(work, approval, cancellationToken) is { } later)
+                {
+                    return TimeApprovalResult.Fail(TimeApprovalErrors.CoveredByLaterPeriod, S["The period from {0} to {1} was submitted later and also covers this time, so recall that one first. Approved time can also be corrected by a reversal.", later.PeriodStart.ToString("d", CultureInfo.CurrentCulture), later.PeriodEnd.ToString("d", CultureInfo.CurrentCulture)], approval);
+                }
+
+                // Listing the periods read this one again, which lets go of the copy read before.
+                approval = await ReadFreshAsync(work, approvalId, cancellationToken);
             }
 
             if (approval.Status == TimeApprovalStatus.Submitted
@@ -468,7 +485,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
         var result = await ChangeAsync([LockKeyOf(userId)], async work =>
         {
             // One approval per person and period: the period approved elsewhere is the one approved here.
-            var approval = await work.ReadFreshAsync(() => _approvals.FindForPeriodAsync(userId, periodStart, cancellationToken), TimeTrackerConstants.CollectionName)
+            var approval = await ReadPeriodAsync()
                 ?? await NewAsync(userId, new TimeApprovalWindow(periodStart, periodEnd), cancellationToken);
 
             if (approval.Status is TimeApprovalStatus.Approved or TimeApprovalStatus.Posted)
@@ -476,24 +493,50 @@ internal sealed class TimeApprovalService : ITimeApprovalService
                 return new TimeApprovalResult { Approval = approval };
             }
 
-            // A submitted period is decided by the approvers of its request, through every stage of its policy.
-            if (approval.Status == TimeApprovalStatus.Submitted
-                && await FindRequestAsync(approval, cancellationToken) is not null)
+            // Submitted time is decided by the approvers of its request, through every stage of its policy, also when it was
+            // submitted in a longer or shorter period than this one.
+            foreach (var submitted in await work.ReadFreshListAsync(() => _approvals.ListSubmittedAsync(userId, approval.PeriodStartUtc, approval.PeriodEndUtc, cancellationToken), TimeTrackerConstants.CollectionName))
             {
-                return TimeApprovalResult.Fail(TimeApprovalErrors.RequestPending, S["This period waits for its approval request, so the request's approvers decide it."], approval);
+                if (await FindRequestAsync(submitted, cancellationToken) is { Status: ApprovalStatus.Pending })
+                {
+                    return TimeApprovalResult.Fail(TimeApprovalErrors.RequestPending, S["This time is submitted and waits for its approval request, so the request's approvers decide it."], submitted);
+                }
             }
 
-            var entries = await ReadFreshEntriesAsync(work, approval, cancellationToken);
+            // Again: a decision saves the request and the period together, so a request closed by now may have decided it.
+            approval = await ReadPeriodAsync() ?? approval;
+
+            if (approval.Status is TimeApprovalStatus.Approved or TimeApprovalStatus.Posted)
+            {
+                return new TimeApprovalResult { Approval = approval };
+            }
+
+            // Time another approval holds stays with it; submitted time nobody can decide any more is approved here.
+            var all = await work.ReadFreshListAsync(() => EntriesInAsync(approval, cancellationToken), TimeTrackerConstants.CollectionName);
+            IReadOnlyList<TimeEntry> entries = [.. all.Where(entry => !IsLeftOut(entry, approval) && (entry.ApprovalState == TimeEntryApprovalState.Submitted || !IsHeldByAnother(entry, approval.ItemId)))];
+
+            if (entries.Count == 0 && all.Count > 0)
+            {
+                return new TimeApprovalResult { Approval = await FindByIdAsync(all[0].ApprovalId, cancellationToken) ?? approval };
+            }
 
             approval.UserName ??= (entries.Count > 0 ? entries[0].UserName : null);
-            approval.TotalMinutes = (int)Math.Round(entries.Where(entry => !entry.IsOpen).Sum(MinutesOf));
-            approval.SubmittedUtc ??= _clock.UtcNow;
-            approval.SubmittedBy ??= actor;
+
+            // A period that wasn't submitted is locked from now on, without what another approval holds now.
+            if (approval.Status != TimeApprovalStatus.Submitted)
+            {
+                approval.SubmittedUtc = _clock.UtcNow;
+                approval.SubmittedBy = actor;
+                approval.LeftOutEntryIds = [.. all.Where(entry => IsHeldByAnother(entry, approval.ItemId)).Select(entry => entry.ItemId)];
+            }
 
             await MarkApprovedAsync(approval, entries, source, actor, null, cancellationToken);
             approved = true;
 
             return new TimeApprovalResult { Approval = approval };
+
+            Task<TimeApproval> ReadPeriodAsync()
+                => work.ReadFreshAsync(() => _approvals.FindForPeriodAsync(userId, periodStart, periodEnd, cancellationToken), TimeTrackerConstants.CollectionName);
         }, cancellationToken);
 
         if (approved)
@@ -591,8 +634,8 @@ internal sealed class TimeApprovalService : ITimeApprovalService
     private Task<TimeApproval> ReadFreshAsync(LockedChange work, string approvalId, CancellationToken cancellationToken)
         => work.ReadFreshAsync(() => _approvals.FindByIdAsync(approvalId, cancellationToken).AsTask(), TimeTrackerConstants.CollectionName);
 
-    private Task<IReadOnlyList<TimeEntry>> ReadFreshEntriesAsync(LockedChange work, TimeApproval approval, CancellationToken cancellationToken)
-        => work.ReadFreshListAsync(() => EntriesOfAsync(approval, cancellationToken), TimeTrackerConstants.CollectionName);
+    private async Task<IReadOnlyList<TimeEntry>> ReadFreshEntriesAsync(LockedChange work, TimeApproval approval, CancellationToken cancellationToken)
+        => OwnOf(await work.ReadFreshListAsync(() => EntriesInAsync(approval, cancellationToken), TimeTrackerConstants.CollectionName), approval);
 
     // The Approvals request a submitted period waits for; an imported period may name none.
     private async Task<ApprovalRequest> FindRequestAsync(TimeApproval approval, CancellationToken cancellationToken)
@@ -634,6 +677,8 @@ internal sealed class TimeApprovalService : ITimeApprovalService
         approval.DecisionNote = note;
         approval.History.Add(Change(TimeApprovalActions.Approved, actor, note));
 
+        // The period's time may have changed since it was submitted, such as by a clock's correction.
+        await CountAsync(approval, entries, cancellationToken);
         await StampAsync(entries, approval.ItemId, TimeEntryApprovalState.Approved, cancellationToken);
         await StoreAsync(approval, cancellationToken);
     }
@@ -742,7 +787,7 @@ internal sealed class TimeApprovalService : ITimeApprovalService
         var staff = await _staff.FindByUserIdAsync(userId, cancellationToken);
         var period = await PeriodOfAsync(userId, staff?.ItemId, date, cancellationToken);
 
-        return await _approvals.FindForPeriodAsync(userId, period.Start, cancellationToken)
+        return await _approvals.FindForPeriodAsync(userId, period.Start, period.End, cancellationToken)
             ?? await NewAsync(userId, period, cancellationToken);
     }
 
@@ -788,15 +833,97 @@ internal sealed class TimeApprovalService : ITimeApprovalService
         return new TimeApprovalWindow(monday, monday.AddDays(6));
     }
 
-    // The period's time: the entries of the person that start in it.
+    /// <summary>
+    /// Gets whether another approval holds an entry: it was submitted or approved in a period that overlaps this one.
+    /// </summary>
+    /// <param name="entry">The entry.</param>
+    /// <param name="approvalId">This approval.</param>
+    /// <returns><see langword="true"/> when the entry is another approval's.</returns>
+    internal static bool IsHeldByAnother(TimeEntry entry, string approvalId)
+        => entry.ApprovalState != TimeEntryApprovalState.Open
+            && !string.IsNullOrEmpty(entry.ApprovalId)
+            && !string.Equals(entry.ApprovalId, approvalId, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Gets whether an entry of the period's span is the approval's: no other approval holds it, and while the period is
+    /// locked, none held it when the period was submitted.
+    /// </summary>
+    /// <param name="entry">The entry.</param>
+    /// <param name="approval">The approval.</param>
+    /// <returns><see langword="true"/> when the entry is the approval's.</returns>
+    internal static bool BelongsTo(TimeEntry entry, TimeApproval approval)
+        => !IsHeldByAnother(entry, approval.ItemId) && !IsLeftOut(entry, approval);
+
+    // A locked period doesn't take up the time another approval held when it was submitted.
+    private static bool IsLeftOut(TimeEntry entry, TimeApproval approval)
+        => approval.IsLocked
+            && !string.Equals(entry.ApprovalId, approval.ItemId, StringComparison.Ordinal)
+            && approval.LeftOutEntryIds.Contains(entry.ItemId);
+
+    // A period locked after this one that covers some of its time, so recalling this one would leave that time locked
+    // by a period that doesn't hold it. Two that lock each other's time at the same instant don't hold each other back.
+    private async Task<TimeApproval> FindLaterCoverAsync(LockedChange work, TimeApproval approval, CancellationToken cancellationToken)
+    {
+        var others = await work.ReadFreshListAsync(() => _approvals.ListLockedAsync(approval.UserId, approval.PeriodStartUtc, approval.PeriodEndUtc, cancellationToken), TimeTrackerConstants.CollectionName);
+        var later = others.Where(other => !string.Equals(other.ItemId, approval.ItemId, StringComparison.Ordinal) && Nullable.Compare(other.SubmittedUtc, approval.SubmittedUtc) >= 0).ToList();
+
+        if (later.Count == 0)
+        {
+            return null;
+        }
+
+        var entries = await ReadFreshEntriesAsync(work, approval, cancellationToken);
+
+        foreach (var other in later.Where(other => Covers(other, entries)))
+        {
+            if (Nullable.Compare(other.SubmittedUtc, approval.SubmittedUtc) > 0 || !Covers(approval, await ReadFreshEntriesAsync(work, other, cancellationToken)))
+            {
+                return other;
+            }
+        }
+
+        return null;
+
+        static bool Covers(TimeApproval period, IReadOnlyList<TimeEntry> time)
+            => time.Any(entry => entry.StartUtc >= period.PeriodStartUtc && entry.StartUtc < period.PeriodEndUtc);
+    }
+
+    // The minutes of a period's ended time, all and billable.
+    private async Task CountAsync(TimeApproval approval, IReadOnlyList<TimeEntry> entries, CancellationToken cancellationToken)
+    {
+        var total = 0d;
+        var billable = 0;
+
+        foreach (var entry in entries.Where(entry => !entry.IsOpen))
+        {
+            total += MinutesOf(entry);
+
+            if (await _billing.IsBillableAsync(entry.StageId, cancellationToken))
+            {
+                billable += (int)Math.Round(MinutesOf(entry));
+            }
+        }
+
+        approval.TotalMinutes = (int)Math.Round(total);
+        approval.BillableMinutes = billable;
+    }
+
+    private static IReadOnlyList<TimeEntry> OwnOf(IReadOnlyList<TimeEntry> entries, TimeApproval approval)
+        => [.. entries.Where(entry => BelongsTo(entry, approval))];
+
+    // The period's time, without what another approval holds.
     private async Task<IReadOnlyList<TimeEntry>> EntriesOfAsync(TimeApproval approval, CancellationToken cancellationToken)
+        => OwnOf(await EntriesInAsync(approval, cancellationToken), approval);
+
+    // Every entry of the person that starts in the period.
+    private async Task<IReadOnlyList<TimeEntry>> EntriesInAsync(TimeApproval approval, CancellationToken cancellationToken)
         => [.. (await _tracker.ListAsync(new TimeEntryQuery { UserIds = [approval.UserId], FromUtc = approval.PeriodStartUtc, ToUtc = approval.PeriodEndUtc }, cancellationToken))
             .Where(entry => entry.StartUtc >= approval.PeriodStartUtc && entry.StartUtc < approval.PeriodEndUtc)];
 
     // The period's time as it is stored, letting go of copies read before.
     private async Task<IReadOnlyList<TimeEntry>> CommittedEntriesOfAsync(TimeApproval approval, CancellationToken cancellationToken)
     {
-        foreach (var entry in await EntriesOfAsync(approval, cancellationToken))
+        foreach (var entry in await EntriesInAsync(approval, cancellationToken))
         {
             _session.Detach(entry, TimeTrackerConstants.CollectionName);
         }

@@ -73,7 +73,7 @@ The **Contact Center** module set is a large, multi-phase orchestration layer bu
 
 Key rules for this module set:
 
-- Respect the layer boundary: **CRM (Omnichannel) owns business work data, Contact Center owns orchestration, Telephony owns media execution.** `OmnichannelActivity` remains the universal work item; `Interaction` is communication history for one attempt and never owns workflow or disposition.
+- Respect the layer boundary: **CRM (Omnichannel) owns business work data, Contact Center owns orchestration, Telephony owns media execution.** `OmnichannelActivity` is the work item of contact work (calls, messages, follow-ups with a contact); a request is a ticket, planned project work a project task and a field job a work order (see the catalog in `docs/engineering/building-blocks.md`). `Interaction` is communication history for one attempt and never owns workflow or disposition.
 - **Never** write competitor product names in code, comments, identifiers, or public docs. Adopt only generic, industry-standard terminology.
 - Group related capabilities into separate, feature-gated Orchard modules/features, the way commercial platforms separate licensed capabilities.
 - The shipped deployment topologies live in code as `ContactCenterTopologyProfiles`; the tenant/provider profiles and feature-set expectations live in the Contact Center tests. Keep these in sync with the modules they describe.

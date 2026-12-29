@@ -63,7 +63,8 @@ Accounting Sync module. **Settings > Integrations > Accounting** lists every reg
   optional base and token URLs), the company id and the refresh token secret, or returns what is missing. Return that
   error from `GetNotReadyReasonAsync`.
 - `SendAsync(httpClientName, connection, createRequest)` adds the access token, refreshes it under a lock when the
-  package refuses it (saving the rotated refresh token to its secret), and sends through the egress-guarded client, so
+  package refuses it (`OAuthRefreshTokenService` of Data Connectors, which also keeps the rotated refresh token), and
+  sends through the egress-guarded client, so
   the site's own network is refused. `createRequest` is called again for the second try.
 
 Add no resilience handler: the sync's queue retries with back-off, and every write carries an idempotency key.
@@ -80,8 +81,8 @@ Add no resilience handler: the sync's queue retries with back-off, and every wri
 | `CreateDocumentAsync(AccountingDocument)` | Create an invoice or credit note (`Kind` is one of `AccountingSyncConstants.EntryKinds`) once for `IdempotencyKey`; return its id and number. Every id in it is already the package's |
 | `VoidInvoiceAsync(externalId, idempotencyKey)` | Void an invoice the sync created; voiding one already void succeeds. Keep the default (a refusal) when the package can't, so a person voids it by hand |
 | `CreateJournalAsync(AccountingJournal)` | Create a journal (prepaid revenue released from deferred revenue) once for its key |
-| `GetPaymentsAsync(AccountingWebhookChange)` | Read the payments a change names (a payment, or an invoice whose payments changed), each with the invoices it was applied to; a voided payment is marked `Voided` |
-| `ReadWebhook(body)` | Turn a webhook body (its signature already checked) into `AccountingWebhookChange(kind, externalId, changeId)` with `OccurredUtc` when the package says; `Kind` is one of `AccountingSyncConstants.ChangeKinds`; leave out what the sync doesn't act on |
+| `GetPaymentsAsync(AccountingWebhookChange)` | Read the payments a change names (a payment, or an invoice whose payments changed), each with the invoices it was applied to; a voided payment is marked `Voided`, and a deleted one gives no payment (a success with an empty list, not a failure). The sync then reports the payment it had recorded as a payment issue. An invoice change returns every payment still on the invoice |
+| `ReadWebhook(body)` | Turn a webhook body (its signature already checked) into `AccountingWebhookChange(kind, externalId, changeId)` with `OccurredUtc` when the package says; `Kind` is one of `AccountingSyncConstants.ChangeKinds`; leave out what the sync doesn't act on, but keep a payment that was voided or deleted |
 
 Return `AccountingCallResult.Success(externalId, externalName)` or `AccountingCallResult.Failure(error, canRetry)`.
 `canRetry: true` is for a package that is down, busy or rate-limited; `false` for a refusal a person must fix. The same

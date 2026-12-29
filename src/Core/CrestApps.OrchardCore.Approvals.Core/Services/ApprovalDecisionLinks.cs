@@ -25,7 +25,8 @@ public sealed record ApprovalDecisionLink(string RequestId, string UserId, Appro
 /// data protection keys for this purpose only, working for the hours the Approvals settings say. The link opens a page
 /// that asks to confirm; the decision is the approval service's, with every rule it keeps. The link is spent, under the
 /// request's lock, before it decides, so it decides once however many times it is clicked.
-/// An approval type may require the approver to be signed in as well.
+/// The approver signs in as well, unless the request's approval type is registered without
+/// <see cref="ApprovalType.RequireSignedInDecision"/>.
 /// </summary>
 public sealed class ApprovalDecisionLinks
 {
@@ -106,12 +107,13 @@ public sealed class ApprovalDecisionLinks
     }
 
     /// <summary>
-    /// Returns whether a link's approval type requires the approver to be signed in to decide.
+    /// Returns whether the approver must be signed in to decide a link's request: when its approval type requires it, and
+    /// when no module registers its type, such as the kind a workflow names, so nothing says a link alone is enough.
     /// </summary>
     /// <param name="request">The request.</param>
-    /// <returns><see langword="true"/> when it does.</returns>
+    /// <returns><see langword="true"/> when they must.</returns>
     public bool RequiresSignIn(ApprovalRequest request)
-        => request is not null && _types.Find(request.SubjectKind)?.RequireSignedInDecision == true;
+        => request is not null && _types.Find(request.SubjectKind)?.RequireSignedInDecision != false;
 
     /// <summary>
     /// Finds a link's request and checks the link can still decide it.
@@ -123,7 +125,7 @@ public sealed class ApprovalDecisionLinks
     {
         if (Read(token) is not { } link)
         {
-            return (null, null, S["The link has expired or is not valid. Open the request to decide it."]);
+            return (null, null, S["The link has expired or is not valid. Open your approvals to decide the request."]);
         }
 
         if (await _requests.FindByIdAsync(link.RequestId, cancellationToken) is not { } request)

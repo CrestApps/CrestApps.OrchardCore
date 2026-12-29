@@ -1,8 +1,8 @@
 @model EstimateDetailViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject CrestApps.OrchardCore.Signatures.Services.IAssentEvidenceFactory AssentEvidenceFactory
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 @inject IEnumerable<CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionKind> AISuggestionKinds
-@inject CrestApps.OrchardCore.Signatures.Services.IAssentEvidenceFactory AssentEvidenceFactory
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -13,12 +13,12 @@
 @{
     var estimate = Model.Estimate;
     var waiting = estimate.Status == EstimateStatus.Sent;
-    var margin = Model.Margin;
-    var needsApproval = margin?.RequiresApproval == true && !Model.IsApproved;
-    string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) : MoneyFormatter.Format(amount, estimate.Currency);
 
     // Only the customer's signature accepts it, and nothing is invoiced before.
     var needsSignature = estimate.RequiresSignature && !estimate.HasAcceptance();
+    var margin = Model.Margin;
+    var needsApproval = margin?.RequiresApproval == true && !Model.IsApproved;
+    string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2", System.Globalization.CultureInfo.CurrentCulture) : MoneyFormatter.Format(amount, estimate.Currency);
     string TargetName(string target) => target is not null && Model.TargetNames.TryGetValue(target, out var name) ? name : target;
 }
 
@@ -64,7 +64,7 @@
     </div>
 
     <div class="col-lg-4">
-        @* AI Suggestions, when on (PSA lane wp15a): suggestions on the estimate, such as a project plan from its scope. *@
+        @* AI Suggestions, when on: suggestions on the estimate, such as a project plan from its scope. *@
         @if (AISuggestionKinds.Any(kind => kind.SubjectKind == InvoicingConstants.BusinessDocumentKinds.Estimate))
         {
             @await DisplayAsync(await New.AISuggestionsPanel(SubjectKind: InvoicingConstants.BusinessDocumentKinds.Estimate, SubjectId: estimate.ItemId))
@@ -168,6 +168,10 @@
                     @if (estimate.Status == EstimateStatus.PendingApproval)
                     {
                         <p class="mb-2">@T["Waiting for approval of its margin or discount before it is sent."]</p>
+                        if (!string.IsNullOrEmpty(Model.ApprovalUrl))
+                        {
+                            <p class="mb-2">@T["It waits in Approvals, where it is decided stage by stage."] <a href="@Model.ApprovalUrl">@T["Open approval"]</a></p>
+                        }
                     }
                     else if (needsApproval)
                     {
@@ -195,7 +199,7 @@
                         </ul>
                     }
                 </div>
-                @if (Model.CanApprove && estimate.Status == EstimateStatus.PendingApproval)
+                @if (Model.CanApprove && string.IsNullOrEmpty(Model.ApprovalUrl) && estimate.Status == EstimateStatus.PendingApproval)
                 {
                     <form asp-action="DecideApproval" asp-route-itemId="@estimate.ItemId" method="post" class="card-body border-top d-grid gap-2">
                         <label for="approval-note" class="form-label small mb-0">@T["Note (required to reject)"]</label>
@@ -304,10 +308,6 @@
                                         </select>
                                         <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try again"])</button>
                                     </form>
-                                }
-                                else if (item.Targets.Count == 0)
-                                {
-                                    <div class="text-muted">@T["Nothing else can be made from this section."]</div>
                                 }
                             }
                         </li>

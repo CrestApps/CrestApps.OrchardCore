@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Escalations;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Notifications;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.Modules;
 using OrchardCore.Notifications;
 using OrchardCore.Users;
 
@@ -128,6 +130,43 @@ public sealed class TicketNotificationObserverTests
     }
 
     [Fact]
+    public async Task AnEscalation_SkipsWhoWasJustToldOfTheSameBreach()
+    {
+        // Arrange: ana has the ticket; the step names ana and her lead.
+        var (observer, sender, sent) = CreateWithSender();
+        var ticket = TicketNotificationTypesTests.Ticket("t1", assigneeId: "ana");
+        var step = new TicketEscalationStep { Id = "lead", Name = "Tell the lead" };
+        await observer.ServiceLevelAsync(ticket, "Resolution", breached: true, TestContext.Current.CancellationToken);
+
+        // Act: the step runs in the same pass, a second step after it, and a later breach's step an hour on.
+        var first = await Escalate(sender, TicketNotificationTypesTests.NotifiedUtc, ticket, step, "Resolution");
+        var second = await Escalate(sender, TicketNotificationTypesTests.NotifiedUtc, ticket, step, "Resolution");
+        var otherMetric = await Escalate(sender, TicketNotificationTypesTests.NotifiedUtc, ticket, step, "FirstResponse");
+        var later = await Escalate(sender, TicketNotificationTypesTests.NotifiedUtc.AddHours(1), ticket, step, "Resolution");
+
+        // Assert
+        Assert.Equal((1, 0, 2, 2), (first, second, otherMetric, later));
+        Assert.Equal(["ana", "lead", "ana", "lead", "ana", "lead"], sent.Select(item => item.To));
+        Assert.All(sent, item => Assert.Equal(TicketsConstants.NotificationTypes.ServiceLevel, item.Message.Type));
+    }
+
+    [Fact]
+    public async Task ATeamMemberAnEscalationTold_IsntToldAgainByTheTeamsNotice()
+    {
+        // Arrange: the escalation runs first, and gives the ticket to team A without an assignee.
+        var (observer, sender, sent) = CreateWithSender();
+        var ticket = TicketNotificationTypesTests.Ticket("t1", teamId: "teamA");
+        await new TicketEscalationNotifier(sender, Clock(TicketNotificationTypesTests.NotifiedUtc), new PassThroughStringLocalizer<TicketEscalationNotifier>())
+            .NotifyAsync(ticket, new TicketEscalationStep { Name = "Tell the lead" }, ["boss"], breached: true, "Resolution", TestContext.Current.CancellationToken);
+
+        // Act
+        await observer.ServiceLevelAsync(ticket, "Resolution", breached: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["boss", "ana", "ben"], sent.Select(item => item.To));
+    }
+
+    [Fact]
     public async Task AMerge_TellsTheAssigneeOfTheTicketItWentInto()
     {
         // Arrange
@@ -159,7 +198,26 @@ public sealed class TicketNotificationObserverTests
     private static TimelineEntry Note(string body)
         => new() { Kind = TicketsConstants.EntryKinds.Note, Visibility = TimelineVisibility.Internal, Body = body };
 
+    private static Task<int> Escalate(TicketNotificationSender sender, DateTime nowUtc, ContentItem ticket, TicketEscalationStep step, string metric)
+        => new TicketEscalationNotifier(sender, Clock(nowUtc), new PassThroughStringLocalizer<TicketEscalationNotifier>())
+            .NotifyAsync(ticket, step, ["ana", "lead"], breached: true, metric, TestContext.Current.CancellationToken);
+
+    private static IClock Clock(DateTime nowUtc)
+    {
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(nowUtc);
+
+        return clock.Object;
+    }
+
     private static (TicketNotificationObserver Observer, List<(string To, INotificationMessage Message)> Sent) Create(string signedIn = null)
+    {
+        var (observer, _, sent) = CreateWithSender(signedIn);
+
+        return (observer, sent);
+    }
+
+    private static (TicketNotificationObserver Observer, TicketNotificationSender Sender, List<(string To, INotificationMessage Message)> Sent) CreateWithSender(string signedIn = null)
     {
         var (sender, sent) = TicketNotificationTypesTests.Sender(signedIn);
         var desks = new Mock<ICatalog<TicketDesk>>();
@@ -171,7 +229,7 @@ public sealed class TicketNotificationObserverTests
         var userManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
         userManager.Setup(manager => manager.FindByIdAsync(It.IsAny<string>())).ReturnsAsync((string id) => new NamedUser { UserName = id });
 
-        return (new TicketNotificationObserver(sender, desks.Object, userManager.Object, services, new PassThroughStringLocalizer<TicketNotificationObserver>()), sent);
+        return (new TicketNotificationObserver(sender, desks.Object, userManager.Object, services, new PassThroughStringLocalizer<TicketNotificationObserver>()), sender, sent);
     }
 
     private sealed class NamedUser : IUser

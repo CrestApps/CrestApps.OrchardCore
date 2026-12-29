@@ -12,7 +12,7 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Invoicing.Billing;
 
 /// <summary>
-/// The customers whose billable work a member of staff may review (plan 16.2): every customer with
+/// The customers whose billable work a member of staff may review: every customer with
 /// <see cref="InvoicingPermissions.ReviewBilling"/>, else the accounts they look after with
 /// <see cref="InvoicingPermissions.ReviewAccountBilling"/>, the way invoices and agreements scope "my accounts". The
 /// billing review queue, its filters, an item's page and every action on items ask it.

@@ -102,6 +102,12 @@ public sealed class TimeApproval : CatalogItem
     public int BillableMinutes { get; set; }
 
     /// <summary>
+    /// Gets or sets the entries another approval held when it was last submitted. They are no part of this period, also
+    /// when that approval lets go of them while this one is locked.
+    /// </summary>
+    public List<string> LeftOutEntryIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets when it was last submitted, in UTC.
     /// </summary>
     public DateTime? SubmittedUtc { get; set; }
@@ -288,6 +294,9 @@ public static class TimeApprovalErrors
 
     /// <summary>The period isn't submitted or approved, so there is nothing to recall.</summary>
     public const string NotApproved = "not-approved";
+
+    /// <summary>A period submitted later also covers this time, so that one is recalled first.</summary>
+    public const string CoveredByLaterPeriod = "covered-by-later-period";
 
     /// <summary>A billable item of the period is on an invoice, so it can't be recalled; correct it by a reversal.</summary>
     public const string AlreadyInvoiced = "already-invoiced";

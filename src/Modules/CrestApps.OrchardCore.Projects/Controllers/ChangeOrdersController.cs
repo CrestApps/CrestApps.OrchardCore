@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Projects.Models;
@@ -15,7 +16,7 @@ namespace CrestApps.OrchardCore.Projects.Controllers;
 /// <summary>
 /// The change orders of a project: write a draft, submit it for approval, approve or reject it. Writing one takes the
 /// right to change the project; deciding one takes <see cref="ProjectsPermissions.ApproveChangeOrders"/> on a project one
-/// may see.
+/// may see, and <see cref="IChangeOrderService"/> refuses one's own and one an approval request still decides.
 /// </summary>
 [Admin]
 public sealed class ChangeOrdersController : Controller
@@ -211,7 +212,7 @@ public sealed class ChangeOrdersController : Controller
             return Forbid();
         }
 
-        var result = await _changeOrders.ApproveAsync(id, User.Identity?.Name, note, HttpContext.RequestAborted);
+        var result = await _changeOrders.ApproveAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name, note, HttpContext.RequestAborted);
 
         await NotifyAsync(result, H["The change order has been approved and added to the budget."]);
 
@@ -232,7 +233,7 @@ public sealed class ChangeOrdersController : Controller
             return Forbid();
         }
 
-        var result = await _changeOrders.RejectAsync(id, User.Identity?.Name, note, HttpContext.RequestAborted);
+        var result = await _changeOrders.RejectAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name, note, HttpContext.RequestAborted);
 
         await NotifyAsync(result, H["The change order has been rejected."]);
 

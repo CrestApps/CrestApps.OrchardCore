@@ -1,5 +1,6 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Deployments;
@@ -12,6 +13,7 @@ using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Rates;
+using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
@@ -52,6 +54,9 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
 
+        // How much of their agreements accounts have used, and which end soon, as signals of the account's health.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAccountHealthSignalProvider, AgreementHealthSignalProvider>());
+
         // The accounts whose agreements a user may see: every account, or the ones they look after (plan 16.2).
         services.TryAddScoped<IAgreementAccessService, AgreementAccessService>();
 
@@ -62,7 +67,6 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
         services.AddIndexProvider<AgreementAmendmentIndexProvider>();
         services.AddDisplayDriver<Agreement, AgreementLifecycleDisplayDriver>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Accounts.Services.IAccountHealthSignalProvider, AgreementHealthSignalProvider>());
         services.AddDisplayDriver<Agreement, AgreementAmendmentDisplayDriver>();
         services.AddRecipeExecutionStep<AgreementAmendmentsRecipeStep>();
         services.AddScoped<IRecipeStep, AgreementAmendmentsRecipeStepSchema>();
@@ -185,21 +189,6 @@ public sealed class AgreementsBackgroundTask : IBackgroundTask
 }
 
 /// <summary>
-/// Registers agreements as a rate card scope, and keeps the work roles and rate cards coverage rules name from being
-/// deleted.
-/// </summary>
-[RequireFeatures(CrestApps.OrchardCore.Rates.RatesConstants.Features.Rates)]
-public sealed class RatesStartup : StartupBase
-{
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"), CrestApps.OrchardCore.Rates.Services.RateScopeOrders.Agreement);
-        services.AddRateUsage<AgreementCoverageRateUsage>();
-    }
-}
-
-/// <summary>
 /// Every two minutes: tells the features that listen to agreements what they couldn't be told at the time.
 /// </summary>
 [BackgroundTask(
@@ -213,6 +202,21 @@ internal sealed class AgreementNoticesBackgroundTask : IBackgroundTask
     /// <inheritdoc/>
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementNotices>().TellDueAsync(cancellationToken);
+}
+
+/// <summary>
+/// Registers agreements as a rate card scope, and keeps the work roles and rate cards coverage rules name from being
+/// deleted.
+/// </summary>
+[RequireFeatures(RatesConstants.Features.Rates)]
+public sealed class RatesStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRateScope<AgreementRateScopeProvider>(RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"), RateScopeOrders.Agreement);
+        services.AddRateUsage<AgreementCoverageRateUsage>();
+    }
 }
 
 /// <summary>

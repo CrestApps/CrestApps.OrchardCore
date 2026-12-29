@@ -204,6 +204,8 @@ internal static class ProjectsApiEndpoints
         project.Currency = Empty(request.Currency);
         project.Team = Team(request.Team) ?? [];
 
+        await CheckReferencesAsync(services.GetRequiredService<ProjectReferenceCheck>(), httpContext, null, null, request.AccountId, request.AgreementId, errors);
+
         if (Empty(request.StartDate) is { } start)
         {
             if (ProjectApiDates.TryParse(start, out var day))
@@ -279,7 +281,8 @@ internal static class ProjectsApiEndpoints
         IProjectAccessService access,
         ProjectStore store,
         IProjectService projects,
-        IProjectScheduleService schedule)
+        IProjectScheduleService schedule,
+        ProjectReferenceCheck references)
     {
         var cancellationToken = httpContext.RequestAborted;
 
@@ -366,6 +369,8 @@ internal static class ProjectsApiEndpoints
             }
         }
 
+        await CheckReferencesAsync(references, httpContext, project.AccountId, project.AgreementId, request.AccountId, request.AgreementId, errors);
+
         if (errors.Count > 0)
         {
             return ApiProblems.Validation(errors);
@@ -444,12 +449,12 @@ internal static class ProjectsApiEndpoints
         }
 
         var list = await tasks.ListAsync(project.ItemId, cancellationToken);
-        var entries = list.Count == 0 || services.GetService<ITimeTrackerService>() is not { } time
+        var entries = services.GetService<ITimeTrackerService>() is not { } time
             ? []
             : await time.ListAsync(new TimeEntryQuery
             {
                 Source = ProjectsConstants.TimeSource,
-                SourceRefs = [.. list.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
+                SourceRefs = [ProjectTime.SourceRefOfProject(project.ItemId), .. list.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
             }, cancellationToken);
 
         var byTask = entries.ToLookup(entry => ProjectTime.TaskIdOf(entry.SourceRef), StringComparer.Ordinal);
@@ -483,8 +488,8 @@ internal static class ProjectsApiEndpoints
             Number = project.Number,
             EstimateMinutes = list.Sum(task => task.EstimateMinutes),
             RemainingMinutes = list.Where(task => task.Status is not (ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled)).Sum(task => task.RemainingMinutes),
-            LoggedMinutes = rows.Sum(row => row.LoggedMinutes),
-            ApprovedMinutes = rows.Sum(row => row.ApprovedMinutes),
+            LoggedMinutes = entries.Sum(Minutes),
+            ApprovedMinutes = entries.Where(IsApproved).Sum(Minutes),
             RunningEntries = entries.Count(entry => entry.IsOpen),
             BudgetHours = (project.BudgetLines ?? []).Sum(line => line.Hours),
             Tasks = rows,
@@ -711,6 +716,27 @@ internal static class ProjectsApiEndpoints
         => await taskStore.FindByKeyAsync(taskId, cancellationToken) is { } task && string.Equals(task.ProjectId, project.ItemId, StringComparison.Ordinal)
             ? task
             : null;
+
+    // The caller names only an account and an agreement they may view, as in the project's editor.
+    private static async Task CheckReferencesAsync(
+        ProjectReferenceCheck references,
+        HttpContext httpContext,
+        string currentAccountId,
+        string currentAgreementId,
+        string accountId,
+        string agreementId,
+        Dictionary<string, string[]> errors)
+    {
+        if (await references.CheckAccountAsync(httpContext.User, currentAccountId, Empty(accountId), httpContext.RequestAborted) is { } accountError)
+        {
+            errors[nameof(ProjectApiCreateRequest.AccountId)] = [accountError];
+        }
+
+        if (await references.CheckAgreementAsync(httpContext.User, currentAgreementId, Empty(agreementId), httpContext.RequestAborted) is { } agreementError)
+        {
+            errors[nameof(ProjectApiCreateRequest.AgreementId)] = [agreementError];
+        }
+    }
 
     private static ValidationProblem Refused(IReadOnlyList<string> errors, string field = "")
         => ApiProblems.Validation(new Dictionary<string, string[]>(StringComparer.Ordinal) { [field] = [.. errors] });

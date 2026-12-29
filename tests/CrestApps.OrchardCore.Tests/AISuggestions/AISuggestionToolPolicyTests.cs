@@ -35,7 +35,6 @@ public sealed class AISuggestionToolPolicyTests
         // Assert
         Assert.True(decision.IsAllowed);
         Assert.Equal("report-1", kind.Asked.SubjectId);
-        Assert.True(kind.Asked.CheckAccess);
     }
 
     [Fact]

@@ -1,17 +1,18 @@
 using System.Net;
-using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
-using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Emails;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Email.Models;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Tickets.Email.Services;
 
@@ -19,8 +20,10 @@ namespace CrestApps.OrchardCore.Tickets.Email.Services;
 /// Sends the requester e-mails of a ticket that came in by e-mail from the address it came to, in its thread: the
 /// <c>In-Reply-To</c> and <c>References</c> of the thread's latest e-mail, the subject it replied to, and the ticket's
 /// signed reference at the end, so the requester's answer threads back to the ticket whatever their mail client keeps.
-/// The acknowledgement is marked as an automatic reply, so the requester's own autoresponder does not answer it. When the
-/// address cannot send it (no transport, a refusal), the e-mail goes the usual way, with the reference added.
+/// They go through the e-mail channel's <see cref="IEmailDispatcher"/>, so the address's suppression list, pauses, limits
+/// and delivery log hold for them. Every notice but an agent's reply is automatic: it is marked so, and held back while
+/// the address is paused or at its limit. A suppressed or refused requester gets no e-mail at all; when the address
+/// itself cannot send (no transport, a server that is down), the e-mail goes the usual way, with the reference added.
 /// </summary>
 public sealed class TicketEmailRoute : ITicketRequesterEmailRoute
 {
@@ -28,8 +31,7 @@ public sealed class TicketEmailRoute : ITicketRequesterEmailRoute
     private readonly TicketEmailReferences _references;
     private readonly ICatalog<TicketEmailAddress> _mappings;
     private readonly IOmnichannelChannelEndpointManager _endpoints;
-    private readonly IEnumerable<IEmailTransport> _transports;
-    private readonly IEmailSuppressionList _suppressions;
+    private readonly IEmailDispatcher _dispatcher;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -40,34 +42,32 @@ public sealed class TicketEmailRoute : ITicketRequesterEmailRoute
         TicketEmailReferences references,
         ICatalog<TicketEmailAddress> mappings,
         IOmnichannelChannelEndpointManager endpoints,
-        IEnumerable<IEmailTransport> transports,
-        IEmailSuppressionList suppressions,
+        IEmailDispatcher dispatcher,
         ILogger<TicketEmailRoute> logger)
     {
         _threads = threads;
         _references = references;
         _mappings = mappings;
         _endpoints = endpoints;
-        _transports = transports;
-        _suppressions = suppressions;
+        _dispatcher = dispatcher;
         _logger = logger;
     }
 
     /// <inheritdoc/>
-    public async Task<bool> TrySendAsync(TicketEmailOutboxItem item, CancellationToken cancellationToken = default)
+    public async Task<TicketEmailRouteResult> TrySendAsync(TicketEmailOutboxItem item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
 
         if (string.IsNullOrEmpty(item.TicketId) || !EmailAddresses.IsUsable(EmailAddresses.Normalize(item.To)))
         {
-            return false;
+            return TicketEmailRouteResult.NotTaken;
         }
 
         var thread = await _threads.GetThreadAsync(item.TicketId, cancellationToken);
 
         if (thread is null)
         {
-            return false;
+            return TicketEmailRouteResult.NotTaken;
         }
 
         // The reference goes on every e-mail of the ticket, whichever way it leaves.
@@ -81,68 +81,63 @@ public sealed class TicketEmailRoute : ITicketRequesterEmailRoute
         var mapping = (await _mappings.GetAllAsync(cancellationToken)).FirstOrDefault(candidate => candidate.Enabled && string.Equals(candidate.AddressId, thread.AddressId, StringComparison.Ordinal));
         var endpoint = mapping is null ? null : await _endpoints.FindByIdAsync(thread.AddressId, cancellationToken);
 
-        if (endpoint is null || await _suppressions.FindAsync(item.To, cancellationToken) is not null)
+        if (endpoint is null)
         {
-            return false;
+            return TicketEmailRouteResult.NotTaken;
         }
 
-        var settings = endpoint.TryGet<EmailAddressSettings>(out var stored) ? stored : new EmailAddressSettings();
-        var transport = EmailTransportSelection.Select(_transports, endpoint);
+        var isReply = string.Equals(item.Kind, TicketsConstants.EmailKinds.Reply, StringComparison.Ordinal);
 
-        if (transport is null)
-        {
-            return false;
-        }
+        // The dispatcher threads the e-mail under the one it answers: the thread's latest.
+        var latest = new OmnichannelMessage { Channel = OmnichannelConstants.Channels.Email };
+        latest.Put(new EmailMessageMetadata { MessageId = thread.LastMessageId, References = [.. thread.References] });
 
-        var message = new EmailTransportMessage
+        var result = await _dispatcher.SendAsync(new MessagingOutboundMessage
         {
-            FromAddress = endpoint.Value,
-            FromName = settings.SenderName,
-            ToAddress = item.To,
+            ServiceAddress = endpoint.Value,
+            ContactAddress = item.To,
+            Purpose = PurposeOf(item.Kind),
+            ReplyTo = latest,
             // An answer replies to the requester's own subject; a notice (received, solved) keeps its own.
-            Subject = string.Equals(item.Kind, TicketsConstants.EmailKinds.Reply, StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(thread.Subject)
-                ? ReplySubject(thread.Subject)
-                : item.Subject,
+            Subject = isReply && !string.IsNullOrWhiteSpace(thread.Subject) ? ReplySubject(thread.Subject) : item.Subject,
             HtmlBody = item.Html,
-            TextBody = EmailHtmlToText.Convert(item.Html),
-            MessageId = $"{UniqueId.GenerateId()}@{Domain(endpoint.Value)}",
-            InReplyTo = thread.LastMessageId,
-            References = [.. thread.References],
-        };
+        }, cancellationToken);
 
-        // The acknowledgement is automatic: an autoresponder that honours the header leaves it unanswered.
-        if (string.Equals(item.Kind, TicketsConstants.EmailKinds.Received, StringComparison.Ordinal))
+        if (result.Succeeded)
         {
-            message.Headers["Auto-Submitted"] = "auto-replied";
+            await _threads.RecordAsync(item.TicketId, endpoint.ItemId, result.ProviderMessageId, thread.Subject, outbound: true, cancellationToken);
+
+            return TicketEmailRouteResult.Sent;
         }
 
-        var result = await transport.SendAsync(message, settings, cancellationToken);
-
-        if (!result.Succeeded)
+        if (result.IsDeferred)
         {
-            _logger.LogWarning(
-                "The e-mail of ticket '{TicketId}' could not be sent from its address '{AddressId}' and goes the usual way.",
-                item.TicketId.SanitizeLogValue(),
-                endpoint.ItemId.SanitizeLogValue());
-
-            return false;
+            return TicketEmailRouteResult.Held(result.RetryAfterUtc.Value, result.GetErrorText());
         }
 
-        // A transport that cannot set the Message-ID (Orchard Core's e-mail service) reports the one it used, if any.
-        var sentId = result.ProviderMessageId ?? (transport.SupportsHeaders ? message.MessageId : null);
+        if (string.Equals(result.ErrorCode, OmnichannelConstants.MessagingErrorCodes.RecipientRejected, StringComparison.Ordinal))
+        {
+            return TicketEmailRouteResult.Refused(result.GetErrorText());
+        }
 
-        await _threads.RecordAsync(item.TicketId, endpoint.ItemId, sentId, thread.Subject, outbound: true, cancellationToken);
+        _logger.LogWarning(
+            "The e-mail of ticket '{TicketId}' could not be sent from its address '{AddressId}' and goes the usual way.",
+            item.TicketId.SanitizeLogValue(),
+            endpoint.ItemId.SanitizeLogValue());
 
-        return true;
+        return TicketEmailRouteResult.NotTaken;
     }
+
+    // An agent's reply is a person's, never held back; the acknowledgement answers whoever wrote in, and the other notices
+    // are the site's own.
+    private static MessagingOutboundPurpose PurposeOf(string kind)
+        => kind switch
+        {
+            TicketsConstants.EmailKinds.Reply => MessagingOutboundPurpose.Reply,
+            TicketsConstants.EmailKinds.Received => MessagingOutboundPurpose.AutoReply,
+            _ => MessagingOutboundPurpose.Automation,
+        };
 
     private static string ReplySubject(string subject)
         => subject.TrimStart().StartsWith("Re:", StringComparison.OrdinalIgnoreCase) ? subject.Trim() : $"Re: {subject.Trim()}";
-
-    private static string Domain(string address)
-    {
-        var at = address?.LastIndexOf('@') ?? -1;
-
-        return at > 0 && at < address.Length - 1 ? address[(at + 1)..] : "localhost";
-    }
 }

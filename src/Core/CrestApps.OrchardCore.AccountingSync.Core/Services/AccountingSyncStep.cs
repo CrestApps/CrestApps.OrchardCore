@@ -33,6 +33,11 @@ public sealed class AccountingSyncStep
     public decimal? Amount { get; private init; }
 
     /// <summary>
+    /// Gets the site's invoices the payments of a payment check are recorded on.
+    /// </summary>
+    public IList<string> InvoiceIds { get; private init; }
+
+    /// <summary>
     /// Gets what the try did, in words.
     /// </summary>
     public string Message { get; private init; }
@@ -54,9 +59,10 @@ public sealed class AccountingSyncStep
     /// <param name="externalId">The id of the record at the accounting package.</param>
     /// <param name="externalNumber">The number the accounting package gave the record.</param>
     /// <param name="amount">The amount the entry carries now.</param>
+    /// <param name="invoiceIds">The site's invoices the payments of a payment check are recorded on.</param>
     /// <returns>The step.</returns>
-    public static AccountingSyncStep Done(string message, string externalId = null, string externalNumber = null, decimal? amount = null)
-        => new(AccountingSyncStepOutcome.Done) { Message = message, ExternalId = externalId, ExternalNumber = externalNumber, Amount = amount };
+    public static AccountingSyncStep Done(string message, string externalId = null, string externalNumber = null, decimal? amount = null, IList<string> invoiceIds = null)
+        => new(AccountingSyncStepOutcome.Done) { Message = message, ExternalId = externalId, ExternalNumber = externalNumber, Amount = amount, InvoiceIds = invoiceIds };
 
     /// <summary>
     /// Returns a try that could not start, such as for a missing mapping: the entry waits without using up an attempt.

@@ -254,11 +254,6 @@ public sealed class Asset : CatalogItem
     public List<string> ManualFields { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the warranty end date a notice was sent for, so each end date is noticed once.
-    /// </summary>
-    public DateOnly? WarrantyNoticeSentFor { get; set; }
-
-    /// <summary>
     /// Gets or sets when it was created.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

@@ -29,7 +29,8 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
     }
 
     /// <summary>
-    /// Finds the approval of a person's period.
+    /// Finds the approval of a person's period, by its first day. When periods of different lengths start that day, the
+    /// shortest is found.
     /// </summary>
     /// <param name="userId">The person.</param>
     /// <param name="periodStart">The first day of the period.</param>
@@ -45,7 +46,73 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
         var start = periodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
         return await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.UserId == userId && index.PeriodStart == start, collection: CollectionName)
+            .OrderBy(index => index.PeriodEnd)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Finds the approval of exactly a person's period: a timesheet and a pay period may start on the same day and end on
+    /// different ones.
+    /// </summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="periodStart">The first day of the period.</param>
+    /// <param name="periodEnd">The last day of the period.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The approval, or <see langword="null"/>.</returns>
+    public async Task<TimeApproval> FindForPeriodAsync(string userId, DateOnly periodStart, DateOnly periodEnd, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return null;
+        }
+
+        var start = periodStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = periodEnd.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        return await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.UserId == userId && index.PeriodStart == start && index.PeriodEnd == end, collection: CollectionName)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Lists the locked approvals of a person whose period overlaps a span.
+    /// </summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="startUtc">The start of the span, in UTC.</param>
+    /// <param name="endUtc">The end of the span, in UTC.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The approvals.</returns>
+    public async Task<IReadOnlyList<TimeApproval>> ListLockedAsync(string userId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return [];
+        }
+
+        return [.. await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.UserId == userId && index.IsLocked && index.PeriodStartUtc < endUtc && index.PeriodEndUtc > startUtc, collection: CollectionName)
+            .OrderBy(index => index.PeriodStart)
+            .ListAsync(cancellationToken)];
+    }
+
+    /// <summary>
+    /// Lists the submitted approvals of a person whose period overlaps a span.
+    /// </summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="startUtc">The start of the span, in UTC.</param>
+    /// <param name="endUtc">The end of the span, in UTC.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The approvals.</returns>
+    public async Task<IReadOnlyList<TimeApproval>> ListSubmittedAsync(string userId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return [];
+        }
+
+        var submitted = nameof(TimeApprovalStatus.Submitted);
+
+        return [.. await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.UserId == userId && index.Status == submitted && index.PeriodStartUtc < endUtc && index.PeriodEndUtc > startUtc, collection: CollectionName)
+            .OrderBy(index => index.PeriodStart)
+            .ListAsync(cancellationToken)];
     }
 
     /// <summary>
@@ -102,18 +169,6 @@ public sealed class TimeApprovalStore : DocumentCatalog<TimeApproval, TimeApprov
             .Take(take)
             .ListAsync(cancellationToken)];
     }
-
-    /// <summary>
-    /// Finds the approval an Approvals request is about.
-    /// </summary>
-    /// <param name="requestId">The request.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The approval, or <see langword="null"/>.</returns>
-    public async Task<TimeApproval> FindByRequestAsync(string requestId, CancellationToken cancellationToken = default)
-        => string.IsNullOrEmpty(requestId)
-            ? null
-            : await Session.Query<TimeApproval, TimeApprovalIndex>(index => index.ApprovalRequestId == requestId, collection: CollectionName)
-                .FirstOrDefaultAsync(cancellationToken);
 
     /// <summary>
     /// Lists the approvals that are approved but whose billable time isn't posted yet, oldest first.

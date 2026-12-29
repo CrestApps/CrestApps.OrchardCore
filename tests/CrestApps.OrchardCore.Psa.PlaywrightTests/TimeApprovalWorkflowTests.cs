@@ -1,9 +1,9 @@
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
-using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.TimeTracker;
@@ -18,11 +18,9 @@ using OrchardCore.Users.Models;
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
 
 /// <summary>
-/// Workflows W7 and W2 to the invoice in the browser (WP08-T05): the administrator's ticket time, charged to an agreement
-/// with an hour left and to a time and materials agreement, is submitted from My Week; another administrator opens it from
-/// Time Approvals, approves the request in Approvals, and the period shows as posted. The time and materials time is among
-/// the unbilled charges a draft invoice takes; the overage of the hours isn't, because Agreement Billing bills it when the
-/// agreement's period closes.
+/// Ticket time to its charges in the browser: the administrator's time, charged to a time and materials agreement, is
+/// submitted from My Week; another administrator opens it from Time Approvals, approves the request in Approvals, and the
+/// period shows as posted, with each entry among the unbilled charges a draft invoice takes.
 /// </summary>
 public sealed class TimeApprovalWorkflowTests
 {
@@ -46,8 +44,7 @@ public sealed class TimeApprovalWorkflowTests
             Assert.Skip("This test sets up its time and the second administrator through the hosted site.");
         }
 
-        // Arrange: yesterday's 45 and 30 minutes of ticket time, charged to an agreement with an hour left, and 60 minutes
-        // charged to a time and materials agreement.
+        // Arrange: yesterday's 45 and 30 minutes of ticket time, charged to a time and materials agreement.
         var leadName = "lead" + Guid.NewGuid().ToString("n")[..6];
         var day = await ArrangeAsync(leadName);
         await using var adminContext = await _site.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _site.SiteUrl.ToString() });
@@ -73,7 +70,7 @@ public sealed class TimeApprovalWorkflowTests
         // The other administrator approves the request in Approvals (the requester can't approve their own time).
         await DecideAsync(leadName);
 
-        // The period is posted; the time and materials time is an unbilled charge.
+        // The period is posted; its time is waiting to be invoiced.
         await admin.GotoAsync(approvalUrl);
         var approval = await admin.Locator("body").InnerTextAsync();
         await admin.GotoAsync("Admin/commerce/unbilled-charges");
@@ -91,13 +88,13 @@ public sealed class TimeApprovalWorkflowTests
         });
 
         // Assert
-        Assert.Contains("2.25 h in the period", before, StringComparison.Ordinal);
+        Assert.Contains("1.25 h in the period", before, StringComparison.Ordinal);
         Assert.Contains("submitted for approval", afterSubmit, StringComparison.Ordinal);
         Assert.True(list.Contains(requester, StringComparison.Ordinal), $"The submitted period of {requester} isn't listed: {list}");
         Assert.Contains("Open request", waiting, StringComparison.Ordinal);
-        Assert.True(approval.Contains("Posted", StringComparison.Ordinal), $"The period isn't posted: {approval}");
-        Assert.True(charges.Contains("60 min of admin", StringComparison.Ordinal), $"The time and materials time isn't listed: {charges}\nThe period: {approval}");
-        Assert.DoesNotContain("15 min of admin", charges, StringComparison.Ordinal);
+        Assert.Contains("Posted", approval, StringComparison.Ordinal);
+        Assert.Contains("45 min of admin", charges, StringComparison.Ordinal);
+        Assert.Contains("30 min of admin", charges, StringComparison.Ordinal);
     }
 
     // The other administrator approves every pending time approval request through Approvals.
@@ -123,7 +120,7 @@ public sealed class TimeApprovalWorkflowTests
         {
             var users = services.GetRequiredService<UserManager<IUser>>();
             var admin = (User)await users.FindByNameAsync(_site.UserName);
-            var created = await users.CreateAsync(new User { UserName = leadName, Email = leadName + "@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, PsaTestHost.AdminPassword);
+            var created = await users.CreateAsync(new User { UserName = leadName, Email = leadName + "@example.com", EmailConfirmed = true, RoleNames = ["Administrator"] }, TestSiteLogin.Password);
 
             Assert.True(created.Succeeded, string.Join(" ", created.Errors.Select(error => error.Description)));
 
@@ -135,31 +132,18 @@ public sealed class TimeApprovalWorkflowTests
             var agreements = services.GetRequiredService<IAgreementManager>();
             var agreement = await agreements.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-            agreement.Name = "Support block";
+            agreement.Name = "Support";
             agreement.AccountId = "acc-browser";
-            agreement.Kind = AgreementKinds.BlockHours;
+            agreement.Kind = AgreementKinds.TimeAndMaterials;
             agreement.Currency = "USD";
             agreement.TimeZoneId = "UTC";
             agreement.Status = AgreementStatus.Active;
             agreement.StartDate = DateOnly.FromDateTime(yesterday).AddDays(-30);
-            agreement.Hours = new AgreementHours { Kind = AgreementHoursKind.Block, Hours = 1m };
-            agreement.Entitlements = [new AgreementEntitlement { Id = "hours", Kind = EntitlementKind.Hours, Amount = 60, Period = EntitlementPeriod.Term }];
             await agreements.CreateAsync(agreement, TestContext.Current.CancellationToken);
-
-            var materials = await agreements.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-            materials.Name = "Time and materials";
-            materials.AccountId = "acc-browser";
-            materials.Kind = AgreementKinds.TimeAndMaterials;
-            materials.Currency = "USD";
-            materials.TimeZoneId = "UTC";
-            materials.Status = AgreementStatus.Active;
-            materials.StartDate = agreement.StartDate;
-            await agreements.CreateAsync(materials, TestContext.Current.CancellationToken);
 
             var tracker = services.GetRequiredService<ITimeTrackerService>();
 
-            foreach (var (start, minutes, chargedTo) in new[] { (13, 45, agreement.ItemId), (15, 30, agreement.ItemId), (17, 60, materials.ItemId) })
+            foreach (var (start, minutes) in new[] { (13, 45), (15, 30) })
             {
                 var added = await tracker.AddAsync(new TimeEntry
                 {
@@ -170,7 +154,7 @@ public sealed class TimeApprovalWorkflowTests
                     EndUtc = DateTime.SpecifyKind(yesterday.AddHours(start).AddMinutes(minutes), DateTimeKind.Utc),
                     Source = TimeTrackerConstants.Sources.Ticket,
                     SourceRef = "Ticket:" + ticket.Ticket.ContentItemId,
-                    ChargedTo = new RecordRef(AgreementsConstants.RecordKind, chargedTo),
+                    ChargedTo = new RecordRef(AgreementsConstants.RecordKind, agreement.ItemId),
                 }, "admin", "Ticket work.", TestContext.Current.CancellationToken);
 
                 Assert.True(added.Succeeded, string.Join(" ", added.Errors));
