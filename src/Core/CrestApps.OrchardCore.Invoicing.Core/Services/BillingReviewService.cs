@@ -410,7 +410,7 @@ public sealed class DefaultBillingReviewService : IBillingReviewService
     }
 
     // The items up to the cut-off day whose approval is the rule's: nobody decided anything else about them since.
-    private async Task<IList<string>> ApprovedByRuleAsync(BillingPostingRule rule, DateOnly cutOffDate, CancellationToken cancellationToken)
+    private async Task<List<string>> ApprovedByRuleAsync(BillingPostingRule rule, DateOnly cutOffDate, CancellationToken cancellationToken)
     {
         var items = await ApprovedAsync(new BillingPostRequest { CutOffDate = cutOffDate, SourceType = rule.SourceType }, cancellationToken);
 

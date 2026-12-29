@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
@@ -325,6 +326,7 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
     private readonly LinkGenerator _links;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly DocumentLinesEditorContext _linesEditor;
+    private readonly IClock _clock;
     private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
@@ -337,6 +339,7 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
         IHttpContextAccessor httpContextAccessor,
         DocumentLinesEditorContext linesEditor,
         IEnumerable<IProductCurrencyProvider> currencies,
+        IClock clock,
         IStringLocalizer<BillableItemDisplayDriver> stringLocalizer)
     {
         // Registered only when Products is on.
@@ -347,6 +350,7 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
         _links = links;
         _httpContextAccessor = httpContextAccessor;
         _linesEditor = linesEditor;
+        _clock = clock;
         S = stringLocalizer;
     }
 
@@ -395,6 +399,7 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
             model.TaxCategories = await _linesEditor.GetTaxCategoriesAsync([item.TaxCategoryCode]);
             model.Currencies = await _currencies.GetSelectListAsync(model.Currency);
             model.IsBilled = item.IsBilled;
+            model.IsApproved = item.EffectiveReviewState == BillableReviewState.Approved;
             model.InvoiceId = item.InvoiceId;
             // The picker's search address, for the page; an editor built without a request (the AI record tools) has none.
             model.PartySearchEndpoint = _httpContextAccessor.HttpContext is { } httpContext
@@ -416,6 +421,9 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
             return Edit(item, context);
         }
 
+        var values = BillableItemValues.Of(item);
+        var before = FieldsOf(item);
+
         item.Party = PartyRef.TryParse(model.Party?.Trim(), out var party) ? party : default;
         item.PartyName = item.Party.IsEmpty ? null : await _parties.GetNameAsync(item.Party);
         item.Kind = model.Kind;
@@ -428,8 +436,59 @@ public sealed class BillableItemDisplayDriver : DisplayDriver<BillableItem>
         item.Currency = model.Currency?.Trim().ToUpperInvariant();
         item.TaxCategoryCode = string.IsNullOrWhiteSpace(model.TaxCategoryCode) ? null : model.TaxCategoryCode.Trim();
 
+        RecordChange(item, values, before);
+
         return Edit(item, context);
     }
+
+    // An approval is of the charge as it was, by someone who may adjust prices: a changed one waits for a reviewer again.
+    // The history says who changed what, for a charge a source made or a reviewer decided.
+    private void RecordChange(BillableItem item, BillableItemValues values, Dictionary<string, object> before)
+    {
+        var after = FieldsOf(item);
+        var changed = after.Where(field => !Equals(field.Value, before[field.Key])).Select(field => field.Key).ToList();
+        var isReviewed = item.EffectiveReviewState != BillableReviewState.Pending || !string.IsNullOrEmpty(item.SourceType) || item.Adjustments?.Count > 0;
+
+        if (changed.Count == 0 || !isReviewed)
+        {
+            return;
+        }
+
+        if (item.EffectiveReviewState == BillableReviewState.Approved)
+        {
+            item.ReviewState = BillableReviewState.Pending;
+        }
+
+        var user = _httpContextAccessor.HttpContext?.User;
+
+        item.Adjustments ??= [];
+        item.Adjustments.Add(new BillableItemAdjustment
+        {
+            Action = BillableReviewActions.Edit,
+            Utc = _clock.UtcNow,
+            UserId = user?.FindFirstValue(ClaimTypes.NameIdentifier),
+            UserName = user?.Identity?.Name,
+            Reason = S["Changed on the charge: {0}.", string.Join(", ", changed)].Value,
+            Before = values,
+            After = BillableItemValues.Of(item),
+        });
+    }
+
+    // What is billed, by the field's name on the page. An unset amount, unit or date reads the same before and after.
+    private Dictionary<string, object> FieldsOf(BillableItem item)
+        => new(StringComparer.Ordinal)
+        {
+            [S["customer"].Value] = item.Party,
+            [S["kind"].Value] = item.Kind,
+            [S["day"].Value] = item.Date,
+            [S["description"].Value] = item.Description ?? string.Empty,
+            [S["quantity"].Value] = item.Quantity,
+            [S["unit"].Value] = item.Unit ?? string.Empty,
+            [S["cost"].Value] = item.UnitCost,
+            [S["markup"].Value] = item.MarkupPercent,
+            [S["currency"].Value] = item.Currency ?? string.Empty,
+            [S["tax category"].Value] = item.TaxCategoryCode ?? string.Empty,
+        };
 }
 
 /// <summary>

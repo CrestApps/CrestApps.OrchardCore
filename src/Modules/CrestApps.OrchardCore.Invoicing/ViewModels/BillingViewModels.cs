@@ -33,6 +33,12 @@ public class BillableItemViewModel
 
     public bool IsBilled { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether billing review approved the charge, so changing it sends it back to the review.
+    /// </summary>
+    [BindNever]
+    public bool IsApproved { get; set; }
+
     public string InvoiceId { get; set; }
 
     public string PartySearchEndpoint { get; set; }

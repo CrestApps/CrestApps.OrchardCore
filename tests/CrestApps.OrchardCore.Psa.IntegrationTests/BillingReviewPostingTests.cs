@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -63,6 +66,68 @@ public sealed class BillingReviewPostingTests
         Assert.True(reversed.Succeeded, string.Join(" ", reversed.Errors));
         Assert.Equal([ids[0]], results.SelectMany(result => result.PostedItemIds));
         Assert.Equal(ids.Order(StringComparer.Ordinal), lines.Select(line => line.SourceId).Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("150", BillableReviewState.Pending)]
+    [InlineData("100", BillableReviewState.Approved)]
+    public async Task ChangingAnApprovedCharge_OnItsPage_AsksForAReviewAgain(string cost, BillableReviewState expected)
+    {
+        // Arrange: a reviewer approved 2 hours at 100.
+        var tenant = await _host.CreateTenantAsync(InvoicingConstants.Features.Billing);
+        var id = await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IBillableItemManager>();
+            var item = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            item.Party = _accounts[0];
+            item.PartyName = "Account A";
+            item.Kind = DocumentLineKind.Time;
+            item.Date = new DateOnly(2026, 11, 2);
+            item.Description = "Remote support";
+            item.Quantity = 2m;
+            item.UnitCost = 100m;
+            item.Currency = "USD";
+            item.SourceType = "TimeEntry";
+            item.SourceId = "entry-1";
+            await manager.CreateAsync(item, TestContext.Current.CancellationToken);
+
+            return item.ItemId;
+        });
+        await _host.InTenantAsync(tenant, services => services.GetRequiredService<IBillingReviewService>().ApproveAsync([id], new BillingReviewer("reviewer", "Rita Reviewer"), TestContext.Current.CancellationToken));
+
+        // Act: the charge is saved on its page, with the cost given.
+        using var client = await _host.CreateClientAsync(tenant);
+        var path = $"Admin/commerce/unbilled-charges/edit/{id}";
+        var page = await client.GetStringAsync(path, TestContext.Current.CancellationToken);
+        var prefix = Regex.Match(page, "name=\"([^\"]*)UnitCost\"").Groups[1].Value;
+        using var posted = await client.PostAsync(path, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            [prefix + "Party"] = _accounts[0].ToString(),
+            [prefix + "Kind"] = nameof(DocumentLineKind.Time),
+            [prefix + "Date"] = "2026-11-02",
+            [prefix + "Description"] = "Remote support",
+            [prefix + "Quantity"] = "2",
+            [prefix + "UnitCost"] = cost,
+            [prefix + "MarkupPercent"] = "0",
+            [prefix + "Currency"] = "USD",
+            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
+        }), TestContext.Current.CancellationToken);
+        var item = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IBillableItemManager>().FindByIdAsync(id, TestContext.Current.CancellationToken).AsTask());
+        var billed = await PostAsync(tenant);
+
+        // Assert: a changed charge waits for a reviewer, and its history says who changed it; an unchanged one is posted.
+        Assert.Equal(HttpStatusCode.Redirect, posted.StatusCode);
+        Assert.Equal(decimal.Parse(cost, CultureInfo.InvariantCulture), item.UnitCost);
+        Assert.Equal(expected, item.EffectiveReviewState);
+        Assert.Equal(expected == BillableReviewState.Approved ? [id] : [], billed.PostedItemIds);
+
+        if (expected == BillableReviewState.Pending)
+        {
+            var change = item.Adjustments[^1];
+
+            Assert.Equal((TestSiteLogin.UserName, 100m, 150m), (change.UserName, change.Before.UnitPrice, change.After.UnitPrice));
+        }
     }
 
     private async Task<List<string>> ApprovedItemsAsync(TestTenant tenant)
