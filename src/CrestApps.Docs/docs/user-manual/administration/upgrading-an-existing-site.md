@@ -21,7 +21,7 @@ Some features now need another feature. When a site already had the first one on
 | --- | --- | --- |
 | Tickets | Boards | Ticket boards are now boards of the Boards module. |
 | Approvals | Rate Limits (Orchard Core) | The e-mailed decision link is rate limited. |
-| AI Suggestions | Rate Limits (Orchard Core) | Each user may ask for a limited number of suggestions in ten minutes. |
+| AI Suggestions | Rate Limits (Orchard Core) | Each user may ask for a limited number of suggestions in ten minutes. The first time Rate Limits is on, Orchard Core also adds a **Default Global Policy** of 1,000 requests a minute for each client. Visitors who aren't signed in share the count of their IP address, so behind a proxy make sure the site sees their own addresses, or change the policy under **Tools → Rate limits**. |
 | Assets | Addresses | An asset's location is edited with the shared address editor. |
 | Contact Center queues, Agent Entitlements | CrestApps Resources | Their admin lists use the shared list scripts. |
 | Payroll | CrestApps Resources | The same. |
