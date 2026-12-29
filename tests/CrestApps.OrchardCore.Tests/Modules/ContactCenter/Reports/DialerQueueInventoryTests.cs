@@ -104,6 +104,36 @@ public sealed class DialerQueueInventoryTests
         Assert.Equal((5, 4, 1), (winBack.PendingCount, winBack.DialableNowCount, winBack.HeldBackCount));
     }
 
+    // A record an agent is being offered keeps its pending status until they take it, and a call without a phone provider
+    // leaves it there. It is in the queue all the while, so the dashboard and the inventory must not call it missing.
+    [Theory]
+    [InlineData(QueueItemStatus.Reserved)]
+    [InlineData(QueueItemStatus.Assigned)]
+    public async Task Diagnostics_ARecordWithAnAgent_IsStillInTheQueue_AsInTheInventory(QueueItemStatus status)
+    {
+        // Arrange
+        await using var fixture = await DialerInventoryFixture.CreateAsync();
+        fixture.AddProfile(PowerProfile, "Win-back power", DialerMode.Power, enabled: true);
+        fixture.AddQueueItem(fixture.AddActivity(WinBackCampaign, PowerProfile), _winBackQueue, PowerProfile);
+        fixture.AddQueueItem(fixture.AddActivity(WinBackCampaign, PowerProfile), _winBackQueue, PowerProfile, status);
+        fixture.AddActivity(WinBackCampaign, PowerProfile);
+        await fixture.SaveAsync();
+        await using var session = fixture.Store.CreateSession();
+
+        // Act
+        var diagnosis = Assert.Single(await fixture.CreateDiagnosticsService(session).DiagnoseAsync([_winBackQueue], TestContext.Current.CancellationToken));
+        var inventory = await fixture.CreateService(session).GetInventoryAsync(new DialerQueueInventoryRequest(), TestContext.Current.CancellationToken);
+
+        // Assert
+        var campaign = Assert.Single(inventory.Campaigns);
+        Assert.Equal(1, Assert.Single(diagnosis.Buckets, bucket => bucket.Blocker == DispatchBlocker.NotQueued).Count);
+        Assert.Equal((3, 2, 1), (diagnosis.PendingCount, diagnosis.DialableNowCount, diagnosis.HeldBackCount));
+        Assert.Equal((campaign.PendingCount, campaign.DialableNowCount, campaign.HeldBackCount), (diagnosis.PendingCount, diagnosis.DialableNowCount, diagnosis.HeldBackCount));
+        Assert.Equal(
+            (1, status == QueueItemStatus.Reserved ? 1 : 0, status == QueueItemStatus.Assigned ? 1 : 0),
+            (diagnosis.WaitingItemCount, diagnosis.ReservedItemCount, diagnosis.AssignedItemCount));
+    }
+
     // The acceptance of the issue: a supervisor reads the incident from the report, on one screen, without logs or queries.
     [Fact]
     public async Task Report_TheIncident_IsVisibleOnOneScreen()

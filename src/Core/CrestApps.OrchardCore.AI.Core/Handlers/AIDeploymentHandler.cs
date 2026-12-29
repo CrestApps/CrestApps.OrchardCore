@@ -97,12 +97,12 @@ public sealed class AIDeploymentHandler : CatalogEntryAuditHandlerBase<AIDeploym
             context.Result.Fail(new ValidationResult(S["At least one model capability is required."], [nameof(AIDeployment.Properties)]));
         }
 
+        // A provider whose deployments hold their own connection settings has no connections to look the name up in.
         var requiresConnection = !HasContainedConnection(context.Model.ClientName);
-        var hasConnectionName = true;
+        var hasConnectionName = !string.IsNullOrWhiteSpace(context.Model.ConnectionName);
 
-        if (requiresConnection && string.IsNullOrWhiteSpace(context.Model.ConnectionName))
+        if (requiresConnection && !hasConnectionName)
         {
-            hasConnectionName = false;
             context.Result.Fail(new ValidationResult(S["Connection name is required."], [nameof(AIDeployment.ConnectionName)]));
         }
 
@@ -110,24 +110,19 @@ public sealed class AIDeploymentHandler : CatalogEntryAuditHandlerBase<AIDeploym
         {
             context.Result.Fail(new ValidationResult(S["Provider is required."], [nameof(AIDeployment.ClientName)]));
         }
-        else
+        else if (requiresConnection && hasConnectionName)
         {
-            if (hasConnectionName)
-            {
-                var connections = await _connectionStore.GetAsync(context.Model.ClientName, cancellationToken);
+            var connections = await _connectionStore.GetAsync(context.Model.ClientName, cancellationToken);
 
-                if (connections.Count == 0)
-                {
-                    context.Result.Fail(new ValidationResult(S["There are no configured connection for the provider: {0}", context.Model.ClientName], [nameof(AIDeployment.ClientName)]));
-                }
-                else if (await _connectionStore.FindByConnectionNameAsync(context.Model.ClientName, context.Model.ConnectionName) is null)
-                {
-                    context.Result.Fail(new ValidationResult(S["Invalid connection name provided."], [nameof(AIDeployment.ConnectionName)]));
-                }
+            if (connections.Count == 0)
+            {
+                context.Result.Fail(new ValidationResult(S["There are no configured connection for the provider: {0}", context.Model.ClientName], [nameof(AIDeployment.ClientName)]));
+            }
+            else if (await _connectionStore.FindByConnectionNameAsync(context.Model.ClientName, context.Model.ConnectionName) is null)
+            {
+                context.Result.Fail(new ValidationResult(S["Invalid connection name provided."], [nameof(AIDeployment.ConnectionName)]));
             }
         }
-
-        return;
     }
 
     public override Task InitializedAsync(InitializedContext<AIDeployment> context, CancellationToken cancellationToken = default)

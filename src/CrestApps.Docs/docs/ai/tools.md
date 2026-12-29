@@ -2536,6 +2536,23 @@ AI calls are not scoped: with the permission, every live AI call can be listed a
 | `freeContactCenterAgent` | Releases an agent from work that has already ended. Asks for approval. |
 | `sendMessageToContactCenterAgent` | Shows a short message from the caller on an agent's desktop. |
 
+### Contact Center diagnostics tools
+
+**Available when:** `CrestApps.OrchardCore.ContactCenter.AITools` with `CrestApps.OrchardCore.AI.Agent` on
+
+Each tool needs **Monitor the contact center in real time** and shows only the queues and campaigns the caller oversees, from their own agent entitlements, as the live dashboard does. An API key and work that runs as a role have no entitlements, so they oversee nothing. A name or ID the caller does not oversee gets the same answer as one that does not exist. For an agent the caller oversees in one queue, `contactCenterExplainAgentNoCalls` also counts held work, offers and decisions from the agent's other queues, without their IDs. None of the tools changes anything. See [Contact Center AI Tools](../contact-center/ai-tools.md).
+
+| Function | Description |
+| --- | --- |
+| `contactCenterExplainAgentNoCalls` | Explains why an agent the caller oversees is not receiving calls or preview offers: sign-in, presence, session, phone, capacity, held work, queue state and recent offers and decisions. |
+| `contactCenterQueueInventory` | Shows what each campaign and queue holds: waiting, reserved, assigned, dialable now, held back and why, records in no queue and records assigned for manual work. |
+| `contactCenterDispatchDiagnostics` | Says whether routing and the dialer are working for each queue and campaign, and which queues have work due but nothing happening. |
+| `contactCenterDecisionLog` | Queries routing decisions and dial suppressions by agent, campaign, queue, activity, reason and a period of at most 7 days, and calls out a queue drained in seconds. |
+| `contactCenterExplainActivity` | Explains one activity in a queue or campaign the caller oversees: its status, owner, queue item, dialer profile, destination and why it is or is not dialable. It runs the dialer's compliance check, which sends the contact's number to the national do-not-call registries the site uses. Asks for approval. |
+| `contactCenterListConfiguration` | Lists the campaigns and queues the caller oversees. The settings of those queues also need **Manage contact center queues**, and the dialer profiles **Manage the contact center dialer**. |
+| `contactCenterAgentRoster` | Lists who is signed in where, with status, capacity and current work. |
+| `contactCenterStuckWork` | Finds reservations nobody released, stranded activities, stalled queues and agents with a stale state. |
+
 ### Contact Center agent workspace tools
 
 **Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI.Agent` on
@@ -2921,7 +2938,7 @@ They need **Manage forecasts**, and read every planning group. These are reads; 
 Three things decide what a person can do with a tool:
 
 - **The tool's own rule** says who may call it. It is checked right before every call, in a chat, inside an agent, on a phone call, from an MCP client and from a browser agent.
-- **The profile or the interaction** decides which tools the model is offered.
+- **The profile or the interaction** decides which tools the model can be offered. Of those, it is offered the ones the tool's own rule allows the caller.
 - **The permission to pick a tool** decides who can tick it on a profile, a template, a chat interaction, the MCP server or WebMCP.
 
 ### Who may call a tool
@@ -3040,7 +3057,7 @@ The permission to pick is checked in two places:
 - **Unavailable tools.** A saved tool that can't be picked at all, because its feature is off or the tool was removed, stays on the profile, template or post-session list and is shown with an **Unavailable** badge. It comes back when its feature is turned on again, and every call is still checked. Only a user with **Access any AI tool** sees it ticked and can untick it to remove it; a chat interaction always keeps it. A deleted tool instance is different: it is dropped on save, because a new instance may get its name. A tool saved under an old name, or in other casing, is ticked under its current name. The MCP Server and WebMCP lists hold tools and instances together, so they still drop a saved name they no longer know.
 - **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they may not pick is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
-AI profile chats offer the model the tools exactly as the profile is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Whether a call then runs depends on the tool's own rule, for everyone who may query the profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.
+AI profile chats don't check the permission to pick a tool: the profile's tools were picked by the person who saved it. The model is offered only those the person chatting may call by the tool's own rule, and the rule is checked again before each call. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anonymous visitors, who query it when the `Anonymous` role has `QueryAIProfile_{profileName}`, can only use the tools anyone may call and those whose permission the `Anonymous` role holds.
 
 :::warning[Choose a profile's tools for its least-privileged user]
 Do not attach tools that change data or site configuration, such as tools that create or edit content, enable features, manage tenants, run recipes, change settings, or send email or SMS, to a profile that less-privileged or anonymous users can query. Remember that text the model reads, such as uploaded documents, crawled pages and content items, can steer it toward calling those tools.
@@ -3056,8 +3073,8 @@ The identity used for the chat interaction check comes from the framework's `IUs
 
 Two cases are treated differently:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked, so every configured tool stays available. A call runs only when the tool declares that anyone may call it.
-- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides which tools they are offered, and each tool's own rule decides whether a call runs.
+- **No caller at all**, such as a background task, a workflow, or a recipe. The permission to pick a tool is not checked. The work runs as a visitor: it is offered, and can run, only the tools anyone may call and those whose permission the `Anonymous` role holds, unless it [runs as a role](#running-ai-work-as-a-role).
+- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides whether they can chat, and each tool's own rule decides whether it is offered and whether a call runs.
 
 ## Invocation Context (AIInvocationScope)
 

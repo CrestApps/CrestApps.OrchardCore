@@ -187,8 +187,8 @@ The CSV starts with a UTF-8 byte order mark, as every report CSV does, and guard
 
 | Permission | Description |
 | --- | --- |
-| **View Chat Analytics** | Run the AI chat reports and the AI usage report, and export the AI usage report. |
-| **Export Chat Analytics** | Export **AI Chat Session Analytics**, **AI Chat Conversion Goals** and **AI Chat Extracted Data**, with **View Chat Analytics**: their `ExportPermission`. Without it the export buttons are hidden, the export is refused, and a report subscription can't attach their file. |
+| **View AI chat analytics** (`ViewChatAnalytics`) | Run the AI chat reports and the AI usage report, and export the AI usage report. |
+| **Export AI chat analytics** (`ExportChatAnalytics`) | Export **AI Chat Session Analytics**, **AI Chat Conversion Goals** and **AI Chat Extracted Data**, with **View AI chat analytics**: their `ExportPermission`. Without it the export buttons are hidden, the export is refused, and a report subscription can't attach their file. |
 
 ---
 

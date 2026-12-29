@@ -73,8 +73,9 @@ public sealed class PayrollSampleRecipeTests
         Assert.Contains(CrestApps.OrchardCore.Banking.Checks.ChecksConstants.Features.Checks, features);
 
         // The federal rules come from the shipped recipe, run by name: it must still be named so.
-        Assert.Equal(["IncomeTaxUnitedStatesFederal2026"], nested);
+        Assert.Equal(["IncomeTaxUnitedStatesFederal2026", "IncomeTaxUnitedStatesFederal2027"], nested);
         Assert.Equal("IncomeTaxUnitedStatesFederal2026", Load(RecipePath("CrestApps.OrchardCore.Taxation", "income-tax-united-states-2026.recipe.json"))["name"]!.GetValue<string>());
+        Assert.Equal("IncomeTaxUnitedStatesFederal2027", Load(RecipePath("CrestApps.OrchardCore.Taxation", "income-tax-united-states-2027.recipe.json"))["name"]!.GetValue<string>());
 
         // Every id a step expects is a valid UniqueId, so it is kept and the records keep pointing at each other.
         foreach (var id in recipe.ToJsonString().Split('"').Where(token => token.Length == 26 && token.StartsWith('4') && token.All(char.IsAsciiLetterOrDigit)))
