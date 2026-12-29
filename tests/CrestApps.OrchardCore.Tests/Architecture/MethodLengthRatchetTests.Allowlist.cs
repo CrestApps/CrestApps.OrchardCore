@@ -212,7 +212,12 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs: ConfigureServices"] = 165, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Calendars/AI/UpdateCalendarEventTool.cs: PrepareAsync"] = 187,
         ["src/Modules/CrestApps.OrchardCore.Checkout/AI/SaveCouponTool.cs: ApplyArgumentsAsync"] = 161,
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ActivityAnalyzer.cs: Analyze"] = 169, // from main's #1291 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/DecisionLogTool.cs: InvokeAsync"] = 162, // from main's #1291 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ExplainActivityTool.cs: InvokeAsync"] = 166, // from main's #1291 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ListCallbackRequestsTool.cs: InvokeAsync"] = 151,
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/ListConfigurationTool.cs: InvokeAsync"] = 171, // from main's #1291 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/AI/StuckWorkTool.cs: InvokeAsync"] = 157, // from main's #1291 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContentAccessControl/AI/SetContentItemAccessRolesTool.cs: InvokeAsync"] = 160,
         ["src/Modules/CrestApps.OrchardCore.Inventory/AI/SavePurchaseOrderTool.cs: InvokeAsync"] = 153,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/PreviewCreditNoteTool.cs: InvokeAsync"] = 241,

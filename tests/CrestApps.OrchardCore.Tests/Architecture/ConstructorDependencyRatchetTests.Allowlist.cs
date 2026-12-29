@@ -55,7 +55,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Bookings/Services/BookingService.cs: BookingService"] = 17, // raised for main's #1582-#1665 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Checkout.BankDebits/Controllers/PartyBankAccountsController.cs: PartyBankAccountsController"] = 16, // from main's #1664-#1673 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Controllers/CallRecordingsController.cs: CallRecordingsController"] = 16,
-        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/AgentAvailabilityReportProvider.cs: AgentAvailabilityReportProvider"] = 20, // raised for main's #1582-#1632 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Services/AgentAvailabilityReader.cs: AgentAvailabilityReader"] = 14, // moved here from AgentAvailabilityReportProvider by main's #1291; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/DialerDecisionLogReportProvider.cs: DialerDecisionLogReportProvider"] = 13,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/InboundVoiceCallProcessor.cs: InboundVoiceCallProcessor"] = 27,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Services/QueuedVoiceWorkOfferService.cs: QueuedVoiceWorkOfferService"] = 13,
