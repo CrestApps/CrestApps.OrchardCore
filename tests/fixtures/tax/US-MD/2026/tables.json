@@ -1,0 +1,472 @@
+{
+  "source": "us-md-regtab-*-2026",
+  "cells": 53592,
+  "wageInBracket": "not stated; every cell equals the formula at the middle of the bracket",
+  "rounding": "not stated; every cell equals the formula cut off (not rounded) to the cent",
+  "page": "1-10 of each file",
+  "notes": "WAGE_MIN/WAGE_MAX columns; whether a wage equal to a limit belongs to the lower or the higher line is not stated. No filing status: one table for all (the rates of joint and single are the same up to the tables' top wages). The file name carries the local rate of the table: 225 = 2.25%, 270 = 2.70%, ..., delaware = Maryland residents who work in Delaware or another nonreciprocal state. The non-resident file has the same 6,380 cells as 2.25% and is not repeated. Daily (to 182.00) and semimonthly (to 1,810.00) tables were checked too but are not written, because of their size: 1,276 cells each for each of the 14 rates. Weekly ends at 905.00, biweekly 1,810.00, monthly 3,620.00; above: percentage method. The regular tables carry the counties' own rates (2.70, 2.74, 2.94, 2.95, 2.96, 3.03, 3.06), the percentage tables the next rate up (2.75, 3.00, 3.05, 3.10), so the two methods give different amounts for the same employee.",
+  "tables": [
+    {
+      "file": "weekly-225.csv",
+      "source": "us-md-regtab-225-2026",
+      "localRate": 0.0225,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-225.csv",
+      "source": "us-md-regtab-225-2026",
+      "localRate": 0.0225,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-225.csv",
+      "source": "us-md-regtab-225-2026",
+      "localRate": 0.0225,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-240.csv",
+      "source": "us-md-regtab-240-2026",
+      "localRate": 0.024,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-240.csv",
+      "source": "us-md-regtab-240-2026",
+      "localRate": 0.024,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-240.csv",
+      "source": "us-md-regtab-240-2026",
+      "localRate": 0.024,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-265.csv",
+      "source": "us-md-regtab-265-2026",
+      "localRate": 0.0265,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-265.csv",
+      "source": "us-md-regtab-265-2026",
+      "localRate": 0.0265,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-265.csv",
+      "source": "us-md-regtab-265-2026",
+      "localRate": 0.0265,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-275.csv",
+      "source": "us-md-regtab-275-2026",
+      "localRate": 0.0275,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-275.csv",
+      "source": "us-md-regtab-275-2026",
+      "localRate": 0.0275,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-275.csv",
+      "source": "us-md-regtab-275-2026",
+      "localRate": 0.0275,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-320.csv",
+      "source": "us-md-regtab-320-2026",
+      "localRate": 0.032,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-320.csv",
+      "source": "us-md-regtab-320-2026",
+      "localRate": 0.032,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-320.csv",
+      "source": "us-md-regtab-320-2026",
+      "localRate": 0.032,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-330.csv",
+      "source": "us-md-regtab-330-2026",
+      "localRate": 0.033,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-330.csv",
+      "source": "us-md-regtab-330-2026",
+      "localRate": 0.033,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-330.csv",
+      "source": "us-md-regtab-330-2026",
+      "localRate": 0.033,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-delaware.csv",
+      "source": "us-md-regtab-delaware-2026",
+      "localRate": null,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-delaware.csv",
+      "source": "us-md-regtab-delaware-2026",
+      "localRate": null,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-delaware.csv",
+      "source": "us-md-regtab-delaware-2026",
+      "localRate": null,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-270.csv",
+      "source": "us-md-regtab-270-2026",
+      "localRate": 0.027,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-270.csv",
+      "source": "us-md-regtab-270-2026",
+      "localRate": 0.027,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-270.csv",
+      "source": "us-md-regtab-270-2026",
+      "localRate": 0.027,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-274.csv",
+      "source": "us-md-regtab-274-2026",
+      "localRate": 0.0274,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-274.csv",
+      "source": "us-md-regtab-274-2026",
+      "localRate": 0.0274,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-274.csv",
+      "source": "us-md-regtab-274-2026",
+      "localRate": 0.0274,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-294.csv",
+      "source": "us-md-regtab-294-2026",
+      "localRate": 0.0294,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-294.csv",
+      "source": "us-md-regtab-294-2026",
+      "localRate": 0.0294,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-294.csv",
+      "source": "us-md-regtab-294-2026",
+      "localRate": 0.0294,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-295.csv",
+      "source": "us-md-regtab-295-2026",
+      "localRate": 0.0295,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-295.csv",
+      "source": "us-md-regtab-295-2026",
+      "localRate": 0.0295,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-295.csv",
+      "source": "us-md-regtab-295-2026",
+      "localRate": 0.0295,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-296.csv",
+      "source": "us-md-regtab-296-2026",
+      "localRate": 0.0296,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-296.csv",
+      "source": "us-md-regtab-296-2026",
+      "localRate": 0.0296,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-296.csv",
+      "source": "us-md-regtab-296-2026",
+      "localRate": 0.0296,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-303.csv",
+      "source": "us-md-regtab-303-2026",
+      "localRate": 0.0303,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-303.csv",
+      "source": "us-md-regtab-303-2026",
+      "localRate": 0.0303,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-303.csv",
+      "source": "us-md-regtab-303-2026",
+      "localRate": 0.0303,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "weekly-306.csv",
+      "source": "us-md-regtab-306-2026",
+      "localRate": 0.0306,
+      "pages": [
+        3,
+        4
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "biweekly-306.csv",
+      "source": "us-md-regtab-306-2026",
+      "localRate": 0.0306,
+      "pages": [
+        5,
+        6
+      ],
+      "cells": 1276,
+      "matched": 1276
+    },
+    {
+      "file": "monthly-306.csv",
+      "source": "us-md-regtab-306-2026",
+      "localRate": 0.0306,
+      "pages": [
+        9,
+        10
+      ],
+      "cells": 1276,
+      "matched": 1276
+    }
+  ]
+}

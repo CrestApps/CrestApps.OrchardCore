@@ -1,0 +1,143 @@
+[
+  {
+    "page": "11-12",
+    "text": "Example 8: weekly wages 700, code F; 60% of the services in Connecticut (CT-W4NA)",
+    "period": "weekly",
+    "wages": 700,
+    "certificate": {
+      "WithholdingCode": "F"
+    },
+    "expected": 17.65,
+    "intermediate": {
+      "annualized": 36400,
+      "exemption": 8000,
+      "taxable": 28400,
+      "step7": 1028,
+      "step8": 0,
+      "step9": 0,
+      "step10": 1028,
+      "credit": 0.1,
+      "annual": 925.2
+    },
+    "method": "wage bracket table",
+    "formula": 17.79,
+    "connecticutShare": 0.6,
+    "expectedForShare": 10.59,
+    "source": "us-ct-ip-2026-1"
+  },
+  {
+    "page": 12,
+    "text": "Example 9: weekly wages 1,000, code A; week 1 worked 2 of 5 days in Connecticut by the employer's records",
+    "period": "weekly",
+    "wages": 1000,
+    "certificate": {
+      "WithholdingCode": "A"
+    },
+    "expected": 39.97,
+    "intermediate": {
+      "annualized": 52000,
+      "exemption": 0,
+      "taxable": 52000,
+      "step7": 2110,
+      "step8": 25,
+      "step9": 0,
+      "step10": 2135,
+      "credit": 0.01,
+      "annual": 2113.65
+    },
+    "method": "wage bracket table",
+    "formula": 40.65,
+    "connecticutShare": 0.4,
+    "expectedForShare": 15.99,
+    "source": "us-ct-ip-2026-1"
+  },
+  {
+    "page": 12,
+    "text": "Example 10: biweekly wages 2,300, code B; no allocation, all wages are withheld on",
+    "period": "biweekly",
+    "wages": 2300,
+    "certificate": {
+      "WithholdingCode": "B"
+    },
+    "expected": 78.82,
+    "intermediate": {
+      "annualized": 59800,
+      "exemption": 0,
+      "taxable": 59800,
+      "step7": 2291,
+      "step8": 0,
+      "step9": 0,
+      "step10": 2291,
+      "credit": 0.1,
+      "annual": 2061.9
+    },
+    "method": "wage bracket table",
+    "formula": 79.3,
+    "source": "us-ct-ip-2026-1"
+  },
+  {
+    "page": 8,
+    "text": "Resident credit example 1: a Connecticut resident works in other states; the Connecticut tax is prorated between them and reduced by each state's tax",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 60,
+    "intermediate": {
+      "connecticutTax": 160,
+      "otherStatesTax": [
+        100
+      ]
+    },
+    "method": "resident credit",
+    "source": "us-ct-ip-2026-1"
+  },
+  {
+    "page": 8,
+    "text": "Resident credit example 2: a Connecticut resident works in other states; the Connecticut tax is prorated between them and reduced by each state's tax",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 0,
+    "intermediate": {
+      "connecticutTax": 200,
+      "otherStatesTax": [
+        200
+      ]
+    },
+    "method": "resident credit",
+    "source": "us-ct-ip-2026-1"
+  },
+  {
+    "page": 8,
+    "text": "Resident credit example 3: a Connecticut resident works in other states; the Connecticut tax is prorated between them and reduced by each state's tax",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 0,
+    "intermediate": {
+      "connecticutTax": 250,
+      "otherStatesTax": [
+        300
+      ]
+    },
+    "method": "resident credit",
+    "source": "us-ct-ip-2026-1"
+  },
+  {
+    "page": 8,
+    "text": "Resident credit example 4: a Connecticut resident works in other states; the Connecticut tax is prorated between them and reduced by each state's tax",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 40,
+    "intermediate": {
+      "connecticutTax": 500,
+      "otherStatesTax": [
+        300,
+        210
+      ]
+    },
+    "method": "resident credit",
+    "source": "us-ct-ip-2026-1"
+  }
+]

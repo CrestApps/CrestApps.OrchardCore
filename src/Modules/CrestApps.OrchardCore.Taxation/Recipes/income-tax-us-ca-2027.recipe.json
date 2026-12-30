@@ -1,0 +1,368 @@
+{
+  "name": "IncomeTaxUnitedStatesCalifornia2027",
+  "displayName": "United States Payroll Taxes: California for 2027",
+  "description": "Adds California's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-CA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "california"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "49w656e89jbfhj6wzz8cx4z9t1",
+          "Name": "California income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 11456,
+              "Rate": 0.011,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 11456,
+              "Maximum": 27157,
+              "Rate": 0.022,
+              "FixedAmount": 0,
+              "BaseAmount": 126.02
+            },
+            {
+              "Minimum": 27157,
+              "Maximum": 42861,
+              "Rate": 0.044,
+              "FixedAmount": 0,
+              "BaseAmount": 471.44
+            },
+            {
+              "Minimum": 42861,
+              "Maximum": 59498,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 1162.42
+            },
+            {
+              "Minimum": 59498,
+              "Maximum": 75197,
+              "Rate": 0.088,
+              "FixedAmount": 0,
+              "BaseAmount": 2260.46
+            },
+            {
+              "Minimum": 75197,
+              "Maximum": 384109,
+              "Rate": 0.1023,
+              "FixedAmount": 0,
+              "BaseAmount": 3641.97
+            },
+            {
+              "Minimum": 384109,
+              "Maximum": 460927,
+              "Rate": 0.1133,
+              "FixedAmount": 0,
+              "BaseAmount": 35243.67
+            },
+            {
+              "Minimum": 460927,
+              "Maximum": 768213,
+              "Rate": 0.1243,
+              "FixedAmount": 0,
+              "BaseAmount": 43947.15
+            },
+            {
+              "Minimum": 768213,
+              "Maximum": 1000000,
+              "Rate": 0.1353,
+              "FixedAmount": 0,
+              "BaseAmount": 82142.8
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.1463,
+              "FixedAmount": 0,
+              "BaseAmount": 113503.58
+            }
+          ]
+        },
+        {
+          "ItemId": "4zmjjvvcmya1evqgf7v8h5y317",
+          "Name": "California income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 22912,
+              "Rate": 0.011,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 22912,
+              "Maximum": 54314,
+              "Rate": 0.022,
+              "FixedAmount": 0,
+              "BaseAmount": 252.03
+            },
+            {
+              "Minimum": 54314,
+              "Maximum": 85722,
+              "Rate": 0.044,
+              "FixedAmount": 0,
+              "BaseAmount": 942.87
+            },
+            {
+              "Minimum": 85722,
+              "Maximum": 118996,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 2324.82
+            },
+            {
+              "Minimum": 118996,
+              "Maximum": 150394,
+              "Rate": 0.088,
+              "FixedAmount": 0,
+              "BaseAmount": 4520.9
+            },
+            {
+              "Minimum": 150394,
+              "Maximum": 768218,
+              "Rate": 0.1023,
+              "FixedAmount": 0,
+              "BaseAmount": 7283.92
+            },
+            {
+              "Minimum": 768218,
+              "Maximum": 921854,
+              "Rate": 0.1133,
+              "FixedAmount": 0,
+              "BaseAmount": 70487.32
+            },
+            {
+              "Minimum": 921854,
+              "Maximum": 1000000,
+              "Rate": 0.1243,
+              "FixedAmount": 0,
+              "BaseAmount": 87894.28
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": 1536426,
+              "Rate": 0.1353,
+              "FixedAmount": 0,
+              "BaseAmount": 97607.83
+            },
+            {
+              "Minimum": 1536426,
+              "Maximum": null,
+              "Rate": 0.1463,
+              "FixedAmount": 0,
+              "BaseAmount": 170186.27
+            }
+          ]
+        },
+        {
+          "ItemId": "44xmweyszqg61q07mbdndsamh4",
+          "Name": "California income tax 2027-01-01 Brackets.HeadOfHousehold",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 22927,
+              "Rate": 0.011,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 22927,
+              "Maximum": 54316,
+              "Rate": 0.022,
+              "FixedAmount": 0,
+              "BaseAmount": 252.2
+            },
+            {
+              "Minimum": 54316,
+              "Maximum": 70018,
+              "Rate": 0.044,
+              "FixedAmount": 0,
+              "BaseAmount": 942.76
+            },
+            {
+              "Minimum": 70018,
+              "Maximum": 86654,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 1633.65
+            },
+            {
+              "Minimum": 86654,
+              "Maximum": 102356,
+              "Rate": 0.088,
+              "FixedAmount": 0,
+              "BaseAmount": 2731.63
+            },
+            {
+              "Minimum": 102356,
+              "Maximum": 522385,
+              "Rate": 0.1023,
+              "FixedAmount": 0,
+              "BaseAmount": 4113.41
+            },
+            {
+              "Minimum": 522385,
+              "Maximum": 626864,
+              "Rate": 0.1133,
+              "FixedAmount": 0,
+              "BaseAmount": 47082.38
+            },
+            {
+              "Minimum": 626864,
+              "Maximum": 1000000,
+              "Rate": 0.1243,
+              "FixedAmount": 0,
+              "BaseAmount": 58919.85
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": 1034000,
+              "Rate": 0.1353,
+              "FixedAmount": 0,
+              "BaseAmount": 105300.65
+            },
+            {
+              "Minimum": 1034000,
+              "Maximum": null,
+              "Rate": 0.1463,
+              "FixedAmount": 0,
+              "BaseAmount": 109900.85
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4m22kfgesd6f8brmqnm8dk0sc0",
+          "TaxCode": "US-CA-SIT",
+          "Name": "California income tax",
+          "Jurisdiction": "US-CA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 6.6,
+          "SupplementalRates": {
+            "Bonus": 10.23
+          },
+          "Tables": {
+            "Brackets.Single": "49w656e89jbfhj6wzz8cx4z9t1",
+            "Brackets.Married": "4zmjjvvcmya1evqgf7v8h5y317",
+            "Brackets.HeadOfHousehold": "44xmweyszqg61q07mbdndsamh4"
+          },
+          "Parameters": {
+            "NoTaxThreshold.Single": 19528,
+            "NoTaxThreshold.Married": 19528,
+            "NoTaxThreshold.Married.2+": 39056,
+            "NoTaxThreshold.HeadOfHousehold": 39056,
+            "StandardDeduction.Single": 5900,
+            "StandardDeduction.Married": 5900,
+            "StandardDeduction.Married.2+": 11800,
+            "StandardDeduction.HeadOfHousehold": 11800,
+            "AllowanceCredit": 173.8,
+            "Allowance:EstimatedDeductions": 1000
+          },
+          "SourceId": "us-ca-methb-2027",
+          "SourcePage": "5-10",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4n1fsvk3wrkgp9v7wz1ar41zk2",
+          "TaxCode": "US-CA-SUI",
+          "Name": "California unemployment insurance",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 3.4,
+          "WageBase": 7000,
+          "SourceId": "us-ca-de44-2027",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4ed87ew5zm1r4rfx4rsg4xveda",
+          "TaxCode": "US-CA-ETT",
+          "Name": "California employment training tax",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.1,
+          "WageBase": 7000,
+          "Program": "US-CA-ETT",
+          "SourceId": "us-ca-de44-2027",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4grt1mccb3nzc6c7nfrmv2yw1a",
+          "TaxCode": "US-CA-SDI",
+          "Name": "California disability insurance (SDI)",
+          "Jurisdiction": "US-CA",
+          "Category": "Unemployment",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 1.4,
+          "PayerValue": "PaidShare",
+          "Program": "US-CA-SDI",
+          "SourceId": "us-ca-de44-2027",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

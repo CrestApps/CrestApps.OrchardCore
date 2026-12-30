@@ -1,0 +1,34 @@
+[
+  {
+    "page": 51,
+    "text": "Married person whose spouse does not work, one child",
+    "period": "semimonthly",
+    "wages": 2000.0,
+    "certificate": {
+      "MaritalStatus": "C",
+      "TotalAllowances": 1
+    },
+    "expected": 27.03,
+    "intermediate": {
+      "standardDeduction": 1250.0,
+      "dependentAllowance": 208.33,
+      "taxable": 541.67
+    }
+  },
+  {
+    "page": 52,
+    "text": "Head of household, two children",
+    "period": "biweekly",
+    "wages": 935.0,
+    "certificate": {
+      "MaritalStatus": "D",
+      "TotalAllowances": 2
+    },
+    "expected": 0.0,
+    "intermediate": {
+      "standardDeduction": 576.92,
+      "dependentAllowance": 384.62,
+      "taxable": 0.0
+    }
+  }
+]

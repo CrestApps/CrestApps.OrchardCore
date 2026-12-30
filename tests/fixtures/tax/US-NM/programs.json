@@ -1,0 +1,102 @@
+{
+  "jurisdiction": "US-NM",
+  "sources": [
+    {
+      "id": "us-nm-wc-fee",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Withholding tax and workers' compensation fee",
+      "edition": "web page with dated amounts",
+      "url": "https://www.tax.newmexico.gov/businesses/withholding-tax-and-workers-compensation/",
+      "sha256": "8f9e59c8f1cf5b13b05c6cf8c4ab1a60bd5a94e550538797297dbcecee392ea4",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2028-06-30"
+    },
+    {
+      "id": "us-nm-wc-fee-rule",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Workers' compensation fee (who counts; its amounts are older)",
+      "edition": "October 21, 2020",
+      "url": "https://www.tax.newmexico.gov/governments/2020/10/21/workers-compensation-fee/",
+      "sha256": "3180894c699d47c0dc28960ee6fd76c6f17cc87e2c7ff88c785a80e78e2b4695",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nm-wc-change-2026",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Workers' compensation fee payment update",
+      "edition": "January 2026",
+      "url": "https://www.tax.newmexico.gov/individuals/wp-content/uploads/sites/5/2026/01/WKC-Fee-Payment-Other-Update-.pdf",
+      "sha256": "3c7bb317c905d1206fdacd9dc10a97da88689d049ac2a7325e6ba104bf98d124",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "Unemployment wage base and new employer rate for 2026 and 2027: www.dws.state.nm.us refuses automated requests (\"Request Rejected\"). Address to be read by a person: https://www.dws.state.nm.us/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated."
+  ],
+  "unemployment": {
+    "agency": "New Mexico Department of Workforce Solutions",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "WCFEE",
+      "name": "Workers' compensation fee",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-nm-wc-fee",
+          "page": 1,
+          "perQuarterEmployee": 2.25,
+          "perQuarterEmployer": 2.55,
+          "note": "From July 1, 2025 and before July 1, 2028. Then $2.38 and $2.68 until July 1, 2033, then $2.50 and $2.80."
+        },
+        "2027": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-nm-wc-fee",
+          "page": 1,
+          "perQuarterEmployee": 2.25,
+          "perQuarterEmployer": 2.55,
+          "note": "From July 1, 2025 and before July 1, 2028. Then $2.38 and $2.68 until July 1, 2033, then $2.50 and $2.80."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "$2.55 from the employer and $2.25 from the employee each quarter.",
+      "privatePlan": "",
+      "exemptions": "Employers not covered by the Workers' Compensation Act.",
+      "taxableWages": "A flat amount per covered employee working on the last day of the quarter. Reported on Form TRD-41431."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "The unemployment wage file was not read.",
+    "source": ""
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "source": "us-ct-tables-2026",
+  "cells": 2780,
+  "wageInBracket": "not stated; every cell equals the rules at the middle of the bracket",
+  "rounding": "to the cent; ties at half a cent go down in 23 cells and up in others",
+  "page": "1-8",
+  "notes": "wages 'greater than' from, 'less than or equal to' to; status = withholding code; the allowances column is empty. The open top row (weekly 1,932, biweekly 3,865, semimonthly 4,187, monthly 8,375) says 'Refer to TPG-211'. Also printed in IP 2026(1) p. 32-39 (2026). The 2026 PDF draws its text as shapes and has no text layer: the figures were read by recognizing the characters of the rendered pages (all 556 rows x 7 numbers); they are the same as the 2027 text, as the 2027 rules state.",
+  "tables": [
+    {
+      "file": "weekly-a.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "weekly-b.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "weekly-c.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "weekly-d.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "weekly-f.csv",
+      "cells": 139,
+      "matched": 138
+    },
+    {
+      "file": "biweekly-a.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "biweekly-b.csv",
+      "cells": 139,
+      "matched": 137
+    },
+    {
+      "file": "biweekly-c.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "biweekly-d.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "biweekly-f.csv",
+      "cells": 139,
+      "matched": 137
+    },
+    {
+      "file": "semimonthly-a.csv",
+      "cells": 139,
+      "matched": 135
+    },
+    {
+      "file": "semimonthly-b.csv",
+      "cells": 139,
+      "matched": 136
+    },
+    {
+      "file": "semimonthly-c.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "semimonthly-d.csv",
+      "cells": 139,
+      "matched": 136
+    },
+    {
+      "file": "semimonthly-f.csv",
+      "cells": 139,
+      "matched": 132
+    },
+    {
+      "file": "monthly-a.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "monthly-b.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "monthly-c.csv",
+      "cells": 139,
+      "matched": 139
+    },
+    {
+      "file": "monthly-d.csv",
+      "cells": 139,
+      "matched": 138
+    },
+    {
+      "file": "monthly-f.csv",
+      "cells": 139,
+      "matched": 139
+    }
+  ]
+}

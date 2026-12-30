@@ -297,7 +297,7 @@ public sealed class PayStatementCheckVoucherSource : ICheckVoucherSource
         string Money(decimal value)
             => string.IsNullOrEmpty(statement.Currency) ? value.ToString("N2", CultureInfo.CurrentCulture) : CurrencyScale.FormatForDisplay(value, statement.Currency, CultureInfo.CurrentCulture);
 
-        foreach (var line in statement.Lines.Where(line => line.Type != PayLineType.Memo))
+        foreach (var line in statement.Lines.Where(line => line.Type != PayLineType.Memo && !line.IsRecordOnly))
         {
             var key = line.Type == PayLineType.Tax ? PayAccumulators.TaxKey(line.TaxCode) : PayAccumulators.CodeKey(line.PayCodeId);
             var sign = line.Type is PayLineType.Deduction or PayLineType.Tax && line.Payer == PayLinePayer.Employee ? -1 : 1;

@@ -1,0 +1,127 @@
+[
+  {
+    "page": 5,
+    "text": "Example 1: single, annual wage 25,000, 0 allowances, federal withholding 1,000",
+    "period": "annual",
+    "wages": 25000,
+    "federalTaxWithheld": 1000,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 0
+    },
+    "expected": 1780,
+    "intermediate": {
+      "standardDeduction": 3000,
+      "base": 21000,
+      "baseOver": 11750,
+      "excess": 9250,
+      "taxOnFirst": 971,
+      "taxOnExcess": 809
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 2: the same employee, annual tax divided by 12",
+    "period": "monthly",
+    "annualWages": 25000,
+    "annualFederalTaxWithheld": 1000,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 0
+    },
+    "expected": 148,
+    "intermediate": {
+      "annualTax": 1780
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 2: the same employee, annual tax divided by 24",
+    "period": "semimonthly",
+    "annualWages": 25000,
+    "annualFederalTaxWithheld": 1000,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 0
+    },
+    "expected": 74,
+    "intermediate": {
+      "annualTax": 1780
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 2: the same employee, annual tax divided by 26",
+    "period": "biweekly",
+    "annualWages": 25000,
+    "annualFederalTaxWithheld": 1000,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 0
+    },
+    "expected": 68,
+    "intermediate": {
+      "annualTax": 1780
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 2: the same employee, annual tax divided by 52",
+    "period": "weekly",
+    "annualWages": 25000,
+    "annualFederalTaxWithheld": 1000,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 0
+    },
+    "expected": 34,
+    "intermediate": {
+      "annualTax": 1780
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 2: the same employee, annual tax divided by 260",
+    "period": "daily",
+    "annualWages": 25000,
+    "annualFederalTaxWithheld": 1000,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 0
+    },
+    "expected": 7,
+    "intermediate": {
+      "annualTax": 1780
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 3: single, 132,000 a year, four allowances, federal tax withheld 21,098: the most that may be subtracted",
+    "period": "annual",
+    "wages": 132000,
+    "federalTaxWithheld": 21098,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Allowances": 4
+    },
+    "expected": null,
+    "intermediate": {
+      "federalTaxSubtraction": 5400
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 4: married withholding at the higher single rate, 175,000 a year, four allowances: no federal subtraction and no allowances",
+    "period": "annual",
+    "wages": 175000,
+    "certificate": {
+      "WithholdingStatus": "Married, but withhold at the higher single rate",
+      "Allowances": 4
+    },
+    "expected": null,
+    "intermediate": {
+      "federalTaxSubtraction": 0,
+      "allowancesUsed": 0
+    }
+  }
+]

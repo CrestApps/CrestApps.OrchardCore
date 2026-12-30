@@ -1,0 +1,709 @@
+{
+  "taxYear": 2026,
+  "note": "Worked examples of Publication 15 (sections 7, 9, 11, 13) and Publication 15-T. page = PDF page = printed page; evidence = phrases of that page (or its continuation on the next page). Dates that the publication prints without a year are MM-DD. Section 6 (tips) and section 14 (FUTA) of Publication 15 contain rules but no worked example; those of Form 940 are in ../2026/forms.json.",
+  "examples": [
+    {
+      "id": "p15-s7-example1",
+      "source": "p15-2026",
+      "section": "7",
+      "page": 24,
+      "title": "Supplemental wages not identified separately: one total for a regular payroll period",
+      "input": {
+        "formW4": "2019-or-earlier",
+        "status": "Single",
+        "allowances": 1,
+        "period": "monthly",
+        "regularWages": 1000,
+        "secondMonth": {
+          "salary": 1000,
+          "commission": 500,
+          "combined": 1500
+        },
+        "method": "wage bracket, Publication 15-T Worksheet 3 and section 3"
+      },
+      "expected": {
+        "firstMonthWithholding": 2,
+        "secondMonthWithholding": 53
+      },
+      "evidence": [
+        "most recent Form W-4 is from 2018",
+        "you withhold $2 from this amount",
+        "total of $1,500. The correct withholding from the tables is $53"
+      ]
+    },
+    {
+      "id": "p15-s7-example2",
+      "source": "p15-2026",
+      "section": "7",
+      "page": 24,
+      "title": "Supplemental wages, method 1b (aggregate with the most recent base salary)",
+      "input": {
+        "formW4": "2020-or-later",
+        "status": "Single",
+        "step2": false,
+        "period": "monthly",
+        "regularWages": 2000,
+        "bonus": 1000,
+        "method": "wage bracket, Publication 15-T Worksheet 2 and section 2"
+      },
+      "expected": {
+        "regularWithholding": 65,
+        "combinedWages": 3000,
+        "combinedWithholding": 179,
+        "bonusWithholding": 114
+      },
+      "evidence": [
+        "you withhold $65. On May 15",
+        "combined $3,000 amount to be $179",
+        "($179 – $65 = $114)"
+      ]
+    },
+    {
+      "id": "p15-s7-example3",
+      "source": "p15-2026",
+      "section": "7",
+      "page": 24,
+      "title": "Supplemental wages, flat rate",
+      "input": {
+        "bonus": 1000,
+        "rate": "0.22"
+      },
+      "expected": {
+        "bonusWithholding": 220
+      },
+      "evidence": [
+        "You withhold 22% of $1,000, or $220"
+      ]
+    },
+    {
+      "id": "p15-s7-example4",
+      "source": "p15-2026",
+      "section": "7",
+      "page": 24,
+      "title": "Second supplemental payment in the same payroll period, method 1b",
+      "input": {
+        "regularWages": 2000,
+        "firstBonus": 1000,
+        "secondBonus": 2000
+      },
+      "expected": {
+        "combinedWages": 5000,
+        "combinedWithholding": 419,
+        "secondBonusWithholding": 240
+      },
+      "evidence": [
+        "combined $5,000 amount to be $419",
+        "($419 – $65 – $114 = $240)"
+      ]
+    },
+    {
+      "id": "p15-s9-successor-employer",
+      "source": "p15-2026",
+      "section": "9",
+      "page": 30,
+      "title": "Successor employer: wages paid by the predecessor count toward the wage base",
+      "input": {
+        "socialSecurityWageBase": 184500,
+        "wagesPaidByPredecessor": 2000
+      },
+      "expected": {
+        "remainingSocialSecurityWages": 182500,
+        "medicare": "all wages",
+        "additionalMedicareThreshold": 200000,
+        "predecessorWagesCountTowardThreshold": true
+      },
+      "evidence": [
+        "first $182,500 ($184,500 minus $2,000)"
+      ]
+    },
+    {
+      "id": "p15-s9-farm-employer-pays-employee-share",
+      "source": "p15-2026",
+      "section": "9",
+      "page": 30,
+      "title": "Farm employer pays the employee's social security and Medicare share",
+      "input": {
+        "wages": 1000,
+        "employeeShareRate": "0.0765"
+      },
+      "expected": {
+        "employeeShare": "76.50",
+        "w2Box1": "1076.50",
+        "w2Box3": "1000.00",
+        "w2Box5": "1000.00"
+      },
+      "evidence": [
+        "enters $1,076.50 in box 1",
+        "($1,000 wages plus $76.50",
+        "enters $1,000.00 in boxes 3 and 5"
+      ]
+    },
+    {
+      "id": "p15-s11-farm-and-nonfarm",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 32,
+      "title": "Farm and nonfarm taxes are deposited separately",
+      "input": {
+        "schedule": "monthly",
+        "month": "2026-04",
+        "form941Liability": 1500,
+        "form943Liability": 1200
+      },
+      "expected": {
+        "deposits": [
+          {
+            "form": "941/944",
+            "amount": 1500,
+            "due": "05-15"
+          },
+          {
+            "form": "943",
+            "amount": 1200,
+            "due": "05-15"
+          }
+        ]
+      },
+      "evidence": [
+        "is $1,500 reportable on Form 941/944 and $1,200 reportable on Form 943, deposit both amounts by May 15"
+      ]
+    },
+    {
+      "id": "p15-s11-lookback-adjustment",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 32,
+      "title": "An adjustment (Form 941-X) does not change the lookback total",
+      "input": {
+        "lookbackOriginallyReported": 45000,
+        "laterCorrection": 10000
+      },
+      "expected": {
+        "schedule": "monthly",
+        "year": 2026,
+        "correctionCountsAsTaxesOfYear": false
+      },
+      "evidence": [
+        "originally reported a tax liability of $45,000",
+        "This employer is a monthly schedule depositor for 2026"
+      ]
+    },
+    {
+      "id": "p15-s11-rose-co",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 33,
+      "title": "Monthly and semiweekly schedules from the lookback period (Form 941)",
+      "input": {
+        "taxesByQuarter": {
+          "2023-Q3": 12000,
+          "2023-Q4": 12000,
+          "2024-Q1": 12000,
+          "2024-Q2": 12000,
+          "2024-Q3": 12000,
+          "2024-Q4": 12000,
+          "2025-Q1": 12000,
+          "2025-Q2": 15000
+        }
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2025,
+            "lookbackTotal": 48000,
+            "schedule": "monthly"
+          },
+          {
+            "year": 2026,
+            "lookbackTotal": 51000,
+            "schedule": "semiweekly"
+          }
+        ]
+      },
+      "evidence": [
+        "Rose Co. reported Form 941 taxes as follows",
+        "Rose Co. is a monthly schedule depositor for 2025",
+        "However, for 2026, Rose Co. will be a semiweekly schedule depositor"
+      ]
+    },
+    {
+      "id": "p15-s11-red-co",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 34,
+      "title": "Monthly and semiweekly schedules from the lookback period (Form 943)",
+      "input": {
+        "form943Line13": {
+          "2024": 48000,
+          "2025": 60000
+        }
+      },
+      "expected": {
+        "years": [
+          {
+            "year": 2026,
+            "lookbackYear": 2024,
+            "schedule": "monthly"
+          },
+          {
+            "year": 2027,
+            "lookbackYear": 2025,
+            "schedule": "semiweekly"
+          }
+        ]
+      },
+      "evidence": [
+        "on its 2024 Form 943, line 13, of $48,000. On its 2025 Form 943, line 13, it reported taxes of $60,000",
+        "for 2027, Red Co. will be a semiweekly schedule depositor"
+      ]
+    },
+    {
+      "id": "p15-s11-semiweekly-two-quarters",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 33,
+      "title": "A semiweekly period that spans two quarters: two deposits, one due date",
+      "input": {
+        "payDates": [
+          "2026-09-30",
+          "2026-10-02"
+        ]
+      },
+      "expected": {
+        "deposits": [
+          {
+            "payDate": "2026-09-30",
+            "due": "2026-10-07"
+          },
+          {
+            "payDate": "2026-10-02",
+            "due": "2026-10-07"
+          }
+        ]
+      },
+      "evidence": [
+        "Wednesday, September 30, 2026 (third quarter), and another pay date on Friday, October 2, 2026 (fourth quarter), two separate deposits",
+        "due on Wednesday, October 7, 2026"
+      ]
+    },
+    {
+      "id": "p15-s11-friday-holiday",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 34,
+      "title": "A deposit due on a legal holiday",
+      "input": {
+        "due": "Friday, a legal holiday"
+      },
+      "expected": {
+        "timelyIfMadeBy": "the following Monday, if it is a business day"
+      },
+      "evidence": [
+        "made by the following Monday (if that Monday is a business day)"
+      ]
+    },
+    {
+      "id": "p15-s11-monday-holiday",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 34,
+      "title": "Semiweekly depositors have at least 3 business days",
+      "input": {
+        "payDate": "Friday",
+        "legalHoliday": "the following Monday"
+      },
+      "expected": {
+        "normalDue": "Wednesday",
+        "due": "Thursday"
+      },
+      "evidence": [
+        "normally due on Wednesday may be made on Thursday"
+      ]
+    },
+    {
+      "id": "p15-s11-spruce-co",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 34,
+      "title": "Monthly schedule",
+      "input": {
+        "payMonths": [
+          "2026-03"
+        ],
+        "noPayMonths": [
+          "2026-04"
+        ]
+      },
+      "expected": {
+        "deposits": [
+          {
+            "month": "2026-03",
+            "due": "2026-04-15"
+          }
+        ],
+        "none": [
+          {
+            "month": "2026-04",
+            "wouldBeDue": "2026-05-15"
+          }
+        ]
+      },
+      "evidence": [
+        "paid wages each Friday during March but didn’t pay any wages during April",
+        "March paydays by April 15",
+        "April (due by May 15)"
+      ]
+    },
+    {
+      "id": "p15-s11-green-inc",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 34,
+      "title": "Semiweekly schedule, paid once a month",
+      "input": {
+        "payDate": "2026-05-29"
+      },
+      "expected": {
+        "due": "2026-06-03"
+      },
+      "evidence": [
+        "May 29, 2026 (Friday), payday must be deposited by June 3, 2026 (Wednesday)"
+      ]
+    },
+    {
+      "id": "p15-s11-next-day-two-periods",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 34,
+      "title": "$100,000 next-day rule: liability is not accumulated across deposit periods",
+      "input": {
+        "schedule": "semiweekly",
+        "liabilities": [
+          {
+            "day": "Tuesday",
+            "amount": 95000
+          },
+          {
+            "day": "Wednesday",
+            "amount": 10000
+          }
+        ]
+      },
+      "expected": {
+        "nextDayRule": false,
+        "deposits": [
+          {
+            "amount": 95000,
+            "due": "Friday"
+          },
+          {
+            "amount": 10000,
+            "due": "following Wednesday"
+          }
+        ]
+      },
+      "evidence": [
+        "Thus, $95,000 must be deposited by Friday and $10,000 must be deposited by the following Wednesday"
+      ]
+    },
+    {
+      "id": "p15-s11-fir-co",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 35,
+      "title": "$100,000 next-day rule: accumulation starts again on the next day",
+      "input": {
+        "schedule": "semiweekly",
+        "liabilities": [
+          {
+            "day": "Monday",
+            "amount": 110000
+          },
+          {
+            "day": "Tuesday",
+            "amount": 30000
+          }
+        ]
+      },
+      "expected": {
+        "deposits": [
+          {
+            "amount": 110000,
+            "due": "Tuesday",
+            "rule": "next day"
+          },
+          {
+            "amount": 30000,
+            "due": "Friday",
+            "rule": "semiweekly"
+          }
+        ]
+      },
+      "evidence": [
+        "accumulates taxes of $110,000 and must deposit this amount on Tuesday",
+        "must deposit the $30,000 by Friday"
+      ]
+    },
+    {
+      "id": "p15-s11-elm-inc",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 35,
+      "title": "$100,000 next-day rule in the first year of a business",
+      "input": {
+        "started": "2026-05-04",
+        "liabilities": [
+          {
+            "date": "2026-05-06",
+            "amount": 40000
+          },
+          {
+            "date": "2026-05-08",
+            "amount": 60000
+          }
+        ]
+      },
+      "expected": {
+        "scheduleBefore": "monthly",
+        "deposit": {
+          "amount": 100000,
+          "due": "2026-05-11"
+        },
+        "semiweeklyFrom": "2026-05-09",
+        "semiweeklyThroughYear": 2027
+      },
+      "evidence": [
+        "started its business on May 4, 2026. On Wednesday, May 6",
+        "On Friday, May 8",
+        "semiweekly schedule depositor on May 9",
+        "remainder of 2026 and for 2027",
+        "deposit the $100,000 by Monday, May 11"
+      ]
+    },
+    {
+      "id": "p15-s11-shortfall-makeup",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 35,
+      "title": "Shortfall makeup date of a semiweekly depositor",
+      "input": {
+        "cases": [
+          {
+            "shortfallMonth": "2026-04"
+          },
+          {
+            "payDate": "2026-06-26",
+            "depositDue": "2026-07-01",
+            "returnDue": "2026-07-31"
+          }
+        ]
+      },
+      "expected": {
+        "makeupDates": [
+          "2026-05-15",
+          "2026-07-31"
+        ],
+        "firstWednesdayOrFridayOfSecondCase": "2026-08-19"
+      },
+      "evidence": [
+        "makeup date is May 15, 2026 (Friday)",
+        "July 31, 2026) would come before the August 19, 2026 (Wednesday)",
+        "must be deposited by July 31, 2026"
+      ]
+    },
+    {
+      "id": "p15-s11-deposits-applied",
+      "source": "p15-2026",
+      "section": "11",
+      "page": 36,
+      "title": "Deposits are applied to the most recent liability first",
+      "input": {
+        "required": [
+          {
+            "due": "04-15",
+            "amount": 1000
+          },
+          {
+            "due": "05-15",
+            "amount": 1500
+          }
+        ],
+        "made": [
+          {
+            "date": "05-15",
+            "amount": 2000
+          }
+        ]
+      },
+      "expected": {
+        "appliedTo": [
+          {
+            "due": "05-15",
+            "amount": 1500
+          },
+          {
+            "due": "04-15",
+            "amount": 500
+          }
+        ],
+        "undeposited": [
+          {
+            "due": "04-15",
+            "amount": 500
+          }
+        ]
+      },
+      "evidence": [
+        "$1,000 on April 15 and $1,500 on May 15",
+        "$500 of the April 15 liability remains undeposited"
+      ]
+    },
+    {
+      "id": "p15-s13-cedar",
+      "source": "p15-2026",
+      "section": "13",
+      "page": 41,
+      "title": "Current-period adjustments on Form 941",
+      "input": {
+        "withheldMoreThanComputed": "1.44",
+        "thirdPartySickPayTaxes": 2000,
+        "employeeSharePaidByThirdParty": 1000,
+        "uncollectedEmployeeShareOnFormerEmployeesLifeInsurance": 200
+      },
+      "expected": {
+        "form941": {
+          "line7": "1.44",
+          "line8": "-1000.00",
+          "line9": "-200.00"
+        }
+      },
+      "evidence": [
+        "positive $1.44 fractions-of-cents adjustment on Form 941, line 7",
+        "$1,000 sick pay adjustment (negative) on Form 941, line 8",
+        "negative $200 adjustment on Form 941, line 9"
+      ]
+    },
+    {
+      "id": "p15t-nonresident-alien",
+      "source": "p15t-2026",
+      "section": "Withholding Adjustment for Nonresident Alien Employees",
+      "page": 7,
+      "title": "Nonresident alien employee, wage bracket method",
+      "input": {
+        "wages": 300,
+        "period": "weekly",
+        "formW4": "2019",
+        "status": "Single",
+        "allowances": 1,
+        "addition": "226.90"
+      },
+      "expected": {
+        "wagesForTables": "526.90",
+        "withholding": 31
+      },
+      "note": "The addition is not wages: not in the boxes of Form W-2, and not used for social security, Medicare or FUTA tax, nor with the flat rates for supplemental wages.",
+      "evidence": [
+        "An employer pays wages of $300 for a weekly payroll period",
+        "($526.90 total)",
+        "the employer would withhold $31"
+      ]
+    }
+  ],
+  "nonresidentAlienAdditions": {
+    "source": "p15t-2026",
+    "tables": {
+      "table1": {
+        "page": 6,
+        "weekly": "226.90",
+        "biweekly": "453.80",
+        "semimonthly": "491.70",
+        "monthly": "983.30",
+        "quarterly": "2950.00",
+        "semiannually": "5900.00",
+        "annually": "11800.00",
+        "daily": "45.40",
+        "appliesTo": "Employees first paid wages before 2020 who have not submitted a Form W-4 for 2020 or later",
+        "derivation": "Every amount equals the annual amount divided by the pay periods, rounded half up to ten cents (observed, not stated by the publication)."
+      },
+      "table2": {
+        "page": 7,
+        "weekly": "309.60",
+        "biweekly": "619.20",
+        "semimonthly": "670.80",
+        "monthly": "1341.70",
+        "quarterly": "4025.00",
+        "semiannually": "8050.00",
+        "annually": "16100.00",
+        "daily": "61.90",
+        "appliesTo": "Employees who submitted a Form W-4 for 2020 or later, or who were first paid wages in 2020 or later",
+        "derivation": "Every amount equals the annual amount divided by the pay periods, rounded half up to ten cents (observed, not stated by the publication)."
+      }
+    }
+  },
+  "facts": {
+    "source": "p15-2026",
+    "lookback": {
+      "page": 32,
+      "form941": [
+        "2024-07-01",
+        "2025-06-30"
+      ],
+      "form941IfForm944FiledInEitherOfTwoPriorYears": 2024,
+      "forms943And944And945": 2024,
+      "monthlyIfAtMost": 50000
+    },
+    "legalHolidays": {
+      "page": 34,
+      "scope": "District of Columbia only; other statewide holidays do not count",
+      "dates": [
+        "2026-01-01",
+        "2026-01-19",
+        "2026-02-16",
+        "2026-04-16",
+        "2026-05-25",
+        "2026-06-19",
+        "2026-07-03",
+        "2026-09-07",
+        "2026-10-12",
+        "2026-11-11",
+        "2026-11-26",
+        "2026-12-25"
+      ]
+    },
+    "futa": {
+      "pages": [
+        43,
+        44,
+        45
+      ],
+      "rate": "0.060",
+      "wageBase": 7000,
+      "maximumCredit": "0.054",
+      "rateAfterCredit": "0.006",
+      "depositIfMoreThan": 500,
+      "quarterlyDueDates": [
+        "04-30",
+        "07-31",
+        "10-31",
+        "01-31"
+      ],
+      "form940For": 2025,
+      "form940Due": "2026-02-02",
+      "form940DueIfAllDeposited": "2026-02-10",
+      "tests": {
+        "general": {
+          "wagesInAnyQuarter": 1500,
+          "weeksWithEmployee": 20
+        },
+        "household": {
+          "cashWagesInAnyQuarter": 1000
+        },
+        "farm": {
+          "cashWagesInAnyQuarter": 20000,
+          "employees": 10,
+          "weeks": 20
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1472 @@
+{
+  "jurisdiction": "US-NE",
+  "status": "complete",
+  "gaps": [
+    "Residents of Nebraska who work in another state are not covered by the circular (it points to 316 Neb. Admin. Code ch. 21 and 22).",
+    "The circular has no worked withholding examples."
+  ],
+  "sources": [
+    {
+      "id": "us-ne-ciren-2026",
+      "agency": "Nebraska Department of Revenue",
+      "title": "2026 Nebraska Circular EN (8-429-1998)",
+      "edition": "Rev. 11-2025",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/business/Cir_En_2025/2026cir_en_whole.pdf",
+      "sha256": "b6a3985ee03873aa1d16c1e9267c6de0acd8598a6e59db6b388dce649c1f3991",
+      "fetched": "2026-12-29",
+      "pages": 31,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ne-ciren-2027",
+      "agency": "Nebraska Department of Revenue",
+      "title": "2027 Nebraska Circular EN (8-429-1998)",
+      "edition": "Rev. 8-2026",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/business/Cir_En_2026/2027cir_en_whole.pdf",
+      "sha256": "89fd17545c174583295dd25ea47a2e509fc10d07435a623197c819bb7a470ba6",
+      "fetched": "2026-12-29",
+      "pages": 31,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ne-w4n",
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form W-4N, Nebraska Withholding Allowance Certificate (8-810-2019)",
+      "edition": "Rev. 1-2022",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/w4n.pdf",
+      "sha256": "f6a5d7f7506937360f693e0be02cb21c38283f659bca357b85e27bac69d9c110",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ne-ciren-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Multiply the allowance value of the payroll period by the allowances claimed. [p. 9]",
+        "Subtract it from the taxable wages of the period. [p. 9]",
+        "Use the percentage table for the payroll period and marital status: base amount + rate x (amount - lower limit). [p. 9, 12, 13]",
+        "Minimum check, for employers with more than 24 employees: if the result is less than 1.5% of the taxable wages, raise it to at least 50% of the withholding for a single employee with one allowance, or for a married employee with two allowances. A lower amount may stay only when the employee gives documents that justify it (children or dependents, marital status, itemized deductions). [p. 2, 9]",
+        "Add the extra amount from W-4N line 2."
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "daily": {
+            "value": 9.38,
+            "page": 9
+          },
+          "weekly": {
+            "value": 46.92,
+            "page": 9
+          },
+          "biweekly": {
+            "value": 93.85,
+            "page": 9
+          },
+          "semimonthly": {
+            "value": 101.67,
+            "page": 9
+          },
+          "monthly": {
+            "value": 203.33,
+            "page": 9
+          },
+          "quarterly": {
+            "value": 610,
+            "page": 9
+          },
+          "semiannual": {
+            "value": 1220,
+            "page": 9
+          },
+          "annual": {
+            "value": 2440,
+            "page": 9
+          }
+        },
+        "minimumRate": {
+          "value": 0.015,
+          "page": 2
+        },
+        "minimumAppliesOverEmployees": {
+          "value": 24,
+          "page": 2
+        },
+        "minimumShareOfReference": {
+          "value": 0.5,
+          "page": 9
+        },
+        "minimumReferenceAllowances": {
+          "single": 1,
+          "married": 2,
+          "page": 9
+        },
+        "supplementalRate": {
+          "value": 0.035,
+          "page": 10
+        }
+      },
+      "brackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 66,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 129,
+            "rate": 0.0322,
+            "base": 1.42
+          },
+          {
+            "over": 419,
+            "rate": 0.0421,
+            "base": 10.76
+          },
+          {
+            "over": 608,
+            "rate": 0.0435,
+            "base": 18.72
+          },
+          {
+            "over": 772,
+            "rate": 0.0448,
+            "base": 25.85
+          },
+          {
+            "over": 1449,
+            "rate": 0.046,
+            "base": 56.18
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 158,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 250,
+            "rate": 0.0322,
+            "base": 2.08
+          },
+          {
+            "over": 623,
+            "rate": 0.0421,
+            "base": 14.09
+          },
+          {
+            "over": 969,
+            "rate": 0.0435,
+            "base": 28.66
+          },
+          {
+            "over": 1203,
+            "rate": 0.0448,
+            "base": 38.84
+          },
+          {
+            "over": 1595,
+            "rate": 0.046,
+            "base": 56.4
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 132,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 258,
+            "rate": 0.0322,
+            "base": 2.85
+          },
+          {
+            "over": 839,
+            "rate": 0.0421,
+            "base": 21.56
+          },
+          {
+            "over": 1216,
+            "rate": 0.0435,
+            "base": 37.43
+          },
+          {
+            "over": 1543,
+            "rate": 0.0448,
+            "base": 51.65
+          },
+          {
+            "over": 2899,
+            "rate": 0.046,
+            "base": 112.4
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 315,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 500,
+            "rate": 0.0322,
+            "base": 4.18
+          },
+          {
+            "over": 1246,
+            "rate": 0.0421,
+            "base": 28.2
+          },
+          {
+            "over": 1938,
+            "rate": 0.0435,
+            "base": 57.33
+          },
+          {
+            "over": 2405,
+            "rate": 0.0448,
+            "base": 77.64
+          },
+          {
+            "over": 3189,
+            "rate": 0.046,
+            "base": 112.76
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 143,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 280,
+            "rate": 0.0322,
+            "base": 3.1
+          },
+          {
+            "over": 909,
+            "rate": 0.0421,
+            "base": 23.35
+          },
+          {
+            "over": 1317,
+            "rate": 0.0435,
+            "base": 40.53
+          },
+          {
+            "over": 1672,
+            "rate": 0.0448,
+            "base": 55.97
+          },
+          {
+            "over": 3140,
+            "rate": 0.046,
+            "base": 121.74
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 341,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 542,
+            "rate": 0.0322,
+            "base": 4.54
+          },
+          {
+            "over": 1350,
+            "rate": 0.0421,
+            "base": 30.56
+          },
+          {
+            "over": 2100,
+            "rate": 0.0435,
+            "base": 62.14
+          },
+          {
+            "over": 2605,
+            "rate": 0.0448,
+            "base": 84.11
+          },
+          {
+            "over": 3455,
+            "rate": 0.046,
+            "base": 122.19
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 286,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 559,
+            "rate": 0.0322,
+            "base": 6.17
+          },
+          {
+            "over": 1818,
+            "rate": 0.0421,
+            "base": 46.71
+          },
+          {
+            "over": 2634,
+            "rate": 0.0435,
+            "base": 81.06
+          },
+          {
+            "over": 3344,
+            "rate": 0.0448,
+            "base": 111.95
+          },
+          {
+            "over": 6281,
+            "rate": 0.046,
+            "base": 243.53
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 683,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 1084,
+            "rate": 0.0322,
+            "base": 9.06
+          },
+          {
+            "over": 2700,
+            "rate": 0.0421,
+            "base": 61.1
+          },
+          {
+            "over": 4200,
+            "rate": 0.0435,
+            "base": 124.25
+          },
+          {
+            "over": 5211,
+            "rate": 0.0448,
+            "base": 168.23
+          },
+          {
+            "over": 6910,
+            "rate": 0.046,
+            "base": 244.35
+          }
+        ],
+        "quarterly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 858,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 1678,
+            "rate": 0.0322,
+            "base": 18.53
+          },
+          {
+            "over": 5453,
+            "rate": 0.0421,
+            "base": 140.09
+          },
+          {
+            "over": 7903,
+            "rate": 0.0435,
+            "base": 243.24
+          },
+          {
+            "over": 10033,
+            "rate": 0.0448,
+            "base": 335.9
+          },
+          {
+            "over": 18843,
+            "rate": 0.046,
+            "base": 730.59
+          }
+        ],
+        "quarterly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 2048,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 3253,
+            "rate": 0.0322,
+            "base": 27.23
+          },
+          {
+            "over": 8100,
+            "rate": 0.0421,
+            "base": 183.3
+          },
+          {
+            "over": 12600,
+            "rate": 0.0435,
+            "base": 372.75
+          },
+          {
+            "over": 15633,
+            "rate": 0.0448,
+            "base": 504.69
+          },
+          {
+            "over": 20730,
+            "rate": 0.046,
+            "base": 733.04
+          }
+        ],
+        "semiannual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 1715,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 3355,
+            "rate": 0.0322,
+            "base": 37.06
+          },
+          {
+            "over": 10905,
+            "rate": 0.0421,
+            "base": 280.17
+          },
+          {
+            "over": 15805,
+            "rate": 0.0435,
+            "base": 486.46
+          },
+          {
+            "over": 20065,
+            "rate": 0.0448,
+            "base": 671.77
+          },
+          {
+            "over": 37685,
+            "rate": 0.046,
+            "base": 1461.15
+          }
+        ],
+        "semiannual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 4095,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 6505,
+            "rate": 0.0322,
+            "base": 54.47
+          },
+          {
+            "over": 16200,
+            "rate": 0.0421,
+            "base": 366.65
+          },
+          {
+            "over": 25200,
+            "rate": 0.0435,
+            "base": 745.55
+          },
+          {
+            "over": 31265,
+            "rate": 0.0448,
+            "base": 1009.38
+          },
+          {
+            "over": 41460,
+            "rate": 0.046,
+            "base": 1466.12
+          }
+        ],
+        "annual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 3430,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 6710,
+            "rate": 0.0322,
+            "base": 74.13
+          },
+          {
+            "over": 21810,
+            "rate": 0.0421,
+            "base": 560.35
+          },
+          {
+            "over": 31610,
+            "rate": 0.0435,
+            "base": 972.93
+          },
+          {
+            "over": 40130,
+            "rate": 0.0448,
+            "base": 1343.55
+          },
+          {
+            "over": 75370,
+            "rate": 0.046,
+            "base": 2922.3
+          }
+        ],
+        "annual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 8190,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 13010,
+            "rate": 0.0322,
+            "base": 108.93
+          },
+          {
+            "over": 32400,
+            "rate": 0.0421,
+            "base": 733.29
+          },
+          {
+            "over": 50400,
+            "rate": 0.0435,
+            "base": 1491.09
+          },
+          {
+            "over": 62530,
+            "rate": 0.0448,
+            "base": 2018.75
+          },
+          {
+            "over": 82920,
+            "rate": 0.046,
+            "base": 2932.22
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 13,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 26,
+            "rate": 0.0322,
+            "base": 0.29
+          },
+          {
+            "over": 84,
+            "rate": 0.0421,
+            "base": 2.16
+          },
+          {
+            "over": 122,
+            "rate": 0.0435,
+            "base": 3.76
+          },
+          {
+            "over": 154,
+            "rate": 0.0448,
+            "base": 5.15
+          },
+          {
+            "over": 290,
+            "rate": 0.046,
+            "base": 11.24
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 32,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 50,
+            "rate": 0.0322,
+            "base": 0.41
+          },
+          {
+            "over": 125,
+            "rate": 0.0421,
+            "base": 2.83
+          },
+          {
+            "over": 194,
+            "rate": 0.0435,
+            "base": 5.73
+          },
+          {
+            "over": 241,
+            "rate": 0.0448,
+            "base": 7.77
+          },
+          {
+            "over": 319,
+            "rate": 0.046,
+            "base": 11.26
+          }
+        ],
+        "_page": "12-13",
+        "_note": "Printed limits and base amounts per payroll period, after allowances. single includes head of household; married includes surviving spouse."
+      },
+      "noCertificate": "A federal W-4 made before 2020-01-01 is used for Nebraska. With a federal W-4 from 2020 or later and no W-4N: single with no allowances. [p. 5]",
+      "supplemental": "Paid with regular wages: as one payment. Paid at another time: add to the regular wages of the current or the last preceding period in the same calendar year, or a flat 3.5%. [p. 10]",
+      "rounding": "Not stated. Percentage and bracket tables are in cents.",
+      "extraNotes": [
+        "The wording on p. 9 raises the withholding to \"at least 50% or more\" of the reference amount, not to 1.5% of wages. The shaded cells follow the same rule. W-4N adds that without documents withholding must be 1.5% or an amount in the unshaded area.",
+        "More than 10 allowances with the bracket tables: subtract the extra allowances x allowance value from the wages and use the column for ten. [p. 9]",
+        "Annualized, average estimated, cumulative and part-year methods may be used when also used for federal tax. [p. 8]"
+      ]
+    },
+    {
+      "source": "us-ne-ciren-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Multiply the allowance value of the payroll period by the allowances claimed. [p. 9]",
+        "Subtract it from the taxable wages of the period. [p. 9]",
+        "Use the percentage table for the payroll period and marital status: base amount + rate x (amount - lower limit). [p. 9, 12, 13]",
+        "Minimum check, for employers with more than 24 employees: if the result is less than 1.5% of the taxable wages, raise it to at least 50% of the withholding for a single employee with one allowance, or for a married employee with two allowances. A lower amount may stay only when the employee gives documents that justify it (children or dependents, marital status, itemized deductions). [p. 2, 9]",
+        "Add the extra amount from W-4N line 2."
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "daily": {
+            "value": 9.65,
+            "page": 9
+          },
+          "weekly": {
+            "value": 48.27,
+            "page": 9
+          },
+          "biweekly": {
+            "value": 96.54,
+            "page": 9
+          },
+          "semimonthly": {
+            "value": 104.58,
+            "page": 9
+          },
+          "monthly": {
+            "value": 209.17,
+            "page": 9
+          },
+          "quarterly": {
+            "value": 627.5,
+            "page": 9
+          },
+          "semiannual": {
+            "value": 1255,
+            "page": 9
+          },
+          "annual": {
+            "value": 2510,
+            "page": 9
+          }
+        },
+        "minimumRate": {
+          "value": 0.015,
+          "page": 2
+        },
+        "minimumAppliesOverEmployees": {
+          "value": 24,
+          "page": 2
+        },
+        "minimumShareOfReference": {
+          "value": 0.5,
+          "page": 9
+        },
+        "minimumReferenceAllowances": {
+          "single": 1,
+          "married": 2,
+          "page": 9
+        },
+        "supplementalRate": {
+          "value": 0.035,
+          "page": 10
+        }
+      },
+      "brackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 68,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 133,
+            "rate": 0.0322,
+            "base": 1.47
+          },
+          {
+            "over": 432,
+            "rate": 0.0369,
+            "base": 11.1
+          },
+          {
+            "over": 626,
+            "rate": 0.0381,
+            "base": 18.26
+          },
+          {
+            "over": 794,
+            "rate": 0.0393,
+            "base": 24.66
+          },
+          {
+            "over": 1492,
+            "rate": 0.0403,
+            "base": 52.09
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 162,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 258,
+            "rate": 0.0322,
+            "base": 2.17
+          },
+          {
+            "over": 642,
+            "rate": 0.0369,
+            "base": 14.53
+          },
+          {
+            "over": 998,
+            "rate": 0.0381,
+            "base": 27.67
+          },
+          {
+            "over": 1238,
+            "rate": 0.0393,
+            "base": 36.81
+          },
+          {
+            "over": 1642,
+            "rate": 0.0403,
+            "base": 52.69
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 136,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 266,
+            "rate": 0.0322,
+            "base": 2.94
+          },
+          {
+            "over": 863,
+            "rate": 0.0369,
+            "base": 22.16
+          },
+          {
+            "over": 1252,
+            "rate": 0.0381,
+            "base": 36.51
+          },
+          {
+            "over": 1589,
+            "rate": 0.0393,
+            "base": 49.35
+          },
+          {
+            "over": 2984,
+            "rate": 0.0403,
+            "base": 104.17
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 324,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 515,
+            "rate": 0.0322,
+            "base": 4.32
+          },
+          {
+            "over": 1283,
+            "rate": 0.0369,
+            "base": 29.05
+          },
+          {
+            "over": 1996,
+            "rate": 0.0381,
+            "base": 55.36
+          },
+          {
+            "over": 2476,
+            "rate": 0.0393,
+            "base": 73.65
+          },
+          {
+            "over": 3283,
+            "rate": 0.0403,
+            "base": 105.37
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 147,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 288,
+            "rate": 0.0322,
+            "base": 3.19
+          },
+          {
+            "over": 935,
+            "rate": 0.0369,
+            "base": 24.02
+          },
+          {
+            "over": 1356,
+            "rate": 0.0381,
+            "base": 39.55
+          },
+          {
+            "over": 1721,
+            "rate": 0.0393,
+            "base": 53.46
+          },
+          {
+            "over": 3233,
+            "rate": 0.0403,
+            "base": 112.88
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 351,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 558,
+            "rate": 0.0322,
+            "base": 4.68
+          },
+          {
+            "over": 1390,
+            "rate": 0.0369,
+            "base": 31.47
+          },
+          {
+            "over": 2162,
+            "rate": 0.0381,
+            "base": 59.96
+          },
+          {
+            "over": 2682,
+            "rate": 0.0393,
+            "base": 79.77
+          },
+          {
+            "over": 3557,
+            "rate": 0.0403,
+            "base": 114.16
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 294,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 576,
+            "rate": 0.0322,
+            "base": 6.37
+          },
+          {
+            "over": 1871,
+            "rate": 0.0369,
+            "base": 48.07
+          },
+          {
+            "over": 2712,
+            "rate": 0.0381,
+            "base": 79.1
+          },
+          {
+            "over": 3443,
+            "rate": 0.0393,
+            "base": 106.95
+          },
+          {
+            "over": 6466,
+            "rate": 0.0403,
+            "base": 225.75
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 703,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 1116,
+            "rate": 0.0322,
+            "base": 9.33
+          },
+          {
+            "over": 2780,
+            "rate": 0.0369,
+            "base": 62.91
+          },
+          {
+            "over": 4324,
+            "rate": 0.0381,
+            "base": 119.88
+          },
+          {
+            "over": 5364,
+            "rate": 0.0393,
+            "base": 159.5
+          },
+          {
+            "over": 7114,
+            "rate": 0.0403,
+            "base": 228.28
+          }
+        ],
+        "quarterly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 883,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 1728,
+            "rate": 0.0322,
+            "base": 19.1
+          },
+          {
+            "over": 5613,
+            "rate": 0.0369,
+            "base": 144.2
+          },
+          {
+            "over": 8135,
+            "rate": 0.0381,
+            "base": 237.26
+          },
+          {
+            "over": 10328,
+            "rate": 0.0393,
+            "base": 320.81
+          },
+          {
+            "over": 19398,
+            "rate": 0.0403,
+            "base": 677.26
+          }
+        ],
+        "quarterly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 2108,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 3348,
+            "rate": 0.0322,
+            "base": 28.02
+          },
+          {
+            "over": 8340,
+            "rate": 0.0369,
+            "base": 188.76
+          },
+          {
+            "over": 12973,
+            "rate": 0.0381,
+            "base": 359.72
+          },
+          {
+            "over": 16093,
+            "rate": 0.0393,
+            "base": 478.59
+          },
+          {
+            "over": 21343,
+            "rate": 0.0403,
+            "base": 684.92
+          }
+        ],
+        "semiannual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 1765,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 3455,
+            "rate": 0.0322,
+            "base": 38.19
+          },
+          {
+            "over": 11225,
+            "rate": 0.0369,
+            "base": 288.38
+          },
+          {
+            "over": 16270,
+            "rate": 0.0381,
+            "base": 474.54
+          },
+          {
+            "over": 20655,
+            "rate": 0.0393,
+            "base": 641.61
+          },
+          {
+            "over": 38795,
+            "rate": 0.0403,
+            "base": 1354.51
+          }
+        ],
+        "semiannual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 4215,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 6695,
+            "rate": 0.0322,
+            "base": 56.05
+          },
+          {
+            "over": 16680,
+            "rate": 0.0369,
+            "base": 377.57
+          },
+          {
+            "over": 25945,
+            "rate": 0.0381,
+            "base": 719.45
+          },
+          {
+            "over": 32185,
+            "rate": 0.0393,
+            "base": 957.19
+          },
+          {
+            "over": 42685,
+            "rate": 0.0403,
+            "base": 1369.84
+          }
+        ],
+        "annual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 3530,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 6910,
+            "rate": 0.0322,
+            "base": 76.39
+          },
+          {
+            "over": 22450,
+            "rate": 0.0369,
+            "base": 576.78
+          },
+          {
+            "over": 32540,
+            "rate": 0.0381,
+            "base": 949.1
+          },
+          {
+            "over": 41310,
+            "rate": 0.0393,
+            "base": 1283.24
+          },
+          {
+            "over": 77590,
+            "rate": 0.0403,
+            "base": 2709.04
+          }
+        ],
+        "annual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 8430,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 13390,
+            "rate": 0.0322,
+            "base": 112.1
+          },
+          {
+            "over": 33360,
+            "rate": 0.0369,
+            "base": 755.13
+          },
+          {
+            "over": 51890,
+            "rate": 0.0381,
+            "base": 1438.89
+          },
+          {
+            "over": 64370,
+            "rate": 0.0393,
+            "base": 1914.38
+          },
+          {
+            "over": 85370,
+            "rate": 0.0403,
+            "base": 2739.68
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 14,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 27,
+            "rate": 0.0322,
+            "base": 0.29
+          },
+          {
+            "over": 86,
+            "rate": 0.0369,
+            "base": 2.19
+          },
+          {
+            "over": 125,
+            "rate": 0.0381,
+            "base": 3.63
+          },
+          {
+            "over": 159,
+            "rate": 0.0393,
+            "base": 4.93
+          },
+          {
+            "over": 298,
+            "rate": 0.0403,
+            "base": 10.39
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 32,
+            "rate": 0.0226,
+            "base": 0
+          },
+          {
+            "over": 52,
+            "rate": 0.0322,
+            "base": 0.45
+          },
+          {
+            "over": 128,
+            "rate": 0.0369,
+            "base": 2.9
+          },
+          {
+            "over": 200,
+            "rate": 0.0381,
+            "base": 5.56
+          },
+          {
+            "over": 248,
+            "rate": 0.0393,
+            "base": 7.39
+          },
+          {
+            "over": 328,
+            "rate": 0.0403,
+            "base": 10.53
+          }
+        ],
+        "_page": "12-13",
+        "_note": "Printed limits and base amounts per payroll period, after allowances. single includes head of household; married includes surviving spouse."
+      },
+      "noCertificate": "A federal W-4 made before 2020-01-01 is used for Nebraska. With a federal W-4 from 2020 or later and no W-4N: single with no allowances. [p. 5]",
+      "supplemental": "Paid with regular wages: as one payment. Paid at another time: add to the regular wages of the current or the last preceding period in the same calendar year, or a flat 3.5%. [p. 10]",
+      "rounding": "Not stated. Percentage and bracket tables are in cents.",
+      "extraNotes": [
+        "The wording on p. 9 raises the withholding to \"at least 50% or more\" of the reference amount, not to 1.5% of wages. The shaded cells follow the same rule. W-4N adds that without documents withholding must be 1.5% or an amount in the unshaded area.",
+        "More than 10 allowances with the bracket tables: subtract the extra allowances x allowance value from the wages and use the column for ten. [p. 9]",
+        "Annualized, average estimated, cumulative and part-year methods may be used when also used for federal tax. [p. 8]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "W-4N",
+    "edition": "Rev. 1-2022",
+    "source": "us-ne-w4n",
+    "fields": [
+      {
+        "name": "MaritalStatus",
+        "label": "Single / Married Filing Jointly or Qualifying Widow(er)",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married Filing Jointly or Qualifying Widow(er)"
+        ],
+        "note": "Married filing separately, a nonresident alien spouse and head of household all check \"Single\"."
+      },
+      {
+        "name": "Allowances",
+        "label": "Total number of allowances you are claiming (line 1)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount, if any, you want withheld from each check for Nebraska income tax withheld (line 2)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "I claim exemption from withholding ... write \"Exempt\" here (line 3)",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "Valid for one year; a new W-4N is due by February 15 each year. [Circular EN p. 5; W-4N p. 2] The 1.5% minimum may still overrule it. [Circular EN p. 5]",
+    "notes": "The W-4N of 1-2022 still says 5% for nonperiodic payments; the circular says 3.5% [p. 10]."
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Nebraska. Working in several states: compute the tax on all wages and multiply by the percentage on Form 9N. No withholding on conference or training wages when the employee works in more than one state, is in Nebraska seven days or less and earns $5,000 or less there. [p. 6]",
+    "reciprocity": [],
+    "residentCredit": "Not stated in the circular.",
+    "convenience": "Pay for work outside Nebraska for the employee's own convenience is Nebraska income when the nonresident also works more than seven days in Nebraska, but [p. 2] ends by saying that only the pay for services performed within Nebraska counts, and [p. 6] tells employers to withhold on the wages for work done while present in Nebraska (2027: including the first seven days). Seven days or less in Nebraska: no withholding on any of it. Partial days count as full days. [p. 2, 6]"
+  },
+  "pretax": "\"Nebraska taxable wages are equal to federal taxable wages.\" [p. 8]",
+  "returns": {
+    "forms": [
+      "Form 941N quarterly: April 30, July 31, October 31, January 31; annual filers January 31. [p. 4, 7]",
+      "Form 501N or electronic deposit by the 15th of the next month for the first and second month of a quarter when more than $500 was withheld. [p. 4, 7]",
+      "Form W-3N with W-2, W-2G, 1099-R, 1099-MISC and 1099-NEC by January 31. [p. 4, 7]",
+      "Electronic payment when payments in any prior year were over $5,000. [p. 2]"
+    ],
+    "w2": "State copies by January 31; electronic (21EFW2 layout) with more than 50 forms. [p. 4, 7, 8]"
+  },
+  "check": {
+    "cells": 27720,
+    "matched": 27456,
+    "examples": 0,
+    "matchedExamples": 0,
+    "shadedCells": 9701,
+    "shadedCellsMatchingMinimumRule": 9701,
+    "differences": [
+      "All 264 differences are one cent: 39 are exact half cents that the table rounds down, 225 are in the 2026 semimonthly married table (see tables.json).",
+      "2026 p.20 biweekly married 380-400, 0 allowances: table 1.69, formula 1.695000 (exact half cent)",
+      "2026 p.20 biweekly married 480-500, 0 allowances: table 3.95, formula 3.955000 (exact half cent)",
+      "2026 p.22 semimonthly single 300-310, 0 allowances: table 3.90, formula 3.905000 (exact half cent)",
+      "2026 p.22 semimonthly single 450-460, 0 allowances: table 8.73, formula 8.735000 (exact half cent)",
+      "2026 p.22 semimonthly single 600-610, 0 allowances: table 13.56, formula 13.565000 (exact half cent)",
+      "2026 p.25 semimonthly married 2110-2130, 0 allowances: table 63.00, formula 63.0100 (printed base 62.14, table built with 62.13)",
+      "2026 p.25 semimonthly married 2130-2150, 0 allowances: table 63.87, formula 63.8800 (printed base 62.14, table built with 62.13)",
+      "2026 p.25 semimonthly married 2150-2170, 0 allowances: table 64.74, formula 64.7500 (printed base 62.14, table built with 62.13)",
+      "2026 p.25 semimonthly married 2170-2190, 0 allowances: table 65.61, formula 65.6200 (printed base 62.14, table built with 62.13)"
+    ]
+  }
+}

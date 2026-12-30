@@ -1,0 +1,376 @@
+{
+  "jurisdiction": "US-VA",
+  "status": "complete",
+  "gaps": [
+    "The Withholding Guide for Employers (Rev. 10/26) still prints the July 2025 formula; no guide with the 2027 formula was found, only the 2027 tables document, which carries the formula.",
+    "The rate for supplemental pay in 2027 comes from that guide, not from the 2027 tables document."
+  ],
+  "sources": [
+    {
+      "id": "us-va-tables-2025-07",
+      "agency": "Virginia Department of Taxation",
+      "title": "Withholding Tables for Wages Paid after July 1, 2025",
+      "edition": "file name says July 2025 to December 2026; PDF created 2026-10-01",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/employer-withholding-tables-july-2025-december-2026-any.pdf",
+      "sha256": "af0a345dc82caef88302069a65b8cdcacb8c9115ed91bdf2e3c53470710900ff",
+      "fetched": "2026-12-29",
+      "pages": 12,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-va-tables-2027",
+      "agency": "Virginia Department of Taxation",
+      "title": "Withholding Table for Wages Paid January 1, 2027, to December 31, 2027",
+      "edition": "PDF created 2026-09-29",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/employer-withholding-tables-january-2027-and-later-any.pdf",
+      "sha256": "c025dd03fcbeab6cc4b4dffb677d896f25dd6ce35d5a55b925a38dcf3277b985",
+      "fetched": "2026-12-29",
+      "pages": 12,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-va-guide-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Income Tax Withholding Guide for Employers",
+      "edition": "2614086 Rev. 10/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/employer-withholding-instructions.pdf",
+      "sha256": "268d74df7828646a932df9df4344232aadd5d9dcdb013e4c67ddd73ed84c44aa",
+      "fetched": "2026-12-29",
+      "pages": 22,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-va4-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-4, Employee's Virginia Income Tax Withholding Exemption Certificate, with instructions",
+      "edition": "2601064 Rev. 04/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-4-any.pdf",
+      "sha256": "21cc7741c6da712f6439310370e7b2e76af0e66f8454bac96d6938e4c9d6daaa",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-va-tables-2025-07",
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "A = G x P: gross pay for the period times the number of pay periods in the year [p. 1]",
+        "T = A - ($8,750 + E1 x $930 + E2 x $800), where E1 is the number of personal and dependent exemptions and E2 the number of age 65 and over and blind exemptions [p. 1]",
+        "W: not over $3,000: 2% of T; over $3,000 to $5,000: $60 + 3% of the excess over $3,000; over $5,000 to $17,000: $120 + 5% of the excess over $5,000; over $17,000: $720 + 5.75% of the excess over $17,000 [p. 1]",
+        "Tax for the period = W / P [p. 1]"
+      ],
+      "statuses": [],
+      "figures": {
+        "standardDeduction": {
+          "value": 8750,
+          "page": 1
+        },
+        "personalExemption": {
+          "value": 930,
+          "page": 1
+        },
+        "ageOrBlindExemption": {
+          "value": 800,
+          "page": 1
+        },
+        "cumulativeTax": {
+          "over3000": {
+            "value": 60,
+            "page": 1
+          },
+          "over5000": {
+            "value": 120,
+            "page": 1
+          },
+          "over17000": {
+            "value": 720,
+            "page": 1
+          }
+        },
+        "periodsPerYear": {
+          "annual": {
+            "value": 1,
+            "page": 2
+          },
+          "semiannual": {
+            "value": 2,
+            "page": 2
+          },
+          "quarterly": {
+            "value": 4,
+            "page": 2
+          },
+          "monthly": {
+            "value": 12,
+            "page": 2
+          },
+          "semimonthly": {
+            "value": 24,
+            "page": 2
+          },
+          "biweekly": {
+            "value": 26,
+            "page": 2
+          },
+          "weekly": {
+            "value": 52,
+            "page": 2
+          },
+          "daily": {
+            "value": 300,
+            "page": 2
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 3000,
+            "rate": 0.03
+          },
+          {
+            "over": 5000,
+            "rate": 0.05
+          },
+          {
+            "over": 17000,
+            "rate": 0.0575
+          }
+        ],
+        "_page": 1
+      },
+      "noCertificate": "Withhold as if no exemptions had been claimed (E1 = 0, E2 = 0) [us-va-guide-2026 p. 13; us-va-va4-2026 p. 2]",
+      "supplemental": "Paid with regular wages: add to the wages and withhold on the total. Paid separately: tax on (supplemental + current or last regular wages) minus tax on the regular wages alone; or, when tax was withheld from the regular wages, a flat 5.75% without exemptions [us-va-guide-2026 pp. 19-20]. Pension or annuity payments that are not regular, or subject to mandatory federal withholding of 20% or 28%: 4% [us-va-guide-2026 p. 19]",
+      "rounding": "The formula states no rounding. The guide says table amounts are rounded to the nearest dollar [us-va-guide-2026 p. 18], while the daily and weekly tables print cents. The worked example rounds W to a whole dollar before dividing.",
+      "extraNotes": [
+        "The same deduction and brackets apply to every employee: the certificate has no filing status.",
+        "No whole-year limit or negative T rule is stated; T below zero gives no tax in the tables.",
+        "Partly taxable work: all pay for the services is subject to withholding when at least half of the services are taxable, otherwise none is [us-va-guide-2026 p. 13]",
+        "Daily or miscellaneous periods: divide the wage by the number of days including weekends and holidays, find the daily tax, multiply by the days [us-va-guide-2026 p. 19]",
+        "Exempt payments: Virginia follows federal withholding wages; also exempt are film crews under conditions, rail, motor and water carrier nonresidents and merchant seamen [us-va-guide-2026 pp. 11-12]",
+        "The 2026 document says the standard deduction was to fall to $3,000 / $6,000 after taxable year 2026 [p. 1]; the 2027 document replaces that with $9,200 / $18,400 for 2027."
+      ]
+    },
+    {
+      "source": "us-va-tables-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "A = G x P: gross pay for the period times the number of pay periods in the year [p. 1]",
+        "T = A - ($9,200 + E1 x $930 + E2 x $800), where E1 is the number of personal and dependent exemptions and E2 the number of age 65 and over and blind exemptions [p. 1]",
+        "W: not over $3,000: 2% of T; over $3,000 to $5,000: $60 + 3% of the excess over $3,000; over $5,000 to $17,000: $120 + 5% of the excess over $5,000; over $17,000: $720 + 5.75% of the excess over $17,000 [p. 1]",
+        "Tax for the period = W / P [p. 1]"
+      ],
+      "statuses": [],
+      "figures": {
+        "standardDeduction": {
+          "value": 9200,
+          "page": 1
+        },
+        "personalExemption": {
+          "value": 930,
+          "page": 1
+        },
+        "ageOrBlindExemption": {
+          "value": 800,
+          "page": 1
+        },
+        "cumulativeTax": {
+          "over3000": {
+            "value": 60,
+            "page": 1
+          },
+          "over5000": {
+            "value": 120,
+            "page": 1
+          },
+          "over17000": {
+            "value": 720,
+            "page": 1
+          }
+        },
+        "periodsPerYear": {
+          "annual": {
+            "value": 1,
+            "page": 2
+          },
+          "semiannual": {
+            "value": 2,
+            "page": 2
+          },
+          "quarterly": {
+            "value": 4,
+            "page": 2
+          },
+          "monthly": {
+            "value": 12,
+            "page": 2
+          },
+          "semimonthly": {
+            "value": 24,
+            "page": 2
+          },
+          "biweekly": {
+            "value": 26,
+            "page": 2
+          },
+          "weekly": {
+            "value": 52,
+            "page": 2
+          },
+          "daily": {
+            "value": 300,
+            "page": 2
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 3000,
+            "rate": 0.03
+          },
+          {
+            "over": 5000,
+            "rate": 0.05
+          },
+          {
+            "over": 17000,
+            "rate": 0.0575
+          }
+        ],
+        "_page": 1
+      },
+      "noCertificate": "Withhold as if no exemptions had been claimed (E1 = 0, E2 = 0) [us-va-guide-2026 p. 13; us-va-va4-2026 p. 2]",
+      "supplemental": "Paid with regular wages: add to the wages and withhold on the total. Paid separately: tax on (supplemental + current or last regular wages) minus tax on the regular wages alone; or, when tax was withheld from the regular wages, a flat 5.75% without exemptions [us-va-guide-2026 pp. 19-20]. Pension or annuity payments that are not regular, or subject to mandatory federal withholding of 20% or 28%: 4% [us-va-guide-2026 p. 19]",
+      "rounding": "The formula states no rounding. The guide says table amounts are rounded to the nearest dollar [us-va-guide-2026 p. 18], while the daily and weekly tables print cents. The worked example rounds W to a whole dollar before dividing.",
+      "extraNotes": [
+        "The same deduction and brackets apply to every employee: the certificate has no filing status.",
+        "No whole-year limit or negative T rule is stated; T below zero gives no tax in the tables.",
+        "Partly taxable work: all pay for the services is subject to withholding when at least half of the services are taxable, otherwise none is [us-va-guide-2026 p. 13]",
+        "Daily or miscellaneous periods: divide the wage by the number of days including weekends and holidays, find the daily tax, multiply by the days [us-va-guide-2026 p. 19]",
+        "Exempt payments: Virginia follows federal withholding wages; also exempt are film crews under conditions, rail, motor and water carrier nonresidents and merchant seamen [us-va-guide-2026 pp. 11-12]",
+        "For taxable year 2027 only; new tables for 2028 and 2029 are to be published in the fall of 2027 [p. 1]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "VA-4",
+    "edition": "2601064 Rev. 04/26",
+    "source": "us-va-va4-2026",
+    "fields": [
+      {
+        "name": "PersonalExemptions",
+        "label": "Subtotal of Personal Exemptions - line 4 of the Personal Exemption Worksheet (line 1a)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AgeAndBlindExemptions",
+        "label": "Subtotal of Exemptions for Age and Blindness - line 7 of the Personal Exemption Worksheet (line 1b)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "TotalExemptions",
+        "label": "Total Exemptions - line 8 of the Personal Exemption Worksheet (line 1c)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Enter the amount of additional withholding requested (line 2)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "I certify that I am not subject to Virginia withholding. I meet the conditions set forth in the instructions (line 3)",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExemptMilitarySpouse",
+        "label": "I certify that I am not subject to Virginia withholding ... under the Servicemember Civil Relief Act, as amended by the Military Spouses Residency Relief Act (line 4)",
+        "kind": "bool",
+        "values": []
+      }
+    ],
+    "exemptRule": "Form VA-4 must be filed for each calendar year for which exemption is claimed [us-va-va4-2026 p. 2]; the employee must file a new certificate each year to certify the exemption [us-va-guide-2026 p. 14]. Expected Virginia AGI limits on the form: $11,950 single, $23,900 married, $11,950 married filing separately [us-va-va4-2026 p. 2]."
+  },
+  "residency": {
+    "nonresidents": "Withheld in the same way as residents for services performed in Virginia, unless a reciprocity agreement applies [us-va-guide-2026 p. 12]",
+    "reciprocity": [
+      {
+        "state": "US-KY",
+        "certificate": "VA-4 line 3",
+        "page": 12,
+        "condition": "commutes daily to a place of employment in Virginia"
+      },
+      {
+        "state": "US-DC",
+        "certificate": "VA-4 line 3",
+        "page": 12,
+        "condition": "commutes daily to a place of employment in Virginia"
+      },
+      {
+        "state": "US-MD",
+        "certificate": "VA-4 line 3",
+        "page": 12,
+        "condition": "legal domicile elsewhere and in Virginia less than 183 days of the year; only Virginia income is salaries or wages; that income is taxed by the home state"
+      },
+      {
+        "state": "US-WV",
+        "certificate": "VA-4 line 3",
+        "page": 12,
+        "condition": "legal domicile elsewhere and in Virginia less than 183 days of the year; only Virginia income is salaries or wages; that income is taxed by the home state"
+      },
+      {
+        "state": "US-PA",
+        "certificate": "VA-4 line 3",
+        "page": 12,
+        "condition": "legal domicile elsewhere and in Virginia less than 183 days of the year; only Virginia income is salaries or wages; that income is taxed by the home state"
+      }
+    ],
+    "residentCredit": "Not described. The guide says a resident who performs services outside Virginia for wages is an employee subject to Virginia withholding unless exempt [us-va-guide-2026 p. 11]; a credit for the other state's withholding is not mentioned.",
+    "convenience": "The guide has no such rule."
+  },
+  "pretax": "Not listed item by item. Virginia conforms to the federal definition of income subject to withholding, and payments exempt from federal withholding are exempt from Virginia withholding [us-va-guide-2026 p. 11].",
+  "returns": {
+    "forms": [
+      "VA-5: quarterly (due April 30, July 31, October 31, January 31), monthly (due the 25th of the next month), seasonal (as monthly) [guide pp. 9, 16]",
+      "VA-15: semi-weekly payment, within 3 banking days of a federal cutoff date when accumulated liability exceeds $500 [guide pp. 9, 15]",
+      "VA-16: quarterly reconciliation of semi-weekly filers, due the last day of the month after the quarter [guide pp. 9, 15]",
+      "VA-6: annual summary, due January 31 or within 30 days after the last month of wages [guide pp. 9, 17]",
+      "VA-6H: household employers, yearly, due January 31 [guide p. 9]",
+      "Filing frequency: average monthly liability below $100 quarterly, $100 to below $1,000 monthly, $1,000 or more semi-weekly [guide pp. 15-16]"
+    ],
+    "w2": "W-2, W-2C, 1099-MISC, 1099-NEC, 1099-R that show Virginia tax, electronically by Web Upload (SSA EFW2 / Publication 1220 layouts, state code 51) or eForms, by January 31 [guide pp. 5, 9, 17]"
+  },
+  "check": {
+    "cells": 11506,
+    "matched": 11506,
+    "examples": 2,
+    "matchedExamples": 0,
+    "differences": [
+      "2026 example p. 2: formula gives 109.48, the document 109.50, because it rounds the annual tax 2,627.62 to 2,628 before dividing. The daily and weekly tables (cents) match only without that rounding.",
+      "2027 example p. 2: formula gives 108.41, the document 108.42, because it rounds the annual tax 2,601.745 to 2,602 before dividing."
+    ],
+    "notes": "5,753 cells per year, all at the upper limit of the bracket, rounded half up to the precision printed (dollars for biweekly, semimonthly and monthly; cents for daily and weekly)."
+  }
+}

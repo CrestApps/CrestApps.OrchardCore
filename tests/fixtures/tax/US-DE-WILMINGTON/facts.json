@@ -1,0 +1,24 @@
+{
+  "jurisdiction": "US-DE-WILMINGTON",
+  "parent": "US-DE",
+  "status": "unavailable",
+  "gaps": [
+    "No figure is recorded. www.wilmingtonde.gov answers every automated request (home page, 2026-12-30) with 403 'Access Denied' from its own protection, not from this session's network settings. It was not worked around",
+    "No other official document could be read: the Delaware Division of Revenue's guide does not describe the city tax; delcode.delaware.gov (22 Del. C. chapter 9) and dhr.delaware.gov (the State's own refund instructions) are blocked by the network settings",
+    "To fill this in, have someone download from the city's site in a browser: the wage tax rules and regulations, the employer withholding return and instructions, and the refund application (WCWT-5). Addresses from a search, not opened: https://www.wilmingtonde.gov/home/showpublisheddocument/13756/639051018932930000; https://wilmingtonde.gov/home/showpublisheddocument/8838/638101617222400000; https://wilmingtonde.gov/home/showdocument?id=466; https://wilmingtonde.gov/home/showpublisheddocument/462/638206223264700000",
+    "To find there: rate and wage base, residents and nonresidents, work outside the city, pre-tax deductions, who must withhold, return frequency and due dates, 2026 and 2027 editions"
+  ],
+  "sources": [],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

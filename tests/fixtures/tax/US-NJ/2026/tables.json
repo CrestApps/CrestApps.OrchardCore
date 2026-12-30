@@ -1,0 +1,8 @@
+{
+  "source": "us-nj-supplemental-2018",
+  "cells": 34540,
+  "wageInBracket": "middle",
+  "rounding": "Ten cents; not stated",
+  "page": 3,
+  "notes": "PDF pages 3 to 66, all four pay periods, rates A to E (status = rate table letter). The tables are optional and dated January 1, 2018 / January 1, 2005; the Division still serves them as current and NJ-WT p. 24 points to them. They were NOT built from the October 2020 period tables: they match the annual rate table divided by the pay periods, with the middle of the row rounded to a whole dollar (half to even) and the tax rounded to ten cents (half to even). Against the printed 2020 period tables they differ by up to 60 cents, because those print rounded base amounts (for example biweekly rate A: 12.00 where 1.5% of 769 is 11.54). The last column \"10 or More\" is stored as 10. The folder is named 2026 because these are the tables in effect in 2026; no edition for a year exists."
+}

@@ -84,7 +84,67 @@ public class EmployerViewModel
     /// </summary>
     [BindNever]
     public IList<string> TaxCodeOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the rows of how many people the employer has.
+    /// </summary>
+    public IList<EmployerHeadcountRow> Headcounts { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the rows of the approved private plans.
+    /// </summary>
+    public IList<EmployerPrivatePlanRow> PrivatePlans { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the programs a private plan can replace: those the income tax rules name.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> ProgramOptions { get; set; } = [];
 }
+
+/// <summary>
+/// A row of the employer's size: how many people in a jurisdiction from a pay date on.
+/// </summary>
+public class EmployerHeadcountRow
+{
+    public string Jurisdiction { get; set; }
+
+    public int? Employees { get; set; }
+
+    public DateOnly? From { get; set; }
+}
+
+/// <summary>
+/// A row of the private plans.
+/// </summary>
+public class EmployerPrivatePlanRow
+{
+    public string Program { get; set; }
+
+    public string Approval { get; set; }
+
+    public DateOnly? From { get; set; }
+
+    public DateOnly? To { get; set; }
+}
+
+/// <summary>
+/// One row of the employer's size, as its partial draws it.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record EmployerHeadcountRowEditor(string Prefix, string Key, EmployerHeadcountRow Row, EmployerViewModel Editor);
+
+/// <summary>
+/// One row of the private plans, as its partial draws it.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record EmployerPrivatePlanRowEditor(string Prefix, string Key, EmployerPrivatePlanRow Row, EmployerViewModel Editor);
 
 /// <summary>
 /// A row of the taxes calculated elsewhere: a jurisdiction or one of its taxes until a day.
@@ -152,8 +212,21 @@ public class EmployerTaxValueRow
 /// <param name="Kind">One of the payer value kinds, or <see langword="null"/> when no rule takes one.</param>
 /// <param name="Default">The rule's own rate or multiplier, used without the employer's.</param>
 /// <param name="Rows">The employer's values.</param>
-public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows)
+/// <param name="NewEmployer">What the agency gives a new employer, only shown, or <see langword="null"/>.</param>
+public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows, decimal? NewEmployer = null)
 {
+    /// <summary>
+    /// Gets whether the value is an amount for each hour worked.
+    /// </summary>
+    public bool IsHourly
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.HourlyAmount;
+
+    /// <summary>
+    /// Gets whether the value is the percent of the employee's tax the employer pays.
+    /// </summary>
+    public bool IsPaidShare
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.PaidShare;
+
     /// <summary>
     /// Gets whether the value is a multiplier rather than a percent.
     /// </summary>
@@ -302,6 +375,18 @@ public class PayProfileViewModel
 
     public bool BackupWithholding { get; set; }
 
+    public bool WithholdFromFirstPayment { get; set; }
+
+    public string UnemploymentJurisdiction { get; set; }
+
+    public string[] ExemptPrograms { get; set; } = [];
+
+    [BindNever]
+    public IList<SelectListItem> UnemploymentStates { get; set; } = [];
+
+    [BindNever]
+    public IList<SelectListItem> Programs { get; set; } = [];
+
     public string Status { get; set; }
 
     public string LegalName { get; set; }
@@ -376,7 +461,27 @@ public class PayProfileElectionsViewModel
 
     [BindNever]
     public IDictionary<string, string> FieldLabels { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets every certificate, for the page to show the fields of the jurisdiction chosen.
+    /// </summary>
+    [BindNever]
+    public IList<CrestApps.OrchardCore.Taxation.Services.ElectionFieldSet> FieldSets { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the claims to be exempt that ended, or end this year: the jurisdiction and the last day.
+    /// </summary>
+    [BindNever]
+    public IList<(string Jurisdiction, DateOnly LastDay, bool Ended)> EndingExemptions { get; set; } = [];
 }
+
+/// <summary>
+/// The fields of a certificate, as their partial draws them.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the values.</param>
+/// <param name="Fields">The fields.</param>
+/// <param name="Values">The typed values.</param>
+public sealed record PayProfileElectionFieldsEditor(string Prefix, IEnumerable<CrestApps.OrchardCore.Taxation.Services.ElectionField> Fields, IDictionary<string, string> Values);
 
 /// <summary>
 /// The pay profile's net pay card.
@@ -409,6 +514,22 @@ public class NetPayRowViewModel
 public class PayProfileAddressViewModel
 {
     public AddressEditorViewModel Address { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the first day at the address, when the person moved; empty to correct the address on file.
+    /// </summary>
+    public DateOnly? MovedOn { get; set; }
+
+    /// <summary>
+    /// Gets or sets the moves to forget, by their first day.
+    /// </summary>
+    public string[] RemovedResidences { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets where the person lived, the latest first.
+    /// </summary>
+    [BindNever]
+    public IList<PayrollResidence> Residences { get; set; } = [];
 
     [BindNever]
     public IShape AddressEditor { get; set; }

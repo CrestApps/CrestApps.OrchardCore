@@ -1,4 +1,5 @@
 @model PayProfileAddressViewModel
+@using System.Globalization
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
@@ -7,3 +8,37 @@
 </div>
 
 @await DisplayAsync(Model.AddressEditor)
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="MovedOn" class="ocat-label">@T["Moved on"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MovedOn" type="date" class="form-control" />
+        <span class="hint">@T["For a move, enter the new address and the first day the person lives there: pay for earlier days keeps the earlier state's taxes. Leave it empty to correct the address."]</span>
+    </div>
+</div>
+@if (Model.Residences.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Where the person lived"]</span>
+        <div class="ocat-end">
+            <ul class="list-unstyled mb-0">
+                @foreach (var residence in Model.Residences)
+                {
+                    var key = residence.FirstDay.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                    <li class="mb-2">
+                        @(residence.FirstDay == default ? T["Before the first move"] : T["From {0}", residence.FirstDay.ToString("d", CultureInfo.CurrentCulture)]):
+                        @string.Join(", ", new[] { residence.Address?.AddressLine1, residence.Address?.City, residence.Address?.Region, residence.Address?.PostalCode }.Where(part => !string.IsNullOrEmpty(part)))
+                        @if (residence != Model.Residences[0])
+                        {
+                            <span class="form-check form-check-inline ms-2">
+                                <input class="form-check-input" type="checkbox" id="remove-residence-@key" name="@Html.NameFor(m => m.RemovedResidences)" value="@key" />
+                                <label class="form-check-label" for="remove-residence-@key">@T["Remove"]</label>
+                            </span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}

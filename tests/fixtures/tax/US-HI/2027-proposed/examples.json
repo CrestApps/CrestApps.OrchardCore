@@ -1,0 +1,20 @@
+[
+  {
+    "page": 2,
+    "text": "Single, one job, 500 a week, three withholding allowances, annualized method (Part 1)",
+    "period": "weekly",
+    "wages": 500,
+    "certificate": {
+      "MaritalStatus": "Single",
+      "Allowances": 3
+    },
+    "expected": 5.72,
+    "intermediate": {
+      "annualWage": 26000,
+      "allowances": 3432,
+      "extraLumpSum": 4350,
+      "subjectToWithholding": 18218,
+      "annualTax": 297.45
+    }
+  }
+]

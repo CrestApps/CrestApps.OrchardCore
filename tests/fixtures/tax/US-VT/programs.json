@@ -1,0 +1,130 @@
+{
+  "jurisdiction": "US-VT",
+  "sources": [
+    {
+      "id": "us-vt-gb1326",
+      "agency": "Vermont Department of Taxes",
+      "title": "GB-1326, Child Care Contribution",
+      "edition": "October 2024",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1326.pdf",
+      "sha256": "5713092d1d2f0d0b245d7878b1a771a17c26785f974bc16195ff71c454e7faf6",
+      "fetched": "2026-12-29",
+      "pages": 7,
+      "effectiveFrom": "2024-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-vt-ccc",
+      "agency": "Vermont Department of Taxes",
+      "title": "Child care contribution",
+      "edition": "undated web page",
+      "url": "https://tax.vermont.gov/business/child-care-contribution",
+      "sha256": "0683403171da1805d0db8cd5afc32a25f7cfbc0b2308f78318a8e6dcae66ea5d",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-vt-wht436-2025",
+      "agency": "Vermont Department of Taxes",
+      "title": "WHT-436, Quarterly Withholding Reconciliation",
+      "edition": "Rev. 10/25",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/WHT-436-2025.pdf",
+      "sha256": "279e702dedd9f62dec5eeef76dc5851dfedffd14dbccea2fb5d0ad7f5867a02a",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "gaps": [
+    "Unemployment wage base and new employer rate for 2026 and 2027: labor.vermont.gov refuses automated requests (403, CloudFront \"Request blocked\"). Addresses to be read by a person: https://labor.vermont.gov/unemployment-insurance/ui-employers/unemployment-tax-rates and https://labor.vermont.gov/press-release/vermont-department-labor-announces-unemployment-insurance-taxable-wage-base-2027.",
+    "The 2027 Health Care Fund Contribution amount was not found (the 2026 edition of WHT-436 answers page not found)."
+  ],
+  "unemployment": {
+    "agency": "Vermont Department of Labor",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "CCC",
+      "name": "Child Care Contribution",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0011,
+          "employerRate": 0.0033,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-vt-gb1326",
+          "page": 5,
+          "totalRate": 0.0044,
+          "employerRateWithoutWithholding": 0.0044,
+          "note": "In force for wages paid on or after July 1, 2024; no end date is stated."
+        },
+        "2027": {
+          "employeeRate": 0.0011,
+          "employerRate": 0.0033,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-vt-gb1326",
+          "page": 5,
+          "totalRate": 0.0044,
+          "employerRateWithoutWithholding": 0.0044,
+          "note": "In force for wages paid on or after July 1, 2024; no end date is stated."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "The employer owes 0.44% and may withhold up to one-quarter of it (0.11%) from wages. employeeRate is that maximum and employerRate the rest; an employer that withholds nothing pays 0.44%.",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": "Wages subject to Vermont income tax withholding."
+    },
+    {
+      "code": "HCC",
+      "name": "Health Care Fund Contribution",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": 0,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-vt-wht436-2025",
+          "page": 1,
+          "perQuarterPerUncoveredFte": 301.99,
+          "note": "For the quarters from March 31 to December 31, 2026."
+        },
+        "2027": null
+      },
+      "sizeRules": "Employers with 5 or more full-time equivalent employees aged 18 and older answer the health care questions; the exempted FTEs are subtracted.",
+      "splitRules": "Employer only.",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": "Uncovered hours in the quarter divided by 520 give the full-time equivalents."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "The unemployment wage file was not read.",
+    "source": ""
+  }
+}

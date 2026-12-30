@@ -1,0 +1,15 @@
+{
+  "source": "us-ar-tables-2027",
+  "cells": 23776,
+  "wageInBracket": null,
+  "rounding": "Printed to the cent; no rounding rule is printed in the tables",
+  "page": 2,
+  "notes": "<period>-regular.csv (19,908 cells): Regular Income Tax Tables, 0 to 6 exemptions of Form AR4EC, from source us-ar-tables-2027, weekly (p. 2-22), biweekly (p. 23-43), monthly (p. 65-85). The semimonthly pages 44-64 (6,636 cells) are not extracted because the jurisdiction passes 15,000 cells; there is no daily table. <period>-low-income-*.csv (3,868 cells, complete): Low Income Tax Tables, source us-ar-low-income-2027, for employees who answer Yes on line 5 of AR4EC; the column \"allowances\" is the number of dependents there, and pages are that PDF's. Pages are PDF pages; the printed number is one less. More than 6: deduct 29 a year per person, printed as 0.56 weekly, 1.12 biweekly, 1.21 semimonthly, 2.42 monthly. Above these wages the formula is to be used.",
+  "formulaAboveWages": {
+    "weekly": 1981.56,
+    "biweekly": 3963.12,
+    "semimonthly": 4293.38,
+    "monthly": 8586.75
+  },
+  "limits": "Each regular bracket is 100 of annual income divided by the pay periods, so limits are rounded"
+}

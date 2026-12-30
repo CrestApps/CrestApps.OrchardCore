@@ -1,0 +1,22 @@
+{
+  "jurisdiction": "US-NC",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base and new employer rate for 2026 and 2027: des.nc.gov forwards every request to www.des.nc.gov, which the network settings do not allow. Address of the figures: https://www.des.nc.gov/employers/tax-rate-information."
+  ],
+  "unemployment": {
+    "agency": "North Carolina Division of Employment Security",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: www.des.nc.gov is not allowed.",
+    "source": ""
+  }
+}

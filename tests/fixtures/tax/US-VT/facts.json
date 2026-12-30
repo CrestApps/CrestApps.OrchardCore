@@ -1,0 +1,40 @@
+{
+  "jurisdiction": "US-VT",
+  "status": "unavailable",
+  "gaps": [
+    "tax.vermont.gov refused our automated requests (HTTP 403) on 2026-12-29. We did not work around the refusal, so no document was read and no figure, rule or form field is recorded.",
+    "The 2027 GB-1210 exists according to a search listing of the employer page; its address was not confirmed.",
+    "No other official host with the tables was found (searched the legislature, finance, human resources, libraries and state sites).",
+    "To finish this jurisdiction, a person has to download the documents below in a browser and hand over the PDFs."
+  ],
+  "sources": [],
+  "officialDocumentsNotRead": [
+    {
+      "agency": "Vermont Department of Taxes",
+      "title": "GB-1210, 2026 Income Tax Withholding Instructions, Tables, and Charts",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1210-2026.pdf"
+    },
+    {
+      "agency": "Vermont Department of Taxes",
+      "title": "2026 tax tables (TaxTables-2026)",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/TaxTables-2026.pdf"
+    },
+    {
+      "agency": "Vermont Department of Taxes",
+      "title": "Withholding for Employers (page that links the GB-1210 of 2027)",
+      "url": "https://tax.vermont.gov/business/withholding"
+    }
+  ],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

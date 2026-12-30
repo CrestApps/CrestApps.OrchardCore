@@ -1,0 +1,292 @@
+{
+  "jurisdiction": "US-MS",
+  "status": "partial",
+  "gaps": [
+    "No 2027 edition of Publication 89-700 was found on 2026-12-29. The Department's own individual instructions give the 2027 rate (3.75% above $10,000, see figures.scheduledRates), but no 2027 withholding table was available.",
+    "The site refuses automated requests for its web pages (403), so the withholding page that lists the current publication could not be read; the PDF files were served. Two files carry number 89-700-25-1 with tables 'effective January 1, 2026'. The one used here, '89700251revised1.13.2026.pdf', has the 2026 rate (4%) throughout, and its weekly tables are the same, cell by cell, as the Department's separate file Weekly2026.pdf. The other one, 89700251.pdf (Rev. 08/25), still says 'Tax Year 2024', 5% above the tables, and its cells follow 4.4%: do not use it.",
+    "The publication contains no worked example."
+  ],
+  "sources": [
+    {
+      "id": "us-ms-89700-2026",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Pub 89-700-25-1, Withholding Income Tax Tables and Employer Instructions",
+      "edition": "Rev. 07/25, file revised 1.13.2026; tables effective January 1, 2026",
+      "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89700251revised1.13.2026.pdf",
+      "sha256": "5eabfe62a2d271ab21f72f741c95d1e0b49021b4ef286a644f4270b512a4d585",
+      "fetched": "2026-12-29",
+      "pages": 42,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ms-weekly-2026",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Weekly withholding tables 2026",
+      "edition": "Effective January 1, 2026",
+      "url": "https://www.dor.ms.gov/sites/default/files/business/Weekly2026.pdf",
+      "sha256": "83b4b22e87099083a924ae0b0e4a18f2c37a610b706b49761dccdade183a0ac2",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ms-89700-2026-superseded",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Pub 89-700-25-1, Withholding Income Tax Tables and Employer Instructions (not used)",
+      "edition": "Rev. 08/25",
+      "url": "https://www.dor.ms.gov/sites/default/files/business/89700251.pdf",
+      "sha256": "9d89e5abe4bd7d8a9ff290b2ca80391818968b0320e692e094e44b0b62d415c1",
+      "fetched": "2026-12-29",
+      "pages": 42,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ms-89350-2025-10",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Form 89-350-25-8, Mississippi Employee's Withholding Exemption Certificate",
+      "edition": "Rev. 10/25",
+      "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89350258.pdf",
+      "sha256": "96894468c26f85e0b0ae4bff87def3cde214d36e3eaaec148b18cca3e6e11101",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ms-80100-2025",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Form 80-100-25-1, individual income tax instructions 2025",
+      "edition": "Rev. 12/25",
+      "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100251%202.pdf",
+      "sha256": "f0d2eb70d26f0934dba9d7dbceb21ee519d038061210f703c084cfcc85f85824",
+      "fetched": "2026-12-29",
+      "pages": 27,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ms-89700-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "The publication's rule is the wage bracket table of the payroll period, status and total exemption claimed (Tables A to D) [printed p. 3-4]",
+        "Wages above the table: multiply the excess by 4% and add the largest figure of the exemption column, then round to the nearest whole dollar [printed p. 4]",
+        "Exemptions above the table: gross pay x pay periods of the year, less the exemptions claimed, less the standard deduction, compute the tax, divide by the number of payroll periods [printed p. 5]",
+        "Tax: 0% on the first $10,000 of taxable income, 4.0% on the rest [summary page, PDF p. 2]",
+        "Add the additional amount per pay period of line 7 of Form 89-350, if the employer agreed [printed p. 4, 7]",
+        "Employers may ask the Commissioner to use another method that gives about the same result [printed p. 4]"
+      ],
+      "statuses": [
+        "A (Single)",
+        "B (Head-of-Family)",
+        "C (Married, spouse not employed)",
+        "D (Married, both spouses employed)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "A": {
+            "value": 2300,
+            "page": "PDF 2, printed 5"
+          },
+          "B": {
+            "value": 3400,
+            "page": "PDF 2, printed 5"
+          },
+          "C": {
+            "value": 4600,
+            "page": "PDF 2, printed 5"
+          },
+          "D": {
+            "value": 2300,
+            "page": "printed 5",
+            "note": "The text says $2,300 for both spouses employed and that the deduction is divided equally (printed p. 4-5), but every Table D cell is computed with $4,600. Text and tables disagree; a person has to decide or ask the Department."
+          }
+        },
+        "personalExemption": {
+          "single": {
+            "value": 6000,
+            "page": "printed 3, 7"
+          },
+          "married": {
+            "value": 12000,
+            "page": "printed 3, 7"
+          },
+          "headOfFamily": {
+            "value": 9500,
+            "page": "printed 3, 7"
+          },
+          "dependent": {
+            "value": 1500,
+            "page": "printed 3, 7"
+          },
+          "age65": {
+            "value": 1500,
+            "page": "printed 3, 7"
+          },
+          "blind": {
+            "value": 1500,
+            "page": "printed 3, 7"
+          }
+        },
+        "zeroBracket": {
+          "value": 10000,
+          "page": "PDF 2"
+        },
+        "rate": {
+          "value": 0.04,
+          "page": "PDF 2"
+        },
+        "scheduledRates": {
+          "2027": {
+            "value": 0.0375,
+            "over": 10000
+          },
+          "2028": {
+            "value": 0.035,
+            "over": 10000
+          },
+          "2029": {
+            "value": 0.0325,
+            "over": 10000
+          },
+          "source": "us-ms-80100-2025",
+          "page": 3,
+          "note": "individual income tax rates of the law, not a withholding table"
+        }
+      },
+      "brackets": {
+        "A": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.04
+          }
+        ],
+        "B": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.04
+          }
+        ],
+        "C": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.04
+          }
+        ],
+        "D": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.04
+          }
+        ],
+        "_page": "PDF 2",
+        "_basis": "annual taxable income after the exemption and the standard deduction"
+      },
+      "noCertificate": "Withhold on zero exemption; federal certificates are not enough [printed p. 3]. The certificate says: 'income tax must be withheld by the employer on total wages without the benefit of exemption' [printed p. 7].",
+      "supplemental": "Paid with regular wages: one single payment. Paid at another time: if no tax was withheld from regular wages, add them to the wages of the current or last payroll period; if tax was withheld, the employer may add them, work out the tax of the total and subtract the tax already withheld. If that withholds far too much, the percent of the highest bracket the employee is expected to reach may be used [printed p. 2]. No fixed flat rate.",
+      "rounding": "Whole dollars [printed p. 4]. The table cells match when the yearly tax is first rounded to the dollar, then divided by the pay periods and rounded to the dollar again (not stated).",
+      "extraNotes": [
+        "Pay periods used by the tables: 260, 52, 26, 24, 12 (from the cells, not stated; the text says days exclude Saturdays, Sundays and holidays, printed p. 3).",
+        "Daily table: multiply the amount by the number of days in the period [table pages].",
+        "Married residents who will file separate returns must divide the exemption equally [printed p. 3]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "89-350",
+    "edition": "89-350-25-8 (Rev. 10/25)",
+    "source": "us-ms-89350-2025-10",
+    "fields": [
+      {
+        "name": "MaritalStatus",
+        "label": "Marital Status",
+        "kind": "choice",
+        "values": [
+          "1. Single",
+          "2(a). Married, Spouse NOT employed",
+          "2(b). Married, Spouse IS employed",
+          "3. Head of Family"
+        ]
+      },
+      {
+        "name": "PersonalExemption",
+        "label": "Personal Exemption Allowed / Amount Claimed (lines 1 to 3; line 2(b) in multiples of $500, up to $12,000 for both spouses)",
+        "kind": "amount"
+      },
+      {
+        "name": "DependentsAmount",
+        "label": "4. Dependents: number of dependents claimed multiplied by $1,500",
+        "kind": "amount"
+      },
+      {
+        "name": "AgeAndBlindnessAmount",
+        "label": "5. Age and blindness: number of blocks checked multiplied by $1,500",
+        "kind": "amount"
+      },
+      {
+        "name": "TotalExemption",
+        "label": "6. TOTAL AMOUNT OF EXEMPTION CLAIMED - Lines 1 through 5",
+        "kind": "amount"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "7. Additional dollar amount of withholding per pay period if agreed to by your employer",
+        "kind": "amount"
+      },
+      {
+        "name": "ExemptMilitarySpouse",
+        "label": "8. Military Spouses Residency Relief Act: write \"Exempt\" on Line 8",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "Exempt is only for military spouses, with Form DD-2058 and the military spouse ID card; no end date is given. A new certificate is due within 30 days after any change [form], and within ten days when the change raises the tax [printed p. 3]."
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Mississippi. When the main place of work is elsewhere: take the tax from the table on the total earnings of the period, then multiply by Mississippi earnings / total earnings of the period [printed p. 1-2]. When the main place of work is in Mississippi: on total wages, unless the other state requires withholding [printed p. 2].",
+    "reciprocity": [],
+    "residentCredit": "Withhold on wages of residents for work in another state, unless that state requires withholding [printed p. 2].",
+    "convenience": null
+  },
+  "pretax": null,
+  "returns": {
+    "forms": [
+      "Form 89-105, monthly or quarterly as the Department assigns, due the 15th of the month after the period; a return for every period even without tax [printed p. 4, 38]",
+      "Form 89-140, Annual Information Return, with paper W-2s and 1099s: January 31 (W-2), February 28 (1099) [printed p. 5, 38]"
+    ],
+    "w2": "W-2s, paper or electronic, are due January 31; electronic through TAP from 10 W-2s, in the SSA format with the RS record [PDF p. 2, printed p. 6, 38]."
+  },
+  "check": {
+    "cells": 21691,
+    "matched": 21641,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": [
+      "All five pay periods were compared (21691 printed cells), not only the CSV files kept here (12979). 21641 match with: middle of the wage row x pay periods - standard deduction (Table D: $4,600) - exemption - $10,000, x 4%, rounded to the dollar, divided by the pay periods, rounded to the dollar.",
+      "Without the rounding of the yearly tax, 21235 match.",
+      "The 50 others look like printing errors: the first amounts of a column that should be blank or 0 (for example Table C weekly, exemption 12,000, wages 410 to 510, prints 1, 0, 1, 1, 2, 2, 2, 3, 3, 4 where the exemption leaves no tax; Table D monthly prints 1 on the diagonal; Table A biweekly 800-820, exemption 9,000, prints 7; Table B monthly 2,520 to 2,640, exemption 18,500, prints 12, 14, 15).",
+      "With the $2,300 that the text gives for Table D, 2,074 of its 14,867 cells match, all of them daily.",
+      "Three cells of Table D biweekly are blank where the formula gives 1: 1,160-1,180 / 15,500, 1,180-1,200 / 16,000 and 1,200-1,220 / 16,500."
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "taxYear": 2026,
+  "checked": "2026-12-29",
+  "status": "unavailable",
+  "note": "No field position, length or record layout was read, so none is recorded and there is no efw2-fields.csv. Do not fill the gap from vendors or from memory.",
+  "documents": [
+    {
+      "id": "ssa-42-007-2026",
+      "title": "Publication 42-007, Specifications for Filing Forms W-2 Electronically (EFW2), tax year 2026",
+      "status": "unavailable",
+      "address": "https://www.ssa.gov/employer/efw/26efw2.pdf",
+      "index": "https://www.ssa.gov/employer/EFW2%26EFW2C.htm",
+      "reason": "www.ssa.gov refuses automated requests; the refusal was not worked around."
+    },
+    {
+      "id": "ssa-42-014-2026",
+      "title": "Publication 42-014, Specifications for Filing Forms W-2c Electronically (EFW2C), tax year 2026",
+      "status": "unavailable",
+      "address": "https://www.ssa.gov/employer/efw/26efw2c.pdf",
+      "index": "https://www.ssa.gov/employer/EFW2%26EFW2C.htm",
+      "reason": "www.ssa.gov refuses automated requests; the refusal was not worked around."
+    }
+  ],
+  "otherOfficialCopies": [
+    {
+      "owner": "Montana Department of Revenue",
+      "address": "https://revenuefiles.mt.gov/files/Online-Services/transaction-portal/2025-SSA-EFW2-Specifications.pdf",
+      "covers": "tax year 2025 only",
+      "result": "not read: the network settings of the session do not allow the host. It would not have the 2026 fields (box 12 codes TA, TP, TT and box 14b)."
+    },
+    {
+      "owner": "Kentucky Department of Revenue",
+      "address": "https://revenue.ky.gov/Forms/2026%20Specifications%20for%20Electronic%20Submission%20of%20Annual%20wage%20and%20Tax%20Information%20Via%20Electronic%20Media%20or%20Web.pdf",
+      "covers": "the state's own 2026 specification, not Publication 42-007",
+      "result": "not read: the site answered 403."
+    }
+  ],
+  "toDo": "Download both PDF files in a browser from the index page and extract the field tables from them. The addresses come from a web search and were not opened.",
+  "readElsewhere": [
+    {
+      "fact": "Copy A of the 2026 Forms W-2 and Form W-3 are due at the SSA on February 1, 2027, on paper or electronically",
+      "source": "iw2w3-2026",
+      "page": 7
+    },
+    {
+      "fact": "E-filing is required from 10 information returns of all kinds together",
+      "source": "iw2w3-2026",
+      "page": 4
+    }
+  ]
+}

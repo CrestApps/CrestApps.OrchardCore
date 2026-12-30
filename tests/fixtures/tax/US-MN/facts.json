@@ -1,0 +1,397 @@
+{
+  "jurisdiction": "US-MN",
+  "status": "complete",
+  "gaps": [
+    "The booklet has no worked examples.",
+    "Pre-tax deductions are not listed; the booklet refers to the federal rules and Withholding Fact Sheet 9."
+  ],
+  "sources": [
+    {
+      "id": "us-mn-whinst-2026",
+      "agency": "Minnesota Department of Revenue",
+      "title": "2026 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables",
+      "edition": "Start using Jan. 1, 2026",
+      "url": "https://www.revenue.state.mn.us/sites/default/files/2025-12/wh-inst-26.pdf",
+      "sha256": "47c22acd256bcb85fe6fd49a8012835acc5e97b1ebaec99362e6a154e1795da9",
+      "fetched": "2026-12-29",
+      "pages": 34,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mn-whinst-2027",
+      "agency": "Minnesota Department of Revenue",
+      "title": "2027 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables",
+      "edition": "Rev. 12/26, start using Jan. 1, 2027",
+      "url": "https://www.revenue.state.mn.us/sites/default/files/2026-12/wh-inst-27.pdf",
+      "sha256": "7cd4b166a59b934a841a882349f7b7084f603f457ee58b1e3e689eeb01ab32a0",
+      "fetched": "2026-12-29",
+      "pages": 34,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mn-w4mn-2026",
+      "agency": "Minnesota Department of Revenue",
+      "title": "2026 W-4MN, Minnesota Employee Withholding Certificate",
+      "edition": "Rev. 4/26",
+      "url": "https://www.revenue.state.mn.us/sites/default/files/2026-04/w-4mn.pdf",
+      "sha256": "3fddec06a61284df4126e83697788f5e6e244a1c5a456e61d10b44dba86cd908",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mn-w4mn-2027",
+      "agency": "Minnesota Department of Revenue",
+      "title": "2027 W-4MN, Minnesota Employee Withholding Certificate",
+      "edition": "2027",
+      "url": "https://www.revenue.state.mn.us/sites/default/files/2026-12/w-4mn-27.pdf",
+      "sha256": "ae0f81fadbad002b75ae3f1e3cbe2a49473e732a4fe1786329914872370672f1",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-mn-whinst-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Step 1: total wages for one payroll period, before deducting any taxes; for nonresidents only the wages for work done in Minnesota. [p. 34, 7]",
+        "Step 2: multiply by the number of payroll periods in the year. [p. 34]",
+        "Step 3: multiply the withholding allowances by $5,300. [p. 34]",
+        "Step 4: subtract step 3 from step 2. If zero or less, there is no tax to withhold. [p. 34]",
+        "Step 5: from step 4 subtract the lower limit of its row in the chart, multiply by the rate and add the base amount. [p. 34]",
+        "Step 6: divide by the number of payroll periods. You may round to the nearest dollar. [p. 34]",
+        "Add the additional withholding from W-4MN line 2."
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": 5300,
+          "page": 34
+        },
+        "payPeriods": {
+          "daily": 360,
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "annual": 1,
+          "_page": 34
+        },
+        "nonresidentWageFloor": {
+          "value": 15300,
+          "page": 4
+        },
+        "supplementalRate": {
+          "value": 0.0625,
+          "page": 7
+        },
+        "backupWithholdingRate": {
+          "value": 0.0985,
+          "page": 7
+        },
+        "reportW4MNAllowancesOver": {
+          "value": 10,
+          "page": 6
+        },
+        "reportW4MNExemptWeeklyWagesOver": {
+          "value": 200,
+          "page": 6
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 4700,
+            "rate": 0.0535,
+            "base": 0
+          },
+          {
+            "over": 38010,
+            "rate": 0.068,
+            "base": 1782.09
+          },
+          {
+            "over": 114130,
+            "rate": 0.0785,
+            "base": 6958.25
+          },
+          {
+            "over": 207850,
+            "rate": 0.0985,
+            "base": 14315.27
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 14700,
+            "rate": 0.0535,
+            "base": 0
+          },
+          {
+            "over": 63400,
+            "rate": 0.068,
+            "base": 2605.45
+          },
+          {
+            "over": 208180,
+            "rate": 0.0785,
+            "base": 12450.49
+          },
+          {
+            "over": 352630,
+            "rate": 0.0985,
+            "base": 23789.82
+          }
+        ],
+        "_page": 34,
+        "_note": "Limits apply to annual wages after allowances. \"base\" is the printed \"Add\" amount."
+      },
+      "noCertificate": "Withhold as single with zero withholding allowances. [p. 3]",
+      "supplemental": "Paid separately: 6.25%, whatever the allowances. Paid with regular wages and listed separately: Method 1, tax tables on the total; or Method 2, tables on the regular wages plus 6.25% of the supplement. Not listed separately: Method 1 only. [p. 7]",
+      "rounding": "You may round the result to the nearest dollar. [p. 34]",
+      "extraNotes": [
+        "\"Married, but withhold at higher Single rate\" on W-4MN uses the single chart.",
+        "The 2026 booklet says Minnesota follows the Internal Revenue Code as amended through May 1, 2023, so changes of H.R. 1 (2025) to withholding are not adopted. [2026 p. 3]",
+        "Minnesota did not adopt the federal one-day deposit rule. [p. 8]"
+      ]
+    },
+    {
+      "source": "us-mn-whinst-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Step 1: total wages for one payroll period, before deducting any taxes; for nonresidents only the wages for work done in Minnesota. [p. 34, 7]",
+        "Step 2: multiply by the number of payroll periods in the year. [p. 34]",
+        "Step 3: multiply the withholding allowances by $5,500. [p. 34]",
+        "Step 4: subtract step 3 from step 2. If zero or less, there is no tax to withhold. [p. 34]",
+        "Step 5: from step 4 subtract the lower limit of its row in the chart, multiply by the rate and add the base amount. [p. 34]",
+        "Step 6: divide by the number of payroll periods. You may round to the nearest dollar. [p. 34]",
+        "Add the additional withholding from W-4MN line 2."
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "allowance": {
+          "value": 5500,
+          "page": 34
+        },
+        "payPeriods": {
+          "daily": 360,
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "annual": 1,
+          "_page": 34
+        },
+        "nonresidentWageFloor": {
+          "value": 15800,
+          "page": 4
+        },
+        "supplementalRate": {
+          "value": 0.0625,
+          "page": 7
+        },
+        "backupWithholdingRate": {
+          "value": 0.0985,
+          "page": 7
+        },
+        "reportW4MNAllowancesOver": {
+          "value": 10,
+          "page": 6
+        },
+        "reportW4MNExemptWeeklyWagesOver": {
+          "value": 200,
+          "page": 6
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 4800,
+            "rate": 0.0535,
+            "base": 0
+          },
+          {
+            "over": 39190,
+            "rate": 0.068,
+            "base": 1839.87
+          },
+          {
+            "over": 117780,
+            "rate": 0.0785,
+            "base": 7183.99
+          },
+          {
+            "over": 214540,
+            "rate": 0.0985,
+            "base": 14779.65
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 15100,
+            "rate": 0.0535,
+            "base": 0
+          },
+          {
+            "over": 65380,
+            "rate": 0.068,
+            "base": 2689.98
+          },
+          {
+            "over": 214850,
+            "rate": 0.0785,
+            "base": 12853.94
+          },
+          {
+            "over": 363990,
+            "rate": 0.0985,
+            "base": 24561.43
+          }
+        ],
+        "_page": 34,
+        "_note": "Limits apply to annual wages after allowances. \"base\" is the printed \"Add\" amount."
+      },
+      "noCertificate": "Withhold as single with zero withholding allowances. [p. 3]",
+      "supplemental": "Paid separately: 6.25%, whatever the allowances. Paid with regular wages and listed separately: Method 1, tax tables on the total; or Method 2, tables on the regular wages plus 6.25% of the supplement. Not listed separately: Method 1 only. [p. 7]",
+      "rounding": "You may round the result to the nearest dollar. [p. 34]",
+      "extraNotes": [
+        "\"Married, but withhold at higher Single rate\" on W-4MN uses the single chart.",
+        "The 2026 remark on federal nonconformity with H.R. 1 is not in the 2027 \"What's New\". [2027 p. 3]",
+        "Minnesota did not adopt the federal one-day deposit rule. [p. 8]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "W-4MN",
+    "edition": "2026 (Rev. 4/26); a 2027 edition exists with the same fields",
+    "source": "us-mn-w4mn-2026",
+    "fields": [
+      {
+        "name": "MaritalStatus",
+        "label": "Marital Status (Check one)",
+        "kind": "choice",
+        "values": [
+          "Single; Married, but legally separated; or Spouse is a nonresident alien",
+          "Married",
+          "Married, but withhold at higher Single rate"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Minnesota Allowances (line 1)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional Minnesota withholding you want deducted for each pay period (line 2)",
+        "kind": "amount"
+      },
+      {
+        "name": "ExemptReason",
+        "label": "Section 2, Exemption From Minnesota Withholding: check one box",
+        "kind": "choice",
+        "values": [
+          "A: exempt from both federal and Minnesota withholding",
+          "B: exempt from Minnesota only (no liability last year, full refund, none expected this year)",
+          "C: military spouse, domicile in another state",
+          "D: American Indian who lives and works on the reservation where enrolled",
+          "E: Minnesota National Guard or active-duty military pay",
+          "F: military pension or retirement pay"
+        ]
+      },
+      {
+        "name": "SpouseDomicileState",
+        "label": "My state of domicile is (box C)",
+        "kind": "choice"
+      },
+      {
+        "name": "Reservation",
+        "label": "Enter the reservation name (box D)",
+        "kind": "choice"
+      }
+    ],
+    "exemptRule": "A new W-4MN is due by February 15 of each following year; without it withhold as single with zero allowances. [W-4MN instructions]",
+    "notes": "Send a copy to the state when the employee claims more than 10 allowances, checks box A or B and is expected to earn over $200 a week, or the claim is doubtful. [booklet p. 6]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for work done in Minnesota. Not required when the pay expected is below $15,300 (2026) or $15,800 (2027), or under reciprocity. [p. 4]",
+    "reciprocity": [
+      {
+        "state": "US-MI",
+        "certificate": "Form MWR, new each year (by February 28 or within 30 days of starting work); copies go to the state",
+        "page": 5
+      },
+      {
+        "state": "US-ND",
+        "certificate": "Form MWR, new each year (by February 28 or within 30 days of starting work); copies go to the state",
+        "page": 5
+      }
+    ],
+    "residentCredit": "Resident working in another state (not Michigan or North Dakota): Minnesota tax that would apply to the work, less the tax withheld for the work state; send the difference if above zero. [p. 6]",
+    "convenience": "None stated. Only work physically done in Minnesota counts for nonresidents. [p. 12]"
+  },
+  "pretax": "Follows the federal definition of wages; no list of deductions in the booklet. The wage line of the returns includes nontaxable contributions to retirement plans. [p. 9]",
+  "returns": {
+    "forms": [
+      "Quarterly return in e-Services: wages paid, number of employees, tax withheld, deposits, amount due (Worksheet A). Due April 30, July 31, October 31 and January 31. [p. 9, 10]",
+      "Annual return by January 31 for filers who withheld $500 or less in the prior year (Worksheet B). [p. 9]",
+      "Deposits: semiweekly or monthly (15th) following the federal schedule when more than $1,500 was withheld in the previous quarter, otherwise with the quarter. [p. 8]"
+    ],
+    "w2": "W-2 information to the state by January 31, also when no Minnesota tax was withheld. Electronic through e-Services when W-2s plus 1099s are more than 10 (EFW2, simple file or manual). [p. 12]"
+  },
+  "check": {
+    "cells": 19316,
+    "matched": 19301,
+    "examples": 0,
+    "matchedExamples": 0,
+    "percentRowBases": 660,
+    "percentRowBasesMatched": 660,
+    "differences": [
+      "All 15 differences are in the 2026 table for married employees paid daily (page 17, wages under $160), always $1 more than the formula of page 34. Cause not found in the document. All other 2026 cells and all 2027 cells match.",
+      "2026 p.17 daily married 48-52, 0 allowances: table 1, formula 0.49",
+      "2026 p.17 daily married 76-80, 2 allowances: table 1, formula 0.41",
+      "2026 p.17 daily married 92-96, 3 allowances: table 1, formula 0.48",
+      "2026 p.17 daily married 96-100, 2 allowances: table 2, formula 1.48",
+      "2026 p.17 daily married 100-104, 1 allowances: table 3, formula 2.48",
+      "2026 p.17 daily married 104-108, 0 allowances: table 4, formula 3.49",
+      "2026 p.17 daily married 120-124, 5 allowances: table 1, formula 0.40",
+      "2026 p.17 daily married 124-128, 4 allowances: table 2, formula 1.41",
+      "2026 p.17 daily married 128-132, 3 allowances: table 3, formula 2.41",
+      "2026 p.17 daily married 136-140, 6 allowances: table 1, formula 0.47"
+    ]
+  }
+}

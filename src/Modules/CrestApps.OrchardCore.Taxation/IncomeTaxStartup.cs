@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
+using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.BackgroundTasks;
@@ -74,6 +75,7 @@ public sealed class IncomeTaxStartup : StartupBase
             TaxCalculationMethodNames.FixedAmount,
             position: 40,
             fields: IncomeTaxRuleSources.FixedAmountFields);
+        services.AddDisplayDriver<PayrollTaxCoverage, PayrollTaxCoverageDisplayDriver>();
         services.AddNavigationProvider<IncomeTaxAdminMenu>();
         services.AddPermissionProvider<IncomeTaxPermissionsProvider>();
     }
@@ -168,7 +170,18 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             UnitedStatesIncomeTax.StateCertificateMethod,
             position: 55,
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
+
+        // The states whose guide is a formula with its own steps: every amount of the year is data on the rule.
+        services.AddUnitedStatesStateIncomeTax();
+        services.AddIncomeTaxRuleSource(
+            UnitedStatesIncomeTax.StateFormulaMethod,
+            global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("State income tax (state formula)"),
+            global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("The steps of a state's withholding formula, by each person's certificate in that state: deductions, allowances, brackets, credits and rounding, each by filing status. The shipped state rules use it."),
+            UnitedStatesIncomeTax.StateFormulaMethod,
+            position: 56,
+            fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
         services.AddUnitedStatesIncomeTaxCoverage();
+        services.AddUnitedStatesStateWageTaxes();
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }
 }
@@ -203,6 +216,11 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Income tax rules"], S["Income tax rules"].PrefixPosition(), rules => rules
                 .Id("taxationIncomeTaxRules")
                 .Action("Index", "IncomeTaxRules", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Payroll tax coverage"], S["Payroll tax coverage"].PrefixPosition(), coverage => coverage
+                .Id("taxationPayrollTaxCoverage")
+                .Action("Index", "PayrollTaxCoverage", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav()));
 

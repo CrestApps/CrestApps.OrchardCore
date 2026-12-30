@@ -1,0 +1,52 @@
+{
+  "jurisdiction": "US-MA",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base, new employer rate and surcharges for 2026 and 2027: needed host www.mass.gov. The network settings allow it, but the site answers 403 to automated requests.",
+    "PFML rates, size rules and private plan rules, and EMAC, for 2026 and 2027: also on www.mass.gov."
+  ],
+  "unemployment": {
+    "agency": "Massachusetts Department of Unemployment Assistance",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Paid Family and Medical Leave",
+      "kind": "leave",
+      "years": {
+        "2026": null,
+        "2027": null
+      },
+      "sizeRules": "",
+      "splitRules": "",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": ""
+    },
+    {
+      "code": "EMAC",
+      "name": "Employer Medical Assistance Contribution",
+      "kind": "other",
+      "years": {
+        "2026": null,
+        "2027": null
+      },
+      "sizeRules": "",
+      "splitRules": "",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": ""
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site is not reachable.",
+    "source": ""
+  }
+}

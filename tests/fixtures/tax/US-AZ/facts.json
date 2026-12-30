@@ -1,0 +1,340 @@
+{
+  "jurisdiction": "US-AZ",
+  "status": "complete",
+  "gaps": [
+    "No rule on supplemental wages and no rounding rule in the documents read. Arizona publishes no withholding tables or worked withholding amounts."
+  ],
+  "sources": [
+    {
+      "id": "us-az-a4-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A-4, Employee's Arizona Withholding Election",
+      "edition": "2026 (ADOR 10121)",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_A-4_f.pdf",
+      "sha256": "80a6c71c702824d80d9505575257bb052574a5b1cef17dd3da486c7bfe6b4b54",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-a4i-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Employer's Instructions for the Employee's Arizona Withholding Election, Form A-4",
+      "edition": "2026",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_A-4i.pdf",
+      "sha256": "984f9da0cb82854c64223e3899c833d86fecd6b1279bca347a2ae4a4aa17d445",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-wec-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form WEC, Employee Withholding Exemption Certificate",
+      "edition": "2026 (ADOR 10125)",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_WEC_f.pdf",
+      "sha256": "79111e2b67330dd79d46c4efe8766727a4bd77089f05e3e5fbe4db413e5c988f",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-weci-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Form WEC Instructions",
+      "edition": "2026",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_WECi.pdf",
+      "sha256": "bbffd42f8ea364fc041ec0ae8c2d2d7a3d5eb1f9308d2aeb3a4b0983910d000a",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-a4-2027",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A-4, Employee's Arizona Withholding Election",
+      "edition": "2027 (ADOR 10121)",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2027_A-4_f.pdf",
+      "sha256": "2795f678d81f28c07a730321993d9c33287f5001662f5e9938de255d447856ca",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-a4i-2027",
+      "agency": "Arizona Department of Revenue",
+      "title": "Employer's Instructions for the Employee's Arizona Withholding Election, Form A-4",
+      "edition": "2027",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2027_A-4_i.pdf",
+      "sha256": "116b98640954a44d44e954f4ce89f4b6327eb355c16bf2f21f1855878ee56b6b",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-wec-2027",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form WEC, Employee Withholding Exemption Certificate",
+      "edition": "2027 (ADOR 10125)",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2027WEC_f.pdf",
+      "sha256": "e6eddfab620a9ec8a88c15e5746b5c36055fff14db590e591f1d4d6864f9d3f0",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-weci-2027",
+      "agency": "Arizona Department of Revenue",
+      "title": "Form WEC Instructions",
+      "edition": "2027",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2027WEC_i.pdf",
+      "sha256": "d8e5f75d023359667f90d6de31c2be170e132385bc4eeb230da3fb6c6df494f6",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-web-withholding",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Withholding Tax",
+      "edition": "as served 2026-12-29",
+      "url": "https://azdor.gov/business/withholding-tax",
+      "sha256": "84b96d70396981ff221453ac5fbdcb7c15bbfa312a6bb30465ec821c6cd60a82",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-web-obligations",
+      "agency": "Arizona Department of Revenue",
+      "title": "Employer Withholding Filing Obligations",
+      "edition": "as served 2026-12-29",
+      "url": "https://azdor.gov/business/withholding-tax/employer-withholding-filing-obligations",
+      "sha256": "54edaec0e7e6f4d336bc834db67056793424cab71eaa22b821bdb7a05de16f91",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-web-exceptions",
+      "agency": "Arizona Department of Revenue",
+      "title": "Withholding Exceptions",
+      "edition": "as served 2026-12-29",
+      "url": "https://azdor.gov/business/withholding-tax/withholding-exceptions",
+      "sha256": "38f71f595006dad8aba7cbd14ea9f1244515d686ce5f1a8b3b9b9cf92b32bd36",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-a4v-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A-4V, Voluntary Withholding Request for Arizona Resident Employed Outside of Arizona",
+      "edition": "2026",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_A-4V_f.pdf",
+      "sha256": "2c2ca31aab967c9a421456140e591249dbccb173cce9595ae688889d639424aa",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-az-a4i-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Take the gross taxable wages of the paycheck: the wages of federal Form W-2 box 1, gross wages less pre-tax deductions [A-4 p. 1; employer's instructions p. 1]",
+        "Multiply by the percentage the employee chose on Form A-4: 0.5%, 1.0%, 1.5%, 2.0%, 2.5%, 3.0% or 3.5% [A-4 p. 1]",
+        "Add the extra amount per paycheck the employee entered [A-4 p. 1]",
+        "If the employee chose zero (box 2), withhold nothing for payroll periods beginning after the date of the form [employer's instructions p. 1]"
+      ],
+      "statuses": [
+        "none: the rate does not depend on a filing status"
+      ],
+      "figures": {
+        "electableRates": {
+          "value": [
+            0.005,
+            0.01,
+            0.015,
+            0.02,
+            0.025,
+            0.03,
+            0.035
+          ],
+          "page": 1,
+          "source": "us-az-a4-2026"
+        },
+        "zeroElection": {
+          "value": 0,
+          "page": 1,
+          "source": "us-az-a4-2026"
+        },
+        "defaultRate": {
+          "value": 0.02,
+          "page": 1,
+          "source": "us-az-a4i-2026"
+        }
+      },
+      "brackets": {},
+      "noCertificate": "2.0% of the wages, for a new employee who gave no form within 5 days of employment and for an employee whose zero election was not renewed by February 15, until a completed form is received [employer's instructions p. 1].",
+      "supplemental": "Not stated in the form, its instructions or the withholding pages; the election is a percentage of gross taxable wages from every paycheck [A-4 p. 1].",
+      "rounding": "Not stated.",
+      "extraNotes": [
+        "The 2026 and 2027 forms and employer's instructions have the same text apart from the years, so the rates are the same in both years."
+      ]
+    },
+    {
+      "source": "us-az-a4i-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Take the gross taxable wages of the paycheck: the wages of federal Form W-2 box 1, gross wages less pre-tax deductions [A-4 p. 1; employer's instructions p. 1]",
+        "Multiply by the percentage the employee chose on Form A-4: 0.5%, 1.0%, 1.5%, 2.0%, 2.5%, 3.0% or 3.5% [A-4 p. 1]",
+        "Add the extra amount per paycheck the employee entered [A-4 p. 1]",
+        "If the employee chose zero (box 2), withhold nothing for payroll periods beginning after the date of the form [employer's instructions p. 1]"
+      ],
+      "statuses": [
+        "none: the rate does not depend on a filing status"
+      ],
+      "figures": {
+        "electableRates": {
+          "value": [
+            0.005,
+            0.01,
+            0.015,
+            0.02,
+            0.025,
+            0.03,
+            0.035
+          ],
+          "page": 1,
+          "source": "us-az-a4-2027"
+        },
+        "zeroElection": {
+          "value": 0,
+          "page": 1,
+          "source": "us-az-a4-2027"
+        },
+        "defaultRate": {
+          "value": 0.02,
+          "page": 1,
+          "source": "us-az-a4i-2027"
+        }
+      },
+      "brackets": {},
+      "noCertificate": "2.0% of the wages, for a new employee who gave no form within 5 days of employment and for an employee whose zero election was not renewed by February 15, until a completed form is received [employer's instructions p. 1].",
+      "supplemental": "Not stated in the form, its instructions or the withholding pages; the election is a percentage of gross taxable wages from every paycheck [A-4 p. 1].",
+      "rounding": "Not stated.",
+      "extraNotes": [
+        "The 2026 and 2027 forms and employer's instructions have the same text apart from the years, so the rates are the same in both years."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "A-4",
+    "edition": "2027 (the 2026 form has the same fields)",
+    "source": "us-az-a4-2027",
+    "fields": [
+      {
+        "name": "WithholdingPercentage",
+        "label": "1. Withhold from gross taxable wages at the percentage checked (check only one percentage)",
+        "kind": "choice",
+        "values": [
+          "0.5%",
+          "1.0%",
+          "1.5%",
+          "2.0%",
+          "2.5%",
+          "3.0%",
+          "3.5%"
+        ]
+      },
+      {
+        "name": "ExtraAmount",
+        "label": "Check this box and enter an extra amount to be withheld from each paycheck",
+        "kind": "amount"
+      },
+      {
+        "name": "ZeroWithholding",
+        "label": "2. I elect an Arizona withholding percentage of zero, and I certify that I expect to have no Arizona tax liability for the current taxable year",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "The zero election is renewed every year: a new Form A-4 is due by February 15 of the following year, otherwise 2.0% is withheld [employer's instructions p. 1].",
+    "otherForms": [
+      {
+        "form": "WEC",
+        "edition": "2027",
+        "source": "us-az-wec-2027",
+        "fields": [
+          {
+            "name": "NativeAmericanExemption",
+            "label": "Part 1 Native American Withholding Exemption",
+            "kind": "bool"
+          },
+          {
+            "name": "MilitarySpouseExemption",
+            "label": "Part 2 Nonresident Military Spouse Withholding Exemption",
+            "kind": "bool"
+          },
+          {
+            "name": "NonresidentExemption",
+            "label": "Part 3 Nonresident Withholding Exemption: I am an Arizona nonresident, and I am a resident of",
+            "kind": "choice",
+            "values": [
+              "California",
+              "Indiana",
+              "Oregon",
+              "Virginia"
+            ]
+          },
+          {
+            "name": "Termination",
+            "label": "Part 4 Termination",
+            "kind": "bool"
+          }
+        ],
+        "exemptRule": "A new Form WEC is needed at the beginning of each calendar year [WEC instructions p. 1]."
+      }
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withholding starts once a nonresident has worked in Arizona for 60 days in the calendar year, when the employer (or a related entity with more than 50% common ownership) has property, payroll and sales in Arizona; earlier if employer and employee agree. Not counted: transit, personal activities, training and meetings not connected to the Arizona operations. Athletes and entertainers: from the first day [employer's instructions p. 1-2; withholding page].",
+    "reciprocity": [],
+    "reciprocityNote": "No agreement. Residents of US-CA, US-IN, US-OR and US-VA who may claim a credit on Form 140NR can ask for no withholding with Form WEC, each year [WEC instructions p. 1].",
+    "residentCredit": "Arizona residents working outside Arizona may ask an out-of-state employer to withhold with Form A-4V, if the employer agrees [withholding page].",
+    "convenience": "No convenience rule: an employee living and working in another state for an Arizona business is not subject to Arizona withholding; a resident who works in Arizona for an out-of-state business is, from the first day [withholding page]."
+  },
+  "pretax": "Arizona follows federal wages (U.S. Code section 3401, Form W-2 box 1): amounts left out of federal wages are left out of Arizona withholding [withholding page].",
+  "returns": {
+    "forms": [
+      "Form A1-QRT, quarterly: April 30, July 31, October 31, January 31; 10 more days when every payment of the quarter was on time [filing obligations page]",
+      "Form A1-R, yearly reconciliation for A1-QRT filers, and Form A1-APR, yearly return for annual payers: January 31 [filing obligations page]",
+      "Payments: annually when the average of the previous four quarters is under $200 (with other conditions); quarterly above $200 to $1,500; above $1,500 with each federal deposit [filing obligations page]"
+    ],
+    "w2": "W-2 and W-2c with Arizona wages or tax are filed electronically with A1-R or A1-APR by January 31 [filing obligations page]."
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": [
+      "Arizona publishes no withholding table and no worked amount, so there was nothing to compare."
+    ]
+  }
+}

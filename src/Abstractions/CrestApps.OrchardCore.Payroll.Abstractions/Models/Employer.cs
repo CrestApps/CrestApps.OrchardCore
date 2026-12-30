@@ -89,6 +89,17 @@ public sealed class Employer : CatalogItem, INameAwareModel, IModifiedUtcAwareMo
     public IList<EmployerTaxValue> TaxValues { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets how many people the employer has in a jurisdiction, each from a day on, for contributions that go by the
+    /// employer's size, such as paid leave.
+    /// </summary>
+    public IList<EmployerHeadcount> Headcounts { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the employer's approved private plans, which replace a state's program, such as US-CT-PFML.
+    /// </summary>
+    public IList<EmployerPrivatePlan> PrivatePlans { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the taxes the employer has calculated outside this site, each until a last day: a pay run that misses
     /// one says so and goes on instead of stopping.
     /// </summary>
@@ -244,6 +255,53 @@ public sealed class EmployerTaxRegistration
     [Obsolete("Rates are kept by tax code in Employer.TaxValues.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IList<DatedRate> Rates { get; set; }
+}
+
+/// <summary>
+/// How many people an employer has in a jurisdiction from a day on, counted the way the agency counts them.
+/// </summary>
+public sealed class EmployerHeadcount
+{
+    /// <summary>
+    /// Gets or sets the jurisdiction, such as US-WA, or a country for the whole business.
+    /// </summary>
+    public string Jurisdiction { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first pay date the number applies to.
+    /// </summary>
+    public DateOnly EffectiveFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of people.
+    /// </summary>
+    public int Employees { get; set; }
+}
+
+/// <summary>
+/// A private plan an agency approved in place of its program: the program's contributions aren't taken while it lasts.
+/// </summary>
+public sealed class EmployerPrivatePlan
+{
+    /// <summary>
+    /// Gets or sets the program, as the rule names it, such as US-CT-PFML, or the code of a tax.
+    /// </summary>
+    public string Program { get; set; }
+
+    /// <summary>
+    /// Gets or sets the approval, such as its number, or the insurer.
+    /// </summary>
+    public string Approval { get; set; }
+
+    /// <summary>
+    /// Gets or sets the first pay date it covers.
+    /// </summary>
+    public DateOnly EffectiveFrom { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last pay date it covers, or <see langword="null"/>.
+    /// </summary>
+    public DateOnly? EffectiveTo { get; set; }
 }
 
 /// <summary>

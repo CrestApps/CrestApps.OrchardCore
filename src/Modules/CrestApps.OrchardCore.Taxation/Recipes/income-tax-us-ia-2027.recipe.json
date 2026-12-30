@@ -1,0 +1,76 @@
+{
+  "name": "IncomeTaxUnitedStatesIowa2027",
+  "displayName": "United States Payroll Taxes: Iowa for 2027",
+  "description": "Adds Iowa's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-IA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "iowa"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "40nbg378k4gw6694jhvcbr06x7",
+          "TaxCode": "US-IA-SIT",
+          "Name": "Iowa income tax",
+          "Jurisdiction": "US-IA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 3.8,
+          "Parameters": {
+            "Rate": 3.8,
+            "StandardDeduction": 13400,
+            "StandardDeduction.HeadOfHousehold": 20125,
+            "StandardDeduction.Married": 26800,
+            "AllowanceCredit": 40
+          },
+          "SourceId": "us-ia-formula-2027",
+          "SourcePage": "2-3",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4w6p9hszzs0sbm9hv08j4nafcp",
+          "TaxCode": "US-IA-SUI",
+          "Name": "Iowa unemployment insurance",
+          "Jurisdiction": "US-IA",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 21100,
+          "SourceId": "us-ia-wage-base-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "source": "us-wv-it100-2b-2026",
+  "cells": 10648,
+  "wageInBracket": "middle",
+  "rounding": "Whole dollars; the document does not state the rule. Nearest dollar matches.",
+  "page": 2,
+  "notes": "Pages 2 to 25, all four pay periods, both table sets. Neither the wage point nor the rounding is stated: the middle of the row was found by the check. status \"two\" = TWO EARNER/TWO OR MORE JOBS, \"one\" = ONE EARNER/ONE JOB. The column \"10 or more\" is stored as 10. \"from\" is inclusive (\"at least\"), \"to\" exclusive (\"but less than\"). The tables start at $40; above the last row they send the reader to the percentage method."
+}

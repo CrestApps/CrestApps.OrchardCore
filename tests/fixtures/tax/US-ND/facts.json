@@ -1,0 +1,381 @@
+{
+  "jurisdiction": "US-ND",
+  "status": "partial",
+  "gaps": [
+    "2027 booklet not published on the agency site on 2026-12-29 (withholding page lists only 2026)",
+    "Section 1 (Forms W-4 before 2020): the booklet contradicts itself. The percentage method states an annual allowance of 5,050; the printed wage bracket tables were computed with 4,300. Ask the agency which one is meant before relying on table cells with 1 or more allowances",
+    "Semimonthly and daily tables for Forms W-4 before 2020 (pages 21-28, 37-44) not extracted, by size"
+  ],
+  "sources": [
+    {
+      "id": "us-nd-rates-2026",
+      "agency": "North Dakota Office of State Tax Commissioner",
+      "title": "Income Tax Withholding Rates & Instructions, for wages paid in 2026",
+      "edition": "28216 12/2025",
+      "url": "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2026-iit/2026-income-tax-withholding-rates-booklet.pdf",
+      "sha256": "b265477a04e5932a79efc5bbc1be6db812febbe018a4f8b7018b7a72553f0415",
+      "fetched": "2026-12-29",
+      "pages": 57,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nd-guideline-2026",
+      "agency": "North Dakota Office of State Tax Commissioner",
+      "title": "Income Tax Withholding & Information Returns Guideline",
+      "edition": "PDF modified 2026-12-14",
+      "url": "https://www.tax.nd.gov/sites/www/files/documents/guidelines/business/it-withhold/income-tax-withholding-information-returns-guideline.pdf",
+      "sha256": "956c259c4a2ef69abb29d72fb7691f2894d854f4b88bbaf48cd42efc8c6b4ecc",
+      "fetched": "2026-12-29",
+      "pages": 31,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-nd-rates-2026",
+      "id": "w4-2020-or-later",
+      "appliesTo": "Form W-4 for 2020 or later, or a newly hired employee with no Form W-4 [p. 45]",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Take the taxable wages paid for the pay period [p. 45, line 1]",
+        "Multiply by the number of pay periods in the year (weekly 52, biweekly 26, semimonthly 24, monthly 12, quarterly 4, semiannually 2, daily 260) to get the annual taxable wage [p. 45, lines 2-3]",
+        "Work out the annual withholding from the annual percentage method table of the filing status checked in Step 1(c) of the W-4 [p. 45, line 4]",
+        "Divide by the number of pay periods [p. 45, line 5] and round to the nearest dollar [p. 46, example line 5]",
+        "Add any additional North Dakota amount the employee asks for [p. 46]"
+      ],
+      "statuses": [
+        "married-filing-jointly",
+        "head-of-household",
+        "single"
+      ],
+      "figures": {
+        "payPeriods": {
+          "value": {
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "quarterly": 4,
+            "semiannually": 2,
+            "daily": 260
+          },
+          "page": 45
+        },
+        "baseTaxAtTopBracket": {
+          "married-filing-jointly": {
+            "value": 2164.99,
+            "page": 45
+          },
+          "head-of-household": {
+            "value": 4118.4,
+            "page": 45
+          },
+          "single": {
+            "value": 3916.09,
+            "page": 45
+          }
+        }
+      },
+      "brackets": {
+        "married-filing-jointly": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 57500,
+            "rate": 0.0195
+          },
+          {
+            "over": 168525,
+            "rate": 0.025
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 78475,
+            "rate": 0.0195
+          },
+          {
+            "over": 289675,
+            "rate": 0.025
+          }
+        ],
+        "single": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 57625,
+            "rate": 0.0195
+          },
+          {
+            "over": 258450,
+            "rate": 0.025
+          }
+        ],
+        "_page": 45
+      },
+      "noCertificate": "A newly hired employee with no Form W-4 is treated as a single person under Section 2 [p. 45]",
+      "supplemental": "If paid separately or separately identified: option 1, 1.50% of the supplemental wages; option 2, the regular method on supplemental plus regular wages of the same (or most recent) payroll period, less the tax on the regular wages. If not separately identified, the regular method on the whole payment [p. 57]",
+      "rounding": "Nearest whole dollar [p. 46]",
+      "extraNotes": [
+        "W-4 Steps 2, 3 and 4 are not used: the worksheet reads only the filing status [p. 45]",
+        "The married filing jointly table is used only for that status; the booklet does not name married filing separately on its own: the federal form pairs it with single in Step 1(c)"
+      ]
+    },
+    {
+      "source": "us-nd-rates-2026",
+      "id": "w4-before-2020",
+      "appliesTo": "Form W-4 from before 2020 [p. 3]",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Find the amount of one withholding allowance for the payroll period [p. 3, step 1]",
+        "Multiply it by the number of allowances on the W-4 [p. 3, step 2]",
+        "Subtract the result from the gross wages of the period [p. 3, step 3]",
+        "Use the period table (single, which includes head of household, or married) on the result and round to the nearest whole dollar [p. 3, step 4; tables p. 4-5]",
+        "For a daily or miscellaneous period divide the wages after allowances by the number of days in the period before using the table [p. 5, table 8]",
+        "If the amount is less than 1.00 it does not have to be withheld [p. 3]"
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "oneAllowance": {
+          "value": {
+            "weekly": 97,
+            "biweekly": 194,
+            "semimonthly": 210,
+            "monthly": 420,
+            "quarterly": 1268,
+            "semiannually": 2525,
+            "annually": 5050,
+            "daily": 19
+          },
+          "page": 3
+        },
+        "periodTables": {
+          "weekly": {
+            "single": {
+              "zeroUpTo": 1108,
+              "secondBracketOver": 4970,
+              "baseTax": 75.31
+            },
+            "married": {
+              "zeroUpTo": 1106,
+              "secondBracketOver": 3241,
+              "baseTax": 41.63
+            },
+            "page": 4
+          },
+          "biweekly": {
+            "single": {
+              "zeroUpTo": 2216,
+              "secondBracketOver": 9940,
+              "baseTax": 150.62
+            },
+            "married": {
+              "zeroUpTo": 2212,
+              "secondBracketOver": 6482,
+              "baseTax": 83.27
+            },
+            "page": 4
+          },
+          "semimonthly": {
+            "single": {
+              "zeroUpTo": 2401,
+              "secondBracketOver": 10769,
+              "baseTax": 163.18
+            },
+            "married": {
+              "zeroUpTo": 2396,
+              "secondBracketOver": 7022,
+              "baseTax": 90.21
+            },
+            "page": 4
+          },
+          "monthly": {
+            "single": {
+              "zeroUpTo": 4802,
+              "secondBracketOver": 21538,
+              "baseTax": 326.35
+            },
+            "married": {
+              "zeroUpTo": 4792,
+              "secondBracketOver": 14044,
+              "baseTax": 180.41
+            },
+            "page": 4
+          },
+          "quarterly": {
+            "single": {
+              "zeroUpTo": 14406,
+              "secondBracketOver": 64613,
+              "baseTax": 979.04
+            },
+            "married": {
+              "zeroUpTo": 14375,
+              "secondBracketOver": 42131,
+              "baseTax": 541.24
+            },
+            "page": 5
+          },
+          "semiannual": {
+            "single": {
+              "zeroUpTo": 28813,
+              "secondBracketOver": 129225,
+              "baseTax": 1958.03
+            },
+            "married": {
+              "zeroUpTo": 28750,
+              "secondBracketOver": 84263,
+              "baseTax": 1082.5
+            },
+            "page": 5
+          },
+          "annual": {
+            "single": {
+              "zeroUpTo": 57625,
+              "secondBracketOver": 258450,
+              "baseTax": 3916.09
+            },
+            "married": {
+              "zeroUpTo": 57500,
+              "secondBracketOver": 168525,
+              "baseTax": 2164.99
+            },
+            "page": 5
+          },
+          "daily": {
+            "single": {
+              "zeroUpTo": 222,
+              "secondBracketOver": 994,
+              "baseTax": 15.05
+            },
+            "married": {
+              "zeroUpTo": 221,
+              "secondBracketOver": 648,
+              "baseTax": 8.33
+            },
+            "page": 5
+          }
+        },
+        "minimumWithholding": {
+          "value": 1,
+          "page": 3
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 57625,
+            "rate": 0.0195
+          },
+          {
+            "over": 258450,
+            "rate": 0.025
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 57500,
+            "rate": 0.0195
+          },
+          {
+            "over": 168525,
+            "rate": 0.025
+          }
+        ],
+        "_page": 5
+      },
+      "noCertificate": "Not used: a new employee without a W-4 goes to the 2020-or-later method [p. 3]",
+      "supplemental": "As for the other method [p. 57]",
+      "rounding": "Nearest whole dollar [p. 3]",
+      "extraNotes": [
+        "brackets are the annual table 7; the method itself reads the period tables in figures.periodTables, both rates are 1.95% and 2.50%",
+        "Quarterly allowance is printed 1,268 although 5,050 / 4 is 1,262.50"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "Federal Form W-4 (North Dakota has none of its own)",
+    "edition": null,
+    "source": "us-nd-rates-2026",
+    "fields": [],
+    "exemptRule": null,
+    "otherForms": [
+      {
+        "form": "NDW-R",
+        "purpose": "Reciprocity exemption for qualifying Minnesota and Montana residents",
+        "renewal": "new form each year on or before February 28",
+        "source": "us-nd-guideline-2026",
+        "page": 3
+      },
+      {
+        "form": "NDW-M",
+        "purpose": "Exemption for an eligible civilian spouse of a service member",
+        "renewal": "each year by January 31",
+        "source": "us-nd-guideline-2026",
+        "page": 3
+      }
+    ]
+  },
+  "residency": {
+    "nonresidents": "Wages for work in North Dakota are withheld on. Exempt: reciprocity with Form NDW-R; interstate carriers; and the mobile workforce exclusion: no other North Dakota income in the year, present not more than 20 days for work in the year, and a home state that has a similar exclusion or no income tax [guideline p. 3]",
+    "reciprocity": [
+      {
+        "state": "US-MN",
+        "certificate": "NDW-R",
+        "page": 3,
+        "note": "must return home at least once a month"
+      },
+      {
+        "state": "US-MT",
+        "certificate": "NDW-R",
+        "page": 3
+      }
+    ],
+    "residentCredit": null,
+    "convenience": null
+  },
+  "pretax": "Wages are those of I.R.C. 3401 for federal withholding [guideline p. 3], so federal exclusions follow; no pre-tax deduction is named as an exception",
+  "returns": {
+    "forms": [
+      "Form 306, North Dakota income tax withholding return: quarterly, due April 30, July 31, October 31 and January 31, even with no wages [guideline p. 5, 7]",
+      "Form 306 yearly, due January 31, if the employer filed and paid all four quarters of the year before on time and withheld less than 1,000 in it; ask the agency first [guideline p. 7]",
+      "Electronic filing and payment required if 1,000 or more had to be withheld the year before, or if a payroll provider files electronically for federal purposes [guideline p. 6]"
+    ],
+    "w2": "Every W-2 with North Dakota wages (work in the state, or residents working elsewhere) is filed electronically, even with no tax withheld, by the federal due date for Form W-2 with the SSA, in EFW2 format; penalty 15 per return [guideline p. 11-14]"
+  },
+  "check": {
+    "cells": 13334,
+    "matched": 6438,
+    "examples": 5,
+    "matchedExamples": 3,
+    "differences": [
+      "Forms W-4 for 2020 and after: 2,664 of 2,664 cells match at the middle of the bracket.",
+      "Forms W-4 before 2020: 3,774 of 10,670 cells match with the allowance the booklet states on p. 3 (97 a week). 10,666 of 10,670 match when the tables are computed on annual wages with an allowance of 4,300 a year divided by the pay periods; the other 4 are exact half dollars. So the printed tables of pages 7-44 were made with 4,300, not the 5,050 stated on p. 3. facts.json keeps the stated figure.",
+      "Example p. 46: line 4 is printed 734.00 but the table on p. 45 gives (93,600 - 57,625) x 1.95% = 701.51, and 701.51 / 52 = 13.49, so 13, not 14. It looks like a left-over from an earlier edition. The printed weekly table cell for 1,800 to 1,825 single is 14, at its middle wage.",
+      "Example p. 57 (12 on 5,500 and 32 on 6,500 for one allowance): the printed table on p. 29 shows 7 and 27, and the stated formula gives 5 and 25. The difference (20) agrees. Left over from an earlier edition.",
+      "Matched examples: p. 3 (10), p. 57 option 1 (15) and option 2 (25 - 5 = 20)."
+    ]
+  }
+}

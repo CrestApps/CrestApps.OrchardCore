@@ -1,0 +1,352 @@
+{
+  "jurisdiction": "US-OR",
+  "sources": [
+    {
+      "id": "us-or-ui-rates",
+      "agency": "Oregon Employment Department",
+      "title": "Current tax rate (2026 and 2027)",
+      "edition": "2026 and 2027",
+      "url": "https://www.oregon.gov/employ/Businesses/Tax/Pages/Current-Tax-Rate.aspx",
+      "sha256": "a3d45b603b61668dcd1c227084f7ed1c0291b49e293ee012e6b4519e28ff6105",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-or-combined-2026",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Combined Payroll Tax booklet, 150-211-155-2",
+      "edition": "2026",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf",
+      "sha256": "3a06a60b0bc4413162f674405fe79b6009704adce7f80c1d66415d9d5e7b65e8",
+      "fetched": "2026-12-29",
+      "pages": 32,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-transit-guide",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Transit Payroll Taxes, 150-211-503",
+      "edition": "see document",
+      "url": "https://www.oregon.gov/dor/forms/formspubs/transit-payroll-taxes_211-503.pdf",
+      "sha256": "2d59c302a3dad4fcfa6e33e7af2139aca94f7c527444f6cb5c4f788bea3ebde9",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-stt",
+      "agency": "Oregon Department of Revenue",
+      "title": "Statewide transit tax",
+      "edition": "undated web page",
+      "url": "https://www.oregon.gov/dor/programs/businesses/Pages/Statewide-transit-tax.aspx",
+      "sha256": "110e2354971cb076a287ee32976d10f2dcb5006368e3bce63247efaea0ca4fde",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-wbf-2027",
+      "agency": "Oregon Department of Consumer and Business Services",
+      "title": "2027 workers' compensation rate notice (form 3256)",
+      "edition": "2027",
+      "url": "https://www.oregon.gov/DCBS/reports/cost/Documents/3256-WCD-DO-rate-postcard-notice-2027.pdf",
+      "sha256": "e9eaa04abebde30e31d3ae26513708f7deb688a61b5257894876a8ceeaa8d909",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-or-paid-leave",
+      "agency": "Paid Leave Oregon",
+      "title": "Paid Leave Oregon: employers",
+      "edition": "2026",
+      "url": "https://paidleave.oregon.gov/employers/",
+      "sha256": "2dde4b2df042169b59b1e7bfede19423eecbd7a8466e8d8aada16709d0819347",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-paid-leave-small",
+      "agency": "Paid Leave Oregon",
+      "title": "Small employers",
+      "edition": "undated web page",
+      "url": "https://paidleave.oregon.gov/employers/small-employers.html",
+      "sha256": "17e71ffc0879f2e8d0ad8819c3e77dea3d3df5f8d841b0d4e3404364e338274e",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-paid-leave-plans",
+      "agency": "Paid Leave Oregon",
+      "title": "Equivalent plans",
+      "edition": "undated web page",
+      "url": "https://paidleave.oregon.gov/employer/plans/",
+      "sha256": "2ffe3b21531971897deb4a1ddd3bcaddcaff95ab1517a710f3b2d2931c3e5e76",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The 2027 combined payroll booklet is not published yet (404 on December 29, 2026).",
+    "The Form 132 upload layout in Frances Online was not found."
+  ],
+  "unemployment": {
+    "agency": "Oregon Employment Department",
+    "years": {
+      "2026": {
+        "wageBase": 56700,
+        "source": "us-or-ui-rates",
+        "page": 1,
+        "newEmployerRate": 0.024,
+        "rateNote": ""
+      },
+      "2027": {
+        "wageBase": 58600,
+        "source": "us-or-ui-rates",
+        "page": 1,
+        "newEmployerRate": 0.021,
+        "rateNote": "Tax schedule 2."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Special payroll tax offset",
+        "code": "SPTO",
+        "rate": 0.00135,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-or-ui-rates",
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": {
+            "Q1": 0.00135,
+            "Q2": 0.00135,
+            "Q3": 0.00135,
+            "Q4": 0.00135
+          },
+          "2027": {
+            "Q1": 0.00165,
+            "Q2": 0.00135,
+            "Q3": 0.00135,
+            "Q4": 0.00135
+          }
+        },
+        "note": "A part of the unemployment rate, not an extra amount."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Paid Leave Oregon",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.006,
+          "employerRate": 0.004,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 1107.0,
+          "yearlyMaximumEmployer": 738.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-or-paid-leave",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.01
+        },
+        "2027": {
+          "employeeRate": 0.006,
+          "employerRate": 0.004,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 1153.8,
+          "yearlyMaximumEmployer": 769.2,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-or-ui-rates",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.01,
+          "note": "Total rate and cap are the published 2027 figures. The 60/40 split comes from the Paid Leave Oregon page (us-or-paid-leave), which still shows 2026."
+        }
+      },
+      "sizeRules": "Large employers (25 or more employees on average) must pay the employer portion. Small employers (fewer than 25 employees on average) don't pay it, unless they received an assistance grant.",
+      "splitRules": "Employees 60% and large employers 40% of the total rate. An employer may choose to pay all or part of the employee's contribution; an amount not withheld within the quarter counts as paid by the employer (combined booklet, p. 16).",
+      "privatePlan": "Equivalent plans are allowed with the Employment Department's approval.",
+      "exemptions": "",
+      "taxableWages": "Gross wages up to the yearly cap."
+    },
+    {
+      "code": "STT",
+      "name": "Statewide transit tax",
+      "kind": "transit",
+      "years": {
+        "2026": {
+          "employeeRate": 0.001,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-or-stt",
+          "page": 1
+        },
+        "2027": {
+          "employeeRate": 0.001,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-or-stt",
+          "page": 1
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Withheld from employees.",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": "Wages of Oregon residents wherever they work, and of nonresidents working in Oregon. No cap."
+    },
+    {
+      "code": "TRIMET",
+      "name": "TriMet transit district payroll tax",
+      "kind": "transit",
+      "years": {
+        "2026": {
+          "employeeRate": 0,
+          "employerRate": 0.008237,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-or-combined-2026",
+          "page": 15,
+          "note": "Published for \"2026 and beyond\"."
+        },
+        "2027": {
+          "employeeRate": 0,
+          "employerRate": 0.008237,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-or-transit-guide",
+          "page": 2,
+          "note": "Published for \"2026 and beyond\"."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Employer only.",
+      "privatePlan": "",
+      "exemptions": "The guide lists exempt payroll, including federal government units and public school districts; 501(c)(3) institutions except hospitals (combined booklet, p. 25; the lists differ by district).",
+      "taxableWages": "Wages for work done in the TriMet district."
+    },
+    {
+      "code": "LANE",
+      "name": "Lane Transit District payroll tax",
+      "kind": "transit",
+      "years": {
+        "2026": {
+          "employeeRate": 0,
+          "employerRate": 0.008,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-or-combined-2026",
+          "page": 15,
+          "note": "Published for \"2026 and beyond\"."
+        },
+        "2027": {
+          "employeeRate": 0,
+          "employerRate": 0.008,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-or-transit-guide",
+          "page": 2,
+          "note": "Published for \"2026 and beyond\"."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Employer only.",
+      "privatePlan": "",
+      "exemptions": "The guide lists exempt payroll, including federal government units and public school districts; 501(c)(3) institutions except hospitals (combined booklet, p. 25; the lists differ by district).",
+      "taxableWages": "Wages for work done in the Lane Transit district."
+    },
+    {
+      "code": "WBF",
+      "name": "Workers' Benefit Fund assessment",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": 0.018,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-or-combined-2026",
+          "page": 17,
+          "perHourEmployee": 0.009,
+          "perHourEmployer": 0.009
+        },
+        "2027": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": 0.024,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-or-wbf-2027",
+          "page": 1,
+          "perHourEmployee": 0.012,
+          "perHourEmployer": 0.012,
+          "note": "Per hour or partial hour: 2.2 cents WBF and 0.2 cents BOLI. perHourEmployee is the most that may be deducted."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "2026: employers contribute one-half and deduct one-half. 2027: employers must pay at least 1.2 cents per hour (0.012).",
+      "privatePlan": "",
+      "exemptions": "An employer with no paid individual covered by its workers' compensation policy may ask not to report.",
+      "taxableWages": "Hours or partial hours worked, not wages."
+    }
+  ],
+  "wageFile": {
+    "format": "other",
+    "note": "Form OQ and Form 132 through Frances Online. Upload layout not found.",
+    "source": "us-or-combined-2026"
+  }
+}

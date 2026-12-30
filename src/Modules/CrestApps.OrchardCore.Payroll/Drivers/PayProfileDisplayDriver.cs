@@ -38,6 +38,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     private static readonly LocalizationSource _taxIDSource = LocalizationSource.Create<PayProfileDisplayDriver>("Tax ID");
     private static readonly LocalizationSource _whereTheCostGoesSource = LocalizationSource.Create<PayProfileDisplayDriver>("Where the cost goes");
     private static readonly LocalizationSource _homeAddressSource = LocalizationSource.Create<PayProfileDisplayDriver>("Home address");
+    private static readonly LocalizationSource _stateTaxesSource = LocalizationSource.Create<PayProfileDisplayDriver>("State insurance and programs");
     private static readonly LocalizationSource _taxElectionsSource = LocalizationSource.Create<PayProfileDisplayDriver>("Tax elections");
     private static readonly LocalizationSource _newTaxElectionSource = LocalizationSource.Create<PayProfileDisplayDriver>("New tax election");
     private static readonly LocalizationSource _netPaySource = LocalizationSource.Create<PayProfileDisplayDriver>("Net pay");
@@ -127,7 +128,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         return Combine(
             await MainAsync(profile, context.IsNew),
-            await AddressAsync(await _addressEditor.BuildAsync(profile.HomeAddress, AddressOptions(profile.HomeAddress?.Country))),
+            await AddressAsync(profile, await _addressEditor.BuildAsync(profile.HomeAddress, AddressOptions(profile.HomeAddress?.Country)), null),
             await ElectionsAsync(profile, new PayProfileElectionsViewModel()),
             await DistributionAsync(profile, null));
     }
@@ -157,6 +158,9 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         profile.OvertimeStatus = Enum.TryParse<OvertimeStatus>(model.OvertimeStatus, out var overtime) ? overtime : OvertimeStatus.NonExempt;
         profile.Tipped = model.Tipped;
         profile.BackupWithholding = model.BackupWithholding;
+        profile.WithholdFromFirstPayment = model.WithholdFromFirstPayment;
+        profile.UnemploymentJurisdiction = string.IsNullOrWhiteSpace(model.UnemploymentJurisdiction) ? null : model.UnemploymentJurisdiction;
+        profile.ExemptPrograms = [.. (model.ExemptPrograms ?? []).Where(program => !string.IsNullOrWhiteSpace(program))];
         profile.Status = Enum.TryParse<PayProfileStatus>(model.Status, out var status) ? status : PayProfileStatus.Active;
         profile.LegalName = model.LegalName;
         profile.WorkSiteTeamId = string.IsNullOrEmpty(model.WorkSiteTeamId) ? null : model.WorkSiteTeamId;
@@ -191,9 +195,18 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         address.Address ??= new AddressEditorViewModel();
 
+        foreach (var removed in address.RemovedResidences ?? [])
+        {
+            if (DateOnly.TryParseExact(removed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            {
+                profile.Residences = [.. (profile.Residences ?? []).Where(residence => residence.FirstDay != day)];
+            }
+        }
+
         if (!address.Address.HasAnyValue())
         {
             profile.HomeAddress = null;
+            profile.Residences = [];
         }
         else
         {
@@ -201,7 +214,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
             if (result.IsValid)
             {
-                profile.HomeAddress = result.Address;
+                profile.MoveTo(result.Address, address.MovedOn);
+                address.MovedOn = null;
             }
         }
 
@@ -211,7 +225,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         return Combine(
             await MainAsync(profile, context.IsNew),
-            await AddressAsync(address.Address),
+            await AddressAsync(profile, address.Address, address.MovedOn),
             await ElectionsAsync(profile, elections),
             await DistributionAsync(profile, typedDistribution));
     }
@@ -382,6 +396,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             staffOptions = [.. (await _staff.SearchAsync(null, take: 500)).OrderBy(staff => staff.DisplayName, StringComparer.CurrentCultureIgnoreCase).Select(staff => new SelectListItem(staff.DisplayName, staff.ItemId))];
         }
 
+        var (states, programs) = await StateTaxChoicesAsync(profile);
+
         void Populate(PayProfileViewModel model)
         {
             model.IsNew = isNew;
@@ -394,6 +410,11 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             model.OvertimeStatus = profile.OvertimeStatus.ToString();
             model.Tipped = profile.Tipped;
             model.BackupWithholding = profile.BackupWithholding;
+            model.WithholdFromFirstPayment = profile.WithholdFromFirstPayment;
+            model.UnemploymentJurisdiction = profile.UnemploymentJurisdiction;
+            model.ExemptPrograms = [.. profile.ExemptPrograms ?? []];
+            model.UnemploymentStates = states;
+            model.Programs = programs;
             model.Status = profile.Status.ToString();
             model.LegalName = profile.LegalName;
             model.WorkSiteTeamId = profile.WorkSiteTeamId;
@@ -415,7 +436,39 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             Initialize<PayProfileViewModel>("PayProfileTaxId_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(_taxIDSource, "20")),
             Initialize<PayProfileViewModel>("PayProfileAllocation_Edit", Populate)
-                .Location(l => l.Zone("Content", "1").Card(_whereTheCostGoesSource, "30")));
+                .Location(l => l.Zone("Content", "1").Card(_whereTheCostGoesSource, "30")),
+            states.Count == 0 && programs.Count == 0
+                ? null
+                : Initialize<PayProfileViewModel>("PayProfileStateTaxes_Edit", Populate)
+                    .Location(l => l.Zone("Content", "4").Card(_stateTaxesSource, "45")));
+    }
+
+    // The states the employer is registered in, for unemployment insurance, and the programs of their rules a person can be
+    // exempt from; with what the profile already has.
+    private async Task<(IList<SelectListItem> States, IList<SelectListItem> Programs)> StateTaxChoicesAsync(EmployeePayProfile profile)
+    {
+        var employer = string.IsNullOrEmpty(profile.EmployerId) ? null : await _employers.FindByIdAsync(profile.EmployerId);
+        var states = (employer?.Registrations ?? [])
+            .Select(registration => registration.Jurisdiction)
+            .Append(profile.UnemploymentJurisdiction)
+            .Where(jurisdiction => jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true && jurisdiction.Split('-').Length == 2)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        var rules = _services.GetService<IIncomeTaxRuleManager>() is { } manager ? await manager.ListAsync() : [];
+        var names = rules
+            .Where(rule => !string.IsNullOrWhiteSpace(rule.Program) && states.Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(rule => rule.Program.Trim().ToUpperInvariant(), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(rule => rule.EffectiveFrom).First().Name, StringComparer.Ordinal);
+
+        foreach (var program in profile.ExemptPrograms ?? [])
+        {
+            names.TryAdd(program, program);
+        }
+
+        return (
+            [.. states.Select(state => new SelectListItem(state, state))],
+            [.. names.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair => new SelectListItem(pair.Key == pair.Value ? pair.Key : $"{pair.Value} ({pair.Key})", pair.Key))]);
     }
 
     /// <summary>
@@ -453,7 +506,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         return labels;
     }
 
-    private async Task<ShapeResult> AddressAsync(AddressEditorViewModel address)
+    private async Task<ShapeResult> AddressAsync(EmployeePayProfile profile, AddressEditorViewModel address, DateOnly? movedOn)
     {
         var editor = await _shapeFactory.CreateAddressEditorAsync(address, $"{Prefix}Address.{nameof(PayProfileAddressViewModel.Address)}");
 
@@ -461,6 +514,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         {
             model.Address = address;
             model.AddressEditor = editor;
+            model.MovedOn = movedOn;
+            model.Residences = [.. (profile.Residences ?? []).OrderByDescending(residence => residence.FirstDay)];
         }).Location(l => l.Zone("Content", "3").Card(_homeAddressSource, "40"));
     }
 
@@ -490,6 +545,9 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .GroupBy(field => field.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => _localizerFactory.Localize(group.First().Label).Value, StringComparer.Ordinal);
 
+        var today = await TodayAsync();
+        var ending = EndingExemptions(profile, _elections, today);
+
         void Populate(PayProfileElectionsViewModel model)
         {
             model.NewJurisdiction = typed.NewJurisdiction;
@@ -499,6 +557,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
             model.FieldLabels = labels;
+            model.FieldSets = _elections.FieldSets;
+            model.EndingExemptions = ending;
         }
 
         var history = Initialize<PayProfileElectionsViewModel>("PayProfileElections_Edit", Populate)
@@ -510,6 +570,26 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         return group is null ? Combine(history, added) : Combine(history.OnGroup(group), added.OnGroup(group));
     }
+
+    /// <summary>
+    /// Finds the claims to be exempt that lapse: the election in effect claims it, and its last day is this year or past.
+    /// From January 1 there are about six weeks to ask the person for a new form.
+    /// </summary>
+    /// <param name="profile">The profile.</param>
+    /// <param name="elections">The certificates, for the day a claim ends.</param>
+    /// <param name="today">Today.</param>
+    /// <returns>The claims, by jurisdiction.</returns>
+    internal static IList<(string Jurisdiction, DateOnly LastDay, bool Ended)> EndingExemptions(EmployeePayProfile profile, IncomeTaxElectionOptions elections, DateOnly today)
+        => [.. (profile.Elections ?? [])
+            .Select(election => election.Jurisdiction)
+            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.Ordinal)
+            .Select(jurisdiction => (Jurisdiction: jurisdiction, Election: profile.ElectionOn(jurisdiction, today)))
+            .Where(item => item.Election?.Values?.GetValueOrDefault("Exempt") == "true")
+            .Select(item => (item.Jurisdiction, LastDay: elections.For(item.Jurisdiction)?.ExemptionEndsOn(item.Election.EffectiveFrom)))
+            .Where(item => item.LastDay is { } last && last.Year <= today.Year)
+            .Select(item => (item.Jurisdiction, item.LastDay.Value, item.LastDay < today))];
 
     private async Task<ShapeResult> DistributionAsync(EmployeePayProfile profile, IList<NetPayRowViewModel> typed)
     {

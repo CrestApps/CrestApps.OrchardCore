@@ -1,0 +1,81 @@
+[
+  {
+    "page": 3,
+    "text": "Percentage method, Form W-4 from before 2020, single, two allowances, weekly",
+    "period": "weekly",
+    "wages": 1800,
+    "certificate": {
+      "FormVersion": "before-2020",
+      "MaritalStatus": "single",
+      "Allowances": 2
+    },
+    "expected": 10,
+    "intermediate": {
+      "oneAllowance": 97,
+      "totalAllowance": 194,
+      "netWage": 1606
+    }
+  },
+  {
+    "page": 46,
+    "text": "Percentage method, Form W-4 for 2020 and after, single, weekly",
+    "period": "weekly",
+    "wages": 1800,
+    "certificate": {
+      "FormVersion": "2020-or-later",
+      "FilingStatus": "single"
+    },
+    "expected": 14,
+    "intermediate": {
+      "annualTaxableWage": 93600,
+      "annualWithholding": 734,
+      "printedRate": "line 4 is printed 734.00; the table gives 701.51 (see check)"
+    }
+  },
+  {
+    "page": 57,
+    "text": "Supplemental example 1, regular salary under the wage bracket method, one allowance, single, monthly",
+    "period": "monthly",
+    "wages": 5500,
+    "certificate": {
+      "FormVersion": "before-2020",
+      "MaritalStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 12,
+    "intermediate": {}
+  },
+  {
+    "page": 57,
+    "text": "Supplemental example 1, option 1, flat 1.50% of a 1,000 bonus",
+    "period": "monthly",
+    "wages": 1000,
+    "supplemental": true,
+    "certificate": {
+      "FormVersion": "before-2020",
+      "MaritalStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 15,
+    "intermediate": {
+      "rate": 0.015
+    }
+  },
+  {
+    "page": 57,
+    "text": "Supplemental example 2, option 2, wage bracket on 6,500 less the amount on 5,500",
+    "period": "monthly",
+    "wages": 6500,
+    "supplemental": true,
+    "certificate": {
+      "FormVersion": "before-2020",
+      "MaritalStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 20,
+    "intermediate": {
+      "onCombined": 32,
+      "onRegular": 12
+    }
+  }
+]

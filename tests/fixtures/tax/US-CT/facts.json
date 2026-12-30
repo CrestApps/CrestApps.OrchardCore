@@ -1,0 +1,5833 @@
+{
+  "jurisdiction": "US-CT",
+  "status": "complete",
+  "gaps": [
+    "The documents do not say how the result of step 13 is rounded, nor at which point of a wage bracket the tables are worked out.",
+    "No 2027 edition of Informational Publication IP 2026(1), Circular CT, was found: the 2027 TPG-211 refers to the tax information page of the site instead. Residency, return and supplemental rules are quoted from the 2026 guide.",
+    "The supplemental tables for married couples who both use code A (they give the employee an amount for line 2 or 3 of CT-W4) are not extracted: the employer does not use them."
+  ],
+  "sources": [
+    {
+      "id": "us-ct-tpg-211-2026",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "TPG-211 2026 Withholding Calculation Rules",
+      "edition": "Rev. 12/25",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2025/wth/tpg-211_1225.pdf",
+      "sha256": "a3df892d72740c5daa7633373b750ee9346ec2c78dea06dd6c22b1b4a63c4aec",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-tpg-211-2027",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "TPG-211 2027 Withholding Calculation Rules",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/tpg-211_1226.pdf",
+      "sha256": "42fc0049676169c091d80550677e61d0843e4f43dbaaaed74aaa56388cff63ef",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-tables-2026",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "2026 Withholding Tables",
+      "edition": "2026",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2025/wth/2026-withholding-tables.pdf",
+      "sha256": "c2dc6113dd14c9139b01a103832230a13b0ec1dd48b6b4c109c02fc1cc504687",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-tables-2027",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "2027 Withholding Tables",
+      "edition": "2027",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/2027-withholding-tables.pdf",
+      "sha256": "d69c2605f04bd7b7d5349c512a3ebd667fc866800a3da4efaef6a4161f5c3752",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-ip-2026-1",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "IP 2026(1) Connecticut Employer's Tax Guide, Circular CT",
+      "edition": "2026",
+      "url": "https://portal.ct.gov/-/media/drs/publications/pubsip/2026/ip-2026-1.pdf",
+      "sha256": "1df6a8f3dbdc4403e5c3910eea2bee72904fb3535323b4fc68cb9726afe664a2",
+      "fetched": "2026-12-29",
+      "pages": 39,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-w4-2027",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form CT-W4 Employee's Withholding Certificate",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-w4_1226-fillable.pdf",
+      "sha256": "1eb9f7df12fc32a2029c880a5181098c14dbe941cef87490085b0f4915832684",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-w4na-2027",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form CT-W4NA Employee's Withholding Certificate - Nonresident Apportionment",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-w4na_1226.pdf",
+      "sha256": "a1afb3570d5a5a57c9aca5d76c2ad0f51344ec0a07199d474138e9b89af879ed",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-tax-info",
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "2027 - Withholding Tax Information (web page)",
+      "edition": "2027",
+      "url": "https://portal.ct.gov/drs/withholding-taxes/tax-information",
+      "sha256": "3b9cd9d7675dd0fd42781164391a9222a41153be770778c643d19f2426b08fc8",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "format": "html"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ct-tpg-211-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "1-3: annualized salary = wages of the pay period x pay periods in the year (for example 52, 26, 24, 12) [p. 1]",
+        "4: withholding code A, B, C, D or F from Form CT-W4, line 1; code E: no withholding [p. 1]",
+        "5: exemption from Table A by annualized salary (more than, less than or equal to); code D: 0 [p. 1-2]",
+        "6: annualized taxable income = annualized salary - exemption. If zero or less, the initial withholding is zero: go to step 14 [p. 1]",
+        "7: initial tax from Table B (codes A, D and F share one table) [p. 1, 3]",
+        "8: 2% tax rate phase-out add-back from Table C by annualized salary (more than or equal to, less than; codes A and D share one table) [p. 1, 4]",
+        "9: tax recapture from Table D by annualized salary (more than or equal to, less than; codes A, D and F share one table) [p. 1, 5]",
+        "10: add steps 7, 8 and 9 [p. 1]",
+        "11: decimal amount of the personal tax credit from Table E by annualized salary (more than or equal to, less than); code D: 0.00 [p. 1, 6]",
+        "12: step 10 x (1.00 - decimal amount) [p. 1]",
+        "13: divide by the pay periods in the year [p. 1]",
+        "14-16: add line 2 of CT-W4 or subtract line 3; not less than zero [p. 1]"
+      ],
+      "statuses": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "figures": {
+        "exemption": {
+          "value": {
+            "A": [
+              {
+                "from": 0,
+                "to": 24000,
+                "amount": 12000
+              },
+              {
+                "from": 24000,
+                "to": 25000,
+                "amount": 11000
+              },
+              {
+                "from": 25000,
+                "to": 26000,
+                "amount": 10000
+              },
+              {
+                "from": 26000,
+                "to": 27000,
+                "amount": 9000
+              },
+              {
+                "from": 27000,
+                "to": 28000,
+                "amount": 8000
+              },
+              {
+                "from": 28000,
+                "to": 29000,
+                "amount": 7000
+              },
+              {
+                "from": 29000,
+                "to": 30000,
+                "amount": 6000
+              },
+              {
+                "from": 30000,
+                "to": 31000,
+                "amount": 5000
+              },
+              {
+                "from": 31000,
+                "to": 32000,
+                "amount": 4000
+              },
+              {
+                "from": 32000,
+                "to": 33000,
+                "amount": 3000
+              },
+              {
+                "from": 33000,
+                "to": 34000,
+                "amount": 2000
+              },
+              {
+                "from": 34000,
+                "to": 35000,
+                "amount": 1000
+              },
+              {
+                "from": 35000,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "B": [
+              {
+                "from": 0,
+                "to": 38000,
+                "amount": 19000
+              },
+              {
+                "from": 38000,
+                "to": 39000,
+                "amount": 18000
+              },
+              {
+                "from": 39000,
+                "to": 40000,
+                "amount": 17000
+              },
+              {
+                "from": 40000,
+                "to": 41000,
+                "amount": 16000
+              },
+              {
+                "from": 41000,
+                "to": 42000,
+                "amount": 15000
+              },
+              {
+                "from": 42000,
+                "to": 43000,
+                "amount": 14000
+              },
+              {
+                "from": 43000,
+                "to": 44000,
+                "amount": 13000
+              },
+              {
+                "from": 44000,
+                "to": 45000,
+                "amount": 12000
+              },
+              {
+                "from": 45000,
+                "to": 46000,
+                "amount": 11000
+              },
+              {
+                "from": 46000,
+                "to": 47000,
+                "amount": 10000
+              },
+              {
+                "from": 47000,
+                "to": 48000,
+                "amount": 9000
+              },
+              {
+                "from": 48000,
+                "to": 49000,
+                "amount": 8000
+              },
+              {
+                "from": 49000,
+                "to": 50000,
+                "amount": 7000
+              },
+              {
+                "from": 50000,
+                "to": 51000,
+                "amount": 6000
+              },
+              {
+                "from": 51000,
+                "to": 52000,
+                "amount": 5000
+              },
+              {
+                "from": 52000,
+                "to": 53000,
+                "amount": 4000
+              },
+              {
+                "from": 53000,
+                "to": 54000,
+                "amount": 3000
+              },
+              {
+                "from": 54000,
+                "to": 55000,
+                "amount": 2000
+              },
+              {
+                "from": 55000,
+                "to": 56000,
+                "amount": 1000
+              },
+              {
+                "from": 56000,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "C": [
+              {
+                "from": 0,
+                "to": 48000,
+                "amount": 24000
+              },
+              {
+                "from": 48000,
+                "to": 49000,
+                "amount": 23000
+              },
+              {
+                "from": 49000,
+                "to": 50000,
+                "amount": 22000
+              },
+              {
+                "from": 50000,
+                "to": 51000,
+                "amount": 21000
+              },
+              {
+                "from": 51000,
+                "to": 52000,
+                "amount": 20000
+              },
+              {
+                "from": 52000,
+                "to": 53000,
+                "amount": 19000
+              },
+              {
+                "from": 53000,
+                "to": 54000,
+                "amount": 18000
+              },
+              {
+                "from": 54000,
+                "to": 55000,
+                "amount": 17000
+              },
+              {
+                "from": 55000,
+                "to": 56000,
+                "amount": 16000
+              },
+              {
+                "from": 56000,
+                "to": 57000,
+                "amount": 15000
+              },
+              {
+                "from": 57000,
+                "to": 58000,
+                "amount": 14000
+              },
+              {
+                "from": 58000,
+                "to": 59000,
+                "amount": 13000
+              },
+              {
+                "from": 59000,
+                "to": 60000,
+                "amount": 12000
+              },
+              {
+                "from": 60000,
+                "to": 61000,
+                "amount": 11000
+              },
+              {
+                "from": 61000,
+                "to": 62000,
+                "amount": 10000
+              },
+              {
+                "from": 62000,
+                "to": 63000,
+                "amount": 9000
+              },
+              {
+                "from": 63000,
+                "to": 64000,
+                "amount": 8000
+              },
+              {
+                "from": 64000,
+                "to": 65000,
+                "amount": 7000
+              },
+              {
+                "from": 65000,
+                "to": 66000,
+                "amount": 6000
+              },
+              {
+                "from": 66000,
+                "to": 67000,
+                "amount": 5000
+              },
+              {
+                "from": 67000,
+                "to": 68000,
+                "amount": 4000
+              },
+              {
+                "from": 68000,
+                "to": 69000,
+                "amount": 3000
+              },
+              {
+                "from": 69000,
+                "to": 70000,
+                "amount": 2000
+              },
+              {
+                "from": 70000,
+                "to": 71000,
+                "amount": 1000
+              },
+              {
+                "from": 71000,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "F": [
+              {
+                "from": 0,
+                "to": 30000,
+                "amount": 15000
+              },
+              {
+                "from": 30000,
+                "to": 31000,
+                "amount": 14000
+              },
+              {
+                "from": 31000,
+                "to": 32000,
+                "amount": 13000
+              },
+              {
+                "from": 32000,
+                "to": 33000,
+                "amount": 12000
+              },
+              {
+                "from": 33000,
+                "to": 34000,
+                "amount": 11000
+              },
+              {
+                "from": 34000,
+                "to": 35000,
+                "amount": 10000
+              },
+              {
+                "from": 35000,
+                "to": 36000,
+                "amount": 9000
+              },
+              {
+                "from": 36000,
+                "to": 37000,
+                "amount": 8000
+              },
+              {
+                "from": 37000,
+                "to": 38000,
+                "amount": 7000
+              },
+              {
+                "from": 38000,
+                "to": 39000,
+                "amount": 6000
+              },
+              {
+                "from": 39000,
+                "to": 40000,
+                "amount": 5000
+              },
+              {
+                "from": 40000,
+                "to": 41000,
+                "amount": 4000
+              },
+              {
+                "from": 41000,
+                "to": 42000,
+                "amount": 3000
+              },
+              {
+                "from": 42000,
+                "to": 43000,
+                "amount": 2000
+              },
+              {
+                "from": 43000,
+                "to": 44000,
+                "amount": 1000
+              },
+              {
+                "from": 44000,
+                "to": null,
+                "amount": 0
+              }
+            ]
+          },
+          "page": 2,
+          "bounds": "more than from, less than or equal to to"
+        },
+        "phaseOutAddBack": {
+          "value": {
+            "A": [
+              {
+                "from": 0,
+                "to": 50250,
+                "amount": 0
+              },
+              {
+                "from": 50250,
+                "to": 52750,
+                "amount": 25
+              },
+              {
+                "from": 52750,
+                "to": 55250,
+                "amount": 50
+              },
+              {
+                "from": 55250,
+                "to": 57750,
+                "amount": 75
+              },
+              {
+                "from": 57750,
+                "to": 60250,
+                "amount": 100
+              },
+              {
+                "from": 60250,
+                "to": 62750,
+                "amount": 125
+              },
+              {
+                "from": 62750,
+                "to": 65250,
+                "amount": 150
+              },
+              {
+                "from": 65250,
+                "to": 67750,
+                "amount": 175
+              },
+              {
+                "from": 67750,
+                "to": 70250,
+                "amount": 200
+              },
+              {
+                "from": 70250,
+                "to": 72750,
+                "amount": 225
+              },
+              {
+                "from": 72750,
+                "to": null,
+                "amount": 250
+              }
+            ],
+            "B": [
+              {
+                "from": 0,
+                "to": 78500,
+                "amount": 0
+              },
+              {
+                "from": 78500,
+                "to": 82500,
+                "amount": 40
+              },
+              {
+                "from": 82500,
+                "to": 86500,
+                "amount": 80
+              },
+              {
+                "from": 86500,
+                "to": 90500,
+                "amount": 120
+              },
+              {
+                "from": 90500,
+                "to": 94500,
+                "amount": 160
+              },
+              {
+                "from": 94500,
+                "to": 98500,
+                "amount": 200
+              },
+              {
+                "from": 98500,
+                "to": 102500,
+                "amount": 240
+              },
+              {
+                "from": 102500,
+                "to": 106500,
+                "amount": 280
+              },
+              {
+                "from": 106500,
+                "to": 110500,
+                "amount": 320
+              },
+              {
+                "from": 110500,
+                "to": 114500,
+                "amount": 360
+              },
+              {
+                "from": 114500,
+                "to": null,
+                "amount": 400
+              }
+            ],
+            "C": [
+              {
+                "from": 0,
+                "to": 100500,
+                "amount": 0
+              },
+              {
+                "from": 100500,
+                "to": 105500,
+                "amount": 50
+              },
+              {
+                "from": 105500,
+                "to": 110500,
+                "amount": 100
+              },
+              {
+                "from": 110500,
+                "to": 115500,
+                "amount": 150
+              },
+              {
+                "from": 115500,
+                "to": 120500,
+                "amount": 200
+              },
+              {
+                "from": 120500,
+                "to": 125500,
+                "amount": 250
+              },
+              {
+                "from": 125500,
+                "to": 130500,
+                "amount": 300
+              },
+              {
+                "from": 130500,
+                "to": 135500,
+                "amount": 350
+              },
+              {
+                "from": 135500,
+                "to": 140500,
+                "amount": 400
+              },
+              {
+                "from": 140500,
+                "to": 145500,
+                "amount": 450
+              },
+              {
+                "from": 145500,
+                "to": null,
+                "amount": 500
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": 50250,
+                "amount": 0
+              },
+              {
+                "from": 50250,
+                "to": 52750,
+                "amount": 25
+              },
+              {
+                "from": 52750,
+                "to": 55250,
+                "amount": 50
+              },
+              {
+                "from": 55250,
+                "to": 57750,
+                "amount": 75
+              },
+              {
+                "from": 57750,
+                "to": 60250,
+                "amount": 100
+              },
+              {
+                "from": 60250,
+                "to": 62750,
+                "amount": 125
+              },
+              {
+                "from": 62750,
+                "to": 65250,
+                "amount": 150
+              },
+              {
+                "from": 65250,
+                "to": 67750,
+                "amount": 175
+              },
+              {
+                "from": 67750,
+                "to": 70250,
+                "amount": 200
+              },
+              {
+                "from": 70250,
+                "to": 72750,
+                "amount": 225
+              },
+              {
+                "from": 72750,
+                "to": null,
+                "amount": 250
+              }
+            ],
+            "F": [
+              {
+                "from": 0,
+                "to": 56500,
+                "amount": 0
+              },
+              {
+                "from": 56500,
+                "to": 61500,
+                "amount": 25
+              },
+              {
+                "from": 61500,
+                "to": 66500,
+                "amount": 50
+              },
+              {
+                "from": 66500,
+                "to": 71500,
+                "amount": 75
+              },
+              {
+                "from": 71500,
+                "to": 76500,
+                "amount": 100
+              },
+              {
+                "from": 76500,
+                "to": 81500,
+                "amount": 125
+              },
+              {
+                "from": 81500,
+                "to": 86500,
+                "amount": 150
+              },
+              {
+                "from": 86500,
+                "to": 91500,
+                "amount": 175
+              },
+              {
+                "from": 91500,
+                "to": 96500,
+                "amount": 200
+              },
+              {
+                "from": 96500,
+                "to": 101500,
+                "amount": 225
+              },
+              {
+                "from": 101500,
+                "to": null,
+                "amount": 250
+              }
+            ]
+          },
+          "page": 4,
+          "bounds": "from or more, less than to"
+        },
+        "recapture": {
+          "value": {
+            "A": [
+              {
+                "from": 0,
+                "to": 105000,
+                "amount": 0
+              },
+              {
+                "from": 105000,
+                "to": 110000,
+                "amount": 25
+              },
+              {
+                "from": 110000,
+                "to": 115000,
+                "amount": 50
+              },
+              {
+                "from": 115000,
+                "to": 120000,
+                "amount": 75
+              },
+              {
+                "from": 120000,
+                "to": 125000,
+                "amount": 100
+              },
+              {
+                "from": 125000,
+                "to": 130000,
+                "amount": 125
+              },
+              {
+                "from": 130000,
+                "to": 135000,
+                "amount": 150
+              },
+              {
+                "from": 135000,
+                "to": 140000,
+                "amount": 175
+              },
+              {
+                "from": 140000,
+                "to": 145000,
+                "amount": 200
+              },
+              {
+                "from": 145000,
+                "to": 150000,
+                "amount": 225
+              },
+              {
+                "from": 150000,
+                "to": 200000,
+                "amount": 250
+              },
+              {
+                "from": 200000,
+                "to": 205000,
+                "amount": 340
+              },
+              {
+                "from": 205000,
+                "to": 210000,
+                "amount": 430
+              },
+              {
+                "from": 210000,
+                "to": 215000,
+                "amount": 520
+              },
+              {
+                "from": 215000,
+                "to": 220000,
+                "amount": 610
+              },
+              {
+                "from": 220000,
+                "to": 225000,
+                "amount": 700
+              },
+              {
+                "from": 225000,
+                "to": 230000,
+                "amount": 790
+              },
+              {
+                "from": 230000,
+                "to": 235000,
+                "amount": 880
+              },
+              {
+                "from": 235000,
+                "to": 240000,
+                "amount": 970
+              },
+              {
+                "from": 240000,
+                "to": 245000,
+                "amount": 1060
+              },
+              {
+                "from": 245000,
+                "to": 250000,
+                "amount": 1150
+              },
+              {
+                "from": 250000,
+                "to": 255000,
+                "amount": 1240
+              },
+              {
+                "from": 255000,
+                "to": 260000,
+                "amount": 1330
+              },
+              {
+                "from": 260000,
+                "to": 265000,
+                "amount": 1420
+              },
+              {
+                "from": 265000,
+                "to": 270000,
+                "amount": 1510
+              },
+              {
+                "from": 270000,
+                "to": 275000,
+                "amount": 1600
+              },
+              {
+                "from": 275000,
+                "to": 280000,
+                "amount": 1690
+              },
+              {
+                "from": 280000,
+                "to": 285000,
+                "amount": 1780
+              },
+              {
+                "from": 285000,
+                "to": 290000,
+                "amount": 1870
+              },
+              {
+                "from": 290000,
+                "to": 295000,
+                "amount": 1960
+              },
+              {
+                "from": 295000,
+                "to": 300000,
+                "amount": 2050
+              },
+              {
+                "from": 300000,
+                "to": 305000,
+                "amount": 2140
+              },
+              {
+                "from": 305000,
+                "to": 310000,
+                "amount": 2230
+              },
+              {
+                "from": 310000,
+                "to": 315000,
+                "amount": 2320
+              },
+              {
+                "from": 315000,
+                "to": 320000,
+                "amount": 2410
+              },
+              {
+                "from": 320000,
+                "to": 325000,
+                "amount": 2500
+              },
+              {
+                "from": 325000,
+                "to": 330000,
+                "amount": 2590
+              },
+              {
+                "from": 330000,
+                "to": 335000,
+                "amount": 2680
+              },
+              {
+                "from": 335000,
+                "to": 340000,
+                "amount": 2770
+              },
+              {
+                "from": 340000,
+                "to": 345000,
+                "amount": 2860
+              },
+              {
+                "from": 345000,
+                "to": 500000,
+                "amount": 2950
+              },
+              {
+                "from": 500000,
+                "to": 505000,
+                "amount": 3000
+              },
+              {
+                "from": 505000,
+                "to": 510000,
+                "amount": 3050
+              },
+              {
+                "from": 510000,
+                "to": 515000,
+                "amount": 3100
+              },
+              {
+                "from": 515000,
+                "to": 520000,
+                "amount": 3150
+              },
+              {
+                "from": 520000,
+                "to": 525000,
+                "amount": 3200
+              },
+              {
+                "from": 525000,
+                "to": 530000,
+                "amount": 3250
+              },
+              {
+                "from": 530000,
+                "to": 535000,
+                "amount": 3300
+              },
+              {
+                "from": 535000,
+                "to": 540000,
+                "amount": 3350
+              },
+              {
+                "from": 540000,
+                "to": null,
+                "amount": 3400
+              }
+            ],
+            "B": [
+              {
+                "from": 0,
+                "to": 168000,
+                "amount": 0
+              },
+              {
+                "from": 168000,
+                "to": 176000,
+                "amount": 40
+              },
+              {
+                "from": 176000,
+                "to": 184000,
+                "amount": 80
+              },
+              {
+                "from": 184000,
+                "to": 192000,
+                "amount": 120
+              },
+              {
+                "from": 192000,
+                "to": 200000,
+                "amount": 160
+              },
+              {
+                "from": 200000,
+                "to": 208000,
+                "amount": 200
+              },
+              {
+                "from": 208000,
+                "to": 216000,
+                "amount": 240
+              },
+              {
+                "from": 216000,
+                "to": 224000,
+                "amount": 280
+              },
+              {
+                "from": 224000,
+                "to": 232000,
+                "amount": 320
+              },
+              {
+                "from": 232000,
+                "to": 240000,
+                "amount": 360
+              },
+              {
+                "from": 240000,
+                "to": 320000,
+                "amount": 400
+              },
+              {
+                "from": 320000,
+                "to": 328000,
+                "amount": 540
+              },
+              {
+                "from": 328000,
+                "to": 336000,
+                "amount": 680
+              },
+              {
+                "from": 336000,
+                "to": 344000,
+                "amount": 820
+              },
+              {
+                "from": 344000,
+                "to": 352000,
+                "amount": 960
+              },
+              {
+                "from": 352000,
+                "to": 360000,
+                "amount": 1100
+              },
+              {
+                "from": 360000,
+                "to": 368000,
+                "amount": 1240
+              },
+              {
+                "from": 368000,
+                "to": 376000,
+                "amount": 1380
+              },
+              {
+                "from": 376000,
+                "to": 384000,
+                "amount": 1520
+              },
+              {
+                "from": 384000,
+                "to": 392000,
+                "amount": 1660
+              },
+              {
+                "from": 392000,
+                "to": 400000,
+                "amount": 1800
+              },
+              {
+                "from": 400000,
+                "to": 408000,
+                "amount": 1940
+              },
+              {
+                "from": 408000,
+                "to": 416000,
+                "amount": 2080
+              },
+              {
+                "from": 416000,
+                "to": 424000,
+                "amount": 2220
+              },
+              {
+                "from": 424000,
+                "to": 432000,
+                "amount": 2360
+              },
+              {
+                "from": 432000,
+                "to": 440000,
+                "amount": 2500
+              },
+              {
+                "from": 440000,
+                "to": 448000,
+                "amount": 2640
+              },
+              {
+                "from": 448000,
+                "to": 456000,
+                "amount": 2780
+              },
+              {
+                "from": 456000,
+                "to": 464000,
+                "amount": 2920
+              },
+              {
+                "from": 464000,
+                "to": 472000,
+                "amount": 3060
+              },
+              {
+                "from": 472000,
+                "to": 480000,
+                "amount": 3200
+              },
+              {
+                "from": 480000,
+                "to": 488000,
+                "amount": 3340
+              },
+              {
+                "from": 488000,
+                "to": 496000,
+                "amount": 3480
+              },
+              {
+                "from": 496000,
+                "to": 504000,
+                "amount": 3620
+              },
+              {
+                "from": 504000,
+                "to": 512000,
+                "amount": 3760
+              },
+              {
+                "from": 512000,
+                "to": 520000,
+                "amount": 3900
+              },
+              {
+                "from": 520000,
+                "to": 528000,
+                "amount": 4040
+              },
+              {
+                "from": 528000,
+                "to": 536000,
+                "amount": 4180
+              },
+              {
+                "from": 536000,
+                "to": 544000,
+                "amount": 4320
+              },
+              {
+                "from": 544000,
+                "to": 552000,
+                "amount": 4460
+              },
+              {
+                "from": 552000,
+                "to": 800000,
+                "amount": 4600
+              },
+              {
+                "from": 800000,
+                "to": 808000,
+                "amount": 4680
+              },
+              {
+                "from": 808000,
+                "to": 816000,
+                "amount": 4760
+              },
+              {
+                "from": 816000,
+                "to": 824000,
+                "amount": 4840
+              },
+              {
+                "from": 824000,
+                "to": 832000,
+                "amount": 4920
+              },
+              {
+                "from": 832000,
+                "to": 840000,
+                "amount": 5000
+              },
+              {
+                "from": 840000,
+                "to": 848000,
+                "amount": 5080
+              },
+              {
+                "from": 848000,
+                "to": 856000,
+                "amount": 5160
+              },
+              {
+                "from": 856000,
+                "to": 864000,
+                "amount": 5240
+              },
+              {
+                "from": 864000,
+                "to": null,
+                "amount": 5320
+              }
+            ],
+            "C": [
+              {
+                "from": 0,
+                "to": 210000,
+                "amount": 0
+              },
+              {
+                "from": 210000,
+                "to": 220000,
+                "amount": 50
+              },
+              {
+                "from": 220000,
+                "to": 230000,
+                "amount": 100
+              },
+              {
+                "from": 230000,
+                "to": 240000,
+                "amount": 150
+              },
+              {
+                "from": 240000,
+                "to": 250000,
+                "amount": 200
+              },
+              {
+                "from": 250000,
+                "to": 260000,
+                "amount": 250
+              },
+              {
+                "from": 260000,
+                "to": 270000,
+                "amount": 300
+              },
+              {
+                "from": 270000,
+                "to": 280000,
+                "amount": 350
+              },
+              {
+                "from": 280000,
+                "to": 290000,
+                "amount": 400
+              },
+              {
+                "from": 290000,
+                "to": 300000,
+                "amount": 450
+              },
+              {
+                "from": 300000,
+                "to": 400000,
+                "amount": 500
+              },
+              {
+                "from": 400000,
+                "to": 410000,
+                "amount": 680
+              },
+              {
+                "from": 410000,
+                "to": 420000,
+                "amount": 860
+              },
+              {
+                "from": 420000,
+                "to": 430000,
+                "amount": 1040
+              },
+              {
+                "from": 430000,
+                "to": 440000,
+                "amount": 1220
+              },
+              {
+                "from": 440000,
+                "to": 450000,
+                "amount": 1400
+              },
+              {
+                "from": 450000,
+                "to": 460000,
+                "amount": 1580
+              },
+              {
+                "from": 460000,
+                "to": 470000,
+                "amount": 1760
+              },
+              {
+                "from": 470000,
+                "to": 480000,
+                "amount": 1940
+              },
+              {
+                "from": 480000,
+                "to": 490000,
+                "amount": 2120
+              },
+              {
+                "from": 490000,
+                "to": 500000,
+                "amount": 2300
+              },
+              {
+                "from": 500000,
+                "to": 510000,
+                "amount": 2480
+              },
+              {
+                "from": 510000,
+                "to": 520000,
+                "amount": 2660
+              },
+              {
+                "from": 520000,
+                "to": 530000,
+                "amount": 2840
+              },
+              {
+                "from": 530000,
+                "to": 540000,
+                "amount": 3020
+              },
+              {
+                "from": 540000,
+                "to": 550000,
+                "amount": 3200
+              },
+              {
+                "from": 550000,
+                "to": 560000,
+                "amount": 3380
+              },
+              {
+                "from": 560000,
+                "to": 570000,
+                "amount": 3560
+              },
+              {
+                "from": 570000,
+                "to": 580000,
+                "amount": 3740
+              },
+              {
+                "from": 580000,
+                "to": 590000,
+                "amount": 3920
+              },
+              {
+                "from": 590000,
+                "to": 600000,
+                "amount": 4100
+              },
+              {
+                "from": 600000,
+                "to": 610000,
+                "amount": 4280
+              },
+              {
+                "from": 610000,
+                "to": 620000,
+                "amount": 4460
+              },
+              {
+                "from": 620000,
+                "to": 630000,
+                "amount": 4640
+              },
+              {
+                "from": 630000,
+                "to": 640000,
+                "amount": 4820
+              },
+              {
+                "from": 640000,
+                "to": 650000,
+                "amount": 5000
+              },
+              {
+                "from": 650000,
+                "to": 660000,
+                "amount": 5180
+              },
+              {
+                "from": 660000,
+                "to": 670000,
+                "amount": 5360
+              },
+              {
+                "from": 670000,
+                "to": 680000,
+                "amount": 5540
+              },
+              {
+                "from": 680000,
+                "to": 690000,
+                "amount": 5720
+              },
+              {
+                "from": 690000,
+                "to": 1000000,
+                "amount": 5900
+              },
+              {
+                "from": 1000000,
+                "to": 1010000,
+                "amount": 6000
+              },
+              {
+                "from": 1010000,
+                "to": 1020000,
+                "amount": 6100
+              },
+              {
+                "from": 1020000,
+                "to": 1030000,
+                "amount": 6200
+              },
+              {
+                "from": 1030000,
+                "to": 1040000,
+                "amount": 6300
+              },
+              {
+                "from": 1040000,
+                "to": 1050000,
+                "amount": 6400
+              },
+              {
+                "from": 1050000,
+                "to": 1060000,
+                "amount": 6500
+              },
+              {
+                "from": 1060000,
+                "to": 1070000,
+                "amount": 6600
+              },
+              {
+                "from": 1070000,
+                "to": 1080000,
+                "amount": 6700
+              },
+              {
+                "from": 1080000,
+                "to": null,
+                "amount": 6800
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": 105000,
+                "amount": 0
+              },
+              {
+                "from": 105000,
+                "to": 110000,
+                "amount": 25
+              },
+              {
+                "from": 110000,
+                "to": 115000,
+                "amount": 50
+              },
+              {
+                "from": 115000,
+                "to": 120000,
+                "amount": 75
+              },
+              {
+                "from": 120000,
+                "to": 125000,
+                "amount": 100
+              },
+              {
+                "from": 125000,
+                "to": 130000,
+                "amount": 125
+              },
+              {
+                "from": 130000,
+                "to": 135000,
+                "amount": 150
+              },
+              {
+                "from": 135000,
+                "to": 140000,
+                "amount": 175
+              },
+              {
+                "from": 140000,
+                "to": 145000,
+                "amount": 200
+              },
+              {
+                "from": 145000,
+                "to": 150000,
+                "amount": 225
+              },
+              {
+                "from": 150000,
+                "to": 200000,
+                "amount": 250
+              },
+              {
+                "from": 200000,
+                "to": 205000,
+                "amount": 340
+              },
+              {
+                "from": 205000,
+                "to": 210000,
+                "amount": 430
+              },
+              {
+                "from": 210000,
+                "to": 215000,
+                "amount": 520
+              },
+              {
+                "from": 215000,
+                "to": 220000,
+                "amount": 610
+              },
+              {
+                "from": 220000,
+                "to": 225000,
+                "amount": 700
+              },
+              {
+                "from": 225000,
+                "to": 230000,
+                "amount": 790
+              },
+              {
+                "from": 230000,
+                "to": 235000,
+                "amount": 880
+              },
+              {
+                "from": 235000,
+                "to": 240000,
+                "amount": 970
+              },
+              {
+                "from": 240000,
+                "to": 245000,
+                "amount": 1060
+              },
+              {
+                "from": 245000,
+                "to": 250000,
+                "amount": 1150
+              },
+              {
+                "from": 250000,
+                "to": 255000,
+                "amount": 1240
+              },
+              {
+                "from": 255000,
+                "to": 260000,
+                "amount": 1330
+              },
+              {
+                "from": 260000,
+                "to": 265000,
+                "amount": 1420
+              },
+              {
+                "from": 265000,
+                "to": 270000,
+                "amount": 1510
+              },
+              {
+                "from": 270000,
+                "to": 275000,
+                "amount": 1600
+              },
+              {
+                "from": 275000,
+                "to": 280000,
+                "amount": 1690
+              },
+              {
+                "from": 280000,
+                "to": 285000,
+                "amount": 1780
+              },
+              {
+                "from": 285000,
+                "to": 290000,
+                "amount": 1870
+              },
+              {
+                "from": 290000,
+                "to": 295000,
+                "amount": 1960
+              },
+              {
+                "from": 295000,
+                "to": 300000,
+                "amount": 2050
+              },
+              {
+                "from": 300000,
+                "to": 305000,
+                "amount": 2140
+              },
+              {
+                "from": 305000,
+                "to": 310000,
+                "amount": 2230
+              },
+              {
+                "from": 310000,
+                "to": 315000,
+                "amount": 2320
+              },
+              {
+                "from": 315000,
+                "to": 320000,
+                "amount": 2410
+              },
+              {
+                "from": 320000,
+                "to": 325000,
+                "amount": 2500
+              },
+              {
+                "from": 325000,
+                "to": 330000,
+                "amount": 2590
+              },
+              {
+                "from": 330000,
+                "to": 335000,
+                "amount": 2680
+              },
+              {
+                "from": 335000,
+                "to": 340000,
+                "amount": 2770
+              },
+              {
+                "from": 340000,
+                "to": 345000,
+                "amount": 2860
+              },
+              {
+                "from": 345000,
+                "to": 500000,
+                "amount": 2950
+              },
+              {
+                "from": 500000,
+                "to": 505000,
+                "amount": 3000
+              },
+              {
+                "from": 505000,
+                "to": 510000,
+                "amount": 3050
+              },
+              {
+                "from": 510000,
+                "to": 515000,
+                "amount": 3100
+              },
+              {
+                "from": 515000,
+                "to": 520000,
+                "amount": 3150
+              },
+              {
+                "from": 520000,
+                "to": 525000,
+                "amount": 3200
+              },
+              {
+                "from": 525000,
+                "to": 530000,
+                "amount": 3250
+              },
+              {
+                "from": 530000,
+                "to": 535000,
+                "amount": 3300
+              },
+              {
+                "from": 535000,
+                "to": 540000,
+                "amount": 3350
+              },
+              {
+                "from": 540000,
+                "to": null,
+                "amount": 3400
+              }
+            ],
+            "F": [
+              {
+                "from": 0,
+                "to": 105000,
+                "amount": 0
+              },
+              {
+                "from": 105000,
+                "to": 110000,
+                "amount": 25
+              },
+              {
+                "from": 110000,
+                "to": 115000,
+                "amount": 50
+              },
+              {
+                "from": 115000,
+                "to": 120000,
+                "amount": 75
+              },
+              {
+                "from": 120000,
+                "to": 125000,
+                "amount": 100
+              },
+              {
+                "from": 125000,
+                "to": 130000,
+                "amount": 125
+              },
+              {
+                "from": 130000,
+                "to": 135000,
+                "amount": 150
+              },
+              {
+                "from": 135000,
+                "to": 140000,
+                "amount": 175
+              },
+              {
+                "from": 140000,
+                "to": 145000,
+                "amount": 200
+              },
+              {
+                "from": 145000,
+                "to": 150000,
+                "amount": 225
+              },
+              {
+                "from": 150000,
+                "to": 200000,
+                "amount": 250
+              },
+              {
+                "from": 200000,
+                "to": 205000,
+                "amount": 340
+              },
+              {
+                "from": 205000,
+                "to": 210000,
+                "amount": 430
+              },
+              {
+                "from": 210000,
+                "to": 215000,
+                "amount": 520
+              },
+              {
+                "from": 215000,
+                "to": 220000,
+                "amount": 610
+              },
+              {
+                "from": 220000,
+                "to": 225000,
+                "amount": 700
+              },
+              {
+                "from": 225000,
+                "to": 230000,
+                "amount": 790
+              },
+              {
+                "from": 230000,
+                "to": 235000,
+                "amount": 880
+              },
+              {
+                "from": 235000,
+                "to": 240000,
+                "amount": 970
+              },
+              {
+                "from": 240000,
+                "to": 245000,
+                "amount": 1060
+              },
+              {
+                "from": 245000,
+                "to": 250000,
+                "amount": 1150
+              },
+              {
+                "from": 250000,
+                "to": 255000,
+                "amount": 1240
+              },
+              {
+                "from": 255000,
+                "to": 260000,
+                "amount": 1330
+              },
+              {
+                "from": 260000,
+                "to": 265000,
+                "amount": 1420
+              },
+              {
+                "from": 265000,
+                "to": 270000,
+                "amount": 1510
+              },
+              {
+                "from": 270000,
+                "to": 275000,
+                "amount": 1600
+              },
+              {
+                "from": 275000,
+                "to": 280000,
+                "amount": 1690
+              },
+              {
+                "from": 280000,
+                "to": 285000,
+                "amount": 1780
+              },
+              {
+                "from": 285000,
+                "to": 290000,
+                "amount": 1870
+              },
+              {
+                "from": 290000,
+                "to": 295000,
+                "amount": 1960
+              },
+              {
+                "from": 295000,
+                "to": 300000,
+                "amount": 2050
+              },
+              {
+                "from": 300000,
+                "to": 305000,
+                "amount": 2140
+              },
+              {
+                "from": 305000,
+                "to": 310000,
+                "amount": 2230
+              },
+              {
+                "from": 310000,
+                "to": 315000,
+                "amount": 2320
+              },
+              {
+                "from": 315000,
+                "to": 320000,
+                "amount": 2410
+              },
+              {
+                "from": 320000,
+                "to": 325000,
+                "amount": 2500
+              },
+              {
+                "from": 325000,
+                "to": 330000,
+                "amount": 2590
+              },
+              {
+                "from": 330000,
+                "to": 335000,
+                "amount": 2680
+              },
+              {
+                "from": 335000,
+                "to": 340000,
+                "amount": 2770
+              },
+              {
+                "from": 340000,
+                "to": 345000,
+                "amount": 2860
+              },
+              {
+                "from": 345000,
+                "to": 500000,
+                "amount": 2950
+              },
+              {
+                "from": 500000,
+                "to": 505000,
+                "amount": 3000
+              },
+              {
+                "from": 505000,
+                "to": 510000,
+                "amount": 3050
+              },
+              {
+                "from": 510000,
+                "to": 515000,
+                "amount": 3100
+              },
+              {
+                "from": 515000,
+                "to": 520000,
+                "amount": 3150
+              },
+              {
+                "from": 520000,
+                "to": 525000,
+                "amount": 3200
+              },
+              {
+                "from": 525000,
+                "to": 530000,
+                "amount": 3250
+              },
+              {
+                "from": 530000,
+                "to": 535000,
+                "amount": 3300
+              },
+              {
+                "from": 535000,
+                "to": 540000,
+                "amount": 3350
+              },
+              {
+                "from": 540000,
+                "to": null,
+                "amount": 3400
+              }
+            ]
+          },
+          "page": 5,
+          "bounds": "from or more, less than to"
+        },
+        "personalCredit": {
+          "value": {
+            "A": [
+              {
+                "from": 12000,
+                "to": 15000,
+                "amount": 0.75
+              },
+              {
+                "from": 15000,
+                "to": 15500,
+                "amount": 0.7
+              },
+              {
+                "from": 15500,
+                "to": 16000,
+                "amount": 0.65
+              },
+              {
+                "from": 16000,
+                "to": 16500,
+                "amount": 0.6
+              },
+              {
+                "from": 16500,
+                "to": 17000,
+                "amount": 0.55
+              },
+              {
+                "from": 17000,
+                "to": 17500,
+                "amount": 0.5
+              },
+              {
+                "from": 17500,
+                "to": 18000,
+                "amount": 0.45
+              },
+              {
+                "from": 18000,
+                "to": 18500,
+                "amount": 0.4
+              },
+              {
+                "from": 18500,
+                "to": 20000,
+                "amount": 0.35
+              },
+              {
+                "from": 20000,
+                "to": 20500,
+                "amount": 0.3
+              },
+              {
+                "from": 20500,
+                "to": 21000,
+                "amount": 0.25
+              },
+              {
+                "from": 21000,
+                "to": 21500,
+                "amount": 0.2
+              },
+              {
+                "from": 21500,
+                "to": 25000,
+                "amount": 0.15
+              },
+              {
+                "from": 25000,
+                "to": 25500,
+                "amount": 0.14
+              },
+              {
+                "from": 25500,
+                "to": 26000,
+                "amount": 0.13
+              },
+              {
+                "from": 26000,
+                "to": 26500,
+                "amount": 0.12
+              },
+              {
+                "from": 26500,
+                "to": 27000,
+                "amount": 0.11
+              },
+              {
+                "from": 27000,
+                "to": 48000,
+                "amount": 0.1
+              },
+              {
+                "from": 48000,
+                "to": 48500,
+                "amount": 0.09
+              },
+              {
+                "from": 48500,
+                "to": 49000,
+                "amount": 0.08
+              },
+              {
+                "from": 49000,
+                "to": 49500,
+                "amount": 0.07
+              },
+              {
+                "from": 49500,
+                "to": 50000,
+                "amount": 0.06
+              },
+              {
+                "from": 50000,
+                "to": 50500,
+                "amount": 0.05
+              },
+              {
+                "from": 50500,
+                "to": 51000,
+                "amount": 0.04
+              },
+              {
+                "from": 51000,
+                "to": 51500,
+                "amount": 0.03
+              },
+              {
+                "from": 51500,
+                "to": 52000,
+                "amount": 0.02
+              },
+              {
+                "from": 52000,
+                "to": 52500,
+                "amount": 0.01
+              },
+              {
+                "from": 52500,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "B": [
+              {
+                "from": 19000,
+                "to": 24000,
+                "amount": 0.75
+              },
+              {
+                "from": 24000,
+                "to": 24500,
+                "amount": 0.7
+              },
+              {
+                "from": 24500,
+                "to": 25000,
+                "amount": 0.65
+              },
+              {
+                "from": 25000,
+                "to": 25500,
+                "amount": 0.6
+              },
+              {
+                "from": 25500,
+                "to": 26000,
+                "amount": 0.55
+              },
+              {
+                "from": 26000,
+                "to": 26500,
+                "amount": 0.5
+              },
+              {
+                "from": 26500,
+                "to": 27000,
+                "amount": 0.45
+              },
+              {
+                "from": 27000,
+                "to": 27500,
+                "amount": 0.4
+              },
+              {
+                "from": 27500,
+                "to": 34000,
+                "amount": 0.35
+              },
+              {
+                "from": 34000,
+                "to": 34500,
+                "amount": 0.3
+              },
+              {
+                "from": 34500,
+                "to": 35000,
+                "amount": 0.25
+              },
+              {
+                "from": 35000,
+                "to": 35500,
+                "amount": 0.2
+              },
+              {
+                "from": 35500,
+                "to": 44000,
+                "amount": 0.15
+              },
+              {
+                "from": 44000,
+                "to": 44500,
+                "amount": 0.14
+              },
+              {
+                "from": 44500,
+                "to": 45000,
+                "amount": 0.13
+              },
+              {
+                "from": 45000,
+                "to": 45500,
+                "amount": 0.12
+              },
+              {
+                "from": 45500,
+                "to": 46000,
+                "amount": 0.11
+              },
+              {
+                "from": 46000,
+                "to": 74000,
+                "amount": 0.1
+              },
+              {
+                "from": 74000,
+                "to": 74500,
+                "amount": 0.09
+              },
+              {
+                "from": 74500,
+                "to": 75000,
+                "amount": 0.08
+              },
+              {
+                "from": 75000,
+                "to": 75500,
+                "amount": 0.07
+              },
+              {
+                "from": 75500,
+                "to": 76000,
+                "amount": 0.06
+              },
+              {
+                "from": 76000,
+                "to": 76500,
+                "amount": 0.05
+              },
+              {
+                "from": 76500,
+                "to": 77000,
+                "amount": 0.04
+              },
+              {
+                "from": 77000,
+                "to": 77500,
+                "amount": 0.03
+              },
+              {
+                "from": 77500,
+                "to": 78000,
+                "amount": 0.02
+              },
+              {
+                "from": 78000,
+                "to": 78500,
+                "amount": 0.01
+              },
+              {
+                "from": 78500,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "C": [
+              {
+                "from": 24000,
+                "to": 30000,
+                "amount": 0.75
+              },
+              {
+                "from": 30000,
+                "to": 30500,
+                "amount": 0.7
+              },
+              {
+                "from": 30500,
+                "to": 31000,
+                "amount": 0.65
+              },
+              {
+                "from": 31000,
+                "to": 31500,
+                "amount": 0.6
+              },
+              {
+                "from": 31500,
+                "to": 32000,
+                "amount": 0.55
+              },
+              {
+                "from": 32000,
+                "to": 32500,
+                "amount": 0.5
+              },
+              {
+                "from": 32500,
+                "to": 33000,
+                "amount": 0.45
+              },
+              {
+                "from": 33000,
+                "to": 33500,
+                "amount": 0.4
+              },
+              {
+                "from": 33500,
+                "to": 40000,
+                "amount": 0.35
+              },
+              {
+                "from": 40000,
+                "to": 40500,
+                "amount": 0.3
+              },
+              {
+                "from": 40500,
+                "to": 41000,
+                "amount": 0.25
+              },
+              {
+                "from": 41000,
+                "to": 41500,
+                "amount": 0.2
+              },
+              {
+                "from": 41500,
+                "to": 50000,
+                "amount": 0.15
+              },
+              {
+                "from": 50000,
+                "to": 50500,
+                "amount": 0.14
+              },
+              {
+                "from": 50500,
+                "to": 51000,
+                "amount": 0.13
+              },
+              {
+                "from": 51000,
+                "to": 51500,
+                "amount": 0.12
+              },
+              {
+                "from": 51500,
+                "to": 52000,
+                "amount": 0.11
+              },
+              {
+                "from": 52000,
+                "to": 96000,
+                "amount": 0.1
+              },
+              {
+                "from": 96000,
+                "to": 96500,
+                "amount": 0.09
+              },
+              {
+                "from": 96500,
+                "to": 97000,
+                "amount": 0.08
+              },
+              {
+                "from": 97000,
+                "to": 97500,
+                "amount": 0.07
+              },
+              {
+                "from": 97500,
+                "to": 98000,
+                "amount": 0.06
+              },
+              {
+                "from": 98000,
+                "to": 98500,
+                "amount": 0.05
+              },
+              {
+                "from": 98500,
+                "to": 99000,
+                "amount": 0.04
+              },
+              {
+                "from": 99000,
+                "to": 99500,
+                "amount": 0.03
+              },
+              {
+                "from": 99500,
+                "to": 100000,
+                "amount": 0.02
+              },
+              {
+                "from": 100000,
+                "to": 100500,
+                "amount": 0.01
+              },
+              {
+                "from": 100500,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "F": [
+              {
+                "from": 15000,
+                "to": 18800,
+                "amount": 0.75
+              },
+              {
+                "from": 18800,
+                "to": 19300,
+                "amount": 0.7
+              },
+              {
+                "from": 19300,
+                "to": 19800,
+                "amount": 0.65
+              },
+              {
+                "from": 19800,
+                "to": 20300,
+                "amount": 0.6
+              },
+              {
+                "from": 20300,
+                "to": 20800,
+                "amount": 0.55
+              },
+              {
+                "from": 20800,
+                "to": 21300,
+                "amount": 0.5
+              },
+              {
+                "from": 21300,
+                "to": 21800,
+                "amount": 0.45
+              },
+              {
+                "from": 21800,
+                "to": 22300,
+                "amount": 0.4
+              },
+              {
+                "from": 22300,
+                "to": 25000,
+                "amount": 0.35
+              },
+              {
+                "from": 25000,
+                "to": 25500,
+                "amount": 0.3
+              },
+              {
+                "from": 25500,
+                "to": 26000,
+                "amount": 0.25
+              },
+              {
+                "from": 26000,
+                "to": 26500,
+                "amount": 0.2
+              },
+              {
+                "from": 26500,
+                "to": 31300,
+                "amount": 0.15
+              },
+              {
+                "from": 31300,
+                "to": 31800,
+                "amount": 0.14
+              },
+              {
+                "from": 31800,
+                "to": 32300,
+                "amount": 0.13
+              },
+              {
+                "from": 32300,
+                "to": 32800,
+                "amount": 0.12
+              },
+              {
+                "from": 32800,
+                "to": 33300,
+                "amount": 0.11
+              },
+              {
+                "from": 33300,
+                "to": 60000,
+                "amount": 0.1
+              },
+              {
+                "from": 60000,
+                "to": 60500,
+                "amount": 0.09
+              },
+              {
+                "from": 60500,
+                "to": 61000,
+                "amount": 0.08
+              },
+              {
+                "from": 61000,
+                "to": 61500,
+                "amount": 0.07
+              },
+              {
+                "from": 61500,
+                "to": 62000,
+                "amount": 0.06
+              },
+              {
+                "from": 62000,
+                "to": 62500,
+                "amount": 0.05
+              },
+              {
+                "from": 62500,
+                "to": 63000,
+                "amount": 0.04
+              },
+              {
+                "from": 63000,
+                "to": 63500,
+                "amount": 0.03
+              },
+              {
+                "from": 63500,
+                "to": 64000,
+                "amount": 0.02
+              },
+              {
+                "from": 64000,
+                "to": 64500,
+                "amount": 0.01
+              },
+              {
+                "from": 64500,
+                "to": null,
+                "amount": 0
+              }
+            ]
+          },
+          "page": 6,
+          "bounds": "from or more, less than to; below the first line the annualized taxable income is zero"
+        },
+        "periodsPerYear": {
+          "value": {
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12
+          },
+          "page": 1
+        }
+      },
+      "brackets": {
+        "A": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.045,
+            "plus": 200
+          },
+          {
+            "over": 50000,
+            "rate": 0.055,
+            "plus": 2000
+          },
+          {
+            "over": 100000,
+            "rate": 0.06,
+            "plus": 4750
+          },
+          {
+            "over": 200000,
+            "rate": 0.065,
+            "plus": 10750
+          },
+          {
+            "over": 250000,
+            "rate": 0.069,
+            "plus": 14000
+          },
+          {
+            "over": 500000,
+            "rate": 0.0699,
+            "plus": 31250
+          }
+        ],
+        "B": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 16000,
+            "rate": 0.045,
+            "plus": 320
+          },
+          {
+            "over": 80000,
+            "rate": 0.055,
+            "plus": 3200
+          },
+          {
+            "over": 160000,
+            "rate": 0.06,
+            "plus": 7600
+          },
+          {
+            "over": 320000,
+            "rate": 0.065,
+            "plus": 17200
+          },
+          {
+            "over": 400000,
+            "rate": 0.069,
+            "plus": 22400
+          },
+          {
+            "over": 800000,
+            "rate": 0.0699,
+            "plus": 50000
+          }
+        ],
+        "C": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.045,
+            "plus": 400
+          },
+          {
+            "over": 100000,
+            "rate": 0.055,
+            "plus": 4000
+          },
+          {
+            "over": 200000,
+            "rate": 0.06,
+            "plus": 9500
+          },
+          {
+            "over": 400000,
+            "rate": 0.065,
+            "plus": 21500
+          },
+          {
+            "over": 500000,
+            "rate": 0.069,
+            "plus": 28000
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0699,
+            "plus": 62500
+          }
+        ],
+        "D": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.045,
+            "plus": 200
+          },
+          {
+            "over": 50000,
+            "rate": 0.055,
+            "plus": 2000
+          },
+          {
+            "over": 100000,
+            "rate": 0.06,
+            "plus": 4750
+          },
+          {
+            "over": 200000,
+            "rate": 0.065,
+            "plus": 10750
+          },
+          {
+            "over": 250000,
+            "rate": 0.069,
+            "plus": 14000
+          },
+          {
+            "over": 500000,
+            "rate": 0.0699,
+            "plus": 31250
+          }
+        ],
+        "F": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.045,
+            "plus": 200
+          },
+          {
+            "over": 50000,
+            "rate": 0.055,
+            "plus": 2000
+          },
+          {
+            "over": 100000,
+            "rate": 0.06,
+            "plus": 4750
+          },
+          {
+            "over": 200000,
+            "rate": 0.065,
+            "plus": 10750
+          },
+          {
+            "over": 250000,
+            "rate": 0.069,
+            "plus": 14000
+          },
+          {
+            "over": 500000,
+            "rate": 0.0699,
+            "plus": 31250
+          }
+        ],
+        "_page": 3
+      },
+      "noCertificate": "Flat 6.99% (the highest marginal rate) without allowance for exemption [IP 2026(1) p. 11; CT-W4 Rev. 12/26 p. 2]",
+      "noCertificateRate": {
+        "value": 0.0699,
+        "page": 11,
+        "source": "us-ct-ip-2026-1"
+      },
+      "supplemental": "No flat rate. Paid with regular wages: as one payment for the regular payroll period. Paid at a different time: tax on regular + supplemental wages, less the tax already withheld on the regular wages (nothing to subtract when none was withheld) [IP 2026(1) p. 12]",
+      "rounding": "Not stated in the rules. The tables are printed to the cent.",
+      "extraNotes": [
+        "\"The 2026 withholding calculation rules and 2026 withholding tables are unchanged from 2025.\" [p. 1]",
+        "\"There is no percentage method available to determine Connecticut wage withholding.\" Employers use the calculation rules or the tables [p. 1].",
+        "Daily and miscellaneous payments: treated as supplemental compensation [IP 2026(1) p. 11]."
+      ],
+      "tables": "2026/tables.json"
+    },
+    {
+      "source": "us-ct-tpg-211-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "1-3: annualized salary = wages of the pay period x pay periods in the year (for example 52, 26, 24, 12) [p. 1]",
+        "4: withholding code A, B, C, D or F from Form CT-W4, line 1; code E: no withholding [p. 1]",
+        "5: exemption from Table A by annualized salary (more than, less than or equal to); code D: 0 [p. 1-2]",
+        "6: annualized taxable income = annualized salary - exemption. If zero or less, the initial withholding is zero: go to step 14 [p. 1]",
+        "7: initial tax from Table B (codes A, D and F share one table) [p. 1, 3]",
+        "8: 2% tax rate phase-out add-back from Table C by annualized salary (more than or equal to, less than; codes A and D share one table) [p. 1, 4]",
+        "9: tax recapture from Table D by annualized salary (more than or equal to, less than; codes A, D and F share one table) [p. 1, 5]",
+        "10: add steps 7, 8 and 9 [p. 1]",
+        "11: decimal amount of the personal tax credit from Table E by annualized salary (more than or equal to, less than); code D: 0.00 [p. 1, 6]",
+        "12: step 10 x (1.00 - decimal amount) [p. 1]",
+        "13: divide by the pay periods in the year [p. 1]",
+        "14-16: add line 2 of CT-W4 or subtract line 3; not less than zero [p. 1]"
+      ],
+      "statuses": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F"
+      ],
+      "figures": {
+        "exemption": {
+          "value": {
+            "A": [
+              {
+                "from": 0,
+                "to": 24000,
+                "amount": 12000
+              },
+              {
+                "from": 24000,
+                "to": 25000,
+                "amount": 11000
+              },
+              {
+                "from": 25000,
+                "to": 26000,
+                "amount": 10000
+              },
+              {
+                "from": 26000,
+                "to": 27000,
+                "amount": 9000
+              },
+              {
+                "from": 27000,
+                "to": 28000,
+                "amount": 8000
+              },
+              {
+                "from": 28000,
+                "to": 29000,
+                "amount": 7000
+              },
+              {
+                "from": 29000,
+                "to": 30000,
+                "amount": 6000
+              },
+              {
+                "from": 30000,
+                "to": 31000,
+                "amount": 5000
+              },
+              {
+                "from": 31000,
+                "to": 32000,
+                "amount": 4000
+              },
+              {
+                "from": 32000,
+                "to": 33000,
+                "amount": 3000
+              },
+              {
+                "from": 33000,
+                "to": 34000,
+                "amount": 2000
+              },
+              {
+                "from": 34000,
+                "to": 35000,
+                "amount": 1000
+              },
+              {
+                "from": 35000,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "B": [
+              {
+                "from": 0,
+                "to": 38000,
+                "amount": 19000
+              },
+              {
+                "from": 38000,
+                "to": 39000,
+                "amount": 18000
+              },
+              {
+                "from": 39000,
+                "to": 40000,
+                "amount": 17000
+              },
+              {
+                "from": 40000,
+                "to": 41000,
+                "amount": 16000
+              },
+              {
+                "from": 41000,
+                "to": 42000,
+                "amount": 15000
+              },
+              {
+                "from": 42000,
+                "to": 43000,
+                "amount": 14000
+              },
+              {
+                "from": 43000,
+                "to": 44000,
+                "amount": 13000
+              },
+              {
+                "from": 44000,
+                "to": 45000,
+                "amount": 12000
+              },
+              {
+                "from": 45000,
+                "to": 46000,
+                "amount": 11000
+              },
+              {
+                "from": 46000,
+                "to": 47000,
+                "amount": 10000
+              },
+              {
+                "from": 47000,
+                "to": 48000,
+                "amount": 9000
+              },
+              {
+                "from": 48000,
+                "to": 49000,
+                "amount": 8000
+              },
+              {
+                "from": 49000,
+                "to": 50000,
+                "amount": 7000
+              },
+              {
+                "from": 50000,
+                "to": 51000,
+                "amount": 6000
+              },
+              {
+                "from": 51000,
+                "to": 52000,
+                "amount": 5000
+              },
+              {
+                "from": 52000,
+                "to": 53000,
+                "amount": 4000
+              },
+              {
+                "from": 53000,
+                "to": 54000,
+                "amount": 3000
+              },
+              {
+                "from": 54000,
+                "to": 55000,
+                "amount": 2000
+              },
+              {
+                "from": 55000,
+                "to": 56000,
+                "amount": 1000
+              },
+              {
+                "from": 56000,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "C": [
+              {
+                "from": 0,
+                "to": 48000,
+                "amount": 24000
+              },
+              {
+                "from": 48000,
+                "to": 49000,
+                "amount": 23000
+              },
+              {
+                "from": 49000,
+                "to": 50000,
+                "amount": 22000
+              },
+              {
+                "from": 50000,
+                "to": 51000,
+                "amount": 21000
+              },
+              {
+                "from": 51000,
+                "to": 52000,
+                "amount": 20000
+              },
+              {
+                "from": 52000,
+                "to": 53000,
+                "amount": 19000
+              },
+              {
+                "from": 53000,
+                "to": 54000,
+                "amount": 18000
+              },
+              {
+                "from": 54000,
+                "to": 55000,
+                "amount": 17000
+              },
+              {
+                "from": 55000,
+                "to": 56000,
+                "amount": 16000
+              },
+              {
+                "from": 56000,
+                "to": 57000,
+                "amount": 15000
+              },
+              {
+                "from": 57000,
+                "to": 58000,
+                "amount": 14000
+              },
+              {
+                "from": 58000,
+                "to": 59000,
+                "amount": 13000
+              },
+              {
+                "from": 59000,
+                "to": 60000,
+                "amount": 12000
+              },
+              {
+                "from": 60000,
+                "to": 61000,
+                "amount": 11000
+              },
+              {
+                "from": 61000,
+                "to": 62000,
+                "amount": 10000
+              },
+              {
+                "from": 62000,
+                "to": 63000,
+                "amount": 9000
+              },
+              {
+                "from": 63000,
+                "to": 64000,
+                "amount": 8000
+              },
+              {
+                "from": 64000,
+                "to": 65000,
+                "amount": 7000
+              },
+              {
+                "from": 65000,
+                "to": 66000,
+                "amount": 6000
+              },
+              {
+                "from": 66000,
+                "to": 67000,
+                "amount": 5000
+              },
+              {
+                "from": 67000,
+                "to": 68000,
+                "amount": 4000
+              },
+              {
+                "from": 68000,
+                "to": 69000,
+                "amount": 3000
+              },
+              {
+                "from": 69000,
+                "to": 70000,
+                "amount": 2000
+              },
+              {
+                "from": 70000,
+                "to": 71000,
+                "amount": 1000
+              },
+              {
+                "from": 71000,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "F": [
+              {
+                "from": 0,
+                "to": 30000,
+                "amount": 15000
+              },
+              {
+                "from": 30000,
+                "to": 31000,
+                "amount": 14000
+              },
+              {
+                "from": 31000,
+                "to": 32000,
+                "amount": 13000
+              },
+              {
+                "from": 32000,
+                "to": 33000,
+                "amount": 12000
+              },
+              {
+                "from": 33000,
+                "to": 34000,
+                "amount": 11000
+              },
+              {
+                "from": 34000,
+                "to": 35000,
+                "amount": 10000
+              },
+              {
+                "from": 35000,
+                "to": 36000,
+                "amount": 9000
+              },
+              {
+                "from": 36000,
+                "to": 37000,
+                "amount": 8000
+              },
+              {
+                "from": 37000,
+                "to": 38000,
+                "amount": 7000
+              },
+              {
+                "from": 38000,
+                "to": 39000,
+                "amount": 6000
+              },
+              {
+                "from": 39000,
+                "to": 40000,
+                "amount": 5000
+              },
+              {
+                "from": 40000,
+                "to": 41000,
+                "amount": 4000
+              },
+              {
+                "from": 41000,
+                "to": 42000,
+                "amount": 3000
+              },
+              {
+                "from": 42000,
+                "to": 43000,
+                "amount": 2000
+              },
+              {
+                "from": 43000,
+                "to": 44000,
+                "amount": 1000
+              },
+              {
+                "from": 44000,
+                "to": null,
+                "amount": 0
+              }
+            ]
+          },
+          "page": 2,
+          "bounds": "more than from, less than or equal to to"
+        },
+        "phaseOutAddBack": {
+          "value": {
+            "A": [
+              {
+                "from": 0,
+                "to": 50250,
+                "amount": 0
+              },
+              {
+                "from": 50250,
+                "to": 52750,
+                "amount": 25
+              },
+              {
+                "from": 52750,
+                "to": 55250,
+                "amount": 50
+              },
+              {
+                "from": 55250,
+                "to": 57750,
+                "amount": 75
+              },
+              {
+                "from": 57750,
+                "to": 60250,
+                "amount": 100
+              },
+              {
+                "from": 60250,
+                "to": 62750,
+                "amount": 125
+              },
+              {
+                "from": 62750,
+                "to": 65250,
+                "amount": 150
+              },
+              {
+                "from": 65250,
+                "to": 67750,
+                "amount": 175
+              },
+              {
+                "from": 67750,
+                "to": 70250,
+                "amount": 200
+              },
+              {
+                "from": 70250,
+                "to": 72750,
+                "amount": 225
+              },
+              {
+                "from": 72750,
+                "to": null,
+                "amount": 250
+              }
+            ],
+            "B": [
+              {
+                "from": 0,
+                "to": 78500,
+                "amount": 0
+              },
+              {
+                "from": 78500,
+                "to": 82500,
+                "amount": 40
+              },
+              {
+                "from": 82500,
+                "to": 86500,
+                "amount": 80
+              },
+              {
+                "from": 86500,
+                "to": 90500,
+                "amount": 120
+              },
+              {
+                "from": 90500,
+                "to": 94500,
+                "amount": 160
+              },
+              {
+                "from": 94500,
+                "to": 98500,
+                "amount": 200
+              },
+              {
+                "from": 98500,
+                "to": 102500,
+                "amount": 240
+              },
+              {
+                "from": 102500,
+                "to": 106500,
+                "amount": 280
+              },
+              {
+                "from": 106500,
+                "to": 110500,
+                "amount": 320
+              },
+              {
+                "from": 110500,
+                "to": 114500,
+                "amount": 360
+              },
+              {
+                "from": 114500,
+                "to": null,
+                "amount": 400
+              }
+            ],
+            "C": [
+              {
+                "from": 0,
+                "to": 100500,
+                "amount": 0
+              },
+              {
+                "from": 100500,
+                "to": 105500,
+                "amount": 50
+              },
+              {
+                "from": 105500,
+                "to": 110500,
+                "amount": 100
+              },
+              {
+                "from": 110500,
+                "to": 115500,
+                "amount": 150
+              },
+              {
+                "from": 115500,
+                "to": 120500,
+                "amount": 200
+              },
+              {
+                "from": 120500,
+                "to": 125500,
+                "amount": 250
+              },
+              {
+                "from": 125500,
+                "to": 130500,
+                "amount": 300
+              },
+              {
+                "from": 130500,
+                "to": 135500,
+                "amount": 350
+              },
+              {
+                "from": 135500,
+                "to": 140500,
+                "amount": 400
+              },
+              {
+                "from": 140500,
+                "to": 145500,
+                "amount": 450
+              },
+              {
+                "from": 145500,
+                "to": null,
+                "amount": 500
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": 50250,
+                "amount": 0
+              },
+              {
+                "from": 50250,
+                "to": 52750,
+                "amount": 25
+              },
+              {
+                "from": 52750,
+                "to": 55250,
+                "amount": 50
+              },
+              {
+                "from": 55250,
+                "to": 57750,
+                "amount": 75
+              },
+              {
+                "from": 57750,
+                "to": 60250,
+                "amount": 100
+              },
+              {
+                "from": 60250,
+                "to": 62750,
+                "amount": 125
+              },
+              {
+                "from": 62750,
+                "to": 65250,
+                "amount": 150
+              },
+              {
+                "from": 65250,
+                "to": 67750,
+                "amount": 175
+              },
+              {
+                "from": 67750,
+                "to": 70250,
+                "amount": 200
+              },
+              {
+                "from": 70250,
+                "to": 72750,
+                "amount": 225
+              },
+              {
+                "from": 72750,
+                "to": null,
+                "amount": 250
+              }
+            ],
+            "F": [
+              {
+                "from": 0,
+                "to": 56500,
+                "amount": 0
+              },
+              {
+                "from": 56500,
+                "to": 61500,
+                "amount": 25
+              },
+              {
+                "from": 61500,
+                "to": 66500,
+                "amount": 50
+              },
+              {
+                "from": 66500,
+                "to": 71500,
+                "amount": 75
+              },
+              {
+                "from": 71500,
+                "to": 76500,
+                "amount": 100
+              },
+              {
+                "from": 76500,
+                "to": 81500,
+                "amount": 125
+              },
+              {
+                "from": 81500,
+                "to": 86500,
+                "amount": 150
+              },
+              {
+                "from": 86500,
+                "to": 91500,
+                "amount": 175
+              },
+              {
+                "from": 91500,
+                "to": 96500,
+                "amount": 200
+              },
+              {
+                "from": 96500,
+                "to": 101500,
+                "amount": 225
+              },
+              {
+                "from": 101500,
+                "to": null,
+                "amount": 250
+              }
+            ]
+          },
+          "page": 4,
+          "bounds": "from or more, less than to"
+        },
+        "recapture": {
+          "value": {
+            "A": [
+              {
+                "from": 0,
+                "to": 105000,
+                "amount": 0
+              },
+              {
+                "from": 105000,
+                "to": 110000,
+                "amount": 25
+              },
+              {
+                "from": 110000,
+                "to": 115000,
+                "amount": 50
+              },
+              {
+                "from": 115000,
+                "to": 120000,
+                "amount": 75
+              },
+              {
+                "from": 120000,
+                "to": 125000,
+                "amount": 100
+              },
+              {
+                "from": 125000,
+                "to": 130000,
+                "amount": 125
+              },
+              {
+                "from": 130000,
+                "to": 135000,
+                "amount": 150
+              },
+              {
+                "from": 135000,
+                "to": 140000,
+                "amount": 175
+              },
+              {
+                "from": 140000,
+                "to": 145000,
+                "amount": 200
+              },
+              {
+                "from": 145000,
+                "to": 150000,
+                "amount": 225
+              },
+              {
+                "from": 150000,
+                "to": 200000,
+                "amount": 250
+              },
+              {
+                "from": 200000,
+                "to": 205000,
+                "amount": 340
+              },
+              {
+                "from": 205000,
+                "to": 210000,
+                "amount": 430
+              },
+              {
+                "from": 210000,
+                "to": 215000,
+                "amount": 520
+              },
+              {
+                "from": 215000,
+                "to": 220000,
+                "amount": 610
+              },
+              {
+                "from": 220000,
+                "to": 225000,
+                "amount": 700
+              },
+              {
+                "from": 225000,
+                "to": 230000,
+                "amount": 790
+              },
+              {
+                "from": 230000,
+                "to": 235000,
+                "amount": 880
+              },
+              {
+                "from": 235000,
+                "to": 240000,
+                "amount": 970
+              },
+              {
+                "from": 240000,
+                "to": 245000,
+                "amount": 1060
+              },
+              {
+                "from": 245000,
+                "to": 250000,
+                "amount": 1150
+              },
+              {
+                "from": 250000,
+                "to": 255000,
+                "amount": 1240
+              },
+              {
+                "from": 255000,
+                "to": 260000,
+                "amount": 1330
+              },
+              {
+                "from": 260000,
+                "to": 265000,
+                "amount": 1420
+              },
+              {
+                "from": 265000,
+                "to": 270000,
+                "amount": 1510
+              },
+              {
+                "from": 270000,
+                "to": 275000,
+                "amount": 1600
+              },
+              {
+                "from": 275000,
+                "to": 280000,
+                "amount": 1690
+              },
+              {
+                "from": 280000,
+                "to": 285000,
+                "amount": 1780
+              },
+              {
+                "from": 285000,
+                "to": 290000,
+                "amount": 1870
+              },
+              {
+                "from": 290000,
+                "to": 295000,
+                "amount": 1960
+              },
+              {
+                "from": 295000,
+                "to": 300000,
+                "amount": 2050
+              },
+              {
+                "from": 300000,
+                "to": 305000,
+                "amount": 2140
+              },
+              {
+                "from": 305000,
+                "to": 310000,
+                "amount": 2230
+              },
+              {
+                "from": 310000,
+                "to": 315000,
+                "amount": 2320
+              },
+              {
+                "from": 315000,
+                "to": 320000,
+                "amount": 2410
+              },
+              {
+                "from": 320000,
+                "to": 325000,
+                "amount": 2500
+              },
+              {
+                "from": 325000,
+                "to": 330000,
+                "amount": 2590
+              },
+              {
+                "from": 330000,
+                "to": 335000,
+                "amount": 2680
+              },
+              {
+                "from": 335000,
+                "to": 340000,
+                "amount": 2770
+              },
+              {
+                "from": 340000,
+                "to": 345000,
+                "amount": 2860
+              },
+              {
+                "from": 345000,
+                "to": 500000,
+                "amount": 2950
+              },
+              {
+                "from": 500000,
+                "to": 505000,
+                "amount": 3000
+              },
+              {
+                "from": 505000,
+                "to": 510000,
+                "amount": 3050
+              },
+              {
+                "from": 510000,
+                "to": 515000,
+                "amount": 3100
+              },
+              {
+                "from": 515000,
+                "to": 520000,
+                "amount": 3150
+              },
+              {
+                "from": 520000,
+                "to": 525000,
+                "amount": 3200
+              },
+              {
+                "from": 525000,
+                "to": 530000,
+                "amount": 3250
+              },
+              {
+                "from": 530000,
+                "to": 535000,
+                "amount": 3300
+              },
+              {
+                "from": 535000,
+                "to": 540000,
+                "amount": 3350
+              },
+              {
+                "from": 540000,
+                "to": null,
+                "amount": 3400
+              }
+            ],
+            "B": [
+              {
+                "from": 0,
+                "to": 168000,
+                "amount": 0
+              },
+              {
+                "from": 168000,
+                "to": 176000,
+                "amount": 40
+              },
+              {
+                "from": 176000,
+                "to": 184000,
+                "amount": 80
+              },
+              {
+                "from": 184000,
+                "to": 192000,
+                "amount": 120
+              },
+              {
+                "from": 192000,
+                "to": 200000,
+                "amount": 160
+              },
+              {
+                "from": 200000,
+                "to": 208000,
+                "amount": 200
+              },
+              {
+                "from": 208000,
+                "to": 216000,
+                "amount": 240
+              },
+              {
+                "from": 216000,
+                "to": 224000,
+                "amount": 280
+              },
+              {
+                "from": 224000,
+                "to": 232000,
+                "amount": 320
+              },
+              {
+                "from": 232000,
+                "to": 240000,
+                "amount": 360
+              },
+              {
+                "from": 240000,
+                "to": 320000,
+                "amount": 400
+              },
+              {
+                "from": 320000,
+                "to": 328000,
+                "amount": 540
+              },
+              {
+                "from": 328000,
+                "to": 336000,
+                "amount": 680
+              },
+              {
+                "from": 336000,
+                "to": 344000,
+                "amount": 820
+              },
+              {
+                "from": 344000,
+                "to": 352000,
+                "amount": 960
+              },
+              {
+                "from": 352000,
+                "to": 360000,
+                "amount": 1100
+              },
+              {
+                "from": 360000,
+                "to": 368000,
+                "amount": 1240
+              },
+              {
+                "from": 368000,
+                "to": 376000,
+                "amount": 1380
+              },
+              {
+                "from": 376000,
+                "to": 384000,
+                "amount": 1520
+              },
+              {
+                "from": 384000,
+                "to": 392000,
+                "amount": 1660
+              },
+              {
+                "from": 392000,
+                "to": 400000,
+                "amount": 1800
+              },
+              {
+                "from": 400000,
+                "to": 408000,
+                "amount": 1940
+              },
+              {
+                "from": 408000,
+                "to": 416000,
+                "amount": 2080
+              },
+              {
+                "from": 416000,
+                "to": 424000,
+                "amount": 2220
+              },
+              {
+                "from": 424000,
+                "to": 432000,
+                "amount": 2360
+              },
+              {
+                "from": 432000,
+                "to": 440000,
+                "amount": 2500
+              },
+              {
+                "from": 440000,
+                "to": 448000,
+                "amount": 2640
+              },
+              {
+                "from": 448000,
+                "to": 456000,
+                "amount": 2780
+              },
+              {
+                "from": 456000,
+                "to": 464000,
+                "amount": 2920
+              },
+              {
+                "from": 464000,
+                "to": 472000,
+                "amount": 3060
+              },
+              {
+                "from": 472000,
+                "to": 480000,
+                "amount": 3200
+              },
+              {
+                "from": 480000,
+                "to": 488000,
+                "amount": 3340
+              },
+              {
+                "from": 488000,
+                "to": 496000,
+                "amount": 3480
+              },
+              {
+                "from": 496000,
+                "to": 504000,
+                "amount": 3620
+              },
+              {
+                "from": 504000,
+                "to": 512000,
+                "amount": 3760
+              },
+              {
+                "from": 512000,
+                "to": 520000,
+                "amount": 3900
+              },
+              {
+                "from": 520000,
+                "to": 528000,
+                "amount": 4040
+              },
+              {
+                "from": 528000,
+                "to": 536000,
+                "amount": 4180
+              },
+              {
+                "from": 536000,
+                "to": 544000,
+                "amount": 4320
+              },
+              {
+                "from": 544000,
+                "to": 552000,
+                "amount": 4460
+              },
+              {
+                "from": 552000,
+                "to": 800000,
+                "amount": 4600
+              },
+              {
+                "from": 800000,
+                "to": 808000,
+                "amount": 4680
+              },
+              {
+                "from": 808000,
+                "to": 816000,
+                "amount": 4760
+              },
+              {
+                "from": 816000,
+                "to": 824000,
+                "amount": 4840
+              },
+              {
+                "from": 824000,
+                "to": 832000,
+                "amount": 4920
+              },
+              {
+                "from": 832000,
+                "to": 840000,
+                "amount": 5000
+              },
+              {
+                "from": 840000,
+                "to": 848000,
+                "amount": 5080
+              },
+              {
+                "from": 848000,
+                "to": 856000,
+                "amount": 5160
+              },
+              {
+                "from": 856000,
+                "to": 864000,
+                "amount": 5240
+              },
+              {
+                "from": 864000,
+                "to": null,
+                "amount": 5320
+              }
+            ],
+            "C": [
+              {
+                "from": 0,
+                "to": 210000,
+                "amount": 0
+              },
+              {
+                "from": 210000,
+                "to": 220000,
+                "amount": 50
+              },
+              {
+                "from": 220000,
+                "to": 230000,
+                "amount": 100
+              },
+              {
+                "from": 230000,
+                "to": 240000,
+                "amount": 150
+              },
+              {
+                "from": 240000,
+                "to": 250000,
+                "amount": 200
+              },
+              {
+                "from": 250000,
+                "to": 260000,
+                "amount": 250
+              },
+              {
+                "from": 260000,
+                "to": 270000,
+                "amount": 300
+              },
+              {
+                "from": 270000,
+                "to": 280000,
+                "amount": 350
+              },
+              {
+                "from": 280000,
+                "to": 290000,
+                "amount": 400
+              },
+              {
+                "from": 290000,
+                "to": 300000,
+                "amount": 450
+              },
+              {
+                "from": 300000,
+                "to": 400000,
+                "amount": 500
+              },
+              {
+                "from": 400000,
+                "to": 410000,
+                "amount": 680
+              },
+              {
+                "from": 410000,
+                "to": 420000,
+                "amount": 860
+              },
+              {
+                "from": 420000,
+                "to": 430000,
+                "amount": 1040
+              },
+              {
+                "from": 430000,
+                "to": 440000,
+                "amount": 1220
+              },
+              {
+                "from": 440000,
+                "to": 450000,
+                "amount": 1400
+              },
+              {
+                "from": 450000,
+                "to": 460000,
+                "amount": 1580
+              },
+              {
+                "from": 460000,
+                "to": 470000,
+                "amount": 1760
+              },
+              {
+                "from": 470000,
+                "to": 480000,
+                "amount": 1940
+              },
+              {
+                "from": 480000,
+                "to": 490000,
+                "amount": 2120
+              },
+              {
+                "from": 490000,
+                "to": 500000,
+                "amount": 2300
+              },
+              {
+                "from": 500000,
+                "to": 510000,
+                "amount": 2480
+              },
+              {
+                "from": 510000,
+                "to": 520000,
+                "amount": 2660
+              },
+              {
+                "from": 520000,
+                "to": 530000,
+                "amount": 2840
+              },
+              {
+                "from": 530000,
+                "to": 540000,
+                "amount": 3020
+              },
+              {
+                "from": 540000,
+                "to": 550000,
+                "amount": 3200
+              },
+              {
+                "from": 550000,
+                "to": 560000,
+                "amount": 3380
+              },
+              {
+                "from": 560000,
+                "to": 570000,
+                "amount": 3560
+              },
+              {
+                "from": 570000,
+                "to": 580000,
+                "amount": 3740
+              },
+              {
+                "from": 580000,
+                "to": 590000,
+                "amount": 3920
+              },
+              {
+                "from": 590000,
+                "to": 600000,
+                "amount": 4100
+              },
+              {
+                "from": 600000,
+                "to": 610000,
+                "amount": 4280
+              },
+              {
+                "from": 610000,
+                "to": 620000,
+                "amount": 4460
+              },
+              {
+                "from": 620000,
+                "to": 630000,
+                "amount": 4640
+              },
+              {
+                "from": 630000,
+                "to": 640000,
+                "amount": 4820
+              },
+              {
+                "from": 640000,
+                "to": 650000,
+                "amount": 5000
+              },
+              {
+                "from": 650000,
+                "to": 660000,
+                "amount": 5180
+              },
+              {
+                "from": 660000,
+                "to": 670000,
+                "amount": 5360
+              },
+              {
+                "from": 670000,
+                "to": 680000,
+                "amount": 5540
+              },
+              {
+                "from": 680000,
+                "to": 690000,
+                "amount": 5720
+              },
+              {
+                "from": 690000,
+                "to": 1000000,
+                "amount": 5900
+              },
+              {
+                "from": 1000000,
+                "to": 1010000,
+                "amount": 6000
+              },
+              {
+                "from": 1010000,
+                "to": 1020000,
+                "amount": 6100
+              },
+              {
+                "from": 1020000,
+                "to": 1030000,
+                "amount": 6200
+              },
+              {
+                "from": 1030000,
+                "to": 1040000,
+                "amount": 6300
+              },
+              {
+                "from": 1040000,
+                "to": 1050000,
+                "amount": 6400
+              },
+              {
+                "from": 1050000,
+                "to": 1060000,
+                "amount": 6500
+              },
+              {
+                "from": 1060000,
+                "to": 1070000,
+                "amount": 6600
+              },
+              {
+                "from": 1070000,
+                "to": 1080000,
+                "amount": 6700
+              },
+              {
+                "from": 1080000,
+                "to": null,
+                "amount": 6800
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": 105000,
+                "amount": 0
+              },
+              {
+                "from": 105000,
+                "to": 110000,
+                "amount": 25
+              },
+              {
+                "from": 110000,
+                "to": 115000,
+                "amount": 50
+              },
+              {
+                "from": 115000,
+                "to": 120000,
+                "amount": 75
+              },
+              {
+                "from": 120000,
+                "to": 125000,
+                "amount": 100
+              },
+              {
+                "from": 125000,
+                "to": 130000,
+                "amount": 125
+              },
+              {
+                "from": 130000,
+                "to": 135000,
+                "amount": 150
+              },
+              {
+                "from": 135000,
+                "to": 140000,
+                "amount": 175
+              },
+              {
+                "from": 140000,
+                "to": 145000,
+                "amount": 200
+              },
+              {
+                "from": 145000,
+                "to": 150000,
+                "amount": 225
+              },
+              {
+                "from": 150000,
+                "to": 200000,
+                "amount": 250
+              },
+              {
+                "from": 200000,
+                "to": 205000,
+                "amount": 340
+              },
+              {
+                "from": 205000,
+                "to": 210000,
+                "amount": 430
+              },
+              {
+                "from": 210000,
+                "to": 215000,
+                "amount": 520
+              },
+              {
+                "from": 215000,
+                "to": 220000,
+                "amount": 610
+              },
+              {
+                "from": 220000,
+                "to": 225000,
+                "amount": 700
+              },
+              {
+                "from": 225000,
+                "to": 230000,
+                "amount": 790
+              },
+              {
+                "from": 230000,
+                "to": 235000,
+                "amount": 880
+              },
+              {
+                "from": 235000,
+                "to": 240000,
+                "amount": 970
+              },
+              {
+                "from": 240000,
+                "to": 245000,
+                "amount": 1060
+              },
+              {
+                "from": 245000,
+                "to": 250000,
+                "amount": 1150
+              },
+              {
+                "from": 250000,
+                "to": 255000,
+                "amount": 1240
+              },
+              {
+                "from": 255000,
+                "to": 260000,
+                "amount": 1330
+              },
+              {
+                "from": 260000,
+                "to": 265000,
+                "amount": 1420
+              },
+              {
+                "from": 265000,
+                "to": 270000,
+                "amount": 1510
+              },
+              {
+                "from": 270000,
+                "to": 275000,
+                "amount": 1600
+              },
+              {
+                "from": 275000,
+                "to": 280000,
+                "amount": 1690
+              },
+              {
+                "from": 280000,
+                "to": 285000,
+                "amount": 1780
+              },
+              {
+                "from": 285000,
+                "to": 290000,
+                "amount": 1870
+              },
+              {
+                "from": 290000,
+                "to": 295000,
+                "amount": 1960
+              },
+              {
+                "from": 295000,
+                "to": 300000,
+                "amount": 2050
+              },
+              {
+                "from": 300000,
+                "to": 305000,
+                "amount": 2140
+              },
+              {
+                "from": 305000,
+                "to": 310000,
+                "amount": 2230
+              },
+              {
+                "from": 310000,
+                "to": 315000,
+                "amount": 2320
+              },
+              {
+                "from": 315000,
+                "to": 320000,
+                "amount": 2410
+              },
+              {
+                "from": 320000,
+                "to": 325000,
+                "amount": 2500
+              },
+              {
+                "from": 325000,
+                "to": 330000,
+                "amount": 2590
+              },
+              {
+                "from": 330000,
+                "to": 335000,
+                "amount": 2680
+              },
+              {
+                "from": 335000,
+                "to": 340000,
+                "amount": 2770
+              },
+              {
+                "from": 340000,
+                "to": 345000,
+                "amount": 2860
+              },
+              {
+                "from": 345000,
+                "to": 500000,
+                "amount": 2950
+              },
+              {
+                "from": 500000,
+                "to": 505000,
+                "amount": 3000
+              },
+              {
+                "from": 505000,
+                "to": 510000,
+                "amount": 3050
+              },
+              {
+                "from": 510000,
+                "to": 515000,
+                "amount": 3100
+              },
+              {
+                "from": 515000,
+                "to": 520000,
+                "amount": 3150
+              },
+              {
+                "from": 520000,
+                "to": 525000,
+                "amount": 3200
+              },
+              {
+                "from": 525000,
+                "to": 530000,
+                "amount": 3250
+              },
+              {
+                "from": 530000,
+                "to": 535000,
+                "amount": 3300
+              },
+              {
+                "from": 535000,
+                "to": 540000,
+                "amount": 3350
+              },
+              {
+                "from": 540000,
+                "to": null,
+                "amount": 3400
+              }
+            ],
+            "F": [
+              {
+                "from": 0,
+                "to": 105000,
+                "amount": 0
+              },
+              {
+                "from": 105000,
+                "to": 110000,
+                "amount": 25
+              },
+              {
+                "from": 110000,
+                "to": 115000,
+                "amount": 50
+              },
+              {
+                "from": 115000,
+                "to": 120000,
+                "amount": 75
+              },
+              {
+                "from": 120000,
+                "to": 125000,
+                "amount": 100
+              },
+              {
+                "from": 125000,
+                "to": 130000,
+                "amount": 125
+              },
+              {
+                "from": 130000,
+                "to": 135000,
+                "amount": 150
+              },
+              {
+                "from": 135000,
+                "to": 140000,
+                "amount": 175
+              },
+              {
+                "from": 140000,
+                "to": 145000,
+                "amount": 200
+              },
+              {
+                "from": 145000,
+                "to": 150000,
+                "amount": 225
+              },
+              {
+                "from": 150000,
+                "to": 200000,
+                "amount": 250
+              },
+              {
+                "from": 200000,
+                "to": 205000,
+                "amount": 340
+              },
+              {
+                "from": 205000,
+                "to": 210000,
+                "amount": 430
+              },
+              {
+                "from": 210000,
+                "to": 215000,
+                "amount": 520
+              },
+              {
+                "from": 215000,
+                "to": 220000,
+                "amount": 610
+              },
+              {
+                "from": 220000,
+                "to": 225000,
+                "amount": 700
+              },
+              {
+                "from": 225000,
+                "to": 230000,
+                "amount": 790
+              },
+              {
+                "from": 230000,
+                "to": 235000,
+                "amount": 880
+              },
+              {
+                "from": 235000,
+                "to": 240000,
+                "amount": 970
+              },
+              {
+                "from": 240000,
+                "to": 245000,
+                "amount": 1060
+              },
+              {
+                "from": 245000,
+                "to": 250000,
+                "amount": 1150
+              },
+              {
+                "from": 250000,
+                "to": 255000,
+                "amount": 1240
+              },
+              {
+                "from": 255000,
+                "to": 260000,
+                "amount": 1330
+              },
+              {
+                "from": 260000,
+                "to": 265000,
+                "amount": 1420
+              },
+              {
+                "from": 265000,
+                "to": 270000,
+                "amount": 1510
+              },
+              {
+                "from": 270000,
+                "to": 275000,
+                "amount": 1600
+              },
+              {
+                "from": 275000,
+                "to": 280000,
+                "amount": 1690
+              },
+              {
+                "from": 280000,
+                "to": 285000,
+                "amount": 1780
+              },
+              {
+                "from": 285000,
+                "to": 290000,
+                "amount": 1870
+              },
+              {
+                "from": 290000,
+                "to": 295000,
+                "amount": 1960
+              },
+              {
+                "from": 295000,
+                "to": 300000,
+                "amount": 2050
+              },
+              {
+                "from": 300000,
+                "to": 305000,
+                "amount": 2140
+              },
+              {
+                "from": 305000,
+                "to": 310000,
+                "amount": 2230
+              },
+              {
+                "from": 310000,
+                "to": 315000,
+                "amount": 2320
+              },
+              {
+                "from": 315000,
+                "to": 320000,
+                "amount": 2410
+              },
+              {
+                "from": 320000,
+                "to": 325000,
+                "amount": 2500
+              },
+              {
+                "from": 325000,
+                "to": 330000,
+                "amount": 2590
+              },
+              {
+                "from": 330000,
+                "to": 335000,
+                "amount": 2680
+              },
+              {
+                "from": 335000,
+                "to": 340000,
+                "amount": 2770
+              },
+              {
+                "from": 340000,
+                "to": 345000,
+                "amount": 2860
+              },
+              {
+                "from": 345000,
+                "to": 500000,
+                "amount": 2950
+              },
+              {
+                "from": 500000,
+                "to": 505000,
+                "amount": 3000
+              },
+              {
+                "from": 505000,
+                "to": 510000,
+                "amount": 3050
+              },
+              {
+                "from": 510000,
+                "to": 515000,
+                "amount": 3100
+              },
+              {
+                "from": 515000,
+                "to": 520000,
+                "amount": 3150
+              },
+              {
+                "from": 520000,
+                "to": 525000,
+                "amount": 3200
+              },
+              {
+                "from": 525000,
+                "to": 530000,
+                "amount": 3250
+              },
+              {
+                "from": 530000,
+                "to": 535000,
+                "amount": 3300
+              },
+              {
+                "from": 535000,
+                "to": 540000,
+                "amount": 3350
+              },
+              {
+                "from": 540000,
+                "to": null,
+                "amount": 3400
+              }
+            ]
+          },
+          "page": 5,
+          "bounds": "from or more, less than to"
+        },
+        "personalCredit": {
+          "value": {
+            "A": [
+              {
+                "from": 12000,
+                "to": 15000,
+                "amount": 0.75
+              },
+              {
+                "from": 15000,
+                "to": 15500,
+                "amount": 0.7
+              },
+              {
+                "from": 15500,
+                "to": 16000,
+                "amount": 0.65
+              },
+              {
+                "from": 16000,
+                "to": 16500,
+                "amount": 0.6
+              },
+              {
+                "from": 16500,
+                "to": 17000,
+                "amount": 0.55
+              },
+              {
+                "from": 17000,
+                "to": 17500,
+                "amount": 0.5
+              },
+              {
+                "from": 17500,
+                "to": 18000,
+                "amount": 0.45
+              },
+              {
+                "from": 18000,
+                "to": 18500,
+                "amount": 0.4
+              },
+              {
+                "from": 18500,
+                "to": 20000,
+                "amount": 0.35
+              },
+              {
+                "from": 20000,
+                "to": 20500,
+                "amount": 0.3
+              },
+              {
+                "from": 20500,
+                "to": 21000,
+                "amount": 0.25
+              },
+              {
+                "from": 21000,
+                "to": 21500,
+                "amount": 0.2
+              },
+              {
+                "from": 21500,
+                "to": 25000,
+                "amount": 0.15
+              },
+              {
+                "from": 25000,
+                "to": 25500,
+                "amount": 0.14
+              },
+              {
+                "from": 25500,
+                "to": 26000,
+                "amount": 0.13
+              },
+              {
+                "from": 26000,
+                "to": 26500,
+                "amount": 0.12
+              },
+              {
+                "from": 26500,
+                "to": 27000,
+                "amount": 0.11
+              },
+              {
+                "from": 27000,
+                "to": 48000,
+                "amount": 0.1
+              },
+              {
+                "from": 48000,
+                "to": 48500,
+                "amount": 0.09
+              },
+              {
+                "from": 48500,
+                "to": 49000,
+                "amount": 0.08
+              },
+              {
+                "from": 49000,
+                "to": 49500,
+                "amount": 0.07
+              },
+              {
+                "from": 49500,
+                "to": 50000,
+                "amount": 0.06
+              },
+              {
+                "from": 50000,
+                "to": 50500,
+                "amount": 0.05
+              },
+              {
+                "from": 50500,
+                "to": 51000,
+                "amount": 0.04
+              },
+              {
+                "from": 51000,
+                "to": 51500,
+                "amount": 0.03
+              },
+              {
+                "from": 51500,
+                "to": 52000,
+                "amount": 0.02
+              },
+              {
+                "from": 52000,
+                "to": 52500,
+                "amount": 0.01
+              },
+              {
+                "from": 52500,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "B": [
+              {
+                "from": 19000,
+                "to": 24000,
+                "amount": 0.75
+              },
+              {
+                "from": 24000,
+                "to": 24500,
+                "amount": 0.7
+              },
+              {
+                "from": 24500,
+                "to": 25000,
+                "amount": 0.65
+              },
+              {
+                "from": 25000,
+                "to": 25500,
+                "amount": 0.6
+              },
+              {
+                "from": 25500,
+                "to": 26000,
+                "amount": 0.55
+              },
+              {
+                "from": 26000,
+                "to": 26500,
+                "amount": 0.5
+              },
+              {
+                "from": 26500,
+                "to": 27000,
+                "amount": 0.45
+              },
+              {
+                "from": 27000,
+                "to": 27500,
+                "amount": 0.4
+              },
+              {
+                "from": 27500,
+                "to": 34000,
+                "amount": 0.35
+              },
+              {
+                "from": 34000,
+                "to": 34500,
+                "amount": 0.3
+              },
+              {
+                "from": 34500,
+                "to": 35000,
+                "amount": 0.25
+              },
+              {
+                "from": 35000,
+                "to": 35500,
+                "amount": 0.2
+              },
+              {
+                "from": 35500,
+                "to": 44000,
+                "amount": 0.15
+              },
+              {
+                "from": 44000,
+                "to": 44500,
+                "amount": 0.14
+              },
+              {
+                "from": 44500,
+                "to": 45000,
+                "amount": 0.13
+              },
+              {
+                "from": 45000,
+                "to": 45500,
+                "amount": 0.12
+              },
+              {
+                "from": 45500,
+                "to": 46000,
+                "amount": 0.11
+              },
+              {
+                "from": 46000,
+                "to": 74000,
+                "amount": 0.1
+              },
+              {
+                "from": 74000,
+                "to": 74500,
+                "amount": 0.09
+              },
+              {
+                "from": 74500,
+                "to": 75000,
+                "amount": 0.08
+              },
+              {
+                "from": 75000,
+                "to": 75500,
+                "amount": 0.07
+              },
+              {
+                "from": 75500,
+                "to": 76000,
+                "amount": 0.06
+              },
+              {
+                "from": 76000,
+                "to": 76500,
+                "amount": 0.05
+              },
+              {
+                "from": 76500,
+                "to": 77000,
+                "amount": 0.04
+              },
+              {
+                "from": 77000,
+                "to": 77500,
+                "amount": 0.03
+              },
+              {
+                "from": 77500,
+                "to": 78000,
+                "amount": 0.02
+              },
+              {
+                "from": 78000,
+                "to": 78500,
+                "amount": 0.01
+              },
+              {
+                "from": 78500,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "C": [
+              {
+                "from": 24000,
+                "to": 30000,
+                "amount": 0.75
+              },
+              {
+                "from": 30000,
+                "to": 30500,
+                "amount": 0.7
+              },
+              {
+                "from": 30500,
+                "to": 31000,
+                "amount": 0.65
+              },
+              {
+                "from": 31000,
+                "to": 31500,
+                "amount": 0.6
+              },
+              {
+                "from": 31500,
+                "to": 32000,
+                "amount": 0.55
+              },
+              {
+                "from": 32000,
+                "to": 32500,
+                "amount": 0.5
+              },
+              {
+                "from": 32500,
+                "to": 33000,
+                "amount": 0.45
+              },
+              {
+                "from": 33000,
+                "to": 33500,
+                "amount": 0.4
+              },
+              {
+                "from": 33500,
+                "to": 40000,
+                "amount": 0.35
+              },
+              {
+                "from": 40000,
+                "to": 40500,
+                "amount": 0.3
+              },
+              {
+                "from": 40500,
+                "to": 41000,
+                "amount": 0.25
+              },
+              {
+                "from": 41000,
+                "to": 41500,
+                "amount": 0.2
+              },
+              {
+                "from": 41500,
+                "to": 50000,
+                "amount": 0.15
+              },
+              {
+                "from": 50000,
+                "to": 50500,
+                "amount": 0.14
+              },
+              {
+                "from": 50500,
+                "to": 51000,
+                "amount": 0.13
+              },
+              {
+                "from": 51000,
+                "to": 51500,
+                "amount": 0.12
+              },
+              {
+                "from": 51500,
+                "to": 52000,
+                "amount": 0.11
+              },
+              {
+                "from": 52000,
+                "to": 96000,
+                "amount": 0.1
+              },
+              {
+                "from": 96000,
+                "to": 96500,
+                "amount": 0.09
+              },
+              {
+                "from": 96500,
+                "to": 97000,
+                "amount": 0.08
+              },
+              {
+                "from": 97000,
+                "to": 97500,
+                "amount": 0.07
+              },
+              {
+                "from": 97500,
+                "to": 98000,
+                "amount": 0.06
+              },
+              {
+                "from": 98000,
+                "to": 98500,
+                "amount": 0.05
+              },
+              {
+                "from": 98500,
+                "to": 99000,
+                "amount": 0.04
+              },
+              {
+                "from": 99000,
+                "to": 99500,
+                "amount": 0.03
+              },
+              {
+                "from": 99500,
+                "to": 100000,
+                "amount": 0.02
+              },
+              {
+                "from": 100000,
+                "to": 100500,
+                "amount": 0.01
+              },
+              {
+                "from": 100500,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "D": [
+              {
+                "from": 0,
+                "to": null,
+                "amount": 0
+              }
+            ],
+            "F": [
+              {
+                "from": 15000,
+                "to": 18800,
+                "amount": 0.75
+              },
+              {
+                "from": 18800,
+                "to": 19300,
+                "amount": 0.7
+              },
+              {
+                "from": 19300,
+                "to": 19800,
+                "amount": 0.65
+              },
+              {
+                "from": 19800,
+                "to": 20300,
+                "amount": 0.6
+              },
+              {
+                "from": 20300,
+                "to": 20800,
+                "amount": 0.55
+              },
+              {
+                "from": 20800,
+                "to": 21300,
+                "amount": 0.5
+              },
+              {
+                "from": 21300,
+                "to": 21800,
+                "amount": 0.45
+              },
+              {
+                "from": 21800,
+                "to": 22300,
+                "amount": 0.4
+              },
+              {
+                "from": 22300,
+                "to": 25000,
+                "amount": 0.35
+              },
+              {
+                "from": 25000,
+                "to": 25500,
+                "amount": 0.3
+              },
+              {
+                "from": 25500,
+                "to": 26000,
+                "amount": 0.25
+              },
+              {
+                "from": 26000,
+                "to": 26500,
+                "amount": 0.2
+              },
+              {
+                "from": 26500,
+                "to": 31300,
+                "amount": 0.15
+              },
+              {
+                "from": 31300,
+                "to": 31800,
+                "amount": 0.14
+              },
+              {
+                "from": 31800,
+                "to": 32300,
+                "amount": 0.13
+              },
+              {
+                "from": 32300,
+                "to": 32800,
+                "amount": 0.12
+              },
+              {
+                "from": 32800,
+                "to": 33300,
+                "amount": 0.11
+              },
+              {
+                "from": 33300,
+                "to": 60000,
+                "amount": 0.1
+              },
+              {
+                "from": 60000,
+                "to": 60500,
+                "amount": 0.09
+              },
+              {
+                "from": 60500,
+                "to": 61000,
+                "amount": 0.08
+              },
+              {
+                "from": 61000,
+                "to": 61500,
+                "amount": 0.07
+              },
+              {
+                "from": 61500,
+                "to": 62000,
+                "amount": 0.06
+              },
+              {
+                "from": 62000,
+                "to": 62500,
+                "amount": 0.05
+              },
+              {
+                "from": 62500,
+                "to": 63000,
+                "amount": 0.04
+              },
+              {
+                "from": 63000,
+                "to": 63500,
+                "amount": 0.03
+              },
+              {
+                "from": 63500,
+                "to": 64000,
+                "amount": 0.02
+              },
+              {
+                "from": 64000,
+                "to": 64500,
+                "amount": 0.01
+              },
+              {
+                "from": 64500,
+                "to": null,
+                "amount": 0
+              }
+            ]
+          },
+          "page": 6,
+          "bounds": "from or more, less than to; below the first line the annualized taxable income is zero"
+        },
+        "periodsPerYear": {
+          "value": {
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12
+          },
+          "page": 1
+        }
+      },
+      "brackets": {
+        "A": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.045,
+            "plus": 200
+          },
+          {
+            "over": 50000,
+            "rate": 0.055,
+            "plus": 2000
+          },
+          {
+            "over": 100000,
+            "rate": 0.06,
+            "plus": 4750
+          },
+          {
+            "over": 200000,
+            "rate": 0.065,
+            "plus": 10750
+          },
+          {
+            "over": 250000,
+            "rate": 0.069,
+            "plus": 14000
+          },
+          {
+            "over": 500000,
+            "rate": 0.0699,
+            "plus": 31250
+          }
+        ],
+        "B": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 16000,
+            "rate": 0.045,
+            "plus": 320
+          },
+          {
+            "over": 80000,
+            "rate": 0.055,
+            "plus": 3200
+          },
+          {
+            "over": 160000,
+            "rate": 0.06,
+            "plus": 7600
+          },
+          {
+            "over": 320000,
+            "rate": 0.065,
+            "plus": 17200
+          },
+          {
+            "over": 400000,
+            "rate": 0.069,
+            "plus": 22400
+          },
+          {
+            "over": 800000,
+            "rate": 0.0699,
+            "plus": 50000
+          }
+        ],
+        "C": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.045,
+            "plus": 400
+          },
+          {
+            "over": 100000,
+            "rate": 0.055,
+            "plus": 4000
+          },
+          {
+            "over": 200000,
+            "rate": 0.06,
+            "plus": 9500
+          },
+          {
+            "over": 400000,
+            "rate": 0.065,
+            "plus": 21500
+          },
+          {
+            "over": 500000,
+            "rate": 0.069,
+            "plus": 28000
+          },
+          {
+            "over": 1000000,
+            "rate": 0.0699,
+            "plus": 62500
+          }
+        ],
+        "D": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.045,
+            "plus": 200
+          },
+          {
+            "over": 50000,
+            "rate": 0.055,
+            "plus": 2000
+          },
+          {
+            "over": 100000,
+            "rate": 0.06,
+            "plus": 4750
+          },
+          {
+            "over": 200000,
+            "rate": 0.065,
+            "plus": 10750
+          },
+          {
+            "over": 250000,
+            "rate": 0.069,
+            "plus": 14000
+          },
+          {
+            "over": 500000,
+            "rate": 0.0699,
+            "plus": 31250
+          }
+        ],
+        "F": [
+          {
+            "over": 0,
+            "rate": 0.02,
+            "plus": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.045,
+            "plus": 200
+          },
+          {
+            "over": 50000,
+            "rate": 0.055,
+            "plus": 2000
+          },
+          {
+            "over": 100000,
+            "rate": 0.06,
+            "plus": 4750
+          },
+          {
+            "over": 200000,
+            "rate": 0.065,
+            "plus": 10750
+          },
+          {
+            "over": 250000,
+            "rate": 0.069,
+            "plus": 14000
+          },
+          {
+            "over": 500000,
+            "rate": 0.0699,
+            "plus": 31250
+          }
+        ],
+        "_page": 3
+      },
+      "noCertificate": "Flat 6.99% (the highest marginal rate) without allowance for exemption [IP 2026(1) p. 11; CT-W4 Rev. 12/26 p. 2]",
+      "noCertificateRate": {
+        "value": 0.0699,
+        "page": 11,
+        "source": "us-ct-ip-2026-1"
+      },
+      "supplemental": "No flat rate. Paid with regular wages: as one payment for the regular payroll period. Paid at a different time: tax on regular + supplemental wages, less the tax already withheld on the regular wages (nothing to subtract when none was withheld) [IP 2026(1) p. 12]",
+      "rounding": "Not stated in the rules. The tables are printed to the cent.",
+      "extraNotes": [
+        "\"The 2027 withholding calculation rules and 2027 withholding tables are unchanged from 2026.\" [p. 1]",
+        "\"There is no percentage method available to determine Connecticut wage withholding.\" Employers use the calculation rules or the tables [p. 1].",
+        "Daily and miscellaneous payments: treated as supplemental compensation [IP 2026(1) p. 11]."
+      ],
+      "tables": "2027/tables.json"
+    }
+  ],
+  "certificate": {
+    "form": "CT-W4",
+    "edition": "Rev. 12/26",
+    "source": "us-ct-w4-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "filing status you expect to report (chooses the code only)",
+        "kind": "choice",
+        "values": [
+          "Married Filing Jointly",
+          "Qualifying Surviving Spouse",
+          "Married Filing Separately",
+          "Single",
+          "Head of Household"
+        ]
+      },
+      {
+        "name": "WithholdingCode",
+        "label": "1. Withholding Code: Enter Withholding Code letter chosen from above",
+        "kind": "choice",
+        "values": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F"
+        ]
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "2. Additional withholding amount per pay period",
+        "kind": "amount"
+      },
+      {
+        "name": "ReducedAmount",
+        "label": "3. Reduced withholding amount per pay period",
+        "kind": "amount"
+      },
+      {
+        "name": "MsrraExemption",
+        "label": "Check if you are claiming the MSRRA exemption and enter state of legal residence/domicile",
+        "kind": "bool"
+      }
+    ],
+    "codes": {
+      "Married Filing Jointly": [
+        [
+          "combined income 24,000 or less, or MSRRA exemption",
+          "E"
+        ],
+        [
+          "spouse employed, combined income over 24,000 and up to 100,500",
+          "A"
+        ],
+        [
+          "spouse not employed, combined income over 24,000",
+          "C"
+        ],
+        [
+          "spouse employed, combined income over 100,500",
+          "D"
+        ],
+        [
+          "significant nonwage income",
+          "D"
+        ],
+        [
+          "nonresident with substantial other income",
+          "D"
+        ]
+      ],
+      "Qualifying Surviving Spouse": [
+        [
+          "24,000 or less, or MSRRA",
+          "E"
+        ],
+        [
+          "over 24,000",
+          "C"
+        ],
+        [
+          "significant nonwage income",
+          "D"
+        ],
+        [
+          "nonresident with substantial other income",
+          "D"
+        ]
+      ],
+      "Married Filing Separately": [
+        [
+          "12,000 or less, or MSRRA",
+          "E"
+        ],
+        [
+          "over 12,000",
+          "A"
+        ],
+        [
+          "significant nonwage income",
+          "D"
+        ],
+        [
+          "nonresident with substantial other income",
+          "D"
+        ]
+      ],
+      "Single": [
+        [
+          "15,000 or less",
+          "E"
+        ],
+        [
+          "over 15,000",
+          "F"
+        ],
+        [
+          "significant nonwage income",
+          "D"
+        ],
+        [
+          "nonresident with substantial other income",
+          "D"
+        ]
+      ],
+      "Head of Household": [
+        [
+          "19,000 or less",
+          "E"
+        ],
+        [
+          "over 19,000",
+          "B"
+        ],
+        [
+          "significant nonwage income",
+          "D"
+        ],
+        [
+          "nonresident with substantial other income",
+          "D"
+        ]
+      ],
+      "_page": 1
+    },
+    "exemptRule": "Code E: no withholding. A new CT-W4 is needed by February 15 each year; without one, withhold at 6.99% without exemption from February 16. Copies of certain code E certificates go to the agency with the quarter [IP 2026(1) p. 4, 10]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Connecticut. Partly in the state: work out the tax on ALL wages, then multiply by the percentage of Form CT-W4NA or by the wages for services in Connecticut / total wages from adequate records; without either, withhold on all wages. 15 days or fewer in the calendar year: no withholding (if exceeded, on all Connecticut compensation from day 1) [IP 2026(1) p. 9, 11-12]",
+    "reciprocity": [],
+    "reciprocityNote": "The guide names no reciprocal agreement.",
+    "residentCredit": "Resident working in another jurisdiction with an income tax: Connecticut tax on the total wages, prorated between the jurisdictions, less the tax required to be withheld there; withhold only the excess, not below zero per jurisdiction [IP 2026(1) p. 7-8]",
+    "convenience": "Mirror rule for taxable years from January 1, 2019: a nonresident who lives in a state with a 'convenience of the employer' test (the page names New York) and works remotely for a Connecticut employer is treated by that state's rule: Connecticut tax is withheld [tax information page; IP 2026(1) p. 9]"
+  },
+  "pretax": "Wages subject to federal withholding are the wages for Connecticut withholding (gross taxable wages); what is not subject to federal withholding is not subject to Connecticut withholding, (read together: federal section 125 and 401(k) reductions also reduce Connecticut wages; the guide does not name them). No exception is named [IP 2026(1) p. 7, 9, 11]",
+  "returns": {
+    "forms": [
+      "CT-941 Connecticut Quarterly Reconciliation of Withholding: April 30, July 31, October 31, January 31",
+      "Payments by electronic transfer by look-back liability (12 months ended June 30 of the prior year): weekly remitter over 10,000, by the Wednesday after the weekly period (Saturday to Friday); monthly remitter over 2,000 to 10,000, by the 15th of the next month; quarterly remitter 2,000 or less, with CT-941",
+      "CT-W3 Connecticut Annual Reconciliation of Withholding: January 31, electronically"
+    ],
+    "w2": "Every W-2 with Connecticut wages is filed electronically with CT-W3 by January 31, tax withheld or not. Box 15 CT and the Connecticut registration number; box 16 all wages of a resident, or the wages for services in Connecticut of a nonresident; box 17 the tax [IP 2026(1) p. 4, 14]"
+  },
+  "check": {
+    "cells": 5560,
+    "matched": 5514,
+    "examples": 14,
+    "matchedExamples": 14,
+    "differences": [
+      "46 cells over both years (the same 23 each year) differ by one cent: the formula gives exactly half a cent and the table prints the lower cent; other ties are printed up, so no single rounding rule explains all of them (half up leaves 23 per year, half down 16, half even 16).",
+      "weekly F 1403-1423: published 65.21, formula at the middle 65.2150",
+      "biweekly B 3500-3538: published 153.54, formula at the middle 153.5450",
+      "biweekly B 3538-3576: published 155.63, formula at the middle 155.6350",
+      "biweekly F 1480-1500: published 42.34, formula at the middle 42.3450",
+      "biweekly F 2846-2884: published 132.57, formula at the middle 132.5750",
+      "semimonthly A 1750-1770: published 61.90, formula at the middle 61.9050",
+      "semimonthly A 2291-2333: published 99.03, formula at the middle 99.0350",
+      "semimonthly A 2333-2375: published 101.34, formula at the middle 101.3450",
+      "semimonthly A 2666-2708: published 122.78, formula at the middle 122.7850",
+      "semimonthly B 2000-2020: published 52.90, formula at the middle 52.9050"
+    ],
+    "method": "rules of TPG-211 at the middle of each wage bracket, rounded half up to the cent"
+  }
+}

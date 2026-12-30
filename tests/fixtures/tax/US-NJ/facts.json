@@ -1,0 +1,1874 @@
+{
+  "jurisdiction": "US-NJ",
+  "status": "complete",
+  "gaps": [
+    "No edition for 2027 (or for 2026) exists: the Division keeps one rate table, \"on and after October 1, 2020\". Nothing newer was on the site on 2026-12-29.",
+    "The guide does not say what to do when an employee gives no NJ-W4.",
+    "No rounding rule is stated for the tax itself."
+  ],
+  "sources": [
+    {
+      "id": "us-nj-njwt-2025",
+      "agency": "New Jersey Division of Taxation",
+      "title": "NJ-WT, New Jersey Income Tax Withholding Instructions",
+      "edition": "September 2025",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwt.pdf",
+      "sha256": "0fbd45b2c7e9f5d8858ed4008c1436739e7a3ba655a823516ca4be8041cf01e9",
+      "fetched": "2026-12-29",
+      "pages": 28,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-ratetables-2020",
+      "agency": "New Jersey Division of Taxation",
+      "title": "Tables for Percentage Method of Withholding (New Jersey Withholding Rate Tables A to E)",
+      "edition": "Applicable to wages paid on and after October 1, 2020",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/withholdingtables.pdf",
+      "sha256": "e7480d096b6126f49181c9f5e9b04a15b1542ca79e7480d01e4a3d6bb359f3f8",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2020-10-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-supplemental-2018",
+      "agency": "New Jersey Division of Taxation",
+      "title": "New Jersey Gross Income Tax Supplemental Withholding Tables (Supplemental NJ-WT)",
+      "edition": "January 1, 2018; effective on and after January 1, 2005",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwtsp.pdf",
+      "sha256": "194cb84f0f9fced771d14dfe61692c2e917de6b2e013155526fb2da685e2438e",
+      "fetched": "2026-12-29",
+      "pages": 66,
+      "effectiveFrom": "2005-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-njw4",
+      "agency": "New Jersey Division of Taxation",
+      "title": "Form NJ-W4, Employee's Withholding Allowance Certificate",
+      "edition": "1-21",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njw4.pdf",
+      "sha256": "c16f212c32c80ea768c0a0a3de7d38d7e2b97a9375902c3772ad72869b81408c",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-convenience",
+      "agency": "New Jersey Division of Taxation",
+      "title": "Convenience of the Employer Sourcing Rule Enacted for Gross Income Tax (web page)",
+      "edition": "Last updated 04/09/25",
+      "url": "https://www.nj.gov/treasury/taxation/conveniencerule.shtml",
+      "sha256": "89ae75c1853b314aff8efd6364adbe361e04af2f838624444373dab3394d2adb",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2023-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-nj-ratetables-2020",
+      "effectiveFrom": "2020-10-01",
+      "effectiveTo": null,
+      "steps": [
+        "Choose the rate table: A for filing status 1 (single) or 3 (married/civil union partner separate); B for status 2, 4 or 5 when line 3 of NJ-W4 is blank; otherwise the letter on line 3. [NJ-WT p. 24]",
+        "Multiply the allowance value of the pay period by the allowances claimed (line 4). [NJ-WT p. 24]",
+        "Subtract it from the wages of the period. Wage amounts may be rounded to the nearest dollar. [NJ-WT p. 24]",
+        "Tax = base amount of the bracket + rate x (amount - lower limit). [rate tables p. 1-4]",
+        "Add the additional amount from NJ-W4 line 5. [NJ-WT p. 10]",
+        "Do not withhold when NJ-W4 line 6 says EXEMPT. [NJ-WT p. 10, 11]"
+      ],
+      "statuses": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "figures": {
+        "allowance": {
+          "weekly": {
+            "value": 19.2,
+            "page": 24
+          },
+          "biweekly": {
+            "value": 38.4,
+            "page": 24
+          },
+          "semimonthly": {
+            "value": 41.6,
+            "page": 24
+          },
+          "monthly": {
+            "value": 83.3,
+            "page": 24
+          },
+          "quarterly": {
+            "value": 250,
+            "page": 24
+          },
+          "semiannual": {
+            "value": 500,
+            "page": 24
+          },
+          "annual": {
+            "value": 1000,
+            "page": 24
+          },
+          "daily": {
+            "value": 2.7,
+            "page": 24
+          }
+        },
+        "exemptIncomeLimit": {
+          "singleOrSeparate": 10000,
+          "jointHeadOfHouseholdOrWidow": 20000,
+          "page": "NJ-W4 p. 1"
+        },
+        "pagesOfRateTables": {
+          "weekly/A": 1,
+          "biweekly/A": 1,
+          "semimonthly/A": 1,
+          "monthly/A": 1,
+          "quarterly/A": 1,
+          "semiannual/A": 1,
+          "annual/A": 1,
+          "daily/A": 1,
+          "weekly/B": 1,
+          "biweekly/B": 1,
+          "semimonthly/B": 2,
+          "monthly/B": 2,
+          "quarterly/B": 2,
+          "semiannual/B": 2,
+          "annual/B": 2,
+          "daily/B": 2,
+          "weekly/C": 2,
+          "biweekly/C": 2,
+          "semimonthly/C": 2,
+          "monthly/C": 2,
+          "quarterly/C": 3,
+          "semiannual/C": 3,
+          "annual/C": 3,
+          "daily/C": 3,
+          "weekly/D": 3,
+          "biweekly/D": 3,
+          "semimonthly/D": 3,
+          "monthly/D": 3,
+          "quarterly/D": 3,
+          "semiannual/D": 3,
+          "annual/D": 4,
+          "daily/D": 4,
+          "weekly/E": 4,
+          "biweekly/E": 4,
+          "semimonthly/E": 4,
+          "monthly/E": 4,
+          "quarterly/E": 4,
+          "semiannual/E": 4,
+          "annual/E": 4,
+          "daily/E": 4
+        },
+        "wageChart": {
+          "rowsAreOwnWages": [
+            "0-10,000",
+            "10,001-20,000",
+            "20,001-30,000",
+            "30,001-40,000",
+            "40,001-50,000",
+            "50,001-60,000",
+            "60,001-70,000",
+            "70,001-80,000",
+            "80,001-90,000",
+            "over 90,000"
+          ],
+          "columnsAreOtherWages": [
+            "0-10,000",
+            "10,001-20,000",
+            "20,001-30,000",
+            "30,001-40,000",
+            "40,001-50,000",
+            "50,001-60,000",
+            "60,001-70,000",
+            "70,001-80,000",
+            "80,001-90,000",
+            "over 90,000"
+          ],
+          "letters": [
+            "BBBBBBBBBB",
+            "BBBBCCCCCC",
+            "BBBAADDDDD",
+            "BBAAAAAEEE",
+            "BCAAAAAEEE",
+            "BCDAAAEEEE",
+            "BCDAAEEEEE",
+            "BCDEEEEEEE",
+            "BCDEEEEEEE",
+            "BCDEEEEEEE"
+          ],
+          "page": "NJ-W4 p. 1"
+        }
+      },
+      "brackets": {
+        "weekly/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 385,
+            "rate": 0.02,
+            "base": 5.77
+          },
+          {
+            "over": 673,
+            "rate": 0.039,
+            "base": 11.54
+          },
+          {
+            "over": 769,
+            "rate": 0.061,
+            "base": 15.29
+          },
+          {
+            "over": 1442,
+            "rate": 0.07,
+            "base": 56.35
+          },
+          {
+            "over": 9615,
+            "rate": 0.099,
+            "base": 628.46
+          },
+          {
+            "over": 19231,
+            "rate": 0.118,
+            "base": 1580.38
+          }
+        ],
+        "biweekly/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 769,
+            "rate": 0.02,
+            "base": 12
+          },
+          {
+            "over": 1346,
+            "rate": 0.039,
+            "base": 23
+          },
+          {
+            "over": 1538,
+            "rate": 0.061,
+            "base": 31
+          },
+          {
+            "over": 2885,
+            "rate": 0.07,
+            "base": 113
+          },
+          {
+            "over": 19231,
+            "rate": 0.099,
+            "base": 1257
+          },
+          {
+            "over": 38462,
+            "rate": 0.118,
+            "base": 3161
+          }
+        ],
+        "semimonthly/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 833,
+            "rate": 0.02,
+            "base": 13
+          },
+          {
+            "over": 1458,
+            "rate": 0.039,
+            "base": 25
+          },
+          {
+            "over": 1667,
+            "rate": 0.061,
+            "base": 33
+          },
+          {
+            "over": 3125,
+            "rate": 0.07,
+            "base": 122
+          },
+          {
+            "over": 20833,
+            "rate": 0.099,
+            "base": 1362
+          },
+          {
+            "over": 41667,
+            "rate": 0.118,
+            "base": 3424
+          }
+        ],
+        "monthly/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 1667,
+            "rate": 0.02,
+            "base": 25
+          },
+          {
+            "over": 2917,
+            "rate": 0.039,
+            "base": 50
+          },
+          {
+            "over": 3333,
+            "rate": 0.061,
+            "base": 66
+          },
+          {
+            "over": 6250,
+            "rate": 0.07,
+            "base": 244
+          },
+          {
+            "over": 41667,
+            "rate": 0.099,
+            "base": 2723
+          },
+          {
+            "over": 83333,
+            "rate": 0.118,
+            "base": 6848
+          }
+        ],
+        "quarterly/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 5000,
+            "rate": 0.02,
+            "base": 75
+          },
+          {
+            "over": 8750,
+            "rate": 0.039,
+            "base": 150
+          },
+          {
+            "over": 10000,
+            "rate": 0.061,
+            "base": 198.75
+          },
+          {
+            "over": 18750,
+            "rate": 0.07,
+            "base": 732.5
+          },
+          {
+            "over": 125000,
+            "rate": 0.099,
+            "base": 8170
+          },
+          {
+            "over": 250000,
+            "rate": 0.118,
+            "base": 20545
+          }
+        ],
+        "semiannual/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.02,
+            "base": 150
+          },
+          {
+            "over": 17500,
+            "rate": 0.039,
+            "base": 300
+          },
+          {
+            "over": 20000,
+            "rate": 0.061,
+            "base": 397.5
+          },
+          {
+            "over": 37500,
+            "rate": 0.07,
+            "base": 1465
+          },
+          {
+            "over": 250000,
+            "rate": 0.099,
+            "base": 16340
+          },
+          {
+            "over": 500000,
+            "rate": 0.118,
+            "base": 41090
+          }
+        ],
+        "annual/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.02,
+            "base": 300
+          },
+          {
+            "over": 35000,
+            "rate": 0.039,
+            "base": 600
+          },
+          {
+            "over": 40000,
+            "rate": 0.061,
+            "base": 795
+          },
+          {
+            "over": 75000,
+            "rate": 0.07,
+            "base": 2930
+          },
+          {
+            "over": 500000,
+            "rate": 0.099,
+            "base": 32680
+          },
+          {
+            "over": 1000000,
+            "rate": 0.118,
+            "base": 82180
+          }
+        ],
+        "daily/A": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 55,
+            "rate": 0.02,
+            "base": 0.82
+          },
+          {
+            "over": 96,
+            "rate": 0.039,
+            "base": 1.64
+          },
+          {
+            "over": 110,
+            "rate": 0.061,
+            "base": 2.18
+          },
+          {
+            "over": 205,
+            "rate": 0.07,
+            "base": 8.03
+          },
+          {
+            "over": 1370,
+            "rate": 0.099,
+            "base": 89.53
+          },
+          {
+            "over": 2740,
+            "rate": 0.118,
+            "base": 225.15
+          }
+        ],
+        "weekly/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 385,
+            "rate": 0.02,
+            "base": 5.77
+          },
+          {
+            "over": 962,
+            "rate": 0.027,
+            "base": 17.31
+          },
+          {
+            "over": 1346,
+            "rate": 0.039,
+            "base": 27.69
+          },
+          {
+            "over": 1538,
+            "rate": 0.061,
+            "base": 35.19
+          },
+          {
+            "over": 2885,
+            "rate": 0.07,
+            "base": 117.31
+          },
+          {
+            "over": 9615,
+            "rate": 0.099,
+            "base": 588.46
+          },
+          {
+            "over": 19231,
+            "rate": 0.118,
+            "base": 1540.38
+          }
+        ],
+        "biweekly/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 769,
+            "rate": 0.02,
+            "base": 12
+          },
+          {
+            "over": 1923,
+            "rate": 0.027,
+            "base": 35
+          },
+          {
+            "over": 2692,
+            "rate": 0.039,
+            "base": 55
+          },
+          {
+            "over": 3077,
+            "rate": 0.061,
+            "base": 70
+          },
+          {
+            "over": 5769,
+            "rate": 0.07,
+            "base": 235
+          },
+          {
+            "over": 19231,
+            "rate": 0.099,
+            "base": 1177
+          },
+          {
+            "over": 38462,
+            "rate": 0.118,
+            "base": 3081
+          }
+        ],
+        "semimonthly/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 833,
+            "rate": 0.02,
+            "base": 12.5
+          },
+          {
+            "over": 2083,
+            "rate": 0.027,
+            "base": 37.5
+          },
+          {
+            "over": 2917,
+            "rate": 0.039,
+            "base": 59.99
+          },
+          {
+            "over": 3333,
+            "rate": 0.061,
+            "base": 76.25
+          },
+          {
+            "over": 6250,
+            "rate": 0.07,
+            "base": 254.19
+          },
+          {
+            "over": 20833,
+            "rate": 0.099,
+            "base": 1275
+          },
+          {
+            "over": 41667,
+            "rate": 0.118,
+            "base": 3338
+          }
+        ],
+        "monthly/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 1667,
+            "rate": 0.02,
+            "base": 25
+          },
+          {
+            "over": 4167,
+            "rate": 0.027,
+            "base": 75
+          },
+          {
+            "over": 5833,
+            "rate": 0.039,
+            "base": 120
+          },
+          {
+            "over": 6667,
+            "rate": 0.061,
+            "base": 153
+          },
+          {
+            "over": 12500,
+            "rate": 0.07,
+            "base": 508
+          },
+          {
+            "over": 41667,
+            "rate": 0.099,
+            "base": 2550
+          },
+          {
+            "over": 83333,
+            "rate": 0.118,
+            "base": 6675
+          }
+        ],
+        "quarterly/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 5000,
+            "rate": 0.02,
+            "base": 75
+          },
+          {
+            "over": 12500,
+            "rate": 0.027,
+            "base": 225
+          },
+          {
+            "over": 17500,
+            "rate": 0.039,
+            "base": 360
+          },
+          {
+            "over": 20000,
+            "rate": 0.061,
+            "base": 457.5
+          },
+          {
+            "over": 37500,
+            "rate": 0.07,
+            "base": 1525
+          },
+          {
+            "over": 125000,
+            "rate": 0.099,
+            "base": 7650
+          },
+          {
+            "over": 250000,
+            "rate": 0.118,
+            "base": 20025
+          }
+        ],
+        "semiannual/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.02,
+            "base": 150
+          },
+          {
+            "over": 25000,
+            "rate": 0.027,
+            "base": 450
+          },
+          {
+            "over": 35000,
+            "rate": 0.039,
+            "base": 720
+          },
+          {
+            "over": 40000,
+            "rate": 0.061,
+            "base": 915
+          },
+          {
+            "over": 75000,
+            "rate": 0.07,
+            "base": 3050
+          },
+          {
+            "over": 250000,
+            "rate": 0.099,
+            "base": 15300
+          },
+          {
+            "over": 500000,
+            "rate": 0.118,
+            "base": 40050
+          }
+        ],
+        "annual/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.02,
+            "base": 300
+          },
+          {
+            "over": 50000,
+            "rate": 0.027,
+            "base": 900
+          },
+          {
+            "over": 70000,
+            "rate": 0.039,
+            "base": 1440
+          },
+          {
+            "over": 80000,
+            "rate": 0.061,
+            "base": 1830
+          },
+          {
+            "over": 150000,
+            "rate": 0.07,
+            "base": 6100
+          },
+          {
+            "over": 500000,
+            "rate": 0.099,
+            "base": 30600
+          },
+          {
+            "over": 1000000,
+            "rate": 0.118,
+            "base": 80100
+          }
+        ],
+        "daily/B": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 55,
+            "rate": 0.02,
+            "base": 0.82
+          },
+          {
+            "over": 137,
+            "rate": 0.027,
+            "base": 2.47
+          },
+          {
+            "over": 192,
+            "rate": 0.039,
+            "base": 3.95
+          },
+          {
+            "over": 219,
+            "rate": 0.061,
+            "base": 5.01
+          },
+          {
+            "over": 411,
+            "rate": 0.07,
+            "base": 16.71
+          },
+          {
+            "over": 1370,
+            "rate": 0.099,
+            "base": 83.84
+          },
+          {
+            "over": 2740,
+            "rate": 0.118,
+            "base": 219.45
+          }
+        ],
+        "weekly/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 385,
+            "rate": 0.023,
+            "base": 5.77
+          },
+          {
+            "over": 769,
+            "rate": 0.028,
+            "base": 14.62
+          },
+          {
+            "over": 962,
+            "rate": 0.035,
+            "base": 20
+          },
+          {
+            "over": 1154,
+            "rate": 0.056,
+            "base": 26.73
+          },
+          {
+            "over": 2885,
+            "rate": 0.066,
+            "base": 123.65
+          },
+          {
+            "over": 9615,
+            "rate": 0.099,
+            "base": 567.88
+          },
+          {
+            "over": 19231,
+            "rate": 0.118,
+            "base": 1519.81
+          }
+        ],
+        "biweekly/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 769,
+            "rate": 0.023,
+            "base": 11.54
+          },
+          {
+            "over": 1538,
+            "rate": 0.028,
+            "base": 29.23
+          },
+          {
+            "over": 1923,
+            "rate": 0.035,
+            "base": 40
+          },
+          {
+            "over": 2308,
+            "rate": 0.056,
+            "base": 53.46
+          },
+          {
+            "over": 5769,
+            "rate": 0.066,
+            "base": 247.31
+          },
+          {
+            "over": 19231,
+            "rate": 0.099,
+            "base": 1135.77
+          },
+          {
+            "over": 38462,
+            "rate": 0.118,
+            "base": 3039.62
+          }
+        ],
+        "semimonthly/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 833,
+            "rate": 0.023,
+            "base": 12.5
+          },
+          {
+            "over": 1667,
+            "rate": 0.028,
+            "base": 31.67
+          },
+          {
+            "over": 2083,
+            "rate": 0.035,
+            "base": 43.33
+          },
+          {
+            "over": 2500,
+            "rate": 0.056,
+            "base": 57.92
+          },
+          {
+            "over": 6250,
+            "rate": 0.066,
+            "base": 267.92
+          },
+          {
+            "over": 20833,
+            "rate": 0.099,
+            "base": 1230.42
+          },
+          {
+            "over": 41667,
+            "rate": 0.118,
+            "base": 3292.92
+          }
+        ],
+        "monthly/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 1667,
+            "rate": 0.023,
+            "base": 25
+          },
+          {
+            "over": 3333,
+            "rate": 0.028,
+            "base": 63.33
+          },
+          {
+            "over": 4167,
+            "rate": 0.035,
+            "base": 86.67
+          },
+          {
+            "over": 5000,
+            "rate": 0.056,
+            "base": 115.83
+          },
+          {
+            "over": 12500,
+            "rate": 0.066,
+            "base": 535.85
+          },
+          {
+            "over": 41667,
+            "rate": 0.099,
+            "base": 2460.83
+          },
+          {
+            "over": 83333,
+            "rate": 0.118,
+            "base": 6585.83
+          }
+        ],
+        "quarterly/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 5000,
+            "rate": 0.023,
+            "base": 75
+          },
+          {
+            "over": 10000,
+            "rate": 0.028,
+            "base": 190
+          },
+          {
+            "over": 12500,
+            "rate": 0.035,
+            "base": 260
+          },
+          {
+            "over": 15000,
+            "rate": 0.056,
+            "base": 347.5
+          },
+          {
+            "over": 37500,
+            "rate": 0.066,
+            "base": 1607.5
+          },
+          {
+            "over": 125000,
+            "rate": 0.099,
+            "base": 7382.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.118,
+            "base": 19757.5
+          }
+        ],
+        "semiannual/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.023,
+            "base": 150
+          },
+          {
+            "over": 20000,
+            "rate": 0.028,
+            "base": 380
+          },
+          {
+            "over": 25000,
+            "rate": 0.035,
+            "base": 520
+          },
+          {
+            "over": 30000,
+            "rate": 0.056,
+            "base": 695
+          },
+          {
+            "over": 75000,
+            "rate": 0.066,
+            "base": 3215
+          },
+          {
+            "over": 250000,
+            "rate": 0.099,
+            "base": 14765
+          },
+          {
+            "over": 500000,
+            "rate": 0.118,
+            "base": 39515
+          }
+        ],
+        "annual/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.023,
+            "base": 300
+          },
+          {
+            "over": 40000,
+            "rate": 0.028,
+            "base": 760
+          },
+          {
+            "over": 50000,
+            "rate": 0.035,
+            "base": 1040
+          },
+          {
+            "over": 60000,
+            "rate": 0.056,
+            "base": 1390
+          },
+          {
+            "over": 150000,
+            "rate": 0.066,
+            "base": 6430
+          },
+          {
+            "over": 500000,
+            "rate": 0.099,
+            "base": 29530
+          },
+          {
+            "over": 1000000,
+            "rate": 0.118,
+            "base": 79030
+          }
+        ],
+        "daily/C": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 55,
+            "rate": 0.023,
+            "base": 0.82
+          },
+          {
+            "over": 110,
+            "rate": 0.028,
+            "base": 2.08
+          },
+          {
+            "over": 137,
+            "rate": 0.035,
+            "base": 2.85
+          },
+          {
+            "over": 164,
+            "rate": 0.056,
+            "base": 3.81
+          },
+          {
+            "over": 411,
+            "rate": 0.066,
+            "base": 17.62
+          },
+          {
+            "over": 1370,
+            "rate": 0.099,
+            "base": 80.9
+          },
+          {
+            "over": 2740,
+            "rate": 0.118,
+            "base": 216.52
+          }
+        ],
+        "weekly/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 385,
+            "rate": 0.027,
+            "base": 5.77
+          },
+          {
+            "over": 769,
+            "rate": 0.034,
+            "base": 16.15
+          },
+          {
+            "over": 962,
+            "rate": 0.043,
+            "base": 22.69
+          },
+          {
+            "over": 1154,
+            "rate": 0.056,
+            "base": 30.96
+          },
+          {
+            "over": 2885,
+            "rate": 0.065,
+            "base": 127.88
+          },
+          {
+            "over": 9615,
+            "rate": 0.099,
+            "base": 565.38
+          },
+          {
+            "over": 19231,
+            "rate": 0.118,
+            "base": 1517.31
+          }
+        ],
+        "biweekly/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 769,
+            "rate": 0.027,
+            "base": 11.54
+          },
+          {
+            "over": 1538,
+            "rate": 0.034,
+            "base": 32.31
+          },
+          {
+            "over": 1923,
+            "rate": 0.043,
+            "base": 45.38
+          },
+          {
+            "over": 2308,
+            "rate": 0.056,
+            "base": 61.92
+          },
+          {
+            "over": 5769,
+            "rate": 0.065,
+            "base": 255.77
+          },
+          {
+            "over": 19231,
+            "rate": 0.099,
+            "base": 1130.77
+          },
+          {
+            "over": 38462,
+            "rate": 0.118,
+            "base": 3034.62
+          }
+        ],
+        "semimonthly/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 833,
+            "rate": 0.027,
+            "base": 12.5
+          },
+          {
+            "over": 1667,
+            "rate": 0.034,
+            "base": 35
+          },
+          {
+            "over": 2083,
+            "rate": 0.043,
+            "base": 49.17
+          },
+          {
+            "over": 2500,
+            "rate": 0.056,
+            "base": 67.08
+          },
+          {
+            "over": 6250,
+            "rate": 0.065,
+            "base": 277.08
+          },
+          {
+            "over": 20833,
+            "rate": 0.099,
+            "base": 1225
+          },
+          {
+            "over": 41667,
+            "rate": 0.118,
+            "base": 3287.5
+          }
+        ],
+        "monthly/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 1667,
+            "rate": 0.027,
+            "base": 25
+          },
+          {
+            "over": 3333,
+            "rate": 0.034,
+            "base": 70
+          },
+          {
+            "over": 4167,
+            "rate": 0.043,
+            "base": 98.33
+          },
+          {
+            "over": 5000,
+            "rate": 0.056,
+            "base": 134.17
+          },
+          {
+            "over": 12500,
+            "rate": 0.065,
+            "base": 554.17
+          },
+          {
+            "over": 41667,
+            "rate": 0.099,
+            "base": 2450
+          },
+          {
+            "over": 83333,
+            "rate": 0.118,
+            "base": 6575
+          }
+        ],
+        "quarterly/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 5000,
+            "rate": 0.027,
+            "base": 75
+          },
+          {
+            "over": 10000,
+            "rate": 0.034,
+            "base": 210
+          },
+          {
+            "over": 12500,
+            "rate": 0.043,
+            "base": 295
+          },
+          {
+            "over": 15000,
+            "rate": 0.056,
+            "base": 402.5
+          },
+          {
+            "over": 37500,
+            "rate": 0.065,
+            "base": 1662.5
+          },
+          {
+            "over": 125000,
+            "rate": 0.099,
+            "base": 7350
+          },
+          {
+            "over": 250000,
+            "rate": 0.118,
+            "base": 19725
+          }
+        ],
+        "semiannual/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.027,
+            "base": 150
+          },
+          {
+            "over": 20000,
+            "rate": 0.034,
+            "base": 420
+          },
+          {
+            "over": 25000,
+            "rate": 0.043,
+            "base": 590
+          },
+          {
+            "over": 30000,
+            "rate": 0.056,
+            "base": 805
+          },
+          {
+            "over": 75000,
+            "rate": 0.065,
+            "base": 3325
+          },
+          {
+            "over": 250000,
+            "rate": 0.099,
+            "base": 14700
+          },
+          {
+            "over": 500000,
+            "rate": 0.118,
+            "base": 39450
+          }
+        ],
+        "annual/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.027,
+            "base": 300
+          },
+          {
+            "over": 40000,
+            "rate": 0.034,
+            "base": 840
+          },
+          {
+            "over": 50000,
+            "rate": 0.043,
+            "base": 1180
+          },
+          {
+            "over": 60000,
+            "rate": 0.056,
+            "base": 1610
+          },
+          {
+            "over": 150000,
+            "rate": 0.065,
+            "base": 6650
+          },
+          {
+            "over": 500000,
+            "rate": 0.099,
+            "base": 29400
+          },
+          {
+            "over": 1000000,
+            "rate": 0.118,
+            "base": 78900
+          }
+        ],
+        "daily/D": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 55,
+            "rate": 0.027,
+            "base": 0.82
+          },
+          {
+            "over": 110,
+            "rate": 0.034,
+            "base": 2.3
+          },
+          {
+            "over": 137,
+            "rate": 0.043,
+            "base": 3.23
+          },
+          {
+            "over": 164,
+            "rate": 0.056,
+            "base": 4.41
+          },
+          {
+            "over": 411,
+            "rate": 0.065,
+            "base": 18.22
+          },
+          {
+            "over": 1370,
+            "rate": 0.099,
+            "base": 80.55
+          },
+          {
+            "over": 2740,
+            "rate": 0.118,
+            "base": 216.16
+          }
+        ],
+        "weekly/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 385,
+            "rate": 0.02,
+            "base": 5.77
+          },
+          {
+            "over": 673,
+            "rate": 0.058,
+            "base": 11.54
+          },
+          {
+            "over": 1923,
+            "rate": 0.065,
+            "base": 84.04
+          },
+          {
+            "over": 9615,
+            "rate": 0.099,
+            "base": 584.04
+          },
+          {
+            "over": 19231,
+            "rate": 0.118,
+            "base": 1535.96
+          }
+        ],
+        "biweekly/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 769,
+            "rate": 0.02,
+            "base": 12
+          },
+          {
+            "over": 1346,
+            "rate": 0.058,
+            "base": 23
+          },
+          {
+            "over": 3846,
+            "rate": 0.065,
+            "base": 168
+          },
+          {
+            "over": 19231,
+            "rate": 0.099,
+            "base": 1168
+          },
+          {
+            "over": 38462,
+            "rate": 0.118,
+            "base": 3072
+          }
+        ],
+        "semimonthly/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 833,
+            "rate": 0.02,
+            "base": 13
+          },
+          {
+            "over": 1458,
+            "rate": 0.058,
+            "base": 25
+          },
+          {
+            "over": 4167,
+            "rate": 0.065,
+            "base": 182
+          },
+          {
+            "over": 20833,
+            "rate": 0.099,
+            "base": 1265
+          },
+          {
+            "over": 41667,
+            "rate": 0.118,
+            "base": 3328
+          }
+        ],
+        "monthly/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 1667,
+            "rate": 0.02,
+            "base": 25
+          },
+          {
+            "over": 2917,
+            "rate": 0.058,
+            "base": 50
+          },
+          {
+            "over": 8333,
+            "rate": 0.065,
+            "base": 364
+          },
+          {
+            "over": 41667,
+            "rate": 0.099,
+            "base": 2531
+          },
+          {
+            "over": 83333,
+            "rate": 0.118,
+            "base": 6656
+          }
+        ],
+        "quarterly/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 5000,
+            "rate": 0.02,
+            "base": 75
+          },
+          {
+            "over": 8750,
+            "rate": 0.058,
+            "base": 150
+          },
+          {
+            "over": 25000,
+            "rate": 0.065,
+            "base": 1092.5
+          },
+          {
+            "over": 125000,
+            "rate": 0.099,
+            "base": 7592.5
+          },
+          {
+            "over": 250000,
+            "rate": 0.118,
+            "base": 19967.5
+          }
+        ],
+        "semiannual/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.02,
+            "base": 150
+          },
+          {
+            "over": 17500,
+            "rate": 0.058,
+            "base": 300
+          },
+          {
+            "over": 50000,
+            "rate": 0.065,
+            "base": 2185
+          },
+          {
+            "over": 250000,
+            "rate": 0.099,
+            "base": 15185
+          },
+          {
+            "over": 500000,
+            "rate": 0.118,
+            "base": 39935
+          }
+        ],
+        "annual/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 20000,
+            "rate": 0.02,
+            "base": 300
+          },
+          {
+            "over": 35000,
+            "rate": 0.058,
+            "base": 600
+          },
+          {
+            "over": 100000,
+            "rate": 0.065,
+            "base": 4370
+          },
+          {
+            "over": 500000,
+            "rate": 0.099,
+            "base": 30370
+          },
+          {
+            "over": 1000000,
+            "rate": 0.118,
+            "base": 79870
+          }
+        ],
+        "daily/E": [
+          {
+            "over": 0,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 55,
+            "rate": 0.02,
+            "base": 0.82
+          },
+          {
+            "over": 96,
+            "rate": 0.058,
+            "base": 1.64
+          },
+          {
+            "over": 274,
+            "rate": 0.065,
+            "base": 11.97
+          },
+          {
+            "over": 1370,
+            "rate": 0.099,
+            "base": 83.21
+          },
+          {
+            "over": 2740,
+            "rate": 0.118,
+            "base": 218.82
+          }
+        ],
+        "_page": "1-4",
+        "_note": "Printed limits and base amounts. Several base amounts are rounded to dollars by the Division (biweekly, semimonthly and monthly of rates A and B), so they do not continue the lower bracket exactly."
+      },
+      "noCertificate": "Not stated in NJ-WT.",
+      "supplemental": "Paid with regular wages: withhold on the total. Paid at another time: withhold from the supplement alone at the employee's rate table without any allowances. No flat rate. Unused sick or vacation pay counts as supplemental. [NJ-WT p. 11]",
+      "rounding": "Tax: not stated (the examples are in cents). Wages may be rounded to the nearest dollar. [NJ-WT p. 24]",
+      "extraNotes": [
+        "Rate tables p. 3 prints \"$ 15.000\" for 15,000 (quarterly, rate D); read as 15,000 because the excess column says 15,000. Page 4 (monthly, rate E) prints an upper limit of 2,916 while the next row starts at 2,917."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "NJ-W4",
+    "edition": "1-21",
+    "source": "us-nj-njw4",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing Status: (Check only one box) (line 2)",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married/Civil Union Couple Joint",
+          "Married/Civil Union Partner Separate",
+          "Head of Household",
+          "Qualifying Widow(er)/Surviving Civil Union Partner"
+        ]
+      },
+      {
+        "name": "RateTable",
+        "label": "If you have chosen to use the chart from instruction A, enter the appropriate letter here (line 3)",
+        "kind": "choice",
+        "values": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Total number of allowances you are claiming (line 4)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount you want deducted from each pay (line 5)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "I claim exemption from withholding of NJ Gross Income Tax ... enter \"EXEMPT\" here (line 6)",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "Good for one year only; the employee must submit a form each year. No day is given. [NJ-W4 p. 1]"
+  },
+  "residency": {
+    "nonresidents": "Withhold on pay for work done in New Jersey. Work in several states: exact records, or days worked in New Jersey / total days worked x total wages; otherwise withhold on all pay. [NJ-WT p. 8, 10]",
+    "reciprocity": [
+      {
+        "state": "US-PA",
+        "certificate": "Form NJ-165, kept by the employer",
+        "page": 8
+      }
+    ],
+    "residentCredit": "Resident working in several states: reduce New Jersey withholding by the income tax withheld for other states, their subdivisions or the District of Columbia. No withholding when the resident works totally outside New Jersey, is subject to that state's withholding and it is equal to or more than New Jersey's. [NJ-WT p. 8, 10]",
+    "convenience": "From January 1, 2023 a nonresident who works from another state for own convenience for a New Jersey employer is taxed as if working in New Jersey, only for residents of states with a similar test. The page names Delaware, Nebraska and New York as examples; not Pennsylvania (reciprocity), and it reads Connecticut as not triggering it. [NJ-WT p. 8; convenience rule page]"
+  },
+  "pretax": "401(k) contributions up to the federal limit are not taxed. Still taxed: employee contributions to other retirement plans in the year made, and amounts taken out of cafeteria plans even if the employee elects benefits instead of cash; the exception is a plan that requires part of the benefit dollars to buy certain benefits. Archer MSA contributions are excluded; HSA is not mentioned. Commuter benefits are excluded up to a limit. [NJ-WT p. 6, 7]. W-2 box 16 also includes dependent care and adoption benefits. [NJ-WT p. 16]",
+  "returns": {
+    "forms": [
+      "NJ-927 quarterly (NJ-927-W for weekly payers): April 30, July 30, October 30, January 30; also carries unemployment, workforce, disability and family leave. [NJ-WT p. 12, 13]",
+      "NJ-500 by the 15th of the next month for the first two months of a quarter when more than $500 was withheld. [NJ-WT p. 13]",
+      "Weekly payers ($10,000 or more in the prior year): Wednesday after the pay week. [NJ-WT p. 13, 14]",
+      "NJ-927-H for household employers by January 31. [NJ-WT p. 14]",
+      "NJ-W-3 yearly reconciliation by February 15. [NJ-WT p. 18]"
+    ],
+    "w2": "W-2 and NJ-W-3 electronically by February 15. [NJ-WT p. 17, 18]"
+  },
+  "check": {
+    "cells": 34540,
+    "matched": 34494,
+    "matchedWithPrintedPeriodTables": 28559,
+    "examples": 6,
+    "matchedExamples": 3,
+    "differences": [
+      "\"matched\" uses the annual rate table / pay periods, the way the optional tables were built; the 46 others are exact 5 cent ties. With the printed October 2020 period tables 5981 cells differ, by 60 cents at most: the optional tables are older and were not rebuilt.",
+      "example p.25 rate B wages 1400: printed 27.60, current table gives 27.58; the example uses older limits and base amounts",
+      "example p.25 rate B wages 950: printed 15.93, current table gives 15.92; the example uses older limits and base amounts",
+      "example p.25 rate A wages 1200: printed 40.40, current table gives 40.41; the example uses older limits and base amounts",
+      "annual table: p.5 biweekly rate A 0-20, 0 exemptions: table 0.10, formula 0.15 (exact 5 cent tie)",
+      "annual table: p.5 biweekly rate A 200-220, 0 exemptions: table 3.10, formula 3.15 (exact 5 cent tie)",
+      "annual table: p.5 biweekly rate A 360-380, 0 exemptions: table 5.50, formula 5.55 (exact 5 cent tie)",
+      "annual table: p.5 biweekly rate A 680-700, 0 exemptions: table 10.30, formula 10.35 (exact 5 cent tie)",
+      "printed period table: p.5 biweekly rate A 760-780, 0 exemptions: table 11.60, formula 12.020",
+      "annual table: p.7 semimonthly rate A 0-20, 0 exemptions: table 0.10, formula 0.15 (exact 5 cent tie)"
+    ]
+  }
+}

@@ -1,0 +1,386 @@
+{
+  "jurisdiction": "US-NY",
+  "sources": [
+    {
+      "id": "us-ny-ui-rates",
+      "agency": "New York State Department of Labor",
+      "title": "Unemployment insurance rate information",
+      "edition": "2026",
+      "url": "https://dol.ny.gov/unemployment-insurance-rate-information",
+      "sha256": "ac2fac60071497df02608d501641ed7407efb57ffd4f6f4fe94e515798bea2fb",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ny-wage-base",
+      "agency": "New York State Department of Labor",
+      "title": "Unemployment insurance wage base by year",
+      "edition": "2026 and 2027",
+      "url": "https://dol.ny.gov/bizserve/ui/prg/rate/wbarchive",
+      "sha256": "368df0c1607a8c2a02de9aa625d65c5cb4b71b2be30574c3d17c4b155176706f",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ny-mctmt",
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "Metropolitan commuter transportation mobility tax: employers",
+      "edition": "updated July 2, 2026",
+      "url": "https://www.tax.ny.gov/bus/mctmt/emp.htm",
+      "sha256": "0b77db432676f456432f8c1d319b7ac2c559b4425a8612f8680138f7cf9d5024",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-farm-guide-2026",
+      "agency": "New York State Department of Labor",
+      "title": "P130, A Farmer's Guide to the New York State Department of Labor",
+      "edition": "2-26",
+      "url": "https://dol.ny.gov/system/files/documents/2026/03/p130-a-famers-guide-to-the-nys-dol_2-26.pdf",
+      "sha256": "3ec2781b30c2cd533ee8a689c89ef4fd78a7d6686d47697dedd49d13a1689e7f",
+      "fetched": "2026-12-29",
+      "pages": 28,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-nys45",
+      "agency": "New York State Department of Labor",
+      "title": "NYS-45 quarterly reporting",
+      "edition": "undated web page",
+      "url": "https://dol.ny.gov/nys-45-quarterly-reporting",
+      "sha256": "bb317e028f923fb207b42b0d19334861e75e52e8ab5cc42377000ecbc108f6d4",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-pfl-cost",
+      "agency": "New York State Paid Family Leave",
+      "title": "Cost and deductions (what counts as wages; its amounts are for 2025)",
+      "edition": "2025",
+      "url": "https://paidfamilyleave.ny.gov/cost",
+      "sha256": "859837f36782cf320a519e3189d7d1df4cdc9fcdc1ae8da060a7858bc9f60682",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-dbl",
+      "agency": "New York State Workers' Compensation Board",
+      "title": "Disability benefits and Paid Family Leave insurance: employers",
+      "edition": "undated web page",
+      "url": "https://www.wcb.ny.gov/content/main/DisabilityBenefits/employer-disability-benefits.jsp",
+      "sha256": "30f60fa74512c1a2e104db309de753c33d17cc44187139c07888c691690aacd7",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-dbl-employee",
+      "agency": "New York State Workers' Compensation Board",
+      "title": "Introduction to the Disability Benefits Law",
+      "edition": "undated web page",
+      "url": "https://www.wcb.ny.gov/content/main/DisabilityBenefits/employee-disability-benefits.jsp",
+      "sha256": "42cdc75b6d191d30942d405018eb7e5b7f2c04174835939a15c63057f664e6d9",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-pfl-2026",
+      "agency": "New York State Department of Financial Services",
+      "title": "Decision on premium rate for Paid Family Leave benefits and maximum employee contribution, 2026",
+      "edition": "2026",
+      "url": "https://www.dfs.ny.gov/apps-and-licensing/health-insurers/pfl-rate-decision-2026-page",
+      "sha256": "1325e140c931ed1dc9b4681a7ba8439752e079f9b0bc826b0e4028bc1d57cc73",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ny-pfl-2027",
+      "agency": "New York State Department of Financial Services",
+      "title": "Decision on premium rate for Paid Family Leave benefits and maximum employee contribution, 2027",
+      "edition": "August 31, 2026",
+      "url": "https://www.dfs.ny.gov/apps-and-licensing/health-insurers/pfl-rate-decision-2027-page",
+      "sha256": "3fee81a5c10dc0eab9fd45452c48361dc55f8a2b72597bf4df8513f41e0b67f3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ny-pfl-notice-2027",
+      "agency": "New York State Workers' Compensation Board",
+      "title": "Employee notice of Paid Family Leave payroll deduction for 2027",
+      "edition": "9-26",
+      "url": "https://www.wcb.ny.gov/content/main/forms/PFLDocs/pfl-pay-deduction-notice-2027.pdf",
+      "sha256": "2a3d13379f1cc737f3f05b0ec93429e49062e9869235891e8ffb3b2d27119fd1",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ny-pfl-employers",
+      "agency": "New York State Paid Family Leave",
+      "title": "Employer responsibilities and resources",
+      "edition": "undated web page",
+      "url": "https://paidfamilyleave.ny.gov/employer-responsibilities-and-resources",
+      "sha256": "a76490acfcf10d2e34de4755deabe7bd43e1a4bbee3cfa604447dd4e1299a4aa",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "2027 unemployment rates (new employer rate, range) are not published yet: the department's page still showed 2026 on December 30, 2026. Only the 2027 wage base is.",
+    "The board's disability benefits page carries no year. Nothing read gives a different disability contribution for 2027."
+  ],
+  "unemployment": {
+    "agency": "New York State Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 17600,
+        "source": "us-ny-wage-base",
+        "page": 1,
+        "newEmployerRate": 0.041,
+        "rateNote": "New employer rate, including the 0.075% Re-employment Services contribution.",
+        "rateSource": "us-ny-ui-rates"
+      },
+      "2027": {
+        "wageBase": 18600,
+        "source": "us-ny-wage-base",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "2027 rates not published."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Re-employment Services contribution",
+        "code": "RSF",
+        "rate": 0.00075,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ny-ui-rates",
+        "includedInNewEmployerRate": true
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "DBL",
+      "name": "Disability Benefits Law insurance",
+      "kind": "disability",
+      "years": {
+        "2026": {
+          "employeeRate": 0.005,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": 0.6,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ny-dbl",
+          "page": 1,
+          "note": "One-half of one percent of wages, at most 60 cents a week. The page has no year: the limit comes from Workers' Compensation Law section 209. The employer pays the rest of the premium, whose price depends on its insurance."
+        },
+        "2027": {
+          "employeeRate": 0.005,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": 0.6,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ny-dbl",
+          "page": 1,
+          "note": "One-half of one percent of wages, at most 60 cents a week. The page has no year: the limit comes from Workers' Compensation Law section 209. The employer pays the rest of the premium, whose price depends on its insurance."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "An employer is allowed, but not required, to collect the employee's contribution. The employer pays the remaining cost (P130, p. 11). With more than one job and combined wages over $120 a week, the combined contributions may not exceed 60 cents a week, and the employee may ask the employers to share it in proportion (us-ny-dbl-employee).",
+      "privatePlan": "Some accepted plans may ask for more than 60 cents a week, only by agreement and if reasonably related to the value of the benefits (us-ny-dbl-employee).",
+      "exemptions": "An employee who receives or is entitled to social security old age benefits is exempt upon filing Form DB130. Other waivers are void.",
+      "taxableWages": "Wages of the week."
+    },
+    {
+      "code": "PFL",
+      "name": "Paid Family Leave",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.00432,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": 411.91,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ny-pfl-2026",
+          "page": 1,
+          "effectiveTo": "2026-12-31",
+          "note": "The cap is a yearly amount of contributions set by the department, not a wage base."
+        },
+        "2027": {
+          "employeeRate": 0.00452,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": 451.81,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ny-pfl-2027",
+          "page": 1,
+          "effectiveTo": "2027-12-31",
+          "note": "The cap is a yearly amount of contributions set by the department, not a wage base."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Employee contributions only, by payroll deduction; an employer may choose to pay them. The Department of Financial Services sets the rate each year (P130, p. 11).",
+      "privatePlan": "",
+      "exemptions": "An employee may waive coverage when regularly scheduled for less than 20 hours a week and not working 175 days in a year, or for 20 or more hours a week but not for 26 consecutive weeks. No contributions while the waiver holds; when it is revoked, deductions may be collected back to the date it was signed (us-ny-dbl, us-ny-pfl-employers).",
+      "taxableWages": "Gross wages each pay period, until the yearly maximum. Commissions and bonuses count (us-ny-pfl-cost)."
+    },
+    {
+      "code": "MCTMT",
+      "name": "Metropolitan commuter transportation mobility tax",
+      "kind": "transit",
+      "years": {
+        "2026": {
+          "employeeRate": 0,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2025-07-01",
+          "source": "us-ny-mctmt",
+          "page": 1,
+          "quarterlyPayrollThreshold": 312500,
+          "bands": {
+            "zone1": [
+              {
+                "over": 0,
+                "rate": 0.00055
+              },
+              {
+                "over": 375000,
+                "rate": 0.00115
+              },
+              {
+                "over": 437500,
+                "rate": 0.006
+              },
+              {
+                "over": 2500000,
+                "rate": 0.00895
+              }
+            ],
+            "zone2": [
+              {
+                "over": 0,
+                "rate": 0.00055
+              },
+              {
+                "over": 375000,
+                "rate": 0.00115
+              },
+              {
+                "over": 437500,
+                "rate": 0.0034
+              },
+              {
+                "over": 2500000,
+                "rate": 0.00635
+              }
+            ]
+          },
+          "note": "The band is chosen by each zone's payroll expense in the quarter, and its rate applies to the whole of that zone's payroll, not only to the part above the limit. In force since July 1, 2025; the page gives no end date."
+        },
+        "2027": {
+          "employeeRate": 0,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ny-mctmt",
+          "page": 1,
+          "quarterlyPayrollThreshold": 312500,
+          "bands": {
+            "zone1": [
+              {
+                "over": 0,
+                "rate": 0.00055
+              },
+              {
+                "over": 375000,
+                "rate": 0.00115
+              },
+              {
+                "over": 437500,
+                "rate": 0.006
+              },
+              {
+                "over": 2500000,
+                "rate": 0.00895
+              }
+            ],
+            "zone2": [
+              {
+                "over": 0,
+                "rate": 0.00055
+              },
+              {
+                "over": 375000,
+                "rate": 0.00115
+              },
+              {
+                "over": 437500,
+                "rate": 0.0034
+              },
+              {
+                "over": 2500000,
+                "rate": 0.00635
+              }
+            ]
+          },
+          "note": "The band is chosen by each zone's payroll expense in the quarter, and its rate applies to the whole of that zone's payroll, not only to the part above the limit. In force since July 1, 2025; the page gives no end date."
+        }
+      },
+      "sizeRules": "No tax unless payroll expense for covered employees in the entire MCTD is greater than $312,500 in the calendar quarter.",
+      "splitRules": "Employer only.",
+      "privatePlan": "",
+      "exemptions": "Among others: United States agencies, the United Nations, interstate agencies, federal credit unions, household employers for household employees, eligible educational institutions, public and free association libraries. Local government employers: 0.60% instead of 0.895% above $2,500,000 in Zone 1; exempt in Zone 2.",
+      "taxableWages": "Payroll expense of covered employees. Zone 1: New York, Bronx, Kings, Queens, Richmond. Zone 2: Rockland, Nassau, Suffolk, Orange, Putnam, Dutchess, Westchester."
+    }
+  ],
+  "wageFile": {
+    "format": "other",
+    "note": "NYS-45 is filed through Web File, Web Upload or FSET. The upload layout was not read.",
+    "source": "us-ny-nys45"
+  }
+}

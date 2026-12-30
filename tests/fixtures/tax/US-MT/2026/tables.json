@@ -1,0 +1,8 @@
+{
+  "source": "us-mt-guide-2026",
+  "cells": 1440,
+  "wageInBracket": null,
+  "rounding": "The formula page says \"All amounts to be withheld must be rounded up to the nearest dollar\" [PDF p. 18]",
+  "page": 12,
+  "notes": "PDF pages 12-17 (printed 10-15). The guide does not say which wage inside a bracket is used; the cells equal the formula at the UPPER limit of the bracket, rounded up to the next dollar. 'at least' / 'but less than' brackets; the tables stop at a last bracket, there is no open top row. The columns single and married-filing-jointly-both-working are the same formula."
+}

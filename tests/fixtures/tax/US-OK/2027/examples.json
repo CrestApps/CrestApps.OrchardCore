@@ -1,0 +1,19 @@
+[
+  {
+    "page": 7,
+    "text": "Married, two allowances, paid semi-monthly, percentage formula method",
+    "period": "semimonthly",
+    "wages": 1825,
+    "certificate": {
+      "FilingStatus": "Married",
+      "TotalAllowances": 2
+    },
+    "expected": 37,
+    "intermediate": {
+      "allowanceAmount": 83.34,
+      "netWages": 1741.66,
+      "excess": 612.66,
+      "beforeRounding": 36.67
+    }
+  }
+]

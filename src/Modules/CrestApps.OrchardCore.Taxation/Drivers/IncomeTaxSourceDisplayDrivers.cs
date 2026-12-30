@@ -32,12 +32,16 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         => Initialize<IncomeTaxFlatRateViewModel>("IncomeTaxFlatRate_Edit", model =>
         {
             model.Rate = Text(rule.Rate);
-            model.PayerRate = rule.PayerValue == IncomeTaxPayerValueKinds.Rate;
+            model.PayerValue = rule.PayerValue;
+            model.NewPayerValue = Text(rule.NewPayerValue);
             model.WageBase = Text(rule.WageBase);
             model.WageThreshold = Text(rule.WageThreshold);
             model.YearlyExemption = Text(rule.YearlyExemption);
             model.YearlyMaximum = Text(rule.YearlyMaximum);
             model.ExemptionAllowance = Text(rule.ExemptionAllowance);
+            model.PaymentThreshold = Text(rule.PaymentThreshold);
+            model.WeeklyMaximum = Text(rule.WeeklyMaximum);
+            model.ResidentCredit = rule.ResidentCredit.ToString();
         }).Location(l => l.Zone("Content", "5").Card(_rateSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -49,12 +53,16 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         ClearAmounts(rule);
         rule.Method = TaxCalculationMethodNames.Percentage;
         rule.Rate = Number(model.Rate, nameof(model.Rate), context);
-        rule.PayerValue = model.PayerRate ? IncomeTaxPayerValueKinds.Rate : null;
+        rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);
+        rule.NewPayerValue = rule.PayerValue == IncomeTaxPayerValueKinds.Rate ? Number(model.NewPayerValue, nameof(model.NewPayerValue), context) : null;
         rule.WageBase = Number(model.WageBase, nameof(model.WageBase), context);
         rule.WageThreshold = Number(model.WageThreshold, nameof(model.WageThreshold), context);
         rule.YearlyExemption = Number(model.YearlyExemption, nameof(model.YearlyExemption), context);
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
         rule.ExemptionAllowance = Number(model.ExemptionAllowance, nameof(model.ExemptionAllowance), context);
+        rule.PaymentThreshold = Number(model.PaymentThreshold, nameof(model.PaymentThreshold), context);
+        rule.WeeklyMaximum = Number(model.WeeklyMaximum, nameof(model.WeeklyMaximum), context);
+        rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
 
         return Edit(rule, context);
     }
@@ -157,6 +165,9 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
         model.SupplementalRate = Text(rule.SupplementalRate);
         model.SupplementalExcessRate = Text(rule.SupplementalExcessRate);
         model.SupplementalExcessThreshold = Text(rule.SupplementalExcessThreshold);
+        model.SupplementalRates = RateLines(rule.SupplementalRates);
+        model.SupplementalBasis = rule.SupplementalBasis.ToString();
+        model.ResidentCredit = rule.ResidentCredit.ToString();
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -175,6 +186,9 @@ internal sealed class IncomeTaxTableDisplayDriver : IncomeTaxRuleSourceDisplayDr
         rule.SupplementalRate = Number(model.SupplementalRate, nameof(model.SupplementalRate), context);
         rule.SupplementalExcessRate = Number(model.SupplementalExcessRate, nameof(model.SupplementalExcessRate), context);
         rule.SupplementalExcessThreshold = Number(model.SupplementalExcessThreshold, nameof(model.SupplementalExcessThreshold), context);
+        rule.SupplementalRates = Rates(model.SupplementalRates, nameof(model.SupplementalRates), context);
+        rule.SupplementalBasis = Choice<IncomeTaxSupplementalBasis>(model.SupplementalBasis);
+        rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
 
         return Edit(rule, context);
     }
@@ -199,6 +213,9 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
         => Initialize<IncomeTaxFixedAmountViewModel>("IncomeTaxFixedAmount_Edit", model =>
         {
             model.FixedAmount = Text(rule.FixedAmount);
+            model.HourlyAmount = Text(rule.HourlyAmount);
+            model.QuarterlyAmount = Text(rule.QuarterlyAmount);
+            model.PayerValue = rule.PayerValue;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
         }).Location(l => l.Zone("Content", "5").Card(_amountSource, "20"));
 
@@ -211,6 +228,9 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
         ClearAmounts(rule);
         rule.Method = TaxCalculationMethodNames.FixedAmount;
         rule.FixedAmount = Number(model.FixedAmount, nameof(model.FixedAmount), context);
+        rule.HourlyAmount = Number(model.HourlyAmount, nameof(model.HourlyAmount), context);
+        rule.QuarterlyAmount = Number(model.QuarterlyAmount, nameof(model.QuarterlyAmount), context);
+        rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
 
         return Edit(rule, context);
@@ -288,6 +308,9 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
         model.SupplementalRate = Text(rule.SupplementalRate);
         model.SupplementalExcessRate = Text(rule.SupplementalExcessRate);
         model.SupplementalExcessThreshold = Text(rule.SupplementalExcessThreshold);
+        model.SupplementalRates = RateLines(rule.SupplementalRates);
+        model.SupplementalBasis = rule.SupplementalBasis.ToString();
+        model.ResidentCredit = rule.ResidentCredit.ToString();
     }
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -306,6 +329,13 @@ internal sealed class IncomeTaxWithholdingDisplayDriver : IncomeTaxRuleSourceDis
         rule.SupplementalRate = method.HandlesSupplementalIncome ? null : Number(model.SupplementalRate, nameof(model.SupplementalRate), context);
         rule.SupplementalExcessRate = method.HandlesSupplementalIncome ? null : Number(model.SupplementalExcessRate, nameof(model.SupplementalExcessRate), context);
         rule.SupplementalExcessThreshold = method.HandlesSupplementalIncome ? null : Number(model.SupplementalExcessThreshold, nameof(model.SupplementalExcessThreshold), context);
+        rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
+
+        if (!method.HandlesSupplementalIncome)
+        {
+            rule.SupplementalRates = Rates(model.SupplementalRates, nameof(model.SupplementalRates), context);
+            rule.SupplementalBasis = Choice<IncomeTaxSupplementalBasis>(model.SupplementalBasis);
+        }
 
         if (OwnsDeductedTaxCodes(rule))
         {

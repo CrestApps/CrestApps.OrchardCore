@@ -1,0 +1,76 @@
+{
+  "jurisdiction": "US-WY",
+  "sources": [
+    {
+      "id": "us-wy-wage-base",
+      "agency": "Wyoming Department of Workforce Services",
+      "title": "Unemployment taxable wage base",
+      "edition": "2027",
+      "url": "https://dws.wyo.gov/dws-division/unemployment-insurance/wyui/unemployment-taxable-wage-base/",
+      "sha256": "69bf4f5830c050239fc57a243e62d9078faa5e06fe7f4f736c94eee22b696ecd",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-wy-rates",
+      "agency": "Wyoming Department of Workforce Services",
+      "title": "Unemployment tax rates",
+      "edition": "undated web page",
+      "url": "https://dws.wyo.gov/dws-division/unemployment-insurance/employers/unemployment-tax-rates/",
+      "sha256": "61937c79abbe6385a1ca7782c8b6303f4d7e8f586a306efa758cd2e1535fd549",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wy-payroll-faq",
+      "agency": "Wyoming Department of Workforce Services",
+      "title": "Third party and payroll provider FAQ",
+      "edition": "undated web page",
+      "url": "https://dws.wyo.gov/dws-division/unemployment-insurance/employers/third-party-and-payroll-provider-faq/",
+      "sha256": "5c3680ff51f3e16b53740a69b2e064b39a7dc4fa022655d945e86aaf12fd4c32",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "New employer base rates by industry and the four rate factors for 2026 and 2027 are not on the agency's public pages that were read; the employer's rate notice gives them.",
+    "Workers' compensation is a state fund paid by employers with a base rate per industry class; those rates are not recorded."
+  ],
+  "unemployment": {
+    "agency": "Wyoming Department of Workforce Services",
+    "years": {
+      "2026": {
+        "wageBase": 33800,
+        "source": "us-wy-wage-base",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "No single rate. New employers (less than three years of experience) get a base rate for their industry plus four additional rate factors. An employer that did not finish its registration gets the highest base rate, 8.5%.",
+        "rateSource": "us-wy-rates",
+        "ratePage": 1
+      },
+      "2027": {
+        "wageBase": 34900,
+        "source": "us-wy-wage-base",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "No single rate. New employers (less than three years of experience) get a base rate for their industry plus four additional rate factors. An employer that did not finish its registration gets the highest base rate, 8.5%.",
+        "rateSource": "us-wy-rates",
+        "ratePage": 1
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "WYUI: payroll providers upload an ICESA file.",
+    "source": "us-wy-payroll-faq"
+  }
+}

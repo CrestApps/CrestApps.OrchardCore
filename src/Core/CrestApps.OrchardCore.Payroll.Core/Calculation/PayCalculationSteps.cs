@@ -575,7 +575,8 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         var request = Request(context);
         var result = await provider.CalculateAsync(request, cancellationToken);
 
-        foreach (var tax in result.Lines.Where(tax => tax.Amount != 0))
+        // A tax that applied and came to nothing is kept: a form reports the wages it was on (IsRecordOnly).
+        foreach (var tax in result.Lines.Where(tax => tax.Amount != 0 || tax.SubjectIncome != 0 || tax.TaxableIncome != 0))
         {
             context.Lines.Add(new PayStatementLine
             {
@@ -587,7 +588,9 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
                 RemittedTo = string.IsNullOrEmpty(tax.CollectedBy) || string.Equals(tax.CollectedBy, tax.Jurisdiction, StringComparison.OrdinalIgnoreCase) ? null : tax.CollectedBy,
                 Payer = tax.Payer == IncomeTaxPayer.Employer ? PayLinePayer.Employer : PayLinePayer.Employee,
                 TaxableWages = context.Round(tax.TaxableIncome),
+                SubjectWages = context.Round(tax.SubjectIncome == 0 ? tax.TaxableIncome : tax.SubjectIncome),
                 FlatWages = tax.FlatIncome > 0 ? context.Round(tax.FlatIncome) : null,
+                LocalCode = tax.LocalCode,
                 Amount = context.Round(tax.Amount),
             });
         }
@@ -689,8 +692,18 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .ToList();
         var regular = amounts.Where(pair => !pair.Code.GetPayrollSettings().Supplemental).Select(pair => new PayCodeAmount(pair.Code, pair.Line.Amount)).ToList();
         var supplemental = amounts.Where(pair => pair.Code.GetPayrollSettings().Supplemental && pair.Code.Class != PayCodeClass.Deduction).Select(pair => new PayCodeAmount(pair.Code, pair.Line.Amount)).ToList();
+
+        // What was paid earlier in the year, from the pay codes' totals, for taxes that start above a threshold.
+        var codePrefix = PayAccumulators.CodeKey(string.Empty);
+        var year = context.Accumulators.Totals
+            .Where(pair => pair.Key.StartsWith(codePrefix, StringComparison.Ordinal))
+            .Select(pair => (Code: context.Code(pair.Key[codePrefix.Length..]), pair.Value.Year))
+            .Where(pair => pair.Code is not null && pair.Year != 0)
+            .ToList();
+
+        // A category alone, and with each jurisdiction one of the codes counts differently in (IncomeTax@US-PA).
         var categories = _categories.Categories.Select(category => category.Name)
-            .Concat(amounts.SelectMany(pair => pair.Code.GetPayrollSettings().TaxTreatment.Keys))
+            .Concat(amounts.Select(pair => pair.Code).Concat(year.Select(pair => pair.Code)).SelectMany(code => code.GetPayrollSettings().TaxTreatment.Keys))
             .Distinct(StringComparer.Ordinal)
             .ToList();
         var request = new IncomeTaxRequest
@@ -714,6 +727,12 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             ContractorWithholding = context.Profile is { WorkerType: PayWorkerType.Contractor } profile && WithholdsOnContractor(profile),
             HomeJurisdictions = context.HomeJurisdictions,
             WorkJurisdictions = context.WorkJurisdictions,
+            Places = PlacesOf(context),
+            Hours = HoursOf(context),
+            UnemploymentJurisdiction = UnemploymentStateOf(context),
+            ExemptPrograms = [.. context.Profile?.ExemptPrograms ?? []],
+            PayerFacts = FactsOf(context.Employer, context.PayDate),
+            PaymentThresholdReached = context.Profile?.WithholdFromFirstPayment == true,
             PayDate = context.PayDate,
             PeriodsPerYear = PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly),
             SupplementalMethod = context.SupplementalMethod == PayrollSupplementalMethod.Flat ? SupplementalWithholdingMethod.Flat : SupplementalWithholdingMethod.Aggregate,
@@ -726,6 +745,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
                 .Select(election => new IncomeTaxElection
                 {
                     Jurisdiction = election.Jurisdiction,
+                    EffectiveFrom = election.EffectiveFrom,
                     Values = new Dictionary<string, string>(election.Values ?? [], StringComparer.Ordinal),
                 })],
         };
@@ -739,18 +759,13 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             {
                 YearTaxableIncome = totals.YearTaxableWages,
                 YearTax = totals.Year,
+                QuarterTax = totals.Quarter,
                 PeriodTaxableIncome = totals.PeriodTaxableWages,
+                PeriodTax = totals.Period,
                 PeriodFlatIncome = totals.PeriodFlatWages,
             };
         }
 
-        // What was paid earlier in the year, from the pay codes' totals, for taxes that start above a threshold.
-        var codePrefix = PayAccumulators.CodeKey(string.Empty);
-        var year = context.Accumulators.Totals
-            .Where(pair => pair.Key.StartsWith(codePrefix, StringComparison.Ordinal))
-            .Select(pair => (Code: context.Code(pair.Key[codePrefix.Length..]), pair.Value.Year))
-            .Where(pair => pair.Code is not null && pair.Year != 0)
-            .ToList();
         var yearRegular = year.Where(pair => !pair.Code.GetPayrollSettings().Supplemental).Select(pair => new PayCodeAmount(pair.Code, pair.Year)).ToList();
         var yearSupplemental = year.Where(pair => pair.Code.GetPayrollSettings().Supplemental && pair.Code.Class != PayCodeClass.Deduction).Select(pair => new PayCodeAmount(pair.Code, pair.Year)).ToList();
 
@@ -764,6 +779,12 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             request.SupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, supplemental) + Math.Min(0, net));
             request.YearSupplementalIncome[category] = Math.Max(0, PayCodeTaxMatrix.WagesFor(category, yearSupplemental) + Math.Min(0, yearNet));
             request.YearIncome[category] = Math.Max(0, yearNet) + request.YearSupplementalIncome[category];
+        }
+
+        // The kinds of supplemental pay a state may tax at a rate of their own (a bonus, a commission).
+        foreach (var kind in supplemental.Where(amount => !string.IsNullOrEmpty(amount.Code.Kind)).GroupBy(amount => amount.Code.Kind, StringComparer.OrdinalIgnoreCase))
+        {
+            request.SupplementalIncomeByKind[kind.Key] = categories.ToDictionary(category => category, category => PayCodeTaxMatrix.WagesFor(category, kind), StringComparer.Ordinal);
         }
 
         // A payment with no regular earnings of its own (a bonus paid alone) carries a period of the person's regular
@@ -822,6 +843,58 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         }
 
         return result;
+    }
+
+    // Where the hours of the pay were worked, when some were at another place than the person's own work site: each place's
+    // part of the pay is its part of the hours, and hours that name no site were worked at the person's own. Pay without
+    // hours is all earned there.
+    private static List<IncomeTaxPlace> PlacesOf(PayCalculationContext context)
+    {
+        var hours = context.Inputs
+            .Where(input => input.Hours is > 0)
+            .Select(input => (Site: input.Allocation?.SiteTeamId, Hours: input.Hours.Value))
+            .Select(input => (Jurisdictions: input.Site is not null && context.SiteJurisdictions.TryGetValue(input.Site, out var found) ? found : context.WorkJurisdictions, input.Hours))
+            .GroupBy(input => string.Join('|', input.Jurisdictions), StringComparer.OrdinalIgnoreCase)
+            .Select(group => (group.First().Jurisdictions, Hours: group.Sum(input => input.Hours)))
+            .ToList();
+        var total = hours.Sum(place => place.Hours);
+
+        return hours.Count == 0 || (hours.Count == 1 && hours[0].Jurisdictions.SequenceEqual(context.WorkJurisdictions, StringComparer.OrdinalIgnoreCase))
+            ? []
+            : [.. hours.Select(place => new IncomeTaxPlace { Jurisdictions = [.. place.Jurisdictions], Hours = place.Hours, Share = place.Hours / total })];
+    }
+
+    // One state insures a person's work: the one on the profile, else the state they work in. Elsewhere than in the United
+    // States a rule says itself where it applies.
+    private static string UnemploymentStateOf(PayCalculationContext context)
+        => string.IsNullOrEmpty(context.Profile?.UnemploymentJurisdiction)
+            ? context.WorkJurisdictions.Where(jurisdiction => jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true).Select(jurisdiction => string.Join('-', jurisdiction.Split('-').Take(2)).ToUpperInvariant()).FirstOrDefault()
+            : context.Profile.UnemploymentJurisdiction;
+
+    // The hours worked, for taxes on hours: those of the hour codes (not paid leave); null when the pay has none, so a rule
+    // that needs them says so.
+    private static decimal? HoursOf(PayCalculationContext context)
+    {
+        var hours = context.Lines
+            .Where(line => line.Type == PayLineType.Earning && line.Hours is > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is { } code && code.GetPayrollSettings().CountsAsHoursWorked)
+            .Sum(line => line.Hours.Value);
+
+        return hours > 0 ? hours : null;
+    }
+
+    private static IncomeTaxPayerFacts FactsOf(Employer employer, DateOnly payDate)
+    {
+        var facts = new IncomeTaxPayerFacts
+        {
+            PrivatePlans = [.. (employer?.PrivatePlans ?? []).Where(plan => plan.EffectiveFrom <= payDate && !(plan.EffectiveTo < payDate) && !string.IsNullOrEmpty(plan.Program)).Select(plan => plan.Program).Distinct(StringComparer.OrdinalIgnoreCase)],
+        };
+
+        foreach (var count in (employer?.Headcounts ?? []).Where(count => count.EffectiveFrom <= payDate && !string.IsNullOrEmpty(count.Jurisdiction)).OrderBy(count => count.EffectiveFrom))
+        {
+            facts.Employees[count.Jurisdiction] = count.Employees;
+        }
+
+        return facts;
     }
 
     // A contractor is withheld on when the profile says so or no tax id is on file.

@@ -1,0 +1,30 @@
+[
+  {
+    "page": 2,
+    "text": "Example 1: claims 1, paid 700 weekly",
+    "period": "weekly",
+    "wages": 700,
+    "certificate": {
+      "Deductions": 1
+    },
+    "expected": 13.98,
+    "intermediate": {
+      "deductionPerPeriod": 247.6,
+      "taxable": 452.4
+    }
+  },
+  {
+    "page": 2,
+    "text": "Example 2: claims 2, paid 4,600 biweekly",
+    "period": "biweekly",
+    "wages": 4600,
+    "certificate": {
+      "Deductions": 2
+    },
+    "expected": 111.54,
+    "intermediate": {
+      "deductionPerPeriod": 990.38,
+      "taxable": 3609.62
+    }
+  }
+]

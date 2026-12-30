@@ -1,0 +1,142 @@
+{
+  "name": "IncomeTaxUnitedStatesOhio2026",
+  "displayName": "United States Payroll Taxes: Ohio for 2026",
+  "description": "Adds Ohio's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-OH. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "ohio"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4ep15ajgnb87jeb3hqf3ktndk6",
+          "Name": "Ohio income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-07-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 26050,
+              "Rate": 0.01775,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 26050,
+              "Maximum": 100000,
+              "Rate": 0.0299,
+              "FixedAmount": 0,
+              "BaseAmount": 462.39
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": null,
+              "Rate": 0.0364,
+              "FixedAmount": 0,
+              "BaseAmount": 2673.5
+            }
+          ]
+        },
+        {
+          "ItemId": "4mbx4jefbsrvcd4hhs1rj8e81d",
+          "Name": "Ohio income tax 2026-08-01 Brackets",
+          "EffectiveFromUtc": "2026-08-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 26050,
+              "Rate": 0.016,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 26050,
+              "Maximum": 100000,
+              "Rate": 0.0299,
+              "FixedAmount": 0,
+              "BaseAmount": 416.8
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": null,
+              "Rate": 0.034,
+              "FixedAmount": 0,
+              "BaseAmount": 2627.91
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4k7kaezxhvvzty3rv6sceb09w1",
+          "TaxCode": "US-OH-SIT",
+          "Name": "Ohio income tax",
+          "Jurisdiction": "US-OH",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-07-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4ep15ajgnb87jeb3hqf3ktndk6"
+          },
+          "Parameters": {
+            "Allowance": 650
+          },
+          "SourceId": "us-oh-percentage-2025",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4crgsaehaxpnbay1a7s8vsa2jq",
+          "TaxCode": "US-OH-SIT",
+          "Name": "Ohio income tax",
+          "Jurisdiction": "US-OH",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-08-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets": "4mbx4jefbsrvcd4hhs1rj8e81d"
+          },
+          "Parameters": {
+            "Allowance": 650
+          },
+          "SourceId": "us-oh-percentage-2026",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

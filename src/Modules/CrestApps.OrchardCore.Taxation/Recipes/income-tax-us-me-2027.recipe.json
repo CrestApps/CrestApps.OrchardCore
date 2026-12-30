@@ -1,0 +1,73 @@
+{
+  "name": "IncomeTaxUnitedStatesMaine2027",
+  "displayName": "United States Payroll Taxes: Maine for 2027",
+  "description": "Adds Maine's taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Maine's figures for 2027 could not be read from an official document. It applies to employers registered in US-ME. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "maine"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4nbq1zf2avfe9h87wyns7nacnh",
+          "TaxCode": "US-ME-PFML-EE",
+          "Name": "Maine paid family and medical leave (employee)",
+          "Jurisdiction": "US-ME",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.5,
+          "PayerValue": "PaidShare",
+          "WageBase": 192300,
+          "Program": "US-ME-PFML",
+          "SourceId": "us-me-pfml-faq-2026",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4eyt1yh5y40kbwseeh29cmwpw0",
+          "TaxCode": "US-ME-PFML-ER",
+          "Name": "Maine paid family and medical leave",
+          "Jurisdiction": "US-ME",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.5,
+          "MinimumEmployees": 15,
+          "WageBase": 192300,
+          "Program": "US-ME-PFML",
+          "SourceId": "us-me-pfml-faq-2026",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "page": 3,
+    "text": "Weekly salary of $800, five personal exemptions, three additional dependents, one first-time additional dependent, two adopted children, county rate 1%",
+    "period": "weekly",
+    "wages": 800,
+    "certificate": {
+      "PersonalExemptions": 5,
+      "AdditionalDependents": 3,
+      "FirstTimeDependents": 1,
+      "AdoptedChildren": 2,
+      "CountyRate": 0.01
+    },
+    "expected": 13.72,
+    "intermediate": {
+      "constantTableA": 96.15,
+      "constantTableB": 86.54,
+      "constantTableBFirstTime": 28.85,
+      "constantTableC": 115.38,
+      "totalDeductionConstant": 326.92,
+      "taxableIncome": 473.08,
+      "stateTax": 13.72,
+      "countyTax": 4.73
+    }
+  }
+]

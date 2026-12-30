@@ -1,0 +1,304 @@
+{
+  "jurisdiction": "US-DE",
+  "status": "complete",
+  "gaps": [
+    "The guide has no 2026 or 2027 edition: its table says 'Effective January 1, 2025'. No 2027 change is announced on it on 2026-12-29; the 2027 due date table exists, a new withholding table does not",
+    "The guide gives no rule for rounding tax to cents; the examples and tables show normal rounding to the cent",
+    "Head of household is not treated in the guide. Form DE-W4 offers only Single and Married, while the formula needs 'married filing jointly' or 'married filing separately': a decision is needed on which deduction a 'Married' certificate gets (the tables use 3,250 for all)",
+    "Form DE-W4 p. 3 prints 1,041.00 as the tax at 25,000; the guide prints 1,001 and 741 + 5,000 x 5.2% = 1,001. The guide's figure is used (it matches all the tables)",
+    "Wilmington wage tax: see US-DE-WILMINGTON (the city's site refuses automated requests)",
+    "Paid leave (30 Del. C.) belongs to another item: see programs.json"
+  ],
+  "sources": [
+    {
+      "id": "us-de-employers-guide",
+      "agency": "Delaware Division of Revenue",
+      "title": "Employer's Guide - Withholding Regulations and Employer's Duties (web page, sections 1 to 24; section numbers are used instead of pages)",
+      "edition": "Tax computation table effective January 1, 2025",
+      "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/",
+      "sha256": "a4bf94386d6605a2c23c011f449f474e46ee4b2fcf1ccf53212c165619c5f2fa",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-withholding-faq",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding Tax FAQs (web page)",
+      "edition": "read 2026-12-29",
+      "url": "https://revenue.delaware.gov/frequently-asked-questions/withholding-tax-faqs/",
+      "sha256": "dea3edf2a3061d17e2c728752c7ad7406d284ea0a7319203d67ca3628a654640",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-table-daily",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding table, daily payroll period (the guide lists it as \"2016\" table)",
+      "edition": "made in February 2014; the guide says effective January 1, 2025, no changes from January 1, 2014",
+      "url": "https://revenuefiles.delaware.gov/docs/daily16.pdf",
+      "sha256": "7240230009fe1b67b0f4638921e22aae091f8dca88ff9fc095f5b3fd0591c8ea",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-table-weekly",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding table, weekly payroll period (the guide lists it as \"2016\" table)",
+      "edition": "made in February 2014; the guide says effective January 1, 2025, no changes from January 1, 2014",
+      "url": "https://revenuefiles.delaware.gov/docs/weekly16.pdf",
+      "sha256": "8b19fd5bb9e81a681c40a9fb4b62629692c22395483d3f234e72fbd718066a75",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-table-biweekly",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding table, biweekly payroll period (the guide lists it as \"2016\" table)",
+      "edition": "made in February 2014; the guide says effective January 1, 2025, no changes from January 1, 2014",
+      "url": "https://revenuefiles.delaware.gov/docs/bi-wk16.pdf",
+      "sha256": "d1b5f19b182baef525d7e6b8840fa15f64758ea6b8a27bdb9d64cb62f02217f6",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-table-semimonthly",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding table, semimonthly payroll period (the guide lists it as \"2016\" table)",
+      "edition": "made in February 2014; the guide says effective January 1, 2025, no changes from January 1, 2014",
+      "url": "https://revenuefiles.delaware.gov/docs/semi-mth16.pdf",
+      "sha256": "afb62c391c1e2a08fbde8e8d4c19ce5aa04e6faf88202921560206bf0748d957",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-table-monthly",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding table, monthly payroll period (the guide lists it as \"2016\" table)",
+      "edition": "made in February 2014; the guide says effective January 1, 2025, no changes from January 1, 2014",
+      "url": "https://revenuefiles.delaware.gov/docs/month16.pdf",
+      "sha256": "58ec73c078797f2403f0ec8a028efc37c343e2dd63ab420c1d6cd36489f13fad",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-w4",
+      "agency": "Delaware Division of Revenue",
+      "title": "DE-W4, Employee's Withholding Allowance Certificate, with worksheets DE-W4R (residents) and DE-W4NR (non-residents)",
+      "edition": "Revision 20220304",
+      "url": "https://revenuefiles.delaware.gov/2021/DE-W4.pdf",
+      "sha256": "aafc7e4ee2ef8a91c32dec79a56af12cfb461316d224fcf7d1a2e925e394f85e",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-due-dates-2026",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding Tax Due Dates for Calendar Year 2026",
+      "edition": "2026",
+      "url": "https://revenuefiles.delaware.gov/2025/2026_WH_DateTable_IRAS.pdf",
+      "sha256": "d4ac7377b3da8c8aa2d417cacd78c4c6006813e06ac436d986c246eb785110b7",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-de-due-dates-2027",
+      "agency": "Delaware Division of Revenue",
+      "title": "Withholding Tax Due Dates for Calendar Year 2027",
+      "edition": "2027",
+      "url": "https://revenuefiles.delaware.gov/2026/2027_WH_DateTable_IRAS.pdf",
+      "sha256": "c3520b1d06fb8baef56f0e2656d47585fb611d1c1df91bad7d81383873584941",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-de-employers-guide",
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Annualize the gross pay: daily x 300, weekly x 52, biweekly x 26, semimonthly x 24, monthly x 12 [section 17, step 1]",
+        "Subtract the standard deduction: 3,250 single; 6,500 married filing jointly; 3,250 married filing separately [step 2-3]",
+        "Compute the tax from the tax computation table [step 4]",
+        "Multiply the personal exemptions (allowances) by 110 and subtract [step 5-6]",
+        "Divide by the number of pay periods [step 7]"
+      ],
+      "statuses": [
+        "single",
+        "married-filing-jointly",
+        "married-filing-separately"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": {
+            "single": 3250,
+            "married-filing-jointly": 6500,
+            "married-filing-separately": 3250
+          },
+          "page": 1,
+          "section": "17"
+        },
+        "creditPerExemption": {
+          "value": 110,
+          "page": 1,
+          "section": "17"
+        },
+        "payPeriods": {
+          "value": {
+            "daily": 300,
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12
+          },
+          "page": 1,
+          "section": "17"
+        },
+        "baseTax": {
+          "value": {
+            "0": 0,
+            "2000": 0,
+            "5000": 66,
+            "10000": 261,
+            "20000": 741,
+            "25000": 1001,
+            "60000": 2943.5
+          },
+          "page": 1,
+          "section": "17"
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 2000,
+            "rate": 0.022
+          },
+          {
+            "over": 5000,
+            "rate": 0.039
+          },
+          {
+            "over": 10000,
+            "rate": 0.048
+          },
+          {
+            "over": 20000,
+            "rate": 0.052
+          },
+          {
+            "over": 25000,
+            "rate": 0.0555
+          },
+          {
+            "over": 60000,
+            "rate": 0.066
+          }
+        ],
+        "_page": 1,
+        "_section": "17"
+      },
+      "noCertificate": "Withhold as for a single person with no withholding allowances [section 15(a)]",
+      "supplemental": "Paid with regular wages: tax the total as one payment of the period. Paid apart: annual tax on annualized regular wages plus the supplemental amount, less the annual tax on annualized regular wages; the difference is withheld. No flat rate [section 14]",
+      "rounding": "Not stated; examples are to the cent",
+      "extraNotes": [
+        "Tables give the 3,250 deduction for single and married filing separately [section 17]",
+        "The married filing jointly bonus example prints taxable income 29,500 for 24,500 and the separate example prints tax 1,153.00 for 1,153.63; the results agree with the right figures [section 14]",
+        "Extra withholding needs a written agreement; either side can end it with 30 days written notice [section 17]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "Delaware DE-W4 (or the Federal Form W-4, accepted by the guide)",
+    "edition": "Revision 20220304",
+    "source": "us-de-w4",
+    "fields": [
+      {
+        "name": "MaritalStatus",
+        "label": "3. MARITAL STATUS",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "4 Total number of dependents you can claim on your return (the result of worksheet DE-W4R line G or H-10, or DE-W4NR)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "ExtraWithholding",
+        "label": "5 Additional amount, if any, you want withheld from each paycheck",
+        "kind": "amount",
+        "values": []
+      }
+    ],
+    "exemptRule": "Not stated. Copies of certificates with 14 or more allowances, or an exempt claim where wages are expected over 168.50 a week, go to the Division within 5 working days [section 15(b)]",
+    "notes": [
+      "The number of allowances can differ from the federal number when marked \"for State of Delaware Purposes\" [section 15(a)]",
+      "Rule of thumb: one more allowance for each 2,000 of itemized deductions (net of state income tax) over 3,250; one fewer for each 2,000 of non-wage income [section 15(a)]",
+      "Worksheet DE-W4R: 1 each for the employee and spouse (2 if 60 or older), dependents, child care credit (1 or 2), 65 or older or blind (1 or 2 each); then one allowance per 2,000 of deductions over 3,250 less non-wage income [p. 2]",
+      "The form has no exempt claim; Form WTH-EXM (not read) is another exemption form",
+      "Non-residents: worksheet DE-W4NR gives a withholding amount per pay period from the Delaware share of income [p. 3]"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withhold on pay for personal services performed in Delaware [section 11]; form W-4NR computes the allowances of a nonresident by the share of Delaware income [section 16]",
+    "reciprocity": [],
+    "reciprocityNote": "\"The State of Delaware does not have Reciprocal Agreements with any other state\" [section 11]",
+    "residentCredit": "Employers outside Delaware need not withhold Delaware tax for residents who work in another state; they may, if both agree, after the work state's tax [section 11]. Delaware gives residents a credit for tax paid to other states [FAQ]",
+    "convenience": null
+  },
+  "pretax": "Delaware follows federal law on income subject to withholding: \"Any amount which is subject to federal withholding is subject to State withholding\" [section 10, 14]",
+  "returns": {
+    "forms": [
+      "Filing method by the tax withheld in the lookback period (July 1 to June 30 before the year): 6,020.00 or less quarterly; 6,020.01 to 33,460.00 monthly; 33,460.01 and more eighth-monthly; new employers monthly [section 1]",
+      "Monthly (W-1): 15th of the next month. Quarterly (W-1Q): last day of the month after the quarter. Eighth-monthly (W-1A): within 3 working days after periods ending on the 3rd, 7th, 11th, 15th, 19th, 22nd, 25th and last day [section 5]. The current return is form WTH-TAX (forms page)",
+      "WTH-REC, annual reconciliation: January 31 (section 21, FAQ); section 3(g) still names Form W-3, due February 28",
+      "Due date tables for 2026 and 2027 list every monthly, quarterly and eighth-monthly date, moved for weekends and holidays (e.g. December 2026: January 15, 2027; January 2027: February 16, 2027) [due dates p. 1]"
+    ],
+    "w2": "W-2 to the employee by January 31, or within 30 days after the last payment when employment ends; copies go to the Division with the reconciliation, also for employees whose pay needed no withholding [section 3, 20, 21]"
+  },
+  "localTaxes": [
+    {
+      "name": "Wilmington wage tax",
+      "status": "unavailable",
+      "reason": "www.wilmingtonde.gov answers automated requests with 403 Access Denied; see US-DE-WILMINGTON"
+    }
+  ],
+  "check": {
+    "cells": 4680,
+    "matched": 4680,
+    "examples": 18,
+    "matchedExamples": 18,
+    "differences": [
+      "None. Cells: the guide's formula at the middle of the bracket, deduction 3,250, daily with 300 periods. Examples: the 18 of sections 14 and 17 (first pass)"
+    ]
+  }
+}

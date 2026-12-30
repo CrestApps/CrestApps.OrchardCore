@@ -1,0 +1,441 @@
+{
+  "name": "IncomeTaxUnitedStatesPuertoRico2027",
+  "displayName": "United States Payroll Taxes: Puerto Rico for 2027",
+  "description": "Adds Puerto Rico's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-PR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "puerto rico"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "433z3thpcnsggb0wd3djy8p8qk",
+          "Name": "Puerto Rico income tax 2027-01-01 Brackets/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 173.1,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 173.1,
+              "Maximum": 480.8,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0.017
+            },
+            {
+              "Minimum": 480.8,
+              "Maximum": 798.1,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 21.512
+            },
+            {
+              "Minimum": 798.1,
+              "Maximum": 1182.7,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 65.925
+            },
+            {
+              "Minimum": 1182.7,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": 0,
+              "BaseAmount": 162.091
+            }
+          ]
+        },
+        {
+          "ItemId": "4kjysvwp36n2f5zwqmbphzezwm",
+          "Name": "Puerto Rico income tax 2027-01-01 Brackets/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 346.2,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 346.2,
+              "Maximum": 961.5,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0.034
+            },
+            {
+              "Minimum": 961.5,
+              "Maximum": 1596.2,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 43.11
+            },
+            {
+              "Minimum": 1596.2,
+              "Maximum": 2365.4,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 131.95
+            },
+            {
+              "Minimum": 2365.4,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": 0,
+              "BaseAmount": 324.282
+            }
+          ]
+        },
+        {
+          "ItemId": "4jrevrez5wdfaa97nmyf6z2pdk",
+          "Name": "Puerto Rico income tax 2027-01-01 Brackets/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 375,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 375,
+              "Maximum": 1041.7,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": -0.05
+            },
+            {
+              "Minimum": 1041.7,
+              "Maximum": 1729.2,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 46.638
+            },
+            {
+              "Minimum": 1729.2,
+              "Maximum": 2562.5,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 142.9
+            },
+            {
+              "Minimum": 2562.5,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": 0,
+              "BaseAmount": 351.225
+            }
+          ]
+        },
+        {
+          "ItemId": "4b7z1g9dkts7rpgxgha9p4n0aq",
+          "Name": "Puerto Rico income tax 2027-01-01 Brackets/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 750,
+              "Maximum": 2083.3,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2083.3,
+              "Maximum": 3458.3,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 93.362
+            },
+            {
+              "Minimum": 3458.3,
+              "Maximum": 5125,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 285.875
+            },
+            {
+              "Minimum": 5125,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": 0,
+              "BaseAmount": 702.55
+            }
+          ]
+        },
+        {
+          "ItemId": "4s6wywn8yxhamf87z7ccvx256g",
+          "Name": "Puerto Rico income tax 2027-01-01 Brackets/4",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 2250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2250,
+              "Maximum": 6250,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6250,
+              "Maximum": 10375,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 280
+            },
+            {
+              "Minimum": 10375,
+              "Maximum": 15375,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 857.45
+            },
+            {
+              "Minimum": 15375,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": 0,
+              "BaseAmount": 2107.45
+            }
+          ]
+        },
+        {
+          "ItemId": "45pk3na6b1a4r0tnensbck61zt",
+          "Name": "Puerto Rico income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 9000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 9000,
+              "Maximum": 25000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 41500,
+              "Rate": 0.14,
+              "FixedAmount": 0,
+              "BaseAmount": 1120
+            },
+            {
+              "Minimum": 41500,
+              "Maximum": 61500,
+              "Rate": 0.25,
+              "FixedAmount": 0,
+              "BaseAmount": 3430
+            },
+            {
+              "Minimum": 61500,
+              "Maximum": null,
+              "Rate": 0.33,
+              "FixedAmount": 0,
+              "BaseAmount": 8430
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4g1x7v6fq25m0bqcxp1vt8ftya",
+          "TaxCode": "US-PR-SIT",
+          "Name": "Puerto Rico income tax",
+          "Jurisdiction": "US-PR",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Tables": {
+            "Brackets/52": "433z3thpcnsggb0wd3djy8p8qk",
+            "Brackets/26": "4kjysvwp36n2f5zwqmbphzezwm",
+            "Brackets/24": "4jrevrez5wdfaa97nmyf6z2pdk",
+            "Brackets/12": "4b7z1g9dkts7rpgxgha9p4n0aq",
+            "Brackets/4": "4s6wywn8yxhamf87z7ccvx256g",
+            "Brackets": "45pk3na6b1a4r0tnensbck61zt"
+          },
+          "Parameters": {
+            "PersonalExemption.IndividualComplete/52": 67,
+            "PersonalExemption.MarriedComplete/52": 135,
+            "PersonalExemption.MarriedHalf/52": 67,
+            "Allowance:Veteran/52": 29,
+            "Allowance:Dependents/52": 48,
+            "Allowance:JointCustodyDependents/52": 24,
+            "Allowance/52": 9.5,
+            "PersonalExemption.IndividualComplete/26": 135,
+            "PersonalExemption.MarriedComplete/26": 270,
+            "PersonalExemption.MarriedHalf/26": 135,
+            "Allowance:Veteran/26": 57.5,
+            "Allowance:Dependents/26": 96,
+            "Allowance:JointCustodyDependents/26": 48,
+            "Allowance/26": 19,
+            "PersonalExemption.IndividualComplete/24": 146,
+            "PersonalExemption.MarriedComplete/24": 292,
+            "PersonalExemption.MarriedHalf/24": 146,
+            "Allowance:Veteran/24": 62.5,
+            "Allowance:Dependents/24": 104,
+            "Allowance:JointCustodyDependents/24": 52,
+            "Allowance/24": 21,
+            "PersonalExemption.IndividualComplete/12": 292,
+            "PersonalExemption.MarriedComplete/12": 583,
+            "PersonalExemption.MarriedHalf/12": 292,
+            "Allowance:Veteran/12": 125,
+            "Allowance:Dependents/12": 208,
+            "Allowance:JointCustodyDependents/12": 104,
+            "Allowance/12": 41.5,
+            "PersonalExemption.IndividualComplete/4": 875,
+            "PersonalExemption.MarriedComplete/4": 1750,
+            "PersonalExemption.MarriedHalf/4": 875,
+            "Allowance:Veteran/4": 375,
+            "Allowance:Dependents/4": 625,
+            "Allowance:JointCustodyDependents/4": 312.5,
+            "Allowance/4": 125,
+            "PersonalExemption.IndividualComplete": 3500,
+            "PersonalExemption.MarriedComplete": 7000,
+            "PersonalExemption.MarriedHalf": 3500,
+            "Allowance:Veteran": 1500,
+            "Allowance:Dependents": 2500,
+            "Allowance:JointCustodyDependents": 1250,
+            "Allowance": 500
+          },
+          "SourceId": "us-pr-booklet-2017",
+          "SourcePage": "27-30",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4jmyvvgqc94mrv34vtn89h7nha",
+          "TaxCode": "US-PR-SUI",
+          "Name": "Puerto Rico unemployment insurance",
+          "Jurisdiction": "US-PR",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 7000,
+          "SourceId": "us-pr-ley74",
+          "SourcePage": "44",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4ng82hze01n7pps5gr73apymht",
+          "TaxCode": "US-PR-ESPECIAL",
+          "Name": "Puerto Rico special contribution",
+          "Jurisdiction": "US-PR",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 7000,
+          "SourceId": "us-pr-ley74",
+          "SourcePage": "54",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4bm3ff2w93s43mp931bas4rbsh",
+          "TaxCode": "US-PR-SINOT-EE",
+          "Name": "Puerto Rico disability insurance (SINOT) (employee)",
+          "Jurisdiction": "US-PR",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.3,
+          "WageBase": 9000,
+          "Program": "US-PR-SINOT",
+          "SourceId": "us-pr-sinot",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4fcwyv58cbwed86p6s2w9wr2gx",
+          "TaxCode": "US-PR-SINOT-ER",
+          "Name": "Puerto Rico disability insurance (SINOT)",
+          "Jurisdiction": "US-PR",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.3,
+          "WageBase": 9000,
+          "Program": "US-PR-SINOT",
+          "SourceId": "us-pr-sinot",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,521 @@
+{
+  "jurisdiction": "US-PR",
+  "status": "complete",
+  "gaps": [
+    "The booklet in force is the one for wages paid after December 31, 2016 (published December 2016). The agency's withholding tables page still names it as the one to follow (read 2026-12-29); no later booklet and no edition for 2026 or 2027 was found on the site.",
+    "The exemption of the first 40,000 of wages for residents aged 16 to 26: the booklet says it is effective for taxable years beginning before January 1, 2020. Whether it was extended is not stated in any document read.",
+    "The certificate found is Rev. 2 dic 16 (Spanish) and Rev. Dec 13 16 (English); no later revision was found.",
+    "The withholding rates for nonresident individuals (section 1062.08 of the Code) are not in the booklet."
+  ],
+  "sources": [
+    {
+      "id": "us-pr-booklet-2017",
+      "agency": "Departamento de Hacienda de Puerto Rico",
+      "title": "Retención en el Origen de la Contribución sobre Ingresos en el Caso de Salarios: Instrucciones a los Patronos / Withholding of Income Tax at Source on Wages: Instructions to Employers",
+      "edition": "wages paid after December 31, 2016",
+      "url": "https://hacienda.pr.gov/sites/default/files/tablas_retencion_2017_2.pdf",
+      "sha256": "82626b9ad4b39e20ec71e8e63e2c2ff7feaa8abc18c344c7aa31d6d57385ef8e",
+      "fetched": "2026-12-29",
+      "pages": 30,
+      "effectiveFrom": "2017-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-tables-page",
+      "agency": "Departamento de Hacienda de Puerto Rico",
+      "title": "Tablas de retención / Withholding Tables (web page)",
+      "edition": "read 2026-12-29",
+      "url": "https://hacienda.pr.gov/comerciantes/patronos-y-agentes-retenedores/tablas-de-retencion-withholding-tables",
+      "sha256": "aa3a6aab3105f89f5c693cb298750ab2e0a181e3fef9d9912097db1fb8d8ee53",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2017-01-01",
+      "effectiveTo": null,
+      "format": "html"
+    },
+    {
+      "id": "us-pr-499-r-4",
+      "agency": "Departamento de Hacienda de Puerto Rico",
+      "title": "Formulario 499 R-4 Certificado de Exención para la Retención",
+      "edition": "Rev. 2 dic 16",
+      "url": "https://hacienda.pr.gov/sites/default/files/documentos/499_r-4_2.pdf",
+      "sha256": "442cd2838358ccf192f6375c987e788bb3940ac857acd54ff47b0c093490f1e1",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2017-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-499-r-4-1",
+      "agency": "Departamento de Hacienda de Puerto Rico",
+      "title": "Form 499 R-4.1 Withholding Exemption Certificate",
+      "edition": "Rev. Dec 13 16",
+      "url": "https://hacienda.pr.gov/sites/default/files/documentos/499_r-4_1.pdf",
+      "sha256": "303f279935a8544e42734cec08057f17ce7719a92dc780ab5926298e5bc36e9e",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2017-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-regulations-2026",
+      "agency": "Departamento de Hacienda de Puerto Rico",
+      "title": "Compilación del Reglamento del Código de Rentas Internas de Puerto Rico de 2011, según enmendado",
+      "edition": "Rev. 13 jul 26",
+      "url": "https://hacienda.pr.gov/sites/default/files/publicaciones/2026/07/compilacion_del_reglamento_del_codigo_de_rentas_internas_de_puerto_rico_de_2011_segun_enmendado_-_rev._13_jul_26.pdf",
+      "sha256": "85799d09116f35f98862bc93cba71d5ea96e94fc6b32a3f352bef2ed07e5749e",
+      "fetched": "2026-12-29",
+      "pages": 788,
+      "effectiveFrom": "2026-07-13",
+      "effectiveTo": null
+    }
+  ],
+  "pageNote": "pages are those of the PDF; the page printed in the booklet is 3 less (Appendix 1 is printed page 24, PDF page 27)",
+  "incomeTax": [
+    {
+      "source": "us-pr-booklet-2017",
+      "effectiveFrom": "2017-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "1: withholding exemption of the payroll period = personal exemption + veteran exemption + dependents x exemption + allowances x value (Appendix 1) [p. 4, 27]",
+        "2: wages subject to withholding = total wages less the exemption [p. 4, 8]",
+        "3: multiply by the percentage of the bracket (in excess of, up to) and subtract the amount of the line (Appendix 2) [p. 8, 28-29]",
+        "Allowances = total deductions of the certificate / 500; a fraction over 50% counts as one more [p. 6]"
+      ],
+      "statuses": [
+        "Individual taxpayer",
+        "Married person"
+      ],
+      "figures": {
+        "exemption": {
+          "value": {
+            "weekly": {
+              "individualComplete": 67.0,
+              "marriedJointComplete": 135.0,
+              "marriedHalfOrOptionalComputation": 67.0,
+              "veteran": 29.0,
+              "dependent": 48.0,
+              "dependentHalf": 24.0,
+              "allowance": 9.5
+            },
+            "biweekly": {
+              "individualComplete": 135.0,
+              "marriedJointComplete": 270.0,
+              "marriedHalfOrOptionalComputation": 135.0,
+              "veteran": 57.5,
+              "dependent": 96.0,
+              "dependentHalf": 48.0,
+              "allowance": 19.0
+            },
+            "semimonthly": {
+              "individualComplete": 146.0,
+              "marriedJointComplete": 292.0,
+              "marriedHalfOrOptionalComputation": 146.0,
+              "veteran": 62.5,
+              "dependent": 104.0,
+              "dependentHalf": 52.0,
+              "allowance": 21.0
+            },
+            "monthly": {
+              "individualComplete": 292.0,
+              "marriedJointComplete": 583.0,
+              "marriedHalfOrOptionalComputation": 292.0,
+              "veteran": 125.0,
+              "dependent": 208.0,
+              "dependentHalf": 104.0,
+              "allowance": 41.5
+            },
+            "quarterly": {
+              "individualComplete": 875.0,
+              "marriedJointComplete": 1750.0,
+              "marriedHalfOrOptionalComputation": 875.0,
+              "veteran": 375.0,
+              "dependent": 625.0,
+              "dependentHalf": 312.5,
+              "allowance": 125.0
+            },
+            "semiannual": {
+              "individualComplete": 1750.0,
+              "marriedJointComplete": 3500.0,
+              "marriedHalfOrOptionalComputation": 1750.0,
+              "veteran": 750.0,
+              "dependent": 1250.0,
+              "dependentHalf": 625.0,
+              "allowance": 250.0
+            },
+            "annual": {
+              "individualComplete": 3500.0,
+              "marriedJointComplete": 7000.0,
+              "marriedHalfOrOptionalComputation": 3500.0,
+              "veteran": 1500.0,
+              "dependent": 2500.0,
+              "dependentHalf": 1250.0,
+              "allowance": 500.0
+            },
+            "daily": {
+              "individualComplete": 14.0,
+              "marriedJointComplete": 28.0,
+              "marriedHalfOrOptionalComputation": 14.0,
+              "veteran": 6.0,
+              "dependent": 9.5,
+              "dependentHalf": 4.75,
+              "allowance": 2.0
+            }
+          },
+          "page": 27,
+          "note": "personal exemption \"None\": 0. Daily: per day of the period."
+        },
+        "alternativeMethod": {
+          "value": [
+            {
+              "accumulatedOver": 0,
+              "rate": 0.0
+            },
+            {
+              "accumulatedOver": 20900,
+              "rate": 0.07
+            },
+            {
+              "accumulatedOver": 21500,
+              "rate": 0.14
+            },
+            {
+              "accumulatedOver": 36000,
+              "rate": 0.19
+            },
+            {
+              "accumulatedOver": 50000,
+              "rate": 0.25
+            },
+            {
+              "accumulatedOver": 66000,
+              "rate": 0.33
+            }
+          ],
+          "page": 30,
+          "note": "wages without a regular payroll period: the rate of the line of the accumulated wages of the calendar year, this payment included, applies to the whole payment"
+        }
+      },
+      "brackets": {
+        "weekly": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 173.1,
+            "rate": 0.07,
+            "minus": 12.1
+          },
+          {
+            "over": 480.8,
+            "rate": 0.14,
+            "minus": 45.8
+          },
+          {
+            "over": 798.1,
+            "rate": 0.25,
+            "minus": 133.6
+          },
+          {
+            "over": 1182.7,
+            "rate": 0.33,
+            "minus": 228.2
+          }
+        ],
+        "quarterly": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 2250.0,
+            "rate": 0.07,
+            "minus": 157.5
+          },
+          {
+            "over": 6250.0,
+            "rate": 0.14,
+            "minus": 595.0
+          },
+          {
+            "over": 10375.0,
+            "rate": 0.25,
+            "minus": 1736.3
+          },
+          {
+            "over": 15375.0,
+            "rate": 0.33,
+            "minus": 2966.3
+          }
+        ],
+        "biweekly": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 346.2,
+            "rate": 0.07,
+            "minus": 24.2
+          },
+          {
+            "over": 961.5,
+            "rate": 0.14,
+            "minus": 91.5
+          },
+          {
+            "over": 1596.2,
+            "rate": 0.25,
+            "minus": 267.1
+          },
+          {
+            "over": 2365.4,
+            "rate": 0.33,
+            "minus": 456.3
+          }
+        ],
+        "semiannual": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 4500.0,
+            "rate": 0.07,
+            "minus": 315.0
+          },
+          {
+            "over": 12500.0,
+            "rate": 0.14,
+            "minus": 1190.0
+          },
+          {
+            "over": 20750.0,
+            "rate": 0.25,
+            "minus": 3472.5
+          },
+          {
+            "over": 30750.0,
+            "rate": 0.33,
+            "minus": 5932.5
+          }
+        ],
+        "semimonthly": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 375.0,
+            "rate": 0.07,
+            "minus": 26.3
+          },
+          {
+            "over": 1041.7,
+            "rate": 0.14,
+            "minus": 99.2
+          },
+          {
+            "over": 1729.2,
+            "rate": 0.25,
+            "minus": 289.4
+          },
+          {
+            "over": 2562.5,
+            "rate": 0.33,
+            "minus": 494.4
+          }
+        ],
+        "annual": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 9000.0,
+            "rate": 0.07,
+            "minus": 630.0
+          },
+          {
+            "over": 25000.0,
+            "rate": 0.14,
+            "minus": 2380.0
+          },
+          {
+            "over": 41500.0,
+            "rate": 0.25,
+            "minus": 6945.0
+          },
+          {
+            "over": 61500.0,
+            "rate": 0.33,
+            "minus": 11865.0
+          }
+        ],
+        "monthly": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 750.0,
+            "rate": 0.07,
+            "minus": 52.5
+          },
+          {
+            "over": 2083.3,
+            "rate": 0.14,
+            "minus": 198.3
+          },
+          {
+            "over": 3458.3,
+            "rate": 0.25,
+            "minus": 578.7
+          },
+          {
+            "over": 5125.0,
+            "rate": 0.33,
+            "minus": 988.7
+          }
+        ],
+        "daily": [
+          {
+            "over": 0.0,
+            "rate": 0.0,
+            "minus": 0.0
+          },
+          {
+            "over": 36.0,
+            "rate": 0.07,
+            "minus": 2.5
+          },
+          {
+            "over": 100.0,
+            "rate": 0.14,
+            "minus": 9.5
+          },
+          {
+            "over": 166.0,
+            "rate": 0.25,
+            "minus": 27.8
+          },
+          {
+            "over": 246.0,
+            "rate": 0.33,
+            "minus": 47.5
+          }
+        ],
+        "_page": "28-29"
+      },
+      "noCertificate": "No personal exemption, no dependents, no allowances [regulations art. 1062.01(f)-2(a)(1), PDF p. 278; 499 R-4 p. 1]",
+      "supplemental": "Paid with the regular salary for one period: add. Paid apart for one period: add to the preceding or current period and subtract the tax withheld. For several periods: tax on the average salary x the periods, less the tax withheld. Fluctuating amounts: annualize, apply the annual table, take the part of salaries received to date over the annual total, less the tax withheld; then use this method for the whole year [p. 11-17]. Christmas bonus: up to 600 none; over 600 to 1,500: 7% of the whole bonus; over 1,500: the annual aggregate, the effective rate of the closest payroll, or the alternative method [p. 18; regulations art. 1062.01(h)-1(e), PDF p. 288].",
+      "rounding": "Not stated. The only example with a fraction of a cent cuts it off (1,534.50 x .07 = 107.415, printed as 107.41, example 1, p. 8); the annualized method rounds the ratio to two decimals.",
+      "extraNotes": [
+        "Alternative withholding when a regular salary was paid before: the payment x the percentage used for the last regular payroll period (without the amount to subtract) [p. 9].",
+        "Government employees whose payroll Hacienda processes: retirement contributions are taken into account automatically [499 R-4 p. 2]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "499 R-4 (Spanish) / 499 R-4.1 (English)",
+    "edition": "Rev. 2 dic 16 / Rev. Dec 13 16",
+    "source": "us-pr-499-r-4-1",
+    "fields": [
+      {
+        "name": "OptionalComputation",
+        "label": "Check here if you choose the optional computation of tax in the case of married individuals living together and filing a joint return.",
+        "kind": "bool"
+      },
+      {
+        "name": "MilitarySpouse",
+        "label": "Check here if you choose the provisions of the Military Spouses Residency Relief Act.",
+        "kind": "bool"
+      },
+      {
+        "name": "DateOfBirth",
+        "label": "Young individuals whose age fluctuates between 16 and 26 years: Indicate your date of birth",
+        "kind": "date"
+      },
+      {
+        "name": "DeclineYouthExemption",
+        "label": "Check here if you choose that your employer do NOT consider the exemption on the first $40,000 from wages",
+        "kind": "bool"
+      },
+      {
+        "name": "PersonalExemption",
+        "label": "A. PERSONAL EXEMPTION: 1. Individual taxpayer (Complete, None); 2. Married person (Complete, Half, None)",
+        "kind": "choice",
+        "values": [
+          "IndividualComplete",
+          "IndividualNone",
+          "MarriedComplete",
+          "MarriedHalf",
+          "MarriedNone"
+        ]
+      },
+      {
+        "name": "VeteranExemption",
+        "label": "3. Additional veterans personal exemption",
+        "kind": "bool"
+      },
+      {
+        "name": "Dependents",
+        "label": "B. EXEMPTION FOR DEPENDENTS: Number of Dependents, Complete Exemption",
+        "kind": "count"
+      },
+      {
+        "name": "DependentsJointCustody",
+        "label": "B. Number of Dependents, Joint Custody",
+        "kind": "count"
+      },
+      {
+        "name": "Allowances",
+        "label": "C.3 Allowances that you want to claim (May be equal to or less than line 2)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "D. ELECTION FOR ADDITIONAL WITHHOLDING, the amount of $",
+        "kind": "amount"
+      },
+      {
+        "name": "AdditionalPercent",
+        "label": "D. ELECTION FOR ADDITIONAL WITHHOLDING, % from my wages",
+        "kind": "percent"
+      }
+    ],
+    "exemptRule": "Military Spouses Residency Relief Act election: no Puerto Rico withholding [p. 7]. Ages 16 to 26: first 40,000 of wages (see gaps) [p. 4]."
+  },
+  "residency": {
+    "nonresidents": "Wages of a nonresident of Puerto Rico are not subject to section 1062.01; withholding on services in Puerto Rico is under section 1062.08 [regulations PDF p. 263]",
+    "reciprocity": [],
+    "residentCredit": "Services outside Puerto Rico by a resident are not subject to this withholding when the employer must withhold income tax on them under a law of the United States, a possession or a foreign country [regulations PDF p. 264]",
+    "convenience": "not mentioned"
+  },
+  "pretax": "Not covered by the booklet. Retirement contributions, health savings accounts and similar items are deductions of the certificate that give allowances of 500 each [p. 6; 499 R-4.1 part C].",
+  "returns": {
+    "forms": [
+      "499 R-1B Employer's Quarterly Return of Income Tax Withheld: April 30, July 31, October 31, January 31, electronically [p. 20]",
+      "Deposits: quarterly tax not over 500 with the return; monthly depositor (50,000 or less in the lookback period July 1 to June 30): by the 15th of the next month; semiweekly depositor (over 50,000): Wednesday or Friday; 100,000 or more in a day: next banking day [p. 19]",
+      "499 R-3 Reconciliation Statement of Income Tax Withheld: January 31, electronically [p. 21]"
+    ],
+    "w2": "499R-2/W-2PR to the employee and electronically by January 31; on the day of the last wage payment when the employment ends [p. 21]"
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 24,
+    "matchedExamples": 24,
+    "differences": [
+      "No wage bracket tables are published. The Spanish and English versions of Appendix 2 were compared: the same."
+    ]
+  }
+}

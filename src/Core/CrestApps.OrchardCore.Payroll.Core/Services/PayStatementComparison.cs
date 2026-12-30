@@ -59,7 +59,7 @@ public static class PayStatementComparison
     {
         var sums = new Dictionary<(string, bool), (string, PayLineType, decimal)>();
 
-        foreach (var line in (statements ?? []).Where(Counts).SelectMany(statement => statement.Lines))
+        foreach (var line in (statements ?? []).Where(Counts).SelectMany(statement => statement.Lines).Where(line => !line.IsRecordOnly))
         {
             var code = line.PayCodeId is not null && codes.TryGetValue(line.PayCodeId, out var found) ? found.Code : null;
             var key = (code ?? line.TaxCode ?? line.Description ?? line.Type.ToString(), line.Type == PayLineType.Tax && line.Payer == PayLinePayer.Employer);

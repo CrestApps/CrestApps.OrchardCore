@@ -1,0 +1,273 @@
+{
+  "taxYear": 2026,
+  "section2": {
+    "source": "p15t-2026",
+    "title": "Wage Bracket Method Tables for Manual Payroll Systems With Forms W-4 From 2020 or Later",
+    "cells": 4794,
+    "files": {
+      "section2-biweekly-HeadOfHousehold.csv": {
+        "cells": 356,
+        "pages": [
+          17,
+          19
+        ],
+        "from": "0",
+        "to": "3875"
+      },
+      "section2-biweekly-MarriedFilingJointly.csv": {
+        "cells": 356,
+        "pages": [
+          17,
+          19
+        ],
+        "from": "0",
+        "to": "3875"
+      },
+      "section2-biweekly-Single.csv": {
+        "cells": 356,
+        "pages": [
+          17,
+          19
+        ],
+        "from": "0",
+        "to": "3875"
+      },
+      "section2-daily-HeadOfHousehold.csv": {
+        "cells": 148,
+        "pages": [
+          26,
+          27
+        ],
+        "from": "0",
+        "to": "400"
+      },
+      "section2-daily-MarriedFilingJointly.csv": {
+        "cells": 148,
+        "pages": [
+          26,
+          27
+        ],
+        "from": "0",
+        "to": "400"
+      },
+      "section2-daily-Single.csv": {
+        "cells": 148,
+        "pages": [
+          26,
+          27
+        ],
+        "from": "0",
+        "to": "400"
+      },
+      "section2-monthly-HeadOfHousehold.csv": {
+        "cells": 370,
+        "pages": [
+          23,
+          25
+        ],
+        "from": "0",
+        "to": "8395"
+      },
+      "section2-monthly-MarriedFilingJointly.csv": {
+        "cells": 370,
+        "pages": [
+          23,
+          25
+        ],
+        "from": "0",
+        "to": "8395"
+      },
+      "section2-monthly-Single.csv": {
+        "cells": 370,
+        "pages": [
+          23,
+          25
+        ],
+        "from": "0",
+        "to": "8395"
+      },
+      "section2-semimonthly-HeadOfHousehold.csv": {
+        "cells": 368,
+        "pages": [
+          20,
+          22
+        ],
+        "from": "0",
+        "to": "4185"
+      },
+      "section2-semimonthly-MarriedFilingJointly.csv": {
+        "cells": 368,
+        "pages": [
+          20,
+          22
+        ],
+        "from": "0",
+        "to": "4185"
+      },
+      "section2-semimonthly-Single.csv": {
+        "cells": 368,
+        "pages": [
+          20,
+          22
+        ],
+        "from": "0",
+        "to": "4185"
+      },
+      "section2-weekly-HeadOfHousehold.csv": {
+        "cells": 356,
+        "pages": [
+          14,
+          16
+        ],
+        "from": "0",
+        "to": "1925"
+      },
+      "section2-weekly-MarriedFilingJointly.csv": {
+        "cells": 356,
+        "pages": [
+          14,
+          16
+        ],
+        "from": "0",
+        "to": "1925"
+      },
+      "section2-weekly-Single.csv": {
+        "cells": 356,
+        "pages": [
+          14,
+          16
+        ],
+        "from": "0",
+        "to": "1925"
+      }
+    },
+    "rowRule": "A row applies to wages of at least \"from\" but less than \"to\".",
+    "wageInBracket": null,
+    "wageInBracketNote": "The publication does not say which wage of a bracket the amounts are figured on. The midpoint of the bracket reproduces them (see check).",
+    "rounding": "Publication 15-T, page 9: withheld tax amounts are rounded to the nearest whole dollar by dropping amounts under 50 cents and increasing amounts from 50 to 99 cents to the next dollar. The daily tables are printed in steps of ten cents; the publication does not state that rule.",
+    "statuses": {
+      "MarriedFilingJointly": "Married Filing Jointly",
+      "HeadOfHousehold": "Head of Household",
+      "Single": "Single or Married Filing Separately"
+    },
+    "step2": "true = the column \"Form W-4, Step 2, Checkbox withholding\"; false = \"Standard withholding\"",
+    "check": {
+      "method": "Every cell was recomputed from the recipe of the tax year: midpoint of the bracket times the pay periods, less the Worksheet 1A line 1g amount (section 2, standard column) or allowances times 4,300 (section 3), through the annual percentage table, divided by the pay periods, rounded half up to a dollar (ten cents for daily).",
+      "cells": 4794,
+      "equal": 4794,
+      "differences": []
+    }
+  },
+  "section3": {
+    "source": "p15t-2026",
+    "title": "Wage Bracket Method Tables for Manual Payroll Systems With Forms W-4 From 2019 or Earlier",
+    "cells": 13145,
+    "files": {
+      "section3-biweekly-Married.csv": {
+        "cells": 1485,
+        "pages": [
+          35,
+          37
+        ],
+        "from": "0",
+        "to": "3605"
+      },
+      "section3-biweekly-Single.csv": {
+        "cells": 1386,
+        "pages": [
+          38,
+          40
+        ],
+        "from": "0",
+        "to": "3640"
+      },
+      "section3-daily-Married.csv": {
+        "cells": 814,
+        "pages": [
+          53,
+          54
+        ],
+        "from": "0",
+        "to": "440"
+      },
+      "section3-daily-Single.csv": {
+        "cells": 836,
+        "pages": [
+          55,
+          56
+        ],
+        "from": "0",
+        "to": "405"
+      },
+      "section3-monthly-Married.csv": {
+        "cells": 1441,
+        "pages": [
+          47,
+          49
+        ],
+        "from": "0",
+        "to": "8370"
+      },
+      "section3-monthly-Single.csv": {
+        "cells": 1441,
+        "pages": [
+          50,
+          52
+        ],
+        "from": "0",
+        "to": "8220"
+      },
+      "section3-semimonthly-Married.csv": {
+        "cells": 1595,
+        "pages": [
+          41,
+          43
+        ],
+        "from": "0",
+        "to": "3845"
+      },
+      "section3-semimonthly-Single.csv": {
+        "cells": 1408,
+        "pages": [
+          44,
+          46
+        ],
+        "from": "0",
+        "to": "4155"
+      },
+      "section3-weekly-Married.csv": {
+        "cells": 1331,
+        "pages": [
+          29,
+          31
+        ],
+        "from": "0",
+        "to": "1935"
+      },
+      "section3-weekly-Single.csv": {
+        "cells": 1408,
+        "pages": [
+          32,
+          34
+        ],
+        "from": "0",
+        "to": "1930"
+      }
+    },
+    "rowRule": "A row applies to wages of at least \"from\" but less than \"to\".",
+    "wageInBracket": null,
+    "wageInBracketNote": "The publication does not say which wage of a bracket the amounts are figured on. The midpoint of the bracket reproduces them (see check).",
+    "rounding": "Publication 15-T, page 9: withheld tax amounts are rounded to the nearest whole dollar by dropping amounts under 50 cents and increasing amounts from 50 to 99 cents to the next dollar. The daily tables are printed in steps of ten cents; the publication does not state that rule.",
+    "statuses": {
+      "Married": "MARRIED Persons",
+      "Single": "SINGLE Persons"
+    },
+    "allowances": "number of withholding allowances claimed, 0 to 10; step2 is empty",
+    "check": {
+      "method": "Every cell was recomputed from the recipe of the tax year: midpoint of the bracket times the pay periods, less the Worksheet 1A line 1g amount (section 2, standard column) or allowances times 4,300 (section 3), through the annual percentage table, divided by the pay periods, rounded half up to a dollar (ten cents for daily).",
+      "cells": 13145,
+      "equal": 13145,
+      "differences": []
+    }
+  }
+}

@@ -32,7 +32,8 @@ public sealed class PayrollHomeJurisdictionResolver : IPayrollHomeJurisdictionRe
     {
         ArgumentNullException.ThrowIfNull(profile);
 
-        var jurisdictions = PayrollHomeJurisdictions.FromAddress(profile.HomeAddress);
+        var address = profile.HomeAddressOn(on);
+        var jurisdictions = PayrollHomeJurisdictions.FromAddress(address);
 
         if (jurisdictions.Count == 0 || _services.GetService<ITaxJurisdictionResolver>() is not { } resolver)
         {
@@ -41,7 +42,7 @@ public sealed class PayrollHomeJurisdictionResolver : IPayrollHomeJurisdictionRe
 
         var country = jurisdictions[0];
 
-        foreach (var jurisdiction in await resolver.ResolveAsync(profile.HomeAddress, on.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), cancellationToken))
+        foreach (var jurisdiction in await resolver.ResolveAsync(address, on.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), cancellationToken))
         {
             var code = jurisdiction?.Code?.Trim().ToUpperInvariant();
 

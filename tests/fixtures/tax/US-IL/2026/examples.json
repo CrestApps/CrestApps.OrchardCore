@@ -1,0 +1,36 @@
+[
+  {
+    "page": 3,
+    "text": "Mary: $300 a week, two allowances on Line 1, one on Line 2 (table method)",
+    "period": "weekly",
+    "wages": 300,
+    "certificate": {
+      "BasicAllowances": 2,
+      "AdditionalAllowances": 1
+    },
+    "expected": 8.38,
+    "intermediate": {
+      "tableAmount": 9.33,
+      "line2Reduction": 0.95,
+      "method": "table: wage at the middle of the bracket $300-$302"
+    }
+  },
+  {
+    "page": 4,
+    "text": "Alice: $800 a week, two allowances on Line 1, two on Line 2 (automated method)",
+    "period": "weekly",
+    "wages": 800,
+    "certificate": {
+      "BasicAllowances": 2,
+      "AdditionalAllowances": 2
+    },
+    "expected": 32.13,
+    "intermediate": {
+      "line1Exemptions": 5850,
+      "line2Exemptions": 2000,
+      "yearlyExemptions": 7850,
+      "periodExemptions": 150.96,
+      "taxableAmount": 649.04
+    }
+  }
+]

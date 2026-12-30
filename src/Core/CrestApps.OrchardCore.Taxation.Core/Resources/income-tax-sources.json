@@ -1,0 +1,1017 @@
+[
+  {
+    "id": "ca-t4127-122",
+    "agency": "Canada Revenue Agency",
+    "title": "T4127 Payroll Deductions Formulas",
+    "edition": "122nd edition, effective January 1, 2026",
+    "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan/t4127-jan-payroll-deductions-formulas-computer-programs.html"
+  },
+  {
+    "id": "ca-t4127-123",
+    "agency": "Canada Revenue Agency",
+    "title": "T4127 Payroll Deductions Formulas",
+    "edition": "123rd edition, effective July 1, 2026",
+    "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html"
+  },
+  {
+    "id": "ca-tp1015f-2026-01",
+    "agency": "Revenu Québec",
+    "title": "TP-1015.F-V Formulas to Calculate Source Deductions and Contributions",
+    "edition": "2026-01",
+    "url": "https://www.revenuquebec.ca/en/online-services/forms-and-publications/current-details/tp-1015.f-v/"
+  },
+  {
+    "id": "p15-2026",
+    "agency": "Internal Revenue Service",
+    "title": "Publication 15 (2026), (Circular E), Employer's Tax Guide",
+    "edition": 2026,
+    "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf"
+  },
+  {
+    "id": "p15-2027",
+    "agency": "Internal Revenue Service",
+    "title": "Publication 15 (2027), (Circular E), Employer's Tax Guide",
+    "edition": 2027,
+    "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf"
+  },
+  {
+    "id": "p15t-2026",
+    "agency": "Internal Revenue Service",
+    "title": "Publication 15-T (2026), Federal Income Tax Withholding Methods",
+    "edition": 2026,
+    "url": "https://www.irs.gov/pub/irs-prior/p15t--2026.pdf"
+  },
+  {
+    "id": "p15t-2027",
+    "agency": "Internal Revenue Service",
+    "title": "Publication 15-T (2027), Federal Income Tax Withholding Methods",
+    "edition": 2027,
+    "url": "https://www.irs.gov/pub/irs-pdf/p15t.pdf"
+  },
+  {
+    "id": "us-ak-wage-base",
+    "agency": "Alaska Department of Labor and Workforce Development",
+    "title": "Taxable wage base and rates by year",
+    "edition": "2027",
+    "url": "https://labor.alaska.gov/estax/faq/w1.htm"
+  },
+  {
+    "id": "us-al-booklet-2026",
+    "agency": "Alabama Department of Revenue",
+    "title": "Withholding Tax Tables and Instructions for Employers and Withholding Agents",
+    "edition": "Revised January 2026",
+    "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf"
+  },
+  {
+    "id": "us-al-employer-faq",
+    "agency": "Alabama Department of Workforce",
+    "title": "Employer FAQ",
+    "edition": "undated web page (site copyright 2026)",
+    "url": "https://workforce.alabama.gov/employers/faq/"
+  },
+  {
+    "id": "us-ar-formula-2026-01",
+    "agency": "Arkansas Department of Finance and Administration",
+    "title": "Withholding Tax Formula Method",
+    "edition": "Effective 01/01/2026, PDF of 2025-12-09, superseded",
+    "url": "https://www.dfa.arkansas.gov/wp-content/uploads/whformula_2026.pdf"
+  },
+  {
+    "id": "us-ar-formula-2026-05",
+    "agency": "Arkansas Department of Finance and Administration",
+    "title": "Withholding Tax Formula Method",
+    "edition": "Effective 01/01/2026, posted 2026-05-29",
+    "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Formula.pdf"
+  },
+  {
+    "id": "us-ar-tables-2027",
+    "agency": "Arkansas Department of Finance and Administration",
+    "title": "Withholding Tax, Regular Income Tax Tables",
+    "edition": "Effective 01/01/2027",
+    "url": "https://www.dfa.arkansas.gov/wp-content/uploads/WithholdingTaxTables_forEmployers2027.pdf"
+  },
+  {
+    "id": "us-az-a4i-2026",
+    "agency": "Arizona Department of Revenue",
+    "title": "Employer's Instructions for the Employee's Arizona Withholding Election, Form A-4",
+    "edition": "2026",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2026_A-4i.pdf"
+  },
+  {
+    "id": "us-az-a4i-2027",
+    "agency": "Arizona Department of Revenue",
+    "title": "Employer's Instructions for the Employee's Arizona Withholding Election, Form A-4",
+    "edition": "2027",
+    "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2027_A-4_i.pdf"
+  },
+  {
+    "id": "us-ca-de44-2026",
+    "agency": "California Employment Development Department (EDD)",
+    "title": "2026 California Employer's Guide (DE 44)",
+    "edition": "Rev. 52 (4-26)",
+    "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44-26.pdf"
+  },
+  {
+    "id": "us-ca-de44-2027",
+    "agency": "California Employment Development Department (EDD)",
+    "title": "2027 California Employer's Guide (DE 44)",
+    "edition": "Rev. 53 (1-27)",
+    "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44.pdf"
+  },
+  {
+    "id": "us-ca-methb-2026",
+    "agency": "California Employment Development Department (EDD)",
+    "title": "California Withholding Schedules for 2026, Method B - Exact Calculation Method",
+    "edition": "2026",
+    "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/26methb.pdf"
+  },
+  {
+    "id": "us-ca-methb-2027",
+    "agency": "California Employment Development Department (EDD)",
+    "title": "California Withholding Schedules for 2027, Method B - Exact Calculation Method",
+    "edition": "2027",
+    "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/27methb.pdf"
+  },
+  {
+    "id": "us-co-famli-calculator",
+    "agency": "Colorado FAMLI Division",
+    "title": "Premium and benefits calculator",
+    "edition": "2027",
+    "url": "https://famli.colorado.gov/individuals-and-families/how-famli-works/premium-and-benefits-calculator"
+  },
+  {
+    "id": "us-co-famli-employers",
+    "agency": "Colorado FAMLI Division",
+    "title": "FAMLI: employers",
+    "edition": "2026",
+    "url": "https://famli.colorado.gov/employers"
+  },
+  {
+    "id": "us-ct-2027",
+    "agency": "Connecticut Department of Labor",
+    "title": "Important information regarding unemployment insurance tax and benefits for 2027",
+    "edition": "2027",
+    "url": "https://portal.ct.gov/dol/divisions/unemployment-insurance-tax/important-information-regarding-unemployment-insurance-tax-and-benefits-for-2027"
+  },
+  {
+    "id": "us-ct-pl-contributions",
+    "agency": "Connecticut Paid Leave Authority",
+    "title": "Contributions",
+    "edition": "web page read on 2026-12-30",
+    "url": "https://www.ctpaidleave.org/how-ct-paid-leave-works/contributions"
+  },
+  {
+    "id": "us-ct-pl-report-2026",
+    "agency": "Connecticut Paid Leave Authority",
+    "title": "2026 Annual Report",
+    "edition": "2026",
+    "url": "https://www.ctpaidleave.org/-/media/ctpl/english-pdfs-and-docs/2026-annual-report-final.pdf?rev=9626d90b555f48cebf82ea9a6d276770"
+  },
+  {
+    "id": "us-ct-rates",
+    "agency": "Connecticut Department of Labor",
+    "title": "Tax rates and taxable wage base",
+    "edition": "2026 and 2027",
+    "url": "https://portal.ct.gov/dol/knowledge-base/articles/unemployment-taxes/tax-rates-and-taxable-wage-base"
+  },
+  {
+    "id": "us-ct-tpg-211-2026",
+    "agency": "Connecticut Department of Revenue Services",
+    "title": "TPG-211 2026 Withholding Calculation Rules",
+    "edition": "Rev. 12/25",
+    "url": "https://portal.ct.gov/-/media/drs/forms/2025/wth/tpg-211_1225.pdf"
+  },
+  {
+    "id": "us-ct-tpg-211-2027",
+    "agency": "Connecticut Department of Revenue Services",
+    "title": "TPG-211 2027 Withholding Calculation Rules",
+    "edition": "Rev. 12/26",
+    "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/tpg-211_1226.pdf"
+  },
+  {
+    "id": "us-dc-pfl-employers",
+    "agency": "District of Columbia Department of Employment Services, Office of Paid Family Leave",
+    "title": "Paid Family Leave: employer information",
+    "edition": "2026",
+    "url": "https://dcpaidfamilyleave.dc.gov/employer-information/"
+  },
+  {
+    "id": "us-dc-uc30",
+    "agency": "District of Columbia Department of Employment Services",
+    "title": "Form UC30, Employer's Quarterly Contribution and Wage Report",
+    "edition": "undated form",
+    "url": "https://does.dc.gov/sites/default/files/dc/sites/does/page_content/attachments/Form%20DOES%20-%20UC30_%20Employer%27s%20Quarterly%20Contribution%20and%20Wage%20Report%20%28Fillable%20PDF%29.pdf"
+  },
+  {
+    "id": "us-de-employers-guide",
+    "agency": "Delaware Division of Revenue",
+    "title": "Employer's Guide - Withholding Regulations and Employer's Duties (web page, sections 1 to 24; section numbers are used instead of pages)",
+    "edition": "Tax computation table effective January 1, 2025",
+    "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/"
+  },
+  {
+    "id": "us-de-ui-faq",
+    "agency": "Delaware Department of Labor, Division of Unemployment Insurance",
+    "title": "Employer FAQs",
+    "edition": "undated web page (mentions August 2026)",
+    "url": "https://labor.delaware.gov/divisions/unemployment-insurance/employer-faqs/"
+  },
+  {
+    "id": "us-de-ui-services",
+    "agency": "Delaware Department of Labor, Division of Unemployment Insurance",
+    "title": "Employer services (merit rate table)",
+    "edition": "2026",
+    "url": "https://labor.delaware.gov/divisions/unemployment-insurance/employer-services/"
+  },
+  {
+    "id": "us-dol-sigpros-2026-01",
+    "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+    "title": "Significant Provisions of State Unemployment Insurance Laws",
+    "edition": "January 2026",
+    "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/January2026.pdf"
+  },
+  {
+    "id": "us-dol-sigpros-2026-07",
+    "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+    "title": "Significant Provisions of State Unemployment Insurance Laws",
+    "edition": "July 2026",
+    "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf"
+  },
+  {
+    "id": "us-fl-rt800058",
+    "agency": "Florida Department of Revenue",
+    "title": "RT-800058, What Employers Need to Know About Reemployment Tax",
+    "edition": "R. 10/26",
+    "url": "https://floridarevenue.com/Forms_library/current/brochure/rt800058.pdf"
+  },
+  {
+    "id": "us-ga-employers-guide-2026-09",
+    "agency": "Georgia Department of Revenue",
+    "title": "Employer's Withholding Tax Guide 2026",
+    "edition": "Revised September 2026",
+    "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download"
+  },
+  {
+    "id": "us-ga-handbook",
+    "agency": "Georgia Department of Labor",
+    "title": "DOL-224, Employer Handbook",
+    "edition": "R-12-26",
+    "url": "https://dol.georgia.gov/document/unemployment-tax/employer-handbook/download"
+  },
+  {
+    "id": "us-hi-booklet-a-2025rev",
+    "agency": "State of Hawaii, Department of Taxation",
+    "title": "Booklet A, Employer's Tax Guide",
+    "edition": "Rev. 2025",
+    "url": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf"
+  },
+  {
+    "id": "us-hi-dcd-2026",
+    "agency": "Hawaii Department of Labor and Industrial Relations, Disability Compensation Division",
+    "title": "2026 maximum weekly wage base and maximum weekly benefit amount",
+    "edition": "December 10, 2025",
+    "url": "https://labor.hawaii.gov/dcd/files/2025/12/2026-Maximum-Weekly-Wage-Base.pdf"
+  },
+  {
+    "id": "us-hi-dcd-2027",
+    "agency": "Hawaii Department of Labor and Industrial Relations, Disability Compensation Division",
+    "title": "2027 maximum weekly wage base and maximum weekly benefit amount",
+    "edition": "December 2, 2026",
+    "url": "https://labor.hawaii.gov/dcd/files/2026/12/2027-Maximum-Weekly-Wage-Base-Weekly-Benefit-Amount.pdf"
+  },
+  {
+    "id": "us-hi-ui-rates",
+    "agency": "Hawaii Department of Labor and Industrial Relations, Unemployment Insurance Division",
+    "title": "Tax rate schedule and weekly benefit amount",
+    "edition": "2027",
+    "url": "https://labor.hawaii.gov/ui/tax-rate-schedule-and-weekly-benefit-amount/"
+  },
+  {
+    "id": "us-ia-formula-2026",
+    "agency": "Iowa Department of Revenue",
+    "title": "Iowa Withholding Formula",
+    "edition": "Effective January 1, 2026; released November 2025",
+    "url": "https://revenue.iowa.gov/media/53/download?inline"
+  },
+  {
+    "id": "us-ia-formula-2027",
+    "agency": "Iowa Department of Revenue",
+    "title": "Iowa Withholding Formula",
+    "edition": "Effective January 1, 2027; released November 2026",
+    "url": "https://revenue.iowa.gov/media/61/download?inline"
+  },
+  {
+    "id": "us-ia-rates-history",
+    "agency": "Iowa Workforce Development",
+    "title": "Historical UI tax rates, taxable wage bases, and rate table",
+    "edition": "10-2025",
+    "url": "https://workforce.iowa.gov/media/1278/download?inline"
+  },
+  {
+    "id": "us-ia-wage-base-2027",
+    "agency": "Iowa Workforce Development",
+    "title": "Iowans' unemployment benefits to increase starting July 5 (announcement, June 30, 2026)",
+    "edition": "2027 wage base",
+    "url": "https://workforce.iowa.gov/announcement/2026-06-30/iowans-unemployment-benefits-increase-starting-july-5"
+  },
+  {
+    "id": "us-id-epb00744-2026",
+    "agency": "Idaho State Tax Commission",
+    "title": "Table for Percentage Computation Method of Withholding (EPB00744)",
+    "edition": "07-23-2026",
+    "url": "https://tax.idaho.gov/wp-content/uploads/pubs/EPB00744/EPB00744_07-23-2026.pdf"
+  },
+  {
+    "id": "us-id-rates",
+    "agency": "Idaho Department of Labor",
+    "title": "Unemployment tax rates",
+    "edition": "2027",
+    "url": "https://www.labor.idaho.gov/businesses/unemployment-tax-rates/"
+  },
+  {
+    "id": "us-il-700t-2026",
+    "agency": "Illinois Department of Revenue",
+    "title": "2026 Booklet IL-700-T, Illinois Withholding Tax Tables",
+    "edition": "R-12/25",
+    "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/2026/il-700-t.pdf"
+  },
+  {
+    "id": "us-il-700t-2027",
+    "agency": "Illinois Department of Revenue",
+    "title": "2027 Booklet IL-700-T, Illinois Withholding Tax Tables",
+    "edition": "R-12/26",
+    "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-700-t.pdf"
+  },
+  {
+    "id": "us-il-ea50-2026",
+    "agency": "Illinois Department of Employment Security",
+    "title": "EA-50, state experience factor and employers' UI contribution rates",
+    "edition": "2026",
+    "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50_2026.pdf"
+  },
+  {
+    "id": "us-il-ea50-2027",
+    "agency": "Illinois Department of Employment Security",
+    "title": "EA-50, state experience factor and employers' UI contribution rates",
+    "edition": "2027 (11/2026)",
+    "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50-2027.pdf"
+  },
+  {
+    "id": "us-in-dn1-2026-10",
+    "agency": "Indiana Department of Revenue",
+    "title": "Departmental Notice #1: How to Compute Withholding for State and County Income Tax",
+    "edition": "R47 / 10-26",
+    "url": "https://www.in.gov/dor/files/dn01.pdf?lv=true"
+  },
+  {
+    "id": "us-in-dn1-2027",
+    "agency": "Indiana Department of Revenue",
+    "title": "Departmental Notice #1: How to Compute Withholding for State and County Income Tax",
+    "edition": "R48 / 01-27",
+    "url": "https://www.in.gov/dor/files/dn01.pdf"
+  },
+  {
+    "id": "us-in-rate",
+    "agency": "Indiana Department of Workforce Development",
+    "title": "Employer guide: rate computation",
+    "edition": "undated web page",
+    "url": "https://www.in.gov/dwd/indiana-unemployment/employers/employer-guide/rate-computation/"
+  },
+  {
+    "id": "us-ks-kw100-2024",
+    "agency": "Kansas Department of Revenue",
+    "title": "KW-100, Kansas Withholding Tax Guide",
+    "edition": "Rev. 10-24, wages paid on or after July 1, 2024",
+    "url": "https://www.ksrevenue.gov/pdf/kw100.pdf"
+  },
+  {
+    "id": "us-la-er-2027",
+    "agency": "Louisiana Department of Revenue",
+    "title": "Declaration of Emergency, Income Tax Withholding Tables (LAC 61:I.1501)",
+    "edition": "effective January 1, 2027, for 180 days unless renewed, revoked or replaced by the final Rule (document mark 2701#003; dated 2026-12-23 on the rules page)",
+    "url": "https://dam.ldr.la.gov/lawspolicies/2027%20Withholding%20Tables.pdf"
+  },
+  {
+    "id": "us-la-r1306-2026",
+    "agency": "Louisiana Department of Revenue",
+    "title": "R-1306, Louisiana Withholding Tables and Formulas",
+    "edition": "R-1306 (1/26), effective on or after January 1, 2026",
+    "url": "https://dam.ldr.la.gov/taxforms/1306-1-26.pdf"
+  },
+  {
+    "id": "us-la-rates-2026",
+    "agency": "Louisiana Works (Louisiana Workforce Commission)",
+    "title": "2026 unemployment insurance contribution rate table",
+    "edition": "2026",
+    "url": "https://www.laworks.net/Downloads/UI/wts/2026ratetable.pdf"
+  },
+  {
+    "id": "us-la-rates-2027",
+    "agency": "Louisiana Works (Louisiana Workforce Commission)",
+    "title": "2027 unemployment insurance contribution rate table",
+    "edition": "2027",
+    "url": "https://www.laworks.net/Downloads/UI/wts/2027ratetable.pdf"
+  },
+  {
+    "id": "us-md-famli-2027",
+    "agency": "Maryland Department of Labor, FAMLI Division",
+    "title": "Make contributions",
+    "edition": "2027",
+    "url": "https://paidleave.maryland.gov/employers/make-contributions/"
+  },
+  {
+    "id": "us-md-guide-2026",
+    "agency": "Comptroller of Maryland",
+    "title": "2026 Maryland Employer Withholding Guide",
+    "edition": "Revised December 2025, effective January 2026",
+    "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/withholding/2026/withholding-guide.pdf"
+  },
+  {
+    "id": "us-md-ui-rate-2026",
+    "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+    "title": "Tax rates and quarterly reporting",
+    "edition": "2026",
+    "url": "https://labor.maryland.gov/unemployment-insurance/employer-agent/tax-rate.shtml"
+  },
+  {
+    "id": "us-me-pfml-faq-2026",
+    "agency": "Maine Department of Labor",
+    "title": "Paid Family and Medical Leave: employer FAQ",
+    "edition": "July 2026",
+    "url": "https://www.maine.gov/paidleave/docs/2026/employers/faq/employerFAQenglish.pdf"
+  },
+  {
+    "id": "us-me-uc1-instructions-2026",
+    "agency": "Maine Department of Labor",
+    "title": "ME UC-1 instructions",
+    "edition": "2026",
+    "url": "https://www.maine.gov/unemployment/docs/2026/employers/2026_ME_UC1_instructions.pdf"
+  },
+  {
+    "id": "us-me-ui-rates-2026",
+    "agency": "Maine Department of Labor",
+    "title": "Unemployment tax rates",
+    "edition": "2026",
+    "url": "https://www.maine.gov/unemployment/docs/2026/employers/uitaxrates2026.pdf"
+  },
+  {
+    "id": "us-mi-advisor-2025-11",
+    "agency": "Michigan Unemployment Insurance Agency",
+    "title": "Michigan Employer Advisor, November 2025",
+    "edition": "November 26, 2025",
+    "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/employers/michigan-employer-advisor/2025/11/26/michigan-employer-advisor-november-2025"
+  },
+  {
+    "id": "us-mi-advisor-2026-11",
+    "agency": "Michigan Unemployment Insurance Agency",
+    "title": "Michigan Employer Advisor, November 2026",
+    "edition": "November 20, 2026",
+    "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/employers/michigan-employer-advisor/2026/11/20/november"
+  },
+  {
+    "id": "us-mn-rates-2026",
+    "agency": "Minnesota Unemployment Insurance Program",
+    "title": "Unemployment tax rates",
+    "edition": "2026",
+    "url": "https://ui.mn.gov/employers/wages-taxes/tax-rates"
+  },
+  {
+    "id": "us-mn-rates-2027",
+    "agency": "Minnesota Unemployment Insurance Program",
+    "title": "Overview of tax rates",
+    "edition": "2027",
+    "url": "https://ui.mn.gov/employers/employer-account/news-updates/overview-tax-rates.jsp"
+  },
+  {
+    "id": "us-mn-whinst-2026",
+    "agency": "Minnesota Department of Revenue",
+    "title": "2026 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables",
+    "edition": "Start using Jan. 1, 2026",
+    "url": "https://www.revenue.state.mn.us/sites/default/files/2025-12/wh-inst-26.pdf"
+  },
+  {
+    "id": "us-mn-whinst-2027",
+    "agency": "Minnesota Department of Revenue",
+    "title": "2027 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables",
+    "edition": "Rev. 12/26, start using Jan. 1, 2027",
+    "url": "https://www.revenue.state.mn.us/sites/default/files/2026-12/wh-inst-27.pdf"
+  },
+  {
+    "id": "us-mo-formula-2026",
+    "agency": "Missouri Department of Revenue",
+    "title": "2026 Missouri Withholding Tax Formula",
+    "edition": "2026",
+    "url": "https://dor.mo.gov/forms/Withholding%20Formula_2026.pdf"
+  },
+  {
+    "id": "us-mo-formula-2027",
+    "agency": "Missouri Department of Revenue",
+    "title": "2027 Missouri Withholding Tax Formula",
+    "edition": "2027",
+    "url": "https://dor.mo.gov/forms/Withholding%20Formula_2027.pdf"
+  },
+  {
+    "id": "us-mo-rates",
+    "agency": "Missouri Department of Labor and Industrial Relations, Division of Employment Security",
+    "title": "Tax rates (new employer rates 2023 to 2027 and taxable wage base)",
+    "edition": "2026 and 2027",
+    "url": "https://labor.mo.gov/des/employers/tax-rates"
+  },
+  {
+    "id": "us-ms-80100-2025",
+    "agency": "Mississippi Department of Revenue",
+    "title": "Form 80-100-25-1, individual income tax instructions 2025",
+    "edition": "Rev. 12/25",
+    "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/individual/80100251%202.pdf"
+  },
+  {
+    "id": "us-ms-89700-2026",
+    "agency": "Mississippi Department of Revenue",
+    "title": "Pub 89-700-25-1, Withholding Income Tax Tables and Employer Instructions",
+    "edition": "Rev. 07/25, file revised 1.13.2026; tables effective January 1, 2026",
+    "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89700251revised1.13.2026.pdf"
+  },
+  {
+    "id": "us-mt-guide-2026",
+    "agency": "Montana Department of Revenue",
+    "title": "Montana Employer and Information Agent Guide with Montana Withholding Tax Tables",
+    "edition": "V4 November 2025 (\"For use January 1 through December 31, 2026\")",
+    "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_with_Tax_Tables.pdf"
+  },
+  {
+    "id": "us-mt-guide-2027",
+    "agency": "Montana Department of Revenue",
+    "title": "Montana Employer and Information Agent Guide with Montana Withholding Tax Tables",
+    "edition": "V5 November 2026 (\"For use beginning January 1, 2027\")",
+    "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_2027.pdf"
+  },
+  {
+    "id": "us-mt-rates-2026",
+    "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+    "title": "Unemployment insurance contribution taxable wage base and rates for 2026",
+    "edition": "2026",
+    "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/rate-insert.pdf"
+  },
+  {
+    "id": "us-mt-rates-2027",
+    "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+    "title": "Unemployment insurance contribution taxable wage base and rates for 2027",
+    "edition": "2027",
+    "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/Rate-Explanation.pdf"
+  },
+  {
+    "id": "us-nc-nc30-2027",
+    "agency": "North Carolina Department of Revenue",
+    "title": "NC-30, 2027 Income Tax Withholding Tables and Instructions for Employers",
+    "edition": "Web 12-26",
+    "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open"
+  },
+  {
+    "id": "us-nd-rates-2026",
+    "agency": "North Dakota Office of State Tax Commissioner",
+    "title": "Income Tax Withholding Rates & Instructions, for wages paid in 2026",
+    "edition": "28216 12/2025",
+    "url": "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2026-iit/2026-income-tax-withholding-rates-booklet.pdf"
+  },
+  {
+    "id": "us-nd-rates-2027",
+    "agency": "Job Service North Dakota",
+    "title": "2027 Unemployment Insurance Tax Rate Schedules",
+    "edition": "2027",
+    "url": "https://www.jobsnd.com/sites/default/files/documents/jsnd-documents/UI/V3A_2027%20Experience%20Rate%20Schedule.pdf"
+  },
+  {
+    "id": "us-nd-ui-rates-2026",
+    "agency": "Job Service North Dakota",
+    "title": "2026 Unemployment Insurance Tax Rate Schedules",
+    "edition": "2026",
+    "url": "https://www.jobsnd.com/sites/www/files/documents/jsnd-documents/uitaxrateschedules2026.pdf"
+  },
+  {
+    "id": "us-ne-ciren-2026",
+    "agency": "Nebraska Department of Revenue",
+    "title": "2026 Nebraska Circular EN (8-429-1998)",
+    "edition": "Rev. 11-2025",
+    "url": "https://revenue.nebraska.gov/sites/default/files/doc/business/Cir_En_2025/2026cir_en_whole.pdf"
+  },
+  {
+    "id": "us-ne-ciren-2027",
+    "agency": "Nebraska Department of Revenue",
+    "title": "2027 Nebraska Circular EN (8-429-1998)",
+    "edition": "Rev. 8-2026",
+    "url": "https://revenue.nebraska.gov/sites/default/files/doc/business/Cir_En_2026/2027cir_en_whole.pdf"
+  },
+  {
+    "id": "us-ne-guide-2027",
+    "agency": "Nebraska Department of Labor",
+    "title": "A Guide to Understanding Nebraska's Unemployment Insurance Combined Tax Rates",
+    "edition": "2027, published November 30, 2026",
+    "url": "https://dol.nebraska.gov/webdocs/Resources/Items/2026%20UI%20guide%20to%20understanding.pdf"
+  },
+  {
+    "id": "us-ne-rates",
+    "agency": "Nebraska Department of Labor",
+    "title": "Combined tax rates (2023 to 2027)",
+    "edition": "revised November 30, 2026",
+    "url": "https://dol.nebraska.gov/UITax/UnemploymentInsuranceTax/CombinedTaxRates"
+  },
+  {
+    "id": "us-nj-rates",
+    "agency": "New Jersey Department of Labor and Workforce Development",
+    "title": "Employer contribution rate information (2026 and 2027)",
+    "edition": "2026 and 2027",
+    "url": "https://www.nj.gov/labor/ea/employer-services/rate-info/"
+  },
+  {
+    "id": "us-nj-ratetables-2020",
+    "agency": "New Jersey Division of Taxation",
+    "title": "Tables for Percentage Method of Withholding (New Jersey Withholding Rate Tables A to E)",
+    "edition": "Applicable to wages paid on and after October 1, 2020",
+    "url": "https://www.nj.gov/treasury/taxation/pdf/withholdingtables.pdf"
+  },
+  {
+    "id": "us-nm-fyi104-2026",
+    "agency": "New Mexico Taxation and Revenue Department",
+    "title": "FYI-104, New Mexico Withholding Tax",
+    "edition": "Effective January 1, 2026 (REV. 11/2025)",
+    "url": "https://realfile.tax.newmexico.gov/FYI-104%202026.pdf"
+  },
+  {
+    "id": "us-nm-wc-fee",
+    "agency": "New Mexico Taxation and Revenue Department",
+    "title": "Withholding tax and workers' compensation fee",
+    "edition": "web page with dated amounts",
+    "url": "https://www.tax.newmexico.gov/businesses/withholding-tax-and-workers-compensation/"
+  },
+  {
+    "id": "us-ny-dbl",
+    "agency": "New York State Workers' Compensation Board",
+    "title": "Disability benefits and Paid Family Leave insurance: employers",
+    "edition": "undated web page",
+    "url": "https://www.wcb.ny.gov/content/main/DisabilityBenefits/employer-disability-benefits.jsp"
+  },
+  {
+    "id": "us-ny-mctmt",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "Metropolitan commuter transportation mobility tax: employers",
+    "edition": "updated July 2, 2026",
+    "url": "https://www.tax.ny.gov/bus/mctmt/emp.htm"
+  },
+  {
+    "id": "us-ny-nyc-nys50t-nyc-2026",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "NYS-50-T-NYC New York City Withholding Tax Tables and Methods",
+    "edition": "1/26",
+    "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nyc.pdf"
+  },
+  {
+    "id": "us-ny-nyc-nys50t-nyc-2027",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "NYS-50-T-NYC New York City Withholding Tax Tables and Methods",
+    "edition": "1/27",
+    "url": "https://www.tax.ny.gov/forms/publications/wt/nys50-t-nyc.htm"
+  },
+  {
+    "id": "us-ny-nys50t-nys-2026",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "NYS-50-T-NYS New York State Withholding Tax Tables and Methods",
+    "edition": "1/26",
+    "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nys.pdf"
+  },
+  {
+    "id": "us-ny-nys50t-nys-2027",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "NYS-50-T-NYS New York State Withholding Tax Tables and Methods",
+    "edition": "1/27",
+    "url": "https://www.tax.ny.gov/forms/publications/wt/nys50-t-nys.htm"
+  },
+  {
+    "id": "us-ny-pfl-2026",
+    "agency": "New York State Department of Financial Services",
+    "title": "Decision on premium rate for Paid Family Leave benefits and maximum employee contribution, 2026",
+    "edition": "2026",
+    "url": "https://www.dfs.ny.gov/apps-and-licensing/health-insurers/pfl-rate-decision-2026-page"
+  },
+  {
+    "id": "us-ny-pfl-2027",
+    "agency": "New York State Department of Financial Services",
+    "title": "Decision on premium rate for Paid Family Leave benefits and maximum employee contribution, 2027",
+    "edition": "August 31, 2026",
+    "url": "https://www.dfs.ny.gov/apps-and-licensing/health-insurers/pfl-rate-decision-2027-page"
+  },
+  {
+    "id": "us-ny-wage-base",
+    "agency": "New York State Department of Labor",
+    "title": "Unemployment insurance wage base by year",
+    "edition": "2026 and 2027",
+    "url": "https://dol.ny.gov/bizserve/ui/prg/rate/wbarchive"
+  },
+  {
+    "id": "us-ny-yonkers-nys50t-y-2026",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "NYS-50-T-Y Yonkers Withholding Tax Tables and Methods",
+    "edition": "1/26",
+    "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_y.pdf"
+  },
+  {
+    "id": "us-ny-yonkers-nys50t-y-2027",
+    "agency": "New York State Department of Taxation and Finance",
+    "title": "NYS-50-T-Y Yonkers Withholding Tax Tables and Methods",
+    "edition": "1/27",
+    "url": "https://www.tax.ny.gov/forms/publications/wt/nys50-t-y.htm"
+  },
+  {
+    "id": "us-oh-percentage-2025",
+    "agency": "Ohio Department of Taxation",
+    "title": "Employer Withholding Taxes - Percentage Method",
+    "edition": "Effective October 1, 2025",
+    "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_PercentageMethod_2025.pdf"
+  },
+  {
+    "id": "us-oh-percentage-2026",
+    "agency": "Ohio Department of Taxation",
+    "title": "Employer Withholding Taxes - Percentage Method",
+    "edition": "Effective August 1, 2026",
+    "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_PercentageMethod_2026.pdf"
+  },
+  {
+    "id": "us-ok-numbers-2026",
+    "agency": "Oklahoma Employment Security Commission",
+    "title": "Important numbers for employers",
+    "edition": "2026",
+    "url": "https://oklahoma.gov/content/dam/ok/en/oesc/images/misc/Employer-Improtant-Numbers-2026.pdf"
+  },
+  {
+    "id": "us-ok-numbers-2027",
+    "agency": "Oklahoma Employment Security Commission",
+    "title": "Important numbers for employers",
+    "edition": "2027",
+    "url": "https://oklahoma.gov/content/dam/ok/en/oesc/images/misc/Employer-Improtant-Numbers-2027.pdf"
+  },
+  {
+    "id": "us-ok-ow2-2026",
+    "agency": "Oklahoma Tax Commission",
+    "title": "2026 Oklahoma Income Tax Withholding Tables (Packet OW-2)",
+    "edition": "Revised 11-2025",
+    "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2026.pdf"
+  },
+  {
+    "id": "us-ok-ow2-2027",
+    "agency": "Oklahoma Tax Commission",
+    "title": "2027 Oklahoma Income Tax Withholding Tables (Packet OW-2)",
+    "edition": "Revised 11-2026",
+    "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2027.pdf"
+  },
+  {
+    "id": "us-or-206-436-2026",
+    "agency": "Oregon Department of Revenue",
+    "title": "Oregon Withholding Tax Formulas, 150-206-436",
+    "edition": "Rev. 12-31-25",
+    "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2026.pdf"
+  },
+  {
+    "id": "us-or-206-436-2027",
+    "agency": "Oregon Department of Revenue",
+    "title": "Oregon Withholding Tax Formulas, 150-206-436",
+    "edition": "Rev. 12-28-26",
+    "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2027.pdf"
+  },
+  {
+    "id": "us-or-combined-2026",
+    "agency": "Oregon Department of Revenue",
+    "title": "Oregon Combined Payroll Tax booklet, 150-211-155-2",
+    "edition": "2026",
+    "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf"
+  },
+  {
+    "id": "us-or-paid-leave",
+    "agency": "Paid Leave Oregon",
+    "title": "Paid Leave Oregon: employers",
+    "edition": "2026",
+    "url": "https://paidleave.oregon.gov/employers/"
+  },
+  {
+    "id": "us-or-stt",
+    "agency": "Oregon Department of Revenue",
+    "title": "Statewide transit tax",
+    "edition": "undated web page",
+    "url": "https://www.oregon.gov/dor/programs/businesses/Pages/Statewide-transit-tax.aspx"
+  },
+  {
+    "id": "us-or-transit-guide",
+    "agency": "Oregon Department of Revenue",
+    "title": "Oregon Transit Payroll Taxes, 150-211-503",
+    "edition": "see document",
+    "url": "https://www.oregon.gov/dor/forms/formspubs/transit-payroll-taxes_211-503.pdf"
+  },
+  {
+    "id": "us-or-ui-rates",
+    "agency": "Oregon Employment Department",
+    "title": "Current tax rate (2026 and 2027)",
+    "edition": "2026 and 2027",
+    "url": "https://www.oregon.gov/employ/Businesses/Tax/Pages/Current-Tax-Rate.aspx"
+  },
+  {
+    "id": "us-or-wbf-2027",
+    "agency": "Oregon Department of Consumer and Business Services",
+    "title": "2027 workers' compensation rate notice (form 3256)",
+    "edition": "2027",
+    "url": "https://www.oregon.gov/DCBS/reports/cost/Documents/3256-WCD-DO-rate-postcard-notice-2027.pdf"
+  },
+  {
+    "id": "us-pa-highlights",
+    "agency": "Pennsylvania Department of Labor and Industry, Office of Unemployment Compensation Tax Services",
+    "title": "Yearly tax highlights (2026 and 2027)",
+    "edition": "2026 and 2027",
+    "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/yearly-tax-highlights"
+  },
+  {
+    "id": "us-pa-rev415",
+    "agency": "Pennsylvania Department of Revenue",
+    "title": "REV-415, Employer Withholding Information Guide",
+    "edition": "(SU) 01-23",
+    "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf"
+  },
+  {
+    "id": "us-pr-booklet-2017",
+    "agency": "Departamento de Hacienda de Puerto Rico",
+    "title": "Retención en el Origen de la Contribución sobre Ingresos en el Caso de Salarios: Instrucciones a los Patronos / Withholding of Income Tax at Source on Wages: Instructions to Employers",
+    "edition": "wages paid after December 31, 2016",
+    "url": "https://hacienda.pr.gov/sites/default/files/tablas_retencion_2017_2.pdf"
+  },
+  {
+    "id": "us-pr-ley74",
+    "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+    "title": "Ley 74-1956, Ley de Seguridad de Empleo de Puerto Rico",
+    "edition": "revised January 14, 2025",
+    "url": "https://www.trabajo.pr.gov/docs/Division%20de%20Apelaciones/Ley%2074-1956,%20Ley%20de%20Seguridad%20de%20Empleo%20de%20Puerto%20Rico%20Revisada%20enero%202025.pdf"
+  },
+  {
+    "id": "us-pr-sinot",
+    "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+    "title": "SINOT",
+    "edition": "undated web page",
+    "url": "https://www.trabajo.pr.gov/sinot.asp"
+  },
+  {
+    "id": "us-sc-rates-2026",
+    "agency": "South Carolina Department of Employment and Workforce",
+    "title": "Previous years' tax contribution tables (2026 table)",
+    "edition": "2026",
+    "url": "https://dew.sc.gov/employers/tax-rate-information/previous-years-tax-contribution-tables"
+  },
+  {
+    "id": "us-sc-rates-2027",
+    "agency": "South Carolina Department of Employment and Workforce",
+    "title": "Tax rate information (2027 table)",
+    "edition": "2027",
+    "url": "https://dew.sc.gov/employers/tax-rate-information"
+  },
+  {
+    "id": "us-sc-wh1603f-2026",
+    "agency": "South Carolina Department of Revenue",
+    "title": "WH-1603F, Formula for Computing South Carolina 2026 Withholding Tax",
+    "edition": "Rev. 11/4/25",
+    "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2026.pdf"
+  },
+  {
+    "id": "us-sc-wh1603f-2027",
+    "agency": "South Carolina Department of Revenue",
+    "title": "WH-1603F, Formula for Computing South Carolina 2027 Withholding Tax",
+    "edition": "Rev. 10/28/26",
+    "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2027.pdf"
+  },
+  {
+    "id": "us-sd-ra-faq",
+    "agency": "South Dakota Department of Labor and Regulation",
+    "title": "Reemployment assistance tax: frequently asked questions",
+    "edition": "undated web page (2026 rules)",
+    "url": "https://dlr.sd.gov/ra/businesses/faq.aspx"
+  },
+  {
+    "id": "us-sd-ra-tax",
+    "agency": "South Dakota Department of Labor and Regulation",
+    "title": "Reemployment assistance for businesses (RA tax)",
+    "edition": "2026",
+    "url": "https://dlr.sd.gov/ra/businesses/default.aspx"
+  },
+  {
+    "id": "us-tn-ui-rates",
+    "agency": "Tennessee Department of Labor and Workforce Development",
+    "title": "Unemployment insurance tax rates",
+    "edition": "2026",
+    "url": "https://www.tn.gov/workforce/employers/tax-and-insurance-redirect/unemployment-insurance-tax/ui-tax-rates.html"
+  },
+  {
+    "id": "us-tx-rates",
+    "agency": "Texas Workforce Commission",
+    "title": "Unemployment insurance tax rates",
+    "edition": "2026",
+    "url": "https://www.twc.texas.gov/programs/unemployment-tax/tax-rates"
+  },
+  {
+    "id": "us-ut-excess-2026",
+    "agency": "Utah Department of Workforce Services, Unemployment Insurance",
+    "title": "Calculating excess wages",
+    "edition": "2026",
+    "url": "https://jobs.utah.gov/ui/employer/Public/Questions/ExcessWages.aspx"
+  },
+  {
+    "id": "us-ut-rates-2027",
+    "agency": "Utah Department of Workforce Services, Unemployment Insurance",
+    "title": "Tax rates",
+    "edition": "2027",
+    "url": "https://jobs.utah.gov/ui/employer/public/Questions/TaxRates.aspx"
+  },
+  {
+    "id": "us-va-faq",
+    "agency": "Virginia Employment Commission",
+    "title": "Employer FAQ (wage base and tax rates)",
+    "edition": "undated web page",
+    "url": "https://www.vec.virginia.gov/faqs?category=employers"
+  },
+  {
+    "id": "us-va-tables-2025-07",
+    "agency": "Virginia Department of Taxation",
+    "title": "Withholding Tables for Wages Paid after July 1, 2025",
+    "edition": "file name says July 2025 to December 2026; PDF created 2026-10-01",
+    "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/employer-withholding-tables-july-2025-december-2026-any.pdf"
+  },
+  {
+    "id": "us-va-tables-2027",
+    "agency": "Virginia Department of Taxation",
+    "title": "Withholding Table for Wages Paid January 1, 2027, to December 31, 2027",
+    "edition": "PDF created 2026-09-29",
+    "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/employer-withholding-tables-january-2027-and-later-any.pdf"
+  },
+  {
+    "id": "us-vi-rates-2027",
+    "agency": "Virgin Islands Department of Labor",
+    "title": "VIDOL announces 2027 unemployment insurance tax rates (with the 2026 wage base)",
+    "edition": "December 29, 2026",
+    "url": "https://www.vidol.gov/2026/12/29/vidol-announces-2027-unemployment-insurance-tax-rates/"
+  },
+  {
+    "id": "us-vt-gb1326",
+    "agency": "Vermont Department of Taxes",
+    "title": "GB-1326, Child Care Contribution",
+    "edition": "October 2024",
+    "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1326.pdf"
+  },
+  {
+    "id": "us-wa-lni-2027",
+    "agency": "Washington State Department of Labor and Industries",
+    "title": "2027 workers' compensation rates notice",
+    "edition": "2027",
+    "url": "https://www.lni.wa.gov/insurance/rates-risk-classes/rates-for-workers-compensation/rates-notice"
+  },
+  {
+    "id": "us-wa-paid-leave-2026",
+    "agency": "Washington State Employment Security Department, Paid Leave",
+    "title": "Estimate your Paid Leave payments",
+    "edition": "2026",
+    "url": "https://paidleave.wa.gov/estimate-your-paid-leave-payments/"
+  },
+  {
+    "id": "us-wa-toolkit",
+    "agency": "Washington State Employment Security Department, Paid Leave",
+    "title": "Employer Wage Reporting and Premiums Toolkit",
+    "edition": "v26.1, December 2026",
+    "url": "https://paidleave.wa.gov/app/uploads/2021/12/Employer-Wage-Reporting-and-Premiums-Toolkit-v26.1-2026.12.04.pdf"
+  },
+  {
+    "id": "us-wa-ui-rates-2026",
+    "agency": "Washington State Employment Security Department",
+    "title": "How we determine tax rates",
+    "edition": "2026",
+    "url": "https://esd.wa.gov/employer-requirements/unemployment-taxes/how-we-determine-tax-rates"
+  },
+  {
+    "id": "us-wa-wage-base-2027",
+    "agency": "Washington State Employment Security Department",
+    "title": "Taxable wage base (2026 and 2027)",
+    "edition": "2027",
+    "url": "https://esd.wa.gov/node/1254"
+  },
+  {
+    "id": "us-wi-w166-2026",
+    "agency": "Wisconsin Department of Revenue",
+    "title": "Publication W-166, Withholding Tax Guide, effective for withholding periods beginning on or after January 1, 2022",
+    "edition": "W-166 (1/26)",
+    "url": "https://www.revenue.wi.gov/dor%20publications/pb166.pdf"
+  },
+  {
+    "id": "us-wv-it100-2a-2026",
+    "agency": "West Virginia Tax Division",
+    "title": "IT-100.2A, Tables for Percentage Method of Withholding",
+    "edition": "March 2026",
+    "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf"
+  },
+  {
+    "id": "us-wy-wage-base",
+    "agency": "Wyoming Department of Workforce Services",
+    "title": "Unemployment taxable wage base",
+    "edition": "2027",
+    "url": "https://dws.wyo.gov/dws-division/unemployment-insurance/wyui/unemployment-taxable-wage-base/"
+  }
+]

@@ -37,7 +37,7 @@ public static class PayrollWorkSites
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(profile);
 
-        var team = await TeamJurisdictionsAsync(services, profile, cancellationToken);
+        var team = await TeamJurisdictionsAsync(services, profile.WorkSiteTeamId, cancellationToken);
 
         if (team.Count > 0)
         {
@@ -52,10 +52,35 @@ public static class PayrollWorkSites
         return [.. (employer?.WorkJurisdictions ?? []).Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))];
     }
 
-    private static async Task<List<string>> TeamJurisdictionsAsync(IServiceProvider services, EmployeePayProfile profile, CancellationToken cancellationToken)
+    /// <summary>
+    /// Gets the jurisdictions of site teams, for the ones that have any.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="siteTeamIds">The site teams.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The jurisdictions, by site team.</returns>
+    public static async Task<IReadOnlyDictionary<string, IList<string>>> OfSitesAsync(IServiceProvider services, IEnumerable<string> siteTeamIds, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrEmpty(profile.WorkSiteTeamId) || services.GetService<PayrollTeamsFeature>() is null || services.GetService<ITeamManager>() is not { } teams
-            || await teams.FindByIdAsync(profile.WorkSiteTeamId, cancellationToken) is not { } site
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(siteTeamIds);
+
+        var result = new Dictionary<string, IList<string>>(StringComparer.Ordinal);
+
+        foreach (var id in siteTeamIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
+        {
+            if (await TeamJurisdictionsAsync(services, id, cancellationToken) is { Count: > 0 } jurisdictions)
+            {
+                result[id] = jurisdictions;
+            }
+        }
+
+        return result;
+    }
+
+    private static async Task<List<string>> TeamJurisdictionsAsync(IServiceProvider services, string siteTeamId, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(siteTeamId) || services.GetService<PayrollTeamsFeature>() is null || services.GetService<ITeamManager>() is not { } teams
+            || await teams.FindByIdAsync(siteTeamId, cancellationToken) is not { } site
             || !site.TryGet<PayrollTeamSettings>(out var settings) || settings is null)
         {
             return [];

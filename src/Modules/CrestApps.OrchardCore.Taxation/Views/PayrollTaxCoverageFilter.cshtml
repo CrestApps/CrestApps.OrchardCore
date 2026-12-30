@@ -1,0 +1,21 @@
+@model PayrollTaxCoverageFilterViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Jurisdictions"]" data-dropdown-align-right="auto" aria-label="@T["Jurisdictions"]" data-payroll-tax-coverage="show" asp-items="Model.Shows"></select>
+</div>
+<div class="btn-group filter">
+    <select class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Pay dates in"]" data-dropdown-align-right="auto" aria-label="@T["Pay dates in"]" data-payroll-tax-coverage="year" asp-items="Model.Years"></select>
+</div>
+
+<script at="Foot">
+    document.querySelectorAll('[data-payroll-tax-coverage]').forEach(select => {
+        select.addEventListener('change', () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set(select.dataset.payrollTaxCoverage, select.value);
+            window.location.href = url.toString();
+        });
+    });
+</script>

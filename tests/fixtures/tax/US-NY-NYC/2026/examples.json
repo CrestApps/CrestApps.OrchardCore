@@ -1,0 +1,186 @@
+[
+  {
+    "page": 27,
+    "text": "Method II Single example 1",
+    "period": "weekly",
+    "wages": 400,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 3
+    },
+    "expected": 6.11,
+    "intermediate": {
+      "deductionAndExemption": 153.9,
+      "net": 246.1,
+      "line": 3,
+      "subtract": 167,
+      "rate": 0.0325,
+      "product": 2.57,
+      "plus": 3.54,
+      "sum": 6.11
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Single example 2",
+    "period": "semimonthly",
+    "wages": 5000,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 1
+    },
+    "expected": 188.8,
+    "intermediate": {
+      "deductionAndExemption": 250.0,
+      "net": 4750.0,
+      "line": 6,
+      "subtract": 2500,
+      "rate": 0.0425,
+      "product": 95.63,
+      "plus": 93.17,
+      "sum": 188.8
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Single example 3",
+    "period": "monthly",
+    "wages": 50000,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 3
+    },
+    "expected": 2070.5,
+    "intermediate": {
+      "deductionAndExemption": 666.6,
+      "net": 49333.4,
+      "line": 6,
+      "subtract": 5000,
+      "rate": 0.0425,
+      "product": 1884.17,
+      "plus": 186.33,
+      "sum": 2070.5
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Single example 4",
+    "period": "daily",
+    "wages": 750,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 29.51,
+    "intermediate": {
+      "deductionAndExemption": 26.95,
+      "net": 723.05,
+      "line": 6,
+      "subtract": 231,
+      "rate": 0.0425,
+      "product": 20.91,
+      "plus": 8.6,
+      "sum": 29.51
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Married example 1",
+    "period": "weekly",
+    "wages": 400,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 4
+    },
+    "expected": 5.17,
+    "intermediate": {
+      "deductionAndExemption": 182.75,
+      "net": 217.25,
+      "line": 3,
+      "subtract": 167,
+      "rate": 0.0325,
+      "product": 1.63,
+      "plus": 3.54,
+      "sum": 5.17
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Married example 2",
+    "period": "semimonthly",
+    "wages": 5000,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 3
+    },
+    "expected": 184.37,
+    "intermediate": {
+      "deductionAndExemption": 354.1,
+      "net": 4645.9,
+      "line": 6,
+      "subtract": 2500,
+      "rate": 0.0425,
+      "product": 91.2,
+      "plus": 93.17,
+      "sum": 184.37
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Married example 3",
+    "period": "monthly",
+    "wages": 50000,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 3
+    },
+    "expected": 2068.73,
+    "intermediate": {
+      "deductionAndExemption": 708.2,
+      "net": 49291.8,
+      "line": 6,
+      "subtract": 5000,
+      "rate": 0.0425,
+      "product": 1882.4,
+      "plus": 186.33,
+      "sum": 2068.73
+    }
+  },
+  {
+    "page": 27,
+    "text": "Method II Married example 4",
+    "period": "daily",
+    "wages": 750,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 2
+    },
+    "expected": 29.43,
+    "intermediate": {
+      "deductionAndExemption": 28.85,
+      "net": 721.15,
+      "line": 6,
+      "subtract": 231,
+      "rate": 0.0425,
+      "product": 20.83,
+      "plus": 8.6,
+      "sum": 29.43
+    }
+  },
+  {
+    "page": 32,
+    "text": "Conversion of tables: quarterly wages, a third is looked up in the monthly married table, times 3",
+    "period": "quarterly",
+    "wages": 6750,
+    "certificate": {
+      "FilingStatus": "Married",
+      "Allowances": 2
+    },
+    "expected": 142.65,
+    "intermediate": {
+      "monthlyWages": 2250,
+      "monthlyTableAmount": 47.55
+    },
+    "method": "wage bracket table"
+  }
+]

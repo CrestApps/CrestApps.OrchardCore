@@ -33,7 +33,7 @@ public static class PayrollJournal
 
         settings ??= new PayrollJournalSettings();
 
-        foreach (var line in statement.Lines)
+        foreach (var line in statement.Lines.Where(line => !line.IsRecordOnly))
         {
             if (line.Amount == 0)
             {

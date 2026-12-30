@@ -1,0 +1,31 @@
+{
+  "jurisdiction": "US-CO",
+  "status": "unavailable",
+  "gaps": [
+    "tax.colorado.gov refuses automated requests (reported before this work started, so it was not requested again).",
+    "Possible official copies are on hosts that this environment does not allow: spl.cde.state.co.us (Colorado State Library, state publications; search results show older DR 1098 editions there) and www.cu.edu (University of Colorado, a copy of the 2027 DR 0004 certificate).",
+    "Everything is missing: the 2026 formula, the 2027 brackets and allowances, DR 0004, returns.",
+    "According to search results a 2027 DR 1098 dated 11/17/26 is published, after two drafts (flat and graduated). Its figures were not read and none is recorded here."
+  ],
+  "sources": [],
+  "addressesNotRead": [
+    "https://tax.colorado.gov/sites/default/files/2026-11/DR_1098_2027.pdf",
+    "https://tax.colorado.gov/DR1098",
+    "https://tax.colorado.gov/sites/default/files/2026-11/DR0004_2027.pdf",
+    "https://tax.colorado.gov/withholding-tax-guide",
+    "https://www.cu.edu/doc/dr-0004-2027-colorado-employee-withholding-certificatepdf-1"
+  ],
+  "confirmedByOtherStates": [],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

@@ -1,0 +1,119 @@
+[
+  {
+    "page": 19,
+    "text": "single, 1375 semimonthly",
+    "period": "semimonthly",
+    "wages": 1375,
+    "certificate": {
+      "FilingStatus": "single"
+    },
+    "expected": 33,
+    "intermediate": {
+      "beforeRounding": 32.101
+    }
+  },
+  {
+    "page": 19,
+    "text": "married-filing-jointly-both-working, 3642 biweekly",
+    "period": "biweekly",
+    "wages": 3642,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly-both-working"
+    },
+    "expected": 145,
+    "intermediate": {
+      "beforeRounding": 145.216
+    }
+  },
+  {
+    "page": 19,
+    "text": "single, 475 weekly",
+    "period": "weekly",
+    "wages": 475,
+    "certificate": {
+      "FilingStatus": "single"
+    },
+    "expected": 7,
+    "intermediate": {
+      "beforeRounding": 7.332
+    }
+  },
+  {
+    "page": 20,
+    "text": "married-filing-jointly, 1416 semimonthly",
+    "period": "semimonthly",
+    "wages": 1416,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly"
+    },
+    "expected": 2,
+    "intermediate": {
+      "beforeRounding": 1.551
+    }
+  },
+  {
+    "page": 20,
+    "text": "married-filing-jointly, 7335 biweekly",
+    "period": "biweekly",
+    "wages": 7335,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly"
+    },
+    "expected": 292,
+    "intermediate": {
+      "beforeRounding": 292.132
+    }
+  },
+  {
+    "page": 20,
+    "text": "married-filing-jointly, 725 weekly",
+    "period": "weekly",
+    "wages": 725,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly"
+    },
+    "expected": 4,
+    "intermediate": {
+      "beforeRounding": 4.089
+    }
+  },
+  {
+    "page": 21,
+    "text": "head-of-household, 1375 semimonthly",
+    "period": "semimonthly",
+    "wages": 1375,
+    "certificate": {
+      "FilingStatus": "head-of-household"
+    },
+    "expected": 16,
+    "intermediate": {
+      "beforeRounding": 15.792
+    }
+  },
+  {
+    "page": 21,
+    "text": "head-of-household, 4950 biweekly",
+    "period": "biweekly",
+    "wages": 4950,
+    "certificate": {
+      "FilingStatus": "head-of-household"
+    },
+    "expected": 190,
+    "intermediate": {
+      "beforeRounding": 190.014
+    }
+  },
+  {
+    "page": 21,
+    "text": "head-of-household, 575 weekly",
+    "period": "weekly",
+    "wages": 575,
+    "certificate": {
+      "FilingStatus": "head-of-household"
+    },
+    "expected": 5,
+    "intermediate": {
+      "beforeRounding": 4.512
+    }
+  }
+]

@@ -1,0 +1,216 @@
+{
+  "jurisdiction": "US-PR",
+  "sources": [
+    {
+      "id": "us-pr-ley74",
+      "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+      "title": "Ley 74-1956, Ley de Seguridad de Empleo de Puerto Rico",
+      "edition": "revised January 14, 2025",
+      "url": "https://www.trabajo.pr.gov/docs/Division%20de%20Apelaciones/Ley%2074-1956,%20Ley%20de%20Seguridad%20de%20Empleo%20de%20Puerto%20Rico%20Revisada%20enero%202025.pdf",
+      "sha256": "acf8248c9140f6f60002040839c4708e58156f46da2d5912491d01e9d076ee7e",
+      "fetched": "2026-12-30",
+      "pages": 101,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-contributivo",
+      "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+      "title": "Servicio Contributivo",
+      "edition": "undated web page",
+      "url": "https://www.trabajo.pr.gov/servicio_contributivo.asp",
+      "sha256": "63fa41aa5cb2fef439b9084551bc6c18d83361e7091b1c5684f42331032dfa83",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-sinot",
+      "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+      "title": "SINOT",
+      "edition": "undated web page",
+      "url": "https://www.trabajo.pr.gov/sinot.asp",
+      "sha256": "bc804f784087d8dbcfce0678a00fe67c3a5afbbc9d9beb469d773549dfe5666d",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-sinot-reg2",
+      "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+      "title": "Reglamento número 2, SINOT",
+      "edition": "Rev. 2011",
+      "url": "https://www.trabajo.pr.gov/docs/Libreria_Laboral/SINOT/Reglamento%20SINOT%20Num2.pdf",
+      "sha256": "1c71c5f6cc1e0c674c06d8f3c4aa4db2b72cf9d5ba3f372af6f1270e05e20fc4",
+      "fetched": "2026-12-30",
+      "pages": 23,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-choferes",
+      "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+      "title": "Seguro Choferil",
+      "edition": "undated web page",
+      "url": "https://www.trabajo.pr.gov/seguro_choferil.asp",
+      "sha256": "69ce9e0329b18661b8f85f50d0a715c8ebff3a97a64d44275caae871ed4d3ca4",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pr-fomento",
+      "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+      "title": "Fomento del Trabajo",
+      "edition": "undated web page",
+      "url": "https://www.trabajo.pr.gov/fomento_del_trabajo.asp",
+      "sha256": "1e7c37006f956e9b09909cb439dc40c193b44e8d7e90019cd698cfae4e79deff",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The unemployment rate table in force in 2026 and 2027, and so the new employer rate: the department's public pages do not give it; only the employer's portal and notice do.",
+    "The SINOT and chauffeurs' insurance pages carry no year.",
+    "The wage file layout was not found."
+  ],
+  "unemployment": {
+    "agency": "Departamento del Trabajo y Recursos Humanos de Puerto Rico",
+    "years": {
+      "2026": {
+        "wageBase": 7000,
+        "source": "us-pr-ley74",
+        "page": 44,
+        "newEmployerRate": null,
+        "rateNote": "The new employer rate is the last line of the rate table (A to H) in force that year: 2.7% to 3.4% (p. 50). Which table is in force was not found. The wage base is set by law since 1992, with no end date.",
+        "newEmployerRateRange": {
+          "from": 0.027,
+          "to": 0.034
+        },
+        "newEmployerRateRangePage": 50
+      },
+      "2027": {
+        "wageBase": 7000,
+        "source": "us-pr-ley74",
+        "page": 44,
+        "newEmployerRate": null,
+        "rateNote": "The new employer rate is the last line of the rate table (A to H) in force that year: 2.7% to 3.4% (p. 50). Which table is in force was not found. The wage base is set by law since 1992, with no end date.",
+        "newEmployerRateRange": {
+          "from": 0.027,
+          "to": 0.034
+        },
+        "newEmployerRateRangePage": 50
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Contribución especial",
+        "code": "ESPECIAL",
+        "rate": 0.01,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-pr-ley74",
+        "page": 54,
+        "includedInNewEmployerRate": false,
+        "note": "Every employer except government agencies, since January 1, 1992. An employer whose rate is over 4.4% pays the difference between 5.4% and its rate."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "SINOT",
+      "name": "Seguro por Incapacidad No Ocupacional Temporal",
+      "kind": "disability",
+      "years": {
+        "2026": {
+          "employeeRate": 0.003,
+          "employerRate": 0.003,
+          "wageBase": 9000,
+          "yearlyMaximumEmployee": 27.0,
+          "yearlyMaximumEmployer": 27.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-pr-sinot",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.006,
+          "note": "The page carries no year; the amount is set by law. Nothing read gives a different figure for 2026 or 2027."
+        },
+        "2027": {
+          "employeeRate": 0.003,
+          "employerRate": 0.003,
+          "wageBase": 9000,
+          "yearlyMaximumEmployee": 27.0,
+          "yearlyMaximumEmployer": 27.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-pr-sinot",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.006,
+          "note": "The page carries no year; the amount is set by law. Nothing read gives a different figure for 2026 or 2027."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "0.60% of the wage, up to $9,000 in the calendar year. The employee's part may not be more than 0.30%; the employer pays the rest, or all of it.",
+      "privatePlan": "Approved private plans (planes privados) are allowed. They may not ask employees for more than section 8 of the law, except for added benefits, by majority consent and with approval (Reglamento 2, p. 15).",
+      "exemptions": "Nonprofit institutions, private household employers, municipal, state and federal government, drivers (choferes) and employees of the agricultural phase. An exempt employer may insure voluntarily.",
+      "taxableWages": "First $9,000 of wages in a calendar year."
+    },
+    {
+      "code": "CHAUFFEURS",
+      "name": "Seguro Social para Choferes y Otros Empleados",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-pr-choferes",
+          "page": 1,
+          "perWeekEmployee": 0.5,
+          "perWeekEmployer": 0.3,
+          "note": "The page carries no year; the amount is set by law. Nothing read gives a different figure for 2026 or 2027. The page writes \".30¢\" and \".50¢\", read here as 30 and 50 cents."
+        },
+        "2027": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-pr-choferes",
+          "page": 1,
+          "perWeekEmployee": 0.5,
+          "perWeekEmployer": 0.3,
+          "note": "The page carries no year; the amount is set by law. Nothing read gives a different figure for 2026 or 2027. The page writes \".30¢\" and \".50¢\", read here as 30 and 50 cents."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "For each week or part of a week worked, the employer pays 30 cents and deducts 50 cents from the employee. A driver who is their own employer pays 80 cents.",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": "Weeks or parts of a week worked, not wages. Covers any employee whose employer requires or allows them to drive a motor vehicle usually and regularly as part of the job."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "The Portal de Servicios a Patronos imports a wage file in a set format. The layout was not found.",
+    "source": ""
+  }
+}

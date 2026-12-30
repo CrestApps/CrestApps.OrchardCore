@@ -1,0 +1,67 @@
+{
+  "jurisdiction": "US-IN",
+  "sources": [
+    {
+      "id": "us-in-rate",
+      "agency": "Indiana Department of Workforce Development",
+      "title": "Employer guide: rate computation",
+      "edition": "undated web page",
+      "url": "https://www.in.gov/dwd/indiana-unemployment/employers/employer-guide/rate-computation/",
+      "sha256": "9f63756c736a35e80ba92e35f091e431d25a5602b190267b88ca8855964b6b5b",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-new-employer",
+      "agency": "Indiana Department of Workforce Development",
+      "title": "Employer guide: new employer premium rate",
+      "edition": "undated web page",
+      "url": "https://www.in.gov/dwd/indiana-unemployment/employers/employer-guide/rate-computation/new-employer-premium-rate/",
+      "sha256": "ec054c44557e36590813cb860cd6e21c4dbfbdcdc90c617e5ca72342ed49ba48",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-files",
+      "agency": "Indiana Department of Workforce Development",
+      "title": "File specifications",
+      "edition": "undated web page",
+      "url": "https://www.in.gov/dwd/indiana-unemployment/employers/faqs/ess-enhancement-faq/file-specifications/",
+      "sha256": "c68f6102f5eb497d81c0e095dc62973d98fbcd858e88f89f8b8d2168ecda1987",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The pages carry no year. They are what the agency shows on December 29, 2026, so they fill 2026; nothing read confirms 2027. The employer handbook (revised July 1, 2025) is for 2025.",
+    "The solvency surcharge (a percent of the premium) for 2026 and 2027 was not found: the handbook gives 0 percent for 2025. New employers are exempt from it."
+  ],
+  "unemployment": {
+    "agency": "Indiana Department of Workforce Development",
+    "years": {
+      "2026": {
+        "wageBase": 9500,
+        "source": "us-in-rate",
+        "page": 1,
+        "newEmployerRate": 0.025,
+        "rateNote": "Most new employers. Construction: \"2.5%, the lesser of 4.0 or the average rate for all construction companies\". Governmental entities: 1.6%, unless reimbursing.",
+        "rateSource": "us-in-new-employer"
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "CSV",
+    "note": "CSV or ICESA text file, with updated specifications.",
+    "source": "us-in-files"
+  }
+}

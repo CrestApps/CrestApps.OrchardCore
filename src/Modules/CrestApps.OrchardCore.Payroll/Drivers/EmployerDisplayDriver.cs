@@ -35,6 +35,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private static readonly LocalizationSource _signatoryAndContactSource = LocalizationSource.Create<EmployerDisplayDriver>("Signatory and contact");
     private static readonly LocalizationSource _taxRegistrationsSource = LocalizationSource.Create<EmployerDisplayDriver>("Tax registrations");
     private static readonly LocalizationSource _taxExceptionsSource = LocalizationSource.Create<EmployerDisplayDriver>("Taxes calculated elsewhere");
+    private static readonly LocalizationSource _sizeAndPlansSource = LocalizationSource.Create<EmployerDisplayDriver>("Employer size and private plans");
     private static readonly LocalizationSource _assignedRatesSource = LocalizationSource.Create<EmployerDisplayDriver>("Assigned rates");
     private static readonly LocalizationSource _addressSource = LocalizationSource.Create<EmployerDisplayDriver>("Address");
 
@@ -151,6 +152,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         employer.Registrations = ReadRegistrations(model.Registrations);
         employer.TaxValues = ReadTaxValues(model.TaxValueRows, context);
         employer.TaxExceptions = ReadTaxExceptions(model.TaxExceptions, employer.TaxExceptions);
+        employer.Headcounts = ReadHeadcounts(model.Headcounts);
+        employer.PrivatePlans = ReadPrivatePlans(model.PrivatePlans);
         employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? [])
             .Where(jurisdiction => !string.IsNullOrWhiteSpace(jurisdiction))
             .Select(jurisdiction => jurisdiction.Trim().ToUpperInvariant())
@@ -305,6 +308,28 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             {
                 model.TaxEditors = await TaxValueEditorsAsync(employer);
             }).Location(l => l.Zone("Content", "1").Card(_assignedRatesSource, "35")),
+            Initialize<EmployerViewModel>("EmployerSizeAndPlans_Edit", async model =>
+            {
+                model.Headcounts = [.. (employer.Headcounts ?? []).Select(count => new EmployerHeadcountRow
+                {
+                    Jurisdiction = count.Jurisdiction,
+                    Employees = count.Employees,
+                    From = count.EffectiveFrom == default ? null : count.EffectiveFrom,
+                })];
+                model.PrivatePlans = [.. (employer.PrivatePlans ?? []).Select(plan => new EmployerPrivatePlanRow
+                {
+                    Program = plan.Program,
+                    Approval = plan.Approval,
+                    From = plan.EffectiveFrom == default ? null : plan.EffectiveFrom,
+                    To = plan.EffectiveTo,
+                })];
+                model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
+                model.ProgramOptions = [.. (await RulesAsync())
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.Program))
+                    .GroupBy(rule => rule.Program.Trim(), StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(group => group.Key, StringComparer.Ordinal)
+                    .Select(group => new SelectListItem(group.OrderByDescending(rule => rule.EffectiveFrom).First().Name, group.Key))];
+            }).Location(l => l.Zone("Content", "1").Card(_sizeAndPlansSource, "36")),
             Initialize<EmployerViewModel>("EmployerTaxExceptions_Edit", async model =>
             {
                 foreach (var exception in employer.TaxExceptions ?? [])
@@ -328,6 +353,27 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .Order(StringComparer.Ordinal)];
             }).Location(l => l.Zone("Content", "1").Card(_taxExceptionsSource, "37")));
+
+    /// <summary>
+    /// Reads the rows of the employer's size. A row without its day or its number is kept, for the handler to refuse as it
+    /// does for a recipe.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The numbers.</returns>
+    internal static IList<EmployerHeadcount> ReadHeadcounts(IEnumerable<EmployerHeadcountRow> rows)
+        => [.. (rows ?? [])
+            .Where(row => row is not null && !(string.IsNullOrWhiteSpace(row.Jurisdiction) && row.Employees is null && row.From is null))
+            .Select(row => new EmployerHeadcount { Jurisdiction = row.Jurisdiction, Employees = row.Employees ?? -1, EffectiveFrom = row.From ?? default })];
+
+    /// <summary>
+    /// Reads the rows of the private plans.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The plans.</returns>
+    internal static IList<EmployerPrivatePlan> ReadPrivatePlans(IEnumerable<EmployerPrivatePlanRow> rows)
+        => [.. (rows ?? [])
+            .Where(row => row is not null && !(string.IsNullOrWhiteSpace(row.Program) && string.IsNullOrWhiteSpace(row.Approval) && row.From is null && row.To is null))
+            .Select(row => new EmployerPrivatePlan { Program = row.Program, Approval = row.Approval, EffectiveFrom = row.From ?? default, EffectiveTo = row.To })];
 
     /// <summary>
     /// Reads the rows of the taxes calculated elsewhere. A row nobody changed keeps who recorded it and when; a new or
@@ -406,13 +452,20 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 code,
                 string.IsNullOrWhiteSpace(rule?.Name) ? code : rule.Name,
                 kind,
-                kind == IncomeTaxPayerValueKinds.Multiplier ? rule.ShareMultiplier : rule?.Rate,
+                kind switch
+                {
+                    IncomeTaxPayerValueKinds.Multiplier => rule.ShareMultiplier,
+                    IncomeTaxPayerValueKinds.HourlyAmount => rule.HourlyAmount,
+                    IncomeTaxPayerValueKinds.PaidShare => 0m,
+                    _ => rule?.Rate,
+                },
                 [.. rows.Select(rate => new EmployerTaxValueRow
                 {
                     TaxCode = code,
                     Rate = rate.Rate.ToString("0.####", CultureInfo.InvariantCulture),
                     From = rate.EffectiveFrom == default ? null : rate.EffectiveFrom,
-                })]));
+                })],
+                rule?.NewPayerValue));
         }
 
         return [.. editors.OrderBy(editor => editor.IsUnused).ThenBy(editor => editor.Name, StringComparer.CurrentCultureIgnoreCase)];

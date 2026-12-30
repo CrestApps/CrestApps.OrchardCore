@@ -1,0 +1,22 @@
+{
+  "jurisdiction": "US-MS",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base, new employer rate and the training contributions for 2026 and 2027: mdes.ms.gov forwards every request to www.mdes.ms.gov, which the network settings do not allow. Address of the figures: https://mdes.ms.gov/employers/unemployment-tax/reporting-and-filing/unemployment-tax-rates/."
+  ],
+  "unemployment": {
+    "agency": "Mississippi Department of Employment Security",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: www.mdes.ms.gov is not allowed.",
+    "source": ""
+  }
+}

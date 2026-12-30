@@ -1,0 +1,55 @@
+[
+  {
+    "page": 19,
+    "text": "Unmarried, $450.00 weekly, single with two allowances, percentage method",
+    "period": "weekly",
+    "wages": 450,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 4,
+    "intermediate": {
+      "method": "percentage",
+      "standardDeduction": 245.19,
+      "allowances": 96.16,
+      "netWages": 108.65
+    }
+  },
+  {
+    "page": 20,
+    "text": "Unmarried, $450.00 weekly, single with two allowances, annualized method",
+    "period": "weekly",
+    "wages": 450,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 2
+    },
+    "expected": 4,
+    "intermediate": {
+      "method": "annualized",
+      "annualWages": 23400,
+      "deductions": 17750,
+      "netAnnualWages": 5650,
+      "annualTax": 202.84
+    }
+  },
+  {
+    "page": 11,
+    "text": "Nonresident alien, $500 monthly in February 2027, NC-4 NRA with no allowances and $44 on Line 2; with the limit",
+    "period": "monthly",
+    "wages": 500,
+    "certificate": {
+      "FilingStatus": "Single",
+      "Allowances": 0,
+      "NonresidentAlienAdditional": 44
+    },
+    "expected": 18,
+    "intermediate": {
+      "tableTax": 0,
+      "limit": "500 x 3.59%",
+      "withoutTheLimit": 39,
+      "note": "the example says $44 on Line 2 but $39 withheld without the limit; $39 is the monthly amount of the chart"
+    }
+  }
+]

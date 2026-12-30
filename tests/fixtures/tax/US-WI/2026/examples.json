@@ -1,0 +1,56 @@
+[
+  {
+    "page": 26,
+    "text": "Example 1: single, 350 a week, one exemption",
+    "period": "weekly",
+    "wages": 350,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Exemptions": 1
+    },
+    "expected": 7.59,
+    "intermediate": {
+      "annualGross": 18200,
+      "deduction": 6651.6,
+      "exemptions": 400,
+      "annualNetWage": 11148.4,
+      "annualTax": 394.65
+    }
+  },
+  {
+    "page": 26,
+    "text": "Example 2: single, 500 a week, three exemptions (ends on p. 27)",
+    "period": "weekly",
+    "wages": 500,
+    "certificate": {
+      "WithholdingStatus": "Single",
+      "Exemptions": 3
+    },
+    "expected": 14.34,
+    "intermediate": {
+      "annualGross": 26000,
+      "deduction": 5715.6,
+      "exemptions": 1200,
+      "annualNetWage": 19084.4,
+      "annualTax": 745.78
+    }
+  },
+  {
+    "page": 27,
+    "text": "Example 3: married, 1,000 biweekly, three exemptions",
+    "period": "biweekly",
+    "wages": 1000,
+    "certificate": {
+      "WithholdingStatus": "Married",
+      "Exemptions": 3
+    },
+    "expected": 22.08,
+    "intermediate": {
+      "annualGross": 26000,
+      "deduction": 9406.4,
+      "exemptions": 1200,
+      "annualNetWage": 15393.6,
+      "annualTax": 574.16
+    }
+  }
+]

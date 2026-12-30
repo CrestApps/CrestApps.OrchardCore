@@ -1,0 +1,21 @@
+[
+  {
+    "page": 2,
+    "text": "John claims himself, his spouse and three children; semi-monthly pay of $2,649",
+    "period": "semimonthly",
+    "wages": 2649,
+    "certificate": {
+      "PersonalExemptions": 5,
+      "AgeAndBlindExemptions": 0
+    },
+    "expected": 108.42,
+    "intermediate": {
+      "annualGross": 63576,
+      "deductionAndExemptions": 13850,
+      "taxableIncome": 49726,
+      "excessOver17000": 32726,
+      "annualTax": 2602,
+      "note": "the document rounds the annual tax to a whole dollar"
+    }
+  }
+]

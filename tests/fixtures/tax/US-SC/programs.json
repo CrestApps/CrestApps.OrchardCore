@@ -1,0 +1,87 @@
+{
+  "jurisdiction": "US-SC",
+  "sources": [
+    {
+      "id": "us-sc-rates-2026",
+      "agency": "South Carolina Department of Employment and Workforce",
+      "title": "Previous years' tax contribution tables (2026 table)",
+      "edition": "2026",
+      "url": "https://dew.sc.gov/employers/tax-rate-information/previous-years-tax-contribution-tables",
+      "sha256": "029f3a01d7fde40282685108a8e929e57dfe8e0446e5358e3728abd4667e6ce5",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-sc-rates-2027",
+      "agency": "South Carolina Department of Employment and Workforce",
+      "title": "Tax rate information (2027 table)",
+      "edition": "2027",
+      "url": "https://dew.sc.gov/employers/tax-rate-information",
+      "sha256": "2f4282e1ca0b8f043615990684156ad4522ca555d2a76077cc4320ad2e071c5a",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "The wage file layout (SUITS) was not found."
+  ],
+  "unemployment": {
+    "agency": "South Carolina Department of Employment and Workforce",
+    "years": {
+      "2026": {
+        "wageBase": 14000,
+        "source": "us-sc-rates-2026",
+        "page": 1,
+        "newEmployerRate": 0.0106,
+        "rateNote": "Rate class 30: base rate 1.000% plus the 0.060% contingency assessment. New employers get class 12 or 1%, whichever is higher. No solvency surcharge."
+      },
+      "2027": {
+        "wageBase": 14000,
+        "source": "us-sc-rates-2027",
+        "page": 1,
+        "newEmployerRate": 0.0106,
+        "rateNote": "Rate class 30: base rate 1.000% plus the 0.060% contingency assessment. New employers get class 12 or 1%, whichever is higher. No solvency surcharge."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Departmental Administrative Contingency Assessment",
+        "code": "DACA",
+        "rate": 0.0006,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-sc-rates-2027",
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": 0.0006,
+          "2027": 0.0006
+        }
+      },
+      {
+        "name": "Solvency surcharge",
+        "code": "SOLV",
+        "rate": 0,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-sc-rates-2027",
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": 0,
+          "2027": 0
+        },
+        "note": "0.000% in both years."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Reports are filed in SUITS. The file layout was not found.",
+    "source": ""
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "source": "us-nc-nc30-2027",
+  "cells": 23760,
+  "wageInBracket": null,
+  "rounding": "whole dollars",
+  "page": 21,
+  "notes": "Pages 21-56. status 'single' is the table 'Single Person, Married Person, or Surviving Spouse'. The document says the tables calculate the tax 'based on an income range' (p. 16) without naming the wage; every cell equals the annualized method at the middle of the bracket. Above the last row (weekly 2,440 single and 2,160 head of household, biweekly 4,985 and 4,330, semimonthly 5,025 and 4,390, monthly 10,520 and 8,780) the percentage method applies, so there is no open row. No daily table."
+}
