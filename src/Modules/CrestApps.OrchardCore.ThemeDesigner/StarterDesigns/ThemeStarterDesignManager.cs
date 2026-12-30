@@ -269,6 +269,11 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
             }
         }
 
+        if (_sectionSource is not null)
+        {
+            sections = await ShowWhatListsHoldAsync(sections, design.MaxSections, notes);
+        }
+
         foreach (var section in _sectionSource is null ? [] : sections)
         {
             section.Show ??= await _sectionSource.GetOrderAsync(section.ContentType);
@@ -280,6 +285,45 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         }
 
         return sections;
+    }
+
+    // The page of a list is one item, so a section of it would show one link and none of the drinks or events people mean.
+    private async Task<List<ThemeStarterDesignSection>> ShowWhatListsHoldAsync(IReadOnlyCollection<ThemeStarterDesignSection> sections, int max, List<string> notes)
+    {
+        var result = new List<ThemeStarterDesignSection>();
+        var room = Math.Max(0, max - sections.Count);
+
+        foreach (var section in sections)
+        {
+            var held = await _sectionSource.ListHeldTypesAsync(section.ContentType) ?? [];
+
+            if (held.Count == 0)
+            {
+                result.Add(section);
+
+                continue;
+            }
+
+            var added = held
+                .Where(type => !sections.Concat(result).Any(other => string.Equals(other.ContentType?.Trim(), type, StringComparison.OrdinalIgnoreCase)))
+                .Take(room + 1)
+                .ToArray();
+
+            room -= Math.Max(0, added.Length - 1);
+            result.AddRange(added.Select((type, index) => new ThemeStarterDesignSection
+            {
+                ContentType = type,
+                Heading = index == 0 ? section.Heading : null,
+                Text = index == 0 ? section.Text : null,
+                Show = section.Show,
+
+                // One is how many pages the list has.
+                Count = section.Count == 1 ? ThemeStarterDesignSection.DefaultCount : section.Count,
+            }));
+            notes.Add(S["'{0}' is the page of a list, so the home page shows what the list holds: {1}.", section.ContentType, string.Join(", ", held)]);
+        }
+
+        return result;
     }
 
     // A section that shows what comes next needs dates. What it does without them is said, so it can be put right.
@@ -383,6 +427,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         var before = new ThemeProfileContent(plan.Profile?.Items);
         var made = new Dictionary<string, string>(applied?.Items ?? [], StringComparer.OrdinalIgnoreCase);
         var inTheWay = new List<string>();
+        var restored = new List<string>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in work.Items)
@@ -402,7 +447,19 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
             inTheWay.Add(existing.Name);
 
-            if (replaceExisting == true)
+            // The values of the design are in its stylesheet, and its templates are nothing without it. So applying the design
+            // again brings it back, unless someone says to keep the other one.
+            var isLost = replaceExisting is null &&
+                item.Kind == ThemeProfileItemKinds.Stylesheet &&
+                IsSame(plan.Design, applied) &&
+                !ThemeStarterDesignParts.IsStylesheetKept(item, existing);
+
+            if (isLost)
+            {
+                restored.Add(existing.Name);
+            }
+
+            if (replaceExisting == true || isLost)
             {
                 work.Changed.Add(item);
             }
@@ -429,9 +486,14 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
                 .Where(item => !work.Removed.Contains(item.ItemId) && !work.Changed.Exists(changed => changed.ItemId == item.ItemId))
                 .Concat(work.Changed)));
 
-        if (inTheWay.Count > 0 && replaceExisting != true)
+        if (restored.Count > 0)
         {
-            var list = string.Join(", ", inTheWay);
+            notes.Add(S["This no longer had the rules of the design, and is as the design makes it again: {0}. The other version is in its history.", string.Join(", ", restored)]);
+        }
+
+        if (inTheWay.Count > restored.Count && replaceExisting != true)
+        {
+            var list = string.Join(", ", inTheWay.Except(restored));
 
             if (replaceExisting is null && !IsSame(plan.Design, applied))
             {

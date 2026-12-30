@@ -31,6 +31,14 @@ internal interface IStarterDesignSectionSource
     Task<StarterDesignDates> ReadDatesAsync(string contentType);
 
     /// <summary>
+    /// Lists what the page of a list holds, such as the drinks of the menu page.
+    /// </summary>
+    /// <param name="contentType">The content type of a section.</param>
+    /// <returns>The content types a section can show, or none when the type is no list, or one the site has several items of, such as
+    /// courses with their lessons.</returns>
+    Task<IReadOnlyList<string>> ListHeldTypesAsync(string contentType);
+
+    /// <summary>
     /// Counts the widgets the site has of its own in a zone.
     /// </summary>
     /// <param name="zone">The zone.</param>

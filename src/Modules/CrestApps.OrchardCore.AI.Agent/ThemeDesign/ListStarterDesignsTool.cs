@@ -77,7 +77,7 @@ public sealed class ListStarterDesignsTool : ThemeDesignTool
     private static object[] Describe(IEnumerable<ThemeStarterDesignParameter> parameters)
     {
         var described = parameters
-            .Select(parameter => (object)new { parameter.Name, parameter.Type, @for = parameter.Hint is null ? parameter.Group : $"{parameter.Group}. {parameter.Hint}" })
+            .Select(parameter => (object)new { parameter.Name, parameter.Type, @for = parameter.Hint is null ? parameter.Group : $"{parameter.Group}. {parameter.Hint}", mustBeAnswered = parameter.MustBeAnswered ? true : (bool?)null })
             .ToArray();
 
         return described.Length == 0 ? null : described;

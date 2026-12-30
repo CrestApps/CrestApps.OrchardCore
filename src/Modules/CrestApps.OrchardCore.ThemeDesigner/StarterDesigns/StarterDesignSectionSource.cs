@@ -90,6 +90,26 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> ListHeldTypesAsync(string contentType)
+    {
+        var definitions = (await _definitionManager.ListTypeDefinitionsAsync()).ToArray();
+
+        if (definitions.FirstOrDefault(definition => string.Equals(definition.Name, contentType?.Trim(), StringComparison.OrdinalIgnoreCase)) is not { } list)
+        {
+            return [];
+        }
+
+        var held = GetContainedTypes(list)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(name => definitions.Any(definition => definition.Name == name && CanBeShown(definition)))
+            .ToArray();
+
+        return held.Length > 0 && await _session.QueryIndex<ContentItemIndex>(index => index.ContentType == list.Name && index.Latest).CountAsync() < 2
+            ? held
+            : [];
+    }
+
+    /// <inheritdoc />
     public Task<ThemeStarterDesignSectionOrder> GetOrderAsync(string contentType)
         => _reader.GetOrderAsync(contentType);
 

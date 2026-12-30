@@ -185,7 +185,8 @@ public sealed class SaveTaxonomyTermTool : AIFunction
 
         if (content is not null)
         {
-            var error = await GetContentErrorAsync(services, termDefinition, term, content, cancellationToken);
+            var error = await GetContentErrorAsync(services, termDefinition, term, content, cancellationToken)
+                ?? await ContentItemDates.ToUtcAsync(services, content, termDefinition.Name);
 
             if (error is not null)
             {

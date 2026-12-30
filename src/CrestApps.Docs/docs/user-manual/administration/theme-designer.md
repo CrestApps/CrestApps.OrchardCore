@@ -44,7 +44,7 @@ A **starter design** is a finished look for your whole site: the header with a m
 
 A color that would be hard to read is made darker or lighter for you, and a message says which one. Tick **Show the header in the color of the bands** for a header in the color of the footer: its text and menu button change along. The fonts are the ones people already have on their computers and phones, so nothing is loaded from another company.
 
-**To change something later**, open the profile, click **Add** and choose **Change its values** on the design. What you changed by hand in a template or stylesheet is kept, or replaced if you say so.
+**To change something later**, open the profile, click **Add** and choose **Change its values** on the design. What you changed by hand in a template or stylesheet is kept, or replaced if you say so. If the design's own stylesheet, `site-design`, was replaced by something else, it comes back, and the other one stays in its history.
 
 **To put a design in a profile you already have**, open it, click **Add** and choose **Apply** on a design. When the profile has parts of its own that the design also has, the page lists them and asks whether to replace or keep them. What is replaced stays in the history of each item, so you can [go back](#go-back).
 

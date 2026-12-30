@@ -54,6 +54,34 @@ public sealed class LocalTimeArgumentsTests
         Assert.Null(error);
     }
 
+    // A model writes "6pm" as 18:00, with a Z as often as not.
+    [Theory]
+    [InlineData("2027-01-15T18:00", "2027-01-15T23:00:00")]
+    [InlineData("2027-01-15T18:00:00Z", "2027-01-15T23:00:00")]
+    [InlineData("2027-01-15T18:00:00.000Z", "2027-01-15T23:00:00")]
+    [InlineData("2027-01-15T18:00:00+00:00", "2027-01-15T23:00:00")]
+    [InlineData(" 2027-07-15 18:00:00 ", "2027-07-15T22:00:00")]
+    [InlineData("2027-01-15", "2027-01-15T05:00:00")]
+    [InlineData("2027-01-15T18:00:00-05:00", "2027-01-15T23:00:00")]
+    [InlineData("2027-01-15T18:00:00-08:00", "2027-01-16T02:00:00")]
+    [InlineData("2027-01-15T18:00+0530", "2027-01-15T12:30:00")]
+    [InlineData("2027-03-14T02:30", "2027-03-14T07:30:00")]
+    [InlineData("January 15 2027 at 6pm", null)]
+    [InlineData("2027-01-15T18:00-east", null)]
+    [InlineData("0001-01-01T00:00:00Z", null)]
+    [InlineData("18:00", null)]
+    [InlineData("Z", null)]
+    [InlineData(null, null)]
+    public async Task Read_TakesTheTimeAsLocal_UnlessItSaysHowFarFromUtcItIs(string text, string expected)
+    {
+        // Act
+        var utc = await LocalTimeArguments.ReadAsync(NewYork(), text);
+
+        // Assert
+        Assert.Equal(expected, utc?.ToString("yyyy-MM-ddTHH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(expected is null ? null : DateTimeKind.Utc, utc?.Kind);
+    }
+
     private static ILocalClock NewYork()
     {
         var localClock = new Mock<ILocalClock>();

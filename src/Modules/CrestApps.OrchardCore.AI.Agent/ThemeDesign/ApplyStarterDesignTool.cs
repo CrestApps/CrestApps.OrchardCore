@@ -31,7 +31,7 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
         },
         "values": {
           "type": "object",
-          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the contact details, the hours and the texts the user gave, and never invent any. What you leave out keeps its value.",
+          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the texts the user gave, and never invent a fact. The first call for a profile must have address, hours, phone and email: what the user gave, or an empty text for what the user didn't give. What you leave out later keeps its value.",
           "additionalProperties": { "type": "string" }
         },
         "sections": {
@@ -40,7 +40,7 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
           "items": {
             "type": "object",
             "properties": {
-              "contentType": { "type": "string", "description": "The type of the items, such as the one of the drinks and not of their list. listStarterDesigns names the types." },
+              "contentType": { "type": "string", "description": "The type of the items, such as Drink, and not the page that lists them, such as DrinkMenu. listStarterDesigns names the types." },
               "heading": { "type": "string" },
               "text": { "type": "string", "description": "A sentence under the heading." },
               "show": { "type": "string", "enum": ["Newest", "ListOrder", "Upcoming"], "description": "Upcoming shows what has a date that is not over, the next one first." },
@@ -53,7 +53,7 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
         "existingItems": {
           "type": "string",
           "enum": ["replace", "keep"],
-          "description": "What happens to a template or stylesheet of the profile that has the same name and that the design didn't make. Leave it out first: the call then says which there are. What is replaced stays in its history."
+          "description": "What happens to a template or stylesheet of the profile that has the same name and that the design didn't make. Leave it out first: the call then says which there are. What is replaced stays in its history. When you apply the same design again, replace also puts back what was changed by hand."
         }
       },
       "additionalProperties": false,
@@ -81,7 +81,16 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
             return error;
         }
 
-        var (result, plan) = await services.GetRequiredService<IThemeStarterDesignManager>().ApplyAsync(request);
+        var manager = services.GetRequiredService<IThemeStarterDesignManager>();
+
+        if (await FindUnansweredAsync(manager, profiles, request) is { Length: > 0 } unanswered)
+        {
+            var errors = (await manager.PlanAsync(request)).Errors;
+
+            return $"Nothing was changed: values doesn't say {string.Join(", ", unanswered)}. Look for each in what you were told and give it as the user did. Give an empty text only for what the user didn't give. {string.Join(" ", errors)}".TrimEnd();
+        }
+
+        var (result, plan) = await manager.ApplyAsync(request);
 
         if (!result.Succeeded)
         {
@@ -103,10 +112,29 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
                 : $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}', and the user sees it while browsing the site. Visitors see it once the profile is published.",
             changed = plan.Changes.Select(change => change.Name),
             notes = result.Warnings,
+            changedByHand = plan.InTheWay.Count == 0 || request.ReplaceExisting is not null ? null : "To put what was changed by hand back as the design makes it, call again with existingItems replace.",
             plan.Settings.Sections,
             emptyValues = empty.Length == 0 ? null : empty,
-            next = "Call checkSitePages. To change a value, call applyStarterDesign again with only that value. To change more, read a template of the profile with getShapeTemplate and save it with your change.",
+            next = "Call checkSitePages. To change a value, call applyStarterDesign again with only that value. To change more, read a template of the profile with getShapeTemplate and save all of it with your change. Never save the stylesheet site-design: CSS of your own goes in site-design-more.",
             reviewUrl = GetReviewUrl(services, result.Id),
         });
+    }
+
+    // A design without the address or the hours looks finished, and a model that was told them and left them out doesn't notice.
+    private static async Task<string[]> FindUnansweredAsync(IThemeStarterDesignManager manager, IThemeProfileManager profiles, ThemeStarterDesignRequest request)
+    {
+        var asked = (await manager.FindAsync(request.DesignName))?.Parameters
+            .Where(parameter => parameter.MustBeAnswered && !request.Settings.Values.Keys.Contains(parameter.Name, StringComparer.OrdinalIgnoreCase))
+            .Select(parameter => parameter.Name)
+            .ToArray() ?? [];
+
+        if (asked.Length == 0 || request.ProfileId is null)
+        {
+            return asked;
+        }
+
+        var known = (await profiles.GetAsync(request.ProfileId))?.StarterDesign?.Settings?.Values;
+
+        return known is null ? asked : asked.Except(known.Keys, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 }

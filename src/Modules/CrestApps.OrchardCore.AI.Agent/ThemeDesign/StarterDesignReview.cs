@@ -18,6 +18,11 @@ internal static partial class StarterDesignReview
     /// </summary>
     public const string ChangesDesignArgument = "changesDesign";
 
+    /// <summary>
+    /// What to do instead of changing the stylesheet of the design.
+    /// </summary>
+    private const string InsteadOfItsStylesheet = "Colors, fonts, texts and contact details are values: change them with applyStarterDesign and only the values that change. CSS for something the design lacks goes in a second stylesheet named 'site-design-more', with only the new rules. To put back what is missing of the design, call applyStarterDesign for it again.";
+
     private const int MaxNamed = 5;
 
     private static readonly HashSet<string> _noPaint = new(StringComparer.OrdinalIgnoreCase) { "0", "none", "transparent", "inherit", "initial", "unset", "revert" };
@@ -32,9 +37,30 @@ internal static partial class StarterDesignReview
     public static async Task<string> FindProblemAsync(AIFunctionArguments arguments, IThemeProfileManager profileManager, IThemeStarterDesignManager designManager)
     {
         if (!arguments.TryGetFirstString("name", out var name) ||
-            !arguments.TryGetFirstString("content", out var content) ||
-            (arguments.TryGetFirst<bool>(ChangesDesignArgument, out var changesDesign) && changesDesign) ||
             await profileManager.GetCurrentAsync() is not { StarterDesign: { } starter } profile)
+        {
+            return null;
+        }
+
+        var changesDesign = ChangesDesign(arguments);
+        var hasContent = arguments.TryGetFirstString("content", out var content);
+
+        if (IsOfDesign(profile, ThemeProfileItemKinds.Stylesheet, name))
+        {
+            var own = new ThemeProfileContent(profile.Items).FindResource(name)?.Resource?.Content;
+
+            if (!changesDesign)
+            {
+                return $"Nothing was saved: '{name}' is the stylesheet of the starter design, and every page needs all of it. {InsteadOfItsStylesheet}";
+            }
+
+            if (hasContent && !ThemeStarterDesignParts.AreKept(own, content))
+            {
+                return $"Nothing was saved: this would replace the stylesheet of the starter design with one that has few of its rules, and its pages would show without a design. {InsteadOfItsStylesheet} To change a rule of the design itself, read '{name}' with getSiteResource and send all of it with your change. For a look without this design, work in another profile.";
+            }
+        }
+
+        if (!hasContent || changesDesign)
         {
             return null;
         }
@@ -72,6 +98,69 @@ internal static partial class StarterDesignReview
         static string Describe(string what, List<string> selectors)
             => selectors.Count == 0 ? string.Empty : $" {what} {string.Join(", ", selectors.Take(MaxNamed))}{(selectors.Count > MaxNamed ? $" and {selectors.Count - MaxNamed} more" : string.Empty)}.";
     }
+
+    /// <summary>
+    /// Checks a call of saveShapeTemplate before anything is saved: a template of the design is changed and not replaced, and one
+    /// that wins over it uses its parts.
+    /// </summary>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="profile">The profile the user works on, or <see langword="null"/>.</param>
+    /// <param name="kind">The kind of the template.</param>
+    /// <param name="name">The name of the template.</param>
+    /// <param name="content">The Liquid.</param>
+    /// <returns>Why the template should not be saved, or <see langword="null"/>.</returns>
+    public static string FindTemplateProblem(AIFunctionArguments arguments, ThemeProfile profile, string kind, string name, string content)
+    {
+        if (profile?.StarterDesign is null || kind != ThemeProfileItemKinds.SiteTemplate || ChangesDesign(arguments))
+        {
+            return null;
+        }
+
+        name = name.Trim();
+
+        const string onlyWhenAsked = $"Only when the user asked for markup the design doesn't have, save it again with {ChangesDesignArgument} true.";
+
+        if (IsOfDesign(profile, kind, name))
+        {
+            return ThemeStarterDesignParts.AreKept(new ThemeProfileContent(profile.Items).Find(kind, name)?.Content, content)
+                ? null
+                : $"Nothing was saved: '{name}' is a template of the starter design, and this one has few of its parts, so the page would lose its design and the texts of its values. Texts, contact details and what the home page shows are values: change them with applyStarterDesign. To change the markup, read the template with getShapeTemplate and send all of it with your change. {onlyWhenAsked}";
+        }
+
+        // Such as Content__Drink, which wins over the Content of the design, and Blog__ListPart over its ListPart.
+        var general = name.Contains("__", StringComparison.Ordinal)
+            ? new[] { name[..name.IndexOf("__", StringComparison.Ordinal)], name[(name.LastIndexOf("__", StringComparison.Ordinal) + 2)..] }.FirstOrDefault(other => IsOfDesign(profile, kind, other))
+            : null;
+
+        return general is null || ThemeStarterDesignParts.HasAny(content)
+            ? null
+            : $"Nothing was saved: the starter design draws this with its template '{general}', which shows the fields of any content type. Yours would take its place there and has none of the design's class names, which start with sd-, so it would show without a design. Leave it out when the page looks right without it, or start from '{general}', which getShapeTemplate returns. {onlyWhenAsked}";
+    }
+
+    /// <summary>
+    /// Checks whether an item may be taken out of the profile.
+    /// </summary>
+    /// <param name="arguments">The arguments of the call.</param>
+    /// <param name="profile">The profile the user works on, or <see langword="null"/>.</param>
+    /// <param name="kind">The kind of the item.</param>
+    /// <param name="name">The name of the item.</param>
+    /// <returns>Why it should stay, or <see langword="null"/>.</returns>
+    public static string FindRemovalProblem(AIFunctionArguments arguments, ThemeProfile profile, string kind, string name)
+        => ChangesDesign(arguments) || !IsOfDesign(profile, kind, name)
+            ? null
+            : $"Nothing was removed: '{name}' is a part of the starter design, and pages would show without a design. To put it back as the design makes it, call applyStarterDesign with existingItems replace. For another look, apply another design. Only when the user asked for exactly this to go, call again with {ChangesDesignArgument} true.";
+
+    /// <summary>
+    /// Gets whether a starter design made an item of a profile.
+    /// </summary>
+    /// <param name="profile">The profile, or <see langword="null"/>.</param>
+    /// <param name="kind">The kind of the item.</param>
+    /// <param name="name">The name of the item.</param>
+    public static bool IsOfDesign(ThemeProfile profile, string kind, string name)
+        => profile?.StarterDesign?.Items?.Keys.Contains(ThemeProfileContent.GetKey(kind, name.Trim()), StringComparer.OrdinalIgnoreCase) == true;
+
+    private static bool ChangesDesign(AIFunctionArguments arguments)
+        => arguments.TryGetFirst<bool>(ChangesDesignArgument, out var changesDesign) && changesDesign;
 
     /// <summary>
     /// Finds the parts of a design that got another background and not a text color to go with it.

@@ -36,6 +36,12 @@ public sealed class ThemeStarterDesignParameter
     public string Default { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the AI has to say what the person gave for it, even when that is nothing. For facts a visitor looks
+    /// for, such as the address: a design without them looks finished, and nobody notices.
+    /// </summary>
+    public bool MustBeAnswered { get; set; }
+
+    /// <summary>
     /// Gets or sets the names of the colors this color is read on. It is made darker or lighter until it stands out
     /// enough from each of them.
     /// </summary>

@@ -13,6 +13,54 @@ public static class LocalTimeArguments
     // The formats a local date-time argument is accepted in; a date alone means midnight.
     private static readonly string[] _formats = ["yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd"];
 
+    private static readonly string[] _allFormats = [.. _formats, "yyyy-MM-ddTHH:mm:ss.FFFFFFF", "yyyy-MM-dd HH:mm:ss"];
+
+    // The end of a text that says how far its time is from UTC.
+    private static readonly char[] _offsetSigns = ['+', '-'];
+
+    /// <summary>
+    /// Reads the date and time a model gives for what a person said, such as "January 15 at 6pm": the time on the clock where the
+    /// site is. Models often end it with a Z, which they mean nothing by, so that is read as the local time too. A text with
+    /// another offset, such as -08:00, says exactly when it is.
+    /// </summary>
+    /// <param name="localClock">The local clock, whose time zone the text is in.</param>
+    /// <param name="text">The text, such as <c>2027-01-15T18:00</c>.</param>
+    /// <returns>The UTC time, or <see langword="null"/> when the text is no date and time.</returns>
+    public static async Task<DateTime?> ReadAsync(ILocalClock localClock, string text)
+    {
+        ArgumentNullException.ThrowIfNull(localClock);
+
+        text = text?.Trim() ?? string.Empty;
+
+        var time = text.TrimEnd('Z', 'z');
+        var offsetIndex = time.LastIndexOfAny(_offsetSigns);
+
+        if (offsetIndex > time.IndexOf(':') && time.Contains(':'))
+        {
+            if (!TimeSpan.TryParseExact(time.AsSpan(offsetIndex + 1), [@"hh\:mm", "hhmm", "hh"], CultureInfo.InvariantCulture, out var offset))
+            {
+                return null;
+            }
+
+            if (offset != TimeSpan.Zero)
+            {
+                return TryParseLocal(time[..offsetIndex], out var there)
+                    ? DateTime.SpecifyKind(time[offsetIndex] == '+' ? there - offset : there + offset, DateTimeKind.Utc)
+                    : null;
+            }
+
+            time = time[..offsetIndex];
+        }
+
+        return TryParseLocal(time, out var local)
+            ? DateTime.SpecifyKind(await localClock.ToUtcLenientAsync(local), DateTimeKind.Utc)
+            : null;
+    }
+
+    // The first and the last year are left out: a time zone moves them out of what a date can be.
+    private static bool TryParseLocal(string text, out DateTime local)
+        => DateTime.TryParseExact(text.Trim(), _allFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out local) && local.Year is > 1 and < 9999;
+
     /// <summary>
     /// Reads a time that already happened, such as when a payment was received, entered in the local time zone.
     /// </summary>

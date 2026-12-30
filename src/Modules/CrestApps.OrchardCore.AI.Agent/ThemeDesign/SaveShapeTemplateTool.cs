@@ -53,6 +53,10 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
           "type": "array",
           "items": { "type": "string" },
           "description": "Only for a Layout: names of stylesheets or scripts the theme's own Layout loads that this Layout leaves out on purpose. A Layout that loads bootstrap itself (a new theme) may leave them out without naming them. For a restyle, every resource the theme's Layout loads that is not named here must stay."
+        },
+        "changesDesign": {
+          "type": "boolean",
+          "description": "Only in a profile with a starter design: true when the user asked for markup the design doesn't have, and so this template replaces one of the design. Leave it out to change a part of the design's template."
         }
       },
       "additionalProperties": false,
@@ -80,6 +84,14 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
         }
 
         arguments.TryGetFirstString("description", out var description);
+
+        var current = await GetProfileManager(services).GetCurrentAsync();
+        var kind = ThemeProfileItemKinds.GetTemplateKind(scope);
+
+        if (StarterDesignReview.FindTemplateProblem(arguments, current, kind, name, content) is { } problem)
+        {
+            return Refuse(services, name, problem);
+        }
 
         var explorer = services.GetRequiredService<IThemeShapeExplorer>();
         var isDefined = await GetResourceLookupAsync(services);
@@ -147,8 +159,6 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         arguments.TryGetFirstString("revision", out var revision);
 
-        var current = await GetProfileManager(services).GetCurrentAsync();
-        var kind = ThemeProfileItemKinds.GetTemplateKind(scope);
         var item = (current is null ? null : new ThemeProfileContent(current.Items).Find(kind, name))
             ?? new ThemeProfileItem { Kind = kind, Name = name.Trim() };
 

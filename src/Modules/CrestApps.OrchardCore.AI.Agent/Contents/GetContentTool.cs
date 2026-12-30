@@ -87,6 +87,10 @@ public sealed class GetContentTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
         }
 
-        return JsonSerializer.Serialize(contentItem, options.SerializerOptions);
+        var json = JsonSerializer.SerializeToNode(contentItem, options.SerializerOptions).AsObject();
+
+        await ContentItemDates.ToLocalAsync(arguments.Services, json, contentItem.ContentType);
+
+        return json.ToJsonString(options.SerializerOptions);
     }
 }

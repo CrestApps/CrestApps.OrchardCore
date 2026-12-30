@@ -223,6 +223,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 cancellationToken);
         }
 
+        if (await ContentItemDates.ToUtcAsync(arguments.Services, inputNode, contentDefinition.Name) is { } dateError)
+        {
+            logger.LogWarning("AI tool '{ToolName}': A date of the '{ContentType}' content item cannot be read.", TheName, contentDefinition.Name);
+
+            return dateError;
+        }
+
         // Read before the item is prepared, which can change the JSON.
         var htmlNote = await SanitizedHtmlCheck.GetNoteAsync(arguments.Services, inputNode, contentDefinition.Name);
 

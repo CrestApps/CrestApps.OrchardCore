@@ -182,7 +182,7 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 TakeString(payload, nameof(ContentItem.Owner));
                 payload[nameof(ContentItem.ContentType)] = nestedDefinition.Name;
 
-                error = await ValidatePayloadAsync(services, nestedDefinition, payload, cancellationToken);
+                error = await ReadPayloadAsync(services, nestedDefinition, payload, cancellationToken);
 
                 if (error is not null)
                 {
@@ -318,7 +318,7 @@ public sealed class SaveNestedContentItemTool : AIFunction
             TakeString(payload, nameof(ContentItem.ContentItemId));
             payload[nameof(ContentItem.ContentType)] = nestedDefinition.Name;
 
-            error = await ValidatePayloadAsync(services, nestedDefinition, payload, cancellationToken);
+            error = await ReadPayloadAsync(services, nestedDefinition, payload, cancellationToken);
 
             if (error is not null)
             {
@@ -465,7 +465,8 @@ public sealed class SaveNestedContentItemTool : AIFunction
             : $"part '{container.PartName}' zone '{container.Zone}'";
     }
 
-    private static async Task<string> ValidatePayloadAsync(
+    // Checks the payload, and then reads its local times.
+    private static async Task<string> ReadPayloadAsync(
         IServiceProvider services,
         ContentTypeDefinition definition,
         JsonObject payload,
@@ -486,7 +487,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
 
         error = await services.GetRequiredService<ContentItemPreparationService>().GetErrorAsync(definition, payload, cancellationToken);
 
-        return error is null ? null : $"Nothing was saved: {error}";
+        return error is null
+            ? await ContentItemDates.ToUtcAsync(services, payload, definition.Name)
+            : $"Nothing was saved: {error}";
     }
 
     /// <summary>

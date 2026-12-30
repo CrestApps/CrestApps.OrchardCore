@@ -27,6 +27,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using OrchardCore.Workflows.Services;
@@ -566,12 +567,12 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
         // Act
         var designs = JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new ListStarterDesignsTool(), [])));
-        var refused = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Petals", ["values"] = Json("""{ "accent": "red; } body { display: none", "heroLink": "javascript:alert(1)" }""") }));
+        var refused = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Petals", ["values"] = Json("""{ "accent": "red; } body { display: none", "heroLink": "javascript:alert(1)", "address": "", "hours": "", "phone": "", "email": "" }""") }));
         var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new()
         {
             ["design"] = "hearth",
             ["newProfile"] = "Petals",
-            ["values"] = Json("""{ "background": "#ffffff", "accent": "#ffd23f", "priceSign": "$", "phone": "555 0100", "heroEyebrow": "<script>alert(1)</script>{{ 1 | plus: 1 }}" }"""),
+            ["values"] = Json("""{ "background": "#ffffff", "accent": "#ffd23f", "priceSign": "$", "phone": "555 0100", "address": "", "hours": "", "email": "", "heroEyebrow": "<script>alert(1)</script>{{ 1 | plus: 1 }}" }"""),
             ["sections"] = Json("""[{ "contentType": "Bouquet", "heading": "This week" }]"""),
         }));
         var home = await PreviewAsync("/");
@@ -653,7 +654,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         });
 
         // Act
-        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Beans", ["sections"] = Json("""[{ "contentType": "Event" }, { "contentType": "Special" }]""") }));
+        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Beans", ["values"] = Json("""{ "address": "", "hours": "", "phone": "", "email": "" }"""), ["sections"] = Json("""[{ "contentType": "Event" }, { "contentType": "Special" }]""") }));
         var homePage = await PreviewAsync(home);
         var datedPage = await PreviewAsync(dated);
         var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
@@ -684,6 +685,121 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
     }
 
     // What the top of the page can't show in full stays where it is: nothing a page says may get lost.
+    // What a model did in a real run: it named the pages of the lists for the sections, gave the times as people write them,
+    // left out the contact details it was told, and then saved its own stylesheet and layout over the design.
+    [Fact]
+    public async Task AStarterDesign_ShowsWhatTheListsHold_AtLocalTimes_AndIsNotSavedOver()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync("OrchardCore.Menu");
+        var cookies = await SignInAsync(tenant);
+
+        await _host.InTenantAsync(tenant.Name, async services =>
+        {
+            var siteService = services.GetRequiredService<ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            site.TimeZoneId = "America/Los_Angeles";
+            await siteService.UpdateSiteSettingsAsync(site);
+
+            return true;
+        });
+
+        var (home, gathering) = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "LandingPage", ["displayName"] = "Landing page", ["parts"] = Json("""["TitlePart", "AutoroutePart"]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Drink", ["displayName"] = "Drink", ["parts"] = Json("""["TitlePart"]"""), ["fields"] = Json("""[{ "name": "Price", "fieldType": "NumericField" }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Gathering", ["displayName"] = "Gathering", ["parts"] = Json("""["TitlePart", "AutoroutePart"]"""), ["fields"] = Json("""[{ "name": "EventDate", "fieldType": "DateTimeField" }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "MenuPage", ["displayName"] = "Menu page", ["parts"] = Json("""["TitlePart", "AutoroutePart", { "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Drink"], "PageSize": 20 } } }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "EventsPage", ["displayName"] = "Events page", ["parts"] = Json("""["TitlePart", "AutoroutePart", { "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Gathering"], "PageSize": 20 } } }]""") });
+
+            var home = await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Bean There" } }""");
+            var menu = await CreateAsync(services, """{ "ContentType": "MenuPage", "TitlePart": { "Title": "Our menu" } }""");
+            var events = await CreateAsync(services, """{ "ContentType": "EventsPage", "TitlePart": { "Title": "What's on" } }""");
+            await CreateAsync(services, """{ "ContentType": "Drink", "TitlePart": { "Title": "Latte" }, "Drink": { "Price": { "Value": 4.5 } } }""", menu);
+            await CreateAsync(services, """{ "ContentType": "Drink", "TitlePart": { "Title": "Mocha" }, "Drink": { "Price": { "Value": 5 } } }""", menu);
+            var gathering = await CreateAsync(services, """{ "ContentType": "Gathering", "TitlePart": { "Title": "Latte art" }, "Gathering": { "EventDate": { "Value": "2199-01-15T18:00:00Z" } } }""", events);
+            await CreateAsync(services, """{ "ContentType": "Gathering", "TitlePart": { "Title": "Cupping" }, "Gathering": { "EventDate": { "Value": "2199-02-20T14:00" } } }""", events);
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = home });
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = gathering });
+            await RunAsync(services, new SetHomepageTool(), new() { ["contentItemId"] = home });
+
+            return (home, gathering);
+        });
+        var arguments = new Dictionary<string, object>
+        {
+            ["design"] = "hearth",
+            ["newProfile"] = "Beans",
+            ["values"] = Json("""{ "phone": "555 0100" }"""),
+            ["sections"] = Json("""[{ "contentType": "MenuPage", "show": "ListOrder", "count": 1 }, { "contentType": "EventsPage", "show": "Upcoming", "count": 1 }]"""),
+        };
+
+        // Act
+        var incomplete = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), arguments));
+        arguments["values"] = Json("""{ "phone": "555 0100", "address": "1 Main Street", "hours": "Every day 7 to 7", "email": "" }""");
+        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), arguments));
+        var homePage = await PreviewAsync(home);
+        var gatheringPage = await PreviewAsync(gathering);
+        var design = await GetStylesheetAsync();
+
+        var savedOver = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveSiteResourceTool(), new() { ["name"] = "Site-Design", ["type"] = "Stylesheet", ["content"] = ".cafe-hero { padding: 4rem; }" }));
+        var savedOverOnPurpose = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveSiteResourceTool(), new() { ["name"] = "site-design", ["content"] = ".cafe-hero { padding: 4rem; }", ["changesDesign"] = true }));
+        var turnedOff = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveSiteResourceTool(), new() { ["name"] = "site-design", ["enabled"] = false }));
+        var removed = await InRequestAsync(tenant, cookies, services => RunAsync(services, new RemoveSiteResourceTool(), new() { ["name"] = "site-design" }));
+        var layout = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveShapeTemplateTool(), new()
+        {
+            ["name"] = "Layout",
+            ["content"] = """
+                <html><head>{% resources type: "Meta" %}{% style name: "bootstrap" %}{% resources type: "HeadLink" %}{% resources type: "Stylesheet" %}{% resources type: "HeadScript" %}</head>
+                <body><main class="cafe-main">{% render_body %}</main>{% script name: "bootstrap", at: "Foot" %}{% resources type: "FootScript" %}</body></html>
+                """,
+        }));
+        var layoutRemoved = await InRequestAsync(tenant, cookies, services => RunAsync(services, new RemoveShapeTemplateTool(), new() { ["name"] = "Layout" }));
+        var untouched = await GetStylesheetAsync();
+
+        // What an earlier version let the AI do is put right by applying the design again.
+        await InRequestAsync(tenant, cookies, async services =>
+        {
+            var profile = await services.GetRequiredService<IThemeProfileManager>().GetCurrentAsync();
+            var item = profile.Items.Single(item => item.Name == "site-design");
+            item.Resource.Content = ".cafe-hero { padding: 4rem; }";
+            Assert.True((await services.GetRequiredService<IThemeProfileItemManager>().SaveAsync(profile.ProfileId, item, null)).Succeeded);
+
+            return true;
+        });
+        var again = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth" }));
+
+        // A model reads an item, changes one thing and saves all of it: the time stays the same.
+        var read = await InRequestAsync(tenant, cookies, services => RunAsync(services, new GetContentTool(), new() { ["contentItemId"] = gathering }));
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateOrUpdateContentTool(), new() { ["contentItem"] = read }));
+        var stored = await _host.InTenantAsync(tenant.Name, async services => ((JsonObject)(await services.GetRequiredService<IContentManager>().GetAsync(gathering, VersionOptions.Latest)).Content)["Gathering"]["EventDate"]["Value"].ToString());
+
+        // Assert
+        Assert.StartsWith("Nothing was changed", incomplete, StringComparison.Ordinal);
+        Assert.Contains("address, hours, email", incomplete, StringComparison.Ordinal);
+        Assert.Contains("MenuPage", applied, StringComparison.Ordinal);
+        Assert.All(["Latte", "Mocha", "Latte art", "Cupping", "1 Main Street", "Every day 7 to 7"], text => Assert.Contains(text, homePage, StringComparison.Ordinal));
+        Assert.Contains("2199-01-15T18:00", homePage, StringComparison.Ordinal);
+        Assert.Contains("2199-02-20T14:00", homePage, StringComparison.Ordinal);
+        Assert.Contains("6:00", gatheringPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("10:00", gatheringPage, StringComparison.Ordinal);
+        Assert.All([savedOver, savedOverOnPurpose, turnedOff], result => Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal));
+        Assert.Contains("site-design-more", savedOver, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved", layout, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was removed", removed, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was removed", layoutRemoved, StringComparison.Ordinal);
+        Assert.Equal(design, untouched);
+        Assert.Equal(design, await GetStylesheetAsync());
+        Assert.Contains("site-design", again, StringComparison.Ordinal);
+        Assert.Contains("2199-01-15T18:00:00", read, StringComparison.Ordinal);
+        Assert.StartsWith("2199-01-16T02:00:00", stored, StringComparison.Ordinal);
+
+        async Task<string> PreviewAsync(string contentItemId)
+            => JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["contentItemId"] = contentItemId }))).GetProperty("bodyMarkup").GetString();
+
+        Task<string> GetStylesheetAsync()
+            => InRequestAsync(tenant, cookies, async services => (await services.GetRequiredService<IThemeProfileManager>().GetCurrentAsync()).Items.Single(item => item.Name == "site-design").Resource.Content);
+    }
+
     [Fact]
     public async Task AStarterDesign_ShowsAllOfAnItemOnItsPage_AndLeavesAProfileItDidNotMakeAlone()
     {
@@ -707,7 +823,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
         // Act
         var taken = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "meridian", ["newProfile"] = "mine", ["existingItems"] = "replace" }));
-        await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "meridian", ["newProfile"] = "Petals" }));
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "meridian", ["newProfile"] = "Petals", ["values"] = Json("""{ "address": "", "hours": "", "phone": "", "email": "" }""") }));
         var storyPage = await PreviewAsync(story);
         var noticePage = await PreviewAsync(notice);
 

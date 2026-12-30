@@ -129,6 +129,65 @@ public sealed class ThemeStarterDesignManagerTests
         Assert.Equal(["HttpError__NotFound"], plan.InTheWay);
     }
 
+    // The values of a design are in its stylesheet, so a profile that lost it shows pages without a design whatever it is given.
+    [Theory]
+    [InlineData(".mine { color: red; }", true, null, true)]
+    [InlineData(null, false, null, true)]
+    [InlineData(".mine { color: red; }", true, false, false)]
+    [InlineData("+", true, null, false)]
+    public async Task Apply_Again_BringsBackAStylesheetThatIsNoLongerTheDesigns(string content, bool enabled, bool? replace, bool isRestored)
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var profile = await ApplyNewAsync(harness);
+        var item = Find(profile, "site-design");
+        var made = item.Resource.Content;
+        item.Resource.Content = content switch { null => made, "+" => made + ".mine { color: red; }", _ => content };
+        item.Resource.Enabled = enabled;
+        var changed = item.Resource.Content;
+        Assert.Empty((await harness.Items.SaveAsync(profile.ProfileId, item, null)).Errors);
+        await harness.CommitAsync();
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, ReplaceExisting = replace });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal(["site-design"], plan.InTheWay);
+        item = Find(await harness.Profiles.GetAsync(profile.ProfileId), "site-design");
+        Assert.Equal(isRestored ? made : changed, item.Resource.Content);
+        Assert.Equal(isRestored || enabled, item.Resource.Enabled);
+        Assert.Contains(isRestored ? "as the design makes it again" : "stay as they are", Assert.Single(plan.Notes), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Apply_WithThePageOfAList_ShowsWhatTheListHolds()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        harness.SectionSource.Setup(service => service.ListHeldTypesAsync("MenuPage")).ReturnsAsync(["Drink"]);
+        harness.SectionSource.Setup(service => service.ListHeldTypesAsync("Everything")).ReturnsAsync(["Drink", "Gig"]);
+        var settings = new ThemeStarterDesignSettings
+        {
+            Sections =
+            [
+                new() { ContentType = "MenuPage", Heading = "On the menu", Show = ThemeStarterDesignSectionOrder.ListOrder, Count = 1 },
+                new() { ContentType = "Everything", Count = 4 },
+            ],
+        };
+
+        // Act
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = settings });
+
+        // Assert: each once, and the one page the list has is not how many drinks are shown.
+        Assert.Empty(plan.Errors);
+        Assert.Equal(
+            [("Drink", "On the menu", ThemeStarterDesignSection.DefaultCount), ("Gig", null, 4)],
+            plan.Settings.Sections.Select(section => (section.ContentType, section.Heading, section.Count)));
+        Assert.Contains(plan.Notes, note => note.Contains("'MenuPage' is the page of a list", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task Apply_AnotherDesign_TakesTheTextsAlong_AndTheColorsNot()
     {

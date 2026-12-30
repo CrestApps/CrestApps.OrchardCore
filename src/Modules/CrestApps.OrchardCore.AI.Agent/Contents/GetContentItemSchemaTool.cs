@@ -91,7 +91,7 @@ public sealed class GetContentItemSchemaTool : AIFunction
                 continue;
             }
 
-            var schemaNode = JsonNode.Parse(JsonSerializer.Serialize(schemaBuilder.Build()));
+            var schemaNode = JsonNode.Parse(ContentItemDates.DescribeAsLocal(JsonSerializer.Serialize(schemaBuilder.Build())));
 
             schemas[contentType] = schemaNode;
         }

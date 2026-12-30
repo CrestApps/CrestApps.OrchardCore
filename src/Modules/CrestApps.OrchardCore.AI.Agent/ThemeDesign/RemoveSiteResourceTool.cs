@@ -23,6 +23,10 @@ public sealed class RemoveSiteResourceTool : ThemeDesignTool
         "name": {
           "type": "string",
           "description": "The resource name."
+        },
+        "changesDesign": {
+          "type": "boolean",
+          "description": "Only for a part of a starter design: true when the user asked for exactly this to go."
         }
       },
       "additionalProperties": false,
@@ -42,8 +46,14 @@ public sealed class RemoveSiteResourceTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        return arguments.TryGetFirstString("name", out var name)
-            ? await RemoveItemAsync(services, ThemeProfileItemKinds.Stylesheet, name)
-            : "The name argument is required.";
+        if (!arguments.TryGetFirstString("name", out var name))
+        {
+            return "The name argument is required.";
+        }
+
+        var kind = ThemeProfileItemKinds.Stylesheet;
+
+        return StarterDesignReview.FindRemovalProblem(arguments, await GetProfileManager(services).GetCurrentAsync(), kind, name)
+            ?? await RemoveItemAsync(services, kind, name);
     }
 }

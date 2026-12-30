@@ -106,6 +106,82 @@ public sealed class StarterDesignReviewTests
         }
     }
 
+    // What the AI did in a real run: it saved its own rules under the name of the design's stylesheet, and the site lost its design.
+    [Theory]
+    [InlineData("site-design", ".cafe { color: red; }", false, "site-design-more")]
+    [InlineData("Site-Design", null, false, "site-design-more")]
+    [InlineData("site-design", ".cafe { color: red; }", true, "getSiteResource")]
+    [InlineData("site-design", ":root { --sd-page: #000; --sd-accent: #fff; }", true, "getSiteResource")]
+    [InlineData("site-design", Design + ".sd-card { display: none; }", true, null)]
+    [InlineData("site-design", null, true, null)]
+    public async Task TheStylesheetOfTheDesign_IsOnlyChangedWhenAsked_AndNeverReplaced(string name, string content, bool changesDesign, string expected)
+    {
+        // Arrange
+        var arguments = new AIFunctionArguments { ["name"] = name, ["changesDesign"] = changesDesign };
+
+        if (content is not null)
+        {
+            arguments["content"] = content;
+        }
+
+        // Act
+        var problem = await FindProblemAsync(arguments, CreateProfile());
+
+        // Assert
+        if (expected is null)
+        {
+            Assert.Null(problem);
+        }
+        else
+        {
+            Assert.StartsWith("Nothing was saved", problem, StringComparison.Ordinal);
+            Assert.Contains(expected, problem, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("Layout", "<main class='cafe'></main>", false, true)]
+    [InlineData("Layout", "<main class='cafe'></main>", true, false)]
+    [InlineData("Layout", "<header class=\"sd-header\"><p class=\"sd-notice\">Closed today</p></header><main class=\"sd-main\"></main>", false, false)]
+    [InlineData("MenuItem", "<li></li>", false, false)]
+    [InlineData("Content__Drink", "<h1>Latte</h1>", false, true)]
+    [InlineData("Content__Drink", "<h1>Latte</h1>", true, false)]
+    [InlineData("Content__Drink", "<article class=\"sd-page\"></article>", false, false)]
+    [InlineData("Blog__ListPart", "<ul></ul>", false, true)]
+    [InlineData("Widget__Quote", "<blockquote></blockquote>", false, false)]
+    public void ATemplateOfTheDesign_IsChanged_AndNotReplacedUnlessAsked(string name, string content, bool changesDesign, bool isRefused)
+    {
+        // Arrange
+        var profile = CreateProfile();
+
+        foreach (var (template, source) in new[] { ("Layout", "<header class=\"sd-header\"></header><main class=\"sd-main\"></main><footer class=\"sd-footer\"></footer>"), ("Content", "<div class=\"sd-page\"></div>"), ("ListPart", "<div class=\"sd-list\"></div>"), ("MenuItem", "<li class=\"nav-item\"></li>") })
+        {
+            profile.Items.Add(new() { Name = template, Kind = ThemeProfileItemKinds.SiteTemplate, Content = source });
+            profile.StarterDesign.Items[ThemeProfileContent.GetKey(ThemeProfileItemKinds.SiteTemplate, template)] = "hash";
+        }
+
+        var arguments = new AIFunctionArguments { ["changesDesign"] = changesDesign };
+
+        // Act
+        var problem = StarterDesignReview.FindTemplateProblem(arguments, profile, ThemeProfileItemKinds.SiteTemplate, name, content);
+
+        // Assert
+        Assert.Equal(isRefused, problem is not null);
+        Assert.Null(StarterDesignReview.FindTemplateProblem(arguments, profile, ThemeProfileItemKinds.AdminTemplate, name, content));
+        Assert.Null(StarterDesignReview.FindTemplateProblem(arguments, new ThemeProfile(), ThemeProfileItemKinds.SiteTemplate, name, content));
+    }
+
+    [Fact]
+    public void APartOfTheDesign_StaysUnlessThePersonAskedForItToGo()
+    {
+        var profile = CreateProfile();
+
+        Assert.StartsWith("Nothing was removed", StarterDesignReview.FindRemovalProblem([], profile, ThemeProfileItemKinds.Stylesheet, "SITE-design"), StringComparison.Ordinal);
+        Assert.Null(StarterDesignReview.FindRemovalProblem(new() { ["changesDesign"] = true }, profile, ThemeProfileItemKinds.Stylesheet, "site-design"));
+        Assert.Null(StarterDesignReview.FindRemovalProblem([], profile, ThemeProfileItemKinds.Stylesheet, "site-design-more"));
+        Assert.Null(StarterDesignReview.FindRemovalProblem([], null, ThemeProfileItemKinds.Stylesheet, "site-design"));
+    }
+
     [Fact]
     public async Task AProfileWithoutAStarterDesign_TakesAnyStylesheet()
     {

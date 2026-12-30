@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
 
@@ -59,6 +60,13 @@ public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
 
         if (new ThemeProfileContent(profile.Items).Find(kind, name) is { } item)
         {
+            // What a design added since then would be gone, and the pages with it.
+            if (StarterDesignReview.IsOfDesign(profile, item.Kind, item.Name) &&
+                (await GetItemManager(services).ListAsync(profile.ProfileId)).Any(row => row.Item.ItemId == item.ItemId && row.Status == ThemeDesignChangeStatus.Added))
+            {
+                return $"Nothing was changed: the profile had no '{item.Name}' when it was last published, so it would be gone, and it is a part of the starter design. To put it back as the design makes it, call applyStarterDesign with existingItems replace.";
+            }
+
             return Report(await GetItemManager(services).RevertAsync(profile.ProfileId, item.ItemId), $"'{item.Name}' is back to how it was last published in the profile '{profile.Name}'.");
         }
 

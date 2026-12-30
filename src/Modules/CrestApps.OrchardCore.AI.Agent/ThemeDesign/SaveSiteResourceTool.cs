@@ -83,7 +83,7 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
         },
         "changesDesign": {
           "type": "boolean",
-          "description": "Only for a stylesheet in a profile with a starter design: true when the user asked for something the values of applyStarterDesign can't do, such as a menu on the left, and so the stylesheet hides or recolors parts of the design. Never set it to change colors the design has values for."
+          "description": "Only for a stylesheet in a profile with a starter design: true when the user asked for something the values of applyStarterDesign can't do, such as a menu on the left, and so the stylesheet hides or recolors parts of the design, or changes a rule of its own stylesheet. Never set it to change colors the design has values for."
         }
       },
       "additionalProperties": false,
@@ -95,7 +95,7 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Adds a stylesheet or script to the profile the user works on, or changes it there, matched by name. Visitors get it once the profile is published. When the site has no profile, one is created and shown to the user. When it exists, only the arguments you give change. A Global resource is added to every page of its target; an OnDemand one only where a template asks for it by name. The content is minified; fix and save again when it reports errors.";
+    public override string Description => "Adds a stylesheet or script to the profile the user works on, or changes it there, matched by name. Visitors get it once the profile is published. When the site has no profile, one is created and shown to the user. When it exists, only the arguments you give change. A Global resource is added to every page of its target; an OnDemand one only where a template asks for it by name. CSS for a site with a starter design goes in one named site-design-more, never in the design's own site-design. The content is minified; fix and save again when it reports errors.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
