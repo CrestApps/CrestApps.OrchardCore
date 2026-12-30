@@ -245,6 +245,8 @@ The chapter types the late penalty of a return:
 
 Figures that change by year go under **Yearly values**, so a formula doesn't need editing every January. Each value has a **Name**, the first **year** it applies to, and the **value**. A filing uses the latest year at or before its own: with *MaximumInsurableEarnings* at 65,700 from 2025 and 68,900 from 2026, a 2027 filing still uses 68,900 until you add 2027.
 
+Check **Set each year** for a figure the agency announces every year, such as a maximum. A filing that has to use an older one then says so and asks you to confirm it before it's marked as filed. Leave it unchecked for a figure that stays until a law changes it, such as the 6.2% Social Security rate.
+
 The chapter shows the card:
 
 <YouTube video="tax-form-statements-and-checks" title="Video of yearly values" start={232} end={287} />
@@ -300,7 +302,7 @@ The chapter shows the card **A recipient's statement**:
 
 **T4 box 26** (pensionable earnings up to the year's maximum, only for someone who paid CPP or QPP): `IF(HASTAX('CA-CPP', 'CA-QC-QPP'), LEAST(VALUE('MaximumPensionableEarnings'), GREATEST(WAGES('SocialInsurance'), IF(HASTAX('CA-QC-QPP'), TAXABLE('CA-QC-QPP'), TAXABLE('CA-CPP')))), 0)`. When the person paid neither, the box is 0.
 
-**Form 1099-NEC threshold**: recipient fields `1` `GROSS()` and `4` `TAX('US-BWH')`, the condition `[1] >= VALUE('ReportingThreshold') OR [4] > 0`, and the yearly value *ReportingThreshold* 600 from 1982 and 2,000 from 2026. The 1096's lines are filing fields `3` `RECIPIENTS()`, `4` `TOTAL('4')` and `5` `TOTAL('1')`.
+**Form 1099-NEC threshold**: recipient fields `1` `GROSS()` and `4` `TAX('US-BWH')`, the condition `[1] >= VALUE('ReportingThreshold') OR [4] > 0`, and the yearly value *ReportingThreshold* 600 from 1982, 2,000 from 2026 and 2,100 from 2027, the last two with **Set each year** checked. The 1096's lines are filing fields `3` `RECIPIENTS()`, `4` `TOTAL('4')` and `5` `TOTAL('1')`.
 
 ## When something's wrong
 

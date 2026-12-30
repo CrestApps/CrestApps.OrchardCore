@@ -181,6 +181,12 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets the notes the form found, such as a person with no tax id.</summary>
     public IList<string> Notes { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the form's values that are set anew each year and had none for the filing's year, so an earlier
+    /// year's was used: the filing is marked as filed only once a person confirms them.
+    /// </summary>
+    public IList<PayrollFilingOldValue> OldValues { get; set; } = [];
+
     /// <summary>Gets or sets the tables that go with the form, such as Form 940's Schedule A.</summary>
     public IList<PayrollFilingSchedule> Schedules { get; set; } = [];
 
@@ -215,6 +221,14 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     public string Period
         => Quarter > 0 ? $"{Year} Q{Quarter}" : $"{Year}";
 }
+
+/// <summary>
+/// A yearly value of a form that a filing took from an earlier year.
+/// </summary>
+/// <param name="Name">The value's name, such as MaximumPensionableEarnings.</param>
+/// <param name="Year">The year it was set for.</param>
+/// <param name="Amount">The value.</param>
+public sealed record PayrollFilingOldValue(string Name, int Year, decimal Amount);
 
 /// <summary>
 /// An amount a person typed on a draft filing in place of what the form worked out, with who did and why.

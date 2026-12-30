@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using OrchardCore.Data.Migration;
@@ -41,6 +42,7 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
             Form = UnitedStatesTaxForms.Form1099Nec,
             Fields = ["1b", "1c", "1d"],
             Labels = new Dictionary<string, string>(StringComparer.Ordinal) { ["1"] = "1 Nonemployee compensation" },
+            Values = ["ReportingThreshold"],
             Checks = true,
             FilingInstructions = true,
             Description = "Form 1099-NEC of each contractor paid at least the year's reporting threshold (2,000 from 2026, 600 before) or withheld on, and the Form 1096 count and totals: box 1 the contractor's payments, box 4 the backup withholding. A contractor with no tax id on file is noted.",
@@ -84,6 +86,12 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
 
     private readonly TaxFormRecipeSeeder _seeder;
 
+    /// <summary>What the forms a site got with version 1 lack.</summary>
+    public static readonly IReadOnlyList<TaxFormUpgrade> Version2 =
+    [
+        new TaxFormUpgrade { Form = CanadaTaxForms.FormT4, Values = ["MaximumInsurableEarnings", "MaximumPensionableEarnings"] },
+    ];
+
     public CanadaTaxFormsMigrations(TaxFormRecipeSeeder seeder)
     {
         _seeder = seeder;
@@ -93,6 +101,14 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
     {
         await _seeder.SeedAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName);
 
-        return 1;
+        return 2;
+    }
+
+    // The maximums of the T4 are marked as set each year.
+    public async Task<int> UpdateFrom1Async()
+    {
+        await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version2);
+
+        return 2;
     }
 }

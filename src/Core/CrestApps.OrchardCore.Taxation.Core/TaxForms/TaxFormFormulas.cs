@@ -100,6 +100,24 @@ public sealed class TaxFormFormulaContext
             .Select(value => (decimal?)value.Amount)
             .FirstOrDefault();
     }
+
+    /// <summary>
+    /// Gets the values a year takes from an earlier one although the agency sets them anew each year.
+    /// </summary>
+    /// <param name="form">The form.</param>
+    /// <param name="year">The year.</param>
+    /// <returns>The values, by name, each the latest year before.</returns>
+    public static IReadOnlyList<TaxFormValue> OldValues(TaxForm form, int year)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+
+        return [.. form.Values
+            .Where(value => !string.IsNullOrEmpty(value.Name) && value.Year <= year)
+            .GroupBy(value => value.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.MaxBy(value => value.Year))
+            .Where(value => value.Yearly && value.Year < year)
+            .OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase)];
+    }
 }
 
 /// <summary>

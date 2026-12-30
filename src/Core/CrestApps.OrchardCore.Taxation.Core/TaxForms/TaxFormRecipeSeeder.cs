@@ -213,9 +213,15 @@ public sealed class TaxFormRecipeSeeder
         {
             foreach (var value in source.Values.Where(value => string.Equals(value.Name, name, StringComparison.OrdinalIgnoreCase)))
             {
-                if (!form.Values.Any(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase) && existing.Year == value.Year))
+                if (form.Values.FirstOrDefault(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase) && existing.Year == value.Year) is not { } existing)
                 {
                     form.Values.Add(value);
+                    changed = true;
+                }
+                else if (value.Yearly && !existing.Yearly)
+                {
+                    // The site keeps its amount; that it is set each year is new.
+                    existing.Yearly = true;
                     changed = true;
                 }
             }

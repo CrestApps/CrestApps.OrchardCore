@@ -57,7 +57,7 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
    Here is how the wage statements of a year look:
 
    <YouTube video="payroll-year-end" title="Video of the wage statements of Forms W-2 and W-3" start={163} end={223} />
-4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile.
+4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile. When the form had to use a figure of an earlier year, such as a yearly maximum with no value for this year yet, the filing notes it: add this year's figure on the **Tax forms** page and choose **Prepare again**, or check **I checked the figures taken from an earlier year** first.
 
    Here is how a form is marked as filed:
 

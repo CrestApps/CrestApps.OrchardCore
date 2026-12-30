@@ -75,6 +75,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             : [];
 
         Prepare(formulas, context, rules);
+
+        foreach (var value in context.Filing.OldValues)
+        {
+            context.Filing.Notes.Add(S["{0} is {1}, the figure of {2}: the form has none for {3}. Check whether the agency has set a new one and add it to the form's yearly values before filing.", value.Name, value.Amount.ToString(CultureInfo.CurrentCulture), value.Year, context.Filing.Year]);
+        }
     }
 
     /// <summary>
@@ -176,6 +181,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         foreach (var (number, value) in result.Fields)
         {
             context.Filing.Boxes[number] = value;
+        }
+
+        foreach (var value in TaxFormFormulaContext.OldValues(form, context.Filing.Year))
+        {
+            context.Filing.OldValues.Add(new PayrollFilingOldValue(value.Name, value.Year, value.Amount));
         }
     }
 

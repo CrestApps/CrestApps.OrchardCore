@@ -129,6 +129,8 @@ public class TaxFormValueViewModel
     public int? Year { get; set; }
 
     public decimal? Amount { get; set; }
+
+    public bool Yearly { get; set; }
 }
 
 /// <summary>

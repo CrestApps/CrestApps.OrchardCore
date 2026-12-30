@@ -1077,10 +1077,17 @@
             {
               "Name": "ReportingThreshold",
               "Year": 2026,
-              "Amount": 2000
+              "Amount": 2000,
+              "Yearly": true
+            },
+            {
+              "Name": "ReportingThreshold",
+              "Year": 2027,
+              "Amount": 2100,
+              "Yearly": true
             }
           ],
-          "FilingInstructions": "Give each contractor their copy and file the forms with the Internal Revenue Service. An employer with 10 or more information returns of all kinds together files them electronically, and from January 1, 2027 the only way to do so is the Information Returns Intake System (IRIS), which needs a Transmitter Control Code: ask for it early, because it can take 45 business days. On paper, Form 1096 goes with the forms.",
+          "FilingInstructions": "Give each contractor their copy and file the forms with the Internal Revenue Service. An employer with 10 or more information returns of all kinds together files them electronically, and from January 1, 2027 the only way to do so is the Information Returns Intake System (IRIS), which needs a Transmitter Control Code: ask for it early, because it can take up to 45 days. On paper, Form 1096 goes with the forms.",
           "FilingUrl": "https://www.irs.gov/filing/e-file-information-returns-with-iris",
           "Checks": [
             {

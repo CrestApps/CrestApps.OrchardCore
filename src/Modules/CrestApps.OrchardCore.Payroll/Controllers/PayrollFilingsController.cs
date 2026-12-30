@@ -350,7 +350,7 @@ public sealed class PayrollFilingsController : Controller
 
     [HttpPost]
     [Admin("payroll/filings/{id}/filed", "PayrollFilingsFiled")]
-    public async Task<IActionResult> MarkFiled(string id, DateOnly? filedOn, string reference)
+    public async Task<IActionResult> MarkFiled(string id, DateOnly? filedOn, string reference, bool oldValuesConfirmed)
     {
         if (string.IsNullOrEmpty(id) || await _filings.FindByIdAsync(id) is not { } filing)
         {
@@ -362,7 +362,7 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
-        var result = await _service.MarkFiledAsync(filing, filedOn ?? default, reference, User, HttpContext.RequestAborted);
+        var result = await _service.MarkFiledAsync(filing, filedOn ?? default, reference, User, oldValuesConfirmed, HttpContext.RequestAborted);
 
         await (result.Succeeded ? _notifier.SuccessAsync(H["The filing is marked as filed."]) : _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]));
 

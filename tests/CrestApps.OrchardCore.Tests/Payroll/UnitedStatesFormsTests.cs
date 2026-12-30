@@ -162,6 +162,28 @@ public sealed class UnitedStatesFormsTests
         Assert.Contains("iris", form.FilingUrl, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(UnitedStatesTaxForms.Form941, 2030, null)]
+    [InlineData(UnitedStatesTaxForms.Form940, 2030, null)]
+    [InlineData(UnitedStatesTaxForms.Form1099Nec, 2025, null)]
+    [InlineData(UnitedStatesTaxForms.Form1099Nec, 2027, null)]
+    [InlineData(UnitedStatesTaxForms.Form1099Nec, 2028, "ReportingThreshold")]
+    public void OnlyAFigureSetEachYear_GetsOld(string name, int year, string old)
+        => Assert.Equal(old is null ? [] : [old], TaxFormFormulaContext.OldValues(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, name), year).Select(value => value.Name));
+
+    [Theory]
+    [InlineData(2026, 2050, 1)]
+    [InlineData(2027, 2050, 0)]
+    [InlineData(2027, 2100, 1)]
+    public void The1099NecThreshold_Is2000For2026_And2100For2027(int year, int paid, int forms)
+    {
+        var profiles = Profiles(("bo", []));
+
+        profiles.Values.Single().WorkerType = PayWorkerType.Contractor;
+
+        Assert.Equal(forms, PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form1099Nec), [Statement("bo", "Bo", new DateOnly(year, 11, 20), Earn(paid))], _codes, year, profiles: profiles).People.Count);
+    }
+
     [Fact]
     public async Task AnAmountTypedOnADraft_ReplacesTheFormulas_IsKeptWhenPreparedAgain_AndIsTakenBack()
     {
@@ -250,7 +272,7 @@ public sealed class UnitedStatesFormsTests
             var fresh = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, form.Name);
 
             Assert.Equal(fresh.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)), form.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)));
-            Assert.Equal(fresh.Values.Select(value => (value.Name, value.Year, value.Amount)).Order(), form.Values.Select(value => (value.Name, value.Year, value.Amount)).Order());
+            Assert.Equal(fresh.Values.Select(value => (value.Name, value.Year, value.Amount, value.Yearly)).Order(), form.Values.Select(value => (value.Name, value.Year, value.Amount, value.Yearly)).Order());
             Assert.Equal((fresh.Description, fresh.FilingInstructions, fresh.Checks.Count), (form.Description, form.FilingInstructions, form.Checks.Count));
         });
 
@@ -287,6 +309,11 @@ public sealed class UnitedStatesFormsTests
                 form["Fields"] = new JsonArray([.. form["Fields"]!.AsArray().Where(field => !upgrade.Fields.Contains(field!["Number"]!.GetValue<string>())).Select(field => field!.DeepClone())]);
 
                 form["Values"] = new JsonArray([.. form["Values"]!.AsArray().Where(value => !(upgrade.Values.Contains(value!["Name"]!.GetValue<string>()) && !_shippedValues.Contains((value["Name"]!.GetValue<string>(), value["Year"]!.GetValue<int>())))).Select(value => value!.DeepClone())]);
+
+                foreach (var value in form["Values"]!.AsArray())
+                {
+                    value!.AsObject().Remove("Yearly");
+                }
 
                 foreach (var field in form["Fields"]!.AsArray().Where(field => upgrade.Labels.ContainsKey(field!["Number"]!.GetValue<string>())))
                 {

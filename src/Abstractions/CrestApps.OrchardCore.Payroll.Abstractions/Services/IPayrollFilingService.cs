@@ -184,9 +184,10 @@ public interface IPayrollFilingService
     /// <param name="filedOn">The day it was filed.</param>
     /// <param name="reference">The agency's confirmation number.</param>
     /// <param name="user">Who filed it.</param>
+    /// <param name="oldValuesConfirmed">Whether a person confirmed the values taken from an earlier year; without it a filing that has some is refused.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
-    Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default);
+    Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, bool oldValuesConfirmed = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts the correction of a filed form: a new draft, prepared again from the statements, that names it.

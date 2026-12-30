@@ -792,7 +792,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
     }
 
     /// <inheritdoc />
-    public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, bool oldValuesConfirmed = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filing);
 
@@ -808,6 +808,13 @@ public sealed class PayrollFilingService : IPayrollFilingService
         if (filedOn == default)
         {
             result.Errors.Add(S["Give the day it was filed."]);
+
+            return result;
+        }
+
+        if (filing.OldValues.Count > 0 && !oldValuesConfirmed)
+        {
+            result.Errors.Add(S["The filing uses values of an earlier year: {0}. Confirm them, or add this year's to the form and prepare the filing again.", string.Join(", ", filing.OldValues.Select(value => $"{value.Name} ({value.Year})"))]);
 
             return result;
         }
@@ -1027,6 +1034,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
         filing.People.Clear();
         filing.Notes.Clear();
         filing.Schedules.Clear();
+        filing.OldValues.Clear();
         filing.PreparedBy = user?.Identity?.Name;
         filing.PreparedUtc = _clock.UtcNow;
 

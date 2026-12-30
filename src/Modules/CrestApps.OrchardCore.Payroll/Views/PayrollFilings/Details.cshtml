@@ -267,6 +267,18 @@
                         <span class="hint">@T["Once marked as filed, the filing never changes; people with a statement in it are told it is ready in 'My pay'."]</span>
                     </div>
                 </div>
+                @if (filing.OldValues.Count > 0)
+                {
+                    <div class="ocat-wrapper">
+                        <div class="ocat-end ocat-end-offset">
+                            <div class="form-check">
+                                <input id="oldValuesConfirmed" name="oldValuesConfirmed" value="true" type="checkbox" class="form-check-input" />
+                                <label for="oldValuesConfirmed" class="form-check-label">@T["I checked the figures taken from an earlier year"]</label>
+                                <span class="hint dashed">@string.Join(", ", filing.OldValues.Select(value => $"{value.Name} ({value.Year}): {value.Amount.ToString(CultureInfo.CurrentCulture)}"))</span>
+                            </div>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
         <div class="action-bar-bottom">

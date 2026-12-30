@@ -139,7 +139,8 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                                     .Properties(
                                         ("Name", Text("The name formulas read it by with VALUE('Name').")),
                                         ("Year", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The first year it applies to.")),
-                                        ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The value.")))
+                                        ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The value.")),
+                                        ("Yearly", Boolean("Whether the agency sets it anew each year, so a filing that uses an older one is noted.")))
                                     .Required("Name", "Year", "Amount")
                                     .AdditionalProperties(false))
                                 .Description("Yearly values: the latest year at or before the filing's applies.")),

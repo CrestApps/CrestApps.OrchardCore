@@ -190,6 +190,12 @@ public sealed class TaxFormValue
 
     /// <summary>Gets or sets the value.</summary>
     public decimal Amount { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the agency sets it anew each year, such as a maximum: a filing of a later
+    /// year that has no value of its own is noted.
+    /// </summary>
+    public bool Yearly { get; set; }
 }
 
 /// <summary>

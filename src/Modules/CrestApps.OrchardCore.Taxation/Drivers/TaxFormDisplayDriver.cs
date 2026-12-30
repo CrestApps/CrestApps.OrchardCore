@@ -129,7 +129,7 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
         // The handler refuses a value without a name or a year.
         form.Values = [.. (model.Values ?? [])
             .Where(value => !string.IsNullOrWhiteSpace(value.Name) || value.Amount is not null || value.Year is not null)
-            .Select(value => new TaxFormValue { Name = value.Name?.Trim(), Year = value.Year ?? 0, Amount = value.Amount ?? 0 })];
+            .Select(value => new TaxFormValue { Name = value.Name?.Trim(), Year = value.Year ?? 0, Amount = value.Amount ?? 0, Yearly = value.Yearly })];
 
         form.Checks = [.. (model.Checks ?? [])
             .Where(check => !string.IsNullOrWhiteSpace(check.Condition) || !string.IsNullOrWhiteSpace(check.Note))
@@ -206,7 +206,7 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
         model.Values = typed?.Values ?? [.. form.Values
             .OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(value => value.Year)
-            .Select(value => new TaxFormValueViewModel { Name = value.Name, Year = value.Year, Amount = value.Amount })];
+            .Select(value => new TaxFormValueViewModel { Name = value.Name, Year = value.Year, Amount = value.Amount, Yearly = value.Yearly })];
         model.Checks = typed?.Checks ?? [.. form.Checks.Select(check => new TaxFormCheckViewModel { Condition = check.Condition, Note = check.Note, PerRecipient = check.PerRecipient, Field = check.Field })];
         model.IsNew = isNew;
         model.HasRecipients = source?.HasRecipients ?? true;
