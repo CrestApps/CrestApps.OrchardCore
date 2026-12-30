@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.AI.Agent.Search;
 using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
@@ -162,7 +163,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         // An incomplete message comes back with what is missing, and what was typed.
         var contactPage = await visitor.GetStringAsync("contact-us", TestContext.Current.CancellationToken);
         // Each field is a widget, which a theme lays out by its size.
-        Assert.Contains("widget-input widget-align-justify widget-size-100", contactPage, StringComparison.Ordinal);
+        Assert.Contains("widget-input widget-align-inherit widget-size-100", contactPage, StringComparison.Ordinal);
 
         var refused = await SendAsync(visitor, contactPage, name: "Ada", email: string.Empty);
 
@@ -406,6 +407,109 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
     }
 
     // The index is filled after the call, so the page is asked again for a while.
+    [Fact]
+    public async Task ANewDesign_HasItsOwnAddress_ShowsTheWaitingMenu_AndNamesTheWidgetWithTheOldText()
+    {
+        // Arrange: a site with a published menu, a footer that came with its theme, and a design for the holidays.
+        var tenant = await CreateSiteAsync("OrchardCore.Menu", "OrchardCore.Layers");
+        var cookies = await SignInAsync(tenant);
+
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "Layer",
+            ["steps"] = new JsonArray(
+                Json("""{ "name": "Layers", "Layers": [{ "Name": "Always", "LayerRule": { "Conditions": [{ "Name": "BooleanCondition", "Value": true }] } }] }"""),
+                Json("""{ "name": "Settings", "LayerSettings": { "Zones": ["Footer"] } }""")),
+        });
+
+        var ids = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "TextBlock",
+                ["displayName"] = "Text block",
+                ["stereotype"] = "Widget",
+                ["fields"] = Json("""[{ "name": "Text", "fieldType": "HtmlField" }]"""),
+            });
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "LandingPage",
+                ["displayName"] = "Landing page",
+                ["parts"] = Json("""["TitlePart", "AutoroutePart", "FlowPart"]"""),
+            });
+
+            var home = await PublishAsync("""{ "ContentType": "LandingPage", "TitlePart": { "Title": "Welcome" } }""");
+            var menu = await PublishAsync("""{ "ContentType": "Menu", "TitlePart": { "Title": "Main Menu" }, "AliasPart": { "Alias": "main-menu" } }""");
+            var footer = await PublishAsync("""{ "ContentType": "TextBlock", "DisplayText": "Footer", "LayerMetadata": { "Layer": "Always", "Zone": "Footer", "Position": 1, "RenderTitle": false }, "TextBlock": { "Text": { "Html": "<p>Copyright © Your Website 2021</p><p><a href=\"#\">Twitter</a></p>" } } }""");
+
+            await RunAsync(services, new SetHomepageTool(), new() { ["contentItemId"] = home });
+            await SaveLinkAsync(services, menu, "Start", "~/", publish: true);
+
+            return (Home: home, Menu: menu, Footer: footer);
+
+            async Task<string> PublishAsync(string contentItem)
+                => (await RunAsync(services, new CreateOrUpdateContentTool(), new() { ["contentItem"] = contentItem, ["isDraft"] = false })).Split('\'')[1];
+        });
+
+        // Act: the new links wait in the draft of the menu while the site is designed.
+        await InRequestAsync(tenant, cookies, services => SaveLinkAsync(services, ids.Menu, "Our drinks", "/drinks", publish: false));
+        var holiday = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new CreateThemeProfileTool(), new() { ["name"] = "Holiday" });
+            await RunAsync(services, new SaveShapeTemplateTool(), new() { ["name"] = "Content_Summary__Drink", ["content"] = "<p>Snow</p>" });
+
+            return await GetReviewUrlAsync(services);
+        });
+        var copy = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateThemeProfileTool(), new() { ["name"] = "Holiday 2", ["copyFrom"] = "Holiday" }));
+        var created = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateThemeProfileTool(), new() { ["name"] = "Copper Kettle" }));
+        var kettle = await InRequestAsync(tenant, cookies, GetReviewUrlAsync);
+        var preview = await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["path"] = "/" }));
+        var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        var selected = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SelectThemeProfileTool(), new() { ["profile"] = "Holiday" }));
+        using var visitor = CreateVisitor(tenant, out _);
+        var live = await visitor.GetStringAsync(string.Empty, TestContext.Current.CancellationToken);
+
+        // Assert: each answer has the address of the profile it is about.
+        Assert.Contains(kettle, created, StringComparison.Ordinal);
+        Assert.Equal(kettle, JsonElement.Parse(check).GetProperty("reviewUrl").GetString());
+        Assert.Contains(holiday, selected, StringComparison.Ordinal);
+        Assert.Contains("'Content_Summary__Drink'", copy, StringComparison.Ordinal);
+
+        // The design is seen with the menu it will have, and visitors keep the one that is published.
+        Assert.Contains("Our drinks", preview, StringComparison.Ordinal);
+        Assert.Contains("Start", live, StringComparison.Ordinal);
+        Assert.DoesNotContain("Our drinks", live, StringComparison.Ordinal);
+        Assert.Contains("Visitors", JsonElement.Parse(check).GetProperty("site").EnumerateArray().Select(problem => problem.GetString()).Single(problem => problem.Contains(ids.Menu, StringComparison.Ordinal)), StringComparison.Ordinal);
+
+        // No template takes out what a widget says.
+        var widget = JsonElement.Parse(check).GetProperty("site").EnumerateArray().Select(problem => problem.GetString()).Single(problem => problem.Contains(ids.Footer, StringComparison.Ordinal));
+        Assert.Contains("'Your Website'", widget, StringComparison.Ordinal);
+        Assert.Contains("2021", widget, StringComparison.Ordinal);
+        Assert.Contains("'Twitter'", widget, StringComparison.Ordinal);
+
+        // A corrected footer that waits in a draft says so.
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateOrUpdateContentTool(), new()
+        {
+            ["contentItem"] = $$"""{ "ContentItemId": "{{ids.Footer}}", "ContentType": "TextBlock", "TextBlock": { "Text": { "Html": "<p>Copper Kettle</p>" } } }""",
+            ["isDraft"] = true,
+        }));
+
+        // A menu that isn't published at all is seen in the preview only.
+        await InRequestAsync(tenant, cookies, async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            await contentManager.UnpublishAsync(await contentManager.GetAsync(ids.Menu, VersionOptions.Latest));
+
+            return true;
+        });
+        var again = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        Assert.Contains("Visitors get no menu", again, StringComparison.Ordinal);
+        Assert.Contains("draft", JsonElement.Parse(again).GetProperty("site").EnumerateArray().Select(problem => problem.GetString()).Single(problem => problem.Contains(ids.Footer, StringComparison.Ordinal)), StringComparison.Ordinal);
+
+        async Task<string> GetReviewUrlAsync(IServiceProvider services)
+            => $"{tenant.BaseAddress.AbsolutePath.TrimEnd('/')}/Admin/appearance-and-styling/{(await services.GetRequiredService<IThemeProfileManager>().GetCurrentAsync()).ProfileId}";
+    }
+
     private static async Task<bool> SearchAsync(HttpClient visitor, string word, string title)
     {
         for (var attempt = 0; attempt < 20; attempt++)
@@ -564,7 +668,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         return new HttpClient(new HttpClientHandler { CookieContainer = cookies }) { BaseAddress = tenant.BaseAddress };
     }
 
-    private static async Task<string> SignInAsync(TestTenant tenant)
+    internal static async Task<string> SignInAsync(TestTenant tenant)
     {
         using var http = CreateVisitor(tenant, out var cookies);
         using var form = new FormUrlEncodedContent(new Dictionary<string, string>

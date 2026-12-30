@@ -2,9 +2,6 @@ using System.Text.Json;
 using CrestApps.Core.Templates.Services;
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.SiteResources;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Options;
-using OrchardCore.Admin;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -49,8 +46,6 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
         var profiles = await GetProfileManager(services).ListAsync();
         var current = profiles.FirstOrDefault(profile => profile.IsCurrent);
         var themes = await services.GetRequiredService<IThemeShapeExplorer>().GetActiveThemesAsync();
-        var httpContext = services.GetRequiredService<IHttpContextAccessor>().HttpContext;
-        var adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
 
         return Serialize(new
         {
@@ -70,7 +65,7 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
             }),
             currentProfile = current is null ? NoProfile : current.Name,
             items = await ListItemsAsync(services, _ => true),
-            reviewUrl = $"{httpContext?.Request.PathBase}/{adminPrefix}/appearance-and-styling" + (current is null ? string.Empty : $"/{current.ProfileId}"),
+            reviewUrl = GetReviewUrl(services, current?.ProfileId),
             guide = await services.GetRequiredService<ITemplateService>().RenderAsync(ThemeDesignTemplateIds.Guide, cancellationToken: cancellationToken),
         });
     }

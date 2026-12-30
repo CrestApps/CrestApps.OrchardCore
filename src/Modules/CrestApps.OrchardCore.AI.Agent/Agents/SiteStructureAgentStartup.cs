@@ -42,7 +42,7 @@ public sealed class SiteStructureAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the site's menus, taxonomies, home page and custom admin menus.
                 - Read the menu with getMenuTree, or the taxonomy with getTaxonomyTerms, before you add, move or delete an item or term, and use the parent and sibling ids they return.
-                - saveMenuItem saves the menu as a draft unless the job says to publish it. The site and every preview show the published menu, so say that the new links are missing until the menu is published. A link to a page that isn't published answers 404 to visitors: publish the page first.
+                - saveMenuItem saves the menu as a draft unless the job says to publish it. The preview of an appearance profile shows the draft, and visitors get the published menu: say that they don't have the new links until the menu is published. A link to a page that isn't published answers 404 to visitors: publish the page first.
                 - Publishing a menu takes all its waiting changes live. When saveMenuItem keeps the menu as a draft for that reason, say what waits and which pages are not published, and don't say that the link is live. Publish the menu with publishContentItem when the job says that all of it may go live.
                 - The link to the site's search page is a LinkMenuItem to ~/search. It works once the search agent has set up the search.
                 - When a job is about the whole site, take out the menu items of pages the site no longer has.

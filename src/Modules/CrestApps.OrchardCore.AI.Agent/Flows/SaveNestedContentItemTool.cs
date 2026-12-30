@@ -264,6 +264,8 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 }
             }
 
+            AddMetadata(target, nestedNode);
+
             if (moves)
             {
                 newPosition = ContentItemListTree.PlaceAfter(entry, nestedNode, target, isFirst, sibling);
@@ -488,14 +490,14 @@ public sealed class SaveNestedContentItemTool : AIFunction
     }
 
     /// <summary>
-    /// Gives a new nested item the part the editor welds to it: the alignment and size of a Flow widget, or the title
+    /// Gives a nested item that has none the part the editor welds to it: the alignment and size of a Flow widget, or the title
     /// and position settings of a zone widget.
     /// </summary>
     private static void AddMetadata(NestedContentItemContainer container, JsonObject nestedNode)
     {
-        if (container.Kind == NestedContentItemTree.FlowKind && nestedNode[FlowMetadataName] is null)
+        if (container.Kind == NestedContentItemTree.FlowKind)
         {
-            nestedNode[FlowMetadataName] = JObject.FromObject(new FlowMetadata());
+            FlowWidgetLayout.Complete(nestedNode);
         }
 
         if (container.Kind == NestedContentItemTree.WidgetZoneKind && nestedNode[WidgetMetadataName] is null)

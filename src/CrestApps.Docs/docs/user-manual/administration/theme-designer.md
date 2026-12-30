@@ -90,6 +90,8 @@ If your site has a **Design > Widgets** page, the widgets there show with every 
 
 Click **Preview** on a profile, then **Open the site**. Only you see it. A bar at the bottom left names the profile you are looking at. Click **Stop preview** to see what visitors see. Publishing or unpublishing a profile also stops your preview.
 
+A menu that has changes waiting in its draft is shown with those changes, so you see the design with the links it will have. Publishing the profile doesn't publish the menu: publish the menu too when visitors should get its new links.
+
 The AI assistant turns the preview on when it makes a profile or changes to another one, so you can see its work.
 
 ## Publish

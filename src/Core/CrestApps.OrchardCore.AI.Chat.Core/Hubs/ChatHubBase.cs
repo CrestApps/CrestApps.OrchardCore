@@ -2,12 +2,12 @@
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Services;
+using CrestApps.OrchardCore.AI.Chat.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
-using OrchardCore.Environment.Shell.Scope;
 
 #pragma warning disable MEAI001 // Text-to-speech APIs from Microsoft.Extensions.AI are preview and require explicit opt-in at each usage site.
 namespace CrestApps.OrchardCore.AI.Chat.Core.Hubs;
@@ -54,11 +54,11 @@ public abstract class ChatHubBase<TClient> : Hub<TClient>
             return;
         }
 
-        await ShellScope.UsingChildScopeAsync(async scope =>
+        await ChatHubScope.ExecuteAsync(async services =>
         {
             try
             {
-                var handler = scope.ServiceProvider.GetKeyedService<IChatNotificationActionHandler>(actionName);
+                var handler = services.GetKeyedService<IChatNotificationActionHandler>(actionName);
 
                 if (handler is null)
                 {
@@ -73,7 +73,7 @@ public abstract class ChatHubBase<TClient> : Hub<TClient>
                     ActionName = actionName,
                     ChatType = GetChatType(),
                     ConnectionId = Context.ConnectionId,
-                    Services = scope.ServiceProvider,
+                    Services = services,
                 };
 
                 await handler.HandleAsync(context);

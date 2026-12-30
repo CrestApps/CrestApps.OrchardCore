@@ -9,9 +9,12 @@ using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using OrchardCore.Admin;
 using OrchardCore.Security.Permissions;
 using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
@@ -144,6 +147,20 @@ public abstract class ThemeDesignTool : AIFunction
     /// What to say when there is no profile to work on.
     /// </summary>
     protected const string NoProfile = "The site has no appearance profile yet. Saving a template, stylesheet or script creates one, and so does createThemeProfile.";
+
+    /// <summary>
+    /// Gets the address of the page where people review and publish a profile. Every tool that starts or chooses a profile gives
+    /// it, because the address of the profile before it is still in the conversation.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="profileId">The profile, or <see langword="null"/> for the list of the profiles.</param>
+    protected static string GetReviewUrl(IServiceProvider services, string profileId)
+    {
+        var pathBase = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request.PathBase;
+        var adminPrefix = services.GetRequiredService<IOptions<AdminOptions>>().Value.AdminUrlPrefix;
+
+        return $"{pathBase}/{adminPrefix}/appearance-and-styling" + (string.IsNullOrEmpty(profileId) ? string.Empty : $"/{profileId}");
+    }
 
     /// <summary>
     /// Gets the service that manages the profiles.

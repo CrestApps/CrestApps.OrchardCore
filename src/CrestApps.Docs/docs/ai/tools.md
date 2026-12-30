@@ -327,7 +327,7 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 `getMenuTree` returns the latest version, which can be a draft, to people who may edit the menu: they hold **Edit content** for it or **Manage menus**. People who may only view it get the published version, and a menu that was never published is not shown to them. `getTaxonomyTerms` does the same, with **Manage taxonomies**.
 
-`saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call.
+`saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call. Someone who previews an [appearance profile](../user-manual/administration/theme-designer.md) sees the menu with the changes of its draft.
 
 The items of a menu are published together. So `publish: true` keeps the menu as a draft when publishing would do more than the call asked for, and the result says why:
 
@@ -1388,8 +1388,8 @@ The tools act as the signed-in user and change the [appearance profile](../modul
 | Function | Description |
 | --- | --- |
 | `getThemeDesignOverview` | Returns the active front-end and admin themes, what the user may change, the profiles with the one the tools change and what it holds, the address of its page and the theme design guide (the `theme-design-guide` prompt template, which a site can override). |
-| `createThemeProfile` | Creates a profile, makes it the one the other tools change and shows it to the user. |
-| `selectThemeProfile` | Makes a profile the one the other tools change, and shows it to the user while they browse. |
+| `createThemeProfile` | Creates a profile, makes it the one the other tools change and shows it to the user, and returns the address of its review page. The profile starts empty; with `copyFrom` it starts with everything another profile has, which the result lists. |
+| `selectThemeProfile` | Makes a profile the one the other tools change, and shows it to the user while they browse. Returns the address of its review page. |
 | `listThemeShapes` | Lists the shape types and alternates the active front-end or admin theme renders, with the file or code that renders each and whether a template replaces it (`scope`, `search`, `take`, `skip`). It says how many are left. |
 | `getThemeShapeSource` | Returns the Liquid or Razor source the theme renders a shape with, so a template can keep its markup. When the theme has none by a name, it returns the one for the shorter name and says so. A very long one comes in parts (`part`). |
 | `listShapeTemplates` | Lists the front-end or admin templates of the profile, with how each changed since it was last published, and those the site has of its own. |
@@ -1402,7 +1402,7 @@ The tools act as the signed-in user and change the [appearance profile](../modul
 | `removeSiteResource` | Takes a stylesheet or script out of the profile, or leaves the site's own out of it. |
 | `previewThemePage` | Renders a page of the site as the user, with the profile they preview, and returns that profile's name, its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, every template that rendered it, and its body markup, in which numbered comments show what each template drew. A template comes with the name a replacement must take, its source, the more specific names for that content only, its wrappers and, when code draws it, what its `Model` has. A long page comes in parts (`part`). `contentItemId` renders the latest version of a content item, a draft included, which has no page of its own yet. |
 | `findPageTemplates` | Finds which templates drew a part of a page, by a text or a piece of markup on it (`path`, `text`, `skip`), the innermost first, with the name a replacement must take. |
-| `checkSitePages` | Renders the home page and pages of every content type with an address, drafts included, and lists what is wrong with each: a page that doesn't answer, parts the old theme still draws under a new Layout, placeholder text, links and images that lead nowhere, forms that don't work, empty lists and pages, a missing menu or heading, pages nothing links to, and menus with unpublished changes. It reads the markup, so it can't judge colors. Needs `OrchardCore.Contents`. |
+| `checkSitePages` | Renders the home page and pages of every content type with an address, drafts included, and lists what is wrong with each: a page that doesn't answer, parts the old theme still draws under a new Layout, placeholder text, links and images that lead nowhere, forms that don't work, empty lists and pages, a missing menu or heading, pages nothing links to, menus with unpublished changes, and widgets in zones that still have the text or links they came with. It returns the address of the review page of the profile. It reads the markup, so it can't judge colors. Needs `OrchardCore.Contents`. |
 | `revertThemeDesignChange` | Takes one item back to how it was when the profile was last published. |
 | `setThemeDesignPreview` | Turns on or off whether the user sees the profile while browsing. |
 | `publishThemeDesign` | Publishes a profile as a whole, in place of the one that was published. Nothing is published when anything in it would break the site. Requires approval. |

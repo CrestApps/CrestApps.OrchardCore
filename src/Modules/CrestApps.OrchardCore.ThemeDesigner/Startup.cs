@@ -201,6 +201,16 @@ public sealed class RecipeSchemasStartup : StartupBase
 }
 
 /// <summary>
+/// Shows previews with the changes that wait in the draft of a menu.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Menu)]
+public sealed class MenuStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddShapeTableProvider<ThemeWaitingMenuShapes>();
+}
+
+/// <summary>
 /// Keeps previews out of the cache the visitors' pages come from.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.DynamicCache)]

@@ -230,9 +230,9 @@ internal sealed class ContentItemPreparationService
                 storedDisplayText = replacedItem.DisplayText;
 
                 // Its place in the layout is no part of what it says, so a payload that leaves it out doesn't reset it.
-                if (contentItemNode[FlowMetadataName] is null && ((JsonObject)replacedItem.Content)[FlowMetadataName] is { } flowMetadata)
+                if (((JsonObject)replacedItem.Content)[FlowMetadataName] is JsonObject)
                 {
-                    contentItemNode[FlowMetadataName] = flowMetadata.DeepClone();
+                    FlowWidgetLayout.Complete(contentItemNode, (JsonObject)replacedItem.Content);
                 }
             }
         }
@@ -313,11 +313,9 @@ internal sealed class ContentItemPreparationService
                 continue;
             }
 
-            // The editor gives every widget of a Flow part these. Themes lay a widget out by its size, and squeeze one that has
-            // none next to the others.
-            foreach (var widget in list.Items.OfType<JsonObject>().Where(widget => widget[FlowMetadataName] is null))
+            foreach (var widget in list.Items.OfType<JsonObject>())
             {
-                widget[FlowMetadataName] = JObject.FromObject(new FlowMetadata());
+                FlowWidgetLayout.Complete(widget);
             }
         }
     }

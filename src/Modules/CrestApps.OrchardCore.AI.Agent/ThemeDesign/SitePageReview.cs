@@ -81,20 +81,77 @@ internal static partial class SitePageReview
         return new SitePageReviewResult(problems, ReadLinks(markup, prefix ?? string.Empty, $"/{adminPrefix}", problems));
     }
 
-    private static void CheckText(string text, int currentYear, List<string> problems)
+    /// <summary>
+    /// Reads a piece of a page on its own, such as what a widget holds, for text and links that were never made the site's own.
+    /// </summary>
+    /// <param name="markup">The markup.</param>
+    /// <param name="currentYear">The current year.</param>
+    /// <returns>What is left over.</returns>
+    public static IReadOnlyList<string> FindLeftovers(string markup, int currentYear)
     {
-        var placeholders = _placeholders.Where(placeholder => text.Contains(placeholder, StringComparison.OrdinalIgnoreCase)).ToArray();
+        markup = CommentPattern().Replace(markup ?? string.Empty, string.Empty);
 
-        if (placeholders.Length > 0)
+        var leftovers = new List<string>();
+        var text = ReadText(markup);
+        var dead = LinkPattern().Matches(markup)
+            .Where(link => IsDeadLink(link.Groups[1].Value))
+            .Select(link => GetLabel(link.Groups[1].Value, link.Groups[2].Value))
+            .Distinct(StringComparer.Ordinal)
+            .Take(10)
+            .ToArray();
+
+        if (FindPlaceholders(text) is { Length: > 0 } placeholders)
         {
-            problems.Add($"Placeholder text is left: {string.Join(", ", placeholders.Select(placeholder => $"'{placeholder}'"))}.");
+            leftovers.Add($"it has the placeholder text {string.Join(", ", placeholders)}.");
         }
 
-        if (CopyrightPattern().Match(FoundedPattern().Replace(text, string.Empty)) is { Success: true } copyright &&
-            YearPattern().Matches(copyright.Value).Select(year => int.Parse(year.ValueSpan)).DefaultIfEmpty(currentYear).Max() is var lastYear &&
-            lastYear < currentYear)
+        if (FindOldCopyrightYear(text, currentYear) is { } year)
         {
-            problems.Add($"The copyright line says {lastYear}. Write {{{{ \"now\" | date: \"%Y\" }}}} in the template for the current year.");
+            leftovers.Add($"Its copyright line says {year}.");
+        }
+
+        if (dead.Length > 0)
+        {
+            leftovers.Add($"It has links that go nowhere: {string.Join(", ", dead)}.");
+        }
+
+        return leftovers;
+    }
+
+    private static string[] FindPlaceholders(string text)
+        => _placeholders
+            .Where(placeholder => text.Contains(placeholder, StringComparison.OrdinalIgnoreCase))
+            .Select(placeholder => $"'{placeholder}'")
+            .ToArray();
+
+    private static int? FindOldCopyrightYear(string text, int currentYear)
+        => CopyrightPattern().Match(FoundedPattern().Replace(text, string.Empty)) is { Success: true } copyright &&
+            YearPattern().Matches(copyright.Value).Select(year => int.Parse(year.ValueSpan)).DefaultIfEmpty(currentYear).Max() is var lastYear &&
+            lastYear < currentYear
+                ? lastYear
+                : null;
+
+    // An anchor without an address isn't a link, and one that opens or closes something has a job.
+    private static bool IsLink(string attributes)
+        => GetAttribute(attributes, "href") is not null &&
+            !attributes.Contains("data-bs-", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(GetAttribute(attributes, "role"), "button", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDeadLink(string attributes)
+        => IsLink(attributes) &&
+            GetAttribute(attributes, "href").Trim() is var href &&
+            (href is "" or "#" or "#!" || href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase));
+
+    private static void CheckText(string text, int currentYear, List<string> problems)
+    {
+        if (FindPlaceholders(text) is { Length: > 0 } placeholders)
+        {
+            problems.Add($"Placeholder text is left: {string.Join(", ", placeholders)}.");
+        }
+
+        if (FindOldCopyrightYear(text, currentYear) is { } lastYear)
+        {
+            problems.Add($"The copyright line says {lastYear}. When a template has it, write {{{{ \"now\" | date: \"%Y\" }}}} there for the current year.");
         }
 
         if (text.Contains("{{", StringComparison.Ordinal) || text.Contains("{%", StringComparison.Ordinal))
@@ -150,17 +207,16 @@ internal static partial class SitePageReview
         foreach (Match link in LinkPattern().Matches(markup))
         {
             var attributes = link.Groups[1].Value;
-            var href = GetAttribute(attributes, "href")?.Trim();
 
-            // An anchor without an address isn't a link, and one that opens or closes something has a job.
-            if (href is null || attributes.Contains("data-bs-", StringComparison.OrdinalIgnoreCase) || string.Equals(GetAttribute(attributes, "role"), "button", StringComparison.OrdinalIgnoreCase))
+            if (!IsLink(attributes))
             {
                 continue;
             }
 
+            var href = GetAttribute(attributes, "href").Trim();
             var label = GetLabel(attributes, link.Groups[2].Value);
 
-            if (href is "" or "#" or "#!" || href.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase))
+            if (IsDeadLink(attributes))
             {
                 dead.Add(label);
             }

@@ -41,6 +41,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- OrchardCore Packages -->
+    <PackageVersion Include="OrchardCore" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Admin.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Application.Cms.Core.Targets" Version="$(OrchardCoreVersion)" />

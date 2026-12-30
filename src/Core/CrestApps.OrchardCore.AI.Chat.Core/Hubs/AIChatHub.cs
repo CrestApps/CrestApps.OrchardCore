@@ -29,7 +29,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Hubs;
@@ -75,12 +74,12 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
     }
 
     /// <summary>
-    /// Uses <c>ShellScope.UsingChildScopeAsync</c> so each hub invocation gets
+    /// Uses <see cref="ChatHubScope"/> so each hub invocation gets
     /// its own <c>ISession</c> / <c>IDocumentStore</c> lifecycle with proper
     /// commit/rollback on disposal.
     /// </summary>
     protected override Task ExecuteInScopeAsync(Func<IServiceProvider, Task> action)
-        => ShellScope.UsingChildScopeAsync(scope => action(scope.ServiceProvider));
+        => ChatHubScope.ExecuteAsync(action);
 
     protected override async Task<bool> AuthorizeProfileAsync(IServiceProvider services, AIProfile profile)
     {

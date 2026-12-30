@@ -10,6 +10,7 @@ using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Flows.Models;
 using OrchardCore.Json;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Contents;
@@ -817,6 +818,7 @@ public sealed class ContentItemPreparationServiceTests
               "FlowPart": { "Widgets": [
                 { "ContentItemId": "quote-1", "ContentType": "Quote" },
                 { "ContentType": "Quote", "FlowMetadata": { "Size": 33 } },
+                { "ContentType": "Quote", "FlowMetadata": { "size": 25, "alignment": "right" } },
                 { "ContentType": "Form", "FlowPart": { "Widgets": [{ "ContentType": "Quote" }] } }
               ] },
               "BagPart": { "ContentItems": [{ "ContentType": "Quote" }] }
@@ -830,9 +832,16 @@ public sealed class ContentItemPreparationServiceTests
         var content = (JsonObject)prepared.Content;
         var widgets = content["FlowPart"]["Widgets"].AsArray();
 
-        Assert.Equal([50, 33, 100], widgets.Select(widget => widget["FlowMetadata"]["Size"].GetValue<int>()));
-        Assert.Equal(100, widgets[2]["FlowPart"]["Widgets"][0]["FlowMetadata"]["Size"].GetValue<int>());
+        Assert.Equal([50, 33, 25, 100], widgets.Select(widget => widget["FlowMetadata"].ToObject<FlowMetadata>().Size));
+        Assert.Equal(100, widgets[3]["FlowPart"]["Widgets"][0]["FlowMetadata"]["Size"].GetValue<int>());
         Assert.Null(content["BagPart"]["ContentItems"][0]["FlowMetadata"]);
+
+        // Orchard Core's own default is justified text, which tears the words of a heading apart.
+        Assert.Equal([FlowAlignment.Center, FlowAlignment.Inherit, FlowAlignment.Right, FlowAlignment.Inherit], widgets.Select(GetAlignment));
+        Assert.Equal(FlowAlignment.Inherit, GetAlignment(widgets[3]["FlowPart"]["Widgets"][0]));
+
+        static FlowAlignment GetAlignment(JsonNode widget)
+            => widget["FlowMetadata"].ToObject<FlowMetadata>().Alignment;
     }
 
     private static ContentItemPreparationService CreateService(Mock<IContentManager> contentManager, params ContentTypeDefinition[] definitions)

@@ -59,6 +59,6 @@ public sealed class SelectThemeProfileTool : ThemeDesignTool
             result = await manager.SetPreviewAsync(profile.ProfileId);
         }
 
-        return Report(result, $"You work on the profile '{profile.Name}' now, and the user sees it while browsing the site.");
+        return Report(result, $"You work on the profile '{profile.Name}' now, and the user sees it while browsing the site. Its review page is {GetReviewUrl(services, profile.ProfileId)}: give the user this address, and not the one of the profile before.");
     }
 }

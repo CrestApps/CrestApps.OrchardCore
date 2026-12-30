@@ -8,6 +8,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.ResponseHandling;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Chat.Hubs;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Core;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Settings;
 using CrestApps.OrchardCore.AI.Core;
@@ -20,7 +21,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AI.Chat.Interactions.Hubs;
@@ -61,7 +61,7 @@ public sealed class ChatInteractionHub : ChatInteractionHubBase
     }
 
     protected override Task ExecuteInScopeAsync(Func<IServiceProvider, Task> action)
-        => ShellScope.UsingChildScopeAsync(scope => action(scope.ServiceProvider));
+        => ChatHubScope.ExecuteAsync(action);
 
     public override async Task SaveSettings(string itemId, JsonElement settings)
     {

@@ -30,7 +30,7 @@ public sealed class CreateThemeProfileTool : ThemeDesignTool
         },
         "copyFrom": {
           "type": "string",
-          "description": "The name of a profile whose items the new one starts with. Without it the profile starts empty: the theme as it is."
+          "description": "The name of a profile whose templates, stylesheets, scripts and widgets the new one starts with. Give it only when the user asks for a variation of that profile. Leave it out for a new design, also when the site has other profiles: the profile then starts with the theme as it is, and nothing of another design shows in it."
         }
       },
       "additionalProperties": false,
@@ -58,6 +58,7 @@ public sealed class CreateThemeProfileTool : ThemeDesignTool
         arguments.TryGetFirstString("description", out var description);
 
         var manager = GetProfileManager(services);
+        var copied = string.Empty;
         ThemeDesignResult result;
 
         if (arguments.TryGetFirstString("copyFrom", out var copyFrom))
@@ -67,6 +68,11 @@ public sealed class CreateThemeProfileTool : ThemeDesignTool
                 return NoSuchProfile(copyFrom);
             }
 
+            var items = (await manager.GetAsync(source.ProfileId))?.Items ?? [];
+
+            copied = items.Count == 0
+                ? $" '{source.Name}' has no items, so it starts empty."
+                : $" It starts with everything '{source.Name}' has: {string.Join(", ", items.Select(item => $"'{item.Name}'"))}. Change or remove what doesn't belong in this design, such as its texts.";
             result = await manager.DuplicateAsync(source.ProfileId, name, description);
         }
         else
@@ -79,6 +85,6 @@ public sealed class CreateThemeProfileTool : ThemeDesignTool
             await manager.SetPreviewAsync(result.Id);
         }
 
-        return Report(result, $"The profile '{name.Trim()}' is created. Your changes go into it from now on, and the user sees it while browsing the site.");
+        return Report(result, $"The profile '{name.Trim()}' is created.{copied} Your changes go into it from now on, and the user sees it while browsing the site. Its review page is {GetReviewUrl(services, result.Id)}: give the user this address, and not the one of the profile before.");
     }
 }

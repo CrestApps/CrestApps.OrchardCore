@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
@@ -49,6 +50,9 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     private const int MaxLinks = 80;
 
     private const int LinksAtOnce = 4;
+
+    // The widgets in zones one call reads.
+    private const int MaxWidgets = 100;
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
@@ -104,6 +108,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             }
 
             siteProblems.AddRange(await FindMenuDraftsAsync(services, definitions));
+            siteProblems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions));
         }
 
         var profile = await GetProfileManager(services).GetCurrentAsync();
@@ -208,6 +213,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
                 ? $"Nothing is wrong in the markup of the {pages.Count} page(s) that were checked."
                 : $"{count} thing(s) to fix. Fix them and check again before you tell the user that the site is done. Tell the user about what you can't fix.",
             profile = shownProfile,
+            reviewUrl = profile is null ? null : GetReviewUrl(services, profile.ProfileId),
             site = NullIfEmpty(siteProblems),
             onEveryPage = NullIfEmpty(onEveryPage),
             stillDrawnByTheTheme = drawnByTheme.Count == 0
@@ -329,7 +335,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         };
     }
 
-    // Visitors and previews see the published menu, so new links in its draft seem to be missing.
+    // The preview shows the draft, so nothing on the page tells that visitors don't have the new links.
     private static async Task<IReadOnlyList<string>> FindMenuDraftsAsync(IServiceProvider services, ContentTypeDefinition[] definitions)
     {
         var menuTypes = definitions
@@ -345,12 +351,85 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         var menus = await services.GetRequiredService<YSession>()
             .Query<ContentItem, ContentItemIndex>(index => index.ContentType.IsIn(menuTypes) && index.Latest && !index.Published)
             .ListAsync();
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var drafts = new List<string>();
 
-        return menus
-            .Where(menu => !string.IsNullOrEmpty(menu.DisplayText))
-            .Select(menu => $"The menu '{menu.DisplayText}' ({menu.ContentItemId}) has changes that aren't published. The site and every preview show its published version, so its new links are missing until it is published.")
-            .ToArray();
+        foreach (var menu in menus.Where(menu => !string.IsNullOrEmpty(menu.DisplayText)))
+        {
+            drafts.Add($"The menu '{menu.DisplayText}' ({menu.ContentItemId}) " + (await contentManager.GetAsync(menu.ContentItemId) is null
+                ? "isn't published. Only the preview shows it. Visitors get no menu until it is published."
+                : "has changes that aren't published. The preview shows them with your profile. Visitors get the published menu, without its new links, until it is published."));
+        }
+
+        return drafts;
     }
+
+    // The footer that comes with a theme is often a widget in a zone. Its text looks like a part of the layout, and no template
+    // takes it out.
+    private static async Task<IReadOnlyList<string>> FindWidgetsWithLeftoversAsync(IServiceProvider services, ContentTypeDefinition[] definitions)
+    {
+        var widgetTypes = definitions
+            .Where(definition => string.Equals(definition.GetStereotype(), "Widget", StringComparison.OrdinalIgnoreCase))
+            .Select(definition => definition.Name)
+            .ToArray();
+        var user = AIToolCallerPrincipal.Get(services);
+
+        if (widgetTypes.Length == 0 || user is null)
+        {
+            return [];
+        }
+
+        var authorizationService = services.GetRequiredService<IAuthorizationService>();
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var year = services.GetRequiredService<IClock>().UtcNow.Year;
+        var problems = new List<string>();
+
+        // Only a widget in a zone is an item of its own; the ones on a page are stored in the page.
+        var widgets = await services.GetRequiredService<YSession>()
+            .Query<ContentItem, ContentItemIndex>(index => index.ContentType.IsIn(widgetTypes) && index.Published)
+            .OrderBy(index => index.ContentItemId)
+            .Take(MaxWidgets + 1)
+            .ListAsync(contentManager);
+
+        foreach (var widget in widgets.Take(MaxWidgets))
+        {
+            var leftovers = SitePageReview.FindLeftovers(ReadMarkup(widget), year);
+
+            if (leftovers.Count == 0 || !await authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, widget))
+            {
+                continue;
+            }
+
+            var isCorrected = !widget.Latest &&
+                await contentManager.GetAsync(widget.ContentItemId, VersionOptions.Latest) is { } draft &&
+                SitePageReview.FindLeftovers(ReadMarkup(draft), year).Count == 0;
+            var name = string.IsNullOrEmpty(widget.DisplayText) ? widget.ContentType : widget.DisplayText;
+
+            problems.Add($"The widget '{name}' ({widget.ContentItemId}, a {widget.ContentType}) shows on every page its layer covers: {string.Join(" ", leftovers)} " + (isCorrected
+                ? "Its draft is corrected. The site and the preview show it once the draft is published."
+                : "This is content, so a template can't take it out. Change or unpublish the widget."));
+        }
+
+        if (widgets.Skip(MaxWidgets).Any())
+        {
+            problems.Add($"The site has more than {MaxWidgets} widgets in its zones. The texts of the others were not read.");
+        }
+
+        return problems;
+    }
+
+    // The markup a widget holds, whichever of its fields it is in.
+    private static string ReadMarkup(ContentItem contentItem)
+        => string.Join('\n', ReadTexts((JsonObject)contentItem.Content));
+
+    private static IEnumerable<string> ReadTexts(JsonNode node)
+        => node switch
+        {
+            JsonObject values => values.SelectMany(value => ReadTexts(value.Value)),
+            JsonArray items => items.SelectMany(ReadTexts),
+            JsonValue value when value.TryGetValue<string>(out var text) => [text],
+            _ => [],
+        };
 
     // A page nobody links to is there and never found, such as one that is missing from the menu.
     private static IEnumerable<string> FindPagesWithoutLinks(List<SitePage> pages)

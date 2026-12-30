@@ -261,7 +261,13 @@ public sealed partial class AddFormToContentItemTool : AIFunction
         {
             await UndoAsync(workflowType);
 
-            return $"Nothing was added to the page: the workflow of the form could not be made. {string.Join(" ", errors)}".TrimEnd();
+            var reason = errors.Count > 0
+                ? string.Join(" ", errors)
+                : workflowType is null
+                    ? "The site did not keep the workflow."
+                    : $"The site gave no address for the form to post to. The feature '{OrchardCoreFeatureIds.WorkflowsHttp}' has the page that receives it: make sure that it is on.";
+
+            return $"Nothing was added to the page: the workflow of the form could not be made. {reason}";
         }
 
         var call = new AIFunctionArguments(new Dictionary<string, object>
