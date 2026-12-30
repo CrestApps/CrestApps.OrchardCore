@@ -1,0 +1,122 @@
+using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Payroll.Core.Calculation;
+using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+namespace CrestApps.OrchardCore.Tests.Payroll;
+
+/// <summary>
+/// What a pay tells the tax rules about where the person lived and worked, and about the size and the plans of the company.
+/// </summary>
+public sealed class PayrollTaxPlacesTests
+{
+    private static readonly DateOnly _payDate = new(2027, 6, 15);
+
+    [Fact]
+    public void HoursAtAnotherSite_SplitThePayByPlace_AndHoursWithNoSiteAreAtThePersonsOwn()
+    {
+        var request = Request(context =>
+        {
+            context.Inputs = [Hours(30, null), Hours(10, "macon"), Hours(40, "mobile")];
+        });
+
+        Assert.Equal([(40m, 0.5m, "US-GA"), (40m, 0.5m, "US-AL")], request.Places.Select(place => (place.Hours ?? 0, place.Share, place.Jurisdictions.Last())));
+        Assert.Equal("US-GA", request.UnemploymentJurisdiction);
+    }
+
+    [Fact]
+    public void HoursAllAtThePersonsOwnSite_OrNoHours_AreNotSplit()
+    {
+        Assert.Empty(Request(context => context.Inputs = [Hours(80, null)]).Places);
+        Assert.Empty(Request(context => context.Inputs = [Hours(40, "macon"), Hours(40, null)]).Places);
+        Assert.Empty(Request(_ => { }).Places);
+    }
+
+    [Fact]
+    public void AllTheHoursAtAnotherSite_AreEarnedThere()
+    {
+        var place = Assert.Single(Request(context => context.Inputs = [Hours(80, "mobile")]).Places);
+
+        Assert.Equal((1m, "US-AL"), (place.Share, place.Jurisdictions.Last()));
+    }
+
+    [Fact]
+    public void TheStateOnTheProfile_InsuresThePerson_WhereverTheyWork()
+    {
+        var request = Request(context =>
+        {
+            context.Profile.UnemploymentJurisdiction = "US-TN";
+            context.Profile.ExemptPrograms = ["US-CO-FAMLI"];
+        });
+
+        Assert.Equal("US-TN", request.UnemploymentJurisdiction);
+        Assert.Equal(["US-CO-FAMLI"], request.ExemptPrograms);
+    }
+
+    [Fact]
+    public void TheCompanysSizeAndPlans_AreThoseOfThePayDate()
+    {
+        var request = Request(context => context.Employer = new Employer
+        {
+            Headcounts =
+            [
+                new EmployerHeadcount { Jurisdiction = "US-CO", Employees = 12, EffectiveFrom = new DateOnly(2027, 1, 1) },
+                new EmployerHeadcount { Jurisdiction = "US-CO", Employees = 9, EffectiveFrom = new DateOnly(2026, 1, 1) },
+                new EmployerHeadcount { Jurisdiction = "US-CO", Employees = 40, EffectiveFrom = _payDate.AddDays(1) },
+            ],
+            PrivatePlans =
+            [
+                new EmployerPrivatePlan { Program = "US-CO-FAMLI", Approval = "A1", EffectiveFrom = _payDate },
+                new EmployerPrivatePlan { Program = "US-NJ-TDI", Approval = "A2", EffectiveFrom = new DateOnly(2026, 1, 1), EffectiveTo = _payDate.AddDays(-1) },
+                new EmployerPrivatePlan { Program = "US-NJ-FLI", Approval = "A3", EffectiveFrom = _payDate.AddDays(1) },
+            ],
+        });
+
+        Assert.Equal(12, request.PayerFacts.EmployeesIn("US-CO"));
+        Assert.Null(request.PayerFacts.EmployeesIn("US-NJ"));
+        Assert.Equal(["US-CO-FAMLI"], request.PayerFacts.PrivatePlans);
+    }
+
+    [Fact]
+    public void AMove_KeepsTheEarlierAddress_ForTheDaysBeforeIt()
+    {
+        var profile = new EmployeePayProfile { HomeAddress = new Address { Region = "GA", Country = "US" } };
+
+        profile.MoveTo(new Address { Region = "AL", Country = "US" }, new DateOnly(2027, 4, 1));
+        profile.MoveTo(new Address { Region = "TN", Country = "US" }, new DateOnly(2027, 9, 1));
+
+        Assert.Equal(
+            ["GA", "GA", "AL", "AL", "TN"],
+            new[] { new DateOnly(2026, 1, 1), new DateOnly(2027, 3, 31), new DateOnly(2027, 4, 1), new DateOnly(2027, 8, 31), new DateOnly(2027, 9, 1) }.Select(day => profile.HomeAddressOn(day).Region));
+        Assert.Equal("TN", profile.HomeAddress.Region);
+
+        // A correction of the address on file changes no other one.
+        profile.MoveTo(new Address { Region = "KY", Country = "US" }, firstDay: null);
+
+        Assert.Equal(["AL", "KY"], new[] { new DateOnly(2027, 8, 31), new DateOnly(2027, 9, 1) }.Select(day => profile.HomeAddressOn(day).Region));
+    }
+
+    private static PayInput Hours(decimal hours, string site)
+        => new() { Hours = hours, Allocation = site is null ? null : new PayInputAllocation { SiteTeamId = site } };
+
+    // Someone whose own site is in Georgia, of a company with a second site there and one in Alabama.
+    private static IncomeTaxRequest Request(Action<PayCalculationContext> set)
+    {
+        var context = new PayCalculationContext
+        {
+            Profile = new EmployeePayProfile(),
+            Codes = new Dictionary<string, PayCode>(),
+            PayDate = _payDate,
+            WorkJurisdictions = ["US", "US-GA"],
+            SiteJurisdictions = new Dictionary<string, IList<string>> { ["macon"] = ["US", "US-GA"], ["mobile"] = ["US", "US-AL"] },
+        };
+
+        set(context);
+
+        return new TaxesPayCalculationStep([], Options.Create(new IncomeTaxCategoryOptions()), new ServiceCollection().BuildServiceProvider(), new PassThroughStringLocalizer<TaxesPayCalculationStep>()).Request(context);
+    }
+}
