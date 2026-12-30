@@ -50,7 +50,7 @@ public sealed class RulesEndingBannerTests : IClassFixture<PayrollSiteFixture>
         await CheckAsync(page, "payroll-rules-ending-rules");
 
         await page.Page.Locator("[data-tax-rules-ending]").GetByRole(AriaRole.Link, new() { Name = "United States Income Tax: federal rules for 2027" }).ClickAsync();
-        await Assertions.Expect(page.Page.GetByRole(AriaRole.Heading, new() { Name = "Payroll tax updates" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.Locator("nav[aria-label='Breadcrumb']").GetByText("Payroll tax updates")).ToBeVisibleAsync();
 
         // The next version is added: the levy is no longer named.
         await AddRuleAsync(levy, ends.AddDays(1), null);

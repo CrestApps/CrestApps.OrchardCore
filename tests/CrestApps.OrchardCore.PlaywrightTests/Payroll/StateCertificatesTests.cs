@@ -34,7 +34,7 @@ public sealed class StateCertificatesTests : IClassFixture<PayrollSiteFixture>
             employer.TaxValues = [PayrollTaxPages.Rate("US-GA-SUI", 2.7m)];
         });
 
-        var person = await _payroll.AddPaidPersonAsync("Ana Reyes " + viewportName, "GA", "Savannah", 2000m);
+        var person = await _payroll.AddPaidPersonAsync("Ana Reyes " + viewportName, "GA", "Savannah", "31401", 2000m);
 
         // Act: the state's form replaces the fields as its code is typed.
         await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{person.ItemId}");

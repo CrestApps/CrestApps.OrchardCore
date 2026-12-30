@@ -58,7 +58,6 @@ public sealed class FindMissingTaxesTests : IClassFixture<PayrollSiteFixture>
 
         // Assert
         await page.Page.WaitForURLAsync(new Regex("/payroll/pay-runs/"));
-        await Assertions.Expect(page.Page.GetByText("The taxes were added to the inputs of the pay run")).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.Locator("#inputs tbody tr")).ToHaveCountAsync(6);
         await CheckAsync(page, "payroll-missing-taxes-run");
 

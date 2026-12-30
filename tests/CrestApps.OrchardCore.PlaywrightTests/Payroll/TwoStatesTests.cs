@@ -39,7 +39,7 @@ public sealed class TwoStatesTests : IClassFixture<PayrollSiteFixture>
             employer.TaxValues = [PayrollTaxPages.Rate("US-NY-SUI", 4.1m)];
         });
 
-        var person = await _payroll.AddPaidPersonAsync("Sam Okoro " + viewportName, "NJ", "Hoboken", 3000m);
+        var person = await _payroll.AddPaidPersonAsync("Sam Okoro " + viewportName, "NJ", "Hoboken", "07030", 3000m);
 
         // Act
         await page.PreviewAsync(person);

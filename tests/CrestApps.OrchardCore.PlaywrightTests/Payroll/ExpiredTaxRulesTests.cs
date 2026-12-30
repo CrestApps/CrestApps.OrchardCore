@@ -41,7 +41,7 @@ public sealed class ExpiredTaxRulesTests : IClassFixture<PayrollSiteFixture>
         });
         await _payroll.ChangeCompanyAsync(employer => employer.TaxExceptions = []);
 
-        var person = await _payroll.AddPaidPersonAsync("Kim Lund " + viewportName, "TX", "Austin", 1000m);
+        var person = await _payroll.AddPaidPersonAsync("Kim Lund " + viewportName, "TX", "Austin", "78701", 1000m);
 
         // Act
         await page.PreviewAsync(person);

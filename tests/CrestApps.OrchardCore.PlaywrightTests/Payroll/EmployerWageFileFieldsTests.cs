@@ -26,7 +26,7 @@ public sealed class EmployerWageFileFieldsTests : IClassFixture<PayrollSiteFixtu
         // Arrange
         await using var page = await _payroll.OpenAsync(viewportName);
 
-        await page.GotoPrivateAsync($"Admin/payroll/employers/edit/{_payroll.EmployerId}");
+        await page.GotoPrivateAsync("Admin/payroll/company");
 
         var industry = page.Page.GetByLabel("Industry code (NAICS)");
         var county = page.Page.GetByLabel("Texas county code");
@@ -45,7 +45,7 @@ public sealed class EmployerWageFileFieldsTests : IClassFixture<PayrollSiteFixtu
         await county.FillAsync("201");
         await page.Page.GetByLabel("Texas employees outside that county").FillAsync("3");
         await page.SubmitAsync("Save");
-        await page.GotoPrivateAsync($"Admin/payroll/employers/edit/{_payroll.EmployerId}");
+        await page.GotoPrivateAsync("Admin/payroll/company");
 
         // Assert
         await Assertions.Expect(industry).ToHaveValueAsync("541511");

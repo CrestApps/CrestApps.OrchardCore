@@ -62,14 +62,14 @@ public sealed class TaxCalendarTests : IClassFixture<PayrollSiteFixture>
 
         await page.GotoAsync(calendar);
 
-        var entry = page.Page.Locator(".fc-event", new() { HasText = "Deposit US withholding: " + amount });
+        var entry = page.Page.GetByRole(AriaRole.Button, new() { Name = "Deposit US withholding: " + amount });
 
         await Assertions.Expect(entry).ToBeVisibleAsync();
         await CheckAsync(page, "payroll-tax-calendar");
 
         await page.GotoPrivateAsync("Admin/payroll/liabilities?year=2027");
 
-        var row = page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = due.ToString("d", CultureInfo.GetCultureInfo("en-US")) });
+        var row = page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = due.ToString("d", CultureInfo.InvariantCulture) });
 
         await Assertions.Expect(row).ToContainTextAsync(amount);
         await CheckAsync(page, "payroll-tax-liabilities");

@@ -145,7 +145,7 @@ public sealed class CanadaPayrollJourneyTests
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         // Act
-        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/employees/edit/{ids.ProfileId}", "canada-pay-profile");
         await page.Page.Locator("[data-election-jurisdiction]").FillAsync("CA");
         await page.Page.Locator("#election-" + CanadaIncomeTax.Fields.CommissionRemuneration).FillAsync("90000");
         await page.Page.Locator("#election-" + CanadaIncomeTax.Fields.CommissionExpenses).FillAsync("10000");

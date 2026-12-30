@@ -33,7 +33,7 @@ public sealed class NewHiresTests : IClassFixture<PayrollSiteFixture>
         var name = "Noor Haddad " + viewportName;
         var profile = await _payroll.AddPersonAsync(name);
         var hiredOn = _payroll.Today.AddDays(-5);
-        var english = CultureInfo.GetCultureInfo("en-US");
+        var culture = CultureInfo.InvariantCulture;
 
         await _payroll.InTenantAsync(async services =>
         {
@@ -55,7 +55,7 @@ public sealed class NewHiresTests : IClassFixture<PayrollSiteFixture>
 
         var row = page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = name });
 
-        await Assertions.Expect(row).ToContainTextAsync("Report by " + hiredOn.AddDays(20).ToString("d", english));
+        await Assertions.Expect(row).ToContainTextAsync("Report by " + hiredOn.AddDays(20).ToString("d", culture));
         await CheckAsync(page, "payroll-new-hires");
         await row.GetByRole(AriaRole.Link, new() { Name = "Open", Exact = true }).ClickAsync();
 
@@ -68,7 +68,7 @@ public sealed class NewHiresTests : IClassFixture<PayrollSiteFixture>
 
         // Assert
         await page.Page.WaitForURLAsync(new Regex("/payroll/new-hires"));
-        await Assertions.Expect(row).ToContainTextAsync("Reported " + _payroll.Today.ToString("d", english));
+        await Assertions.Expect(row).ToContainTextAsync("Reported " + _payroll.Today.ToString("d", culture));
         await CheckAsync(page, "payroll-new-hires-reported");
     }
 

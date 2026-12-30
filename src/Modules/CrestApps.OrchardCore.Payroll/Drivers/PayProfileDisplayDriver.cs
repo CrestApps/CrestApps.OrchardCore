@@ -440,10 +440,10 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 .Location(l => l.Zone("Content", "1").Card(_taxIDSource, "20")),
             Initialize<PayProfileViewModel>("PayProfileAllocation_Edit", Populate)
                 .Location(l => l.Zone("Content", "1").Card(_whereTheCostGoesSource, "30")),
-            states.Count == 0 && programs.Count == 0
-                ? null
-                : Initialize<PayProfileViewModel>("PayProfileStateTaxes_Edit", Populate)
-                    .Location(l => l.Zone("Content", "4").Card(_stateTaxesSource, "45")));
+            // Left out by a condition, not by null: combined results can't hold one, and the cards after it would be lost.
+            Initialize<PayProfileViewModel>("PayProfileStateTaxes_Edit", Populate)
+                .RenderWhen(() => Task.FromResult(states.Count > 0 || programs.Count > 0))
+                .Location(l => l.Zone("Content", "4").Card(_stateTaxesSource, "45")));
     }
 
     // The states the employer is registered in, for unemployment insurance, and the programs of their rules a person can be

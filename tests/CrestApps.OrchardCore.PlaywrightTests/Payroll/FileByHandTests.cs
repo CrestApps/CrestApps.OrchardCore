@@ -75,7 +75,11 @@ public sealed class FileByHandTests : IClassFixture<PayrollSiteFixture>
         // Back on the filing, whose file is there to take to the agency's site.
         await page.Page.WaitForURLAsync(new Regex("/payroll/filings/" + filingId));
 
-        var file = await page.Page.RunAndWaitForDownloadAsync(() => card.GetByRole(AriaRole.Link, new() { Name = "Download" }).ClickAsync());
+        var download = card.GetByRole(AriaRole.Link, new() { Name = "Download" });
+
+        page.ExpectDownload(await download.EvaluateAsync<string>("link => link.href"));
+
+        var file = await page.Page.RunAndWaitForDownloadAsync(() => download.ClickAsync());
 
         Assert.Equal($"US-941-{year}-Q{quarter}.json", file.SuggestedFilename);
 

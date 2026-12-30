@@ -35,7 +35,7 @@ internal static class PayrollTaxPages
             await employers.UpdateAsync(employer);
         });
 
-    public static async Task<EmployeePayProfile> AddPaidPersonAsync(this PayrollSiteFixture payroll, string name, string region, string city, decimal pay)
+    public static async Task<EmployeePayProfile> AddPaidPersonAsync(this PayrollSiteFixture payroll, string name, string region, string city, string postalCode, decimal pay)
     {
         var added = await payroll.AddPersonAsync(name);
 
@@ -44,7 +44,7 @@ internal static class PayrollTaxPages
             var profiles = services.GetRequiredService<IPayProfileManager>();
             var profile = await profiles.FindByIdAsync(added.ItemId);
 
-            profile.HomeAddress = new Address { AddressLine1 = "1 Main Street", City = city, Region = region, Country = "US" };
+            profile.HomeAddress = new Address { AddressLine1 = "1 Main Street", City = city, Region = region, PostalCode = postalCode, Country = "US" };
             await profiles.UpdateAsync(profile);
 
             var items = services.GetRequiredService<IPayItemManager>();
@@ -72,11 +72,17 @@ internal static class PayrollTaxPages
     {
         var response = await page.GotoAsync(path);
 
+        return await page.ConfirmPasswordAsync() ? await page.GotoAsync(path) : response;
+    }
+
+    // Confirms the password when the page asks for it, and says whether it did.
+    private static async Task<bool> ConfirmPasswordAsync(this SitePage page)
+    {
         var password = page.Page.GetByLabel("Your password");
 
         if (await password.CountAsync() == 0)
         {
-            return response;
+            return false;
         }
 
         await password.FillAsync(TestSiteLogin.Password);
@@ -84,20 +90,21 @@ internal static class PayrollTaxPages
         await Assertions.Expect(password).ToHaveCountAsync(0);
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
 
-        return await page.GotoAsync(path);
+        return true;
     }
 
     /// <summary>
-    /// The findings of the company page's currency list: on a phone, the bootstrap-select script lays the browser's own
-    /// list over its button, and the button it hides shows no focus.
+    /// The findings of the company page's currency list and the coverage page's filters: on a phone, the bootstrap-select
+    /// script lays the browser's own list over its button, and the button it hides shows no focus.
     /// </summary>
     /// <param name="page">The browser page.</param>
     /// <returns>The starts of the findings.</returns>
     public static IReadOnlyList<string> UpstreamFindings(SitePage page)
-        => page.Viewport.IsMobile ? ["focus-visible: button \"USD - US Dollar\":"] : [];
+        => page.Viewport.IsMobile ? ["focus-visible: button \"USD - US Dollar\":", "focus-visible: button \"CAD - Canadian Dollar\":", "focus-visible: button \"Every jurisdiction\":", "focus-visible: button \"2027\":"] : [];
 
     /// <summary>
-    /// Submits a form and waits for the answer, so the next page isn't opened before the save is done.
+    /// Submits a form and waits for the answer, so the next page isn't opened before the save is done. When the answer is
+    /// a page that asks for the password, it is confirmed.
     /// </summary>
     /// <param name="page">The browser page.</param>
     /// <param name="button">The button's text.</param>
@@ -118,6 +125,7 @@ internal static class PayrollTaxPages
         await submit.First.ClickAsync();
         await page.Page.WaitForFunctionAsync("() => !window.crestAppsBeforeSubmit && document.readyState === 'complete'");
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.ConfirmPasswordAsync();
     }
 
     /// <summary>
