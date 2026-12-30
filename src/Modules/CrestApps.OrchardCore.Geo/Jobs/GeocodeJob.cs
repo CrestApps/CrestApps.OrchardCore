@@ -20,6 +20,12 @@ public sealed class GeocodeJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
 
+    /// <inheritdoc/>
+    protected override string LockName => GeoConstants.GeocodeJobLock;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => TimeSpan.FromMinutes(20);
+
     private const int BatchSize = 50;
 
     /// <summary>

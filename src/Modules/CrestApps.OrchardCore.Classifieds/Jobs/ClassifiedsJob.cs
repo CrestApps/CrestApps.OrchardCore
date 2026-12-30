@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Classifieds.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
@@ -21,6 +22,12 @@ public sealed class ClassifiedsJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
+
+    /// <inheritdoc/>
+    protected override string LockName => CheckoutJobLocks.PaidOrders;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

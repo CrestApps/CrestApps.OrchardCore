@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -93,10 +94,8 @@ public sealed class AutomatedActivitiesProcessorJob : ExclusiveJob
         // slow send or expiry cannot overrun it by more than one item.
         var deadline = now.AddMilliseconds(_leaseMilliseconds * 0.6);
 
-        var expiredCount = await ExpireNoResponseActivitiesAsync(serviceProvider, session, clock, now, deadline, batchSize, maxActivitiesPerInvocation, logger, cancellationToken);
-
-        // Commit the expiry pass on its own so its changes are durable regardless of what the processing loop does.
-        await session.SaveChangesAsync(cancellationToken);
+        // Each expired activity is saved as it is expired, so this is durable regardless of what the processing loop does.
+        var expiredCount = await ExpireNoResponseActivitiesAsync(serviceProvider, run, session, clock, now, deadline, batchSize, maxActivitiesPerInvocation, logger, cancellationToken);
 
         RecordResult(run, ResultExpired, expiredCount);
 
@@ -361,6 +360,7 @@ public sealed class AutomatedActivitiesProcessorJob : ExclusiveJob
 
     private static async Task<int> ExpireNoResponseActivitiesAsync(
         IServiceProvider serviceProvider,
+        MeasuredTaskRun run,
         ISession session,
         IClock clock,
         DateTime now,
@@ -391,6 +391,7 @@ public sealed class AutomatedActivitiesProcessorJob : ExclusiveJob
 
         long documentId = 0;
         var processedCount = 0;
+        var expiredCount = 0;
 
         while (processedCount < maxActivitiesPerInvocation && clock.UtcNow < deadline)
         {
@@ -422,23 +423,64 @@ public sealed class AutomatedActivitiesProcessorJob : ExclusiveJob
                 documentId = activity.Id;
                 processedCount++;
 
-                activity.Status = ActivityStatus.Failed;
-
-                if (string.IsNullOrWhiteSpace(activity.Notes))
+                try
                 {
-                    activity.Notes = BuildNoResponseNote(activity.Channel);
-                }
+                    if (!await ExpireAsync(serviceProvider, activity.ItemId, now, cancellationToken))
+                    {
+                        continue;
+                    }
 
-                if (logger.IsEnabled(LogLevel.Information))
+                    expiredCount++;
+
+                    if (logger.IsEnabled(LogLevel.Information))
+                    {
+                        logger.LogInformation("Automated activity '{ActivityId}' failed because the contact did not respond before the configured timeout.", activity.ItemId);
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    logger.LogInformation("Automated activity '{ActivityId}' failed because the contact did not respond before the configured timeout.", activity.ItemId);
+                    // It is still due, so the next run tries it again. The others, and the sends after them, go on.
+                    logger.LogError(ex, "The automated activity '{ActivityId}' could not be closed after its contact did not respond.", activity.ItemId);
+                    run.ReportError(ex);
                 }
-
-                await session.SaveAsync(activity, false, collection: OmnichannelConstants.CollectionName, cancellationToken);
             }
         }
 
-        return processedCount;
+        return expiredCount;
+    }
+
+    // The jobs that follow up on quiet contacts, or answer them, change the same activities at the same time. So each one
+    // is read again and saved with a concurrency check, in a session of its own, and neither side undoes the other's save.
+    private static async Task<bool> ExpireAsync(IServiceProvider serviceProvider, string activityId, DateTime now, CancellationToken cancellationToken)
+    {
+        var expired = false;
+
+        await ScopedWork.RunUntilSavedAsync(serviceProvider, async services =>
+        {
+            expired = false;
+
+            var session = services.GetRequiredService<ISession>();
+            var activity = await session.Query<OmnichannelActivity, OmnichannelActivityIndex>(x => x.ItemId == activityId, collection: OmnichannelConstants.CollectionName)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            // Answered, or given more time by a follow-up, since it was listed.
+            if (activity is not { Status: ActivityStatus.AwaitingCustomerAnswer } || activity.ScheduledUtc > now)
+            {
+                return;
+            }
+
+            activity.Status = ActivityStatus.Failed;
+
+            if (string.IsNullOrWhiteSpace(activity.Notes))
+            {
+                activity.Notes = BuildNoResponseNote(activity.Channel);
+            }
+
+            await session.SaveAsync(activity, checkConcurrency: true, collection: OmnichannelConstants.CollectionName, cancellationToken);
+            expired = true;
+        });
+
+        return expired;
     }
 
     /// <summary>

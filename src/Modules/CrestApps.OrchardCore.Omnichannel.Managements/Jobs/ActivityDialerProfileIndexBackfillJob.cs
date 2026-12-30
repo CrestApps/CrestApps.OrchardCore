@@ -113,19 +113,34 @@ public sealed class ActivityDialerProfileIndexBackfillJob : OneTimeJob
                 break;
             }
 
+            var pageCursor = cursor;
+            var pageReindexed = 0;
+
             foreach (var activity in activities)
             {
-                cursor = Math.Max(cursor, activity.Id);
+                pageCursor = Math.Max(pageCursor, activity.Id);
 
                 // Saving the activity unchanged writes its index row again, now with the dialer profile it records.
                 if (!string.IsNullOrEmpty(activity.DialerProfileId))
                 {
-                    await session.SaveAsync(activity, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
-                    reindexed++;
+                    // Checked, so a change that routing or another job made to the activity meanwhile is never undone.
+                    await session.SaveAsync(activity, checkConcurrency: true, collection: OmnichannelConstants.CollectionName, cancellationToken: cancellationToken);
+                    pageReindexed++;
                 }
             }
 
-            await session.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await session.SaveChangesAsync(cancellationToken);
+            }
+            catch (ConcurrencyException)
+            {
+                // Nothing of the page was saved. The next run reads it again, without the activities saved meanwhile.
+                break;
+            }
+
+            cursor = pageCursor;
+            reindexed += pageReindexed;
         }
 
         run.AddItems(reindexed, "reindexed");

@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -36,6 +37,12 @@ public sealed class StrandedVoiceCallRecoveryJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(2);
+
+    /// <inheritdoc/>
+    protected override string LockName => AIConversationJobLocks.Conversations;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
 
     private const int MaxCallsPerRun = 50;
 

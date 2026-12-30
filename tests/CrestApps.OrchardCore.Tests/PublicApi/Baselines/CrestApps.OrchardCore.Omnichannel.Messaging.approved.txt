@@ -362,6 +362,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Jobs
         public const string Name = "MessagingFirstResponseSla";
         public MessagingFirstResponseSlaJob() { }
         public override System.TimeSpan LockExpiration { get; }
+        protected override string LockName { get; }
+        protected override System.TimeSpan LockTimeout { get; }
         protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
         public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
     }
@@ -378,6 +380,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Jobs
         public const string Name = "MessagingRoutedReassignment";
         public MessagingRoutedReassignmentJob() { }
         public override System.TimeSpan LockExpiration { get; }
+        protected override string LockName { get; }
+        protected override System.TimeSpan LockTimeout { get; }
         protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
         public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
     }
@@ -386,6 +390,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Jobs
         public const string Name = "MessagingRoutingRules";
         public MessagingRoutingRulesJob() { }
         public override System.TimeSpan LockExpiration { get; }
+        protected override string LockName { get; }
+        protected override System.TimeSpan LockTimeout { get; }
         protected override System.Threading.Tasks.Task ExecuteAsync(System.IServiceProvider serviceProvider, CrestApps.OrchardCore.Diagnostics.MeasuredTaskRun run, System.Threading.CancellationToken cancellationToken) { }
         public static void Describe(OrchardCore.Jobs.JobDescriptor job) { }
     }

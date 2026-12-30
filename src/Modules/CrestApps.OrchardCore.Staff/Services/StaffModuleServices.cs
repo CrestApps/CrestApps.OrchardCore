@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Geo;
 using CrestApps.OrchardCore.Geo.Models;
 using CrestApps.OrchardCore.Geo.Services;
 using CrestApps.OrchardCore.Jobs;
@@ -108,6 +109,12 @@ internal sealed class StaffTerminationJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <inheritdoc/>
+    protected override string LockName => GeoConstants.GeocodeJobLock;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => TimeSpan.FromMinutes(20);
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

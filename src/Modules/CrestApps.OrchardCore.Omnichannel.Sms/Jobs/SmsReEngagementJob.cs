@@ -16,6 +16,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,6 +50,12 @@ public sealed class SmsReEngagementJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMilliseconds(_leaseMilliseconds);
+
+    /// <inheritdoc/>
+    protected override string LockName => AIConversationJobLocks.Conversations;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
 
     private const int _leaseMilliseconds = 300_000;
     private const int _batchSize = 100;
@@ -91,23 +98,6 @@ public sealed class SmsReEngagementJob : ExclusiveJob
 
         var session = serviceProvider.GetRequiredService<ISession>();
         var clock = serviceProvider.GetRequiredService<IClock>();
-        var promptStore = serviceProvider.GetRequiredService<IAIChatSessionPromptStore>();
-        var chatSessionManager = serviceProvider.GetRequiredService<IAIChatSessionManager>();
-        var profileManager = serviceProvider.GetRequiredService<IAIProfileManager>();
-        var deploymentManager = serviceProvider.GetRequiredService<IAIDeploymentManager>();
-        var contextBuilder = serviceProvider.GetRequiredService<IAICompletionContextBuilder>();
-        var completionService = serviceProvider.GetRequiredService<IAICompletionService>();
-        var endpointCatalog = serviceProvider.GetRequiredService<ICatalog<OmnichannelChannelEndpoint>>();
-        var cadenceCatalog = serviceProvider.GetRequiredService<ICatalog<Cadence>>();
-        var contentManager = serviceProvider.GetRequiredService<IContentManager>();
-        var optOutResolver = serviceProvider.GetRequiredService<IContactOptOutResolver>();
-        var smsService = serviceProvider.GetRequiredService<ISmsProviderRouter>();
-        var omnichannelActivityStore = serviceProvider.GetRequiredService<IOmnichannelActivityStore>();
-        var subjectFlowSettingsService = serviceProvider.GetRequiredService<ISubjectFlowSettingsService>();
-        var localLock = serviceProvider.GetRequiredService<ILocalLock>();
-
-        // Without the business hours feature the gate is the always-open default, so no nudge is held back.
-        var businessHoursGate = serviceProvider.GetRequiredService<IBusinessHoursGate>();
         var conversationGate = serviceProvider.GetRequiredService<IAutomatedConversationGate>();
 
         var deadline = clock.UtcNow.AddMilliseconds(_leaseMilliseconds * 0.6);
@@ -145,29 +135,19 @@ public sealed class SmsReEngagementJob : ExclusiveJob
                 documentId = activity.Id;
                 processedCount++;
 
+                if (!CanBeFollowedUp(activity))
+                {
+                    continue;
+                }
+
                 try
                 {
-                    var result = await TryReEngageAsync(
-                        activity,
-                        clock,
-                        chatSessionManager,
-                        promptStore,
-                        profileManager,
-                        deploymentManager,
-                        contextBuilder,
-                        completionService,
-                        endpointCatalog,
-                        cadenceCatalog,
-                        contentManager,
-                        optOutResolver,
-                        smsService,
-                        omnichannelActivityStore,
-                        subjectFlowSettingsService,
-                        localLock,
-                        businessHoursGate,
-                        conversationGate,
-                        logger,
-                        cancellationToken);
+                    string result = null;
+
+                    // In a session of its own, saved before the next text goes out: a conflict on one conversation never
+                    // loses what was sent to the others, which the next run would then text again.
+                    await ScopedWork.RunAsync(serviceProvider, async services =>
+                        result = await TryReEngageAsync(services, activity, clock, conversationGate, logger, cancellationToken));
 
                     // Conversations that are not due are not counted: every quiet conversation is checked every run.
                     if (result is not null)
@@ -190,38 +170,30 @@ public sealed class SmsReEngagementJob : ExclusiveJob
         }
     }
 
+    private static bool CanBeFollowedUp(OmnichannelActivity activity)
+        => !string.IsNullOrWhiteSpace(activity.CadenceId) &&
+            !string.IsNullOrWhiteSpace(activity.AISessionId) &&
+            !string.IsNullOrEmpty(activity.ChannelEndpointId);
+
     // Returns what became of the conversation's nudge, from MessagingTelemetry.ReEngagementResults, or null when it
-    // is not due one.
+    // is not due one. The services are of a scope of the conversation's own; the activity is as the run listed it.
     private static async Task<string> TryReEngageAsync(
+        IServiceProvider services,
         OmnichannelActivity activity,
         IClock clock,
-        IAIChatSessionManager chatSessionManager,
-        IAIChatSessionPromptStore promptStore,
-        IAIProfileManager profileManager,
-        IAIDeploymentManager deploymentManager,
-        IAICompletionContextBuilder contextBuilder,
-        IAICompletionService completionService,
-        ICatalog<OmnichannelChannelEndpoint> endpointCatalog,
-        ICatalog<Cadence> cadenceCatalog,
-        IContentManager contentManager,
-        IContactOptOutResolver optOutResolver,
-        ISmsProviderRouter smsService,
-        IOmnichannelActivityStore omnichannelActivityStore,
-        ISubjectFlowSettingsService subjectFlowSettingsService,
-        ILocalLock localLock,
-        IBusinessHoursGate businessHoursGate,
         IAutomatedConversationGate conversationGate,
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(activity.CadenceId) ||
-            string.IsNullOrWhiteSpace(activity.AISessionId) ||
-            string.IsNullOrEmpty(activity.ChannelEndpointId))
-        {
-            return null;
-        }
+        var chatSessionManager = services.GetRequiredService<IAIChatSessionManager>();
+        var promptStore = services.GetRequiredService<IAIChatSessionPromptStore>();
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var optOutResolver = services.GetRequiredService<IContactOptOutResolver>();
 
-        var cadence = await cadenceCatalog.FindByIdAsync(activity.CadenceId, cancellationToken);
+        // Without the business hours feature the gate is the always-open default, so no nudge is held back.
+        var businessHoursGate = services.GetRequiredService<IBusinessHoursGate>();
+
+        var cadence = await services.GetRequiredService<ICatalog<Cadence>>().FindByIdAsync(activity.CadenceId, cancellationToken);
 
         // No schedule, disabled, or already past its last step: nothing more to send. The step count caps the nudges.
         if (cadence is null ||
@@ -271,7 +243,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
             return null;
         }
 
-        var endpoint = await endpointCatalog.FindByIdAsync(activity.ChannelEndpointId, cancellationToken);
+        var endpoint = await services.GetRequiredService<ICatalog<OmnichannelChannelEndpoint>>().FindByIdAsync(activity.ChannelEndpointId, cancellationToken);
 
         if (endpoint is null ||
             !string.Equals(endpoint.Channel, activity.Channel, StringComparison.OrdinalIgnoreCase) ||
@@ -340,7 +312,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
             return null;
         }
 
-        var profile = await profileManager.FindByIdAsync(profileId, cancellationToken);
+        var profile = await services.GetRequiredService<IAIProfileManager>().FindByIdAsync(profileId, cancellationToken);
 
         if (profile is null || profile.Type != AIProfileType.Chat)
         {
@@ -349,7 +321,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
 
         // Serialize against the live reply path on the same per-conversation lock. If a reply is being sent we simply
         // skip this pass; the nudge is retried next run.
-        var (locker, locked) = await localLock.TryAcquireLockAsync(
+        var (locker, locked) = await services.GetRequiredService<ILocalLock>().TryAcquireLockAsync(
             $"SMS_CONVERSATION_{chatSession.SessionId}",
             TimeSpan.Zero,
             TimeSpan.FromMinutes(2));
@@ -361,12 +333,13 @@ public sealed class SmsReEngagementJob : ExclusiveJob
 
         await using (locker)
         {
-            // Re-read under the lock: a live reply may have just answered, or another node may have nudged.
-            var currentActivity = await omnichannelActivityStore.FindByIdAsync(activity.ItemId, cancellationToken);
+            // Read under the lock: a live reply may have just answered, the no-response timeout may have closed the
+            // conversation, or another node may have nudged, which changes the step to send.
+            var currentActivity = await services.GetRequiredService<IOmnichannelActivityStore>().FindByIdAsync(activity.ItemId, cancellationToken);
 
             if (currentActivity is null ||
                 currentActivity.Status != ActivityStatus.AwaitingCustomerAnswer ||
-                currentActivity.ReEngagementAttempts >= cadence.Steps.Count)
+                currentActivity.ReEngagementAttempts != activity.ReEngagementAttempts)
             {
                 return null;
             }
@@ -390,14 +363,14 @@ public sealed class SmsReEngagementJob : ExclusiveJob
                     .Select(prompt => new ChatMessage(prompt.Role, prompt.Content))
                     .ToList();
 
-                var context = await contextBuilder.BuildAsync(profile, ctx =>
+                var context = await services.GetRequiredService<IAICompletionContextBuilder>().BuildAsync(profile, ctx =>
                 {
                     ctx.SystemMessage = BuildReEngagementSystemMessage(step.Message);
                     ctx.DisableTools = true;
                 }, cancellationToken);
                 context.AdditionalProperties["Session"] = chatSession;
 
-                var deployment = await deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: context.ChatDeploymentName, cancellationToken: cancellationToken);
+                var deployment = await services.GetRequiredService<IAIDeploymentManager>().ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: context.ChatDeploymentName, cancellationToken: cancellationToken);
 
                 if (deployment is null)
                 {
@@ -405,7 +378,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
                 }
 
                 using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Sms, purpose: AIUsageFeaturePurposes.ReEngagement);
-                var completion = await completionService.CompleteAsync(deployment, transcript, context, cancellationToken);
+                var completion = await services.GetRequiredService<IAICompletionService>().CompleteAsync(deployment, transcript, context, cancellationToken);
                 message = completion?.Messages?.FirstOrDefault()?.Text?.Trim();
             }
             else
@@ -422,7 +395,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
             }
 
             // The nudge leaves through the provider that owns the endpoint's number, as the conversation's replies do.
-            var result = await SmsAutomatedSend.SendAsync(smsService, new SmsMessage
+            var result = await SmsAutomatedSend.SendAsync(services.GetRequiredService<ISmsProviderRouter>(), new SmsMessage
             {
                 To = currentActivity.PreferredDestination,
                 From = endpoint.Value,
@@ -443,31 +416,54 @@ public sealed class SmsReEngagementJob : ExclusiveJob
                 Role = ChatRole.Assistant,
                 Content = message,
                 CreatedUtc = now,
-            }, cancellationToken);
+            }, CancellationToken.None);
 
             chatSession.LastActivityUtc = now;
-            await chatSessionManager.SaveAsync(chatSession, cancellationToken);
+            await chatSessionManager.SaveAsync(chatSession, CancellationToken.None);
 
-            currentActivity.ReEngagementAttempts++;
-            currentActivity.LastReEngagementUtc = now;
+            // The text went out, so the transcript records it now, before the activity write below and while the lock is
+            // held: nothing that happens to the activity can then make the next run send the same text again.
+            await services.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
 
-            // Restart the no-response window so the contact gets the full timeout to answer the nudge before the
-            // conversation is failed.
-            var flowSettings = await subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(currentActivity.SubjectContentType, cancellationToken);
-
-            if (flowSettings is not null && OmnichannelAutomationHelper.HasNoResponseTimeout(flowSettings))
-            {
-                currentActivity.ScheduledUtc = OmnichannelAutomationHelper.ResolveNoResponseDeadline(flowSettings, now);
-            }
-
-            await omnichannelActivityStore.UpdateAsync(currentActivity, cancellationToken);
+            await RecordAttemptAsync(services, activity.ItemId, now);
 
             if (logger.IsEnabled(LogLevel.Information))
             {
-                logger.LogInformation("Sent SMS re-engagement {Attempt}/{Max} for Activity {ActivityId}.", currentActivity.ReEngagementAttempts, cadence.Steps.Count, activity.ItemId.SanitizeLogValue());
+                logger.LogInformation("Sent SMS re-engagement {Attempt}/{Max} for Activity {ActivityId}.", activity.ReEngagementAttempts + 1, cadence.Steps.Count, activity.ItemId.SanitizeLogValue());
             }
 
             return MessagingTelemetry.ReEngagementResults.Sent;
         }
     }
+
+    // Other jobs change the same activity at the same time, such as the no-response timeout. The attempt is added to
+    // whatever they saved, so neither change is lost.
+    private static Task RecordAttemptAsync(IServiceProvider serviceProvider, string activityId, DateTime sentUtc)
+        => ScopedWork.RunUntilSavedAsync(serviceProvider, async services =>
+        {
+            var activityStore = services.GetRequiredService<IOmnichannelActivityStore>();
+            var activity = await activityStore.FindByIdAsync(activityId, CancellationToken.None);
+
+            if (activity is null)
+            {
+                return;
+            }
+
+            activity.ReEngagementAttempts++;
+            activity.LastReEngagementUtc = sentUtc;
+
+            if (activity.Status == ActivityStatus.AwaitingCustomerAnswer)
+            {
+                // Restart the no-response window so the contact gets the full timeout to answer the nudge before the
+                // conversation is failed.
+                var flowSettings = await services.GetRequiredService<ISubjectFlowSettingsService>().FindConfiguredFlowSettingsAsync(activity.SubjectContentType, CancellationToken.None);
+
+                if (flowSettings is not null && OmnichannelAutomationHelper.HasNoResponseTimeout(flowSettings))
+                {
+                    activity.ScheduledUtc = OmnichannelAutomationHelper.ResolveNoResponseDeadline(flowSettings, sentUtc);
+                }
+            }
+
+            await activityStore.UpdateAsync(activity, CancellationToken.None);
+        });
 }

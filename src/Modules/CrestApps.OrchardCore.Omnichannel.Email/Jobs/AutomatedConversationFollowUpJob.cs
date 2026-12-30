@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Automation;
@@ -21,6 +22,12 @@ public sealed class AutomatedConversationFollowUpJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMilliseconds(LeaseMilliseconds);
+
+    /// <inheritdoc/>
+    protected override string LockName => AIConversationJobLocks.Conversations;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
 
     private const int LeaseMilliseconds = 300_000;
 

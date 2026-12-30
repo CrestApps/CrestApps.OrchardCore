@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Chat.Services;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Webhooks;
 using CrestApps.OrchardCore.AI.Workflows.Models;
@@ -33,7 +34,13 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
     public const string Name = "AIChatSessionClose";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromSeconds(30);
+    public override TimeSpan LockExpiration => AIConversationJobLocks.Expiration;
+
+    /// <inheritdoc/>
+    protected override string LockName => AIConversationJobLocks.Conversations;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
 
     private static readonly TimeSpan _defaultInactivityTimeout = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromMinutes(5);

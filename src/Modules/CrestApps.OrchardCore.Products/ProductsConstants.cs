@@ -9,6 +9,12 @@ namespace CrestApps.OrchardCore.Products;
 public static class ProductsConstants
 {
     /// <summary>
+    /// The lock of the jobs that build product search records. Each replaces the record it found, so at the same time
+    /// they would leave a product with two.
+    /// </summary>
+    internal const string SearchRecordJobsLock = "Products.SearchRecords";
+
+    /// <summary>
     /// Contains recipe step names.
     /// </summary>
     public static class Recipes

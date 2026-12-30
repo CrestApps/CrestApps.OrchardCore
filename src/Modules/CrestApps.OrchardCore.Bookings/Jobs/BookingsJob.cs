@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Bookings.Services;
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,12 @@ public sealed class BookingsJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
+
+    /// <inheritdoc/>
+    protected override string LockName => CheckoutJobLocks.PaidOrders;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
 
     private const int BatchSize = 50;
 

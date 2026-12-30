@@ -36,6 +36,12 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(1);
 
+    /// <inheritdoc/>
+    protected override string LockName => CheckoutJobLocks.PaidOrders;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
+
     private static readonly TimeSpan _minimumAge = TimeSpan.FromMinutes(2);
 
     private const int MaxSessionsPerRun = 100;

@@ -2,6 +2,7 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -11,6 +12,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Sms.Handlers;
 using CrestApps.OrchardCore.Omnichannel.Sms.Services;
+using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -45,6 +47,12 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMilliseconds(_leaseMilliseconds);
 
+    /// <inheritdoc/>
+    protected override string LockName => AIConversationJobLocks.Conversations;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
+
     private const int _leaseMilliseconds = 300_000;
     private const int _batchSize = 100;
     private const int _maxConversationsPerInvocation = 200;
@@ -76,19 +84,9 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
 
         var session = serviceProvider.GetRequiredService<ISession>();
         var clock = serviceProvider.GetRequiredService<IClock>();
-        var promptStore = serviceProvider.GetRequiredService<IAIChatSessionPromptStore>();
-        var chatSessionManager = serviceProvider.GetRequiredService<IAIChatSessionManager>();
-        var endpointCatalog = serviceProvider.GetRequiredService<ICatalog<OmnichannelChannelEndpoint>>();
-
-        // Re-drive ONLY the automated AI handler. Invoking every IOmnichannelEventHandler would also hand the event to
-        // the human SMS-portal inbound processor, which would try to route it as a workspace conversation — a message
-        // that belongs to an automated activity is not a portal message.
         var conversationGate = serviceProvider.GetRequiredService<IAutomatedConversationGate>();
-        var handler = serviceProvider.GetServices<IOmnichannelEventHandler>()
-            .OfType<SmsOmnichannelEventHandler>()
-            .FirstOrDefault();
 
-        if (handler is null)
+        if (GetHandler(serviceProvider) is null)
         {
             run.Skip();
 
@@ -137,9 +135,25 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
                 documentId = activity.Id;
                 processedCount++;
 
+                // A live inbound is already composing a reply for a conversation that is generating on this node; leave it
+                // alone. After a restart the registry is empty, so genuinely stranded conversations are not skipped here.
+                if (string.IsNullOrWhiteSpace(activity.AISessionId) ||
+                    string.IsNullOrEmpty(activity.ChannelEndpointId) ||
+                    conversationGate.IsGenerating(activity.AISessionId))
+                {
+                    continue;
+                }
+
                 try
                 {
-                    if (await TryRecoverAsync(activity, chatSessionManager, promptStore, endpointCatalog, handler, conversationGate, owedReplyCutoff, logger, cancellationToken))
+                    var redriven = false;
+
+                    // In a session of its own, saved before the next reply goes out: other jobs change the same activities,
+                    // and a conflict on one conversation must not lose what was sent to another, or it is answered twice.
+                    await ScopedWork.RunAsync(serviceProvider, async services =>
+                        redriven = await TryRecoverAsync(services, activity, owedReplyCutoff, logger, cancellationToken));
+
+                    if (redriven)
                     {
                         run.AddItems(1, MessagingTelemetry.OwedReplyResults.Redriven);
                         redrivenCount++;
@@ -166,38 +180,30 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
         }
     }
 
-    // Returns whether the conversation's owed reply was re-driven.
+    // Re-drive ONLY the automated AI handler. Invoking every IOmnichannelEventHandler would also hand the event to
+    // the human SMS-portal inbound processor, which would try to route it as a workspace conversation — a message
+    // that belongs to an automated activity is not a portal message.
+    private static SmsOmnichannelEventHandler GetHandler(IServiceProvider services)
+        => services.GetServices<IOmnichannelEventHandler>()
+            .OfType<SmsOmnichannelEventHandler>()
+            .FirstOrDefault();
+
+    // Returns whether the conversation's owed reply was re-driven. The services are of a scope of the conversation's own.
     private static async Task<bool> TryRecoverAsync(
+        IServiceProvider services,
         OmnichannelActivity activity,
-        IAIChatSessionManager chatSessionManager,
-        IAIChatSessionPromptStore promptStore,
-        ICatalog<OmnichannelChannelEndpoint> endpointCatalog,
-        SmsOmnichannelEventHandler handler,
-        IAutomatedConversationGate conversationGate,
         DateTime owedReplyCutoff,
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(activity.AISessionId))
-        {
-            return false;
-        }
-
-        // A live inbound is already composing a reply for this conversation on this node; leave it alone. After a
-        // restart the registry is empty, so genuinely stranded conversations are not skipped here.
-        if (conversationGate.IsGenerating(activity.AISessionId))
-        {
-            return false;
-        }
-
-        var chatSession = await chatSessionManager.FindByIdAsync(activity.AISessionId, cancellationToken);
+        var chatSession = await services.GetRequiredService<IAIChatSessionManager>().FindByIdAsync(activity.AISessionId, cancellationToken);
 
         if (chatSession is null)
         {
             return false;
         }
 
-        var prompts = (await promptStore.GetPromptsAsync(chatSession.SessionId))
+        var prompts = (await services.GetRequiredService<IAIChatSessionPromptStore>().GetPromptsAsync(chatSession.SessionId))
             .Where(x => !x.IsGeneratedPrompt)
             .ToList();
 
@@ -219,12 +225,7 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
             return false;
         }
 
-        if (string.IsNullOrEmpty(activity.ChannelEndpointId))
-        {
-            return false;
-        }
-
-        var endpoint = await endpointCatalog.FindByIdAsync(activity.ChannelEndpointId, cancellationToken);
+        var endpoint = await services.GetRequiredService<ICatalog<OmnichannelChannelEndpoint>>().FindByIdAsync(activity.ChannelEndpointId, cancellationToken);
 
         if (endpoint is null ||
             !string.Equals(endpoint.Channel, activity.Channel, StringComparison.OrdinalIgnoreCase) ||
@@ -256,7 +257,7 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
             },
         };
 
-        await handler.HandleAsync(omnichannelEvent, cancellationToken);
+        await GetHandler(services).HandleAsync(omnichannelEvent, cancellationToken);
 
         return true;
     }

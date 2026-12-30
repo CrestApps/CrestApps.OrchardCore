@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
@@ -34,6 +35,12 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(2);
+
+    /// <inheritdoc/>
+    protected override string LockName => CheckoutJobLocks.PaidOrders;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
 
     private readonly ILogger _logger;
 

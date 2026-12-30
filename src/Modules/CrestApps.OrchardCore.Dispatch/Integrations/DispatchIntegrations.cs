@@ -142,6 +142,12 @@ public sealed class VisitRiskJob : ExclusiveJob
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
 
+    /// <inheritdoc/>
+    protected override string LockName => DispatchConstants.VisitJobsLock;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => 2 * LockExpiration;
+
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
     /// </summary>
@@ -173,6 +179,12 @@ public sealed class VisitReminderJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+
+    /// <inheritdoc/>
+    protected override string LockName => DispatchConstants.VisitJobsLock;
+
+    /// <inheritdoc/>
+    protected override TimeSpan LockTimeout => 2 * LockExpiration;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

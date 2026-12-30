@@ -1,7 +1,25 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Bookings.Jobs;
+using CrestApps.OrchardCore.Checkout.Jobs;
+using CrestApps.OrchardCore.Classifieds.Jobs;
 using CrestApps.OrchardCore.ContactCenter.Jobs;
+using CrestApps.OrchardCore.Dispatch.Integrations;
+using CrestApps.OrchardCore.Geo.Jobs;
 using CrestApps.OrchardCore.Jobs;
+using CrestApps.OrchardCore.Marketing.Jobs;
+using CrestApps.OrchardCore.Memberships.Jobs;
+using CrestApps.OrchardCore.Omnichannel.Email.Jobs;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Jobs;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Jobs;
+using CrestApps.OrchardCore.Omnichannel.Sms.Jobs;
+using CrestApps.OrchardCore.Omnichannel.Voice.Jobs;
+using CrestApps.OrchardCore.Orders.Jobs;
+using CrestApps.OrchardCore.Products.Jobs;
+using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Subscriptions.Jobs;
 using NCrontab;
 using OrchardCore.Modules;
 using ManifestFeatureAttribute = OrchardCore.Modules.Manifest.FeatureAttribute;
@@ -33,6 +51,8 @@ public sealed class JobsArchitectureTests
     private static readonly Regex _catchRegex = new(@"^(?<indent> +)catch\b.*?^\k<indent>\}", RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.Singleline);
 
     private static readonly PropertyInfo _lockTimeout = typeof(ExclusiveJob).GetProperty("LockTimeout", BindingFlags.Instance | BindingFlags.NonPublic);
+
+    private static readonly PropertyInfo _lockName = typeof(ExclusiveJob).GetProperty("LockName", BindingFlags.Instance | BindingFlags.NonPublic);
 
     private static readonly Regex _helperRegex = new(@"^    public static IServiceCollection (?<name>\w+)[^\n]*\([^\n]*this IServiceCollection.*?^    \}", RegexOptions.Compiled | RegexOptions.Multiline | RegexOptions.Singleline);
 
@@ -112,6 +132,42 @@ public sealed class JobsArchitectureTests
         Assert.NotEmpty(sharing);
         Assert.All(sharing, job => Assert.True(job.LockExpiration <= ContactCenterJobLocks.Expiration));
         Assert.True(ContactCenterJobLocks.Timeout >= 2 * ContactCenterJobLocks.Expiration);
+    }
+
+    /// <summary>
+    /// Orchard Core ran the background tasks of a tenant one after the other, and runs its jobs at the same time. These
+    /// change the same records in sessions that hold many of them, so they still take turns.
+    /// </summary>
+    [Fact]
+    public void JobsThatChangeTheSameRecords_ShareALock()
+    {
+        // Arrange
+        Type[] orders = [typeof(MembershipsJob), typeof(SubscriptionLifecycleJob), typeof(CheckoutReconciliationJob), typeof(AbandonedOrdersJob), typeof(BookingsJob), typeof(MarketingJob), typeof(ClassifiedsJob)];
+        Type[] visits = [typeof(VisitRiskJob), typeof(VisitReminderJob)];
+        Type[] aiConversations =
+        [
+            typeof(AIChatSessionCloseJob),
+            typeof(AIConversationPrivacyJob),
+            typeof(SmsReEngagementJob),
+            typeof(SmsOwedReplyRecoveryJob),
+            typeof(AutomatedConversationFollowUpJob),
+            typeof(AutomatedConversationRecoveryJob),
+            typeof(StrandedVoiceCallRecoveryJob),
+        ];
+        Type[] messaging = [typeof(MessagingFirstResponseSlaJob), typeof(MessagingRoutedReassignmentJob), typeof(MessagingRoutingRulesJob), typeof(EmailMailboxJob)];
+        Type[] products = [typeof(ProductSearchIndexJob), typeof(ProductSaleScheduleJob)];
+        Type[] staff = [typeof(GeocodeJob), typeof(StaffTerminationJob)];
+
+        foreach (var group in new[] { orders, visits, aiConversations, messaging, products, staff })
+        {
+            // Act: read without their services, which the locks don't need.
+            var jobs = group.Select(type => (ExclusiveJob)RuntimeHelpers.GetUninitializedObject(type)).ToList();
+            var longest = jobs.Max(job => job.LockExpiration);
+
+            // Assert
+            Assert.Single(jobs.Select(job => _lockName.GetValue(job)).Distinct());
+            Assert.All(jobs, job => Assert.True((TimeSpan)_lockTimeout.GetValue(job) >= 2 * longest, $"{job.GetType().Name} can give up its turn while others hold the lock."));
+        }
     }
 
     [Fact]
