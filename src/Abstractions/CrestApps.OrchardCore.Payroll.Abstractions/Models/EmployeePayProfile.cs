@@ -119,6 +119,11 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public DateOnly? RetroPayFrom { get; set; }
 
     /// <summary>
+    /// Gets or sets the hires of the person that were reported to the state's directory of new hires.
+    /// </summary>
+    public IList<NewHireReport> NewHireReports { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether the person is paid.
     /// </summary>
     public PayProfileStatus Status { get; set; } = PayProfileStatus.Active;

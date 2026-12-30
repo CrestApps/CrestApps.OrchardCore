@@ -66,7 +66,14 @@ internal sealed class PayProfilesRecipeStepSchema : IRecipeStep
                             ("Elections", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(election).Description("The tax elections, kept as history.")),
                             ("Distribution", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(row).Description("How net pay is split; the last row takes the remainder.")),
                             ("DefaultAllocation", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("DepartmentTeamId, SiteTeamId, ActivityCode, Job.")),
-                            ("RetroPayFrom", Text("The first day retro pay may reach, yyyy-MM-dd.")))
+                            ("RetroPayFrom", Text("The first day retro pay may reach, yyyy-MM-dd.")),
+                            ("NewHireReports", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder()
+                                .Type(SchemaValueType.Object)
+                                .Properties(
+                                    ("HiredOn", Text("The hire reported, by its day, yyyy-MM-dd.")),
+                                    ("ReportedOn", Text("The day it was reported, yyyy-MM-dd.")),
+                                    ("Reference", Text("The state's confirmation number.")),
+                                    ("ReportedBy", Text("The user who marked it.")))).Description("The hires that were reported to the state by hand.")))
                         .AdditionalProperties(true))
                     .Description("The pay profiles to create or update.")))
             .Required("name", PayProfilesRecipeStep.EntriesName)

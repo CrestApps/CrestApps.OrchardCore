@@ -419,6 +419,14 @@ A `TaxAgency` says who a tax is paid to and when. `ITaxAgencyProvider` lists the
 
 A state's due date is moved off a weekend or a holiday only where its document says so. New York's commuter tax (MCTMT) and disability insurance, Hawaii's temporary disability insurance and Washington's workers' compensation show no due date.
 
+### New hires
+
+`INewHireService.ListAsync` lists the employees an employer in the United States has to report to a state's directory of new hires: each first hire, from the staff member's hire date, and each return after at least 60 days away, from the staff member's history (Publication 15, "New hire reporting"). Contractors and people who work outside the United States are left out, and people without a hire date are counted, so the page can say so.
+
+The state is the one whose unemployment insurance covers the person, else the first state of their work site or of the employer. The days each state gives ship in `UnitedStates/new-hire-reporting.json`, each with the official document it comes from: California, Connecticut, Georgia, Indiana, Iowa, Maine, Maryland, New York, Oregon, South Carolina, Utah and Wisconsin. For another state the due date is `null` and the page says to ask the state.
+
+`MarkReportedAsync` keeps that a person reported a hire by hand in `EmployeePayProfile.NewHireReports`, which the pay profile recipe step carries. Nothing is sent to a state. The page and the **New hires** report show the last characters of a tax ID only with `ViewTaxIds`; the full number is shown, and recorded, by the pay profile's own page.
+
 ### Electronic filing and combined returns
 
 With **Tax E-Filing** on, a filing is a document of [electronic filing](taxation.md): its page shows the **Electronic filing** card with the submissions, the agency's answers and the form that files it.

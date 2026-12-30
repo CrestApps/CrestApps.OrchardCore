@@ -423,6 +423,7 @@ public sealed class PayProfileTests
             profile.Residences = [new PayrollResidence { FirstDay = new DateOnly(2026, 1, 1), Address = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "2 Oak St", City = "Gary", Region = "IN", PostalCode = "46402", Country = "US" } }];
             profile.UnemploymentJurisdiction = "US-IL";
             profile.ExemptPrograms = ["US-CO-FAMLI"];
+            profile.NewHireReports = [new NewHireReport { HiredOn = new DateOnly(2026, 1, 5), ReportedOn = new DateOnly(2026, 1, 9), Reference = "NEW-1", ReportedBy = "admin" }];
             await services.GetRequiredService<IPayProfileService>().SetTaxIdAsync(profile, "123456789");
             await manager.CreateAsync(profile);
 

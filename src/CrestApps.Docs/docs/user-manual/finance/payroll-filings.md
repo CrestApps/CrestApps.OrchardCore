@@ -12,7 +12,7 @@ Payroll works out what you owe and prepares the forms; you deposit the money and
 | --- | --- |
 | **Menu** | **Payroll** → **Liabilities and filings** |
 | **Permission** | Manage payroll filings (for every employer, or for one) |
-| **Feature** | Payroll; the United States forms come with United States Payroll Filings, and the Canadian slips with Canada Payroll Filings |
+| **Feature** | Payroll; the United States forms come with United States Payroll Filings, and the Canadian slips with Canada Payroll Filings; electronic filing comes with Tax E-Filing |
 
 <AskYourAdmin />
 
@@ -127,6 +127,16 @@ When a tax rule was missing or wrong at the time people were paid, **Missing tax
 A correction counts toward the deposit period and the return of the pay it corrects, so a period you had already paid can show an amount left. When a return of that period was filed, the page names it: amend it here and file the corrected form with the agency. Once the year of the pay is over, an employee's income tax can no longer be taken from later pay; the page says so. When the employer pays a tax the employee owed, that amount can itself be taxable pay. It isn't worked out for you, so ask your tax adviser.
 
 When someone adds or changes an income tax rule for pay that went out already, **Pay runs** and **Liabilities** say that the pay needs a check, with a link that opens **Missing taxes** with the dates filled in. Decide about the pay listed, then choose **Mark as done**.
+
+## Report new hires to the state
+
+Employers in the United States report each new employee to the state, and each one who comes back after 60 days or more.
+
+1. Open **Payroll** → **Liabilities and filings** → **New hires**. It lists the people hired in the last 90 days, the ones still to report first, with the day the state wants each report by. A late one says **Late**. For a state whose day isn't on the site, it says **Ask the state for the date**.
+2. Open a person to see what the state's form asks for: their name, address, Social Security number and hire date, and your company's name, address and employer identification number. Something that is missing says where to add it. The Social Security number shows its last digits, and **Show the full number**, to people who may view tax IDs; each view is recorded.
+3. Report the hire on the state's site. Then enter **Reported on** and the **Confirmation number**, and choose **Mark as reported**. Nothing is sent from this page. **Not reported yet** takes the mark back.
+
+The hire date comes from the person's staff profile; the page says how many employees have none. The report **New hires**, under **Reports**, has the same list to export.
 
 ## Contractors and Form 1099-NEC
 
