@@ -68,6 +68,28 @@ public sealed class CsvReaderTests
         Assert.Equal(["+1 (555) 010-0000", " a,b ", "c"], fields);
     }
 
+    /// <summary>
+    /// A quote after other text is part of the cell, such as a size in inches; it was dropped, and a single one read the rest
+    /// of the file into the cell.
+    /// </summary>
+    [Theory]
+    [InlineData("Widget,a 5\" pipe 6\" long,10", "a 5\" pipe 6\" long")]
+    [InlineData("Widget,5\" pipe,10", "5\" pipe")]
+    [InlineData("Widget,\"5\"\" pipe, black\",10", "5\" pipe, black")]
+    [InlineData("Widget,\"5\" pipe 6\",10", "5 pipe 6\"")]
+    [InlineData("Widget,\"\" \"x,10", " \"x")]
+    [InlineData("Widget,\"\",10", "")]
+    public void ParseRecords_KeepsAQuoteInTheMiddleOfACell(string line, string expected)
+    {
+        // Act
+        var records = CsvReader.ParseRecords(line + "\r\nGadget,plain,20\r\n");
+
+        // Assert
+        Assert.Equal(2, records.Count);
+        Assert.Equal(["Widget", expected, "10"], records[0]);
+        Assert.Equal(["Gadget", "plain", "20"], records[1]);
+    }
+
     [Fact]
     public void Parse_ReadsRowsByColumnName_InAnyCase_AndSkipsEmptyRows()
     {

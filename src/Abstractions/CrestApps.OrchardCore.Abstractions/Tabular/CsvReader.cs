@@ -4,7 +4,8 @@ namespace CrestApps.OrchardCore.Tabular;
 
 /// <summary>
 /// Reads the CSV that RFC 4180 describes, and the files spreadsheets save: cells separated by commas, records ended by
-/// CRLF or LF, and quoted cells that may hold commas, doubled quotes and line breaks. A byte order mark at the start is
+/// CRLF or LF, and quoted cells that may hold commas, doubled quotes and line breaks. A quote after other text is part of
+/// the cell, such as <c>5" pipe</c>; only spaces may come before one that opens a cell. A byte order mark at the start is
 /// skipped. Write CSV with <see cref="CsvWriter"/>.
 /// </summary>
 public static class CsvReader
@@ -162,6 +163,9 @@ public static class CsvReader
         var cell = new StringBuilder();
         var quoted = false;
 
+        // Whether a quote still opens the cell: nothing but spaces was read of it.
+        var opens = true;
+
         while (true)
         {
             var next = reader.Read();
@@ -202,12 +206,14 @@ public static class CsvReader
 
             switch (character)
             {
-                case '"':
+                case '"' when opens:
                     quoted = true;
+                    opens = false;
                     break;
                 case ',':
                     cells.Add(cell.ToString());
                     cell.Clear();
+                    opens = true;
                     break;
                 case '\r':
                     if (reader.Peek() == '\n')
@@ -224,6 +230,7 @@ public static class CsvReader
                     return [.. cells];
                 default:
                     cell.Append(character);
+                    opens = opens && char.IsWhiteSpace(character);
                     break;
             }
         }

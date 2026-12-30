@@ -62,6 +62,23 @@ public sealed class CsvContentTransferFileFormatProviderTests
     }
 
     [Fact]
+    public void CreateReader_KeepsAQuoteInTheMiddleOfACell()
+    {
+        // Arrange
+        var provider = new CsvContentTransferFileFormatProvider();
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("Title,Description\r\nPipe,a 5\" pipe 6\" long\r\nHose,2\" wide\r\n"));
+
+        // Act
+        using var reader = provider.CreateReader(stream);
+        var rows = reader.ReadRows().ToList();
+
+        // Assert
+        Assert.Equal(2, rows.Count);
+        Assert.Equal("a 5\" pipe 6\" long", rows[0][1]);
+        Assert.Equal("2\" wide", rows[1][1]);
+    }
+
+    [Fact]
     public void DRY_12h_AnExport_GuardsCellsASpreadsheetWouldRunAsAFormula()
     {
         var provider = new CsvContentTransferFileFormatProvider();
