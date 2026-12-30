@@ -21,7 +21,6 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using Usr = OrchardCore.Users;
-using YSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
@@ -337,9 +336,8 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 : $"The content item with id '{contentItem.ContentItemId}' was saved but not published: {ContentItemChange.NotPublishedMessage}.";
         }
 
-        // Flush the changes to allow other tools to access it in the same function execution, such as a tool that generates a link to the content item after creation.
-        var session = arguments.Services.GetRequiredService<YSession>();
-        await session.FlushAsync(cancellationToken);
+        // The next tool call of the message finds the item, such as one that puts it in a menu, and a published page answers.
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
         // HttpContext may be null when invoked from a background task (e.g., post-session processing).
         var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();

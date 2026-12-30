@@ -92,6 +92,8 @@ Click **Preview** on a profile, then **Open the site**. Only you see it. A bar a
 
 A menu that has changes waiting in its draft is shown with those changes, so you see the design with the links it will have. Publishing the profile doesn't publish the menu: publish the menu too when visitors should get its new links.
 
+A list, such as the drinks of a menu page or a list of events, is shown with its drafts in the same way. Visitors see an item once you publish it.
+
 The AI assistant turns the preview on when it makes a profile or changes to another one, so you can see its work.
 
 ## Publish

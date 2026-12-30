@@ -120,6 +120,7 @@ public sealed class ProfileScenarioMetadataReaderTests
             Icon: fa-solid fa-comments
             Order: 2
             RequiresFeatures: CrestApps.OrchardCore.AI.Chat
+            LaterAgentNames: planner-agent, reviewer-agent
             ProfileType: Chat
             ---
 
@@ -137,6 +138,7 @@ public sealed class ProfileScenarioMetadataReaderTests
         Assert.True(scenario.Featured);
         Assert.Equal(2, scenario.Order);
         Assert.Equal(["CrestApps.OrchardCore.AI.Chat"], scenario.RequiresFeatures);
+        Assert.Equal(["planner-agent", "reviewer-agent"], scenario.LaterAgentNames);
         Assert.Equal(AIProfileType.Chat, template.GetOrCreate<ProfileTemplateMetadata>().ProfileType);
     }
 

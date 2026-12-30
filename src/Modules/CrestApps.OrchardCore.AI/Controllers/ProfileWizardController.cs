@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -217,6 +218,11 @@ public sealed class ProfileWizardController : Controller
         if (AIProfileTemplateProfileFactory.GetLeftOut(profile, template) is { Length: > 0 } leftOut)
         {
             await _notifier.WarningAsync(H["These tools or agents of the starting point were left out, because their feature is off: {0}. Turn the feature on and add them below to use them.", string.Join(", ", leftOut)]);
+        }
+
+        if (profile.TryGet<LaterAgentsMetadata>(out var later))
+        {
+            await _notifier.InformationAsync(H["These agents join the profile as soon as their feature is on: {0}.", string.Join(", ", later.Names)]);
         }
 
         return RedirectToAction(nameof(ProfilesController.Edit), "Profiles", new { id = profile.ItemId });

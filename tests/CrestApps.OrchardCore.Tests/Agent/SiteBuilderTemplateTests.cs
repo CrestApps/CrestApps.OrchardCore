@@ -52,6 +52,19 @@ public sealed class SiteBuilderTemplateTests
         Assert.Empty(missing);
     }
 
+    [Fact]
+    public void TheSiteBuilder_WaitsForTheAgentsOfTheFeaturesItTurnsOnItself()
+    {
+        // Arrange
+        var values = Read("site-builder");
+        string[] features = [OrchardCoreFeatureIds.Features, .. values["RequiresFeatures"].Split(',', StringSplitOptions.TrimEntries)];
+
+        // Assert: nobody has to turn Workflows on by hand before the profile can be made.
+        Assert.DoesNotContain(OrchardCoreFeatureIds.Workflows, features);
+        Assert.Equal(["workflow-agent"], values["LaterAgentNames"].Split(',', StringSplitOptions.TrimEntries));
+        Assert.True(AIAgentRosterTests.IsListedWith("workflow-agent", [.. features, OrchardCoreFeatureIds.Workflows]));
+    }
+
     [Theory]
     [InlineData("site-builder")]
     [InlineData("theme-designer-agent")]

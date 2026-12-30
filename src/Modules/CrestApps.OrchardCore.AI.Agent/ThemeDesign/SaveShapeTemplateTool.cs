@@ -93,6 +93,11 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
             return Refuse(services, name, DescribeUndefinedResources(themeLayout, undefined, isDefined));
         }
 
+        if (ThemeTemplateReview.FindMenuMistake(name, content) is { } mistake)
+        {
+            return Refuse(services, name, $"The change was not made: {mistake} The guide of {GetThemeDesignOverviewTool.TheName} has templates for the menu that work: use them as they are, and style their classes.");
+        }
+
         // A layout that stops loading the theme's own stylesheets and scripts leaves every menu, pager and content
         // template unstyled. Models do it often and ignore warnings about it, so it must be a deliberate choice.
         var droppedOnPurpose = false;

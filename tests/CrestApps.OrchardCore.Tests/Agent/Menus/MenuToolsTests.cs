@@ -610,6 +610,47 @@ public sealed class MenuToolsTests
         harness.ContentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), Times.Once);
     }
 
+    [Fact]
+    public async Task SaveMenuItem_ForATitleTheMenuHas_NamesTheItemToChangeInsteadOfAddingASecondOne()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act: the new home page gets a link next to the one the site came with.
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = "home ",
+            ["url"] = "/welcome",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains("menuItemId 'home-1'", result, StringComparison.Ordinal);
+        Assert.Equal(3, harness.MenuItems.Count);
+        harness.VerifyNothingSaved();
+    }
+
+    [Fact]
+    public async Task SaveMenuItem_ListsTheItemsNextToIt_SoTheOldOnesAreSeen()
+    {
+        // Arrange
+        var harness = new Harness();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
+        {
+            ["menuContentItemId"] = "menu-1",
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = "Events",
+            ["url"] = "/events",
+        });
+
+        // Assert
+        Assert.Equal(["Home (home-1)", "About (about-1)", "Blog (blog-1)", "Events (new-1)"], AgentToolTestContext.ReadJson(result).GetProperty("itemsHere").EnumerateArray().Select(item => item.GetString()));
+    }
+
     private static Task<string> AddLinkAsync(Harness harness, string url)
         => AgentToolTestContext.InvokeAsync(new SaveMenuItemTool(), harness.Services, new()
         {

@@ -17,6 +17,47 @@ public sealed class SitePageReviewTests
         """;
 
     [Fact]
+    public void AMenuOfANewTheme_IsOpenedByBootstrap()
+    {
+        // Arrange
+        const string Working = """<h1>Hi</h1><header><nav class="navbar navbar-expand-lg"><button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#main"></button><div class="collapse navbar-collapse" id="main"><a href="/shop/menu">Menu</a></div></nav></header>""";
+        const string OwnScript = """<h1>Hi</h1><header><button class="ck-toggle" type="button" aria-label="Open the menu"></button><nav class="ck-menu"><a href="/shop/menu">Menu</a></nav></header>""";
+
+        // Act and assert: a theme of the site's own may have a script that works; a new one is made here.
+        Assert.Empty(Review(Working, isNewTheme: true, scripts: ["/OrchardCore.Resources/Vendor/bootstrap/js/bootstrap.min.js"]).Problems);
+        Assert.Contains("Bootstrap's script isn't on the page", Assert.Single(Review(Working, isNewTheme: true).Problems), StringComparison.Ordinal);
+        Assert.Empty(Review(Working).Problems);
+        Assert.Contains("a script of its own", Assert.Single(Review(OwnScript, isNewTheme: true).Problems), StringComparison.Ordinal);
+        Assert.Empty(Review(OwnScript).Problems);
+    }
+
+    [Theory]
+    [InlineData("""<section class="page-hero"><h1>Bean There</h1><a class="btn" href="/shop/menu">See the menu</a></section><main><p>Coffee.</p></main><footer>Bean There</footer>""")]
+    [InlineData("""<header class="masthead"><h1>Bean There</h1><a href="/shop/menu">See the menu</a></header><main><p>Coffee.</p></main>""")]
+    [InlineData("""<main><h1>Bean There</h1><form action="/shop/contact"><button type="submit">Send</button></form></main>""")]
+    public void AHomePageWithItsButtonInTheBanner_LeadsSomewhere(string markup)
+        => Assert.Empty(Review("""<nav><a href="/shop/menu">Menu</a></nav>""" + markup, isHome: true).Problems);
+
+    [Theory]
+    [InlineData("""<button data-bs-toggle="collapse" data-bs-target=".navbar-collapse"></button><div class="collapse navbar-collapse"><a href="/shop/menu">Menu</a></div>""")]
+    [InlineData("""<ul><li><button class="nav-link dropdown-toggle" data-bs-toggle="dropdown">More</button></li><li class="divider"></li></ul>""")]
+    public void AMenuThatWorksInAnotherWay_IsNoProblem(string markup)
+        => Assert.Empty(Review($"""<h1>Hi</h1><nav class="navbar-expand-lg">{markup}</nav>""", isNewTheme: true, scripts: ["/bootstrap.min.js"]).Problems);
+
+    [Theory]
+    [InlineData("<main><h1>Home</h1><a href=\"/shop/menu\">See the menu</a></main>", "The large heading of the home page is only 'Home'")]
+    [InlineData("<main><h1>Bean There</h1><p>Coffee.</p></main>", "leads nowhere from its content")]
+    public void AHomePage_SaysWhoseSiteItIs_AndWhereToGoNext(string markup, string expected)
+    {
+        // Arrange
+        markup = """<nav><a href="/shop/menu">Menu</a></nav>""" + markup;
+
+        // Act and assert
+        Assert.Contains(expected, Assert.Single(Review(markup, isHome: true).Problems), StringComparison.Ordinal);
+        Assert.Empty(Review(markup).Problems);
+    }
+
+    [Fact]
     public void AGoodPage_HasNoProblems_AndGivesTheAddressesToCheck()
     {
         // Act
@@ -33,6 +74,10 @@ public sealed class SitePageReviewTests
     [InlineData("<h1>Hi</h1><p>Copyright &copy; Beans 2021</p>", "The copyright line says 2021")]
     [InlineData("<h1>Hi</h1><p>{{ Model.Price }}</p>", "Visitors read Liquid code")]
     [InlineData("<h1>Hi</h1><p>The list is empty</p>", "A list on the page is empty")]
+    [InlineData("""<h1>Hi</h1><nav><ul><li class="ck-nav-item"> </li><li><a href="/shop/menu">Menu</a></li></ul></nav>""", "The menu has an empty list item")]
+    [InlineData("""<h1>Hi</h1><nav class="navbar-expand-lg"><button data-bs-toggle="collapse" data-bs-target="#main"></button></nav>""", "nothing on the page has the ID 'main'")]
+    [InlineData("""<h1>Hi</h1><nav class="navbar-expand-lg"><div class="collapse navbar-collapse" id="main"><a href="/shop/menu">Menu</a></div></nav>""", "nothing opens it")]
+    [InlineData("""<h1>Hi</h1><nav><button data-bs-toggle="collapse" data-bs-target="#main"></button><div class="collapse navbar-collapse" id="main"></div></nav>""", "hidden on wide screens too")]
     [InlineData("<p>Hi</p>", "There is no h1 heading")]
     [InlineData("<h1>Hi</h1><main><div> </div></main>", "The main part of the page is empty")]
     [InlineData("""<h1>Hi</h1><form action="#"><button>Send</button></form>""", "goes nowhere")]
@@ -53,7 +98,7 @@ public sealed class SitePageReviewTests
     }
 
     [Theory]
-    [InlineData("""<h1>Hi</h1><a href="#" role="button">Open</a><a href="#menu" data-bs-toggle="collapse">Menu</a><a id="top"></a>""")]
+    [InlineData("""<h1>Hi</h1><a href="#" role="button">Open</a><a href="#menu" data-bs-toggle="collapse">Menu</a><div id="menu"></div><a id="top"></a>""")]
     [InlineData("<h1>Hi</h1><p>Copyright &copy; Beans 2026</p>")]
     [InlineData("<h1>Hi</h1><p>&copy; Beans, serving Boston since 1998</p>")]
     [InlineData("""<h1>Hi</h1><main><img src="/shop/a.jpg"></main>""")]
@@ -106,6 +151,6 @@ public sealed class SitePageReviewTests
         Assert.Equal("The page only redirects to /Login.", Assert.Single(redirected.Problems));
     }
 
-    private static SitePageReviewResult Review(string markup, bool isHome = false)
-        => SitePageReview.Review(new ThemePagePreview { StatusCode = 200, BodyMarkup = markup }, "/shop", isHome, 2026, "back-office");
+    private static SitePageReviewResult Review(string markup, bool isHome = false, bool isNewTheme = false, string[] scripts = null)
+        => SitePageReview.Review(new ThemePagePreview { StatusCode = 200, BodyMarkup = markup, Scripts = scripts ?? [] }, "/shop", isHome, 2026, "back-office", isNewTheme);
 }

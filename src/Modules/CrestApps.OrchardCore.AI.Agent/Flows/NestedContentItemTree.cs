@@ -309,6 +309,7 @@ internal static class NestedContentItemTree
         else
         {
             await contentManager.PublishAsync(contentItem);
+            await AgentToolSession.CommitAsync(services, CancellationToken.None);
         }
 
         return (contentItem, null);

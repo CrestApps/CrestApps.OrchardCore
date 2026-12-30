@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using CrestApps.OrchardCore.ThemeDesigner.Endpoints;
 using CrestApps.OrchardCore.ThemeDesigner.Filters;
 using CrestApps.OrchardCore.ThemeDesigner.Indexes;
+using CrestApps.OrchardCore.ThemeDesigner.Liquid;
 using CrestApps.OrchardCore.ThemeDesigner.Migrations;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Navigation;
@@ -27,6 +28,8 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.DynamicCache;
+using OrchardCore.Liquid;
+using OrchardCore.Lists.Services;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -208,6 +211,37 @@ public sealed class MenuStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
         => services.AddShapeTableProvider<ThemeWaitingMenuShapes>();
+}
+
+/// <summary>
+/// Shows previews with the draft items of a list.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Lists)]
+public sealed class ListsStartup : StartupBase
+{
+    // After Lists has registered the service and the filter this one takes the place of.
+    public override int Order => 100;
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ThemeWaitingListItems>();
+        services.AddLiquidFilter<ThemeListItemsFilter>("list_items");
+        services.AddLiquidFilter<ThemeListCountFilter>("list_count");
+
+        var inner = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IContainerService));
+
+        if (inner is null)
+        {
+            return;
+        }
+
+        services.Remove(inner);
+        services.AddScoped<IContainerService>(serviceProvider => new ThemeContainerService(
+            (IContainerService)(inner.ImplementationInstance ??
+                inner.ImplementationFactory?.Invoke(serviceProvider) ??
+                ActivatorUtilities.CreateInstance(serviceProvider, inner.ImplementationType)),
+            serviceProvider.GetRequiredService<ThemeWaitingListItems>()));
+    }
 }
 
 /// <summary>

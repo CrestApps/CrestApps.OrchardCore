@@ -51,6 +51,16 @@ internal static class MenuContent
         => HasPart(definition, MenuPart) || HasPart(definition, ContentItemListTree.Menu.PartName);
 
     /// <summary>
+    /// Whether visitors tell a menu item from the one next to it by its title. HTML shows itself in place of the title, and
+    /// items with permissions can be the same one for different people.
+    /// </summary>
+    /// <param name="item">The menu item.</param>
+    /// <returns><see langword="true"/> when two of them with the same title look like the same item.</returns>
+    public static bool ShowsTitle(JsonObject item)
+        => item[HtmlPart] is not JsonObject &&
+            (item[PermissionPart] as JsonObject)?["PermissionNames"] is not JsonArray { Count: > 0 };
+
+    /// <summary>
     /// Whether a content type has a part.
     /// </summary>
     /// <param name="definition">The content type.</param>

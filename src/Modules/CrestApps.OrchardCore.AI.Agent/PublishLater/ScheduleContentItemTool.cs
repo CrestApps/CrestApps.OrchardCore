@@ -206,6 +206,7 @@ public sealed class ScheduleContentItemTool : AIFunction
         else
         {
             await contentManager.PublishAsync(draft);
+            await AgentToolSession.CommitAsync(arguments, cancellationToken);
         }
 
         return AgentToolResults.Json(new

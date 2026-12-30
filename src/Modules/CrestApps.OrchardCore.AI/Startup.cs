@@ -67,6 +67,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.RateLimits;
@@ -242,6 +243,7 @@ public sealed class Startup : StartupBase
             .AddScoped<IAIProfileTemplateProvider, ModuleAIProfileTemplateProvider>()
             .AddScoped<IAIProfileTemplateProvider, AppDataAIProfileTemplateProvider>()
             .AddScoped<AIProfileTemplateProfileFactory>()
+            .AddScoped<IFeatureEventHandler, LaterAgentsFeatureHandler>()
             .AddScoped<ProfileScenarioCatalog>()
             .AddDisplayDriver<AIProfileTemplate, AIProfileTemplateDisplayDriver>()
             .AddDisplayDriver<AIProfileTemplate, SystemPromptTemplateDisplayDriver>()

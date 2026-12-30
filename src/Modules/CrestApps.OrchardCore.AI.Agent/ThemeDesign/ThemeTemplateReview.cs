@@ -161,11 +161,69 @@ internal static partial class ThemeTemplateReview
             .ToArray();
 
     /// <summary>
+    /// Finds what keeps a template of the menu from working. The three of them share the markup of one item: <c>Menu</c>
+    /// writes the list, <c>MenuItem</c> the list item, and <c>MenuItemLink</c> only the link in it.
+    /// </summary>
+    /// <param name="name">The template name.</param>
+    /// <param name="template">The template's Liquid source.</param>
+    /// <returns>The mistake, or <see langword="null"/> when there is none.</returns>
+    public static string FindMenuMistake(string name, string template)
+    {
+        name = name?.Trim() ?? string.Empty;
+        template = LiquidCommentPattern().Replace(template ?? string.Empty, string.Empty);
+
+        if (name.StartsWith("MenuItemLink", StringComparison.OrdinalIgnoreCase))
+        {
+            return ListItemPattern().IsMatch(template)
+                ? "it has an <li>. MenuItem writes the <li> and draws this template inside it, so this one is only the <a>."
+                : null;
+        }
+
+        if (!name.Equals("MenuItem", StringComparison.OrdinalIgnoreCase) && !name.StartsWith("MenuItem__", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var becomesLink = template.Contains("MenuItemLink", StringComparison.OrdinalIgnoreCase);
+
+        if (RendersItselfPattern().IsMatch(template) && !becomesLink)
+        {
+            return "it renders Model without making it a MenuItemLink first, so it draws itself again without end.";
+        }
+
+        // One for a single kind of item, such as a heading, may have none.
+        if (!becomesLink && name.Equals("MenuItem", StringComparison.OrdinalIgnoreCase) && !AnchorPattern().IsMatch(template))
+        {
+            return "it draws no link.";
+        }
+
+        return EmptyListItemPattern().IsMatch(template)
+                ? "it closes its <li> before it draws the link, so the list has an empty item and the link is outside of it."
+                : null;
+    }
+
+    /// <summary>
     /// Counts the inline <c>style</c> attributes in a template.
     /// </summary>
     /// <param name="template">The template's source.</param>
     public static int CountInlineStyles(string template)
         => string.IsNullOrEmpty(template) ? 0 : InlineStylePattern().Count(template);
+
+    [GeneratedRegex(@"\{%-?\s*comment\s*-?%\}.*?\{%-?\s*endcomment\s*-?%\}|<!--.*?-->", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex LiquidCommentPattern();
+
+    [GeneratedRegex(@"<li\b", RegexOptions.IgnoreCase)]
+    private static partial Regex ListItemPattern();
+
+    // A separator is empty on purpose.
+    [GeneratedRegex(@"<li\b(?![^>]*(?:divider|separator|presentation))[^>]*>(?:\s|\{%[^%]*%\})*</li>", RegexOptions.IgnoreCase)]
+    private static partial Regex EmptyListItemPattern();
+
+    [GeneratedRegex(@"<a\b|\{%-?\s*a\b", RegexOptions.IgnoreCase)]
+    private static partial Regex AnchorPattern();
+
+    [GeneratedRegex(@"\{\{-?\s*Model\s*\|\s*shape_render\b", RegexOptions.IgnoreCase)]
+    private static partial Regex RendersItselfPattern();
 
     [GeneratedRegex(@"\sstyle\s*=\s*[""']", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex InlineStylePattern();

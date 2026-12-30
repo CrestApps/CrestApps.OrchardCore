@@ -33,8 +33,9 @@ internal static partial class SitePageReview
     /// <param name="isHome">Whether it is the home page.</param>
     /// <param name="currentYear">The current year.</param>
     /// <param name="adminPrefix">The first segment of the admin's addresses.</param>
+    /// <param name="isNewTheme">Whether the page has a layout made here instead of the theme's own, so its menu can only rely on Bootstrap.</param>
     /// <returns>What is wrong with the page, and the addresses on this site it links to or shows.</returns>
-    public static SitePageReviewResult Review(ThemePagePreview page, string prefix, bool isHome, int currentYear, string adminPrefix = "Admin")
+    public static SitePageReviewResult Review(ThemePagePreview page, string prefix, bool isHome, int currentYear, string adminPrefix = "Admin", bool isNewTheme = false)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -64,7 +65,9 @@ internal static partial class SitePageReview
             problems.Add("There is no h1 heading.");
         }
 
-        if (MainPattern().Match(markup) is { Success: true } main &&
+        var main = MainPattern().Match(markup);
+
+        if (main.Success &&
             ReadText(main.Groups[1].Value).Length == 0 &&
             !MediaPattern().IsMatch(main.Groups[1].Value))
         {
@@ -76,6 +79,12 @@ internal static partial class SitePageReview
             problems.Add("There is no menu with links: no <nav> on the page links to another page of the site.");
         }
 
+        if (isHome)
+        {
+            CheckHome(markup, prefix, problems);
+        }
+
+        CheckMenu(markup, page.Scripts, isNewTheme, problems);
         CheckForms(markup, problems);
 
         return new SitePageReviewResult(problems, ReadLinks(markup, prefix ?? string.Empty, $"/{adminPrefix}", problems));
@@ -161,7 +170,88 @@ internal static partial class SitePageReview
 
         if (text.Contains("The list is empty", StringComparison.OrdinalIgnoreCase))
         {
-            problems.Add("A list on the page is empty. A list shows its published items only: publish them, or put them in this list with listContentItemId.");
+            problems.Add("A list on the page is empty. Visitors see its published items, and a preview with a profile shows its drafts too. Put the items in this list with listContentItemId, or publish the ones that are in it.");
+        }
+    }
+
+    // What a visitor needs first: whose site it is, and where to go next.
+    private static void CheckHome(string markup, string prefix, List<string> problems)
+    {
+        // The banner is often above the main part of the page, so only the menu and the footer don't count.
+        var content = AroundContentPattern().Replace(markup, string.Empty);
+        var headings = HeadingTextPattern().Matches(markup).Select(heading => ReadText(heading.Groups[1].Value)).Where(text => text.Length > 0).ToArray();
+
+        if (headings.Length > 0 && headings.All(text => text.Equals("Home", StringComparison.OrdinalIgnoreCase) || text.Equals("Homepage", StringComparison.OrdinalIgnoreCase) || text.Equals("Home page", StringComparison.OrdinalIgnoreCase)))
+        {
+            problems.Add($"The large heading of the home page is only '{headings[0]}'. Give the page a title for visitors, such as the name of the business and what it offers, with a sentence and a button under it. The item in the menu can still be named Home.");
+        }
+
+        if (ReadText(content).Length > 0 &&
+            !content.Contains("<form", StringComparison.OrdinalIgnoreCase) &&
+            !LinkPattern().Matches(content).Any(link => LeadsToAPage(GetAttribute(link.Groups[1].Value, "href"), prefix)))
+        {
+            problems.Add("The home page leads nowhere from its content. Give it a button to the page most visitors come for.");
+        }
+    }
+
+    private static void CheckMenu(string markup, IReadOnlyList<string> scripts, bool isNewTheme, List<string> problems)
+    {
+        var navigations = string.Join('\n', NavigationPattern().Matches(markup).Select(navigation => navigation.Value));
+
+        if (EmptyListItemPattern().Matches(navigations).Any(item => !SeparatorPattern().IsMatch(item.Groups[1].Value)))
+        {
+            problems.Add("The menu has an empty list item, so its links are outside of the items the stylesheet styles. MenuItem writes the <li> with the link inside it, and MenuItemLink only the <a>. The design guide has templates that work.");
+        }
+
+        var ids = IdPattern().Matches(markup).Select(id => id.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
+        var openers = OpeningTagPattern().Matches(markup)
+            .Select(tag => tag.Groups[1].Value)
+            .Where(attributes => GetAttribute(attributes, "data-bs-toggle") is "collapse" or "offcanvas")
+            .Select(attributes => GetAttribute(attributes, "data-bs-target") ?? GetAttribute(attributes, "href"))
+            .ToArray();
+        var targets = openers
+            .Where(target => target is { Length: > 1 } && target[0] == '#')
+            .Select(target => target[1..])
+            .ToHashSet(StringComparer.Ordinal);
+
+        foreach (var target in targets.Where(target => !ids.Contains(target)))
+        {
+            problems.Add($"A button opens '#{target}', and nothing on the page has the ID '{target}', so it does nothing. A menu that shows without a template of yours has the ID navbarResponsive.");
+        }
+
+        var collapsed = OpeningTagPattern().Matches(markup)
+            .Select(tag => tag.Groups[1].Value)
+            .Where(attributes => (GetAttribute(attributes, "class") ?? string.Empty).Split(' ') is var classes && classes.Contains("navbar-collapse") && classes.Contains("collapse"))
+            .Select(attributes => GetAttribute(attributes, "id") ?? string.Empty)
+            .ToArray();
+
+        // A button can also name the menu by its class.
+        if (collapsed.Any(id => !targets.Contains(id)) && !openers.Any(target => target?.StartsWith('.') == true))
+        {
+            problems.Add("The menu is hidden on phones and nothing opens it. Put it in the header of the design guide, whose button has data-bs-toggle=\"collapse\" and data-bs-target with the ID of the menu.");
+        }
+
+        if (collapsed.Length > 0 && !markup.Contains("navbar-expand", StringComparison.Ordinal))
+        {
+            problems.Add("The menu is hidden on wide screens too: the <nav> around it has no navbar-expand-lg class.");
+        }
+
+        // What the theme's own layout loads can hold Bootstrap under any name, or a script of its own that works.
+        if (!isNewTheme)
+        {
+            return;
+        }
+
+        if (openers.Length > 0)
+        {
+            if (!scripts.Any(script => script.Contains("bootstrap", StringComparison.OrdinalIgnoreCase)))
+            {
+                problems.Add("The menu can't open on phones, because Bootstrap's script isn't on the page. Add {% script name: \"bootstrap\", at: \"Foot\" %} to the Layout.");
+            }
+        }
+        else if (HeaderPattern().Matches(markup).SelectMany(header => MenuButtonPattern().Matches(header.Value)).Any(button => GetAttribute(button.Groups[1].Value, "data-bs-toggle") is null && MenuWordPattern().IsMatch(button.Groups[1].Value)))
+        {
+            problems.Add("The menu's button relies on a script of its own, and nothing here can see whether it works. Use the header of the design guide, which Bootstrap opens and closes, and take the script out.");
         }
     }
 
@@ -339,6 +429,30 @@ internal static partial class SitePageReview
 
     [GeneratedRegex(@"<h1\b", RegexOptions.IgnoreCase)]
     private static partial Regex HeadingPattern();
+
+    [GeneratedRegex(@"<h1\b[^>]*>(.*?)</h1>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex HeadingTextPattern();
+
+    [GeneratedRegex(@"<li\b([^>]*)>\s*</li>", RegexOptions.IgnoreCase)]
+    private static partial Regex EmptyListItemPattern();
+
+    [GeneratedRegex("divider|separator|presentation|aria-hidden", RegexOptions.IgnoreCase)]
+    private static partial Regex SeparatorPattern();
+
+    [GeneratedRegex(@"<(nav|footer)\b.*?</\1>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex AroundContentPattern();
+
+    [GeneratedRegex(@"<[a-z][a-z0-9-]*\b([^>]*)>", RegexOptions.IgnoreCase)]
+    private static partial Regex OpeningTagPattern();
+
+    [GeneratedRegex(@"<(header|nav)\b.*?</\1>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex HeaderPattern();
+
+    [GeneratedRegex(@"<button\b([^>]*)>", RegexOptions.IgnoreCase)]
+    private static partial Regex MenuButtonPattern();
+
+    [GeneratedRegex("menu|nav|burger", RegexOptions.IgnoreCase)]
+    private static partial Regex MenuWordPattern();
 
     [GeneratedRegex(@"<main\b[^>]*>(.*)</main>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex MainPattern();

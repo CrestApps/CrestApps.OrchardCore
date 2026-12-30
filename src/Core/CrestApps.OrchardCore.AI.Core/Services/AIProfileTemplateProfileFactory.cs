@@ -69,7 +69,7 @@ public sealed class AIProfileTemplateProfileFactory
 
         AIProfileTemplateApplicator.Apply(profile, template);
 
-        await RemoveUnavailableAsync(profile);
+        await RemoveUnavailableAsync(profile, template);
 
         PopulateDefaultParameters(profile);
 
@@ -95,7 +95,7 @@ public sealed class AIProfileTemplateProfileFactory
 
     /// <summary>
     /// Gets the tools and agents a template names that a profile built from it doesn't have, because this site doesn't
-    /// have them now.
+    /// have them now. The ones that join it later are in its <see cref="LaterAgentsMetadata"/>.
     /// </summary>
     /// <param name="profile">A profile returned by <see cref="NewFromTemplateAsync"/>.</param>
     /// <param name="template">The template the profile was built from.</param>
@@ -116,9 +116,10 @@ public sealed class AIProfileTemplateProfileFactory
     /// <summary>
     /// Leaves out the tools and agents this site doesn't have, such as the tools of a feature that is off. Nobody can be
     /// given access to them, so nobody could create the profile with them; and a name kept in the profile would become a
-    /// tool nobody picked once its feature is turned on.
+    /// tool nobody picked once its feature is turned on. The agents the template announces for later are kept apart until
+    /// <see cref="LaterAgentsFeatureHandler"/> adds them.
     /// </summary>
-    private async Task RemoveUnavailableAsync(AIProfile profile)
+    private async Task RemoveUnavailableAsync(AIProfile profile, AIProfileTemplate template)
     {
         if (profile.TryGet<FunctionInvocationMetadata>(out var tools) && tools.Names is { Length: > 0 })
         {
@@ -126,12 +127,22 @@ public sealed class AIProfileTemplateProfileFactory
             profile.Put(tools);
         }
 
-        if (profile.TryGet<AgentInvocationMetadata>(out var agents) && agents.Names is { Length: > 0 })
+        var laterNames = template.TryGet<ProfileScenarioMetadata>(out var scenario)
+            ? (scenario.LaterAgentNames ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).ToArray()
+            : [];
+        var agents = profile.GetOrCreate<AgentInvocationMetadata>();
+
+        if (agents.Names is { Length: > 0 } || laterNames.Length > 0)
         {
             var known = (await _profileManager.GetAsync(AIProfileType.Agent) ?? []).Select(agent => agent.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            agents.Names = [.. agents.Names.Where(name => !string.IsNullOrEmpty(name) && known.Contains(name))];
+            agents.Names = [.. (agents.Names ?? []).Union(laterNames, StringComparer.OrdinalIgnoreCase).Where(name => !string.IsNullOrEmpty(name) && known.Contains(name))];
             profile.Put(agents);
+
+            if (laterNames.Where(name => !known.Contains(name)).ToArray() is { Length: > 0 } waiting)
+            {
+                profile.Put(new LaterAgentsMetadata { Names = waiting });
+            }
         }
     }
 

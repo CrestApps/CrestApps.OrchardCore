@@ -5,7 +5,9 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.AI.Agent.Menus;
 using CrestApps.OrchardCore.AI.Agent.Search;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -73,7 +75,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, empty lists, empty pages, a missing menu or heading, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
+    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, empty lists, empty pages, a home page that doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -107,11 +109,16 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
                 siteProblems.Add("The site has no home page. Set one with setHomepage.");
             }
 
-            siteProblems.AddRange(await FindMenuDraftsAsync(services, definitions));
-            siteProblems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions));
         }
 
         var profile = await GetProfileManager(services).GetCurrentAsync();
+
+        if (!hasChoice)
+        {
+            siteProblems.AddRange(await FindMenuProblemsAsync(services, definitions));
+            siteProblems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions, profile));
+        }
+
         var isNewTheme = await IsNewThemeAsync(services, profile);
         var prefix = services.GetRequiredService<IHttpContextAccessor>().HttpContext?.Request.PathBase.Value ?? string.Empty;
         var year = services.GetRequiredService<IClock>().UtcNow.Year;
@@ -148,7 +155,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
                 return "The pages can't be rendered: the user must be signed in.";
             }
 
-            var review = SitePageReview.Review(preview, prefix, page.IsHome, year, adminPrefix);
+            var review = SitePageReview.Review(preview, prefix, page.IsHome, year, adminPrefix, isNewTheme);
 
             page.StatusCode = preview.StatusCode;
             page.Links = review.Links;
@@ -335,8 +342,9 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         };
     }
 
-    // The preview shows the draft, so nothing on the page tells that visitors don't have the new links.
-    private static async Task<IReadOnlyList<string>> FindMenuDraftsAsync(IServiceProvider services, ContentTypeDefinition[] definitions)
+    // The preview shows the draft, so nothing on the page tells that visitors don't have the new links. An item of the old
+    // site next to the new one of the same name is only told apart here too: each of the two can lead to a page.
+    private static async Task<IReadOnlyList<string>> FindMenuProblemsAsync(IServiceProvider services, ContentTypeDefinition[] definitions)
     {
         var menuTypes = definitions
             .Where(definition => definition.Parts.Any(part => part.PartDefinition.Name is "MenuPart" or "MenuItemsListPart"))
@@ -349,24 +357,60 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         }
 
         var menus = await services.GetRequiredService<YSession>()
-            .Query<ContentItem, ContentItemIndex>(index => index.ContentType.IsIn(menuTypes) && index.Latest && !index.Published)
+            .Query<ContentItem, ContentItemIndex>(index => index.ContentType.IsIn(menuTypes) && index.Latest)
             .ListAsync();
         var contentManager = services.GetRequiredService<IContentManager>();
-        var drafts = new List<string>();
+        var problems = new List<string>();
 
         foreach (var menu in menus.Where(menu => !string.IsNullOrEmpty(menu.DisplayText)))
         {
-            drafts.Add($"The menu '{menu.DisplayText}' ({menu.ContentItemId}) " + (await contentManager.GetAsync(menu.ContentItemId) is null
+            problems.AddRange(FindRepeatedItems((JsonObject)menu.Content)
+                .Select(items => $"The menu '{menu.DisplayText}' ({menu.ContentItemId}) has more than one item named '{items.Title}' next to each other: {string.Join(", ", items.Ids)}. Keep the one that leads to the page of the new site, and delete the others with deleteMenuItem."));
+
+            if (menu.Published)
+            {
+                continue;
+            }
+
+            problems.Add($"The menu '{menu.DisplayText}' ({menu.ContentItemId}) " + (await contentManager.GetAsync(menu.ContentItemId) is null
                 ? "isn't published. Only the preview shows it. Visitors get no menu until it is published."
                 : "has changes that aren't published. The preview shows them with your profile. Visitors get the published menu, without its new links, until it is published."));
         }
 
-        return drafts;
+        return problems;
     }
 
-    // The footer that comes with a theme is often a widget in a zone. Its text looks like a part of the layout, and no template
-    // takes it out.
-    private static async Task<IReadOnlyList<string>> FindWidgetsWithLeftoversAsync(IServiceProvider services, ContentTypeDefinition[] definitions)
+    private static IEnumerable<(string Title, string[] Ids)> FindRepeatedItems(JsonObject owner)
+    {
+        if ((owner["MenuItemsListPart"] as JsonObject)?["MenuItems"] is not JsonArray items)
+        {
+            return [];
+        }
+
+        var entries = items.OfType<JsonObject>().ToArray();
+
+        return entries
+            .Where(item => MenuContent.ShowsTitle(item) && !string.IsNullOrWhiteSpace(item[nameof(ContentItem.DisplayText)]?.ToString()))
+            .GroupBy(item => item[nameof(ContentItem.DisplayText)].ToString().Trim(), StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Skip(1).Any())
+            .Select(group => (group.Key, group.Select(item => item[nameof(ContentItem.ContentItemId)]?.ToString()).ToArray()))
+            .Concat(entries.SelectMany(FindRepeatedItems));
+    }
+
+    // One template draws every widget of a zone, so it has to name all of the ones to leave out.
+    private static string DescribeLeavingOut(string zone, IEnumerable<string> widgetIds, ThemeProfile profile)
+    {
+        var template = $"Widget_Wrapper__Zone__{zone}";
+        var condition = string.Join(" or ", widgetIds.Select(id => $"Model.Widget.ContentItemId == \"{id}\""));
+
+        return profile?.Items.Any(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && !item.Hidden && string.Equals(item.Name, template, StringComparison.OrdinalIgnoreCase)) == true
+            ? $"add {condition} to the condition of your template {template}, and keep the IDs it has"
+            : $"save the template {template} with {{% unless {condition} %}}{{{{ Model.Content | shape_render }}}}{{% endunless %}}";
+    }
+
+    // The footer that comes with a theme is often a widget in a zone. Its text looks like a part of the layout, and only a
+    // template for its zone takes it out.
+    private static async Task<IReadOnlyList<string>> FindWidgetsWithLeftoversAsync(IServiceProvider services, ContentTypeDefinition[] definitions, ThemeProfile profile)
     {
         var widgetTypes = definitions
             .Where(definition => string.Equals(definition.GetStereotype(), "Widget", StringComparison.OrdinalIgnoreCase))
@@ -383,6 +427,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         var contentManager = services.GetRequiredService<IContentManager>();
         var year = services.GetRequiredService<IClock>().UtcNow.Year;
         var problems = new List<string>();
+        var found = new List<(ContentItem Widget, IReadOnlyList<string> Leftovers, bool IsCorrected, string Zone)>();
 
         // Only a widget in a zone is an item of its own; the ones on a page are stored in the page.
         var widgets = await services.GetRequiredService<YSession>()
@@ -395,7 +440,9 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         {
             var leftovers = SitePageReview.FindLeftovers(ReadMarkup(widget), year);
 
-            if (leftovers.Count == 0 || !await authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, widget))
+            // A design that names the widget decides about it, and the pages show how.
+            if (leftovers.Count == 0 ||
+                profile?.Items.Any(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && !item.Hidden && item.Content?.Contains(widget.ContentItemId, StringComparison.Ordinal) == true) == true || !await authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, widget))
             {
                 continue;
             }
@@ -403,11 +450,20 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             var isCorrected = !widget.Latest &&
                 await contentManager.GetAsync(widget.ContentItemId, VersionOptions.Latest) is { } draft &&
                 SitePageReview.FindLeftovers(ReadMarkup(draft), year).Count == 0;
+            var zone = ((JsonObject)widget.Content)["LayerMetadata"] is JsonObject layer ? layer["Zone"]?.ToString() : null;
+
+            found.Add((widget, leftovers, isCorrected, zone));
+        }
+
+        foreach (var (widget, leftovers, isCorrected, zone) in found)
+        {
             var name = string.IsNullOrEmpty(widget.DisplayText) ? widget.ContentType : widget.DisplayText;
 
             problems.Add($"The widget '{name}' ({widget.ContentItemId}, a {widget.ContentType}) shows on every page its layer covers: {string.Join(" ", leftovers)} " + (isCorrected
                 ? "Its draft is corrected. The site and the preview show it once the draft is published."
-                : "This is content, so a template can't take it out. Change or unpublish the widget."));
+                : string.IsNullOrEmpty(zone)
+                    ? "Change or unpublish the widget."
+                    : $"When the design has its own text there, such as a footer, leave the widget out of it: {DescribeLeavingOut(zone, found.Where(other => !other.IsCorrected && other.Zone == zone).Select(other => other.Widget.ContentItemId), profile)}. Visitors keep the widget until the design is published. Otherwise change the text of the widget."));
         }
 
         if (widgets.Skip(MaxWidgets).Any())
@@ -456,9 +512,11 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
 
         foreach (var definition in definitions.Where(definition => !HasPages(definition) && !definition.HasStereotype() && definition.IsListable()))
         {
-            if (await session.QueryIndex<ContentItemIndex>(index => index.ContentType == definition.Name && index.Latest).CountAsync() > 0)
+            if (await session.QueryIndex<ContentItemIndex>(index => index.ContentType == definition.Name && index.Latest).CountAsync() is > 0 and var count)
             {
-                types.Add(definition.Name);
+                var drafts = await session.QueryIndex<ContentItemIndex>(index => index.ContentType == definition.Name && index.Latest && !index.Published).CountAsync();
+
+                types.Add(drafts == 0 ? definition.Name : $"{definition.Name} ({drafts} of {count} are drafts, which only a preview shows)");
             }
         }
 

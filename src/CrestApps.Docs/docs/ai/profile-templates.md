@@ -93,7 +93,7 @@ The phone starting points do not change the profile's chat mode or name a deploy
 
 ### Site builder
 
-`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/site-builder.md` is a **Chat** starting point in the **Site management** category, for people who may manage the whole site. Its profile builds a website from a description, such as "a site for my coffee shop with a menu, events and a contact form". Its card is greyed out until AI Chat, Orchard Core AI Agent, Theme Designer, Contents, Content types, Menu, Media, Indexing and Workflows are enabled. A profile keeps only the agents the site has when it is created, and these features bring all of the agents it works with. The Site builder turns on the other features a site needs by itself.
+`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/site-builder.md` is a **Chat** starting point in the **Site management** category, for people who may manage the whole site. Its profile builds a website from a description, such as "a site for my coffee shop with a menu, events and a contact form". Its card is greyed out until AI Chat, Orchard Core AI Agent, Theme Designer, Contents, Content types, Menu, Media and Indexing are enabled. The Site builder turns on the other features a site needs by itself. The workflow agent is the only one it may have to wait for: when Workflows is off, the agent joins the profile as soon as Workflows is turned on.
 
 The profile has no tools of its own to change the site. It plans the work, hands each job to one of the agents ticked on it (site configuration, content type, content, site structure, media, theme designer, search and workflow), and checks every kind of page with `checkSitePages` before it reports. It works in a fixed order, because each step needs the one before: features, settings, content types, content, publishing, home page and menu, search, design, check.
 
@@ -143,6 +143,7 @@ A profile template stored as a file becomes a featured scenario through four fro
 | `Icon` | `string` | Font Awesome class for the card, for example `fa-solid fa-comments`. |
 | `Order` | `int` | Position within the category. Lower numbers come first, and a category's first scenario decides where the category appears. |
 | `RequiresFeatures` | `string` | Comma-separated feature IDs that must be enabled before the scenario can be used. |
+| `LaterAgentNames` | `string` | Comma-separated names of agents whose feature may still be off. One that exists is added to the profile when it is created. The others are added once their feature is turned on, unless the profile runs as a role. A name in `AgentNames` that doesn't exist is left out for good. |
 
 The card shows the template's `Title` and `Description`, and its `Category` becomes a filter in the picker. An agent's own description, which other agents read, is set with `ProfileDescription` so that it can differ from the card text.
 

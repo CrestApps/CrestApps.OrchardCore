@@ -38,6 +38,7 @@ internal static class AIProfileRecipeSchemaBuilder
             ("AIProfileMetadata", BuildAIProfileMetadataSchema()),
             ("FunctionInvocationMetadata", BuildFunctionInvocationMetadataSchema()),
             ("AgentInvocationMetadata", BuildAgentInvocationMetadataSchema()),
+            ("LaterAgentsMetadata", BuildLaterAgentsMetadataSchema()),
             ("PromptTemplateMetadata", BuildPromptTemplateMetadataSchema()),
             ("AIPersonaMetadata", BuildAIPersonaMetadataSchema()),
             ("AnalyticsMetadata", BuildAnalyticsMetadataSchema()),
@@ -131,6 +132,14 @@ internal static class AIProfileRecipeSchemaBuilder
             .Description("Known on-demand agent selections for the profile.")
             .Properties(
                 ("Names", BuildStringArraySchema("Agent profile names that can be invoked by this profile.")))
+            .AdditionalProperties(true);
+
+    private static JsonSchemaBuilder BuildLaterAgentsMetadataSchema()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Description("On-demand agents the profile gets as soon as the feature of each is turned on.")
+            .Properties(
+                ("Names", BuildStringArraySchema("Agent profile names that join this profile later.")))
             .AdditionalProperties(true);
 
     private static JsonSchemaBuilder BuildPromptTemplateMetadataSchema()

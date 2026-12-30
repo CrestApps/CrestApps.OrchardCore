@@ -126,6 +126,24 @@ public sealed class ThemeTemplateReviewTests
     public void GetNewThemeAdvice_ADoneThemeHasNothingLeft()
         => Assert.Empty(ThemeTemplateReview.GetNewThemeAdvice([("content__blog", "template of the profile")], siteStylesheetBytes: 9000));
 
+    [Theory]
+    [InlineData("MenuItemLink__LinkMenuItem", "<li><a href=\"/\">Home</a></li>", "MenuItem writes the <li>")]
+    [InlineData("menuitem", "<li class=\"ck\"></li>{% shape_type Model \"MenuItemLink\" %}{{ Model | shape_render }}", "closes its <li> before")]
+    [InlineData("MenuItem__LinkMenuItem", "<li class=\"ck\">{{ Model | shape_render }}</li>", "draws itself again without end")]
+    [InlineData("MenuItem", "<li class=\"ck\">{{ Model.Title }}</li>", "draws no link")]
+    public void AMenuTemplateThatCannotWork_IsNamed(string name, string content, string expected)
+        => Assert.Contains(expected, ThemeTemplateReview.FindMenuMistake(name, content), StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("MenuItem", "<li class=\"nav-item\">{% shape_clear_alternates Model %}{% shape_type Model \"MenuItemLink\" %}{{ Model | shape_render }}{% if Model.HasItems %}<ul>{% for item in Model.Items %}{{ item | shape_render }}{% endfor %}</ul>{% endif %}</li>")]
+    [InlineData("MenuItem", "<li><a href=\"{{ Model.ContentItem.Content.LinkMenuItemPart.Url | href }}\">{{ Model.ContentItem.DisplayText }}</a></li>")]
+    [InlineData("MenuItemLink__LinkMenuItem", "{% comment %}no <li> here{% endcomment %}<a class=\"nav-link\" href=\"/\">Home</a>")]
+    [InlineData("Content__Page", "<ul><li></li></ul>")]
+    [InlineData("MenuItem__MainMenu__HtmlMenuItem", "<li class=\"heading\">{{ Model.ContentItem.DisplayText }}</li>")]
+    [InlineData("MenuItem", "<li class=\"dropdown-divider\"></li><li><hr></li><li><a href=\"/\">Home</a></li>")]
+    public void AMenuTemplateThatWorks_IsLeftAlone(string name, string content)
+        => Assert.Null(ThemeTemplateReview.FindMenuMistake(name, content));
+
     [Fact]
     public void CountInlineStyles_CountsStyleAttributesOnly()
         => Assert.Equal(2, ThemeTemplateReview.CountInlineStyles("<div style=\"a\"><p class=\"x\" style='b'>{% style name: \"x\" %}</p></div>"));

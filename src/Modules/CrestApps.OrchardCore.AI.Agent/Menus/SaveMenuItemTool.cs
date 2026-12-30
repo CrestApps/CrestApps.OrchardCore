@@ -253,6 +253,12 @@ public sealed class SaveMenuItemTool : AIFunction
                 return $"Nothing was saved: there is already an item with this text and link here, with the ID '{sameId}'. An earlier call may have added it.";
             }
 
+            // The page the site came with and the new one that takes its place often have the same name.
+            if (entry is null && FindSameTitle(target, item) is { } other)
+            {
+                return $"Nothing was saved: there is already an item named '{NestedContentItemTree.GetString(other, nameof(ContentItem.DisplayText))}' here. To make it lead to the new page, save it with menuItemId '{NestedContentItemTree.GetString(other, nameof(ContentItem.ContentItemId))}'. When both are needed, give the new one another title. A new contentType takes a new item: delete the old one first with {DeleteMenuItemTool.TheName}.";
+            }
+
             newPosition = ContentItemListTree.PlaceAfter(entry, item, target, first, sibling);
         }
 
@@ -289,6 +295,8 @@ public sealed class SaveMenuItemTool : AIFunction
             parentMenuItemId = target.OwnerId,
             position = newPosition,
             published = saved.Published,
+            itemsHere = target.Items.OfType<JsonObject>()
+                .Select(other => $"{NestedContentItemTree.GetString(other, nameof(ContentItem.DisplayText))} ({NestedContentItemTree.GetString(other, nameof(ContentItem.ContentItemId))})"),
             linksToUnpublishedPages = unpublishedLinks.Count > 0
                 ? unpublishedLinks
                 : null,
@@ -297,6 +305,11 @@ public sealed class SaveMenuItemTool : AIFunction
                 : tree.GetStateNote(saved),
         });
     }
+
+    private static JsonObject FindSameTitle(NestedContentItemContainer target, JsonObject item)
+        => MenuContent.ShowsTitle(item) && NestedContentItemTree.GetString(item, nameof(ContentItem.DisplayText))?.Trim() is { Length: > 0 } title
+            ? target.Items.OfType<JsonObject>().FirstOrDefault(other => MenuContent.ShowsTitle(other) && string.Equals(NestedContentItemTree.GetString(other, nameof(ContentItem.DisplayText))?.Trim(), title, StringComparison.OrdinalIgnoreCase))
+            : null;
 
     // The item a repeated call would add a second time.
     private static string FindSame(NestedContentItemContainer target, JsonObject item)

@@ -5,11 +5,13 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Extensions.Features;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.ProfileTemplates;
 
@@ -201,6 +203,68 @@ public sealed class AIProfileTemplateProfileFactoryTests
         Assert.Equal(["searchContent"], profile.GetOrCreate<FunctionInvocationMetadata>().Names);
         Assert.Equal(["Reviewer"], profile.GetOrCreate<AgentInvocationMetadata>().Names);
         Assert.Equal(["listOrders", "planner"], AIProfileTemplateProfileFactory.GetLeftOut(profile, template));
+    }
+
+    [Fact]
+    public async Task AnAgentTheTemplateWaitsFor_JoinsWhenItsFeatureIsTurnedOn()
+    {
+        // Arrange: the feature with "planner" is off, and so is the one with "listOrders".
+        List<AIProfile> agents = [new AIProfile { Name = "reviewer", Type = AIProfileType.Agent }];
+        var profileManager = CreateProfileManager("profile-1");
+        profileManager
+            .Setup(m => m.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => agents.ToArray());
+
+        var template = new AIProfileTemplate { Name = "operations" };
+        template.Put(new ProfileTemplateMetadata { ProfileType = AIProfileType.Chat, ToolNames = ["listOrders"], AgentNames = ["reviewer"] });
+        template.Put(new ProfileScenarioMetadata { LaterAgentNames = ["Planner", "Reviewer"] });
+
+        // Act
+        var profile = await CreateFactory(profileManager.Object, []).NewFromTemplateAsync(template);
+
+        // Assert: it isn't in the profile yet, and isn't reported as left out.
+        Assert.Equal(["reviewer"], profile.GetOrCreate<AgentInvocationMetadata>().Names);
+        Assert.Equal(["Planner"], profile.GetOrCreate<LaterAgentsMetadata>().Names);
+        Assert.Equal(["listOrders"], AIProfileTemplateProfileFactory.GetLeftOut(profile, template));
+
+        // Act: another feature is turned on, and then the agent's own.
+        var roleProfile = new AIProfile { ItemId = "profile-2", Type = AIProfileType.Chat };
+        roleProfile.Put(new LaterAgentsMetadata { Names = ["planner"] });
+        roleProfile.AlterSettings<AIServiceIdentitySettings>(settings => settings.RoleName = "Editor");
+        profileManager
+            .Setup(m => m.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([profile, roleProfile]);
+        await new LaterAgentsFeatureHandler(profileManager.Object).EnabledAsync(Mock.Of<IFeatureInfo>());
+
+        profileManager.Verify(m => m.UpdateAsync(It.IsAny<AIProfile>(), It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        agents.Add(new AIProfile { Name = "planner", Type = AIProfileType.Agent });
+        var handler = new LaterAgentsFeatureHandler(profileManager.Object);
+        await handler.EnabledAsync(Mock.Of<IFeatureInfo>());
+        await handler.EnabledAsync(Mock.Of<IFeatureInfo>());
+
+        // Assert: it joined once. A profile that runs as a role gets nothing nobody checked against the role.
+        Assert.Equal(["reviewer", "planner"], profile.GetOrCreate<AgentInvocationMetadata>().Names);
+        Assert.Empty(profile.GetOrCreate<LaterAgentsMetadata>().Names);
+        Assert.Empty(roleProfile.GetOrCreate<AgentInvocationMetadata>().Names ?? []);
+        profileManager.Verify(m => m.UpdateAsync(profile, It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()), Times.Once);
+        profileManager.Verify(m => m.UpdateAsync(roleProfile, It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ASiteThatOnlyGetsAINow_IsNotAskedForProfiles()
+    {
+        // Arrange: the tables of the profiles don't exist yet.
+        var profileManager = new Mock<IAIProfileManager>(MockBehavior.Strict);
+        var feature = Mock.Of<IFeatureInfo>(info => info.Id == AIFeatureIds.Area);
+        var handler = new LaterAgentsFeatureHandler(profileManager.Object);
+
+        // Act
+        await handler.InstalledAsync(feature);
+        await handler.EnabledAsync(feature);
+
+        // Assert
+        profileManager.VerifyNoOtherCalls();
     }
 
     private static Mock<IAIProfileManager> CreateProfileManager(string itemId)

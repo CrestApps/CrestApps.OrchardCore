@@ -29,4 +29,11 @@ public sealed class ProfileScenarioMetadata
     /// Gets or sets the identifiers of the features that must be enabled before the scenario can be used.
     /// </summary>
     public string[] RequiresFeatures { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the names of the agents a profile built from the template gets once the site has them, because the
+    /// profile's own work is to turn their features on. A profile keeps the ones that are missing in
+    /// <see cref="LaterAgentsMetadata"/>.
+    /// </summary>
+    public string[] LaterAgentNames { get; set; } = [];
 }

@@ -2,14 +2,19 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.Features;
 using CrestApps.OrchardCore.AI.Agent.Forms;
 using CrestApps.OrchardCore.AI.Agent.Indexing;
 using CrestApps.OrchardCore.AI.Agent.Menus;
 using CrestApps.OrchardCore.AI.Agent.Search;
 using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
+using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -20,6 +25,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
@@ -144,7 +150,8 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         Assert.Contains("which has no List part", wrongList, StringComparison.Ordinal);
         Assert.Contains("\"saved\":true", form.Replace(" ", string.Empty), StringComparison.Ordinal);
         Assert.Contains("draft; visitors can", drafts, StringComparison.Ordinal);
-        Assert.Contains("A list on the page is empty", drafts, StringComparison.Ordinal);
+        Assert.DoesNotContain("A list on the page is empty", drafts, StringComparison.Ordinal);
+        Assert.Contains("Latte", draftPreview, StringComparison.Ordinal);
         Assert.Equal(200, JsonElement.Parse(draftPreview).GetProperty("statusCode").GetInt32());
         Assert.Contains("contentItemId", JsonElement.Parse(draftRoute).GetProperty("hint").GetString(), StringComparison.Ordinal);
         Assert.DoesNotContain("A list on the page is empty", published, StringComparison.Ordinal);
@@ -481,11 +488,26 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         Assert.DoesNotContain("Our drinks", live, StringComparison.Ordinal);
         Assert.Contains("Visitors", JsonElement.Parse(check).GetProperty("site").EnumerateArray().Select(problem => problem.GetString()).Single(problem => problem.Contains(ids.Menu, StringComparison.Ordinal)), StringComparison.Ordinal);
 
-        // No template takes out what a widget says.
+        // The check says how the design leaves the old footer out.
         var widget = JsonElement.Parse(check).GetProperty("site").EnumerateArray().Select(problem => problem.GetString()).Single(problem => problem.Contains(ids.Footer, StringComparison.Ordinal));
         Assert.Contains("'Your Website'", widget, StringComparison.Ordinal);
         Assert.Contains("2021", widget, StringComparison.Ordinal);
         Assert.Contains("'Twitter'", widget, StringComparison.Ordinal);
+
+        var template = widget.Split("with ")[1].Split(". Visitors")[0];
+        Assert.Contains("Widget_Wrapper__Zone__Footer", widget, StringComparison.Ordinal);
+        var (without, checkWithout) = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveShapeTemplateTool(), new() { ["name"] = "Widget_Wrapper__Zone__Footer", ["content"] = template });
+
+            return (await RunAsync(services, new PreviewThemePageTool(), new() { ["path"] = "/" }), await RunAsync(services, new CheckSitePagesTool(), []));
+        });
+
+        Assert.Contains("Your Website", preview, StringComparison.Ordinal);
+        Assert.DoesNotContain("Your Website", without, StringComparison.Ordinal);
+        Assert.DoesNotContain(ids.Footer, checkWithout, StringComparison.Ordinal);
+        Assert.Contains("Your Website", await visitor.GetStringAsync(string.Empty, TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new RemoveShapeTemplateTool(), new() { ["name"] = "Widget_Wrapper__Zone__Footer" }));
 
         // A corrected footer that waits in a draft says so.
         await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateOrUpdateContentTool(), new()
@@ -508,6 +530,263 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
         async Task<string> GetReviewUrlAsync(IServiceProvider services)
             => $"{tenant.BaseAddress.AbsolutePath.TrimEnd('/')}/Admin/appearance-and-styling/{(await services.GetRequiredService<IThemeProfileManager>().GetCurrentAsync()).ProfileId}";
+    }
+
+    [Fact]
+    public async Task APreviewedList_ShowsItsDrafts_AndVisitorsGetThePublishedItems()
+    {
+        // Arrange: two lists on pages of their own, one drawn by Orchard Core and one by a template, with one published item each.
+        var tenant = await CreateSiteAsync();
+        var cookies = await SignInAsync(tenant);
+        var (menu, drafts) = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "Drink",
+                ["displayName"] = "Drink",
+                ["parts"] = Json("""["TitlePart"]"""),
+            });
+
+            foreach (var type in new[] { "DrinkMenu", "DrinkCards" })
+            {
+                await RunAsync(services, new SaveContentTypeTool(), new()
+                {
+                    ["name"] = type,
+                    ["displayName"] = type,
+                    ["parts"] = Json("""["TitlePart", "AutoroutePart", { "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Drink"], "PageSize": 20 } } }]"""),
+                });
+            }
+
+            await SaveTemplateAsync(services, "<p>[{{ Model.ContentItem.DisplayText }}]</p>");
+            Assert.Contains("is saved", await RunAsync(services, new SaveShapeTemplateTool(), new()
+            {
+                ["name"] = "Content__DrinkCards",
+                ["content"] = "<h1>Cards</h1>{{ Model.ContentItem | list_count }} drinks:{% assign items = Model.ContentItem | list_items %}{% for item in items %} ({{ item.DisplayText }}){% endfor %}",
+            }), StringComparison.Ordinal);
+
+            var lists = new List<string>();
+            var waiting = new List<string>();
+
+            foreach (var (type, publishedDrink, waitingDrink) in new[] { ("DrinkMenu", "Latte", "Mocha"), ("DrinkCards", "Chai", "Cocoa") })
+            {
+                var list = await CreateAsync(services, $$"""{ "ContentType": "{{type}}", "TitlePart": { "Title": "Our {{type}}" }, "AutoroutePart": { "Path": "{{type}}" } }""");
+                var drink = await CreateAsync(services, $$"""{ "ContentType": "Drink", "TitlePart": { "Title": "{{publishedDrink}}" } }""", list);
+                waiting.Add(await CreateAsync(services, $$"""{ "ContentType": "Drink", "TitlePart": { "Title": "{{waitingDrink}}" } }""", list));
+                await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = list });
+                await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = drink });
+                lists.Add(list);
+            }
+
+            return (lists[0], waiting);
+        });
+
+        // Act
+        var preview = await PreviewAsync("/DrinkMenu");
+        var cards = await PreviewAsync("/DrinkCards");
+        var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        using var visitor = CreateVisitor(tenant, out _);
+        var live = await visitor.GetStringAsync("DrinkMenu", TestContext.Current.CancellationToken);
+        var liveCards = await visitor.GetStringAsync("DrinkCards", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("[Latte]", preview, StringComparison.Ordinal);
+        Assert.Contains("[Mocha]", preview, StringComparison.Ordinal);
+        Assert.Contains("2 drinks:", cards, StringComparison.Ordinal);
+        Assert.Contains("(Chai)", cards, StringComparison.Ordinal);
+        Assert.Contains("(Cocoa)", cards, StringComparison.Ordinal);
+        Assert.Contains("Latte", live, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mocha", live, StringComparison.Ordinal);
+        Assert.Contains("Chai", liveCards, StringComparison.Ordinal);
+        Assert.DoesNotContain("Cocoa", liveCards, StringComparison.Ordinal);
+        Assert.Contains("Drink (2 of 4 are drafts, which only a preview shows)", check, StringComparison.Ordinal);
+
+        // A published item keeps its place in the preview while a change to it waits, and shows the change.
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = drafts[0] }));
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateOrUpdateContentTool(), new()
+        {
+            ["contentItem"] = $$"""{ "ContentItemId": "{{drafts[0]}}", "ContentType": "Drink", "TitlePart": { "Title": "Iced mocha" } }""",
+            ["isDraft"] = true,
+        }));
+        var changed = await PreviewAsync("/DrinkMenu");
+        var liveChanged = await visitor.GetStringAsync("DrinkMenu", TestContext.Current.CancellationToken);
+        Assert.Contains("[Iced mocha]", changed, StringComparison.Ordinal);
+        Assert.DoesNotContain("[Mocha]", changed, StringComparison.Ordinal);
+        Assert.Contains("Mocha", liveChanged, StringComparison.Ordinal);
+        Assert.DoesNotContain("Iced mocha", liveChanged, StringComparison.Ordinal);
+
+        // The admin's own list of the page keeps what its filter asks for.
+        using var admin = new HttpRequestMessage(HttpMethod.Get, $"Admin/Contents/ContentItems/{menu}/Display?Status=Published");
+        admin.Headers.Add("Cookie", cookies);
+        using var bare = new HttpClient(new HttpClientHandler { UseCookies = false }) { BaseAddress = tenant.BaseAddress };
+        using var answer = await bare.SendAsync(admin, TestContext.Current.CancellationToken);
+        var adminList = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Contains("Latte", adminList, StringComparison.Ordinal);
+        Assert.DoesNotContain("Iced mocha", adminList, StringComparison.Ordinal);
+
+        async Task<string> PreviewAsync(string path)
+            => JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["path"] = path }))).GetProperty("bodyMarkup").GetString();
+    }
+
+    [Fact]
+    public async Task EachPageAndFooterPublishedInOneMessage_IsOnTheSite()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync();
+        var cookies = await SignInAsync(tenant);
+        using var visitor = CreateVisitor(tenant, out _);
+        string[] names = ["one", "two", "three", "four"];
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "Layer",
+            ["steps"] = new JsonArray(
+                Json("""{ "name": "Layers", "Layers": [{ "Name": "Always", "LayerRule": { "Conditions": [{ "Name": "BooleanCondition", "Value": true }] } }] }"""),
+                Json("""{ "name": "Settings", "LayerSettings": { "Zones": ["Footer"] } }""")),
+        });
+        var footer = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "TextBlock", ["displayName"] = "Text block", ["stereotype"] = "Widget", ["fields"] = Json("""[{ "name": "Text", "fieldType": "HtmlField" }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Plain", ["displayName"] = "Plain", ["parts"] = Json("""["TitlePart", "AutoroutePart"]""") });
+            var id = await CreateAsync(services, """{ "ContentType": "Plain", "TitlePart": { "Title": "Earlier" }, "AutoroutePart": { "Path": "earlier" } }""");
+
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = id });
+
+            return (await RunAsync(services, new CreateOrUpdateContentTool(), new()
+            {
+                ["contentItem"] = """{ "ContentType": "TextBlock", "DisplayText": "Footer", "LayerMetadata": { "Layer": "Always", "Zone": "Footer", "Position": 1, "RenderTitle": false }, "TextBlock": { "Text": { "Html": "<p>Your Website</p>" } } }""",
+                ["isDraft"] = false,
+            })).Split('\'')[1];
+        });
+
+        // The site has read its widgets and addresses once.
+        Assert.Contains("Your Website", await visitor.GetStringAsync("earlier", TestContext.Current.CancellationToken), StringComparison.Ordinal);
+
+        // Act: the tool calls of a chat message share a scope.
+        var ids = await InRequestAsync(tenant, cookies, async services =>
+        {
+            var created = new List<string>();
+
+            foreach (var name in names)
+            {
+                created.Add(await CreateAsync(services, $$"""{ "ContentType": "Plain", "TitlePart": { "Title": "Page {{name}}" }, "AutoroutePart": { "Path": "{{name}}" } }"""));
+                await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = created[^1] });
+            }
+
+            await RunAsync(services, new UnpublishContentTool(), new() { ["contentItemId"] = created[1] });
+            await RunAsync(services, new DeleteContentTool(), new() { ["contentItemId"] = created[2] });
+
+            foreach (var text in new[] { "First edition", "Second edition" })
+            {
+                await RunAsync(services, new CreateOrUpdateContentTool(), new()
+                {
+                    ["contentItem"] = $$"""{ "ContentItemId": "{{footer}}", "ContentType": "TextBlock", "TextBlock": { "Text": { "Html": "<p>{{text}}</p>" } } }""",
+                    ["isDraft"] = false,
+                });
+            }
+
+            return created;
+        });
+
+        // Assert
+        Assert.Equal(4, ids.Count);
+
+        foreach (var (name, expected) in names.Zip([HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.OK]))
+        {
+            using var response = await visitor.GetAsync(name, TestContext.Current.CancellationToken);
+            Assert.True(expected == response.StatusCode, $"/{name} answered {response.StatusCode}.");
+        }
+
+        var page = await visitor.GetStringAsync("four", TestContext.Current.CancellationToken);
+        Assert.Contains("Second edition", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("First edition", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AnAgentAProfileWaitsFor_JoinsWhenItsFeatureIsTurnedOn()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(OrchardTestHost.BlankRecipe, "CrestApps.OrchardCore.AI.Agent");
+        await _host.InTenantAsync(tenant.Name, async services =>
+        {
+            var profiles = services.GetRequiredService<IAIProfileManager>();
+            var profile = await profiles.NewAsync();
+            profile.Name = "builder";
+            profile.Type = AIProfileType.Chat;
+            profile.Put(new AgentInvocationMetadata { Names = ["site-configuration-agent"] });
+            profile.Put(new LaterAgentsMetadata { Names = ["workflow-agent"] });
+            await profiles.CreateAsync(profile);
+        });
+
+        // Act
+        await _host.EnableFeaturesAsync(tenant.Name, "OrchardCore.ContentTypes");
+        var before = await ReadAsync();
+        await _host.EnableFeaturesAsync(tenant.Name, "OrchardCore.Workflows");
+        var after = await ReadAsync();
+
+        // Assert
+        Assert.Equal(["site-configuration-agent"], before.Agents);
+        Assert.Equal(["workflow-agent"], before.Waiting);
+        Assert.Equal(["site-configuration-agent", "workflow-agent"], after.Agents);
+        Assert.Empty(after.Waiting);
+
+        Task<(string[] Agents, string[] Waiting)> ReadAsync()
+            => _host.InTenantAsync(tenant.Name, async services =>
+            {
+                var profile = await services.GetRequiredService<IAIProfileManager>().FindByNameAsync("builder");
+
+                return (profile.GetOrCreate<AgentInvocationMetadata>().Names, profile.GetOrCreate<LaterAgentsMetadata>().Names);
+            });
+    }
+
+    [Fact]
+    public async Task FeaturesTurnedOnAndOffInOneMessage_AreAllChanged_AndReadAsTheyAre()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync();
+        var cookies = await SignInAsync(tenant);
+        string[] features = ["OrchardCore.Sitemaps", "OrchardCore.Alias", "OrchardCore.Markdown"];
+
+        // Act: the calls of a chat message share a scope, here with a content item in between that waits to be written.
+        var states = await InRequestAsync(tenant, cookies, async services =>
+        {
+            var read = new List<string>();
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Plain", ["displayName"] = "Plain", ["parts"] = Json("""["TitlePart"]""") });
+
+            foreach (var feature in features)
+            {
+                await services.GetRequiredService<IContentManager>().CreateAsync(await NewAsync(services, feature), VersionOptions.Draft);
+                Assert.Contains("enabled successfully", await RunAsync(services, new EnableFeatureTool(), new() { ["featureIds"] = new HashSet<string> { feature } }), StringComparison.Ordinal);
+                read.Add(await RunAsync(services, new GetFeatureTool(), new() { ["featureId"] = feature }));
+            }
+
+            read.Add(await RunAsync(services, new FeaturesSearchTool(), new() { ["name"] = "OrchardCore.Sitemaps" }));
+
+            foreach (var feature in features[1..])
+            {
+                Assert.Contains("disabled successfully", await RunAsync(services, (AIFunction)services.GetRequiredKeyedService<AITool>("disableSiteFeature"), new() { ["featureIds"] = new HashSet<string> { feature } }), StringComparison.Ordinal);
+                read.Add(await RunAsync(services, new GetFeatureTool(), new() { ["featureId"] = feature }));
+            }
+
+            return read;
+        });
+
+        // Assert
+        Assert.All(states[..4], state => Assert.Contains("\"isEnabled\":true", state, StringComparison.OrdinalIgnoreCase));
+        Assert.All(states[4..], state => Assert.Contains("\"isEnabled\":false", state, StringComparison.OrdinalIgnoreCase));
+
+        var (enabled, items) = await _host.InTenantAsync(tenant.Name, async services =>
+            ((await services.GetRequiredService<IShellFeaturesManager>().GetEnabledFeaturesAsync()).Select(feature => feature.Id).ToArray(),
+            await services.GetRequiredService<YSession>().Query<ContentItem, ContentItemIndex>(index => index.ContentType == "Plain" && index.Latest).CountAsync(TestContext.Current.CancellationToken)));
+
+        Assert.Equal(["OrchardCore.Sitemaps"], features.Intersect(enabled));
+        Assert.Equal(3, items);
+
+        static async Task<ContentItem> NewAsync(IServiceProvider services, string title)
+        {
+            var item = await services.GetRequiredService<IContentManager>().NewAsync("Plain");
+            item.DisplayText = title;
+
+            return item;
+        }
     }
 
     private static async Task<bool> SearchAsync(HttpClient visitor, string word, string title)

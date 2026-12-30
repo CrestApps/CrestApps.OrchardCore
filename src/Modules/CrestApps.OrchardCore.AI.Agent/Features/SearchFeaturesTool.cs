@@ -56,8 +56,6 @@ public sealed class FeaturesSearchTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        var shellFeaturesManager = arguments.Services.GetRequiredService<IShellFeaturesManager>();
-
         if (!arguments.TryGetFirstString("name", out var name))
         {
             logger.LogWarning("AI tool '{ToolName}' failed: missing 'name' argument.", Name);
@@ -65,12 +63,14 @@ public sealed class FeaturesSearchTool : AIFunction
             return "Unable to find a name argument in the function arguments.";
         }
 
-        var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
-            .Where(feature => !feature.EnabledByDependencyOnly && !feature.IsTheme() && (feature.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || feature.Id.Contains(name, StringComparison.OrdinalIgnoreCase)));
-
-        var enabledFeatureIds = (await shellFeaturesManager.GetEnabledFeaturesAsync())
-            .Select(x => x.Id)
-            .ToHashSet();
+        var (features, enabledFeatureIds) = await SiteFeatures.RunAsync(
+            arguments.Services,
+            async shellFeaturesManager => (
+                (await shellFeaturesManager.GetAvailableFeaturesAsync())
+                    .Where(feature => !feature.EnabledByDependencyOnly && !feature.IsTheme() && (feature.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || feature.Id.Contains(name, StringComparison.OrdinalIgnoreCase)))
+                    .ToArray(),
+                (await shellFeaturesManager.GetEnabledFeaturesAsync()).Select(feature => feature.Id).ToHashSet()),
+            cancellationToken: cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
