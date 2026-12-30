@@ -205,7 +205,19 @@ public sealed class PayrollFilingsTests
             PayrollFilingPerson Lee(decimal wages)
                 => new() { StaffMemberId = setup.StaffMemberId, ProfileId = profileId, Name = "Lee Park", Boxes = new Dictionary<string, decimal>(StringComparer.Ordinal) { ["1"] = wages } };
 
-            var filed = new PayrollFiling { ItemId = "w2filed000000000000000001", EmployerId = setup.EmployerId, Form = UnitedStatesTaxForms.FormW2, Year = 2026, Status = PayrollFilingStatus.Filed, FiledOn = new DateOnly(2027, 1, 20), People = [Lee(7500)] };
+            // Ohio takes Forms W-2, California doesn't.
+            var lee = Lee(7500);
+
+            lee.JurisdictionAmounts =
+            [
+                new PayrollFilingJurisdictionAmount { Jurisdiction = "US-CA", Wages = 2500, Tax = 50 },
+                new PayrollFilingJurisdictionAmount { Jurisdiction = "US-OH", AccountId = "52123456", Wages = 5000, Tax = 100, Taxes = [new PayrollFilingTaxAmount { TaxCode = "US-OH-SIT", Wages = 5000, Tax = 100 }] },
+                new PayrollFilingJurisdictionAmount { Jurisdiction = "US-OH-SCHOOLDISTRICT", LocalCode = "0203", Name = "SCHOOLDISTRICT 0203", Wages = 4900, Tax = 25 },
+            ];
+
+            await filings.CreateAsync(new PayrollFiling { ItemId = "necdraft00000000000000001", EmployerId = setup.EmployerId, Form = UnitedStatesTaxForms.Form1099Nec, Year = 2026, People = [new PayrollFilingPerson { StaffMemberId = setup.StaffMemberId, ProfileId = profileId, Name = "Lee Park", Boxes = new Dictionary<string, decimal>(StringComparer.Ordinal) { ["1"] = 2100, ["1b"] = 40 } }] });
+
+            var filed = new PayrollFiling { ItemId = "w2filed000000000000000001", EmployerId = setup.EmployerId, Form = UnitedStatesTaxForms.FormW2, Year = 2026, Status = PayrollFilingStatus.Filed, FiledOn = new DateOnly(2027, 1, 20), People = [lee] };
             var amendment = new PayrollFiling { ItemId = "w2amend000000000000000001", EmployerId = setup.EmployerId, Form = UnitedStatesTaxForms.FormW2, Year = 2026, Status = PayrollFilingStatus.Draft, AmendsId = filed.ItemId, People = [Lee(7600)] };
 
             await filings.CreateAsync(filed);
@@ -222,6 +234,8 @@ public sealed class PayrollFilingsTests
                 var source = new CrestApps.OrchardCore.Payroll.DataSources.PayrollDataSource(
                 [
                     ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet>(services, reader),
+                    ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.StateW2RecordsDataSet>(services, reader),
+                    ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.ContractorRecordsDataSet>(services, reader),
                     ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.TaxLiabilitiesDataSet>(services, reader),
                 ]);
                 var table = await CrestApps.OrchardCore.Tests.Modules.Reports.Designer.ReportDesignerTestServices.ReadAsync(source, new global::OrchardCore.DataSources.DataSourceQuery
@@ -235,6 +249,23 @@ public sealed class PayrollFilingsTests
 
                 return table.Rows.Select(row => table.Fields.Select((field, index) => (field.Name, Value: row[index])).ToDictionary(pair => pair.Name, pair => pair.Value, StringComparer.Ordinal)).ToList();
             }, commit: false);
+
+        // A row for each state that takes Forms W-2, with its account number and its localities.
+        var state = Assert.Single(await ReadAsync("StateW2Records", exporter));
+
+        Assert.Equal(("US-OH", "52123456"), (state[CrestApps.OrchardCore.Payroll.DataSources.StateW2RecordsDataSet.FilingStateField], state["StateAccountId"]));
+        Assert.Equal(5000m, Convert.ToDecimal(state["StateWages"], System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Contains("0203", (string)state["Localities"], StringComparison.Ordinal);
+        Assert.Contains("US-OH-SIT", (string)state["StateTaxes"], StringComparison.Ordinal);
+        Assert.Null(state[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSsnField]);
+        Assert.Empty(await ReadAsync("StateW2Records", stranger));
+
+        // The contractor's form has its own records, and only on its own data set.
+        var contractor = Assert.Single(await ReadAsync("ContractorRecords", exporter));
+
+        Assert.Equal((2100m, 40m), (Convert.ToDecimal(contractor["Box1a"], System.Globalization.CultureInfo.InvariantCulture), Convert.ToDecimal(contractor["Box1b"], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Null(contractor[CrestApps.OrchardCore.Payroll.DataSources.ContractorRecordsDataSet.ProtectedTaxIdField]);
+        Assert.Empty(await ReadAsync("ContractorRecords", stranger));
 
         // Read once: the filed one, or the amendment when asked.
         Assert.Equal(7500m, Convert.ToDecimal(Assert.Single(await ReadAsync("WageRecords", exporter))["Box1"], System.Globalization.CultureInfo.InvariantCulture));

@@ -164,7 +164,7 @@ public static class UnitedStatesEfw2
         return file.ToString();
     }
 
-    private static string Submitter(Efw2Submitter submitter)
+    internal static string Submitter(Efw2Submitter submitter)
     {
         var record = Blank("RA");
 
@@ -196,7 +196,7 @@ public static class UnitedStatesEfw2
         return new string(record);
     }
 
-    private static string Employer(Efw2Employer employer, int year)
+    internal static string Employer(Efw2Employer employer, int year)
     {
         var record = Blank("RE");
 
@@ -217,7 +217,7 @@ public static class UnitedStatesEfw2
         return new string(record);
     }
 
-    private static string Employee(Efw2Person person)
+    internal static string Employee(Efw2Person person)
     {
         var record = Blank("RW");
 
@@ -244,7 +244,7 @@ public static class UnitedStatesEfw2
         return new string(record);
     }
 
-    private static string Total(IReadOnlyList<Efw2Person> people)
+    internal static string Total(IReadOnlyList<Efw2Person> people)
     {
         var record = Blank("RT");
 
@@ -258,7 +258,7 @@ public static class UnitedStatesEfw2
         return new string(record);
     }
 
-    private static char[] Blank(string identifier)
+    internal static char[] Blank(string identifier)
     {
         var record = new char[RecordLength];
 
@@ -270,7 +270,7 @@ public static class UnitedStatesEfw2
     }
 
     // Puts a value at a 1-based position: text left-aligned and cut, numbers right-aligned with zeros.
-    private static void Set(char[] record, int start, int length, string value, bool numeric = false, bool upper = true)
+    internal static void Set(char[] record, int start, int length, string value, bool numeric = false, bool upper = true)
     {
         var text = value ?? string.Empty;
 
@@ -285,10 +285,10 @@ public static class UnitedStatesEfw2
     private static string Cents(decimal amount)
         => ((long)Math.Round(Math.Max(0, amount) * 100, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
 
-    private static string Digits(string value)
+    internal static string Digits(string value)
         => new([.. (value ?? string.Empty).Where(char.IsAsciiDigit)]);
 
-    private static string Clean(string value)
+    internal static string Clean(string value)
         => new([.. value.Normalize(NormalizationForm.FormD).Where(character => character is >= ' ' and <= '~')]);
 }
 

@@ -37,8 +37,8 @@ public sealed class UnitedStatesStartup : StartupBase
 }
 
 /// <summary>
-/// The W-2 wage records, 1099-NEC contractor records and state wage records data sets, with their files: the SSA EFW2
-/// file, the CSV file of the IRIS Taxpayer Portal and the states' quarterly wage files, with Data Pipelines Core on.
+/// The W-2, state W-2, 1099-NEC and quarterly state wage records data sets, with their files: the SSA's and the states'
+/// W-2 files, the CSV file of the IRIS Taxpayer Portal and the states' quarterly wage files, with Data Pipelines Core on.
 /// </summary>
 [Feature(PayrollConstants.Features.UnitedStates)]
 [RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
@@ -50,8 +50,10 @@ public sealed class UnitedStatesDataSourcesStartup : StartupBase
         services.AddScoped<IPayrollDataSet, WageRecordsDataSet>();
         services.AddDataFileFormat<Efw2DataFileFormat>();
         services.AddScoped<IPayrollDataSet, StateWageRecordsDataSet>();
+        services.AddScoped<IPayrollDataSet, StateW2RecordsDataSet>();
         services.AddDataFileFormat<StateWageTextFileFormat>();
         services.AddDataFileFormat<StateWageCsvFileFormat>();
+        services.AddDataFileFormat<StateW2DataFileFormat>();
         services.AddScoped<IPayrollDataSet, ContractorRecordsDataSet>();
         services.AddDataFileFormat<IrisContractorDataFileFormat>();
     }

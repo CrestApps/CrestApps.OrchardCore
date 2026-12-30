@@ -270,6 +270,74 @@ What the files don't have, so add it on the agency's site when it applies to you
 The layouts were read from each agency's own document, and no agency has tested these files. Use the agency's test upload or its error report for your first one.
 :::
 
+### Send Forms W-2 to a state
+
+Most states with an income tax take Forms W-2 too, in a file made of the federal records and a record of their own for each person.
+
+1. Type the employer's account number with the state in its **Tax registrations**.
+2. Prepare the year's **W-2** filing. A filing prepared before this feature lacks what Indiana, New Jersey, Ohio, Oregon and Vermont ask for, so prepare it again.
+3. Run **United States Payroll: a state's W-2 file** from **Tools** → **Recipes**.
+4. Under **Tools** → **Data Pipelines**, set the **Filing state** filter of the pipeline's first step to your state, such as `US-GA`. It starts with Ohio. Copy the pipeline for each other state.
+5. Publish it with a delivery step that keeps the file private, and send the file on the state's site.
+
+A fact the state asks for and the site doesn't have stops the file, with the person or the employer and what to correct.
+
+| State | Number of forms from which the state wants a file | Account number |
+| --- | --- | --- |
+| Alabama | 10 | a number below 700000, or R and nine digits |
+| Arkansas | 125 | the 11 characters of the Arkansas account number, such as 12345678WHW |
+| Connecticut | 25 | as the state gave it |
+| District of Columbia | 25 | as the state gave it |
+| Georgia | Not found | nine characters, such as 1234567AB |
+| Hawaii | 10 | as the state gave it |
+| Illinois | Any number | as the state gave it |
+| Indiana | 26 | 13 digits: the 10 of the taxpayer number and the three of the location |
+| Iowa | Any number | nine digits |
+| Kansas | 51 | 036, seven characters, F and two digits |
+| Kentucky | 26 | six or nine digits |
+| Maine | 10 | at most 11 characters |
+| Minnesota | 11 | seven digits, not the unemployment number |
+| Mississippi | 10 | as the state gave it |
+| Missouri | 250 | eight digits |
+| Montana | Not found | as the state gave it |
+| Nebraska | 51 | at most nine digits, without the 21- before them |
+| New Jersey | Not found | 12 digits: the federal number and its three-digit suffix |
+| New Mexico | Any number | as the state gave it |
+| North Carolina | Any number | nine digits |
+| North Dakota | Any number | as the state gave it |
+| Ohio | Any number | eight digits that begin with 51 to 55 |
+| Oregon | Any number | as the state gave it |
+| Pennsylvania | 10 | eight digits |
+| Rhode Island | 25 | as the state gave it |
+| South Carolina | 10 | as the state gave it |
+| Vermont | 11 | WHT and its digits |
+| Virginia | Any number | as the state gave it |
+| Wisconsin | 10 | 15 digits |
+
+The numbers were read in December 2026 in each state's own documents. Other rules may apply to you, so check with the state.
+
+These states have no file here. File on the state's own site:
+
+- **Arizona, Colorado, Delaware, Louisiana, Massachusetts, Michigan and Utah**: their layout couldn't be read.
+- **Oklahoma**: its documents don't say how the account number is written in the file.
+- **Idaho, Maryland and West Virginia**: the file also carries the state's yearly return, with the payments made.
+- **Puerto Rico**: it takes Form 499R-2/W-2PR instead of Form W-2.
+
+**California** and **New York** don't take Forms W-2: the wages and the tax are already on their quarterly forms.
+
+:::warning Check a file with the state first
+The records follow the Social Security Administration's layout for tax year **2025**, with each state's changes. Its layout for 2026 couldn't be read, so what changed in it isn't here. Some states' documents were also of an earlier year or a draft: those of the District of Columbia, Hawaii, Mississippi, Rhode Island and Vermont are of 2025, Oregon's of 2024 and Arkansas's of 2023, and Maine's for 2026 is a draft.
+:::
+
+What the file leaves out or refuses:
+
+- Codes TA, TP and TT and the other amounts the federal EFW2 file can't hold stop a state's file too, except in Alabama, Connecticut and Pennsylvania, whose files have no federal wage record.
+- A person with two Ohio school districts or two Indiana counties in the year: the file has room for one.
+- Local taxes other than Ohio's school district tax and Indiana's county tax are left out.
+- Virginia gets only the people whose Virginia tax was withheld, and Iowa nothing when no Iowa tax was withheld.
+
+A printed Form W-2 has room for two states and two localities. A person with more gets a second page, with the same names and numbers and only the further states and localities.
+
 ## Contractors and Form 1099-NEC
 
 Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least the form's reporting threshold in the year, or withheld on, has a 1099-NEC with a PDF. The threshold is the yearly value *ReportingThreshold* of the form (see [Yearly values](tax-forms.md#yearly-values)): 600 before 2026 and 2,000 from 2026. A reported contractor with no tax id on file gets the note `{name}: no tax id on file.` on the filing. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.

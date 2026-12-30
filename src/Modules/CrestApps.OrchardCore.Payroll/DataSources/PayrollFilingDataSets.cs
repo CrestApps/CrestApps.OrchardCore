@@ -96,19 +96,12 @@ public sealed class TaxLiabilitiesDataSet : RecordDataSet<TaxLiabilityRow>, IPay
 public sealed record WageRecordRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Ssn, string SubmitterUserId);
 
 /// <summary>
-/// W-2 wage records: one row per person of each employer's current wage statements (the draft or the filed ones, not
-/// an amended one), with the employer's and the submitter's details the SSA file needs. The full social security
-/// number is read only for a user who may see full tax ids of the employer, each one read is recorded, and it is
-/// encrypted for the EFW2 file format: a preview or another file never shows it.
+/// The fields the data sets of W-2 wage records share: the employer, the submitter, the person and the boxes, with who
+/// may read them.
 /// </summary>
-public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollDataSet
+/// <typeparam name="TRow">The row.</typeparam>
+public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayrollDataSet
 {
-    /// <summary>The agency a registration names to carry the SSA submitter's user id as its account id.</summary>
-    public const string SsaAgency = "SSA";
-
-    /// <summary>The field of the social security number, encrypted: only the EFW2 file format reads it.</summary>
-    public const string ProtectedSsnField = "ProtectedSsn";
-
     private readonly IPayrollFilingManager _filings;
     private readonly IEmployerManager _employers;
     private readonly IPayProfileManager _profiles;
@@ -117,8 +110,8 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
     private readonly PayrollReportReader _reader;
     private readonly IDataProtectionProvider _dataProtection;
 
-    public WageRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
-        : base(new DataSetDescriptor("WageRecords", stringLocalizer["W-2 wage records"], stringLocalizer["One row per person of each employer's current Form W-2 filing: the employer and submitter, the person's name and address, their social security number encrypted for the EFW2 file format (only for those who may see full tax IDs), and the boxes. Write them as an SSA EFW2 file with the EFW2 file format."]))
+    protected WageRecordsDataSetBase(DataSetDescriptor descriptor, Func<TRow, string> id, Func<TRow, WageRecordRow> record, IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer stringLocalizer)
+        : base(descriptor)
     {
         _filings = filings;
         _employers = employers;
@@ -133,34 +126,103 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
         var person = S["Employee"].Value;
         var boxes = S["Boxes"].Value;
 
-        AddField("RecordId", S["Record ID"], DataFieldType.Text, row => $"{row.Filing.ItemId}:{row.Person.ProfileId}", person).Identifier();
-        AddField("Year", S["Year"], DataFieldType.Integer, row => row.Filing.Year, employerGroup);
-        AddField("EmployerEin", S["Employer EIN"], DataFieldType.Text, row => row.Employer?.TaxId, employerGroup);
-        AddField("EmployerName", S["Employer name"], DataFieldType.Text, row => row.Employer?.LegalName ?? row.Employer?.Name, employerGroup);
-        AddField("EmployerAddress", S["Employer address"], DataFieldType.Text, row => row.Employer?.Address?.AddressLine1, employerGroup);
-        AddField("EmployerCity", S["Employer city"], DataFieldType.Text, row => row.Employer?.Address?.City, employerGroup);
-        AddField("EmployerState", S["Employer state"], DataFieldType.Text, row => row.Employer?.Address?.Region, employerGroup);
-        AddField("EmployerZip", S["Employer ZIP"], DataFieldType.Text, row => row.Employer?.Address?.PostalCode, employerGroup);
-        AddField("SubmitterUserId", S["SSA user ID"], DataFieldType.Text, row => row.SubmitterUserId, employerGroup);
-        AddField("ContactName", S["Contact name"], DataFieldType.Text, row => row.Employer?.ContactName, employerGroup);
-        AddField("ContactPhone", S["Contact phone"], DataFieldType.Text, row => row.Employer?.ContactPhone, employerGroup);
-        AddField("ContactEmail", S["Contact email"], DataFieldType.Text, row => row.Employer?.ContactEmail, employerGroup);
-        AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Person.StaffMemberId, person);
-        AddField(ProtectedSsnField, S["Social security number (encrypted for the EFW2 file)"], DataFieldType.Text, row => row.Ssn, person);
-        AddField("FirstName", S["First name"], DataFieldType.Text, row => PersonNames.Split(row.Person.Name).First, person);
-        AddField("MiddleName", S["Middle name"], DataFieldType.Text, row => PersonNames.Split(row.Person.Name).Middle, person);
-        AddField("LastName", S["Last name"], DataFieldType.Text, row => PersonNames.Split(row.Person.Name).Last, person);
-        AddField("Address", S["Address"], DataFieldType.Text, row => row.Profile?.HomeAddress?.AddressLine1, person);
-        AddField("City", S["City"], DataFieldType.Text, row => row.Profile?.HomeAddress?.City, person);
-        AddField("State", S["State"], DataFieldType.Text, row => row.Profile?.HomeAddress?.Region, person);
-        AddField("Zip", S["ZIP"], DataFieldType.Text, row => row.Profile?.HomeAddress?.PostalCode, person);
+        AddField("RecordId", S["Record ID"], DataFieldType.Text, id, person).Identifier();
+        AddField("Year", S["Year"], DataFieldType.Integer, row => record(row).Filing.Year, employerGroup);
+        AddField("EmployerEin", S["Employer EIN"], DataFieldType.Text, row => record(row).Employer?.TaxId, employerGroup);
+        AddField("EmployerName", S["Employer name"], DataFieldType.Text, row => record(row).Employer?.LegalName ?? record(row).Employer?.Name, employerGroup);
+        AddField("EmployerAddress", S["Employer address"], DataFieldType.Text, row => record(row).Employer?.Address?.AddressLine1, employerGroup);
+        AddField("EmployerCity", S["Employer city"], DataFieldType.Text, row => record(row).Employer?.Address?.City, employerGroup);
+        AddField("EmployerState", S["Employer state"], DataFieldType.Text, row => record(row).Employer?.Address?.Region, employerGroup);
+        AddField("EmployerZip", S["Employer ZIP"], DataFieldType.Text, row => record(row).Employer?.Address?.PostalCode, employerGroup);
+        AddField("SubmitterUserId", S["SSA user ID"], DataFieldType.Text, row => record(row).SubmitterUserId, employerGroup);
+        AddField("ContactName", S["Contact name"], DataFieldType.Text, row => record(row).Employer?.ContactName, employerGroup);
+        AddField("ContactPhone", S["Contact phone"], DataFieldType.Text, row => record(row).Employer?.ContactPhone, employerGroup);
+        AddField("ContactEmail", S["Contact email"], DataFieldType.Text, row => record(row).Employer?.ContactEmail, employerGroup);
+        AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => record(row).Person.StaffMemberId, person);
+        AddField(WageRecordsDataSet.ProtectedSsnField, S["Social security number (encrypted for the EFW2 file)"], DataFieldType.Text, row => record(row).Ssn, person);
+        AddField("FirstName", S["First name"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).First, person);
+        AddField("MiddleName", S["Middle name"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).Middle, person);
+        AddField("LastName", S["Last name"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).Last, person);
+        AddField("Address", S["Address"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.AddressLine1, person);
+        AddField("City", S["City"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.City, person);
+        AddField("State", S["State"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.Region, person);
+        AddField("Zip", S["ZIP"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.PostalCode, person);
 
         foreach (var (box, _, _) in UnitedStatesEfw2.MoneyFields)
         {
-            AddField("Box" + box, S["Box {0}", box], DataFieldType.Decimal, row => row.Person.Boxes.GetValueOrDefault(box), boxes);
+            AddField("Box" + box, S["Box {0}", box], DataFieldType.Decimal, row => record(row).Person.Boxes.GetValueOrDefault(box), boxes);
         }
 
-        AddField(OtherBoxesField, S["Other boxes"], DataFieldType.Text, row => UnitedStatesEfw2.Unwritten(row.Person.Boxes, row.Person.Codes), boxes);
+        AddField(WageRecordsDataSet.OtherBoxesField, S["Other boxes"], DataFieldType.Text, row => UnitedStatesEfw2.Unwritten(record(row).Person.Boxes, record(row).Person.Codes), boxes);
+    }
+
+    /// <inheritdoc />
+    public override async Task<bool> CanReadAsync(DataSourceContext context, CancellationToken cancellationToken = default)
+        => !(await _reader.GetScopeAsync(context?.User, PayrollPermissions.ExportPayrollData, cancellationToken)).IsEmpty;
+
+    /// <summary>
+    /// Reads the people of each employer's current W-2 filing.
+    /// </summary>
+    /// <param name="query">The query.</param>
+    /// <param name="keep">Which filed statements to read, or <see langword="null"/> for all: a tax id is revealed only for those.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The rows.</returns>
+    protected async IAsyncEnumerable<WageRecordRow> RecordsAsync(DataSourceQuery query, Func<PayrollFilingPerson, bool> keep, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var user = query?.Context?.User;
+        var scope = await _reader.GetScopeAsync(user, PayrollPermissions.ExportPayrollData, cancellationToken);
+
+        if (scope.IsEmpty)
+        {
+            yield break;
+        }
+
+        var filings = await PayrollFilingRecords.CurrentAsync(_filings, scope.All ? null : [.. scope.EmployerIds], UnitedStatesTaxForms.FormW2, query, cancellationToken);
+
+        foreach (var filing in filings)
+        {
+            var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
+            var submitter = employer?.Registrations.FirstOrDefault(registration => string.Equals(registration.Agency, WageRecordsDataSet.SsaAgency, StringComparison.OrdinalIgnoreCase))?.AccountId;
+            var mayReveal = user is not null && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId);
+
+            foreach (var person in filing.People.Where(person => keep?.Invoke(person) != false))
+            {
+                var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
+                var ssn = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"W-2 wage records {filing.Year}", cancellationToken) : null;
+
+                yield return new WageRecordRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, ssn), submitter);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// W-2 wage records: one row per person of each employer's current wage statements (the draft or the filed ones, not
+/// an amended one), with the employer's and the submitter's details the SSA file needs. The full social security
+/// number is read only for a user who may see full tax ids of the employer, each one read is recorded, and it is
+/// encrypted for the EFW2 file format: a preview or another file never shows it.
+/// </summary>
+public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
+{
+    /// <summary>The agency a registration names to carry the SSA submitter's user id as its account id.</summary>
+    public const string SsaAgency = "SSA";
+
+    /// <summary>The field of the social security number, encrypted: only the EFW2 file format reads it.</summary>
+    public const string ProtectedSsnField = "ProtectedSsn";
+
+    public WageRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
+        : base(new DataSetDescriptor("WageRecords", stringLocalizer["W-2 wage records"], stringLocalizer["One row per person of each employer's current Form W-2 filing: the employer and submitter, the person's name and address, their social security number encrypted for the EFW2 file format (only for those who may see full tax IDs), and the boxes. Write them as an SSA EFW2 file with the EFW2 file format."]),
+            row => $"{row.Filing.ItemId}:{row.Person.ProfileId}",
+            row => row,
+            filings,
+            employers,
+            profiles,
+            profileService,
+            scope,
+            reader,
+            dataProtection,
+            stringLocalizer)
+    {
     }
 
     /// <summary>The field with the boxes the EFW2 file doesn't write, such as 12W 1200.00.</summary>
@@ -171,35 +233,8 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
     /// </summary>
     public const string DraftParameter = "Draft";
 
-    /// <inheritdoc />
-    public override async Task<bool> CanReadAsync(DataSourceContext context, CancellationToken cancellationToken = default)
-        => !(await _reader.GetScopeAsync(context?.User, PayrollPermissions.ExportPayrollData, cancellationToken)).IsEmpty;
-
-    protected override async IAsyncEnumerable<WageRecordRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var user = query?.Context?.User;
-        var scope = await _reader.GetScopeAsync(user, PayrollPermissions.ExportPayrollData, cancellationToken);
-
-        if (scope.IsEmpty)
-        {
-            yield break;
-        }
-
-        foreach (var filing in await PayrollFilingRecords.CurrentAsync(_filings, scope.All ? null : [.. scope.EmployerIds], UnitedStatesTaxForms.FormW2, query, cancellationToken))
-        {
-            var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
-            var submitter = employer?.Registrations.FirstOrDefault(registration => string.Equals(registration.Agency, SsaAgency, StringComparison.OrdinalIgnoreCase))?.AccountId;
-            var mayReveal = user is not null && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId);
-
-            foreach (var person in filing.People)
-            {
-                var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
-                var ssn = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"W-2 wage records {filing.Year}", cancellationToken) : null;
-
-                yield return new WageRecordRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, ssn), submitter);
-            }
-        }
-    }
+    protected override IAsyncEnumerable<WageRecordRow> LoadAsync(DataSourceQuery query, CancellationToken cancellationToken)
+        => RecordsAsync(query, keep: null, cancellationToken);
 }
 
 /// <summary>
@@ -249,54 +284,17 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
             return 0;
         }
 
-        static string Text(Dictionary<string, object> row, string name)
-            => PayrollFilingRecords.Text(row, name);
-
-        static decimal Money(Dictionary<string, object> row, string name)
-            => PayrollFilingRecords.Money(row, name);
-
         // Every person needs their full number: a row without it is the publisher not seeing tax ids, or a profile
         // with none. The file is refused rather than written with zeros.
-        var ssns = rows.ToDictionary(row => row, row => FileTaxIds.Unprotect(_dataProtection, Text(row, WageRecordsDataSet.ProtectedSsnField)));
-        var missing = rows.Where(row => new string([.. (ssns[row] ?? string.Empty).Where(char.IsAsciiDigit)]).Length != 9).ToList();
+        var people = WageFilePeople.Read(_dataProtection, rows, "EFW2");
 
-        if (missing.Count > 0)
-        {
-            throw new InvalidOperationException($"The EFW2 file needs each person's full social security number, and {missing.Count} rows have none (staff members {string.Join(", ", missing.Select(row => Text(row, "StaffMemberId")).Distinct(StringComparer.Ordinal))}): the user who published the pipeline needs View tax ids for the employer, and each person needs a tax id on file.");
-        }
+        WageFilePeople.CheckBoxes(rows, "EFW2");
 
-        // Amounts the file can't hold are refused rather than left out.
-        var unwritten = rows.Where(row => !string.IsNullOrEmpty(Text(row, WageRecordsDataSet.OtherBoxesField))).ToList();
-
-        if (unwritten.Count > 0)
-        {
-            throw new InvalidOperationException($"The EFW2 file holds only boxes 1 to 7 and 10 and codes D to H of box 12, so it can't carry these amounts: {string.Join("; ", unwritten.Select(row => Text(row, "StaffMemberId") + ": " + Text(row, WageRecordsDataSet.OtherBoxesField)))}. File these wage statements another way, such as on the Social Security Administration's site.");
-        }
-
-        var first = rows[0];
         var employers = rows
-            .GroupBy(row => Text(row, "EmployerEin") ?? string.Empty, StringComparer.Ordinal)
-            .Select(group => new Efw2Employer(
-                group.Key,
-                Text(group.First(), "EmployerName"),
-                new Efw2Address(null, Text(group.First(), "EmployerAddress"), Text(group.First(), "EmployerCity"), Text(group.First(), "EmployerState"), Text(group.First(), "EmployerZip"), null),
-                [.. group.Select(row => new Efw2Person(
-                    ssns[row],
-                    Text(row, "FirstName"),
-                    Text(row, "MiddleName"),
-                    Text(row, "LastName"),
-                    new Efw2Address(null, Text(row, "Address"), Text(row, "City"), Text(row, "State"), Text(row, "Zip"), null),
-                    UnitedStatesEfw2.MoneyFields.ToDictionary(field => field.Box, field => Money(row, "Box" + field.Box), StringComparer.Ordinal)))]))
+            .GroupBy(row => PayrollFilingRecords.Text(row, "EmployerEin") ?? string.Empty, StringComparer.Ordinal)
+            .Select(group => WageFilePeople.Employer(group.First(), [.. group.Select(row => people[row])]))
             .ToList();
-        var submitter = new Efw2Submitter(
-            Text(first, "EmployerEin"),
-            Text(first, "SubmitterUserId"),
-            Text(first, "EmployerName"),
-            employers[0].Address,
-            Text(first, "ContactName"),
-            Text(first, "ContactPhone"),
-            Text(first, "ContactEmail"));
-        var bytes = Encoding.ASCII.GetBytes(UnitedStatesEfw2.Write(submitter, employers, year));
+        var bytes = Encoding.ASCII.GetBytes(UnitedStatesEfw2.Write(WageFilePeople.Submitter(rows[0]), employers, year));
 
         await stream.WriteAsync(bytes, cancellationToken);
 

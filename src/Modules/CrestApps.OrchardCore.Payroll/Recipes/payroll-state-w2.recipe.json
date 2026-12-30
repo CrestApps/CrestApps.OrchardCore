@@ -1,0 +1,87 @@
+{
+  "name": "PayrollStateW2",
+  "displayName": "United States Payroll: a state's W-2 file",
+  "description": "Adds a draft data pipeline that writes the latest year's Forms W-2 of one state as the file the state takes: the EFW2 records with the state's own RS record. It starts with Ohio: change the Filing state filter of its first step to your state, and copy the pipeline for each other state. Prepare the year's W-2 filing first (Payroll > Filings), and type the employer's account number with each state in its tax registrations. The full social security numbers are read only for a user who may see full tax ids, and each one read is recorded. Publish it under Tools > Data Pipelines and add a delivery step that keeps the file private, such as an SFTP server or a download link: never the media library.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "united states",
+    "state-w2",
+    "data pipelines"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll.UnitedStates",
+        "OrchardCore.DataPipelines"
+      ]
+    },
+    {
+      "name": "DataPipelines",
+      "Pipelines": [
+        {
+          "PipelineId": "payrollstatew2file00000001",
+          "Name": "State W-2 file",
+          "Description": "The latest year's W-2 wage statements of one state as the state's own file.",
+          "IsEnabled": true,
+          "Definition": {
+            "Steps": [
+              {
+                "StepId": "records",
+                "Type": "DataSource",
+                "Title": "State W-2 wage records",
+                "X": 120,
+                "Y": 320,
+                "Properties": {
+                  "DataSourceStepSettings": {
+                    "Source": "Payroll",
+                    "DataSet": "StateW2Records",
+                    "Fields": [],
+                    "Filters": [
+                      {
+                        "Field": "FilingState",
+                        "Operator": "Equals",
+                        "Values": [
+                          "US-OH"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "StepId": "file",
+                "Type": "CreateFile",
+                "Title": "State W-2 file",
+                "X": 400,
+                "Y": 320,
+                "Properties": {
+                  "CreateFileStepSettings": {
+                    "Format": "state-w2",
+                    "FileName": "STATEW2-{Date:yyyyMMdd}",
+                    "UseDisplayNames": false
+                  }
+                }
+              }
+            ],
+            "Connections": [
+              {
+                "SourceStepId": "records",
+                "SourcePort": "Output",
+                "TargetStepId": "file",
+                "TargetPort": "Input"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
