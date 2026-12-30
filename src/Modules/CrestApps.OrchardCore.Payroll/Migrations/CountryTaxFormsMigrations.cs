@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using OrchardCore.Data.Migration;
 
@@ -44,6 +45,19 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
     public async Task<int> CreateAsync()
     {
         await _seeder.SeedAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName);
+
+        return 1;
+    }
+}
+
+/// <summary>
+/// Creates the table of records of employment.
+/// </summary>
+internal sealed class RecordsOfEmploymentMigrations : DataMigration
+{
+    public async Task<int> CreateAsync()
+    {
+        await RecordOfEmploymentIndexSchema.CreateAsync(SchemaBuilder);
 
         return 1;
     }

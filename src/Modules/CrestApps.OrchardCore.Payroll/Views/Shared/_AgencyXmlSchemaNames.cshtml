@@ -1,0 +1,13 @@
+@model (IReadOnlyList<string> Names, string Kind)
+
+@if (Model.Names.Count == 0)
+{
+    <p class="text-body-secondary small mb-0">@T["No schema yet."]</p>
+}
+else
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+        <span class="small text-break">@T["In use: {0}", string.Join(", ", Model.Names)]</span>
+        <button type="submit" name="remove" value="@Model.Kind" class="btn btn-sm btn-outline-danger">@T["Remove"]</button>
+    </div>
+}

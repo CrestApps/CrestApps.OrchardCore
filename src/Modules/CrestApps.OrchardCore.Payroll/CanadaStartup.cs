@@ -4,14 +4,17 @@ using CrestApps.OrchardCore.Payroll.DataSources;
 using CrestApps.OrchardCore.Payroll.Drivers;
 using CrestApps.OrchardCore.Payroll.Migrations;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Navigation;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 
 namespace CrestApps.OrchardCore.Payroll;
 
@@ -19,7 +22,8 @@ namespace CrestApps.OrchardCore.Payroll;
 /// Canada Payroll Filings: adds the T4 and RL-1 tax forms as tax form records from the Canada tax forms recipe the first
 /// time the feature is on, the DENTALCODE(), LEVY() and LEVYDUE() formula functions, the employer's Canada card
 /// and the rates of the employer levies entered on it. The source deductions are Taxation's Canada Income Tax, remitted
-/// on the schedule of the employer's CA and CA-QC registrations.
+/// on the schedule of the employer's CA and CA-QC registrations. Also records of employment, and the agencies' schema
+/// files a site was given to check the T4 and record of employment files with.
 /// </summary>
 [Feature(PayrollConstants.Features.Canada)]
 public sealed class CanadaStartup : StartupBase
@@ -31,6 +35,12 @@ public sealed class CanadaStartup : StartupBase
         services.AddDataMigration<CanadaTaxFormsMigrations>();
         services.AddDisplayDriver<Employer, EmployerCanadaDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxValueProvider, CanadaLevyValues>());
+        services.TryAddScoped<IAgencyXmlSchemaService, AgencyXmlSchemaService>();
+        services.AddRecordsOfEmploymentCore();
+        services.AddDataMigration<RecordsOfEmploymentMigrations>()
+            .AddIndexProvider<RecordOfEmploymentIndexProvider>();
+        services.AddDisplayDriver<RecordOfEmployment, RecordOfEmploymentDisplayDriver>();
+        services.AddNavigationProvider<CanadaPayrollAdminMenu>();
     }
 }
 

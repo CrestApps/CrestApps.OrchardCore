@@ -1,0 +1,30 @@
+@model RecordOfEmploymentViewModel
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+<fieldset disabled="@(Model.Record.Status == RecordOfEmploymentStatus.Issued)">
+    <div class="ocat-limited-wrapper" asp-validation-class-for="ReasonCode">
+        <label asp-for="ReasonCode" class="ocat-label">@T["Reason code"]</label>
+        <div class="ocat-limited">
+            <input asp-for="ReasonCode" class="form-control text-uppercase" maxlength="3" autocomplete="off" />
+            <span asp-validation-for="ReasonCode" class="text-danger"></span>
+            <span class="hint">@T["The code for issuing the record, from Service Canada's guide 'How to complete the Record of Employment form'."]</span>
+        </div>
+    </div>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="Recall" class="ocat-label">@T["Expected back"]</label>
+        <div class="ocat-limited">
+            <select asp-for="Recall" class="form-select">
+                <option value="Unknown">@T["Not known"]</option>
+                <option value="NotReturning">@T["Not coming back"]</option>
+                <option value="Date">@T["On a day"]</option>
+            </select>
+        </div>
+    </div>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="RecallDate" class="ocat-label">@T["Day expected back"]</label>
+        <div class="ocat-limited">
+            <input asp-for="RecallDate" type="date" class="form-control" />
+            <span class="hint">@T["Only when the person is expected back on a day."]</span>
+        </div>
+    </div>
+</fieldset>

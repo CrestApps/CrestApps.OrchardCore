@@ -1,0 +1,58 @@
+@model RecordOfEmploymentViewModel
+@using System.Globalization
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+@{
+    var culture = CultureInfo.CurrentCulture;
+}
+
+<fieldset disabled="@(Model.Record.Status == RecordOfEmploymentStatus.Issued)">
+    <div class="ocat-limited-wrapper" asp-validation-class-for="HoursPeriods">
+        <label asp-for="HoursPeriods" class="ocat-label">@T["Pay periods counted for hours"]</label>
+        <div class="ocat-limited">
+            <input asp-for="HoursPeriods" type="number" min="1" class="form-control" />
+            <span asp-validation-for="HoursPeriods" class="text-danger"></span>
+        </div>
+    </div>
+    <div class="ocat-limited-wrapper" asp-validation-class-for="EarningsPeriods">
+        <label asp-for="EarningsPeriods" class="ocat-label">@T["Pay periods counted for earnings"]</label>
+        <div class="ocat-limited">
+            <input asp-for="EarningsPeriods" type="number" min="1" class="form-control" />
+            <span asp-validation-for="EarningsPeriods" class="text-danger"></span>
+            <span class="hint">@T["How many of the latest pay periods each total counts, from Service Canada's guide for how often the person is paid. Empty counts every period. The next record starts with the numbers of the last one issued."]</span>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label class="ocat-label">@T["Totals"]</label>
+        <div class="ocat-end">
+            <p class="form-control-plaintext mb-0" data-roe-totals>@T["{0} insurable hours and {1} insurable earnings", Model.Record.TotalHours.ToString("N2", culture), Model.Record.TotalEarnings.ToString("N2", culture)]</p>
+            <span class="hint">@T["Saving updates the totals."]</span>
+        </div>
+    </div>
+    @if (Model.Periods.Count > 0)
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Pay period"]</th>
+                        <th scope="col">@T["Insurable hours"]</th>
+                        <th scope="col">@T["Insurable earnings"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Periods.Count; i++)
+                    {
+                        var period = Model.Record.Periods[i];
+                        var days = T["{0} to {1}", period.Start.ToString("d", culture), period.End.ToString("d", culture)].Value;
+                        <tr>
+                            <th scope="row" class="fw-normal">@(i + 1). @days</th>
+                            <td><input asp-for="Periods[i].Hours" class="form-control form-control-sm" inputmode="decimal" aria-label="@T["Insurable hours, {0}", days]" /></td>
+                            <td><input asp-for="Periods[i].Earnings" class="form-control form-control-sm" inputmode="decimal" aria-label="@T["Insurable earnings, {0}", days]" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</fieldset>

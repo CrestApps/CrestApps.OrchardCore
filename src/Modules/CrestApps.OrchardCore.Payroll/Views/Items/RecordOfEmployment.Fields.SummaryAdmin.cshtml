@@ -1,0 +1,8 @@
+@model RecordOfEmploymentRowViewModel
+@inject Microsoft.Extensions.Options.IOptions<PayrollEmployerOptions> EmployerOptions
+
+<a asp-action="Edit" asp-controller="RecordsOfEmployment" asp-route-id="@Model.Record.ItemId">@Model.StaffName</a>
+@if (EmployerOptions.Value.MultipleEmployers)
+{
+    <span class="text-muted small ms-1">@Model.EmployerName</span>
+}
