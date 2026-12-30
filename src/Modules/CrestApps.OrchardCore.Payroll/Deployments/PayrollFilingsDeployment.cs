@@ -319,10 +319,16 @@ internal sealed class PayrollFilingsRecipeStepSchema : IRecipeStep
                                 ("Boxes", boxes),
                                 ("JurisdictionAmounts", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The wages and income tax of each jurisdiction below the country on the statement, such as a W-2's state and local boxes (15 to 20).").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                     ("Jurisdiction", Text("The jurisdiction, such as US-MI or US-MI-DETROIT.")),
+                                    ("LocalCode", Text("The code of the place within a jurisdiction that has many, such as 0203 for an Ohio school district.")),
                                     ("Name", Text("The jurisdiction's name as printed.")),
                                     ("AccountId", Text("The employer's account id with the jurisdiction.")),
                                     ("Wages", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The wages taxed by the jurisdiction.")),
-                                    ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The income tax withheld for the jurisdiction.")))
+                                    ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The income tax withheld for the jurisdiction.")),
+                                    ("Taxes", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Description("Each tax the person paid the state, for a state's file that asks for more than the income tax.").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
+                                        ("TaxCode", Text("The tax's code, such as US-OR-STT.")),
+                                        ("Wages", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The wages the tax is on.")),
+                                        ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The tax.")))
+                                        .AdditionalProperties(true))))
                                     .AdditionalProperties(true)))))),
                             ("FiledOn", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The day it was filed.")),
                             ("Reference", Text("The agency's confirmation number.")),

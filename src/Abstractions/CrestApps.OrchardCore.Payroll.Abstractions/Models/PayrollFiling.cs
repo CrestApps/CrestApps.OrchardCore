@@ -332,6 +332,12 @@ public sealed class PayrollFilingJurisdictionAmount
     /// <summary>Gets or sets the jurisdiction, such as US-MI or US-MI-DETROIT.</summary>
     public string Jurisdiction { get; set; }
 
+    /// <summary>
+    /// Gets or sets the code of the place within a jurisdiction that has many, such as 0203 for an Ohio school district,
+    /// or <see langword="null"/>.
+    /// </summary>
+    public string LocalCode { get; set; }
+
     /// <summary>Gets or sets the name printed for a local jurisdiction, such as DETROIT (a W-2's box 20).</summary>
     public string Name { get; set; }
 
@@ -345,6 +351,12 @@ public sealed class PayrollFilingJurisdictionAmount
     public decimal Tax { get; set; }
 
     /// <summary>
+    /// Gets or sets every tax the person paid the state, the income tax among them, for a state's file that asks for
+    /// more than the income tax; <see langword="null"/> on a filing prepared before they were kept, and on a local one.
+    /// </summary>
+    public IList<PayrollFilingTaxAmount> Taxes { get; set; }
+
+    /// <summary>
     /// Gets a value indicating whether the jurisdiction is local (a county, a city, a school district): it has a region
     /// and more, such as US-MI-DETROIT.
     /// </summary>
@@ -356,4 +368,19 @@ public sealed class PayrollFilingJurisdictionAmount
     [JsonIgnore]
     public string Region
         => Jurisdiction?.Split('-') is { Length: >= 2 } parts ? $"{parts[0]}-{parts[1]}" : Jurisdiction;
+}
+
+/// <summary>
+/// A tax a person paid in a filing's period.
+/// </summary>
+public sealed class PayrollFilingTaxAmount
+{
+    /// <summary>Gets or sets the tax's code, such as US-OR-STT.</summary>
+    public string TaxCode { get; set; }
+
+    /// <summary>Gets or sets the wages the tax is on.</summary>
+    public decimal Wages { get; set; }
+
+    /// <summary>Gets or sets the tax.</summary>
+    public decimal Tax { get; set; }
 }

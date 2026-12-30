@@ -115,6 +115,32 @@ public sealed class FederalCorrectionsTests
     }
 
     [Fact]
+    public void ACodeKeptOnlyFromNowOn_IsNoCorrection_ButAnotherPlaceIs()
+    {
+        PayrollFilingJurisdictionAmount District(string code, decimal wages)
+            => new() { Jurisdiction = "US-OH-SCHOOLDISTRICT", LocalCode = code, Name = code is null ? "SCHOOLDISTRICT" : $"SCHOOLDISTRICT {code}", Wages = wages, Tax = wages / 100 };
+
+        List<string> Correction(PayrollFilingJurisdictionAmount[] filed, PayrollFilingJurisdictionAmount[] amended)
+        {
+            var (before, now) = (Person("ana", "Ana Diaz", new() { ["1"] = 1000 }), Person("ana", "Ana Diaz", new() { ["1"] = 1000 }));
+
+            (before.JurisdictionAmounts, now.JurisdictionAmounts) = (filed, amended);
+
+            var filing = new PayrollFiling { People = [now] };
+
+            _corrections.CorrectStatements(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.FormW2), new PayrollFiling { People = [before] }, filing);
+
+            return [.. filing.Schedules.Where(schedule => schedule.Name == FederalCorrections.W2c).SelectMany(schedule => schedule.Rows).Select(row => string.Join(' ', row.Amounts))];
+        }
+
+        // Filed before the codes of places were kept: the two places together are the one filed.
+        Assert.Empty(Correction([District(null, 1000)], [District("0203", 600), District("0204", 400)]));
+
+        // The wages were of another district.
+        Assert.Equal(["600.00 -0-", "6.00 -0-", "-0- 600.00", "-0- 6.00"], Correction([District("0203", 600)], [District("0204", 600)]));
+    }
+
+    [Fact]
     public async Task AnAmendedW2_IsPrintedAsAW2c_AndAnAmendedQuarterAsForm941X()
     {
         await using var site = await FederalReturnsTests.Site.CreateAsync(DepositSchedules.Monthly);

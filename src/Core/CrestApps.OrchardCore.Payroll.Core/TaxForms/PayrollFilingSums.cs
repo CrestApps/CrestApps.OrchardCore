@@ -211,7 +211,8 @@ public static class PayrollFilingSums
     /// Gets the state and local amounts of one person's statements of a year (a W-2's boxes 15 to 20): for each
     /// jurisdiction below the country of an income tax the person paid, the wages the tax is on (before any
     /// exemption, and with no tax withheld too) and the tax, the employer's account id from its registration with the jurisdiction (the one for income tax first) and, for a local
-    /// jurisdiction, the name printed, the code's part after the region (DETROIT for US-MI-DETROIT). States come first,
+    /// jurisdiction, the name printed, the code's part after the region (DETROIT for US-MI-DETROIT) and the place's code
+    /// when it has many (SCHOOLDISTRICT 0203); each such place is an amount of its own. States come first,
     /// each followed by its local jurisdictions.
     /// </summary>
     /// <param name="statements">The statements.</param>
@@ -222,16 +223,18 @@ public static class PayrollFilingSums
         ArgumentNullException.ThrowIfNull(statements);
 
         return [.. IncomeTaxesBelowCountry(statements)
-            .GroupBy(entry => entry.Line.Jurisdiction.ToUpperInvariant(), StringComparer.Ordinal)
+            .GroupBy(entry => (Jurisdiction: entry.Line.Jurisdiction.ToUpperInvariant(), LocalCode: string.IsNullOrWhiteSpace(entry.Line.LocalCode) ? null : entry.Line.LocalCode.Trim()))
             .Select(group =>
             {
-                var registrations = (employer?.Registrations ?? []).Where(registration => string.Equals(registration.Jurisdiction, group.Key, StringComparison.OrdinalIgnoreCase)).ToList();
+                var (jurisdiction, localCode) = group.Key;
+                var registrations = (employer?.Registrations ?? []).Where(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)).ToList();
                 var registration = registrations.FirstOrDefault(candidate => (candidate.Categories ?? []).Contains(IncomeTaxCategories.IncomeTax, StringComparer.OrdinalIgnoreCase))
                     ?? registrations.FirstOrDefault(candidate => candidate.Categories is not { Count: > 0 })
                     ?? registrations.FirstOrDefault();
                 var amount = new PayrollFilingJurisdictionAmount
                 {
-                    Jurisdiction = group.Key,
+                    Jurisdiction = jurisdiction,
+                    LocalCode = localCode,
                     AccountId = registration?.AccountId,
                     Wages = IncomeTaxWages(group),
                     Tax = group.Sum(entry => entry.Line.Amount),
@@ -239,7 +242,11 @@ public static class PayrollFilingSums
 
                 if (amount.IsLocal)
                 {
-                    amount.Name = string.Join('-', group.Key.Split('-').Skip(2));
+                    amount.Name = string.Join('-', jurisdiction.Split('-').Skip(2)) + (localCode is null ? null : $" {localCode}");
+                }
+                else
+                {
+                    amount.Taxes = [.. EmployeeTaxesOf(statements, jurisdiction)];
                 }
 
                 return amount;
@@ -247,7 +254,8 @@ public static class PayrollFilingSums
             .Where(amount => amount.Wages != 0 || amount.Tax != 0)
             .OrderBy(amount => amount.Region, StringComparer.Ordinal)
             .ThenBy(amount => amount.IsLocal)
-            .ThenBy(amount => amount.Jurisdiction, StringComparer.Ordinal)];
+            .ThenBy(amount => amount.Jurisdiction, StringComparer.Ordinal)
+            .ThenBy(amount => amount.LocalCode, StringComparer.Ordinal)];
     }
 
     /// <summary>
@@ -266,6 +274,23 @@ public static class PayrollFilingSums
 
         return tax ? entries.Sum(entry => entry.Line.Amount) : IncomeTaxWages(entries);
     }
+
+    // Every tax the person paid a jurisdiction, of any category, such as a state's disability insurance.
+    private static IEnumerable<PayrollFilingTaxAmount> EmployeeTaxesOf(IEnumerable<PayStatement> statements, string jurisdiction)
+        => statements
+            .SelectMany(statement => statement.Lines)
+            .Where(line => line.Type == PayLineType.Tax
+                && line.Payer == PayLinePayer.Employee
+                && !string.IsNullOrEmpty(line.TaxCode)
+                && string.Equals(line.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(line => line.TaxCode.ToUpperInvariant(), StringComparer.Ordinal)
+            .OrderBy(taxed => taxed.Key, StringComparer.Ordinal)
+            .Select(taxed => new PayrollFilingTaxAmount
+            {
+                TaxCode = taxed.Key,
+                Wages = taxed.Sum(line => line.SubjectWages ?? line.TaxableWages ?? 0),
+                Tax = taxed.Sum(line => line.Amount),
+            });
 
     private static IEnumerable<(PayStatement Statement, PayStatementLine Line)> IncomeTaxesBelowCountry(IEnumerable<PayStatement> statements)
         => statements

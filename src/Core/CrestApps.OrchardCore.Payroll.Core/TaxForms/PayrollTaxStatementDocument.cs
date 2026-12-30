@@ -63,6 +63,10 @@ public static class PayrollTaxStatementDocument
 {
     private const double Margin = 48;
 
+    // "The state and local information boxes can be used to report wages and taxes for two states and two localities"
+    // (General Instructions for Forms W-2 and W-3, 2026, boxes 15 through 20).
+    private const int StateRowsPerStatement = 2;
+
     /// <summary>
     /// Gets the texts of a person's statement from the form: its printed texts, and the boxes it prints for the person.
     /// </summary>
@@ -225,44 +229,51 @@ public static class PayrollTaxStatementDocument
         void TextRight(string text, PdfFontFace font, double size, double at, double top)
             => page.DrawTextRight(font.Prepare(PdfText.Clean(text ?? string.Empty)), font, size, at, top, PdfColor.Black);
 
-        Text(texts.Title ?? filing.Form, bold, 14, Margin, y);
-        TextRight(filing.Year.ToString(CultureInfo.InvariantCulture), bold, 14, right, y);
-        y += 18;
-
-        if (!string.IsNullOrWhiteSpace(texts.Copy))
+        // Who the statement is from and for: at the top of each statement, so also of a second one for more states.
+        void Heading()
         {
-            Text(texts.Copy, regular, 7, Margin, y);
+            y = Margin;
+            Text(texts.Title ?? filing.Form, bold, 14, Margin, y);
+            TextRight(filing.Year.ToString(CultureInfo.InvariantCulture), bold, 14, right, y);
+            y += 18;
+
+            if (!string.IsNullOrWhiteSpace(texts.Copy))
+            {
+                Text(texts.Copy, regular, 7, Margin, y);
+            }
+
+            y += 20;
+
+            Text(employer?.PrintedName, bold, 10, Margin, y);
+            TextRight($"{texts.EmployerTaxIdLabel}: {texts.EmployerTaxId}", regular, 8, right, y);
+            y += 13;
+
+            foreach (var line in employerAddress ?? [])
+            {
+                Text(line, regular, 9, Margin, y);
+                y += 12;
+            }
+
+            y += 10;
+            Text(person.Name, bold, 10, Margin, y);
+
+            var taxId = string.IsNullOrEmpty(person.TaxIdHint) ? "-" : string.Format(CultureInfo.InvariantCulture, texts.TaxIdFormat ?? "{0}", person.TaxIdHint);
+
+            TextRight($"{texts.TaxIdLabel}: {taxId}", regular, 8, right, y);
+            y += 13;
+
+            foreach (var line in person.Address)
+            {
+                Text(line, regular, 9, Margin, y);
+                y += 12;
+            }
+
+            y += 14;
+            page.DrawLine(Margin, y, right, y, PdfColor.Black, 0.5);
+            y += 8;
         }
 
-        y += 20;
-
-        Text(employer?.PrintedName, bold, 10, Margin, y);
-        TextRight($"{texts.EmployerTaxIdLabel}: {texts.EmployerTaxId}", regular, 8, right, y);
-        y += 13;
-
-        foreach (var line in employerAddress ?? [])
-        {
-            Text(line, regular, 9, Margin, y);
-            y += 12;
-        }
-
-        y += 10;
-        Text(person.Name, bold, 10, Margin, y);
-
-        var taxId = string.IsNullOrEmpty(person.TaxIdHint) ? "-" : string.Format(CultureInfo.InvariantCulture, texts.TaxIdFormat ?? "{0}", person.TaxIdHint);
-
-        TextRight($"{texts.TaxIdLabel}: {taxId}", regular, 8, right, y);
-        y += 13;
-
-        foreach (var line in person.Address)
-        {
-            Text(line, regular, 9, Margin, y);
-            y += 12;
-        }
-
-        y += 14;
-        page.DrawLine(Margin, y, right, y, PdfColor.Black, 0.5);
-        y += 8;
+        Heading();
 
         var half = (right - Margin) / 2;
 
@@ -288,11 +299,23 @@ public static class PayrollTaxStatementDocument
             y += 36;
         }
 
-        // Boxes 15 to 20: a row for each state, with its first local jurisdiction, and a row for each further one.
+        // Boxes 15 to 20: a row for each state, with its first local jurisdiction, and a row for each further one. A
+        // statement holds two rows, so more go on a second one, which repeats who it is from and for and nothing else.
         var rows = StateRows(person.JurisdictionAmounts ?? []);
 
-        if (rows.Count > 0 && texts.StateColumns is { Count: 7 } columns)
+        for (var first = 0; first < rows.Count && texts.StateColumns is { Count: 7 } columns; first += StateRowsPerStatement)
         {
+            if (first > 0)
+            {
+                page = writer.AddPage(PdfPageSize.Letter);
+                Heading();
+            }
+            else if (y + 60 > PdfPageSize.Letter.Height - Margin)
+            {
+                page = writer.AddPage(PdfPageSize.Letter);
+                y = Margin;
+            }
+
             y += 10;
 
             var widths = new[] { 0.08, 0.20, 0.14, 0.14, 0.14, 0.14, 0.16 };
@@ -313,7 +336,7 @@ public static class PayrollTaxStatementDocument
             page.DrawLine(Margin, y, right, y, PdfColor.Black, 0.5);
             y += 4;
 
-            foreach (var (state, local) in rows)
+            foreach (var (state, local) in rows.Skip(first).Take(StateRowsPerStatement))
             {
                 string Amount(decimal? value)
                     => value?.ToString("N2", CultureInfo.InvariantCulture) ?? string.Empty;
@@ -324,7 +347,7 @@ public static class PayrollTaxStatementDocument
                 TextRight(Amount(state?.Tax), regular, 9, lefts[4] - 4, y);
                 TextRight(Amount(local?.Wages), regular, 9, lefts[5] - 4, y);
                 TextRight(Amount(local?.Tax), regular, 9, lefts[6] - 4, y);
-                Text(local?.Name, regular, 8, lefts[6] + 2, y);
+                Text(local?.Name, regular, local?.Name?.Length > 16 ? 6 : 8, lefts[6] + 2, y);
                 y += 13;
             }
         }

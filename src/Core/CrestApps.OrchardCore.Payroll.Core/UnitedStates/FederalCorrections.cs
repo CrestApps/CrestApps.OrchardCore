@@ -248,10 +248,12 @@ public sealed class FederalCorrections : IPayrollFilingContributor
             Total(_deferredCompensation.Contains(field.Number) ? "12a" : field.Number, amount, correct);
         }
 
-        foreach (var place in (before.JurisdictionAmounts ?? []).Concat(now.JurisdictionAmounts ?? []).Select(amount => amount.Jurisdiction).Distinct(StringComparer.OrdinalIgnoreCase))
+        var (placesBefore, placesNow) = (ByPlace(before.JurisdictionAmounts, now.JurisdictionAmounts), ByPlace(now.JurisdictionAmounts, before.JurisdictionAmounts));
+
+        foreach (var place in placesBefore.Keys.Concat(placesNow.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            var was = before.JurisdictionAmounts?.FirstOrDefault(amount => string.Equals(amount.Jurisdiction, place, StringComparison.OrdinalIgnoreCase));
-            var correct = now.JurisdictionAmounts?.FirstOrDefault(amount => string.Equals(amount.Jurisdiction, place, StringComparison.OrdinalIgnoreCase));
+            var was = placesBefore.GetValueOrDefault(place);
+            var correct = placesNow.GetValueOrDefault(place);
             var known = correct ?? was;
             var name = known.IsLocal ? known.Name ?? place : place;
 
@@ -293,6 +295,21 @@ public sealed class FederalCorrections : IPayrollFilingContributor
                 totals[box] = (total.Before + was, total.Now + isNow, true);
             }
         }
+    }
+
+    // The state and local amounts by place. When either statement was made before the codes of places were kept, those
+    // of a jurisdiction are one, so a code alone is no correction.
+    private static Dictionary<string, PayrollFilingJurisdictionAmount> ByPlace(IEnumerable<PayrollFilingJurisdictionAmount> amounts, IEnumerable<PayrollFilingJurisdictionAmount> others)
+    {
+        var all = (amounts ?? []).ToList();
+        var uncoded = all.Concat(others ?? []).Where(amount => amount.IsLocal && string.IsNullOrEmpty(amount.LocalCode)).Select(amount => amount.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return all
+            .GroupBy(amount => string.IsNullOrEmpty(amount.LocalCode) || uncoded.Contains(amount.Jurisdiction) ? amount.Jurisdiction : $"{amount.Jurisdiction} {amount.LocalCode}", StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => new PayrollFilingJurisdictionAmount { Jurisdiction = group.First().Jurisdiction, Name = group.First().Name, Wages = group.Sum(amount => amount.Wages), Tax = group.Sum(amount => amount.Tax) },
+                StringComparer.OrdinalIgnoreCase);
     }
 
     private string TotalLabel(TaxForm form, string box)
