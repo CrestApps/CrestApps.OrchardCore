@@ -207,6 +207,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         {
             TaxLiabilityGroups.Unemployment => S["Deposit {0} unemployment taxes: {1}", period.Jurisdiction, amount],
             TaxLiabilityGroups.NonPayrollWithholding => S["Deposit {0} withholding from other payments: {1}", period.Jurisdiction, amount],
+            TaxLiabilityGroups.FarmWithholding => S["Deposit {0} withholding of farm workers: {1}", period.Jurisdiction, amount],
             _ when period.Agency is not null => S["Pay {0}: {1}", period.AgencyName, amount],
             _ => S["Deposit {0} withholding: {1}", period.Jurisdiction, amount],
         };

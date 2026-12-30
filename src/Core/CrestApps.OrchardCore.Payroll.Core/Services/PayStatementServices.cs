@@ -85,22 +85,46 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
     /// <param name="from">The first day.</param>
     /// <param name="to">The last day.</param>
     /// <param name="withCorrections">Whether to count the lines that correct an earlier pay, or only the taxes as the pay was first taxed.</param>
+    /// <param name="apart">The statements to tell apart, such as those of farm workers, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The day, the tax's key (<see cref="PayAccumulators.TaxKey"/>), its jurisdiction, the pay profile and the amount in minor units.</returns>
-    public async Task<IReadOnlyList<(DateOnly Day, string Key, string Jurisdiction, string ProfileId, long AmountMinor)>> ListTaxAmountsAsync(string employerId, DateOnly from, DateOnly to, bool withCorrections, CancellationToken cancellationToken = default)
+    /// <returns>The day, the tax's key (<see cref="PayAccumulators.TaxKey"/>), its jurisdiction, whether it is of a statement to tell apart and the amount in minor units.</returns>
+    public async Task<IReadOnlyList<(DateOnly Day, string Key, string Jurisdiction, bool Apart, long AmountMinor)>> ListTaxAmountsAsync(string employerId, DateOnly from, DateOnly to, bool withCorrections, ISet<string> apart = null, CancellationToken cancellationToken = default)
     {
         var fromDay = PayrollPayStatementLineIndex.DayNumber(from);
         var toDay = PayrollPayStatementLineIndex.DayNumber(to);
-
-        // A correction is paid after the pay it corrects, so later statements can have lines of these days.
-        var paid = (await Session.QueryIndex<PayrollPayStatementIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay, collection: CollectionName).ListAsync(cancellationToken))
-            .ToDictionary(index => index.ItemId, StringComparer.Ordinal);
+        var paid = (await Session.QueryIndex<PayrollPayStatementIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, collection: CollectionName).ListAsync(cancellationToken))
+            .ToDictionary(index => index.ItemId, index => index.PayDay, StringComparer.Ordinal);
         var lines = await Session.QueryIndex<PayrollPayStatementLineIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay && index.LineType == nameof(PayLineType.Tax), collection: CollectionName).ListAsync(cancellationToken);
 
         return [.. lines
-            .Where(line => withCorrections || (paid.TryGetValue(line.StatementId, out var statement) && statement.PayDay == line.PayDay))
-            .GroupBy(line => (line.PayDay, line.LineKey, line.Jurisdiction, ProfileId: paid.GetValueOrDefault(line.StatementId)?.ProfileId))
-            .Select(group => (new DateOnly(group.Key.PayDay / 10000, group.Key.PayDay / 100 % 100, group.Key.PayDay % 100), group.Key.LineKey, group.Key.Jurisdiction, group.Key.ProfileId, group.Sum(line => line.AmountMinor)))];
+            .Where(line => withCorrections || (paid.TryGetValue(line.StatementId, out var payDay) && payDay == line.PayDay))
+            .GroupBy(line => (line.PayDay, line.LineKey, line.Jurisdiction, Apart: apart?.Contains(line.StatementId) == true))
+            .Select(group => (new DateOnly(group.Key.PayDay / 10000, group.Key.PayDay / 100 % 100, group.Key.PayDay % 100), group.Key.LineKey, group.Key.Jurisdiction, group.Key.Apart, group.Sum(line => line.AmountMinor)))];
+    }
+
+    /// <summary>
+    /// Lists the ids of an employer's statements of some pay profiles, by the people they are of.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="profiles">The pay profiles.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The ids.</returns>
+    public async Task<ISet<string>> ListIdsOfAsync(string employerId, IReadOnlyCollection<EmployeePayProfile> profiles, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(profiles);
+
+        var ids = profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
+        var result = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var staffMemberId in profiles.Select(profile => profile.StaffMemberId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
+        {
+            // One person can have farm work and other work at an employer, each with its own profile.
+            result.UnionWith((await ListAsync(index => index.EmployerId == employerId && index.StaffMemberId == staffMemberId, cancellationToken))
+                .Where(statement => ids.Contains(statement.ProfileId ?? string.Empty))
+                .Select(statement => statement.ItemId));
+        }
+
+        return result;
     }
 
     /// <summary>

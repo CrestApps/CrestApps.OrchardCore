@@ -79,7 +79,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             {
                 // A tax another jurisdiction's agency collects is owed to that agency, with its own taxes.
                 var agency = AgencyOf(line.TaxCode, string.IsNullOrEmpty(line.RemittedTo) ? line.Jurisdiction : line.RemittedTo, line.TaxCategory);
-                var owedTo = farmWorkers.Contains(statement.ProfileId ?? string.Empty) ? FarmAgencyOf(agency) : agency;
+                var owedTo = farmWorkers.Any(profile => profile.ItemId == statement.ProfileId) ? FarmAgencyOf(agency) : agency;
                 var byEmployer = line.Payer == PayLinePayer.Employer;
 
                 currency ??= statement.Currency;
@@ -220,7 +220,9 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
 
         var farmWorkers = await FarmWorkersAsync(employerId, cancellationToken);
 
-        foreach (var (day, key, jurisdiction, profileId, amountMinor) in await _statements.ListTaxAmountsAsync(employerId, from, to, withCorrections, cancellationToken))
+        var farmStatements = farmWorkers.Count == 0 ? null : await _statements.ListIdsOfAsync(employerId, farmWorkers, cancellationToken);
+
+        foreach (var (day, key, jurisdiction, byFarmWorker, amountMinor) in await _statements.ListTaxAmountsAsync(employerId, from, to, withCorrections, farmStatements, cancellationToken))
         {
             if (!codes.TryGetValue(key, out var tax))
             {
@@ -235,15 +237,12 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
 
             var amount = amountMinor * unit;
 
-            AddDay(taxes, farmWorkers.Contains(profileId ?? string.Empty) ? FarmAgencyOf(tax.Agency) : tax.Agency, new TaxDepositDay(day, tax.ByEmployer ? 0 : amount, tax.ByEmployer ? amount : 0, currency));
+            AddDay(taxes, byFarmWorker ? FarmAgencyOf(tax.Agency) : tax.Agency, new TaxDepositDay(day, tax.ByEmployer ? 0 : amount, tax.ByEmployer ? amount : 0, currency));
         }
     }
 
-    private async Task<HashSet<string>> FarmWorkersAsync(string employerId, CancellationToken cancellationToken)
-        => (await _profiles.ListByEmployersAsync([employerId], cancellationToken))
-            .Where(profile => profile.FarmWorker)
-            .Select(profile => profile.ItemId)
-            .ToHashSet(StringComparer.Ordinal);
+    private async Task<IReadOnlyCollection<EmployeePayProfile>> FarmWorkersAsync(string employerId, CancellationToken cancellationToken)
+        => [.. (await _profiles.ListByEmployersAsync([employerId], cancellationToken)).Where(profile => profile.FarmWorker)];
 
     private async Task AddContributedDaysAsync(Dictionary<TaxAgency, List<TaxDepositDay>> taxes, Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
