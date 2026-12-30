@@ -3,7 +3,7 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -11,6 +11,8 @@ using OrchardCore.Documents;
 using OrchardCore.Modules;
 using OrchardCore.Notifications;
 using OrchardCore.Notifications.Models;
+using OrchardCore.Security.Services;
+using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Taxation.Core.Services;
 
@@ -27,7 +29,12 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
     private readonly IIncomeTaxRuleManager _rules;
     private readonly IEnumerable<IIncomeTaxPayerSource> _payers;
     private readonly ILocalClock _localClock;
-    private readonly IServiceProvider _services;
+    private readonly IDocumentManager<IncomeTaxRulesEndingNotices> _documents;
+    private readonly IIncomeTaxRuleRecipeFinder _finder;
+    private readonly INotificationService _notifications;
+    private readonly UserManager<IUser> _users;
+    private readonly IRoleService _roles;
+    private readonly AdminOptions _adminOptions;
 
     internal readonly IStringLocalizer S;
 
@@ -37,19 +44,34 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
     /// <param name="rules">The income tax rules.</param>
     /// <param name="payers">Who needs them.</param>
     /// <param name="localClock">The site's clock, for its day.</param>
-    /// <param name="services">The services, for recipes, users and notifications when those features are on.</param>
+    /// <param name="documents">What people were told already.</param>
+    /// <param name="finders">Finds the recipe with the next rules, when the recipes feature is on.</param>
+    /// <param name="notifications">Sends the notices, when Orchard Notifications is on.</param>
+    /// <param name="users">The users, when that feature is on.</param>
+    /// <param name="roles">The roles, when that feature is on.</param>
+    /// <param name="adminOptions">The admin's address.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public IncomeTaxRulesEndingService(
         IIncomeTaxRuleManager rules,
         IEnumerable<IIncomeTaxPayerSource> payers,
         ILocalClock localClock,
-        IServiceProvider services,
+        IDocumentManager<IncomeTaxRulesEndingNotices> documents,
+        IEnumerable<IIncomeTaxRuleRecipeFinder> finders,
+        IEnumerable<INotificationService> notifications,
+        IEnumerable<UserManager<IUser>> users,
+        IEnumerable<IRoleService> roles,
+        IOptions<AdminOptions> adminOptions,
         IStringLocalizer<IncomeTaxRulesEndingService> stringLocalizer)
     {
         _rules = rules;
         _payers = payers;
         _localClock = localClock;
-        _services = services;
+        _documents = documents;
+        _finder = finders.LastOrDefault();
+        _notifications = notifications.LastOrDefault();
+        _users = users.LastOrDefault();
+        _roles = roles.LastOrDefault();
+        _adminOptions = adminOptions.Value;
         S = stringLocalizer;
     }
 
@@ -75,8 +97,8 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
                 continue;
             }
 
-            var recipe = _services.GetService<IIncomeTaxRuleRecipeFinder>() is { } finder
-                ? await finder.FindAsync(last.TaxCode, lastDay.AddDays(1), cancellationToken)
+            var recipe = _finder is not null
+                ? await _finder.FindAsync(last.TaxCode, lastDay.AddDays(1), cancellationToken)
                 : null;
 
             ending.Add(new IncomeTaxRuleEnding(last.TaxCode, last.Name, last.Jurisdiction, lastDay, recipe));
@@ -88,13 +110,12 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
     /// <inheritdoc />
     public async Task<int> NotifyAsync(CancellationToken cancellationToken = default)
     {
-        if (_services.GetService<INotificationService>() is not { } notifications)
+        if (_notifications is null)
         {
             return 0;
         }
 
-        var documents = _services.GetRequiredService<IDocumentManager<IncomeTaxRulesEndingNotices>>();
-        var notices = await documents.GetOrCreateMutableAsync();
+        var notices = await _documents.GetOrCreateMutableAsync();
         var ending = (await ListAsync(cancellationToken))
             .Where(rule => !notices.LastDays.TryGetValue(rule.TaxCode, out var told) || told != rule.LastDay)
             .ToList();
@@ -105,12 +126,12 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
         }
 
         var message = Message(ending);
-        var people = await PermissionHolders.ListUsersAsync(_services, TaxationPermissions.ManageIncomeTaxRules);
+        var people = await PermissionHolders.ListUsersAsync(_users, _roles, TaxationPermissions.ManageIncomeTaxRules);
         var sent = 0;
 
         foreach (var user in people)
         {
-            await notifications.SendAsync(user, message, cancellationToken);
+            await _notifications.SendAsync(user, message, cancellationToken);
             sent++;
         }
 
@@ -122,7 +143,7 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
                 notices.LastDays[rule.TaxCode] = rule.LastDay;
             }
 
-            await documents.UpdateAsync(notices);
+            await _documents.UpdateAsync(notices);
         }
 
         return sent;
@@ -142,7 +163,6 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
                     ? S["{0} (last day {1}): add a version of each rule from the next day.", codes, lastDay].Value
                     : S["{0} (last day {1}): add the rules of '{2}' on 'Payroll tax updates'.", codes, lastDay, group.Key.RecipeName].Value;
             });
-        var prefix = _services.GetService<IOptions<AdminOptions>>()?.Value.AdminUrlPrefix ?? "Admin";
 
         return new NotificationMessage
         {
@@ -151,7 +171,7 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
             Subject = S["Income tax rules end on {0}", day],
             Summary = S["A pay run with a later pay date stops until the rules of the next days are added: {0}.", string.Join(", ", ending.Select(rule => rule.TaxCode))],
             TextBody = string.Join(Environment.NewLine, lines),
-            Url = "~/" + prefix + (ending.Exists(rule => rule.RecipeName is not null) ? "/taxation/payroll-tax-updates" : "/taxation/income-tax-rules"),
+            Url = "~/" + _adminOptions.AdminUrlPrefix + (ending.Exists(rule => rule.RecipeName is not null) ? "/taxation/payroll-tax-updates" : "/taxation/income-tax-rules"),
         };
     }
 

@@ -326,7 +326,7 @@ public sealed class TaxDepositTests
         => harness.RunAsync(async services => await services.GetRequiredService<IPayrollTaxDueService>().ListAsync(await site.EmployerAsync(services), Day(from), Day(to)), commit: false);
 
     private static Task<int> NotifyAsync(CalendarTestHarness harness)
-        => harness.RunAsync(services => services.GetRequiredService<IPayrollTaxDueService>().NotifyAsync());
+        => harness.RunAsync(services => services.GetRequiredService<IPayrollTaxDueNotifier>().NotifyAsync());
 
     private sealed class Site
     {

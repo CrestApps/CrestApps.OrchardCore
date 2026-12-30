@@ -82,18 +82,13 @@ public sealed class FileSizeRatchetTests
         // remove as it is paid down. Sizes as of main's #1336, which added index declarations to four of them.
         ["src/Core/CrestApps.OrchardCore.Banking.Core/Disbursements/Services/DisbursementService.cs"] = 959, // raised for main's #1645-#1664 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Banking/Checks/Controllers/ChecksController.cs"] = 1181, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/PayrollViewModels.cs"] = 859, // added for main's #1397 when PR #1319 merged main; split it to remove
-        ["src/Core/CrestApps.OrchardCore.Taxation.Core/TaxForms/TaxFormFormulas.cs"] = 855, // added for main's #1371-#1377 when PR #1319 merged main; split it to remove
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultSubjectActionExecutor.cs"] = 887, // added for main's #1371-#1377 when PR #1319 merged main; split it to remove
         ["src/Core/CrestApps.OrchardCore.Banking.Core/Checks/Services/CheckService.cs"] = 868, // added for main's #1359-#1365 when PR #1319 merged main; split it to remove
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/EFiling.cs"] = 840, // added for main's #1359-#1365 when PR #1319 merged main; split it to remove
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/TaxReturns.cs"] = 943, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationSteps.cs"] = 1123, // raised for main's #1356 and #1397
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs"] = 1069,
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayProfileServices.cs"] = 925, // raised for main's #1359-#1365 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunServices.cs"] = 1211, // raised for main's #1359-#1365 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollFilings.cs"] = 998, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRules.cs"] = 1118, // raised for main's #1359-#1365 and #1397 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunServices.cs"] = 1157, // raised for main's #1359-#1365 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollFilings.cs"] = 915, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
 
         // Existing debt from main's #1331 (Invoicing and Billing), baselined when PR #1319 merged main;
         // remove as it is paid down.

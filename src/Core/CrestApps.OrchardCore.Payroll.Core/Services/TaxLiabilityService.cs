@@ -64,6 +64,10 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     }
 
     /// <inheritdoc />
+    public async Task<TaxLiabilityPeriod> FindAsync(string employerId, int year, string key, CancellationToken cancellationToken = default)
+        => (await ListAsync(employerId, new DateOnly(year, 1, 1), new DateOnly(year, 12, 31), cancellationToken)).FirstOrDefault(period => period.Key == key);
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<TaxLiabilityPeriod>> ListAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
     {
         var employer = await _employers.FindByIdAsync(employerId, cancellationToken);

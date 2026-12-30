@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Teams.Services;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Payroll.Core.Services;
@@ -16,7 +17,7 @@ public sealed class NewHireService : INewHireService
     private readonly IStaffDirectory _staff;
     private readonly IStaffHistoryService _history;
     private readonly ILocalClock _localClock;
-    private readonly IServiceProvider _services;
+    private readonly ITeamManager _teams;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NewHireService"/> class.
@@ -25,18 +26,19 @@ public sealed class NewHireService : INewHireService
     /// <param name="staff">The staff directory.</param>
     /// <param name="history">The employment history.</param>
     /// <param name="localClock">The site's clock.</param>
-    /// <param name="services">The services, for where people work.</param>
-    public NewHireService(IPayProfileManager profiles, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IServiceProvider services)
+    /// <param name="teamsFeature">Says that work sites are teams, when the Teams feature is on.</param>
+    /// <param name="teams">The teams, when that feature is on.</param>
+    public NewHireService(IPayProfileManager profiles, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IEnumerable<PayrollTeamsFeature> teamsFeature, IEnumerable<ITeamManager> teams)
     {
         _profiles = profiles;
         _staff = staff;
         _history = history;
         _localClock = localClock;
-        _services = services;
+        _teams = teamsFeature.Any() ? teams.LastOrDefault() : null;
     }
 
     /// <inheritdoc />
-    public async Task<NewHireList> ListAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    public async Task<NewHireList> ListHiredAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(employer);
 
@@ -137,7 +139,7 @@ public sealed class NewHireService : INewHireService
             return (profile.UnemploymentJurisdiction, !IsUnitedStates(profile.UnemploymentJurisdiction));
         }
 
-        var places = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken);
+        var places = await PayrollWorkSites.JurisdictionsAsync(_teams, null, profile, employer, cancellationToken);
 
         if (places.Count == 0)
         {

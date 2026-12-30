@@ -1,0 +1,14 @@
+[
+  {
+    "action": "vite",
+    "name": "page-query-filter.js",
+    "source": "Assets/js/page-query-filter.js",
+    "dest": "wwwroot/scripts/page-query-filter.js"
+  },
+  {
+    "action": "vite",
+    "name": "tax-form-fields.js",
+    "source": "Assets/js/tax-form-fields.js",
+    "dest": "wwwroot/scripts/tax-form-fields.js"
+  }
+]

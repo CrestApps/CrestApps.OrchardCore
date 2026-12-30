@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Payroll.Handlers;
 /// </summary>
 internal sealed class IncomeTaxRuleChangeObserver : IIncomeTaxRuleObserver
 {
-    private readonly IServiceProvider _services;
+    private readonly IMissingTaxService _missingTaxes;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly INotifier _notifier;
     private bool _told;
@@ -24,14 +24,13 @@ internal sealed class IncomeTaxRuleChangeObserver : IIncomeTaxRuleObserver
     /// <summary>
     /// Initializes a new instance of the <see cref="IncomeTaxRuleChangeObserver"/> class.
     /// </summary>
-    /// <param name="services">The services: what opens the checks works taxes out with the rules, so it is resolved when
-    /// a rule is saved.</param>
+    /// <param name="missingTaxes">Opens the checks of pay that went out.</param>
     /// <param name="httpContextAccessor">Says whether a person saved the rule.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
-    public IncomeTaxRuleChangeObserver(IServiceProvider services, IHttpContextAccessor httpContextAccessor, INotifier notifier, IHtmlLocalizer<IncomeTaxRuleChangeObserver> htmlLocalizer)
+    public IncomeTaxRuleChangeObserver(IMissingTaxService missingTaxes, IHttpContextAccessor httpContextAccessor, INotifier notifier, IHtmlLocalizer<IncomeTaxRuleChangeObserver> htmlLocalizer)
     {
-        _services = services;
+        _missingTaxes = missingTaxes;
         _httpContextAccessor = httpContextAccessor;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -40,7 +39,7 @@ internal sealed class IncomeTaxRuleChangeObserver : IIncomeTaxRuleObserver
     /// <inheritdoc />
     public async Task SavedAsync(IncomeTaxRule rule, bool added, CancellationToken cancellationToken = default)
     {
-        var opened = await _services.GetRequiredService<IMissingTaxService>().OpenReviewsAsync(rule, added, cancellationToken);
+        var opened = await _missingTaxes.OpenReviewsAsync(rule, added, cancellationToken);
 
         // A recipe saves many rules at once: say it once.
         if (opened.Count > 0 && !_told && _httpContextAccessor.HttpContext?.User?.Identity?.IsAuthenticated == true)

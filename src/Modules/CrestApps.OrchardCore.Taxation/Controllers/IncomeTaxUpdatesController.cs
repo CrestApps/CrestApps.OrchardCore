@@ -26,8 +26,6 @@ public sealed class IncomeTaxUpdatesController : Controller
     private const string All = "all";
 
     private readonly ShippedIncomeTaxRuleCatalog _catalog;
-    private readonly IEnumerable<IIncomeTaxJurisdictionProvider> _jurisdictions;
-    private readonly IIncomeTaxRuleManager _rules;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
     private readonly ILocalClock _localClock;
@@ -38,8 +36,6 @@ public sealed class IncomeTaxUpdatesController : Controller
 
     public IncomeTaxUpdatesController(
         ShippedIncomeTaxRuleCatalog catalog,
-        IEnumerable<IIncomeTaxJurisdictionProvider> jurisdictions,
-        IIncomeTaxRuleManager rules,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
         ILocalClock localClock,
@@ -48,8 +44,6 @@ public sealed class IncomeTaxUpdatesController : Controller
         IHtmlLocalizer<IncomeTaxUpdatesController> htmlLocalizer)
     {
         _catalog = catalog;
-        _jurisdictions = jurisdictions;
-        _rules = rules;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
         _localClock = localClock;
@@ -67,24 +61,14 @@ public sealed class IncomeTaxUpdatesController : Controller
         }
 
         var cancellationToken = HttpContext.RequestAborted;
-        var sets = await _catalog.ListAsync((await _localClock.GetLocalNowAsync()).Year, cancellationToken);
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var provider in _jurisdictions)
-        {
-            used.UnionWith(await provider.ListAsync(cancellationToken));
-        }
-
-        // A site that pays nobody yet still has the places it has rules for.
-        used.UnionWith((await _rules.ListAsync(cancellationToken)).Select(rule => string.Join('-', (rule.CollectedBy ?? rule.Jurisdiction ?? string.Empty).Split('-').Take(2))));
-
+        var year = (await _localClock.GetLocalNowAsync()).Year;
         var all = string.Equals(show, All, StringComparison.OrdinalIgnoreCase);
 
         return View(new IncomeTaxUpdatesIndexViewModel
         {
             List = new AdminListContext<ShippedIncomeTaxRules>
             {
-                Source = [.. sets.Where(set => all || IsUsed(set, used))],
+                Source = [.. all ? await _catalog.ListEveryAsync(year, cancellationToken) : await _catalog.ListUsedAsync(year, cancellationToken)],
                 ToolbarActions = await _shapeFactory.CreateAsync<IncomeTaxUpdatesFilterViewModel>("IncomeTaxUpdatesFilter", model => model.Shows =
                 [
                     new SelectListItem(S["Used on this site"], string.Empty, !all),
@@ -137,8 +121,4 @@ public sealed class IncomeTaxUpdatesController : Controller
 
         return RedirectToAction(nameof(Index));
     }
-
-    private static bool IsUsed(ShippedIncomeTaxRules set, HashSet<string> used)
-        => used.Contains(set.Jurisdiction)
-            || (!set.Jurisdiction.Contains('-', StringComparison.Ordinal) && used.Any(code => code.StartsWith(set.Jurisdiction + "-", StringComparison.OrdinalIgnoreCase)));
 }

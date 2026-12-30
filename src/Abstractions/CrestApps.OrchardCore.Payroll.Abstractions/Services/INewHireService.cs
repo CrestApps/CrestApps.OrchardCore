@@ -17,7 +17,7 @@ public interface INewHireService
     /// <param name="to">The last hire date.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The hires.</returns>
-    Task<NewHireList> ListAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+    Task<NewHireList> ListHiredAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Keeps that a hire was reported by hand. Marking it again replaces what was kept.

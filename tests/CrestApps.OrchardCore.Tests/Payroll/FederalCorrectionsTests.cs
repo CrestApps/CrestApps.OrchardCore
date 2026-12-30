@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Tests.Payroll;
 /// </summary>
 public sealed class FederalCorrectionsTests
 {
-    private static readonly FederalCorrections _corrections = new(null, new PassThroughStringLocalizer<FederalCorrections>());
+    private static readonly FederalCorrections _corrections = new(null, null, new PassThroughStringLocalizer<FederalCorrections>());
 
     [Fact]
     public void Form941X_MultipliesEachDifferenceByItsRate()

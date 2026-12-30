@@ -108,13 +108,13 @@ public sealed class NewHireTests
         await harness.RunAsync(async services =>
         {
             var service = services.GetRequiredService<INewHireService>();
-            var hire = (await service.ListAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30))).Hires.Single();
+            var hire = (await service.ListHiredAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30))).Hires.Single();
 
             await service.MarkReportedAsync(hire, new DateOnly(2026, 11, 20), " NER-9 ", CalendarTestHarness.User("filer"));
         });
 
         var after = await ListAsync(harness, employerId);
-        var earlier = await harness.RunAsync(async services => await services.GetRequiredService<INewHireService>().ListAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 1, 1), new DateOnly(2026, 10, 31)), commit: false);
+        var earlier = await harness.RunAsync(async services => await services.GetRequiredService<INewHireService>().ListHiredAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 1, 1), new DateOnly(2026, 10, 31)), commit: false);
 
         // Assert
         var hire = Assert.Single(before.Hires);
@@ -204,7 +204,7 @@ public sealed class NewHireTests
         => new() { Field = field, From = from, To = to, ChangedUtc = changedUtc };
 
     private static Task<NewHireList> ListAsync(CalendarTestHarness harness, string employerId)
-        => harness.RunAsync(async services => await services.GetRequiredService<INewHireService>().ListAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 20)), commit: false);
+        => harness.RunAsync(async services => await services.GetRequiredService<INewHireService>().ListHiredAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 20)), commit: false);
 
     private static Task<Employer> EmployerAsync(IServiceProvider services, string id)
         => services.GetRequiredService<IEmployerManager>().FindByIdAsync(id).AsTask();
@@ -236,7 +236,7 @@ public sealed class NewHireTests
     {
         var history = new Mock<IStaffHistoryService>();
 
-        history.Setup(service => service.ListAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        history.Setup(service => service.ListHiredAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
         return PayrollFilingsTests.CreateHarnessAsync(services => services.AddSingleton(history.Object));
     }

@@ -212,23 +212,3 @@ public static class QualifiedOvertime
             .Where(day => day.Date >= week && day.Date < context.PeriodStart)
             .Sum(day => day.Hours);
 }
-
-/// <summary>
-/// Records the federal overtime premium of each overtime line, for Form W-2's box 12 code TT, when the employer is
-/// registered in the United States.
-/// </summary>
-public sealed class QualifiedOvertimePayCalculationStep : IPayCalculationStep
-{
-    /// <inheritdoc />
-    public int Order => PayCalculationOrder.QualifiedOvertime;
-
-    /// <inheritdoc />
-    public Task ExecuteAsync(PayCalculationContext context, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        QualifiedOvertime.Record(context);
-
-        return Task.CompletedTask;
-    }
-}

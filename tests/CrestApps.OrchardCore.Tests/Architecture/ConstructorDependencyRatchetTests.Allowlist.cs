@@ -135,7 +135,6 @@ public sealed partial class ConstructorDependencyRatchetTests
 
         // Existing debt from main's #1371-#1377 (admin forms grouped in cards, Taxation tax forms, Omnichannel routing rules),
         // baselined when PR #1319 merged main; remove as it is paid down.
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollFilings.cs: PayrollFilingService"] = 13,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/EstimatesAdminController.cs: EstimatesAdminController"] = 15, // raised for main's #1650-#1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/RecurringPlansAdminController.cs: RecurringPlansAdminController"] = 13,
         ["src/Modules/CrestApps.OrchardCore.Marketplace/Controllers/VendorsAdminController.cs: VendorsAdminController"] = 13,
@@ -155,7 +154,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedEntryPointConversationStarter.cs: AutomatedEntryPointConversationStarter"] = 14,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedFollowUpService.cs: AutomatedFollowUpService"] = 22,
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs: SurveyResponseService"] = 25,
-        ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayrollFilingsController.cs: PayrollFilingsController"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayrollFilingsController.cs: PayrollFilingsController"] = 13,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/QuestionBanksController.cs: QuestionBanksController"] = 16,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyDesignerController.cs: SurveyDesignerController"] = 16,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyInvitationsController.cs: SurveyInvitationsController"] = 15,

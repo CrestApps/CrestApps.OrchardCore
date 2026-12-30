@@ -210,37 +210,6 @@ public sealed class TaxLiabilityPeriod
 }
 
 /// <summary>
-/// Why a deposit is due on its day.
-/// </summary>
-public enum TaxDueReason
-{
-    /// <summary>
-    /// The deposit schedule says so.
-    /// </summary>
-    Schedule,
-
-    /// <summary>
-    /// The taxes of the period came to the agency's next-day amount.
-    /// </summary>
-    NextDay,
-
-    /// <summary>
-    /// The taxes are small enough to be paid with the return.
-    /// </summary>
-    WithReturn,
-
-    /// <summary>
-    /// The taxes are small enough to be carried to a later quarter.
-    /// </summary>
-    Carried,
-
-    /// <summary>
-    /// No date is known: the payee bills them, or says when.
-    /// </summary>
-    NoDueDate,
-}
-
-/// <summary>
 /// The totals of a tax form for a period, prepared from the final statements: a quarterly or annual return, or the
 /// year's wage statements of each person with their transmittal. Filed by the business; amended by a new filing that
 /// names the one it corrects.
@@ -310,41 +279,6 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets the period's name, such as 2026 Q4 or 2026.</summary>
     public string Period
         => Quarter > 0 ? $"{Year} Q{Quarter}" : $"{Year}";
-}
-
-/// <summary>
-/// A yearly value of a form that a filing took from an earlier year.
-/// </summary>
-/// <param name="Name">The value's name, such as MaximumPensionableEarnings.</param>
-/// <param name="Year">The year it was set for.</param>
-/// <param name="Amount">The value.</param>
-public sealed record PayrollFilingOldValue(string Name, int Year, decimal Amount);
-
-/// <summary>
-/// An amount a person typed on a draft filing in place of what the form worked out, with who did and why.
-/// </summary>
-public sealed class PayrollFilingCorrection
-{
-    /// <summary>Gets or sets the pay profile of the person whose statement it is on, or <see langword="null"/> for the filing.</summary>
-    public string ProfileId { get; set; }
-
-    /// <summary>Gets or sets the jurisdiction of the statement, for a form with a statement per jurisdiction.</summary>
-    public string Jurisdiction { get; set; }
-
-    /// <summary>Gets or sets the box or line.</summary>
-    public string Box { get; set; }
-
-    /// <summary>Gets or sets the amount.</summary>
-    public decimal Amount { get; set; }
-
-    /// <summary>Gets or sets why it was typed.</summary>
-    public string Reason { get; set; }
-
-    /// <summary>Gets or sets who typed it.</summary>
-    public string EnteredBy { get; set; }
-
-    /// <summary>Gets or sets when it was typed.</summary>
-    public DateTime EnteredUtc { get; set; }
 }
 
 /// <summary>
@@ -452,19 +386,4 @@ public sealed class PayrollFilingJurisdictionAmount
     [JsonIgnore]
     public string Region
         => Jurisdiction?.Split('-') is { Length: >= 2 } parts ? $"{parts[0]}-{parts[1]}" : Jurisdiction;
-}
-
-/// <summary>
-/// A tax a person paid in a filing's period.
-/// </summary>
-public sealed class PayrollFilingTaxAmount
-{
-    /// <summary>Gets or sets the tax's code, such as US-OR-STT.</summary>
-    public string TaxCode { get; set; }
-
-    /// <summary>Gets or sets the wages the tax is on.</summary>
-    public decimal Wages { get; set; }
-
-    /// <summary>Gets or sets the tax.</summary>
-    public decimal Tax { get; set; }
 }

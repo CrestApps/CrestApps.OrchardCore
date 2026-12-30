@@ -70,19 +70,7 @@ public sealed partial class DefaultPayRunService
 
             // A draft was calculated with the year's totals of its time: a pay of the same person finalized since (another
             // run, an off-cycle pay, a void) changes them, and so the taxes and limits. Calculate again first.
-            var stale = new List<string>();
-
-            foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
-            {
-                var staffMemberId = draft.StaffMemberId;
-                var employerId = draft.EmployerId;
-                var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
-
-                if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > draft.CreatedUtc))
-                {
-                    stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
-                }
-            }
+            var stale = await StaleDraftsAsync(run, cancellationToken);
 
             if (stale.Count > 0)
             {
@@ -151,28 +139,7 @@ public sealed partial class DefaultPayRunService
                 }, cancellationToken);
             }
 
-            foreach (var statementId in (await OpenStatementsAsync(await FreshRunAsync(runId, run, cancellationToken), cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Final).Select(statement => statement.ItemId).ToList())
-            {
-                var count = (await _statements.FindByIdAsync(statementId, cancellationToken)).Payments.Count;
-
-                for (var index = 0; index < count; index++)
-                {
-                    var statement = await _statements.FindByIdAsync(statementId, cancellationToken);
-                    var payment = statement.Payments[index];
-
-                    if (!string.IsNullOrEmpty(payment.ReferenceId) || payment.Amount <= 0)
-                    {
-                        continue;
-                    }
-
-                    var problem = await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken);
-
-                    if (problem is not null)
-                    {
-                        result.Errors.Add(S["{0}: {1}", statement.Snapshot?.EmployeeName ?? statement.StaffMemberId, problem]);
-                    }
-                }
-            }
+            await PayOpenAsync(runId, run, methods, employer, result, cancellationToken);
 
             var statements = await OpenStatementsAsync(await FreshRunAsync(runId, run, cancellationToken), cancellationToken);
 
@@ -204,6 +171,54 @@ public sealed partial class DefaultPayRunService
         }
 
         return result;
+    }
+
+    // Makes each payment of the run's final statements that wasn't made yet, and says which failed.
+    private async Task PayOpenAsync(string runId, PayRun run, Dictionary<NetPayMethod, IPayStatementPaymentMethod> methods, Employer employer, PayRunResult result, CancellationToken cancellationToken)
+    {
+        foreach (var statementId in (await OpenStatementsAsync(await FreshRunAsync(runId, run, cancellationToken), cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Final).Select(statement => statement.ItemId).ToList())
+        {
+            var count = (await _statements.FindByIdAsync(statementId, cancellationToken)).Payments.Count;
+
+            for (var index = 0; index < count; index++)
+            {
+                var statement = await _statements.FindByIdAsync(statementId, cancellationToken);
+                var payment = statement.Payments[index];
+
+                if (!string.IsNullOrEmpty(payment.ReferenceId) || payment.Amount <= 0)
+                {
+                    continue;
+                }
+
+                var problem = await PayAndSaveAsync(methods, statementId, index, employer, cancellationToken);
+
+                if (problem is not null)
+                {
+                    result.Errors.Add(S["{0}: {1}", statement.Snapshot?.EmployeeName ?? statement.StaffMemberId, problem]);
+                }
+            }
+        }
+    }
+
+    // The people of the drafts another pay statement was finalized after.
+    private async Task<List<string>> StaleDraftsAsync(PayRun run, CancellationToken cancellationToken)
+    {
+        var runId = run.ItemId;
+        var stale = new List<string>();
+
+        foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
+        {
+            var staffMemberId = draft.StaffMemberId;
+            var employerId = draft.EmployerId;
+            var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
+
+            if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > draft.CreatedUtc))
+            {
+                stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
+            }
+        }
+
+        return stale;
     }
 
     // Tells the statement observers of each final statement of the run that they haven't heard of yet, such as one made

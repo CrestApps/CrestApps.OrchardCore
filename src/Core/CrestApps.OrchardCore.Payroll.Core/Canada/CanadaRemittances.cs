@@ -5,55 +5,6 @@ using CrestApps.OrchardCore.Taxation.Models;
 namespace CrestApps.OrchardCore.Payroll.Core.Canada;
 
 /// <summary>
-/// The lines of a remittance.
-/// </summary>
-public static class CanadaRemittanceLines
-{
-    /// <summary>CPP and CPP2, or QPP and QPP2.</summary>
-    public const string Pension = "Pension";
-
-    /// <summary>Employment insurance.</summary>
-    public const string EmploymentInsurance = "EmploymentInsurance";
-
-    /// <summary>The Quebec parental insurance plan.</summary>
-    public const string ParentalInsurance = "ParentalInsurance";
-
-    /// <summary>The health services fund.</summary>
-    public const string HealthServicesFund = "HealthServicesFund";
-
-    /// <summary>Income tax.</summary>
-    public const string IncomeTax = "IncomeTax";
-
-    /// <summary>Every other tax of the agency.</summary>
-    public const string Other = "Other";
-}
-
-/// <summary>
-/// A line of a remittance.
-/// </summary>
-/// <param name="Name">The line (<see cref="CanadaRemittanceLines"/>).</param>
-/// <param name="Employees">What was withheld from the employees.</param>
-/// <param name="Employer">What the employer pays.</param>
-public sealed record CanadaRemittanceLine(string Name, decimal Employees, decimal Employer)
-{
-    /// <summary>Gets both.</summary>
-    public decimal Total => Employees + Employer;
-}
-
-/// <summary>
-/// The figures a remittance to the CRA or Revenu Québec reports for a remitting period.
-/// </summary>
-/// <param name="Lines">The amounts, without the lines that are zero.</param>
-/// <param name="GrossPayroll">The gross pay of the people whose deductions go to the agency.</param>
-/// <param name="LastPayDate">The last pay date of the period, or <see langword="null"/> without one.</param>
-/// <param name="Employees">The people paid on the last pay date.</param>
-public sealed record CanadaRemittance(IReadOnlyList<CanadaRemittanceLine> Lines, decimal GrossPayroll, DateOnly? LastPayDate, int Employees)
-{
-    /// <summary>Gets what the period owes.</summary>
-    public decimal Total => Lines.Sum(line => line.Total);
-}
-
-/// <summary>
 /// Works out a remittance's figures from the statements of its period, the same tax lines the liabilities add up.
 /// </summary>
 public static class CanadaRemittances

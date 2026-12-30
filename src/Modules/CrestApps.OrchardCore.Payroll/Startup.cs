@@ -196,6 +196,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddDisplayDriver<PayRun, PayRunDisplayDriver>();
         services.AddDisplayDriver<PayStatement, PayStatementDisplayDriver>();
 
+        services.AddScoped<EmployerTaxChoices>();
         services.AddDisplayDriver<Employer, EmployerDisplayDriver>();
         services.AddPermissionProvider<PayrollPermissionProvider>();
         services.AddNavigationProvider<PayrollAdminMenu>();

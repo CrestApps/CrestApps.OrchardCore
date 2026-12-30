@@ -20,18 +20,24 @@ public sealed class FutaCreditReductionSchedule : IPayrollFilingContributor, ITa
     /// <summary>The schedule's stored name.</summary>
     public const string ScheduleName = "940-A";
 
-    private readonly IServiceProvider _services;
+    private readonly ITaxFormManager _forms;
+    private readonly IIncomeTaxRuleManager _rules;
+    private readonly PayrollFilingContextLoader _contexts;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FutaCreditReductionSchedule"/> class.
     /// </summary>
-    /// <param name="services">The services.</param>
+    /// <param name="forms">The tax forms.</param>
+    /// <param name="rules">The income tax rules.</param>
+    /// <param name="contexts">Loads what a year is worked out from.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public FutaCreditReductionSchedule(IServiceProvider services, IStringLocalizer<FutaCreditReductionSchedule> stringLocalizer)
+    public FutaCreditReductionSchedule(ITaxFormManager forms, IIncomeTaxRuleManager rules, PayrollFilingContextLoader contexts, IStringLocalizer<FutaCreditReductionSchedule> stringLocalizer)
     {
-        _services = services;
+        _forms = forms;
+        _rules = rules;
+        _contexts = contexts;
         S = stringLocalizer;
     }
 
@@ -41,7 +47,7 @@ public sealed class FutaCreditReductionSchedule : IPayrollFilingContributor, ITa
         ArgumentNullException.ThrowIfNull(context);
 
         if (!string.Equals(context.Filing.Form, UnitedStatesTaxForms.Form940, StringComparison.OrdinalIgnoreCase)
-            || await _services.GetRequiredService<ITaxFormManager>().FindByNameAsync(context.Filing.Form, cancellationToken) is not { } form)
+            || await _forms.FindByNameAsync(context.Filing.Form, cancellationToken) is not { } form)
         {
             return;
         }
@@ -86,13 +92,13 @@ public sealed class FutaCreditReductionSchedule : IPayrollFilingContributor, ITa
             var day = new DateOnly(year, 12, 31);
 
             if (to < new DateOnly(year, 10, 1) || from > day
-                || await _services.GetRequiredService<ITaxFormManager>().FindByNameAsync(UnitedStatesTaxForms.Form940, cancellationToken) is not { Enabled: true } form
+                || await _forms.FindByNameAsync(UnitedStatesTaxForms.Form940, cancellationToken) is not { Enabled: true } form
                 || !FutaWages.RatesFor(form, year).Values.Any(rate => rate > 0))
             {
                 continue;
             }
 
-            var context = await PayrollFilingContexts.ForPeriodAsync(_services, employer, new PayrollFiling { EmployerId = employer.ItemId, Form = form.Name, Year = year }, new DateOnly(year, 1, 1), day, cancellationToken);
+            var context = await _contexts.LoadAsync(employer, new PayrollFiling { EmployerId = employer.ItemId, Form = form.Name, Year = year }, new DateOnly(year, 1, 1), day, cancellationToken);
             var amount = (await ReductionsAsync(form, context, cancellationToken)).Sum(reduction => reduction.Amount);
 
             if (amount > 0)
@@ -106,9 +112,7 @@ public sealed class FutaCreditReductionSchedule : IPayrollFilingContributor, ITa
 
     private async Task<IReadOnlyList<FutaCreditReduction>> ReductionsAsync(TaxForm form, PayrollFilingContext context, CancellationToken cancellationToken)
     {
-        var rules = _services.GetService<IIncomeTaxRuleManager>() is { } manager
-            ? (await manager.ListAsync(cancellationToken)).Where(rule => rule.AppliesOn(context.To)).ToList()
-            : [];
+        var rules = (await _rules.ListAsync(cancellationToken)).Where(rule => rule.AppliesOn(context.To)).ToList();
 
         return FutaWages.Of(PayrollTaxFormFiling.Reported(form, context), context.Codes, context.WorkJurisdictions, FutaWages.WageBase(form, context.Filing.Year, rules))
             .Reductions(FutaWages.RatesFor(form, context.Filing.Year));

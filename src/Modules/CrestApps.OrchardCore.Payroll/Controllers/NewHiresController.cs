@@ -89,7 +89,7 @@ public sealed class NewHiresController : Controller
         var today = await TodayAsync();
         var last = to ?? today;
         var first = from ?? last.AddDays(-DaysShown);
-        var found = employer is null || last < first ? new NewHireList() : await _newHires.ListAsync(employer, first, last, HttpContext.RequestAborted);
+        var found = employer is null || last < first ? new NewHireList() : await _newHires.ListHiredAsync(employer, first, last, HttpContext.RequestAborted);
 
         return View(new NewHiresViewModel
         {
@@ -207,7 +207,7 @@ public sealed class NewHiresController : Controller
             return (null, null, Forbid());
         }
 
-        return (await _newHires.ListAsync(employer, hiredOn, hiredOn, HttpContext.RequestAborted)).Hires.FirstOrDefault(hire => hire.Profile.ItemId == id) is { } hire
+        return (await _newHires.ListHiredAsync(employer, hiredOn, hiredOn, HttpContext.RequestAborted)).Hires.FirstOrDefault(hire => hire.Profile.ItemId == id) is { } hire
             ? (employer, hire, null)
             : (null, null, NotFound());
     }

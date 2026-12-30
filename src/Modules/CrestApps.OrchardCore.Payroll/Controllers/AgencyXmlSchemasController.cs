@@ -45,8 +45,8 @@ public sealed class AgencyXmlSchemasController : Controller
 
         return View(new AgencyXmlSchemasViewModel
         {
-            RoeNames = [.. (await _schemas.GetAsync(AgencyXmlSchemaKinds.RecordOfEmployment)).Select(file => file.Name)],
-            T4Names = [.. (await _schemas.GetAsync(AgencyXmlSchemaKinds.T4)).Select(file => file.Name)],
+            RoeNames = [.. (await _schemas.GetAsync(AgencyXmlSchemaKinds.RecordOfEmployment, HttpContext.RequestAborted)).Select(file => file.Name)],
+            T4Names = [.. (await _schemas.GetAsync(AgencyXmlSchemaKinds.T4, HttpContext.RequestAborted)).Select(file => file.Name)],
         });
     }
 
@@ -62,7 +62,7 @@ public sealed class AgencyXmlSchemasController : Controller
 
         if (remove is AgencyXmlSchemaKinds.RecordOfEmployment or AgencyXmlSchemaKinds.T4)
         {
-            await _schemas.SetAsync(remove, []);
+            await _schemas.SetAsync(remove, [], HttpContext.RequestAborted);
             await _notifier.SuccessAsync(H["The schema has been removed. Files are made without checking them."]);
 
             return RedirectToAction(nameof(Index));
@@ -97,7 +97,7 @@ public sealed class AgencyXmlSchemasController : Controller
             kept.Add(new AgencyXmlSchemaFile { Name = Path.GetFileName(file.FileName), Content = await reader.ReadToEndAsync(HttpContext.RequestAborted) });
         }
 
-        if (await _schemas.SetAsync(kind, kept) is { Count: > 0 } problems)
+        if (await _schemas.SetAsync(kind, kept, HttpContext.RequestAborted) is { Count: > 0 } problems)
         {
             await _notifier.ErrorAsync(H["The files aren't a schema that works, so nothing was kept: {0}", problems[0]]);
 

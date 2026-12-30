@@ -63,6 +63,16 @@ public interface ITaxLiabilityService
     Task<IReadOnlyList<TaxLiabilityPeriod>> ListAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Finds a deposit period of an employer by its key.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="year">The year it is in.</param>
+    /// <param name="key">The period's key.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The period, or <see langword="null"/>.</returns>
+    Task<TaxLiabilityPeriod> FindAsync(string employerId, int year, string key, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Lists the deposits still to make of an employer that are due in a span, for a calendar or a reminder. Read from the
     /// index, so it costs little; the amounts are the ones of <see cref="ListAsync"/>, all as the employer's taxes.
     /// </summary>
@@ -172,7 +182,7 @@ public sealed class PayrollFilingContext
     public required IReadOnlyList<TaxDeposit> Deposits { get; init; }
 
     /// <summary>Gets the services, for what a form needs more.</summary>
-    public required IServiceProvider Services { get; init; }
+    public IServiceProvider Services { get; set; }
 }
 
 /// <summary>

@@ -16,29 +16,3 @@ public interface IPayrollFilingContributor
     /// <returns>A task.</returns>
     Task ContributeAsync(PayrollFilingContext context, CancellationToken cancellationToken = default);
 }
-
-/// <summary>
-/// Adds taxes an employer owes that no pay statement has a line for, such as a yearly credit reduction, to the liability
-/// periods.
-/// </summary>
-public interface ITaxLiabilityContributor
-{
-    /// <summary>
-    /// Lists the taxes owed on days in a span.
-    /// </summary>
-    /// <param name="employer">The employer.</param>
-    /// <param name="from">The first day.</param>
-    /// <param name="to">The last day.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The taxes.</returns>
-    Task<IReadOnlyList<AddedTaxLiability>> ListAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
-}
-
-/// <summary>
-/// A tax an employer owes that no pay statement has a line for.
-/// </summary>
-/// <param name="Jurisdiction">The jurisdiction it is owed to.</param>
-/// <param name="Group">The deposit group, such as Unemployment.</param>
-/// <param name="Day">The day it is owed for, which says the deposit period.</param>
-/// <param name="Amount">The amount the employer pays.</param>
-public sealed record AddedTaxLiability(string Jurisdiction, string Group, DateOnly Day, decimal Amount);

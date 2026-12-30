@@ -40,6 +40,8 @@ public sealed class IncomeTaxStartup : StartupBase
         // The rules live in their own YesSql collection, created with the tenant's store.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TaxationConstants.IncomeTaxCollectionName));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleHandler>());
+        // An observer can use the rule manager, which has this handler: the observers are made when a rule is saved.
+        services.TryAddScoped(serviceProvider => new Lazy<IEnumerable<IIncomeTaxRuleObserver>>(serviceProvider.GetServices<IIncomeTaxRuleObserver>));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleObserversHandler>());
         services.AddDataMigration<IncomeTaxMigrations>()
             .AddIndexProvider<IncomeTaxRuleIndexProvider>();
@@ -77,6 +79,7 @@ public sealed class IncomeTaxStartup : StartupBase
             position: 40,
             fields: IncomeTaxRuleSources.FixedAmountFields);
         services.AddDisplayDriver<PayrollTaxCoverage, PayrollTaxCoverageDisplayDriver>();
+        services.AddScoped<PayrollTaxCoverageReader>();
         services.AddScoped<ShippedIncomeTaxRuleCatalog>();
         services.AddDisplayDriver<ShippedIncomeTaxRules, IncomeTaxUpdatesDisplayDriver>();
         services.AddNavigationProvider<IncomeTaxAdminMenu>();
@@ -96,24 +99,6 @@ public sealed class IncomeTaxRecipesStartup : StartupBase
     {
         services.AddRecipeExecutionStep<IncomeTaxRulesRecipeStep>();
         services.AddScoped<IIncomeTaxRuleRecipeFinder, IncomeTaxRuleRecipeFinder>();
-    }
-}
-
-/// <summary>
-/// Tells who manages the income tax rules that some of them end soon, through Orchard Notifications.
-/// </summary>
-[Feature(TaxationConstants.Feature.IncomeTax)]
-[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
-public sealed class IncomeTaxNotificationsStartup : StartupBase
-{
-    /// <inheritdoc />
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddNotificationType(
-            TaxationConstants.TaxRulesEndingNotificationType,
-            global::OrchardCore.Localization.LocalizationSource.Create<IncomeTaxNotificationsStartup>("Income tax rules ending"),
-            type => type.Description = global::OrchardCore.Localization.LocalizationSource.Create<IncomeTaxNotificationsStartup>("When income tax rules somebody needs end within 45 days and nothing follows them."));
-        services.AddSingleton<IBackgroundTask, IncomeTaxRulesEndingBackgroundTask>();
     }
 }
 

@@ -368,7 +368,7 @@ public sealed class RecordsOfEmploymentController : Controller
             null);
         var xml = RoeXml.Write([(record, parties)]);
 
-        if (await schemas.CheckAsync(AgencyXmlSchemaKinds.RecordOfEmployment, xml) is { Count: > 0 } errors)
+        if (await schemas.CheckAsync(AgencyXmlSchemaKinds.RecordOfEmployment, xml, HttpContext.RequestAborted) is { Count: > 0 } errors)
         {
             await _notifier.ErrorAsync(H["The file doesn't follow the schema this site was given, so it wasn't made:"]);
 

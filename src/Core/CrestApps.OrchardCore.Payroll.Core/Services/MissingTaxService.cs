@@ -23,10 +23,8 @@ public sealed class MissingTaxService : IMissingTaxService
     private readonly IPayRunInputManager _inputs;
     private readonly PayCalculationContextFactory _contexts;
     private readonly IEnumerable<IPayCalculationStep> _steps;
-    private readonly PayTaxReviewStore _reviews;
+    private readonly PayTaxReviews _reviews;
     private readonly IPayRunService _runService;
-    private readonly IPayrollFilingManager _filings;
-    private readonly IPayrollFilingService _filingService;
     private readonly EmployerStore _employers;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
@@ -44,8 +42,6 @@ public sealed class MissingTaxService : IMissingTaxService
     /// <param name="steps">The pay engine's steps, for its taxes step.</param>
     /// <param name="reviews">The reviews that keep what was decided.</param>
     /// <param name="runService">Opens a correction run.</param>
-    /// <param name="filings">The filings, to say which returns were filed with a pay.</param>
-    /// <param name="filingService">The forms, for whose taxes they report.</param>
     /// <param name="employers">The employers a rule applies to.</param>
     /// <param name="localClock">The site's clock, for its day.</param>
     /// <param name="clock">The clock.</param>
@@ -57,10 +53,8 @@ public sealed class MissingTaxService : IMissingTaxService
         IPayRunInputManager inputs,
         PayCalculationContextFactory contexts,
         IEnumerable<IPayCalculationStep> steps,
-        PayTaxReviewStore reviews,
+        PayTaxReviews reviews,
         IPayRunService runService,
-        IPayrollFilingManager filings,
-        IPayrollFilingService filingService,
         EmployerStore employers,
         ILocalClock localClock,
         IClock clock,
@@ -74,8 +68,6 @@ public sealed class MissingTaxService : IMissingTaxService
         _steps = steps;
         _reviews = reviews;
         _runService = runService;
-        _filings = filings;
-        _filingService = filingService;
         _employers = employers;
         _localClock = localClock;
         _clock = clock;
@@ -143,7 +135,7 @@ public sealed class MissingTaxService : IMissingTaxService
             }
         }
 
-        await DescribeAsync(employerId, checks, cancellationToken);
+        await _reviews.DescribeAsync(employerId, checks, cancellationToken);
 
         return [.. checks.OrderBy(check => check.PayDate).ThenBy(check => check.EmployeeName, StringComparer.CurrentCultureIgnoreCase)];
     }
@@ -232,7 +224,7 @@ public sealed class MissingTaxService : IMissingTaxService
             var review = (await _reviews.ListAsync([employer.ItemId], openOnly: true, cancellationToken)).FirstOrDefault(candidate => candidate.Causes.Count > 0);
             var isNew = review is null;
 
-            review ??= NewReview(employer.ItemId, first, last);
+            review ??= _reviews.New(employer.ItemId, first, last);
             review.From = first < review.From ? first : review.From;
             review.To = last > review.To ? last : review.To;
 
@@ -249,7 +241,7 @@ public sealed class MissingTaxService : IMissingTaxService
             cause.EffectiveFrom = rule.EffectiveFrom;
             cause.Utc = _clock.UtcNow;
 
-            await SaveAsync(review, isNew, cancellationToken);
+            await _reviews.SaveAsync(review, isNew, cancellationToken);
             opened.Add(employer.ItemId);
         }
 
@@ -266,7 +258,7 @@ public sealed class MissingTaxService : IMissingTaxService
         ArgumentNullException.ThrowIfNull(review);
 
         review.ClosedUtc ??= _clock.UtcNow;
-        await SaveAsync(review, isNew: false, cancellationToken);
+        await _reviews.SaveAsync(review, isNew: false, cancellationToken);
     }
 
     private async Task PlanAsync(Employer employer, PayTaxCorrection correction, List<PayStatement> statements, ClaimsPrincipal user, PayRunResult result, CancellationToken cancellationToken)
@@ -386,11 +378,11 @@ public sealed class MissingTaxService : IMissingTaxService
 
         if (covering.Count == 0)
         {
-            var own = NewReview(employer.ItemId, from, to);
+            var own = _reviews.New(employer.ItemId, from, to);
 
             own.Decisions.Add(decision);
             own.ClosedUtc = _clock.UtcNow;
-            await SaveAsync(own, isNew: true, cancellationToken);
+            await _reviews.SaveAsync(own, isNew: true, cancellationToken);
 
             return;
         }
@@ -398,72 +390,12 @@ public sealed class MissingTaxService : IMissingTaxService
         foreach (var review in covering)
         {
             review.Decisions.Add(decision);
-            await SaveAsync(review, isNew: false, cancellationToken);
+            await _reviews.SaveAsync(review, isNew: false, cancellationToken);
 
             if (!(await FindAsync(employer, review.From, review.To, cancellationToken)).Any(check => check.IsOpen))
             {
                 await CloseReviewAsync(review, cancellationToken);
             }
-        }
-    }
-
-    // What was decided to leave as it is, and the returns that were filed with each pay.
-    private async Task DescribeAsync(string employerId, List<PayTaxCheck> checks, CancellationToken cancellationToken)
-    {
-        if (checks.Count == 0)
-        {
-            return;
-        }
-
-        var reviews = await _reviews.ListAsync([employerId], openOnly: false, cancellationToken);
-        var filed = (await _filings.ListByEmployersAsync([employerId], cancellationToken)).Where(filing => filing.Status == PayrollFilingStatus.Filed).ToList();
-        var jurisdictions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var form in filed.Select(filing => filing.Form).Where(form => form is not null).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            jurisdictions[form] = (await _filingService.FindFormAsync(form, cancellationToken))?.Jurisdiction;
-        }
-
-        foreach (var check in checks)
-        {
-            var decision = reviews.SelectMany(review => review.Decisions).Where(candidate => candidate.StatementIds.Contains(check.StatementId)).MaxBy(candidate => candidate.Utc);
-
-            // A rule changed since then asks again.
-            if (decision?.Choice == PayTaxChoice.Leave
-                && !reviews.Any(review => review.From <= check.PayDate && review.To >= check.PayDate && review.Causes.Any(cause => cause.Utc > decision.Utc)))
-            {
-                check.Left = decision;
-            }
-
-            check.FiledReturns = [.. filed.Where(filing => filing.Year == check.PayDate.Year
-                && (filing.Quarter == 0 || filing.Quarter == ((check.PayDate.Month - 1) / 3) + 1)
-                && filing.Form is not null
-                && jurisdictions.GetValueOrDefault(filing.Form) is { } jurisdiction
-                && check.Taxes.Any(tax => string.Equals(string.IsNullOrEmpty(tax.RemittedTo) ? tax.Jurisdiction : tax.RemittedTo, jurisdiction, StringComparison.OrdinalIgnoreCase)))];
-        }
-    }
-
-    private PayTaxReview NewReview(string employerId, DateOnly from, DateOnly to)
-        => new()
-        {
-            ItemId = UniqueId.GenerateId(),
-            EmployerId = employerId,
-            From = from,
-            To = to,
-            CreatedUtc = _clock.UtcNow,
-        };
-
-    private async Task SaveAsync(PayTaxReview review, bool isNew, CancellationToken cancellationToken)
-    {
-        review.ModifiedUtc = _clock.UtcNow;
-
-        if (isNew)
-        {
-            await _reviews.CreateAsync(review, cancellationToken);
-        }
-        else
-        {
-            await _reviews.UpdateAsync(review, cancellationToken);
         }
     }
 

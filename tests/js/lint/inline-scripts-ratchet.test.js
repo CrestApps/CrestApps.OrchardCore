@@ -30,8 +30,6 @@ const sourceRoot = join(repositoryRoot, 'src');
 // and Users UserAudiences/Edit.
 // Existing debt from main's #1357 (Banking checks), baselined when PR #1319 merged main; remove as it is paid down:
 // Banking CheckRecordFields.Edit.
-// Existing debt from main's #1360 (Taxation returns), baselined when PR #1319 merged main; remove as it is paid down:
-// Taxation TaxReturnsYearFilter.
 // Existing debt from main's #1371-#1377 (admin forms grouped in cards moved their scripts into new shape views, such as
 // AIPersonaVoice, McpPromptMessages and AgentEntitlementQueues), baselined when PR #1319 merged main; remove as it is paid down.
 // Existing debt from main's #1410-#1555, baselined when PR #1319 merged main; lower or remove these as the scripts move to

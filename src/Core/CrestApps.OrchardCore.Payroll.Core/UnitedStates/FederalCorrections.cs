@@ -35,18 +35,21 @@ public sealed class FederalCorrections : IPayrollFilingContributor
     // The boxes the W-3c has a total of, in its order.
     private static readonly string[] _totals = ["1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "12a", "16", "17", "18", "19"];
 
-    private readonly IServiceProvider _services;
+    private readonly IPayrollFilingManager _filings;
+    private readonly ITaxFormManager _forms;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FederalCorrections"/> class.
     /// </summary>
-    /// <param name="services">The services.</param>
+    /// <param name="filings">The filings.</param>
+    /// <param name="forms">The tax forms.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public FederalCorrections(IServiceProvider services, IStringLocalizer<FederalCorrections> stringLocalizer)
+    public FederalCorrections(IPayrollFilingManager filings, ITaxFormManager forms, IStringLocalizer<FederalCorrections> stringLocalizer)
     {
-        _services = services;
+        _filings = filings;
+        _forms = forms;
         S = stringLocalizer;
     }
 
@@ -60,8 +63,8 @@ public sealed class FederalCorrections : IPayrollFilingContributor
 
         if (string.IsNullOrEmpty(filing.AmendsId)
             || (!isW2 && !string.Equals(filing.Form, UnitedStatesTaxForms.Form941, StringComparison.OrdinalIgnoreCase))
-            || await _services.GetRequiredService<IPayrollFilingManager>().FindByIdAsync(filing.AmendsId, cancellationToken) is not { } filed
-            || await _services.GetRequiredService<ITaxFormManager>().FindByNameAsync(filing.Form, cancellationToken) is not { } form)
+            || await _filings.FindByIdAsync(filing.AmendsId, cancellationToken) is not { } filed
+            || await _forms.FindByNameAsync(filing.Form, cancellationToken) is not { } form)
         {
             return;
         }

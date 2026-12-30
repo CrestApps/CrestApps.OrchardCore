@@ -27,20 +27,20 @@ public sealed class ShippedIncomeTaxRuleCatalog
     private readonly INamedCatalogManager<TaxTable> _tables;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly IExtensionManager _extensionManager;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IEnumerable<IIncomeTaxJurisdictionProvider> _jurisdictions;
 
     public ShippedIncomeTaxRuleCatalog(
         IIncomeTaxRuleManager rules,
         INamedCatalogManager<TaxTable> tables,
         IHostEnvironment hostEnvironment,
         IExtensionManager extensionManager,
-        IServiceProvider serviceProvider)
+        IEnumerable<IIncomeTaxJurisdictionProvider> jurisdictions)
     {
         _rules = rules;
         _tables = tables;
         _hostEnvironment = hostEnvironment;
         _extensionManager = extensionManager;
-        _serviceProvider = serviceProvider;
+        _jurisdictions = jurisdictions;
     }
 
     /// <summary>
@@ -49,7 +49,7 @@ public sealed class ShippedIncomeTaxRuleCatalog
     /// <param name="fromYear">The first year.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The sets, by jurisdiction and year.</returns>
-    public async Task<IReadOnlyList<ShippedIncomeTaxRules>> ListAsync(int fromYear, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ShippedIncomeTaxRules>> ListEveryAsync(int fromYear, CancellationToken cancellationToken = default)
     {
         var rules = await _rules.ListAsync(cancellationToken);
         var tables = await _tables.GetAllAsync(cancellationToken);
@@ -66,6 +66,27 @@ public sealed class ShippedIncomeTaxRuleCatalog
         }
 
         return [.. sets.OrderBy(set => set.Jurisdiction, StringComparer.Ordinal).ThenBy(set => set.Year)];
+    }
+
+    /// <summary>
+    /// Lists the sets of the places the site pays people or has rules for, for pay dates from a year on.
+    /// </summary>
+    /// <param name="fromYear">The first year.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The sets, by jurisdiction and year.</returns>
+    public async Task<IReadOnlyList<ShippedIncomeTaxRules>> ListUsedAsync(int fromYear, CancellationToken cancellationToken = default)
+    {
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var provider in _jurisdictions)
+        {
+            used.UnionWith(await provider.ListAsync(cancellationToken));
+        }
+
+        // A site that pays nobody yet still has the places it has rules for.
+        used.UnionWith((await _rules.ListAsync(cancellationToken)).Select(rule => string.Join('-', (rule.CollectedBy ?? rule.Jurisdiction ?? string.Empty).Split('-').Take(2))));
+
+        return [.. (await ListEveryAsync(fromYear, cancellationToken)).Where(set => IsUsed(set, used))];
     }
 
     /// <summary>
@@ -95,8 +116,8 @@ public sealed class ShippedIncomeTaxRuleCatalog
             .ToLookup(entry => entry.IsTable);
 
         // The same steps a recipe runs, so the same checks and the same matching apply. The tables go first: a rule names them.
-        await RunAsync(ActivatorUtilities.CreateInstance<TaxTableStep>(_serviceProvider), TaxationDeploymentSteps.TaxTable, TaxationDeploymentSteps.TaxTableEntries, chosen[true], errors);
-        await RunAsync(ActivatorUtilities.CreateInstance<IncomeTaxRulesRecipeStep>(_serviceProvider), TaxationConstants.IncomeTaxRulesRecipeStepName, IncomeTaxRulesRecipeStep.EntriesName, chosen[false], errors);
+        await RunAsync(new TaxTableStep(_tables), TaxationDeploymentSteps.TaxTable, TaxationDeploymentSteps.TaxTableEntries, chosen[true], errors);
+        await RunAsync(new IncomeTaxRulesRecipeStep(_rules), TaxationConstants.IncomeTaxRulesRecipeStepName, IncomeTaxRulesRecipeStep.EntriesName, chosen[false], errors);
 
         return errors;
     }
@@ -130,6 +151,10 @@ public sealed class ShippedIncomeTaxRuleCatalog
                 .Where(file => !file.IsDirectory && file.Name.StartsWith(Prefix, StringComparison.Ordinal) && file.Name.EndsWith(Suffix, StringComparison.Ordinal))
             : [];
     }
+
+    private static bool IsUsed(ShippedIncomeTaxRules set, HashSet<string> used)
+        => used.Contains(set.Jurisdiction)
+            || (!set.Jurisdiction.Contains('-', StringComparison.Ordinal) && used.Any(code => code.StartsWith(set.Jurisdiction + "-", StringComparison.OrdinalIgnoreCase)));
 
     private static string IdOf(IFileInfo file)
         => file.Name[Prefix.Length..^Suffix.Length];

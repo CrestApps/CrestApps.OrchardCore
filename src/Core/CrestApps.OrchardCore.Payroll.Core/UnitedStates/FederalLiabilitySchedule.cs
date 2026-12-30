@@ -20,18 +20,18 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
     /// <summary>Owing this much in one deposit period makes a monthly depositor a semiweekly one from the next day.</summary>
     public const decimal NextDayLiability = 100000m;
 
-    private readonly IServiceProvider _services;
+    private readonly ITaxFormManager _forms;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FederalLiabilitySchedule"/> class.
     /// </summary>
-    /// <param name="services">The services.</param>
+    /// <param name="forms">The tax forms.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public FederalLiabilitySchedule(IServiceProvider services, IStringLocalizer<FederalLiabilitySchedule> stringLocalizer)
+    public FederalLiabilitySchedule(ITaxFormManager forms, IStringLocalizer<FederalLiabilitySchedule> stringLocalizer)
     {
-        _services = services;
+        _forms = forms;
         S = stringLocalizer;
     }
 
@@ -54,7 +54,7 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
 
         if (found is not { } report
             || filing.Boxes.GetValueOrDefault(report.Total) < SmallLiability
-            || await _services.GetRequiredService<ITaxFormManager>().FindByNameAsync(filing.Form, cancellationToken) is not { } form)
+            || await _forms.FindByNameAsync(filing.Form, cancellationToken) is not { } form)
         {
             return;
         }

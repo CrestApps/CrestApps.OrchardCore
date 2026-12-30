@@ -127,21 +127,182 @@ public static class StateWageFileWriter
     }
 
     private static string Text(StateWageFileLayout layout, StateWageFileField field, Scope scope, bool csv, List<string> problems)
-    {
-        var (report, employer, person) = (scope.Report, scope.Employer, scope.Person);
-        var people = person is null ? scope.People : [person];
+        => new FieldText(layout, field, scope, csv, problems).Read();
 
-        string Problem(string message)
+    // The text of one field. What can't be written is added to the problems, and the field is left empty.
+    private sealed class FieldText(StateWageFileLayout layout, StateWageFileField field, Scope scope, bool csv, List<string> problems)
+    {
+        private readonly StateWageReport _report = scope.Report;
+        private readonly StateWageEmployer _employer = scope.Employer;
+        private readonly StateWagePerson _person = scope.Person;
+        private readonly IReadOnlyList<StateWagePerson> _people = scope.Person is null ? scope.People : [scope.Person];
+
+        public string Read()
+            => OfEmployer();
+
+        // The employer and its contact.
+        private string OfEmployer()
+        {
+            var zip = new string([.. (_employer?.Zip ?? string.Empty).Where(char.IsAsciiDigit)]);
+
+            switch (field.Key)
+            {
+                case "employer.name":
+                    return Written(Required(_employer.Name, "name"), layout.TextCharacters);
+                case "employer.street":
+                    return Written(Required(_employer.Street, "address"), layout.TextCharacters);
+                case "employer.city":
+                    return Written(Required(_employer.City, "city in its address"), layout.TextCharacters);
+                case "employer.state":
+                    return _employer.State is { Length: 2 } ? _employer.State.ToUpperInvariant() : Problem($"the address of the employer {_employer.Name} needs its state as two letters");
+                case "employer.zip":
+                    return zip.Length is not (5 or 9) ? Problem($"the address of the employer {_employer.Name} needs a ZIP code") : field.Format == "zip9" ? zip.PadRight(9, '9') : zip[..5];
+                case "employer.zipExtension":
+                    return zip.Length == 9 ? "-" + zip[5..] : string.Empty;
+                case "employer.ein":
+                    return Digits(_employer.Ein, 9, $"the EIN of the employer {_employer.Name}");
+                case "employer.account":
+                    return Digits(_employer.Account, field.Length, $"the account number of the employer {_employer.Name} for unemployment in {layout.State}");
+                case "employer.naics":
+                    return Digits(_employer.Naics, 6, $"the industry code (NAICS) of the employer {_employer.Name}");
+                case "employer.county":
+                    return Digits(_employer.County, 3, $"the county code of the employer {_employer.Name}");
+                case "employer.outsideCounty":
+                    return Number(_employer.OutsideCounty);
+                case "employer.rate":
+                    return _employer.Rate is { } percent ? (percent / 100).ToString(".00000", CultureInfo.InvariantCulture) : Problem($"the employer {_employer.Name} has no unemployment tax rate for {layout.State}");
+                case "employer.taxDue":
+                    return TaxDue();
+                case "contact.name":
+                    return Written(Required(_employer.ContactName, "contact name"), layout.TextCharacters);
+                case "contact.phone":
+                    return Digits(_employer.ContactPhone, 10, $"the contact phone of the employer {_employer.Name}");
+                case "contact.email":
+                    return _employer.ContactEmail?.Length > field.Length ? Problem($"the contact email of the employer {_employer.Name} is longer than {field.Length} characters") : Required(_employer.ContactEmail, "contact email");
+                default:
+                    return OfPeriod();
+            }
+        }
+
+        // The quarter and the day the file is written.
+        private string OfPeriod()
+        {
+            switch (field.Key)
+            {
+                case "period.year":
+                    return _report.Year.ToString("0000", CultureInfo.InvariantCulture);
+                case "period.quarter":
+                    return _report.Quarter.ToString("00", CultureInfo.InvariantCulture);
+                case "period.lastMonth":
+                    return _report.LastMonth.ToString("00", CultureInfo.InvariantCulture);
+                case "period.monthYear":
+                    return _report.LastMonth.ToString("00", CultureInfo.InvariantCulture) + _report.Year.ToString("0000", CultureInfo.InvariantCulture);
+                case "period.yearMonth":
+                    return _report.Year.ToString("0000", CultureInfo.InvariantCulture) + _report.LastMonth.ToString("00", CultureInfo.InvariantCulture);
+                case "file.dateMonthFirst":
+                    return _report.CreatedOn.ToString("MMddyyyy", CultureInfo.InvariantCulture);
+                case "file.dateYearFirst":
+                    return _report.CreatedOn.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                default:
+                    return OfPerson();
+            }
+        }
+
+        // One person.
+        private string OfPerson()
+        {
+            switch (field.Key)
+            {
+                case "person.ssn":
+                    return Digits(_person.Ssn, 9, $"the social security number of {_person.Reference}");
+                case "person.last":
+                    return Name(_person.LastName) is { Length: > 0 } surname ? surname : Problem($"{_person.Reference} has no last name");
+                case "person.first":
+                    return Name(_person.FirstName) is { Length: > 0 } given ? given : Problem($"{_person.Reference} has no first name");
+                case "person.middle":
+                    return Name(_person.MiddleName);
+                case "person.middleInitial":
+                    return Initial(_person.MiddleName);
+                case "person.hours":
+                    return _person.Hours is { } hours ? layout.MaximumHours > 0 && hours > layout.MaximumHours ? Problem($"{_person.Reference} has more than {layout.MaximumHours} hours in the quarter") : Number((long)Math.Ceiling(hours)) : Problem($"{_person.Reference} has wages and no hours on the pay statements of the quarter");
+                case "person.wagePlanCode":
+                    return _person.WagePlanCode ?? Problem($"{_person.Reference} has wages for unemployment and none for state disability insurance: set why on the pay profile, under the programs the person is exempt from");
+                case "person.careExempt":
+                    return _person.CareExempt ? "Y" : "N";
+                case "person.birthDate":
+                    return _person.BirthDate?.ToString("MMddyyyy", CultureInfo.InvariantCulture) ?? Problem($"the date of birth of {_person.Reference} is missing, or you may not see it");
+                case "elsewhere.total":
+                    return _person.OtherWages == 0 ? string.Empty : Money(_person.OtherWages);
+                case "elsewhere.state":
+                    return _person.OtherStates.Count switch
+                    {
+                        0 => string.Empty,
+                        1 => _person.OtherStates[0][3..],
+                        _ => Problem($"{_person.Reference} has wages in more than one other state, and the file has a place for one"),
+                    };
+                case "elsewhere.yearTotal":
+                    return Money(_person.OtherWagesOfYear);
+                case "elsewhere.yearTaxable":
+                    return Money(_person.OtherTaxableWagesOfYear);
+                case "elsewhere.yearState":
+                    return _person.OtherStatesOfYear.Count switch
+                    {
+                        0 => layout.State[3..],
+                        1 => _person.OtherStatesOfYear[0][3..],
+                        _ => "MU",
+                    };
+                default:
+                    return OfAmounts();
+            }
+        }
+
+        // Counts and amounts: of the person, or of everyone on the record.
+        private string OfAmounts()
+        {
+            switch (field.Key)
+            {
+                case "person.month1" or "count.month1":
+                    return Month(1, member => member.Month1);
+                case "person.month2" or "count.month2":
+                    return Month(2, member => member.Month2);
+                case "person.month3" or "count.month3":
+                    return Month(3, member => member.Month3);
+                case "wages.total":
+                    return Money(_people.Sum(member => member.Wages));
+                case "wages.taxable":
+                    return Money(_people.Sum(member => member.TaxableWages));
+                case "wages.excess":
+                    return Money(_people.Sum(member => member.Wages - member.TaxableWages));
+                case "incomeTax.wages":
+                    return Money(_people.Sum(member => member.IncomeTaxWages));
+                case "incomeTax.withheld":
+                    return Money(_people.Sum(member => member.IncomeTaxWithheld));
+                case "incomeTax.city":
+                    return Money(_people.Sum(member => member.CityTaxes.GetValueOrDefault(field.Format)));
+                case "federal.wages":
+                    return Money(_people.Sum(member => member.FederalWages));
+                case "count.people":
+                    return Number(_people.Count);
+                case "count.employers":
+                    return Number(scope.Employers);
+                case "count.hasPeople":
+                    return _people.Count > 0 ? "1" : "0";
+                default:
+                    throw new InvalidOperationException($"The layout of {layout.Id} has a field for {field.Key}, which isn't known.");
+            }
+        }
+
+        private string Problem(string message)
         {
             problems.Add(message);
 
             return string.Empty;
         }
 
-        string Required(string value, string what)
-            => string.IsNullOrWhiteSpace(value) ? Problem($"the employer {employer.Name} has no {what}") : value;
+        private string Required(string value, string what)
+            => string.IsNullOrWhiteSpace(value) ? Problem($"the employer {_employer.Name} has no {what}") : value;
 
-        string Written(string value, string allowed)
+        private string Written(string value, string allowed)
         {
             var clean = Clean(value, allowed);
 
@@ -151,14 +312,14 @@ public static class StateWageFileWriter
         }
 
         // Digits only, and exactly as many as the field takes: a number padded or cut would be another number.
-        string Digits(string value, int length, string what)
+        private string Digits(string value, int length, string what)
         {
             var digits = new string([.. (value ?? string.Empty).Where(char.IsAsciiDigit)]);
 
             return digits.Length == length ? digits : Problem($"{what} needs {length} digits");
         }
 
-        string Number(long value)
+        private string Number(long value)
         {
             var digits = value.ToString(CultureInfo.InvariantCulture);
 
@@ -170,145 +331,27 @@ public static class StateWageFileWriter
             return csv ? digits : digits.PadLeft(field.Length, '0');
         }
 
-        string Money(decimal amount)
+        private string Money(decimal amount)
         {
             if (amount < 0)
             {
-                return Problem($"{(person is null ? employer.Name : person.Reference)} has an amount below zero, which the file has no place for: correct the quarter it was reported in");
+                return Problem($"{(_person is null ? _employer.Name : _person.Reference)} has an amount below zero, which the file has no place for: correct the quarter it was reported in");
             }
 
             return csv ? amount.ToString("0.00", CultureInfo.InvariantCulture) : Number((long)Math.Round(amount * 100, 0, MidpointRounding.AwayFromZero));
         }
 
-        string Name(string value)
+        private string Name(string value)
             => Written(value, layout.NameCharacters);
 
-        string Initial(string value)
+        private string Initial(string value)
             => Name(value) is { Length: > 0 } name ? name[..1] : string.Empty;
 
-        string Month(int number, Func<StateWagePerson, bool> worked)
-            => person is null ? Number(people.Count(worked)) : worked(person) ? "1" : "0";
+        private string Month(int number, Func<StateWagePerson, bool> worked)
+            => _person is null ? Number(_people.Count(worked)) : worked(_person) ? "1" : "0";
 
-        string TaxDue()
-            => employer.Rate is { } rate ? Money(Math.Round(people.Sum(member => member.TaxableWages) * rate / 100, 2, MidpointRounding.AwayFromZero)) : Problem($"the employer {employer.Name} has no unemployment tax rate for {layout.State}");
-
-        var zip = new string([.. (employer?.Zip ?? string.Empty).Where(char.IsAsciiDigit)]);
-
-        switch (field.Key)
-        {
-            case "employer.name":
-                return Written(Required(employer.Name, "name"), layout.TextCharacters);
-            case "employer.street":
-                return Written(Required(employer.Street, "address"), layout.TextCharacters);
-            case "employer.city":
-                return Written(Required(employer.City, "city in its address"), layout.TextCharacters);
-            case "employer.state":
-                return employer.State is { Length: 2 } ? employer.State.ToUpperInvariant() : Problem($"the address of the employer {employer.Name} needs its state as two letters");
-            case "employer.zip":
-                return zip.Length is not (5 or 9) ? Problem($"the address of the employer {employer.Name} needs a ZIP code") : field.Format == "zip9" ? zip.PadRight(9, '9') : zip[..5];
-            case "employer.zipExtension":
-                return zip.Length == 9 ? "-" + zip[5..] : string.Empty;
-            case "employer.ein":
-                return Digits(employer.Ein, 9, $"the EIN of the employer {employer.Name}");
-            case "employer.account":
-                return Digits(employer.Account, field.Length, $"the account number of the employer {employer.Name} for unemployment in {layout.State}");
-            case "employer.naics":
-                return Digits(employer.Naics, 6, $"the industry code (NAICS) of the employer {employer.Name}");
-            case "employer.county":
-                return Digits(employer.County, 3, $"the county code of the employer {employer.Name}");
-            case "employer.outsideCounty":
-                return Number(employer.OutsideCounty);
-            case "employer.rate":
-                return employer.Rate is { } percent ? (percent / 100).ToString(".00000", CultureInfo.InvariantCulture) : Problem($"the employer {employer.Name} has no unemployment tax rate for {layout.State}");
-            case "employer.taxDue":
-                return TaxDue();
-            case "contact.name":
-                return Written(Required(employer.ContactName, "contact name"), layout.TextCharacters);
-            case "contact.phone":
-                return Digits(employer.ContactPhone, 10, $"the contact phone of the employer {employer.Name}");
-            case "contact.email":
-                return employer.ContactEmail?.Length > field.Length ? Problem($"the contact email of the employer {employer.Name} is longer than {field.Length} characters") : Required(employer.ContactEmail, "contact email");
-            case "period.year":
-                return report.Year.ToString("0000", CultureInfo.InvariantCulture);
-            case "period.quarter":
-                return report.Quarter.ToString("00", CultureInfo.InvariantCulture);
-            case "period.lastMonth":
-                return report.LastMonth.ToString("00", CultureInfo.InvariantCulture);
-            case "period.monthYear":
-                return report.LastMonth.ToString("00", CultureInfo.InvariantCulture) + report.Year.ToString("0000", CultureInfo.InvariantCulture);
-            case "period.yearMonth":
-                return report.Year.ToString("0000", CultureInfo.InvariantCulture) + report.LastMonth.ToString("00", CultureInfo.InvariantCulture);
-            case "file.dateMonthFirst":
-                return report.CreatedOn.ToString("MMddyyyy", CultureInfo.InvariantCulture);
-            case "file.dateYearFirst":
-                return report.CreatedOn.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
-            case "person.ssn":
-                return Digits(person.Ssn, 9, $"the social security number of {person.Reference}");
-            case "person.last":
-                return Name(person.LastName) is { Length: > 0 } surname ? surname : Problem($"{person.Reference} has no last name");
-            case "person.first":
-                return Name(person.FirstName) is { Length: > 0 } given ? given : Problem($"{person.Reference} has no first name");
-            case "person.middle":
-                return Name(person.MiddleName);
-            case "person.middleInitial":
-                return Initial(person.MiddleName);
-            case "person.month1" or "count.month1":
-                return Month(1, member => member.Month1);
-            case "person.month2" or "count.month2":
-                return Month(2, member => member.Month2);
-            case "person.month3" or "count.month3":
-                return Month(3, member => member.Month3);
-            case "person.hours":
-                return person.Hours is { } hours ? layout.MaximumHours > 0 && hours > layout.MaximumHours ? Problem($"{person.Reference} has more than {layout.MaximumHours} hours in the quarter") : Number((long)Math.Ceiling(hours)) : Problem($"{person.Reference} has wages and no hours on the pay statements of the quarter");
-            case "person.wagePlanCode":
-                return person.WagePlanCode ?? Problem($"{person.Reference} has wages for unemployment and none for state disability insurance: set why on the pay profile, under the programs the person is exempt from");
-            case "person.careExempt":
-                return person.CareExempt ? "Y" : "N";
-            case "person.birthDate":
-                return person.BirthDate?.ToString("MMddyyyy", CultureInfo.InvariantCulture) ?? Problem($"the date of birth of {person.Reference} is missing, or you may not see it");
-            case "wages.total":
-                return Money(people.Sum(member => member.Wages));
-            case "wages.taxable":
-                return Money(people.Sum(member => member.TaxableWages));
-            case "wages.excess":
-                return Money(people.Sum(member => member.Wages - member.TaxableWages));
-            case "incomeTax.wages":
-                return Money(people.Sum(member => member.IncomeTaxWages));
-            case "incomeTax.withheld":
-                return Money(people.Sum(member => member.IncomeTaxWithheld));
-            case "incomeTax.city":
-                return Money(people.Sum(member => member.CityTaxes.GetValueOrDefault(field.Format)));
-            case "federal.wages":
-                return Money(people.Sum(member => member.FederalWages));
-            case "elsewhere.total":
-                return person.OtherWages == 0 ? string.Empty : Money(person.OtherWages);
-            case "elsewhere.state":
-                return person.OtherStates.Count switch
-                {
-                    0 => string.Empty,
-                    1 => person.OtherStates[0][3..],
-                    _ => Problem($"{person.Reference} has wages in more than one other state, and the file has a place for one"),
-                };
-            case "elsewhere.yearTotal":
-                return Money(person.OtherWagesOfYear);
-            case "elsewhere.yearTaxable":
-                return Money(person.OtherTaxableWagesOfYear);
-            case "elsewhere.yearState":
-                return person.OtherStatesOfYear.Count switch
-                {
-                    0 => layout.State[3..],
-                    1 => person.OtherStatesOfYear[0][3..],
-                    _ => "MU",
-                };
-            case "count.people":
-                return Number(people.Count);
-            case "count.employers":
-                return Number(scope.Employers);
-            case "count.hasPeople":
-                return people.Count > 0 ? "1" : "0";
-            default:
-                throw new InvalidOperationException($"The layout of {layout.Id} has a field for {field.Key}, which isn't known.");
-        }
+        private string TaxDue()
+            => _employer.Rate is { } rate ? Money(Math.Round(_people.Sum(member => member.TaxableWages) * rate / 100, 2, MidpointRounding.AwayFromZero)) : Problem($"the employer {_employer.Name} has no unemployment tax rate for {layout.State}");
     }
 
     // Plain letters without accents, and only the characters the agency takes.

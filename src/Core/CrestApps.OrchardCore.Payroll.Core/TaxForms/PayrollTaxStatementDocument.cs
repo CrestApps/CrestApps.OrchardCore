@@ -48,14 +48,6 @@ public sealed class PayrollTaxStatementTexts
 }
 
 /// <summary>
-/// A box of a printed statement.
-/// </summary>
-/// <param name="Label">The label.</param>
-/// <param name="Amount">The amount.</param>
-/// <param name="Text">The text printed instead of the amount, for a box that holds one, or <see langword="null"/>.</param>
-public sealed record PayrollTaxStatementBox(string Label, decimal Amount, string Text = null);
-
-/// <summary>
 /// Prints a person's statement of a tax form for their records: the employer, the person (the tax id shown by its last
 /// characters) and the boxes the form prints, two by row.
 /// </summary>

@@ -68,7 +68,7 @@ public sealed class NewHiresReport : PayrollReportBase, IReport
         {
             var seesTaxIds = taxIds.All || taxIds.EmployerIds.Contains(employer.ItemId);
 
-            rows.AddRange((await _newHires.ListAsync(employer, from ?? DateOnly.MinValue, to ?? DateOnly.MaxValue, cancellationToken)).Hires.Select(hire => new ReportRow(
+            rows.AddRange((await _newHires.ListHiredAsync(employer, from ?? DateOnly.MinValue, to ?? DateOnly.MaxValue, cancellationToken)).Hires.Select(hire => new ReportRow(
             [
                 hire.Name,
                 employer.Name,

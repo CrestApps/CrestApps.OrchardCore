@@ -10,180 +10,6 @@ using OrchardCore.DisplayManagement;
 namespace CrestApps.OrchardCore.Payroll.ViewModels;
 
 /// <summary>
-/// The employer editor's details and registrations.
-/// </summary>
-public class EmployerViewModel
-{
-    public string Name { get; set; }
-
-    public string LegalName { get; set; }
-
-    public string TaxId { get; set; }
-
-    public string CountryPack { get; set; }
-
-    public string Currency { get; set; }
-
-    public string LogoPath { get; set; }
-
-    public string SignatoryName { get; set; }
-
-    public string SignatoryTitle { get; set; }
-
-    public string ContactName { get; set; }
-
-    public string ContactEmail { get; set; }
-
-    public string ContactPhone { get; set; }
-
-    public bool Active { get; set; } = true;
-
-    [BindNever]
-    public bool ShowStatus { get; set; }
-
-    public IList<EmployerRegistrationRow> Registrations { get; set; } = [];
-
-    public string[] WorkJurisdictions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the jurisdictions to choose from: the tax jurisdictions set up under Taxation, the ones the income
-    /// tax rules use and any the employer already has.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> JurisdictionOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the deposit schedules to choose from.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> DepositOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the tax categories a registration can cover.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> CategoryOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the site's sales tax registrations, whose return can report the withholding too; empty when the site
-    /// files no sales tax.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> CombinedReturnOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the rows of the assigned rates: one dated value of one tax each.
-    /// </summary>
-    public IList<EmployerTaxValueRow> TaxValueRows { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the taxes the Assigned Rates card shows.
-    /// </summary>
-    [BindNever]
-    public IList<EmployerTaxValueEditor> TaxEditors { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the rows of the taxes calculated elsewhere.
-    /// </summary>
-    public IList<EmployerTaxExceptionRow> TaxExceptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the tax codes to suggest for a tax calculated elsewhere.
-    /// </summary>
-    [BindNever]
-    public IList<string> TaxCodeOptions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the rows of how many people the employer has.
-    /// </summary>
-    public IList<EmployerHeadcountRow> Headcounts { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the rows of the approved private plans.
-    /// </summary>
-    public IList<EmployerPrivatePlanRow> PrivatePlans { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the programs a private plan can replace: those the income tax rules name.
-    /// </summary>
-    [BindNever]
-    public IList<SelectListItem> ProgramOptions { get; set; } = [];
-}
-
-/// <summary>
-/// A row of the employer's size: how many people in a jurisdiction from a pay date on.
-/// </summary>
-public class EmployerHeadcountRow
-{
-    public string Jurisdiction { get; set; }
-
-    public int? Employees { get; set; }
-
-    public DateOnly? From { get; set; }
-}
-
-/// <summary>
-/// A row of the private plans.
-/// </summary>
-public class EmployerPrivatePlanRow
-{
-    public string Program { get; set; }
-
-    public string Approval { get; set; }
-
-    public DateOnly? From { get; set; }
-
-    public DateOnly? To { get; set; }
-}
-
-/// <summary>
-/// One row of the employer's size, as its partial draws it.
-/// </summary>
-/// <param name="Prefix">The model-binding name of the rows.</param>
-/// <param name="Key">The row's key in the rows' Index field.</param>
-/// <param name="Row">The row.</param>
-/// <param name="Editor">The editor, for its choices.</param>
-public sealed record EmployerHeadcountRowEditor(string Prefix, string Key, EmployerHeadcountRow Row, EmployerViewModel Editor);
-
-/// <summary>
-/// One row of the private plans, as its partial draws it.
-/// </summary>
-/// <param name="Prefix">The model-binding name of the rows.</param>
-/// <param name="Key">The row's key in the rows' Index field.</param>
-/// <param name="Row">The row.</param>
-/// <param name="Editor">The editor, for its choices.</param>
-public sealed record EmployerPrivatePlanRowEditor(string Prefix, string Key, EmployerPrivatePlanRow Row, EmployerViewModel Editor);
-
-/// <summary>
-/// A row of the taxes calculated elsewhere: a jurisdiction or one of its taxes until a day.
-/// </summary>
-public class EmployerTaxExceptionRow
-{
-    public string Jurisdiction { get; set; }
-
-    public string TaxCode { get; set; }
-
-    public string Reason { get; set; }
-
-    public DateOnly? LastDay { get; set; }
-
-    [BindNever]
-    public string RecordedBy { get; set; }
-
-    [BindNever]
-    public DateTimeOffset? RecordedOn { get; set; }
-}
-
-/// <summary>
-/// One row of the 'Taxes calculated elsewhere' card, as its partial draws it.
-/// </summary>
-/// <param name="Prefix">The model-binding name of the rows.</param>
-/// <param name="Key">The row's key in the rows' Index field.</param>
-/// <param name="Row">The row.</param>
-/// <param name="Editor">The editor, for its choices.</param>
-public sealed record EmployerTaxExceptionRowEditor(string Prefix, string Key, EmployerTaxExceptionRow Row, EmployerViewModel Editor);
-
-/// <summary>
 /// A row of the registrations: one registration.
 /// </summary>
 public class EmployerRegistrationRow
@@ -317,33 +143,6 @@ public class EmployerCanadaViewModel
 }
 
 /// <summary>
-/// An employer's figures for a levy in a year, as typed on its Canada card.
-/// </summary>
-public class CanadaLevyRow
-{
-    public string TaxCode { get; set; }
-
-    public int? Year { get; set; }
-
-    public string Rate { get; set; }
-
-    public string Exemption { get; set; }
-
-    public string EstimatedPayroll { get; set; }
-
-    public string Credit { get; set; }
-}
-
-/// <summary>
-/// One row of the levies on the Canada card: what its fields are named and what it shows.
-/// </summary>
-/// <param name="Prefix">The name of the list.</param>
-/// <param name="Key">The key of the row.</param>
-/// <param name="Row">The figures.</param>
-/// <param name="Taxes">The levies to choose from.</param>
-public sealed record CanadaLevyRowEditor(string Prefix, string Key, CanadaLevyRow Row, IList<SelectListItem> Taxes);
-
-/// <summary>
 /// Payroll's card on a team.
 /// </summary>
 public class PayrollTeamViewModel
@@ -412,96 +211,6 @@ public class PayProfileRow
 }
 
 /// <summary>
-/// The pay profile editor's main card.
-/// </summary>
-public class PayProfileViewModel
-{
-    public string StaffMemberId { get; set; }
-
-    public string EmployerId { get; set; }
-
-    public string PayScheduleId { get; set; }
-
-    public string WorkerType { get; set; }
-
-    public string OvertimeStatus { get; set; }
-
-    public bool Tipped { get; set; }
-
-    public bool BackupWithholding { get; set; }
-
-    public bool WithholdFromFirstPayment { get; set; }
-
-    public string UnemploymentJurisdiction { get; set; }
-
-    public string[] ExemptPrograms { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> UnemploymentStates { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Programs { get; set; } = [];
-
-    public string Status { get; set; }
-
-    public string LegalName { get; set; }
-
-    public string WorkSiteTeamId { get; set; }
-
-    public DateOnly? RetroPayFrom { get; set; }
-
-    public string DepartmentTeamId { get; set; }
-
-    public string ActivityCode { get; set; }
-
-    public string Job { get; set; }
-
-    public string TaxId { get; set; }
-
-    public bool RemoveTaxId { get; set; }
-
-    [BindNever]
-    public bool IsNew { get; set; }
-
-    [BindNever]
-    public string StaffName { get; set; }
-
-    [BindNever]
-    public string TaxIdHint { get; set; }
-
-    [BindNever]
-    public bool CanRevealTaxId { get; set; }
-
-    [BindNever]
-    public string ProfileId { get; set; }
-
-    [BindNever]
-    public IList<string> SameTaxIdStaff { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> StaffMembers { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Employers { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Schedules { get; set; } = [];
-
-    [BindNever]
-    public IList<SelectListItem> Teams { get; set; } = [];
-
-    [BindNever]
-    public IReadOnlyList<CrestApps.OrchardCore.Payroll.Services.PayBlocker> Blockers { get; set; } = [];
-}
-
-/// <summary>
-/// An election of a pay profile's history.
-/// </summary>
-/// <param name="Election">The election.</param>
-/// <param name="Text">What it says, in the words of its certificate.</param>
-public sealed record PayProfileElectionRow(TaxElection Election, string Text);
-
-/// <summary>
 /// The pay profile's elections card: the history and a new election.
 /// </summary>
 public class PayProfileElectionsViewModel
@@ -533,14 +242,6 @@ public class PayProfileElectionsViewModel
     [BindNever]
     public IList<(string Jurisdiction, DateOnly LastDay, bool Ended)> EndingExemptions { get; set; } = [];
 }
-
-/// <summary>
-/// The fields of a certificate, as their partial draws them.
-/// </summary>
-/// <param name="Prefix">The model-binding name of the values.</param>
-/// <param name="Fields">The fields.</param>
-/// <param name="Values">The typed values.</param>
-public sealed record PayProfileElectionFieldsEditor(string Prefix, IEnumerable<CrestApps.OrchardCore.Taxation.Services.ElectionField> Fields, IDictionary<string, string> Values);
 
 /// <summary>
 /// The pay profile's net pay card.
@@ -742,18 +443,6 @@ public class PayrollPayCodeViewModel
 
     [BindNever]
     public IList<SelectListItem> FormBoxOptions { get; set; } = [];
-}
-
-/// <summary>
-/// A state that counts a pay code differently for a tax.
-/// </summary>
-public class PayCodeStateTreatmentViewModel
-{
-    public string Jurisdiction { get; set; }
-
-    public string Category { get; set; }
-
-    public string Treatment { get; set; }
 }
 
 /// <summary>

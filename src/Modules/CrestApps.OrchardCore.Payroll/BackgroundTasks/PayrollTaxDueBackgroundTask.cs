@@ -20,6 +20,6 @@ public sealed class PayrollTaxDueBackgroundTask : IBackgroundTask
     /// <inheritdoc />
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
     {
-        return this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<IPayrollTaxDueService>().NotifyAsync(cancellationToken), "notices"));
+        return this.RunAsync(async run => run.AddItems(await serviceProvider.GetRequiredService<IPayrollTaxDueNotifier>().NotifyAsync(cancellationToken), "notices"));
     }
 }

@@ -50,8 +50,7 @@ public sealed class CanadaRemittancesController : Controller
             return Forbid();
         }
 
-        var liability = (await _liabilities.ListAsync(employer.ItemId, new DateOnly(year, 1, 1), new DateOnly(year, 12, 31), HttpContext.RequestAborted))
-            .FirstOrDefault(candidate => candidate.Key == period);
+        var liability = await _liabilities.FindAsync(employer.ItemId, year, period, HttpContext.RequestAborted);
 
         if (!CanadaRemittances.Has(liability))
         {

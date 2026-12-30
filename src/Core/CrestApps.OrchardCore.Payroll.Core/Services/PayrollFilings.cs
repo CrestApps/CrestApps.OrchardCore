@@ -391,6 +391,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
     private readonly IEmployerManager _employers;
     private readonly IPayRunManager _runs;
     private readonly IClock _clock;
+    private readonly PayrollFilingContextLoader _contexts;
     private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
@@ -403,6 +404,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
     /// <param name="employers">The employers.</param>
     /// <param name="runs">The pay runs.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="contexts">Loads what a filing is prepared from.</param>
     /// <param name="services">The services.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PayrollFilingService(
@@ -413,6 +415,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
         IEmployerManager employers,
         IPayRunManager runs,
         IClock clock,
+        PayrollFilingContextLoader contexts,
         IServiceProvider services,
         IStringLocalizer<PayrollFilingService> stringLocalizer)
     {
@@ -423,6 +426,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
         _employers = employers;
         _runs = runs;
         _clock = clock;
+        _contexts = contexts;
         _services = services;
         S = stringLocalizer;
     }
@@ -845,7 +849,9 @@ public sealed class PayrollFilingService : IPayrollFilingService
         var (from, to) = definition.IsQuarterly
             ? (new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1), new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1).AddMonths(3).AddDays(-1))
             : (new DateOnly(filing.Year, 1, 1), new DateOnly(filing.Year, 12, 31));
-        var context = await PayrollFilingContexts.ForPeriodAsync(_services, employer, filing, from, to, cancellationToken);
+        var context = await _contexts.LoadAsync(employer, filing, from, to, cancellationToken);
+
+        context.Services = _services;
 
         filing.Boxes.Clear();
         filing.People.Clear();
@@ -886,10 +892,13 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddSingleton<IBankingCalendar, FederalReserveBankingCalendar>();
         services.TryAddSingleton<TaxDepositCalendar>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaxAgencyProvider, UnitedStatesTaxAgencies>());
+        services.TryAddScoped<PayrollFilingContextLoader>();
         services.TryAddScoped<ITaxLiabilityService, TaxLiabilityService>();
         services.TryAddScoped<IPayrollFilingService, PayrollFilingService>();
         services.TryAddScoped<IPayrollTaxDueService, PayrollTaxDueService>();
+        services.TryAddScoped<IPayrollTaxDueNotifier, PayrollTaxDueNotifier>();
         services.TryAddScoped<PayTaxReviewStore>();
+        services.TryAddScoped<PayTaxReviews>();
         services.TryAddScoped<IMissingTaxService, MissingTaxService>();
         services.TryAddScoped<INewHireService, NewHireService>();
         services.AddTaxFormsCore();

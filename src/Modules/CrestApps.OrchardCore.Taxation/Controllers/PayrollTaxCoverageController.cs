@@ -25,8 +25,7 @@ public sealed class PayrollTaxCoverageController : Controller
 {
     private const string MissingOnly = "missing";
 
-    private readonly IIncomeTaxRuleManager _rules;
-    private readonly IncomeTaxCoverageOptions _coverage;
+    private readonly PayrollTaxCoverageReader _reader;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
     private readonly ILocalClock _localClock;
@@ -34,15 +33,13 @@ public sealed class PayrollTaxCoverageController : Controller
     internal readonly IStringLocalizer S;
 
     public PayrollTaxCoverageController(
-        IIncomeTaxRuleManager rules,
-        IOptions<IncomeTaxCoverageOptions> coverage,
+        PayrollTaxCoverageReader reader,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
         ILocalClock localClock,
         IStringLocalizer<PayrollTaxCoverageController> stringLocalizer)
     {
-        _rules = rules;
-        _coverage = coverage.Value;
+        _reader = reader;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
         _localClock = localClock;
@@ -60,7 +57,7 @@ public sealed class PayrollTaxCoverageController : Controller
         var today = (await _localClock.GetLocalNowAsync()).Year;
         var chosen = year is > 1900 and < 3000 ? year.Value : today;
         var missingOnly = string.Equals(show, MissingOnly, StringComparison.OrdinalIgnoreCase);
-        var rows = PayrollTaxCoverageReport.Create(_coverage.Taxes, await _rules.ListAsync(HttpContext.RequestAborted), chosen);
+        var rows = await _reader.ReadAsync(chosen, HttpContext.RequestAborted);
 
         return View(new PayrollTaxCoverageIndexViewModel
         {

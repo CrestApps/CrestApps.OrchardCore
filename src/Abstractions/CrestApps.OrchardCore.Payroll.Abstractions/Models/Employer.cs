@@ -167,55 +167,6 @@ public enum EmployerStatus
 }
 
 /// <summary>
-/// An employer's own record that a jurisdiction's taxes, or one of them, are calculated elsewhere until a day.
-/// </summary>
-public sealed class EmployerTaxException
-{
-    /// <summary>
-    /// Gets or sets the jurisdiction, such as US-CA. It covers that jurisdiction only, not the ones in it.
-    /// </summary>
-    public string Jurisdiction { get; set; }
-
-    /// <summary>
-    /// Gets or sets the tax it covers, such as US-CA-SDI, or <see langword="null"/> for every tax of the jurisdiction.
-    /// </summary>
-    public string TaxCode { get; set; }
-
-    /// <summary>
-    /// Gets or sets why, such as the provider that calculates and pays the tax.
-    /// </summary>
-    public string Reason { get; set; }
-
-    /// <summary>
-    /// Gets or sets the last pay date it covers.
-    /// </summary>
-    public DateOnly LastDay { get; set; }
-
-    /// <summary>
-    /// Gets or sets the name of the user who recorded it, or <see langword="null"/> for a recipe.
-    /// </summary>
-    public string RecordedBy { get; set; }
-
-    /// <summary>
-    /// Gets or sets when it was recorded.
-    /// </summary>
-    public DateTime? RecordedUtc { get; set; }
-
-    /// <summary>
-    /// Gets whether it covers a tax paid on a day.
-    /// </summary>
-    /// <param name="jurisdiction">The tax's jurisdiction.</param>
-    /// <param name="taxCode">The tax code, or <see langword="null"/> for a jurisdiction's taxes together.</param>
-    /// <param name="payDate">The pay date.</param>
-    /// <returns>Whether it does.</returns>
-    public bool Covers(string jurisdiction, string taxCode, DateOnly payDate)
-        => payDate <= LastDay
-            && !string.IsNullOrEmpty(jurisdiction)
-            && string.Equals(Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)
-            && (string.IsNullOrEmpty(TaxCode) || string.Equals(TaxCode, taxCode, StringComparison.OrdinalIgnoreCase));
-}
-
-/// <summary>
 /// An employer's account with a tax agency in a jurisdiction and how often it deposits.
 /// </summary>
 public sealed class EmployerTaxRegistration
@@ -262,53 +213,6 @@ public sealed class EmployerTaxRegistration
     [Obsolete("Rates are kept by tax code in Employer.TaxValues.")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IList<DatedRate> Rates { get; set; }
-}
-
-/// <summary>
-/// How many people an employer has in a jurisdiction from a day on, counted the way the agency counts them.
-/// </summary>
-public sealed class EmployerHeadcount
-{
-    /// <summary>
-    /// Gets or sets the jurisdiction, such as US-WA, or a country for the whole business.
-    /// </summary>
-    public string Jurisdiction { get; set; }
-
-    /// <summary>
-    /// Gets or sets the first pay date the number applies to.
-    /// </summary>
-    public DateOnly EffectiveFrom { get; set; }
-
-    /// <summary>
-    /// Gets or sets the number of people.
-    /// </summary>
-    public int Employees { get; set; }
-}
-
-/// <summary>
-/// A private plan an agency approved in place of its program: the program's contributions aren't taken while it lasts.
-/// </summary>
-public sealed class EmployerPrivatePlan
-{
-    /// <summary>
-    /// Gets or sets the program, as the rule names it, such as US-CT-PFML, or the code of a tax.
-    /// </summary>
-    public string Program { get; set; }
-
-    /// <summary>
-    /// Gets or sets the approval, such as its number, or the insurer.
-    /// </summary>
-    public string Approval { get; set; }
-
-    /// <summary>
-    /// Gets or sets the first pay date it covers.
-    /// </summary>
-    public DateOnly EffectiveFrom { get; set; }
-
-    /// <summary>
-    /// Gets or sets the last pay date it covers, or <see langword="null"/>.
-    /// </summary>
-    public DateOnly? EffectiveTo { get; set; }
 }
 
 /// <summary>

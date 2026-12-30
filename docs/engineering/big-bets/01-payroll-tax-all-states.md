@@ -67,7 +67,7 @@ How this was checked: every file below was opened at 159a3d2b. The two US recipe
 | Area | What it does | Files |
 | --- | --- | --- |
 | Rule record | `IncomeTaxRule`: jurisdiction, category, payer, method, rate, table, wage base, threshold, yearly exemption and maximum, share of another tax, residency, exclusive group, elections from another jurisdiction, supplemental rates, tables and parameters by key, effective dates, a "verified" mark | [`IncomeTaxRule.cs`](../../../src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Models/IncomeTaxRule.cs) |
-| Built-in provider | `IncomeTaxRulesProvider` picks the rules for a payment and works them out in three passes: contributions, methods that read them, shares | [`IncomeTaxRules.cs`](../../../src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRules.cs) |
+| Built-in provider | `IncomeTaxRulesProvider` picks the rules for a payment and works them out in three passes: contributions, methods that read them, shares | [`IncomeTaxRulesProvider.cs`](../../../src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRulesProvider.cs) |
 | Provider seam | `IIncomeTaxProvider`, `IncomeTaxRequest`, `IncomeTaxResult` (lines and warnings) | [`IIncomeTaxProvider.cs`](../../../src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Services/IIncomeTaxProvider.cs) |
 | Federal | Form W-4 fields and the Publication 15-T Worksheet 1A method | [`UnitedStatesFormW4.cs`](../../../src/Core/CrestApps.OrchardCore.Taxation.Core/UnitedStates/UnitedStatesFormW4.cs) |
 | States | One annualized method for every state that fits it, and one certificate form (`US-*`). **No state rule ships.** | [`UnitedStatesStateCertificate.cs`](../../../src/Core/CrestApps.OrchardCore.Taxation.Core/UnitedStates/UnitedStatesStateCertificate.cs) |
@@ -144,7 +144,7 @@ Two related facts:
 **States**
 
 - **G9.** No state, local, unemployment, disability or leave rule ships. The sample recipe has one Texas unemployment rule.
-- **G31.** A person with no home address and no place of work matches every state rule of every state the employer is registered in (`IncomeTaxRules.cs`, the `place.Count == 0` test). Nothing blocks or warns. It matters as soon as more than one state has rules.
+- **G31.** A person with no home address and no place of work matches every state rule of every state the employer is registered in (`IncomeTaxRulesProvider.Selection.cs`, the `place.Count == 0` test). Nothing blocks or warns. It matters as soon as more than one state has rules.
 - **G10.** The state method takes one bracket table and flat deductions. It has no filing status, no credits, no phase-outs, no rounding rule, no federal tax deduction, and no way to use the federal W-4's status. Section 5.3 maps this state by state.
 - **G11.** One certificate form serves all states, with six fields. California, New York, Connecticut, New Jersey, Arizona and others ask different questions.
 - **G12.** A rule matches the home **or** the work region, and each matching rule takes tax on all the wages. A person who lives in one state and works in another, with the employer registered in both, has both states' tax withheld in full. There is no credit, no reciprocity certificate and no split of wages by place.

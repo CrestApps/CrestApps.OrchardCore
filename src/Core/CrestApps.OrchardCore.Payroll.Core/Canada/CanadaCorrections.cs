@@ -14,18 +14,21 @@ namespace CrestApps.OrchardCore.Payroll.Core.Canada;
 /// </summary>
 public sealed class CanadaCorrections : IPayrollFilingContributor
 {
-    private readonly IServiceProvider _services;
+    private readonly IPayrollFilingManager _filings;
+    private readonly ITaxFormManager _forms;
 
     internal readonly IStringLocalizer S;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CanadaCorrections"/> class.
     /// </summary>
-    /// <param name="services">The services.</param>
+    /// <param name="filings">The filings.</param>
+    /// <param name="forms">The tax forms.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public CanadaCorrections(IServiceProvider services, IStringLocalizer<CanadaCorrections> stringLocalizer)
+    public CanadaCorrections(IPayrollFilingManager filings, ITaxFormManager forms, IStringLocalizer<CanadaCorrections> stringLocalizer)
     {
-        _services = services;
+        _filings = filings;
+        _forms = forms;
         S = stringLocalizer;
     }
 
@@ -38,8 +41,8 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
 
         if (string.IsNullOrEmpty(filing.AmendsId)
             || filing.Form is not (CanadaTaxForms.FormT4 or CanadaTaxForms.FormRl1)
-            || await _services.GetRequiredService<IPayrollFilingManager>().FindByIdAsync(filing.AmendsId, cancellationToken) is not { } filed
-            || await _services.GetRequiredService<ITaxFormManager>().FindByNameAsync(filing.Form, cancellationToken) is not { } form)
+            || await _filings.FindByIdAsync(filing.AmendsId, cancellationToken) is not { } filed
+            || await _forms.FindByNameAsync(filing.Form, cancellationToken) is not { } form)
         {
             return;
         }

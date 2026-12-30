@@ -1,17 +1,9 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Core.Security;
-using CrestApps.OrchardCore.Payroll.Core.Models;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
-using OrchardCore.Admin;
-using OrchardCore.Documents;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
-using OrchardCore.Notifications;
-using OrchardCore.Notifications.Models;
 
 namespace CrestApps.OrchardCore.Payroll.Core.Services;
 
@@ -20,11 +12,6 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 /// </summary>
 public sealed class PayrollTaxDueService : IPayrollTaxDueService
 {
-    /// <summary>
-    /// How many days before the due date people are told.
-    /// </summary>
-    public const int NoticeDays = 5;
-
     private readonly ITaxLiabilityService _liabilities;
     private readonly IPayrollFilingService _filings;
     private readonly IPayrollFilingManager _filingManager;
@@ -34,7 +21,6 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     private readonly TaxDepositCalendar _calendar;
     private readonly IEnumerable<ITaxAgencyProvider> _agencies;
     private readonly ILocalClock _localClock;
-    private readonly IServiceProvider _services;
     private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
@@ -51,7 +37,6 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     /// <param name="calendar">The deposit calendar.</param>
     /// <param name="agencies">The agencies, for their working days.</param>
     /// <param name="localClock">The site's clock, for its day.</param>
-    /// <param name="services">The services, for users and notifications when those features are on.</param>
     /// <param name="localizerFactory">Localizes the names of the forms.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public PayrollTaxDueService(
@@ -64,7 +49,6 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         TaxDepositCalendar calendar,
         IEnumerable<ITaxAgencyProvider> agencies,
         ILocalClock localClock,
-        IServiceProvider services,
         IStringLocalizerFactory localizerFactory,
         IStringLocalizer<PayrollTaxDueService> stringLocalizer)
     {
@@ -77,7 +61,6 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         _calendar = calendar;
         _agencies = agencies;
         _localClock = localClock;
-        _services = services;
         _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
@@ -143,81 +126,6 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
 
             return paid;
         }
-    }
-
-    /// <inheritdoc />
-    public async Task<int> NotifyAsync(CancellationToken cancellationToken = default)
-    {
-        if (_services.GetService<INotificationService>() is not { } notifications)
-        {
-            return 0;
-        }
-
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var documents = _services.GetRequiredService<IDocumentManager<PayrollTaxDueNotices>>();
-        var notices = await documents.GetOrCreateMutableAsync();
-        var changed = false;
-        var sent = 0;
-
-        foreach (var key in notices.Told.Where(told => told.Value < today.AddMonths(-2)).Select(told => told.Key).ToList())
-        {
-            changed |= notices.Told.Remove(key);
-        }
-
-        foreach (var employer in await _employers.GetAllAsync(cancellationToken))
-        {
-            // A few days back, so a day the site was down isn't missed.
-            var due = (await ListAsync(employer, today.AddDays(-NoticeDays), today.AddDays(NoticeDays), cancellationToken))
-                .Where(item => !notices.Told.TryGetValue(item.Key, out var told) || told != item.DueDate)
-                .ToList();
-
-            if (due.Count == 0)
-            {
-                continue;
-            }
-
-            var people = await PermissionHolders.ListUsersAsync(_services, PayrollPermissionTemplates.For(PayrollPermissions.ManagePayrollFilings, employer.ItemId, employer.Name));
-
-            foreach (var person in people)
-            {
-                await notifications.SendAsync(person, Message(employer, due), cancellationToken);
-                sent++;
-            }
-
-            // Nobody to tell yet: the next run tries again.
-            if (people.Count > 0)
-            {
-                foreach (var item in due)
-                {
-                    notices.Told[item.Key] = item.DueDate;
-                }
-
-                changed = true;
-            }
-        }
-
-        if (changed)
-        {
-            await documents.UpdateAsync(notices);
-        }
-
-        return sent;
-    }
-
-    private NotificationMessage Message(Employer employer, List<PayrollTaxDue> due)
-    {
-        var prefix = _services.GetService<IOptions<AdminOptions>>()?.Value.AdminUrlPrefix ?? "Admin";
-        var page = due.TrueForAll(item => item.IsFiling) ? "filings" : "liabilities";
-
-        return new NotificationMessage
-        {
-            Type = PayrollConstants.PayrollTaxDueNotificationType,
-            ReferenceId = $"{employer.ItemId}:{due[0].DueDate:yyyyMMdd}",
-            Subject = S["Payroll taxes of {0} are due on {1}", employer.Name, due[0].DueDate.ToString("d", CultureInfo.CurrentCulture)],
-            Summary = string.Join("; ", due.Select(item => S["{0} by {1}", item.Title, item.DueDate.ToString("d", CultureInfo.CurrentCulture)].Value)),
-            TextBody = string.Join(Environment.NewLine, due.Select(item => S["{0} by {1}", item.Title, item.DueDate.ToString("d", CultureInfo.CurrentCulture)].Value)),
-            Url = $"~/{prefix}/payroll/{page}?employerId={Uri.EscapeDataString(employer.ItemId)}",
-        };
     }
 
     private string Title(TaxLiabilityPeriod period)
