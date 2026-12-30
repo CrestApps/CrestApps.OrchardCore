@@ -19,6 +19,19 @@ SOCIAL = "SocialInsurance"
 TAXES = {
     # Compensation for work in the city, retirement deferrals included.
     ("MO", "STLPE"): {"category": SOCIAL},
+    # Gross pay for the 500 of a month: a retirement deferral doesn't lower it. The program is what a person whose other
+    # employer withholds it (Form TD 269) is exempt from; the employer still owes its own part.
+    ("CO", "DENEE"): {"category": SOCIAL, "program": "US-CO-DENVER-OPT"},
+    ("CO", "DENER"): {"category": SOCIAL},
+    # Kentucky's occupational license fees: gross pay for work done in the place, retirement deferrals included. The
+    # school districts' part is for residents who work in the county, and the county's mental health tax is on its own.
+    ("KY", None): {"category": SOCIAL, "workOnly": True},
+    ("KY", "FAYSD"): {"place": "Lexington", "suffix": "-SCHOOLS"},
+    ("KY", "BOONESD"): {"place": "Boone County", "suffix": "-SCHOOLS"},
+    ("KY", "BOONEMH"): {"suffix": "-MH"},
+    # Nothing at all under an amount a year, then all of it: no rule can say that, so the site is told one is missing.
+    ("KY", "BRAND"): {"skip": True},
+    ("KY", "IRV"): {"skip": True},
 }
 
 
@@ -59,12 +72,16 @@ def add_rules(state, year, add, rule_of, steps, brackets):
 
 def city(state, tax, version, start, end, add, rule_of):
     """A rate on wages, or an amount a month: one rule for each side, and for residents and others when they differ."""
-    place = f"US-{state}-{code_of(tax['place'])}"
-    more = TAXES.get((state, tax["code"]), {})
+    more = {**TAXES.get((state, None), {}), **TAXES.get((state, tax["code"]), {})}
+    if more.get("skip"):
+        return
+    place = f"US-{state}-{code_of(more.get('place', tax['place']))}"
     employer = tax["payer"] == "employer"
     common = {"Jurisdiction": place, "CollectedBy": f"US-{state}", "Category": more.get("category", INCOME)}
     if employer:
         common.update(Payer="Employer", ByPlaceOfWork=True)
+    if more.get("workOnly"):
+        common["ByPlaceOfWork"] = True
 
     def flat(rate, suffix, name, **fields):
         rule = rule_of({**version, "figures": {"rate": {"page": version.get("page")}}}, {})
@@ -82,6 +99,7 @@ def city(state, tax, version, start, end, add, rule_of):
         threshold = version.get("threshold")
         add(rule, place + ("-OPT-ER" if employer else "-OPT-EE"), tax["name"], start, end, {
             **common, "ByPlaceOfWork": True, "Source": "FixedAmount", "Method": "FixedAmount", "MonthlyAmount": number(version["fixedAmount"]),
+            **({"Program": more["program"]} if more.get("program") else {}),
             **({"MonthlyThreshold": number(threshold["amount"] if isinstance(threshold, dict) else threshold)} if threshold else {})})
         return
 
@@ -89,11 +107,15 @@ def city(state, tax, version, start, end, add, rule_of):
     if resident is None and other is None and version.get("rate") is None:
         return
     if employer:
-        flat(version["rate"], "-PET", tax["name"])
+        # An employer owes nothing on its residents' pay where the city says so.
+        flat(version["rate"], "-PET", tax["name"], **({"Residency": "Nonresident"} if resident == 0 and other else {}))
+    elif resident and other == 0:
+        # Residents only, on one more tax than everyone's.
+        flat(resident, more.get("suffix", "-R"), tax["name"], Residency="Resident")
     elif resident is None or other is None or resident == other:
         # Only where the work is done, for a tax that names no residents (an occupational license fee).
         only = {"ByPlaceOfWork": True} if resident is None and more.get("work", True) and tax["kind"] != "income" else {}
-        flat(version["rate"] if version.get("rate") is not None else resident if resident is not None else other, "-EIT", tax["name"], **only)
+        flat(version["rate"] if version.get("rate") is not None else resident if resident is not None else other, more.get("suffix", "-EIT"), tax["name"], **only)
     else:
         flat(resident, "-R", f"{tax['name']} (resident)", Residency="Resident")
         flat(other, "-NR", f"{tax['name']} (nonresident)", Residency="Nonresident")

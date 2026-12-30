@@ -1,0 +1,119 @@
+{
+  "jurisdiction": "US-WV",
+  "status": "unavailable",
+  "gaps": [
+    "City service fees: nothing recorded. www.charlestonwv.gov, www.cityofhuntington.com, parkersburgwv.gov, www.wheelingwv.gov, www.cityofweirton.com, morgantownwv.gov and code.wvlegislature.gov (section 8-13-13) are not allowed by the network settings. To be read by a person: https://parkersburgwv.gov/departments/finance/fees.php, https://www.charlestonwv.gov/sites/default/files/documents/2022-12/CSF%20ADMINISTRATIVE%20REGULATIONS%2012.22.pdf, https://www.wheelingwv.gov/media/Finance/City%20Service%20Fee/City%20Service%20Fee%20-%20Regulations.pdf, https://morgantownwv.gov/DocumentCenter/View/5347/MSF-Letter-for-New-Business",
+    "To find there: the amount and whether it is per week or per pay, employees working in several cities, minimum hours or weeks, returns, 2026 and 2027"
+  ],
+  "sources": [],
+  "taxes": [
+    {
+      "code": "CHAS",
+      "place": "Charleston",
+      "jurisdiction": "US-WV-CHARLESTON",
+      "level": "City",
+      "name": "Charleston city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "HTGN",
+      "place": "Huntington",
+      "jurisdiction": "US-WV-HUNTINGTON",
+      "level": "City",
+      "name": "Huntington city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "PKB",
+      "place": "Parkersburg",
+      "jurisdiction": "US-WV-PARKERSBURG",
+      "level": "City",
+      "name": "Parkersburg city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "WTN",
+      "place": "Weirton",
+      "jurisdiction": "US-WV-WEIRTON",
+      "level": "City",
+      "name": "Weirton city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "WHL",
+      "place": "Wheeling",
+      "jurisdiction": "US-WV-WHEELING",
+      "level": "City",
+      "name": "Wheeling city service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "MGTN",
+      "place": "Morgantown",
+      "jurisdiction": "US-WV-MORGANTOWN",
+      "level": "City",
+      "name": "Morgantown municipal service fee",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    }
+  ]
+}

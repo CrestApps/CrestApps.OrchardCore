@@ -648,7 +648,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
 
         // A category alone, and with each jurisdiction one of the codes counts differently in (IncomeTax@US-PA).
         var categories = _categories.Categories.Select(category => category.Name)
-            .Concat(amounts.Select(pair => pair.Code).Concat(year.Select(pair => pair.Code)).SelectMany(code => code.GetPayrollSettings().TaxTreatment.Keys))
+            .Concat(amounts.Select(pair => pair.Code).Concat(year.Select(pair => pair.Code)).SelectMany(code => code.TreatmentKeys()))
             .Distinct(StringComparer.Ordinal)
             .ToList();
         var request = new IncomeTaxRequest

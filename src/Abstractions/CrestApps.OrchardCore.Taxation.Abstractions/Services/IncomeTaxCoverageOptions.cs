@@ -14,6 +14,12 @@ public sealed class IncomeTaxCoverageOptions
     public List<IncomeTaxCoverage> Taxes { get; } = [];
 
     /// <summary>
+    /// Gets the states whose cities, counties or districts tax pay without a full list of them here, such as US-OH: a place
+    /// of one that a person lives or works in, with no rule and no covered tax, is said on the pay.
+    /// </summary>
+    public HashSet<string> StatesWithUnlistedPlaces { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Gets whether any tax of a jurisdiction, or one collected with its registration, is covered.
     /// </summary>
     /// <param name="jurisdiction">The jurisdiction, such as US or US-MI.</param>

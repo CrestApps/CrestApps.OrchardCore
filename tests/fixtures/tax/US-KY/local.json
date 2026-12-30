@@ -1,0 +1,2764 @@
+{
+  "jurisdiction": "US-KY",
+  "status": "partial",
+  "gaps": [
+    "The register lists 229 tax districts; the wage rate of 37 taxes was confirmed from ordinances, rate sheets and withholding forms filed in it. The other districts are only in the CSV and must not be used for withholding as they are: the rate column is free text, 50 rows have no rate, most rows say \"Net Profits\" or \"Gross Receipts\", most are from 2012 to 2018 without an effective date, and some are plainly misprinted",
+    "Shown to differ from the wage rate: West Buechel (0.25% in the register, 1.5% on wages), Grant County (2.5% in the register, 2.0% since July 1, 2026), Kenton County (a sliding scale with a misprinted second rate)",
+    "Large places not confirmed, read next: Covington, Florence, Owensboro, Daviess County, Richmond, Madison County, Georgetown and Scott County with its schools, Frankfort, Paducah, McCracken County, Newport, Kenton County, Campbell County, Warren County with its schools, Nicholasville. Their older scans are in the register; no 2026 rate or cap was read",
+    "Marion: ordinance 25-08 (July 1, 2025) raises the tax to 1.5% but leaves the paragraph on wages out of the text, so the wage rate is not recorded. Harrison County: the register holds the ordinance of the City of Russell instead of its own",
+    "City and county taxes in the same place: whether one is credited against the other (KRS 68.197 and the ordinances) was not read; apps.legislature.ky.gov is not allowed by the network settings. Decision needed before two Kentucky taxes are withheld together",
+    "Boone County: the 2027 sheet with the new caps is not in the register yet. Walton and Boone County both apply in Walton unless a credit exists: not read",
+    "Most documents are scans read by eye; page numbers are the pages of the PDF",
+    "W-2 boxes 18 to 20: no locality name was found in these documents"
+  ],
+  "sources": [
+    {
+      "id": "us-ky-sos-occupational-register",
+      "agency": "Kentucky Secretary of State",
+      "title": "Occupational Tax: register of all tax districts (Excel export of the register)",
+      "edition": "as published 2026-12-30; the districts file and update their own rows",
+      "url": "https://web.sos.ky.gov/occupationaltax/",
+      "sha256": "726fb405016eee19d38401a873fd67b8332520d94454101d8b4320ed37dbf7a8",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-louisville-101-287",
+      "agency": "Louisville Metro (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 110, Series 2008, chapter 110 Occupational License Tax (scan)",
+      "edition": "Series 2008; the register names a Series 2022 text that is not filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/101-287.pdf",
+      "sha256": "a0fa33240b1f10a22fd3352db794bb73945ece04037e38a54ad45bbbccbdc66e",
+      "fetched": "2026-12-30",
+      "pages": 43,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-louisville-101-816",
+      "agency": "Louisville Metro Revenue Commission (filed with the Kentucky Secretary of State)",
+      "title": "Form OL-3 Instructions (scan)",
+      "edition": "as filed; the form with it is OL-3 2017 V1.0",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/101-816.pdf",
+      "sha256": "d227ba18bde5ec33c43e94635a25805c0dca91a1e7b6aa7e6b9d5443fb532e47",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-lexington-94-273",
+      "agency": "Lexington-Fayette Urban County Government (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 13, Licenses and Regulations (scan)",
+      "edition": "as filed, last amendment shown 10-14-2010",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/94-273.pdf",
+      "sha256": "0f2d33ac53c2d3a494fe19f1d3f3fe70b4b1605480064b8bc2d6f3c70d967b87",
+      "fetched": "2026-12-30",
+      "pages": 23,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-fayette-schools-60-171",
+      "agency": "Fayette County School District (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license tax resolution, Order J-7 (scan)",
+      "edition": "Adopted 11/19/2007",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/60-171.pdf",
+      "sha256": "adb1facaf6a251418f32000313d3dac2e854b1eadd640f8ca269f308f37f8171",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-boone-county-16-1392",
+      "agency": "Boone County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Tax Rates for 2026, quarterly payroll taxes",
+      "edition": "2026, information current as of November 10, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/16-1392.pdf",
+      "sha256": "cd424242089f975251949a3c174cb98c42b1522cda339181e915cdd4131e2320",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-walton-243-1390",
+      "agency": "City of Walton (filed with the Kentucky Secretary of State)",
+      "title": "Form W-1, Quarterly Withholding Tax Return for 2026",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/243-1390.pdf",
+      "sha256": "a1c98e8f3f0fd964dd3bd8fd05f1cc713d65046dc3c968efacaa296d0743b9f0",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-walton-243-1391",
+      "agency": "City of Walton (filed with the Kentucky Secretary of State)",
+      "title": "Form W-1, Quarterly Withholding Tax Return for 2027",
+      "edition": "2027",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/243-1391.pdf",
+      "sha256": "a95581d2ddb47c376a98fe3bbc8411267b5266c0a6c92030e934af07f21070f9",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ky-walton-243-1321",
+      "agency": "City of Walton (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2024-17 (scan)",
+      "edition": "2024-17",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/243-1321.pdf",
+      "sha256": "5c73395623fe50f99d8085c92acb705b9afd85819f0770474b9e9e1b82982d4e",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-ashland-9-1310",
+      "agency": "City of Ashland (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 124, 2025, occupational license fee",
+      "edition": "2025, register: effective 1/1/2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/9-1310.pdf",
+      "sha256": "79a09cf8b3deeb22d93755e6cc0833d00bc0e8ed8bb217c4ace413bcce2b8eb8",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-ashland-9-1312",
+      "agency": "City of Ashland (filed with the Kentucky Secretary of State)",
+      "title": "Form OLF-1, Employer's Return of License Fee Withheld",
+      "edition": "as filed, 2.375%",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/9-1312.pdf",
+      "sha256": "d7b5f9bf8ef148c919f8eb3f9b5559f10dca7c9f5b73c1b32a7b7032384741ed",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-bowling-green-18-1290",
+      "agency": "City of Bowling Green (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance BG2023-6 (scan)",
+      "edition": "Adopted May 2, 2023, effective January 1, 2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/18-1290.pdf",
+      "sha256": "50a24fcfac2d66eb0a7b875596d1e9bbf255d4cdb337d892d50cdf7af875aa94",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2024-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-elizabethtown-52-1212",
+      "agency": "City of Elizabethtown (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 13-2023 (scan)",
+      "edition": "Effective January 1, 2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/52-1212.pdf",
+      "sha256": "821c96590f2db18e2fc288e770ee915de6d1c48381a4b67d5a4bbc19ba4f194e",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2024-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-elizabethtown-52-1210",
+      "agency": "City of Elizabethtown (filed with the Kentucky Secretary of State)",
+      "title": "Occupational and net profits license fee tip sheet",
+      "edition": "as of 1/1/2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/52-1210.pdf",
+      "sha256": "6715a3e503499b343727ffdfff953f2c30151dbd0b503ec51a824076cf8c33db",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-henderson-76-1412",
+      "agency": "City of Henderson (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 21 article III, business and occupational license fees",
+      "edition": "Supplement 45, created 2026-05-06",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/76-1412.pdf",
+      "sha256": "e512950957ccbd7ccdc135b3a1457553c567e11f1e1c657c2eb94d6c31243c75",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-hopkinsville-81-1335",
+      "agency": "City of Hopkinsville (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 09-2026",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/81-1335.pdf",
+      "sha256": "7fb009b6e52f981a77863e4021195625173643f3bbf9a3fc4e1e6778ef7772ac",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-glasgow-71-1228",
+      "agency": "City of Glasgow (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 110",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/71-1228.pdf",
+      "sha256": "190ca7a82588eb9d1052b827bb7f3a9203d73ab4079877a9abb346f63940e9b4",
+      "fetched": "2026-12-30",
+      "pages": 8,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-adair-county-239-1309",
+      "agency": "Adair County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license tax ordinance (scan)",
+      "edition": "Adopted October 2025, effective January 1, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/239-1309.pdf",
+      "sha256": "0bddd181cad59a7cf85b90181036cc0dcdbf87d02569a2f0d83eccc2b7b40a98",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-bourbon-county-17-1221",
+      "agency": "Bourbon County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 04-11-24-01 with minutes (scan)",
+      "edition": "Effective July 1, 2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/17-1221.pdf",
+      "sha256": "3db2bc6c7dfb8ee2f51c74c0241a6247da737cf0d915c3a572ea62a7cb7233a7",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2024-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-brandenburg-244-1330",
+      "agency": "City of Brandenburg (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 648 (scan)",
+      "edition": "Effective July 1, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/244-1330.pdf",
+      "sha256": "086cde6a3ee1162a92c2e5546cb54e45e60ae0c6c4ec2a41e300da6d47c772f5",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-campbellsville-32-1394",
+      "agency": "Campbellsville Occupational Tax Office (filed with the Kentucky Secretary of State)",
+      "title": "Employer's Quarterly Return of License Fee Withheld",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/32-1394.pdf",
+      "sha256": "035251498a661587f3a7318de69385c6dfd69f1fb2cb15d3deb16bcc527cdea3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-carroll-county-33-1203",
+      "agency": "Carroll County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license ordinance (scan)",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/33-1203.pdf",
+      "sha256": "fee236ea1d11d0eefe2e311b343e670cc1bc26ff40684b40cf8337b7b26eb8ff",
+      "fetched": "2026-12-30",
+      "pages": 17,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-carroll-county-33-1225",
+      "agency": "Carroll County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Form CCOC-Q, Employer's Return of License Fee Withheld (scan)",
+      "edition": "Rev. 02/02/24",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/33-1225.pdf",
+      "sha256": "9adce84a145e9a85eac581c2ff9c2359c6a1e9ab29325e01e5baa6b65366d458",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-crittenden-county-230-1282",
+      "agency": "Crittenden County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 25-O-003, notice of passage and summary (scan)",
+      "edition": "Adopted April 29, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/230-1282.pdf",
+      "sha256": "c80647540bff12737c74b0c1e1f24114444360df99ab3b4a0e501274c3132a41",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-04-29",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-crittenden-county-230-1284",
+      "agency": "Crittenden County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Employer's Quarterly Return of License Fee Withheld",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/230-1284.pdf",
+      "sha256": "8b96e4ffc67bf212746c973159392633329162b2c6bf703ea47da336e08fff46",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-dayton-47-1272",
+      "agency": "City of Dayton (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license fee ordinance, chapter 110 (scan)",
+      "edition": "Second reading June 6, 2023",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/47-1272.pdf",
+      "sha256": "5e06dd4308d728c38905bb79dd7194404c5beafe38c1846589929314f405cf5a",
+      "fetched": "2026-12-30",
+      "pages": 14,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-franklin-64-1352",
+      "agency": "City of Franklin (filed with the Kentucky Secretary of State)",
+      "title": "Employers Quarterly Return, Payroll/Occupational Tax Withheld",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/64-1352.pdf",
+      "sha256": "a3ba47d3569314e939e68a62740cf2319e34874fa4ef4995c6810db5fc712c6c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-grant-county-240-1332",
+      "agency": "Grant County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 0006-2026-0298 (scan)",
+      "edition": "Effective July 1, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/240-1332.pdf",
+      "sha256": "ba3bd306dba605b92aca64efd113726cf72b6a5947289d8c50f240363dd0b7d4",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-hardin-industrial-236-1319",
+      "agency": "Hardin County Industrial Tax District (filed with the Kentucky Secretary of State)",
+      "title": "Form PR100, Employer's Return of License Fee Withheld (scan)",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/236-1319.pdf",
+      "sha256": "35b23a13d3732cdde47cce409e1dc762d0fb5c1f93dc4379ee90418eade70fc8",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-harrodsburg-73-1215",
+      "agency": "City of Harrodsburg (filed with the Kentucky Secretary of State)",
+      "title": "Occupational License Application",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/73-1215.pdf",
+      "sha256": "681adb5f9285c34bf71045ae5e10c80a3ad420a3c3a6e234e7fd251a9a0dbc48",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-hart-county-74-1258",
+      "agency": "Hart County Occupational Tax Administrator (filed with the Kentucky Secretary of State)",
+      "title": "Occupational tax information and application",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/74-1258.pdf",
+      "sha256": "8de2ef091d3b49b3767a119503d3127c06a996ec9945b1ce5ab2a04cf0298666",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-hazard-75-1205",
+      "agency": "City of Hazard (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 2021-01 (scan)",
+      "edition": "2021",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/75-1205.pdf",
+      "sha256": "bd02cc36cdc4b749ce57276b529bc23f09ab7838afc6f897cc46fa70cae96525",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-irvington-242-1317",
+      "agency": "City of Irvington (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2025-06 (scan)",
+      "edition": "Passed November 24, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/242-1317.pdf",
+      "sha256": "ebae85592b27d1b3f5b697cb2577fad0f57b25f00bb2ec07df61881c351d68f2",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2025-11-24",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-irvington-242-1334",
+      "agency": "City of Irvington (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2026-01-01, amendment (scan)",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/242-1334.pdf",
+      "sha256": "a43251d43f27bab3491276217d77259d053a20a5b0b307d360964387a17ed2f2",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-montgomery-county-120-1346",
+      "agency": "Montgomery County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license ordinance with notice (scan)",
+      "edition": "Effective July 1, 2019",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/120-1346.pdf",
+      "sha256": "2ea0cc2c935f43bf25274b199b7fede31f28da6c6ccca06d872510010f117bac",
+      "fetched": "2026-12-30",
+      "pages": 18,
+      "effectiveFrom": "2019-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-robertson-county-144-1425",
+      "agency": "Robertson County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Letter to business owners on the occupational tax",
+      "edition": "Effective January 1, 2027",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/144-1425.pdf",
+      "sha256": "9643914b888cbabf9a03b90ab09549a4bde01bae2db20f2f5bcd40feea80f8bc",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-robertson-county-144-1426",
+      "agency": "Robertson County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Employer's Return of Employee's Occupational Tax Withheld",
+      "edition": "Ordinance 2026-03, effective January 1, 2027",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/144-1426.pdf",
+      "sha256": "a0af9011e99aacafdedc28c9a6b37ebc17477ea82440cb50e7d92853f284242f",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-rockcastle-county-145-1324",
+      "agency": "Rockcastle County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 10-14-25 (scan)",
+      "edition": "Adopted October 14, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/145-1324.pdf",
+      "sha256": "e636a2ff4cf2307a2f2c071c7bbeb74221d223931ca57d48c0b805f8a2b2152b",
+      "fetched": "2026-12-30",
+      "pages": 12,
+      "effectiveFrom": "2025-10-14",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-russell-147-1262",
+      "agency": "City of Russell (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance #17, 2021 (scan; its twin is filed under Harrison County by mistake)",
+      "edition": "Effective January 1, 2022",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/147-1262.pdf",
+      "sha256": "743c59148b55dc092daf45efa3be10cb32bfce6d12038a7c96aac4c728ba0732",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-russell-147-1267",
+      "agency": "City of Russell (filed with the Kentucky Secretary of State)",
+      "title": "Employer's return of license fee withheld",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/147-1267.pdf",
+      "sha256": "db8732e878caa9aef00c69f1d71f21c724f76b084ddd5516529fe396bde959a6",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-salem-245-1337",
+      "agency": "City of Salem (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2026-05 with minutes (scan)",
+      "edition": "Adopted June 30, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/245-1337.pdf",
+      "sha256": "f119a2495e8084c3ed8ed6e908cd7d7f2d140bd4bd1f486502fb9676094ea404",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2026-06-30",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-salem-245-1355",
+      "agency": "City of Salem (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance amending 2026-05, payment dates (scan)",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/245-1355.pdf",
+      "sha256": "48c9c2a431907445075cd10aa379c8183b5734468b29b25b2c39afa406b93132",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-shelby-county-153-1384",
+      "agency": "Shelby County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 112, business and occupation license fees",
+      "edition": "as filed, Ord. 12-04-09",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/153-1384.pdf",
+      "sha256": "f0b2da0a3d858041a98e3874b2fe8e2c02e27b3baba069bce5f3e8314a8f4674",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-shelby-county-153-1385",
+      "agency": "Shelby County Occupational License Office (filed with the Kentucky Secretary of State)",
+      "title": "Quarterly return notice with due dates",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/153-1385.pdf",
+      "sha256": "8e2e3c989339118f2251b69d0ed3c121462bbd79c92fb626da781f7384f277c6",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-springfield-158-1281",
+      "agency": "City of Springfield (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 2023-008 (scan)",
+      "edition": "Passed July 11, 2023",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/158-1281.pdf",
+      "sha256": "a87f09612a189b2a0d72ade0c18bc5503706cecef5f8db75a2cb27ca2d7a6e5a",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2023-07-19",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-vine-grove-229-1331",
+      "agency": "City of Vine Grove (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance #2024-13, chapter 110 (scan)",
+      "edition": "Passed January 13, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/229-1331.pdf",
+      "sha256": "dbc9b9d953f18fbd08ce64419b2c3dc53ca040b260985c98267f6f9f782dc141",
+      "fetched": "2026-12-30",
+      "pages": 16,
+      "effectiveFrom": "2025-01-13",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-west-buechel-170-1280",
+      "agency": "City of West Buechel (filed with the Kentucky Secretary of State)",
+      "title": "Application for Business License",
+      "edition": "as filed, quotes Ordinance 269, Series 2017",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/170-1280.pdf",
+      "sha256": "a511704299298f0da1125a03243661d1927208659e076e8aa504dbd6f81f4a92",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-whitesville-246-1364",
+      "agency": "City of Whitesville (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license tax ordinance (scan)",
+      "edition": "Adopted July 7, 2026, effective with the first full pay period of October 1, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/246-1364.pdf",
+      "sha256": "5bf0f771642cd803994de9d5a93634de6b593c4964b8cad0dca2a672ae4a257d",
+      "fetched": "2026-12-30",
+      "pages": 12,
+      "effectiveFrom": "2026-10-01",
+      "effectiveTo": null
+    }
+  ],
+  "taxes": [
+    {
+      "code": "LOU",
+      "place": "Louisville",
+      "jurisdiction": "US-KY-LOUISVILLE",
+      "level": "County",
+      "name": "Louisville Metro occupational license tax with transit and school board parts",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.022,
+            "nonresidentRate": 0.0145,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-sos-occupational-register",
+            "page": 1,
+            "note": "The register row has no date for this rate and names the ordinance as \"LMCO 110, Series 2022\"; it is the standing rate as published on 2026-12-30."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.022,
+            "nonresidentRate": 0.0145,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-sos-occupational-register",
+            "page": 1,
+            "note": "The register row has no date for this rate and names the ordinance as \"LMCO 110, Series 2022\"; it is the standing rate as published on 2026-12-30."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay as defined in KRS 67.750(2), including public employee contributions picked up under section 414(h) and non-cash fringe benefits taxable for federal income tax [us-ky-louisville-101-287 p. 2]. KRS 67.750 itself was not read (apps.legislature.ky.gov is not allowed by the network settings); ordinances of other Kentucky places that repeat its text add back pre-tax retirement and section 125",
+      "rules": [
+        "Residents 2.2%: 1.25% Louisville Metro, 0.2% transit (TARC), 0.75% Louisville and Anchorage school boards; nonresidents 1.45%, without the school part [us-ky-sos-occupational-register p. 1 (row 101); us-ky-louisville-101-816 p. 1; us-ky-louisville-101-287 p. 9-10]",
+        "Only for work done in Louisville Metro (Jefferson County), whoever lives there; time worked outside is refunded on the Application for Employee Refund [us-ky-louisville-101-816 p. 1]",
+        "Exempt: Kentucky National Guard pay for active duty training, unit assemblies and annual field training; precinct workers; ordained ministers for their ministry [us-ky-louisville-101-287 p. 12-14]"
+      ],
+      "returns": {
+        "forms": "Quarterly by the last day of the month after the quarter; monthly by the 15th of the next month when the tax withheld in any of the preceding four quarters was over 3,000 [us-ky-louisville-101-287 p. 17-18]"
+      },
+      "w2": null
+    },
+    {
+      "code": "LEX",
+      "place": "Lexington",
+      "jurisdiction": "US-KY-LEXINGTON",
+      "level": "County",
+      "name": "Lexington-Fayette occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0225,
+            "nonresidentRate": 0.0225,
+            "rate": 0.0225,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-lexington-94-273",
+            "page": 8,
+            "note": "The filed code text is older (last amendment shown 2010); the register row and the 2025 return (Rev. 12/25, 2.25%) show the same rate. No end date."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0225,
+            "nonresidentRate": 0.0225,
+            "rate": 0.0225,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-lexington-94-273",
+            "page": 8,
+            "note": "The filed code text is older (last amendment shown 2010); the register row and the 2025 return (Rev. 12/25, 2.25%) show the same rate. No end date."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-lexington-94-273 p. 3]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-lexington-94-273 p. 8, sec. 13-4(a)]",
+        "Work in and outside: the share of the pay for the work done inside [us-ky-lexington-94-273 p. 8-9]",
+        "People aged 65 or older: the first 3,000 of pay is exempt [us-ky-lexington-94-273 p. 11, sec. 13-6(b)]",
+        "Exempt: Kentucky National Guard training pay, precinct workers [us-ky-lexington-94-273 p. 11]. Household workers are not withheld [us-ky-lexington-94-273 p. 13]",
+        "The school district tax of 0.5% for residents comes on top: see FAYSD"
+      ],
+      "returns": {
+        "forms": "Quarterly by the last day of the next month; 300 or more withheld in a quarter: monthly, the first two months within 15 days, the third by the end of the month after the quarter; reconciliation with W-2 copies by February 28 [us-ky-lexington-94-273 p. 12-13]"
+      },
+      "w2": null
+    },
+    {
+      "code": "FAYSD",
+      "place": "Fayette County Public Schools",
+      "jurisdiction": "US-KY-FAYETTE COUNTY SCHOOLS",
+      "level": "SchoolDistrict",
+      "name": "Fayette County school district occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.005,
+            "nonresidentRate": 0,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-fayette-schools-60-171",
+            "page": 5,
+            "note": "Resolution of 2007; the register row (0.5%) is unchanged. No end date."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.005,
+            "nonresidentRate": 0,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-fayette-schools-60-171",
+            "page": 5,
+            "note": "Resolution of 2007; the register row (0.5%) is unchanged. No end date."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-fayette-schools-60-171 p. 2]",
+      "rules": [
+        "Residents of Fayette County only, for work done in Fayette County [us-ky-fayette-schools-60-171 p. 5, sec. 3(1)(a)]",
+        "Exempt: Kentucky National Guard training pay, precinct workers [us-ky-fayette-schools-60-171 p. 5]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "BOONE",
+      "place": "Boone County",
+      "jurisdiction": "US-KY-BOONE",
+      "level": "County",
+      "name": "Boone County payroll tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.008,
+            "nonresidentRate": 0.008,
+            "rate": 0.008,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": 79494,
+            "yearlyMaximum": 635.95,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-boone-county-16-1392",
+            "page": 1,
+            "note": ""
+          }
+        ],
+        "2027": []
+      },
+      "wages": "Gross compensation, no pre-tax deductions allowed [us-ky-boone-county-16-1392 p. 1]",
+      "rules": [
+        "Any employee working in Boone County or receiving compensation deriving from Boone County [us-ky-boone-county-16-1392 p. 1]",
+        "Cap adjusted every year: 2027 not published in the register yet",
+        "Employees in a tax increment (TIF) district may be reported separately; the sheet lists the streets [us-ky-boone-county-16-1392 p. 1]"
+      ],
+      "returns": {
+        "forms": "Quarterly payroll tax return [us-ky-boone-county-16-1392 p. 1]; dates not stated on this sheet"
+      },
+      "w2": null
+    },
+    {
+      "code": "BOONEMH",
+      "place": "Boone County",
+      "jurisdiction": "US-KY-BOONE",
+      "level": "District",
+      "name": "Boone County mental health tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0015,
+            "nonresidentRate": 0.0015,
+            "rate": 0.0015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": 16666,
+            "yearlyMaximum": 25,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-boone-county-16-1392",
+            "page": 1,
+            "note": "The maximum of 25.00 is printed; 16,666 x 0.15% = 24.999."
+          }
+        ],
+        "2027": []
+      },
+      "wages": "Gross compensation, no pre-tax deductions allowed [us-ky-boone-county-16-1392 p. 1]",
+      "rules": [
+        "Any employee working in Boone County or receiving compensation deriving from Boone County [us-ky-boone-county-16-1392 p. 1]"
+      ],
+      "returns": {
+        "forms": "With the Boone County payroll tax"
+      },
+      "w2": null
+    },
+    {
+      "code": "BOONESD",
+      "place": "Boone County Schools",
+      "jurisdiction": "US-KY-BOONE COUNTY SCHOOLS",
+      "level": "SchoolDistrict",
+      "name": "Boone County Board of Education tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.005,
+            "nonresidentRate": 0,
+            "rate": null,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-boone-county-16-1392",
+            "page": 1,
+            "note": ""
+          }
+        ],
+        "2027": []
+      },
+      "wages": "Gross compensation, no pre-tax deductions allowed [us-ky-boone-county-16-1392 p. 1]; no maximum [us-ky-boone-county-16-1392 p. 1]",
+      "rules": [
+        "Only when the employee BOTH works in and lives in the Boone County school district; residents of the Walton-Verona district are not subject [us-ky-boone-county-16-1392 p. 1]"
+      ],
+      "returns": {
+        "forms": "With the Boone County payroll tax"
+      },
+      "w2": null
+    },
+    {
+      "code": "WALTON",
+      "place": "Walton",
+      "jurisdiction": "US-KY-WALTON",
+      "level": "City",
+      "name": "City of Walton payroll tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": 184500,
+            "yearlyMaximum": 3690,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-walton-243-1390",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": 192300,
+            "yearlyMaximum": 3846,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-walton-243-1391",
+            "page": 1
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-walton-243-1321 p. 2]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-walton-243-1321 p. 5]",
+        "Exempt: Kentucky National Guard training pay, precinct workers [us-ky-walton-243-1321 p. 5]",
+        "Administered by Boone County Fiscal Court [us-ky-walton-243-1390 p. 1]"
+      ],
+      "returns": {
+        "forms": "Form W-1 quarterly: 2026 due 04/30, 07/31, 11/02/26 and 02/01/27 [us-ky-walton-243-1390 p. 1]; 2027 due 04/30, 08/02, 11/01/27 and 01/31/28 [us-ky-walton-243-1391 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "ASH",
+      "place": "Ashland",
+      "jurisdiction": "US-KY-ASHLAND",
+      "level": "City",
+      "name": "Ashland occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02375,
+            "nonresidentRate": 0.02375,
+            "rate": 0.02375,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-ashland-9-1310",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.02375,
+            "nonresidentRate": 0.02375,
+            "rate": 0.02375,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-ashland-9-1310",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Salaries, wages, commissions, bonuses, tips, vacation, holiday, sick and separation pay; employee contributions to retirement plans (401(k), 403(b), 457...) and to section 125 and 132 plans are subject, so they do not reduce it [us-ky-ashland-9-1310 p. 3]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-ashland-9-1310 p. 2]",
+        "Work in and outside: share of hours; commissions by share of sales; no split for employees based in the city whose travel is incidental [us-ky-ashland-9-1310 p. 5]",
+        "Occasional entry to report or get instructions does not make outside work subject [us-ky-ashland-9-1310 p. 5]",
+        "Not subject: pensions, disability and workers compensation payments, employer contributions to qualified plans, expense refunds, Kentucky National Guard training pay, domestic workers [us-ky-ashland-9-1310 p. 3-4]"
+      ],
+      "returns": {
+        "forms": "Quarterly by the last day of the next month; monthly by the last day of the next month when over 3,000 was withheld in any of the preceding four quarters; yearly list with W-2 copies by February 28 [us-ky-ashland-9-1310 p. 5-6; us-ky-ashland-9-1312 p. 2]"
+      },
+      "w2": null
+    },
+    {
+      "code": "BG",
+      "place": "Bowling Green",
+      "jurisdiction": "US-KY-BOWLING GREEN",
+      "level": "City",
+      "name": "Bowling Green occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-bowling-green-18-1290",
+            "page": "2-3",
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-bowling-green-18-1290",
+            "page": "2-3",
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Gross wages and compensation for work done in the city [us-ky-bowling-green-18-1290 p. 2-3]; pre-tax retirement and section 125 are not mentioned in the filed amendment",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-bowling-green-18-1290 p. 2]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "ETOWN",
+      "place": "Elizabethtown",
+      "jurisdiction": "US-KY-ELIZABETHTOWN",
+      "level": "City",
+      "name": "Elizabethtown occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0195,
+            "nonresidentRate": 0.0195,
+            "rate": 0.0195,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-elizabethtown-52-1212",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0195,
+            "nonresidentRate": 0.0195,
+            "rate": 0.0195,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-elizabethtown-52-1212",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the city [us-ky-elizabethtown-52-1212 p. 2]; pre-tax retirement and section 125 are not mentioned in the filed amendment",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-elizabethtown-52-1212 p. 2]",
+        "Exempt: Kentucky National Guard training pay, precinct workers [us-ky-elizabethtown-52-1212 p. 2]",
+        "The filed reconciliation form still prints 1.35% in a column heading beside \"1.95% new rate 2024\": 1.35% is the old rate"
+      ],
+      "returns": {
+        "forms": "Employer's Quarterly Return of License Fee Withheld for every quarter, also without wages; yearly reconciliation by February 28 [us-ky-elizabethtown-52-1210 p. 1; form 52-1209 of the register]"
+      },
+      "w2": null
+    },
+    {
+      "code": "HEND",
+      "place": "Henderson",
+      "jurisdiction": "US-KY-HENDERSON",
+      "level": "City",
+      "name": "Henderson occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0165,
+            "nonresidentRate": 0.0165,
+            "rate": 0.0165,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-henderson-76-1412",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0165,
+            "nonresidentRate": 0.0165,
+            "rate": 0.0165,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-henderson-76-1412",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-henderson-76-1412 p. 1]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-henderson-76-1412 p. 4]",
+        "Work in and outside: the share of the pay for the work done inside [us-ky-henderson-76-1412 p. 7]",
+        "Exempt: Kentucky National Guard training pay [us-ky-henderson-76-1412 p. 6]"
+      ],
+      "returns": {
+        "forms": "Quarterly by the last day of January, April, July and October; monthly by the 15th of the next month when over 3,000 was withheld in any of the preceding four quarters [us-ky-henderson-76-1412 p. 8]"
+      },
+      "w2": null
+    },
+    {
+      "code": "HOPK",
+      "place": "Hopkinsville",
+      "jurisdiction": "US-KY-HOPKINSVILLE",
+      "level": "City",
+      "name": "Hopkinsville occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0195,
+            "nonresidentRate": 0.0195,
+            "rate": 0.0195,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hopkinsville-81-1335",
+            "page": 1,
+            "note": "The ordinance of 2026 restates the 1.95% for wages (net profits 1.3%), as the older register row does; no end date."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0195,
+            "nonresidentRate": 0.0195,
+            "rate": 0.0195,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hopkinsville-81-1335",
+            "page": 1,
+            "note": "The ordinance of 2026 restates the 1.95% for wages (net profits 1.3%), as the older register row does; no end date."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the city [us-ky-hopkinsville-81-1335 p. 1]; pre-tax retirement and section 125 are not mentioned in the filed amendment",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-hopkinsville-81-1335 p. 1]",
+        "No tax for people employed entirely outside the city, or in it four hours or less a week to report, get instructions or meet [us-ky-hopkinsville-81-1335 p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "GLAS",
+      "place": "Glasgow",
+      "jurisdiction": "US-KY-GLASGOW",
+      "level": "City",
+      "name": "Glasgow occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0175,
+            "nonresidentRate": 0.0175,
+            "rate": 0.0175,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-glasgow-71-1228",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0175,
+            "nonresidentRate": 0.0175,
+            "rate": 0.0175,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-glasgow-71-1228",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-glasgow-71-1228 p. 1]",
+      "rules": [
+        "One rate for every person working in the city, for work done in it [us-ky-glasgow-71-1228 p. 2]",
+        "Work in and outside: the share of the pay for the work done inside [us-ky-glasgow-71-1228 p. 4]"
+      ],
+      "returns": {
+        "forms": "Quarterly, on or before the end of the month after the quarter [us-ky-glasgow-71-1228 p. 4]"
+      },
+      "w2": null
+    },
+    {
+      "code": "ADAIR",
+      "place": "Adair County",
+      "jurisdiction": "US-KY-ADAIR",
+      "level": "County",
+      "name": "Adair County occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.005,
+            "nonresidentRate": 0.005,
+            "rate": 0.005,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-adair-county-239-1309",
+            "page": 3,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.005,
+            "nonresidentRate": 0.005,
+            "rate": 0.005,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-adair-county-239-1309",
+            "page": 3,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-adair-county-239-1309 p. 2]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-adair-county-239-1309 p. 3]",
+        "Exempt: Kentucky National Guard training pay [us-ky-adair-county-239-1309 p. 3]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "BOURBON",
+      "place": "Bourbon County",
+      "jurisdiction": "US-KY-BOURBON",
+      "level": "County",
+      "name": "Bourbon County occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0125,
+            "nonresidentRate": 0.0125,
+            "rate": 0.0125,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-bourbon-county-17-1221",
+            "page": 3,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0125,
+            "nonresidentRate": 0.0125,
+            "rate": 0.0125,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-bourbon-county-17-1221",
+            "page": 3,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the county [us-ky-bourbon-county-17-1221 p. 3]; pre-tax items are not mentioned in the filed amendment",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-bourbon-county-17-1221 p. 3]",
+        "Effective date July 1, 2024 by vote of the fiscal court [us-ky-bourbon-county-17-1221 p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "BRAND",
+      "place": "Brandenburg",
+      "jurisdiction": "US-KY-BRANDENBURG",
+      "level": "City",
+      "name": "Brandenburg occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.00333,
+            "nonresidentRate": 0.00333,
+            "rate": 0.00333,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 20000,
+              "per": "year"
+            },
+            "wageBase": 200000,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-brandenburg-244-1330",
+            "page": 3,
+            "note": "Printed as \"one-third percent (0.333%)\" and as 1/3% in the summary. The threshold is an exemption of the whole pay below 20,000 a year, not a deduction."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.00333,
+            "nonresidentRate": 0.00333,
+            "rate": 0.00333,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 20000,
+              "per": "year"
+            },
+            "wageBase": 200000,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-brandenburg-244-1330",
+            "page": 3,
+            "note": "Printed as \"one-third percent (0.333%)\" and as 1/3% in the summary. The threshold is an exemption of the whole pay below 20,000 a year, not a deduction."
+          }
+        ]
+      },
+      "wages": "All compensation for work done in the city [us-ky-brandenburg-244-1330 p. 4]; the definition of compensation was not read for pre-tax items",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-brandenburg-244-1330 p. 4]",
+        "Nothing for an employee who earns less than 20,000 a year; pay over 200,000 a year is exempt [us-ky-brandenburg-244-1330 p. 4]",
+        "Work in and outside: the share of the pay for the work done inside [us-ky-brandenburg-244-1330 p. 5]",
+        "Exempt: Kentucky National Guard training pay, precinct workers, pensions, disability and workers compensation payments [us-ky-brandenburg-244-1330 p. 4-5]"
+      ],
+      "returns": {
+        "forms": "Quarterly by the last day of January, April, July and October; monthly by the 15th when over 3,000 was withheld in any of the preceding four quarters [us-ky-brandenburg-244-1330 p. 5]"
+      },
+      "w2": null
+    },
+    {
+      "code": "CAMPBV",
+      "place": "Campbellsville",
+      "jurisdiction": "US-KY-CAMPBELLSVILLE",
+      "level": "City",
+      "name": "Campbellsville occupational tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-campbellsville-32-1394",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-campbellsville-32-1394",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ]
+      },
+      "wages": "Gross wages: salaries, wages, commissions and any compensation of employees working in the city [us-ky-campbellsville-32-1394 p. 1]",
+      "rules": [
+        "Only for work done in the city [us-ky-campbellsville-32-1394 p. 1]"
+      ],
+      "returns": {
+        "forms": "Quarterly by April 30, July 31, October 31 and January 31; W-2 copies with the last return by January 31 [us-ky-campbellsville-32-1394 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "CARROLL",
+      "place": "Carroll County",
+      "jurisdiction": "US-KY-CARROLL",
+      "level": "County",
+      "name": "Carroll County occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-carroll-county-33-1225",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-carroll-county-33-1225",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-carroll-county-33-1203 p. 3]",
+      "rules": [],
+      "returns": {
+        "forms": "Quarterly by April 30, July 31, October 31 and January 31 [us-ky-carroll-county-33-1225 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "CRITT",
+      "place": "Crittenden County",
+      "jurisdiction": "US-KY-CRITTENDEN",
+      "level": "County",
+      "name": "Crittenden County occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-crittenden-county-230-1284",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-crittenden-county-230-1284",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Gross salary, wages and other compensation less what is not subject [us-ky-crittenden-county-230-1284 p. 1]",
+      "rules": [
+        "Rate raised to 1.5% for occupation and net profits by the ordinance of April 2025 [us-ky-crittenden-county-230-1282 p. 1]"
+      ],
+      "returns": {
+        "forms": "Quarterly by April 30, July 31, October 31 and January 31 [us-ky-crittenden-county-230-1284 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "DAYTON",
+      "place": "Dayton",
+      "jurisdiction": "US-KY-DAYTON",
+      "level": "City",
+      "name": "Dayton occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.025,
+            "nonresidentRate": 0.025,
+            "rate": 0.025,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-dayton-47-1272",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.025,
+            "nonresidentRate": 0.025,
+            "rate": 0.025,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-dayton-47-1272",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the city [us-ky-dayton-47-1272 p. 4]; the definition of compensation was not read for pre-tax items",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-dayton-47-1272 p. 4]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "FRANKLN",
+      "place": "Franklin",
+      "jurisdiction": "US-KY-FRANKLIN",
+      "level": "City",
+      "name": "City of Franklin payroll and occupational tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-franklin-64-1352",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read. The City of Franklin is in Simpson County, not Franklin County."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-franklin-64-1352",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read. The City of Franklin is in Simpson County, not Franklin County."
+          }
+        ]
+      },
+      "wages": "Gross salaries, wages, commissions and other compensation less pay for services outside Franklin [us-ky-franklin-64-1352 p. 1]",
+      "rules": [
+        "Only for work done in the city [us-ky-franklin-64-1352 p. 1]"
+      ],
+      "returns": {
+        "forms": "Quarterly (the filed form is for the quarter to 12-31, due 1-31); W-2 copies by the last day of February [us-ky-franklin-64-1352 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "GRANT",
+      "place": "Grant County",
+      "jurisdiction": "US-KY-GRANT",
+      "level": "County",
+      "name": "Grant County occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-06-30",
+            "residentRate": 0.025,
+            "nonresidentRate": 0.025,
+            "rate": 0.025,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-grant-county-240-1332",
+            "page": 1,
+            "note": "\"the current 2.5%\" of the ordinance that lowers it; the register row still says 2.5%."
+          },
+          {
+            "effectiveFrom": "2026-07-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-grant-county-240-1332",
+            "page": 4
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-grant-county-240-1332",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-grant-county-240-1332 p. 2-3]",
+      "rules": [
+        "Every employee, for work done in the county [us-ky-grant-county-240-1332 p. 4]",
+        "Work in and outside: the share of the pay for the work done inside [us-ky-grant-county-240-1332 p. 4]"
+      ],
+      "returns": {
+        "forms": "Quarterly, on or before the end of the month after the quarter [us-ky-grant-county-240-1332 p. 4]"
+      },
+      "w2": null
+    },
+    {
+      "code": "HARDIN",
+      "place": "Hardin County Industrial Tax District",
+      "jurisdiction": "US-KY-HARDIN COUNTY INDUSTRIAL TAX DISTRICT",
+      "level": "District",
+      "name": "Hardin County industrial tax district license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hardin-industrial-236-1319",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hardin-industrial-236-1319",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ]
+      },
+      "wages": "Salaries, wages, commissions and other compensation less wages outside the district [us-ky-hardin-industrial-236-1319 p. 1]; the register says \"1% gross payroll\" [us-ky-sos-occupational-register p. 1 (row 236)]",
+      "rules": [
+        "Only for work in the industrial tax district; the net profit tax district is wider [us-ky-sos-occupational-register p. 1 (row 236)]"
+      ],
+      "returns": {
+        "forms": "Form PR100; the filed copy has no due dates [us-ky-hardin-industrial-236-1319 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "HARROD",
+      "place": "Harrodsburg",
+      "jurisdiction": "US-KY-HARRODSBURG",
+      "level": "City",
+      "name": "Harrodsburg payroll tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-harrodsburg-73-1215",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-harrodsburg-73-1215",
+            "page": 1,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ]
+      },
+      "wages": "Not described in the form",
+      "rules": [],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "HART",
+      "place": "Hart County",
+      "jurisdiction": "US-KY-HART",
+      "level": "County",
+      "name": "Hart County occupational tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.008,
+            "nonresidentRate": 0.008,
+            "rate": 0.008,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hart-county-74-1258",
+            "page": 2,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.008,
+            "nonresidentRate": 0.008,
+            "rate": 0.008,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hart-county-74-1258",
+            "page": 2,
+            "note": "From a withholding form or instruction filed in the register without an end date; the ordinance text with this rate was not read."
+          }
+        ]
+      },
+      "wages": "Gross wages, salaries, commissions or other compensation [us-ky-hart-county-74-1258 p. 2]",
+      "rules": [
+        "Farm employers with fewer than five regular employees may pay once a year [us-ky-hart-county-74-1258 p. 2]"
+      ],
+      "returns": {
+        "forms": "Quarterly [us-ky-hart-county-74-1258 p. 2]"
+      },
+      "w2": null
+    },
+    {
+      "code": "HAZARD",
+      "place": "Hazard",
+      "jurisdiction": "US-KY-HAZARD",
+      "level": "City",
+      "name": "Hazard occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0125,
+            "nonresidentRate": 0.0125,
+            "rate": 0.0125,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hazard-75-1205",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0125,
+            "nonresidentRate": 0.0125,
+            "rate": 0.0125,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-hazard-75-1205",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the city [us-ky-hazard-75-1205 p. 1]; pre-tax items are not mentioned in the filed amendment",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-hazard-75-1205 p. 1]",
+        "The former lower rate for pay over 60,000 was struck: 1.25% on everything [us-ky-hazard-75-1205 p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "IRV",
+      "place": "Irvington",
+      "jurisdiction": "US-KY-IRVINGTON",
+      "level": "City",
+      "name": "Irvington occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0025,
+            "nonresidentRate": 0.0025,
+            "rate": 0.0025,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 25000,
+              "per": "year"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-irvington-242-1317",
+            "page": 3,
+            "note": "The threshold is an exemption of the whole pay below 25,000 a year, not a deduction. The first day of withholding is not stated (in force on publication)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0025,
+            "nonresidentRate": 0.0025,
+            "rate": 0.0025,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 25000,
+              "per": "year"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-irvington-242-1317",
+            "page": 3,
+            "note": "The threshold is an exemption of the whole pay below 25,000 a year, not a deduction. The first day of withholding is not stated (in force on publication)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-irvington-242-1317 p. 2]",
+      "rules": [
+        "All persons working inside the city; the ordinance caps the RATE at 0.5% [us-ky-irvington-242-1317 p. 3]",
+        "Nothing for an employee earning less than 25,000 a year in the city [us-ky-irvington-242-1317 p. 4]"
+      ],
+      "returns": {
+        "forms": "Quarterly by the 15th of April, July, October and January [us-ky-irvington-242-1334 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "MONTG",
+      "place": "Montgomery County",
+      "jurisdiction": "US-KY-MONTGOMERY",
+      "level": "County",
+      "name": "Montgomery County license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-montgomery-county-120-1346",
+            "page": 18,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-montgomery-county-120-1346",
+            "page": 18,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Pre-tax gross wages including paid leave and retirement: pre-tax retirement does not reduce it [us-ky-montgomery-county-120-1346 p. 18]",
+      "rules": [
+        "Whatever the place of residence, for work in the county [us-ky-montgomery-county-120-1346 p. 18]",
+        "Not for work inside Camargo or Jeffersonville, which have their own fee; split when the work is in both [us-ky-montgomery-county-120-1346 p. 18]"
+      ],
+      "returns": {
+        "forms": "Quarterly or monthly, as set for the employer [us-ky-montgomery-county-120-1346 p. 18]"
+      },
+      "w2": null
+    },
+    {
+      "code": "ROBERT",
+      "place": "Robertson County",
+      "jurisdiction": "US-KY-ROBERTSON",
+      "level": "County",
+      "name": "Robertson County occupational tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-robertson-county-144-1425",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Salaries, wages, commission and other compensation less compensation paid outside the county [us-ky-robertson-county-144-1426 p. 1]",
+      "rules": [
+        "Residents and nonresidents, for services in and/or from Robertson County [us-ky-robertson-county-144-1425 p. 1]"
+      ],
+      "returns": {
+        "forms": "Quarterly by April 30, July 31, October 31 and January 31 [us-ky-robertson-county-144-1426 p. 1]"
+      },
+      "w2": null,
+      "note2026": "A tax under ordinance 01-02 was in force until December 31, 2026; its rate was not read"
+    },
+    {
+      "code": "ROCKC",
+      "place": "Rockcastle County",
+      "jurisdiction": "US-KY-ROCKCASTLE",
+      "level": "County",
+      "name": "Rockcastle County occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-rockcastle-county-145-1324",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-rockcastle-county-145-1324",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-rockcastle-county-145-1324 p. 2]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-rockcastle-county-145-1324 p. 4]",
+        "Exempt: Kentucky National Guard training pay, precinct workers [us-ky-rockcastle-county-145-1324 p. 4]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "RUSS",
+      "place": "Russell",
+      "jurisdiction": "US-KY-RUSSELL",
+      "level": "City",
+      "name": "Russell occupational license fee",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-russell-147-1267",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-russell-147-1267",
+            "page": 2,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Salary, wages and other compensation subject to the fee [us-ky-russell-147-1267 p. 2]",
+      "rules": [
+        "The form prints \"1.5% (.015%)\"; the ordinance says 1.50 percent [us-ky-russell-147-1262 p. 1]"
+      ],
+      "returns": {
+        "forms": "Monthly when 3,000 or more is withheld a quarter, otherwise quarterly [us-ky-russell-147-1267 p. 2]"
+      },
+      "w2": null
+    },
+    {
+      "code": "SALEM",
+      "place": "Salem",
+      "jurisdiction": "US-KY-SALEM",
+      "level": "City",
+      "name": "Salem occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-06-30",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-salem-245-1337",
+            "page": 4,
+            "note": "The first day of withholding was not found; the adoption date is recorded."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-salem-245-1337",
+            "page": 4,
+            "note": "The first day of withholding was not found; the adoption date is recorded."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-salem-245-1337 p. 2]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-salem-245-1337 p. 4]"
+      ],
+      "returns": {
+        "forms": "Quarterly, due thirty days after the end of the quarter [us-ky-salem-245-1355 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "SHELBY",
+      "place": "Shelby County",
+      "jurisdiction": "US-KY-SHELBY",
+      "level": "County",
+      "name": "Shelby County occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-shelby-county-153-1384",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.01,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-shelby-county-153-1384",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-shelby-county-153-1384 p. 2]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-shelby-county-153-1384 p. 4]",
+        "Work in and outside: the share of the pay for the work done inside [us-ky-shelby-county-153-1384 p. 7]",
+        "The 10,000 exemption of the register row is for business and farm net income, not for wages [us-ky-shelby-county-153-1384 p. 6]"
+      ],
+      "returns": {
+        "forms": "Quarterly by April 30, July 31, October 31 and January 31 [us-ky-shelby-county-153-1385 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "SPRINGF",
+      "place": "Springfield",
+      "jurisdiction": "US-KY-SPRINGFIELD",
+      "level": "City",
+      "name": "Springfield occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-springfield-158-1281",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-springfield-158-1281",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the city [us-ky-springfield-158-1281 p. 1]; pre-tax items are not mentioned in the filed amendment",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-springfield-158-1281 p. 1]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "VINEG",
+      "place": "Vine Grove",
+      "jurisdiction": "US-KY-VINE GROVE",
+      "level": "City",
+      "name": "Vine Grove occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-vine-grove-229-1331",
+            "page": 6,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.02,
+            "nonresidentRate": 0.02,
+            "rate": 0.02,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-vine-grove-229-1331",
+            "page": 6,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-vine-grove-229-1331 p. 4]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-vine-grove-229-1331 p. 6]"
+      ],
+      "returns": null,
+      "w2": null
+    },
+    {
+      "code": "WBUECH",
+      "place": "West Buechel",
+      "jurisdiction": "US-KY-WEST BUECHEL",
+      "level": "City",
+      "name": "West Buechel occupational tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-west-buechel-170-1280",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.015,
+            "nonresidentRate": 0.015,
+            "rate": 0.015,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-west-buechel-170-1280",
+            "page": 1,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "All wages and compensation for work done in the city [us-ky-west-buechel-170-1280 p. 1]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-west-buechel-170-1280 p. 1]",
+        "The 0.25% of the register row is not the wage rate",
+        "West Buechel lies in Jefferson County: whether the Louisville Metro tax applies as well was not read"
+      ],
+      "returns": {
+        "forms": "Quarterly [us-ky-west-buechel-170-1280 p. 1]"
+      },
+      "w2": null
+    },
+    {
+      "code": "WHITESV",
+      "place": "Whitesville",
+      "jurisdiction": "US-KY-WHITESVILLE",
+      "level": "City",
+      "name": "Whitesville occupational license tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-10-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0.0115,
+            "nonresidentRate": 0.0115,
+            "rate": 0.0115,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-whitesville-246-1364",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0.0115,
+            "nonresidentRate": 0.0115,
+            "rate": 0.0115,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-ky-whitesville-246-1364",
+            "page": 4,
+            "note": "Standing ordinance without an end date; no later change is filed in the register (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Wages, salaries, commissions and other pay for work done in the place, as reported for federal income tax PLUS employee salary reductions to retirement plans (401(k), 403(b), 457 and others) and to section 125 and 132 plans: neither pre-tax retirement nor section 125 reduces it [us-ky-whitesville-246-1364 p. 2]",
+      "rules": [
+        "Residents and nonresidents alike, only for work done in the place [us-ky-whitesville-246-1364 p. 4]",
+        "Starts with the first full pay period of October 1, 2026 [us-ky-whitesville-246-1364 p. 12]",
+        "Exempt: Kentucky National Guard training pay [us-ky-whitesville-246-1364 p. 4]"
+      ],
+      "returns": null,
+      "w2": null
+    }
+  ],
+  "files": {
+    "2026": "2026/occupational-tax-register.csv"
+  },
+  "counts": {
+    "districts": 229,
+    "withoutRate": 50,
+    "taxTypes": {
+      "blank": 58,
+      "Net Profits": 112,
+      "Gross Receipts": 36,
+      "Net Profits and Payroll": 1,
+      "Net Profits/Gross Wages": 2,
+      "Net Proftis/Gross Receipts": 1,
+      "Net Profits/Gross Receipts": 7,
+      "Flat Fee": 1,
+      "1% Net Profit": 1,
+      "Both": 1,
+      "Payroll Only": 2,
+      "Net Profits and Gross Receipts": 1,
+      "Payroll Tax Only": 1,
+      "Net profits": 1,
+      "Net Profits/Payroll": 1,
+      "Net Profts": 1,
+      "Wages": 1,
+      "2 %": 1
+    }
+  }
+}

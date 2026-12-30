@@ -1,0 +1,29 @@
+{
+  "jurisdiction": "US-MI",
+  "status": "unavailable",
+  "gaps": [
+    "City income taxes: nothing recorded, and no list of the cities was read. www.michigan.gov refuses automated requests (see US-MI/facts.json); www.legislature.mi.gov (City Income Tax Act, 1964 PA 284, MCL 141.611 and following) and detroitmi.gov are not allowed by the network settings. To be read by a person: https://www.legislature.mi.gov/documents/mcl/pdf/MCL-141-611.pdf and the withholding guides of the cities; for Detroit the City of Detroit Income Tax Withholding Guide on michigan.gov",
+    "To find there: the cities, resident and nonresident rates, exemption per allowance, credit for another city, share of work done in the city, returns, 2026 and 2027"
+  ],
+  "sources": [],
+  "taxes": [
+    {
+      "code": "DET",
+      "place": "Detroit",
+      "jurisdiction": "US-MI-DETROIT",
+      "level": "City",
+      "name": "Detroit city income tax",
+      "payer": "employee",
+      "kind": "income",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    }
+  ]
+}

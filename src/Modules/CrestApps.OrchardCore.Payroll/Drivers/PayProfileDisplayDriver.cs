@@ -457,7 +457,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .ToList();
         var rules = _services.GetService<IIncomeTaxRuleManager>() is { } manager ? await manager.ListAsync() : [];
         var names = rules
-            .Where(rule => !string.IsNullOrWhiteSpace(rule.Program) && states.Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase))
+            .Where(rule => !string.IsNullOrWhiteSpace(rule.Program) && (states.Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase) || states.Contains(rule.CollectedBy, StringComparer.OrdinalIgnoreCase)))
             .GroupBy(rule => rule.Program.Trim().ToUpperInvariant(), StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.OrderByDescending(rule => rule.EffectiveFrom).First().Name, StringComparer.Ordinal);
 

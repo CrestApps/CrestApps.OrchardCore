@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesOhio2026",
   "displayName": "United States Payroll Taxes: Ohio for 2026",
-  "description": "Adds Ohio's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes. It applies to employers registered in US-OH. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Ohio's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-OH. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -606,6 +606,42 @@
           },
           "SourceId": "us-oh-school-districts-2026",
           "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "49tpya7894zd4q3vzhpqqqwq19",
+          "TaxCode": "US-OH-SUI",
+          "Name": "Ohio unemployment insurance",
+          "Jurisdiction": "US-OH",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.7,
+          "WageBase": 9000,
+          "SourceId": "us-oh-ui-rates-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "414cqr3ewjrcwh9r0t4zkcsdcb",
+          "TaxCode": "US-OH-TCSF",
+          "Name": "Ohio technology and customer service fee",
+          "Jurisdiction": "US-OH",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.15,
+          "WageBase": 9000,
+          "SourceId": "us-oh-ui-rates-2026",
           "Evidence": "Entered"
         }
       ]

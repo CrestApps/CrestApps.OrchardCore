@@ -1,0 +1,29 @@
+{
+  "jurisdiction": "US-AL",
+  "status": "unavailable",
+  "gaps": [
+    "Occupational taxes of Birmingham and the other cities: nothing recorded. www.birminghamal.gov and leedsalabama.gov are not allowed by the network settings, and no official statewide list was found. To be read by a person: https://www.birminghamal.gov/wp-content/uploads/2020/01/Combined-FAQs-document.pdf, https://leedsalabama.gov/DocumentCenter/View/1033/Annual-Occupational-Reconciliation-Withholding-Form",
+    "To find there: rate per city, wages taxed, work outside the city, due dates, 2026 and 2027. Which other cities have the tax was not confirmed from an official document, so they are not listed"
+  ],
+  "sources": [],
+  "taxes": [
+    {
+      "code": "BHAM",
+      "place": "Birmingham",
+      "jurisdiction": "US-AL-BIRMINGHAM",
+      "level": "City",
+      "name": "Birmingham occupational tax",
+      "payer": "employee",
+      "kind": "payroll",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    }
+  ]
+}

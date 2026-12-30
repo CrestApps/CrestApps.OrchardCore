@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesNorthCarolina2027",
   "displayName": "United States Payroll Taxes: North Carolina for 2027",
-  "description": "Adds North Carolina's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds North Carolina's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-NC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -52,6 +52,25 @@
           "SourceId": "us-nc-nc30-2027",
           "SourcePage": "1, 11, 17-19",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4qeyq9v49adn9wak718er868f3",
+          "TaxCode": "US-NC-SUI",
+          "Name": "North Carolina unemployment insurance",
+          "Jurisdiction": "US-NC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 35600,
+          "SourceId": "us-nc-ui-rates",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

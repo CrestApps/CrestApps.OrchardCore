@@ -1,0 +1,93 @@
+---
+sidebar_label: Payroll tax coverage
+title: The payroll taxes that ship, by jurisdiction
+description: "Which federal, state and local payroll taxes come with the site, for which years, and which you have to add yourself."
+technical_manual:
+  - modules/taxation
+---
+
+{/* Written by utilities/payroll-tax/build_coverage_page.py: change the recipes, then run it. */}
+
+This page lists the payroll taxes whose rules come with this version. To add them to a site and see what is missing there, open **Commerce** → **Taxation** → **Payroll tax updates** and **Payroll tax coverage**.
+
+The figures were read from each agency's own documents. Before you pay people with them, compare them with the agency's current publication, enter the rates the agency assigned your company, and have someone who knows your state's rules check the first pay run. A tax with no rule is never left out in silence: the pay run stops and names it.
+
+The federal taxes (income tax, Social Security, Medicare and federal unemployment) come for 2026 and 2027, compared with the tables of Publication 15-T. Canada's taxes are in [Canadian payroll](./canada-payroll.md). Guam, American Samoa and the Northern Mariana Islands aren't included.
+
+- **Compared**: withholding was also worked out for the amounts the agency prints in its tables or examples, and matched.
+- **Entered**: the figures were read from the document, and the agency prints nothing to compare them with.
+- **Not included**: no official document could be read for the year. Add the rule yourself, or record who calculates the tax on the company page.
+
+## States
+
+| Jurisdiction | Income tax 2026 | Income tax 2027 | Unemployment 2026 | Unemployment 2027 | Other taxes |
+| --- | --- | --- | --- | --- | --- |
+| Alabama | Compared | Compared | Entered | Not included | — |
+| Alaska | None owed | None owed | Entered | Entered | Alaska unemployment insurance |
+| Arizona | Entered | Entered | Entered | Not included | — |
+| Arkansas | Compared | Compared | Entered | Not included | — |
+| California | Compared | Compared | Entered | Entered | California employment training tax, California disability insurance (SDI) |
+| Colorado | Not included | Not included | Entered | Not included | Colorado family and medical leave insurance (FAMLI) |
+| Connecticut | Compared | Compared | Entered | Entered | Connecticut paid leave |
+| Delaware | Compared | Compared | Entered | Not included | Delaware operations and technology tax |
+| District of Columbia | Not included | Not included | Entered | Not included | District of Columbia administrative assessment, District of Columbia paid family leave |
+| Florida | None owed | None owed | Entered | Entered | — |
+| Georgia | Compared | Compared | Entered | Entered | — |
+| Hawaii | Compared | Compared | Entered | Entered | Hawaii employment and training assessment, Hawaii temporary disability insurance |
+| Idaho | Compared | Compared | Entered | Entered | — |
+| Illinois | Compared | Compared | Entered | Entered | — |
+| Indiana | Compared | Compared | Entered | Not included | — |
+| Iowa | Compared | Compared | Entered | Entered | — |
+| Kansas | Compared | Compared | Entered | Not included | — |
+| Kentucky | Not included | Not included | Entered | Not included | — |
+| Louisiana | Compared | Compared | Entered | Entered | — |
+| Maine | Not included | Not included | Entered | Not included | Maine competitive skills scholarship fund, Maine unemployment program administrative fund, Maine paid family and medical leave |
+| Maryland | Compared | Not included | Entered | Not included | Maryland family and medical leave insurance (FAMLI) |
+| Massachusetts | Not included | Not included | Not included | Not included | — |
+| Michigan | Not included | Not included | Entered | Entered | — |
+| Minnesota | Compared | Compared | Entered | Entered | Minnesota additional assessment |
+| Mississippi | Compared | Entered | Entered | Not included | — |
+| Missouri | Compared | Compared | Entered | Entered | — |
+| Montana | Compared | Compared | Entered | Entered | Montana administrative fund tax |
+| Nebraska | Compared | Compared | Entered | Entered | — |
+| Nevada | None owed | None owed | Entered | Not included | — |
+| New Hampshire | None owed | None owed | Entered | Not included | — |
+| New Jersey | Compared | Compared | Entered | Entered | New Jersey unemployment insurance, New Jersey workforce development funds, New Jersey temporary disability insurance, New Jersey family leave insurance |
+| New Mexico | Compared | Compared | Not included | Not included | New Mexico workers' compensation fee |
+| New York | Compared | Compared | Entered | Entered | New York disability benefits, New York paid family leave |
+| North Carolina | Not included | Compared | Entered | Entered | — |
+| North Dakota | Compared | Not included | Entered | Entered | — |
+| Ohio | Compared | Compared | Entered | Entered | Ohio technology and customer service fee |
+| Oklahoma | Compared | Compared | Entered | Entered | — |
+| Oregon | Compared | Compared | Entered | Entered | Paid Leave Oregon, Oregon statewide transit tax, Oregon Workers' Benefit Fund assessment |
+| Pennsylvania | Entered | Entered | Entered | Entered | Pennsylvania unemployment insurance |
+| Puerto Rico | Compared | Compared | Entered | Entered | Puerto Rico special contribution, Puerto Rico disability insurance (SINOT) |
+| Rhode Island | Not included | Not included | Not included | Not included | — |
+| South Carolina | Compared | Compared | Entered | Entered | — |
+| South Dakota | None owed | None owed | Entered | Entered | South Dakota investment fee, South Dakota administrative fee |
+| Tennessee | None owed | None owed | Entered | Not included | — |
+| Texas | None owed | None owed | Entered | Not included | — |
+| U.S. Virgin Islands | Not included | Not included | Entered | Entered | — |
+| Utah | Not included | Not included | Entered | Entered | — |
+| Vermont | Not included | Not included | Not included | Not included | Vermont child care contribution |
+| Virginia | Compared | Compared | Entered | Not included | — |
+| Washington | None owed | None owed | Entered | Entered | Washington paid family and medical leave, WA Cares Fund, Washington workers' compensation |
+| West Virginia | Compared | Compared | Not included | Not included | — |
+| Wisconsin | Compared | Compared | Not included | Not included | — |
+| Wyoming | None owed | None owed | Entered | Entered | — |
+
+## Cities, counties and districts
+
+| State | Taxes |
+| --- | --- |
+| Colorado | Denver employee occupational privilege tax, Denver business occupational privilege tax |
+| Indiana | Indiana county income tax |
+| Kentucky | Louisville Metro occupational license tax with transit and school board parts, Lexington-Fayette occupational license fee, Fayette County school district occupational license tax, Boone County payroll tax, Boone County mental health tax, Boone County Board of Education tax, City of Walton payroll tax, Ashland occupational license fee, Bowling Green occupational license fee, Elizabethtown occupational license tax, Henderson occupational license tax, Hopkinsville occupational license tax, Glasgow occupational license tax, Adair County occupational license tax, Bourbon County occupational license tax, Campbellsville occupational tax, Carroll County occupational license fee, Crittenden County occupational license fee, Dayton occupational license fee, City of Franklin payroll and occupational tax, Grant County occupational license tax, Hardin County industrial tax district license fee, Harrodsburg payroll tax, Hart County occupational tax, Hazard occupational license tax, Montgomery County license fee, Rockcastle County occupational license tax, Russell occupational license fee, Salem occupational license tax, Shelby County occupational license tax, Springfield occupational license tax, Vine Grove occupational license tax, West Buechel occupational tax, Whitesville occupational license tax, Robertson County occupational tax |
+| Missouri | St. Louis earnings tax, St. Louis payroll expense tax |
+| New Jersey | Newark payroll tax, Jersey City payroll tax |
+| New York | New York City resident tax, Yonkers resident tax, Yonkers nonresident earnings tax, New York commuter transportation mobility tax, zone 1, New York commuter transportation mobility tax, zone 2 |
+| Ohio | Ohio school district income tax |
+| Oregon | Metro supportive housing services tax, Multnomah County preschool for all tax, TriMet transit district tax, Lane Transit District tax |
+| Pennsylvania | Philadelphia wage tax, Local earned income tax (Act 32), Local services tax |
+
+Any other city, county or school district tax is a rule you add: see [Income tax rules](./income-tax.md#add-an-income-tax-rule).

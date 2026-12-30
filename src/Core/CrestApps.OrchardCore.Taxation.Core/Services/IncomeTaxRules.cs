@@ -1080,6 +1080,15 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             result.Warnings.Add(S["The employer is registered in {0}, but there is no income tax rule for it: no tax of {0} was calculated.", jurisdiction]);
         }
 
+        // A city or district of a state where most places tax pay, that nobody entered a rule for.
+        foreach (var place in personal
+            .Where(jurisdiction => jurisdiction.Split('-').Length > 2 && _coverage.StatesWithUnlistedPlaces.Contains(StateOf(jurisdiction)) && registered.Contains(StateOf(jurisdiction)))
+            .Where(jurisdiction => !_coverage.Covers(jurisdiction) && !all.Any(rule => string.Equals(rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)))
+            .Order(StringComparer.Ordinal))
+        {
+            result.Warnings.Add(S["This site has no rule for a local income tax of {0}, so none was calculated. If the place has one, add its rule.", place]);
+        }
+
         // A state with an income tax the person lives or works in, where the payer isn't registered: it may have to be.
         if (request.IncomeKind == IncomeKind.Contractor || registered.Count == 0)
         {
@@ -1088,7 +1097,9 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         foreach (var state in personal
             .Where(jurisdiction => jurisdiction.Split('-').Length == 2 && !registered.Contains(jurisdiction))
-            .Where(jurisdiction => _coverage.Taxes.Any(tax => string.Equals(tax.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && string.Equals(tax.ToRule().Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)))
+            .Where(jurisdiction => _coverage.Taxes.Any(tax => string.Equals(tax.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(tax.ToRule().Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
+                && !registered.Contains(tax.CollectedBy ?? tax.Jurisdiction)))
             .Order(StringComparer.Ordinal))
         {
             result.Warnings.Add(S["The person lives or works in {0}, where the employer isn't registered: no tax of {0} was calculated. Add the registration if the employer has to withhold there.", state]);
