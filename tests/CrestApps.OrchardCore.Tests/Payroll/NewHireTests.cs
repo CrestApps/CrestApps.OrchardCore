@@ -9,12 +9,15 @@ using CrestApps.OrchardCore.Payroll.Reports;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Taxation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Payroll;
@@ -175,7 +178,7 @@ public sealed class NewHireTests
             null,
             [],
             services.GetRequiredService<ILocalClock>(),
-            Moq.Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>(),
+            Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>(),
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughHtmlLocalizer<NewHiresController>(),
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<NewHiresController>());
 
@@ -185,7 +188,7 @@ public sealed class NewHireTests
             {
                 User = user,
                 RequestServices = new ServiceCollection()
-                    .AddSingleton(Moq.Mock.Of<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionaryFactory>())
+                    .AddSingleton(Mock.Of<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionaryFactory>())
                     .AddSingleton<Microsoft.AspNetCore.Mvc.ModelBinding.IModelMetadataProvider, Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider>()
                     .BuildServiceProvider(),
             },
@@ -231,9 +234,9 @@ public sealed class NewHireTests
 
     private static Task<CalendarTestHarness> CreateHarnessAsync()
     {
-        var history = new Moq.Mock<IStaffHistoryService>();
+        var history = new Mock<IStaffHistoryService>();
 
-        history.Setup(service => service.ListAsync(Moq.It.IsAny<string>(), Moq.It.IsAny<int>(), Moq.It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        history.Setup(service => service.ListAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
         return PayrollFilingsTests.CreateHarnessAsync(services => services.AddSingleton(history.Object));
     }

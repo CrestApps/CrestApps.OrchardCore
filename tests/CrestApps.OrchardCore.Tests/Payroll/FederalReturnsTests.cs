@@ -2,12 +2,14 @@ using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Workforce;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -160,6 +162,30 @@ public sealed class FederalReturnsTests
 
         Assert.Equal((2230m, 1000m), (periods.Single(period => period.Group == TaxLiabilityGroups.FarmWithholding).Owed, periods.Single(period => period.Group == TaxLiabilityGroups.FarmWithholding).Deposited));
         Assert.Equal((1115m, 0m), (periods.Single(period => period.Group == TaxLiabilityGroups.Withholding).Owed, periods.Single(period => period.Group == TaxLiabilityGroups.Withholding).Deposited));
+    }
+
+    [Fact]
+    public void AReminder_IsForTheReturnsTheEmployerFiles()
+    {
+        var employee = new EmployeePayProfile();
+        var farmWorker = new EmployeePayProfile { FarmWorker = true };
+        var contractor = new EmployeePayProfile { WorkerType = PayWorkerType.Contractor };
+        var employer = new Employer();
+        var moved = new Employer();
+
+        moved.Put(new UnitedStatesEmployerSettings { Form944Years = [2026] });
+
+        Assert.Equal([UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.FormW2], Expected(employer, employee));
+        Assert.Equal([UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.Form944, UnitedStatesTaxForms.FormW2], Expected(moved, employee));
+        Assert.Equal([UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.Form943, UnitedStatesTaxForms.FormW2], Expected(employer, farmWorker));
+        Assert.Equal([UnitedStatesTaxForms.Form1099Nec, UnitedStatesTaxForms.Form945], Expected(employer, contractor));
+
+        static List<string> Expected(Employer employer, EmployeePayProfile paid)
+            => [.. PayrollTaxFormRecipes.Forms(PayrollTaxFormRecipes.UnitedStates)
+                .Select(form => PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, form["Name"]!.GetValue<string>()))
+                .Where(form => new PayrollTaxFormFiling(form, PayrollTaxFormRecipes.Functions(), new PassThroughStringLocalizer<TaxForm>()).IsExpected(employer, 2026, [paid]))
+                .Select(form => form.Name)
+                .Order(StringComparer.Ordinal)];
     }
 
     [Fact]

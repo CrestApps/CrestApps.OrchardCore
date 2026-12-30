@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Payroll.Handlers;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core;
+using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
@@ -304,7 +305,7 @@ public sealed class MissingTaxTests
 
             site.Harness = await PayRunTests.CreateHarnessAsync(services =>
             {
-                services.AddPayrollFilingsCore();
+                services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>();
                 services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
                 services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
                 services.AddSingleton(clock.Object);

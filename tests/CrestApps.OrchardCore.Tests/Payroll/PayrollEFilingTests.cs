@@ -237,6 +237,7 @@ public sealed class PayrollEFilingTests
         => PayrollFilingsTests.CreateHarnessAsync(services =>
         {
             services.AddSingleton<ILocalClock>(new CrestApps.OrchardCore.Tests.Doubles.FixedOffsetLocalClock(() => now, TimeSpan.Zero));
+            services.AddTaxReturnsCore();
             services.AddEFilingCore();
             services.AddScoped<ICatalogEntryHandler<EFileSubmission>, EFileSubmissionHandler>();
             services.AddEFileTargetProvider<PayrollFilingEFileTargetProvider>();

@@ -180,7 +180,8 @@ public sealed class FutaCreditReductionTests
 
         var fourth = periods.Single(period => period.Group == TaxLiabilityGroups.Unemployment && period.Jurisdiction == "US" && period.PeriodStart == new DateOnly(2026, 10, 1));
 
-        Assert.Equal((30m, new DateOnly(2027, 1, 31)), (fourth.Owed, fourth.DueDate));
+        // January 31, 2027 is a Sunday.
+        Assert.Equal((30m, new DateOnly(2027, 2, 1)), (fourth.Owed, fourth.DueDate));
         Assert.Empty(lastYear);
     }
 

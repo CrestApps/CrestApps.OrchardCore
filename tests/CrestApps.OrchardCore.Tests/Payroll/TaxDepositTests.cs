@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core;
+using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -351,7 +352,7 @@ public sealed class TaxDepositTests
 
             var harness = await PayRunTests.CreateHarnessAsync(services =>
             {
-                services.AddPayrollFilingsCore();
+                services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>();
                 services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => Today.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), TimeSpan.Zero));
                 services.AddSingleton(notifications.Object);
                 services.AddSingleton(users.Object);
