@@ -212,6 +212,36 @@ public sealed class AutomatedFollowUpServiceTests
         });
     }
 
+    [Fact]
+    public async Task SendDueAsync_WhenTheTimeoutClosesTheConversationWhileTheFollowUpIsWritten_SendsNothing()
+    {
+        await WithStoreAsync("follow-up-closed", async store =>
+        {
+            // Arrange
+            var candidates = await SeedCandidatesAsync(store, 1);
+            var scenario = new FollowUpScenario();
+            scenario.AwaitCustomers(candidates, Now.AddMinutes(-45));
+            scenario.WhileWritingTheText = async () =>
+            {
+                var cancellationToken = TestContext.Current.CancellationToken;
+                await using var session = store.CreateSession();
+                var activity = await session.Query<OmnichannelActivity, OmnichannelActivityIndex>(index => index.ItemId == candidates[0].ItemId, collection: OmnichannelConstants.CollectionName)
+                    .FirstOrDefaultAsync(cancellationToken);
+                activity.Status = ActivityStatus.Failed;
+
+                await session.SaveAsync(activity, checkConcurrency: true, collection: OmnichannelConstants.CollectionName, cancellationToken);
+                await session.SaveChangesAsync(cancellationToken);
+            };
+
+            // Act
+            await scenario.RunPassAsync(store, gate => gate.ReportsGenerating = false);
+
+            // Assert
+            Assert.Empty(scenario.Sent);
+            Assert.Empty(await LoadCandidatesAsync(store));
+        });
+    }
+
     private static async Task<IReadOnlyList<OmnichannelActivity>> LoadCandidatesAsync(IStore store)
     {
         await using var session = store.CreateSession();
@@ -259,6 +289,11 @@ public sealed class AutomatedFollowUpServiceTests
         public Dictionary<string, List<AIChatSessionPrompt>> Prompts { get; } = new(StringComparer.Ordinal);
 
         public List<MessagingOutboundMessage> Sent { get; } = [];
+
+        /// <summary>
+        /// What happens between the check that a follow-up is due and its send.
+        /// </summary>
+        public Func<Task> WhileWritingTheText { get; set; } = () => Task.CompletedTask;
 
         /// <summary>
         /// Opens each conversation with the agent's message, which the customer never answered.
@@ -334,10 +369,20 @@ public sealed class AutomatedFollowUpServiceTests
                 .Setup(x => x.SaveAsync(It.IsAny<AIChatSession>(), It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
+            // The transcript is read once to see whether a follow-up is due, and again to write it.
+            var reads = 0;
             var promptStore = new Mock<IAIChatSessionPromptStore>();
             promptStore
                 .Setup(x => x.GetPromptsAsync(It.IsAny<string>()))
-                .Returns((string sessionId) => Task.FromResult<IReadOnlyList<AIChatSessionPrompt>>([.. Prompts.GetValueOrDefault(sessionId ?? string.Empty) ?? []]));
+                .Returns(async (string sessionId) =>
+                {
+                    if (++reads == 2)
+                    {
+                        await WhileWritingTheText();
+                    }
+
+                    return (IReadOnlyList<AIChatSessionPrompt>)[.. Prompts.GetValueOrDefault(sessionId ?? string.Empty) ?? []];
+                });
             promptStore
                 .Setup(x => x.CreateAsync(It.IsAny<AIChatSessionPrompt>(), It.IsAny<CancellationToken>()))
                 .Callback((AIChatSessionPrompt prompt, CancellationToken _) => Prompts[prompt.SessionId].Add(prompt))

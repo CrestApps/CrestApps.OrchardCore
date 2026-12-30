@@ -358,6 +358,15 @@ public sealed class AutomatedFollowUpService
                 return false;
             }
 
+            // Composing takes a while, and the no-response timeout doesn't take this lock: it may have closed the conversation.
+            _session.Detach(current, OmnichannelConstants.CollectionName);
+            current = await _activityStore.FindByIdAsync(activity.ItemId, cancellationToken);
+
+            if (current?.Status != ActivityStatus.AwaitingCustomerAnswer)
+            {
+                return false;
+            }
+
             // A follow-up continues the thread the opening message started, under its subject.
             var thread = current.TryGet<AutomatedConversationThread>(out var stored) ? stored : null;
 

@@ -46,6 +46,10 @@ public sealed class StrandedVoiceCallRecoveryJob : ExclusiveJob
 
     private const int MaxCallsPerRun = 50;
 
+    // An AI model reviews each concluded call when the run ends, one after the other and still under the lock, so a run
+    // concludes only as many as fit in the time the lock lasts. The next one goes on with the rest.
+    private const int MaxConcludedPerRun = 10;
+
     private static readonly ActivityStatus[] _openCallStatuses =
     [
         ActivityStatus.AwaitingCustomerAnswer,
@@ -100,6 +104,13 @@ public sealed class StrandedVoiceCallRecoveryJob : ExclusiveJob
         foreach (var activity in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (concluded >= MaxConcludedPerRun)
+            {
+                run.BudgetExceeded();
+
+                break;
+            }
 
             try
             {
