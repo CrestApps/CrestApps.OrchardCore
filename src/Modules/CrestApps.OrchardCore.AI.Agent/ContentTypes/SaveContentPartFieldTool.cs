@@ -243,6 +243,15 @@ public sealed class SaveContentPartFieldTool : AIFunction
         }
 
         field = await FindFieldAsync(contentDefinitionManager, partName, field.Name);
+
+        if (note is null &&
+            field.FieldDefinition.Name == NumericFieldScale.FieldTypeName &&
+            NumericFieldScale.GetScale(field) == 0 &&
+            NumericFieldScale.IsPrice(field.Name, field.DisplayName()))
+        {
+            note = "This field takes whole numbers only (Scale 0), so a price such as 4.50 is refused. Save it again with NumericFieldSettings.Scale 2, unless the prices have no decimals.";
+        }
+
         await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
         return AgentToolResults.Json(new

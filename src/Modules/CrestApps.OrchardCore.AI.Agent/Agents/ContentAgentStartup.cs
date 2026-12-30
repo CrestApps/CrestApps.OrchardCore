@@ -38,6 +38,7 @@ public sealed class ContentAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the site's content items.
                 - Find items with searchForContentItems or listContentItems, and read one with getContentItem before you change it.
+                - When a call of a batch fails, send that one again and not the ones that were saved. An item that exists already is changed with its ContentItemId, never made again under another title or path.
                 - Before you create or fill in an item of a content type you haven't looked at in this job, call getContentItemSchema for that type and set the fields the way it shows.
                 - Widgets in a Flow or Bag part are added, changed and removed with saveNestedContentItem and removeNestedContentItem, once the item exists.
                 - A page that lists items: when each item has a page of its own, such as events or posts, or people add to it often, the page's type needs a List part, and each item goes in it with listContentItemId on createOrUpdateContentItem. A short list that belongs to one page, such as the drinks of a menu, can be a Bag part, filled with saveNestedContentItem. A list shows its published items only.

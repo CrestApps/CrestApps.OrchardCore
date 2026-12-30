@@ -30,7 +30,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents;
 /// </summary>
 public sealed class CreateOrUpdateContentTool : AIFunction
 {
-    private const string ContentItemArgumentDescription = "The top-level Orchard Core content item to create or update. Can be a JSON object or a JSON-encoded string, but it must match the Orchard Core ContentItem JSON shape for the target content type. Before calling this function, call the 'getContentItemSchema' tool first whenever it is available and request the parent content type plus any nested content types you plan to include so the payload matches the current Orchard Core schema. If the item contains nested or contained content items, include them inside this parent payload instead of calling the function separately for each nested item. To perform an update, include a valid 'ContentItemId'.";
+    private const string ContentItemArgumentDescription = "The top-level Orchard Core content item to create or update. Send the JSON object itself, not text that holds JSON. It must match the Orchard Core ContentItem JSON shape for the target content type. Before calling this function, call the 'getContentItemSchema' tool first whenever it is available and request the parent content type plus any nested content types you plan to include so the payload matches the current Orchard Core schema. If the item contains nested or contained content items, include them inside this parent payload instead of calling the function separately for each nested item. To perform an update, include a valid 'ContentItemId'.";
 
     /// <summary>
     /// The name constant.
@@ -52,6 +52,10 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         "listContentItemId": {
           "type": "string",
           "description": "Optional. The ID of the content item whose list the item goes in, such as the Events page for an event. That item's content type needs a List part (ListPart) that takes this content type. The list shows its published items."
+        },
+        "createAnother": {
+          "type": "boolean",
+          "description": "Optional. A new item with the content type and title of an existing one is refused, because it is usually the same item sent twice. Set this to true only when the site needs both."
         },
         "ownerUsername": {
           "type": "string",
@@ -256,6 +260,15 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             var advice = await NumericFieldScale.GetAdviceAsync(contentDefinitionManager, inputNode, contentDefinition.Name);
 
             return advice is null ? error : $"{advice}{Environment.NewLine}{error}";
+        }
+
+        if (existing is null &&
+            !arguments.GetFirstValueOrDefault("createAnother", false) &&
+            await ContentItemDuplicate.FindAsync(arguments.Services, copy, cancellationToken) is { } duplicate)
+        {
+            logger.LogWarning("AI tool '{ToolName}': A '{ContentType}' content item with the same title exists.", TheName, contentDefinition.Name);
+
+            return duplicate;
         }
 
         ContentItem contentItem;

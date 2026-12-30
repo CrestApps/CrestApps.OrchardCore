@@ -103,6 +103,39 @@ internal static class MenuContent
         };
     }
 
+    /// <summary>
+    /// Reads where a menu item leads.
+    /// </summary>
+    /// <param name="entry">The menu item and where it is.</param>
+    /// <returns>The link.</returns>
+    public static MenuLink ReadLink(NestedContentItemEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        var item = entry.Item;
+        var url = GetString(item[LinkPart] as JsonObject ?? item[HtmlPart] as JsonObject, "Url");
+        var content = new JsonObject(item
+            .Where(property => property.Key != ContentItemListTree.Menu.PartName && property.Value is JsonObject)
+            .Select(property => KeyValuePair.Create(property.Key, property.Value.DeepClone())));
+
+        return new MenuLink(
+            GetString(item, nameof(ContentItem.DisplayText)),
+            GetSitePath(url),
+            GetStrings(Child(Child(item[ContentPart], SelectedContentItemField), "ContentItemIds")).FirstOrDefault(),
+            entry.Container.OwnerId,
+            GetString(item, nameof(ContentItem.DisplayText)) + content.ToJsonString());
+    }
+
+    // A menu writes an address of the site as ~/about or /about.
+    private static string GetSitePath(string url)
+    {
+        url = url?.Trim().TrimStart('~');
+
+        return url is ['/', ..] and not ['/', '/' or '\\', ..]
+            ? url.Split('?', '#')[0]
+            : null;
+    }
+
     private static JsonNode Child(JsonNode node, string name)
     {
         return node is JsonObject jsonObject

@@ -43,6 +43,8 @@ public sealed class SiteStructureAgentStartup : StartupBase
                 You work with the site's menus, taxonomies, home page and custom admin menus.
                 - Read the menu with getMenuTree, or the taxonomy with getTaxonomyTerms, before you add, move or delete an item or term, and use the parent and sibling ids they return.
                 - saveMenuItem saves the menu as a draft unless the job says to publish it. The site and every preview show the published menu, so say that the new links are missing until the menu is published. A link to a page that isn't published answers 404 to visitors: publish the page first.
+                - Publishing a menu takes all its waiting changes live. When saveMenuItem keeps the menu as a draft for that reason, say what waits and which pages are not published, and don't say that the link is live. Publish the menu with publishContentItem when the job says that all of it may go live.
+                - The link to the site's search page is a LinkMenuItem to ~/search. It works once the search agent has set up the search.
                 - When a job is about the whole site, take out the menu items of pages the site no longer has.
                 - Deleting a menu item or a taxonomy term also deletes everything under it, and content tagged with a deleted term keeps the old term id.
                 - To link a menu item to a page or to set the home page, find the page with searchForContentItems first. setHomepage needs a published item whose type has an Autoroute path; give the link from getLinkForContentItem when you are done.
@@ -62,7 +64,8 @@ public sealed class SiteStructureAgentStartup : StartupBase
 
             agent.AddSupportingTools(
                 SearchForContentsTool.TheName,
-                GetContentItemLinkTool.TheName);
+                GetContentItemLinkTool.TheName,
+                PublishContentTool.TheName);
         });
     }
 }

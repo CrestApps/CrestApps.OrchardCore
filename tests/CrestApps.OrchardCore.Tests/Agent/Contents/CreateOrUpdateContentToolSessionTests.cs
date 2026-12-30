@@ -11,9 +11,11 @@ using OrchardCore.ContentManagement.Handlers;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Builders;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Json;
 using YesSql;
 using YesSql.Provider.Sqlite;
+using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Contents;
 
@@ -33,11 +35,32 @@ public sealed class CreateOrUpdateContentToolSessionTests : IAsyncLifetime
 
         await _store.InitializeAsync(TestContext.Current.CancellationToken);
 
+        _store.RegisterIndexes([new ContentItemIndexProvider()]);
+
+        await using (var connection = _store.Configuration.ConnectionFactory.CreateConnection())
+        {
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            await new SchemaBuilder(_store.Configuration, transaction).CreateMapIndexTableAsync<ContentItemIndex>(table => table
+                    .Column<string>("ContentItemId", column => column.WithLength(26))
+                    .Column<string>("ContentItemVersionId", column => column.WithLength(26))
+                    .Column<bool>("Published")
+                    .Column<bool>("Latest")
+                    .Column<string>("ContentType", column => column.WithLength(255))
+                    .Column<DateTime>("ModifiedUtc")
+                    .Column<DateTime>("PublishedUtc")
+                    .Column<DateTime>("CreatedUtc")
+                    .Column<string>("Owner", column => column.WithLength(255))
+                    .Column<string>("Author", column => column.WithLength(255))
+                    .Column<string>("DisplayText", column => column.WithLength(255)));
+            await transaction.CommitAsync(TestContext.Current.CancellationToken);
+        }
+
         await using var session = _store.CreateSession();
 
         foreach (var contentItemId in new[] { "article-1", "article-2" })
         {
-            await session.SaveAsync(new ContentItem { ContentItemId = contentItemId, ContentType = "Article", DisplayText = "Stored" }, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveAsync(new ContentItem { ContentItemId = contentItemId, ContentType = "Article", DisplayText = "Stored", Latest = true }, cancellationToken: TestContext.Current.CancellationToken);
         }
 
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -104,6 +127,30 @@ public sealed class CreateOrUpdateContentToolSessionTests : IAsyncLifetime
         Assert.Equal(["Stored", "Saved before"], await ReadAsync(nextSession));
     }
 
+    [Theory]
+    [InlineData("""{ "ContentType": "Article", "DisplayText": "Stored" }""", false, true, false)]
+    [InlineData("""{ "ContentType": "Article", "DisplayText": "Stored" }""", true, true, true)]
+    [InlineData("""{ "ContentType": "Article", "DisplayText": "Another" }""", false, true, true)]
+    [InlineData("""{ "ContentType": "Article", "DisplayText": "Stored" }""", false, false, true)]
+    public async Task ANewContentItemWithTheTitleOfAnother_IsMadeOnlyWhenTheSiteNeedsBoth(string contentItem, bool createAnother, bool mayEdit, bool expected)
+    {
+        // Arrange: a caller who may not change the other item is told nothing about it.
+        await using var session = _store.CreateSession();
+        using var services = CreateServices(session, mayEdit: mayEdit);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new CreateOrUpdateContentTool(), services, new()
+        {
+            ["contentItem"] = contentItem,
+            ["createAnother"] = createAnother,
+        });
+
+        // Assert
+        Assert.True(expected == result.Contains("successfully published", StringComparison.Ordinal), result);
+        Assert.Equal(!expected, result.StartsWith("Nothing was saved: there is already a 'Article' with the title 'Stored', with the ID 'article-", StringComparison.Ordinal));
+        _contentManager.Verify(manager => manager.PublishAsync(It.IsAny<ContentItem>()), expected ? Times.Once : Times.Never);
+    }
+
     [Fact]
     public async Task ANewContentItem_KeepsWhatItsValidationChanges()
     {
@@ -147,7 +194,7 @@ public sealed class CreateOrUpdateContentToolSessionTests : IAsyncLifetime
         return contentItems.OrderBy(contentItem => contentItem.ContentItemId, StringComparer.Ordinal).Select(contentItem => contentItem.DisplayText).ToArray();
     }
 
-    private ServiceProvider CreateServices(ISession session, bool isAccepted = true)
+    private ServiceProvider CreateServices(ISession session, bool isAccepted = true, bool mayEdit = true)
     {
         var article = new ContentTypeDefinitionBuilder().WithName("Article").WithPart("BagPart").Build();
         var definitions = new Mock<IContentDefinitionManager>();
@@ -221,7 +268,7 @@ public sealed class CreateOrUpdateContentToolSessionTests : IAsyncLifetime
             .Setup(manager => manager.PopulateAspectAsync(It.IsAny<IContent>(), It.IsAny<ContentItemMetadata>()))
             .ReturnsAsync((IContent _, ContentItemMetadata metadata) => metadata);
 
-        var services = AgentToolTestContext.CreateServices();
+        var services = AgentToolTestContext.CreateServices(authorize: (_, resource) => mayEdit || resource is not ContentItem { ContentItemId: "article-1" or "article-2" });
 
         services.AddLogging();
         services.AddSingleton(session);

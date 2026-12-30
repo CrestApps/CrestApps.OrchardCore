@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
+using CrestApps.OrchardCore.AI.Agent.Search;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -18,7 +19,9 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.ContentManagement.Routing;
 using OrchardCore.Contents;
+using OrchardCore.Entities;
 using OrchardCore.Modules;
+using OrchardCore.Search.Models;
 using OrchardCore.Settings;
 using YesSql;
 using YesSql.Services;
@@ -174,6 +177,13 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         if (!hasChoice)
         {
             siteProblems.AddRange(FindPagesWithoutLinks(pages));
+        }
+
+        // The search page answers without an index too, with nothing but a notice that none is configured.
+        if (pages.Any(page => page.Links.Any(link => string.Equals(link.Path, SetUpSiteSearchTool.SearchPath, StringComparison.OrdinalIgnoreCase))) &&
+            !(site.TryGet<SearchSettings>(out var searchSettings) && !string.IsNullOrEmpty(searchSettings.DefaultIndexProfileName)))
+        {
+            siteProblems.Add($"The site links to {SetUpSiteSearchTool.SearchPath}, and its search is not set up, so nobody finds anything there. Set it up with setUpSiteSearch, which the search agent has.");
         }
 
         await CheckLinksAsync(previewer, pages, cancellationToken);

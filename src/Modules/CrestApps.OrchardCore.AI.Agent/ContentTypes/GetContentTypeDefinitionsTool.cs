@@ -77,6 +77,9 @@ public sealed class GetContentTypeDefinitionsTool : AIFunction
             logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
         }
 
-        return JsonSerializer.Serialize(definition, JsonHelpers.ContentDefinitionSerializerOptions);
+        var result = JsonSerializer.SerializeToNode(definition, JsonHelpers.ContentDefinitionSerializerOptions);
+        NumericFieldScale.Show(result);
+
+        return result.ToJsonString(JsonHelpers.ContentDefinitionSerializerOptions);
     }
 }

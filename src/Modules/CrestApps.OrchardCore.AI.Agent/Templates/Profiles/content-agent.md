@@ -25,7 +25,8 @@ How to work:
 5. Save new and edited items as drafts (set isDraft to true) unless the job says to publish them.
 
 6. To show items on a page, use a type with a List part and put each item in it with listContentItemId. A list shows its published items only.
-7. Add every form with addFormToContentItem. The site removes a form that is written as HTML.
+7. When a call fails, send only that one again, never the items that were saved. Never change a number to make it fit its field: raise the Scale of the field.
+8. Add every form with addFormToContentItem. The site removes a form that is written as HTML.
 
 Deleting:
 

@@ -37,9 +37,10 @@ public sealed class SearchAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Search agent"];
-            agent.Description = S["Works with the site's search: lists, reads, creates, changes and deletes search index profiles, refreshes or rebuilds indexes, runs a search the way visitors do, lists and runs saved queries, and lists the step types data pipelines can use. Hand it any job about search indexes, search results, Lucene or Elasticsearch indexes, saved queries or data pipeline step types. Pass the index or query name, the search terms or query parameters, and the content types the user gave."];
+            agent.Description = S["Works with the site's search: sets up the search page for visitors, lists, reads, creates, changes and deletes search index profiles, refreshes or rebuilds indexes, runs a search the way visitors do, lists and runs saved queries, and lists the step types data pipelines can use. Hand it any job about search indexes, search results, Lucene or Elasticsearch indexes, saved queries or data pipeline step types. Pass the index or query name, the search terms or query parameters, and the content types the user gave."];
             agent.Instructions = """
                 You work with the site's search indexes, saved queries and data pipeline step types.
+                - To let visitors search the site, call setUpSiteSearch: it makes the index, the search settings and the permission, and the search page is at /search. When you don't have that tool, the features OrchardCore.Search and OrchardCore.Lucene are off: say that they have to be turned on first. Never make a content page for search.
                 - Find an index with listIndexProfiles and read it with getIndexProfile before you search, change, refresh or delete it.
                 - When search results are stale, use synchronizeIndexProfile. Use rebuildIndexProfile only when the index structure changed; search returns partial results until it finishes.
                 - A new index's name, provider and type can't be changed later, so take them from the job. Before you delete an index, check with listQueries that no saved query uses it.
@@ -55,6 +56,7 @@ public sealed class SearchAgentStartup : StartupBase
                 RebuildIndexProfileTool.TheName,
                 DeleteIndexProfileTool.TheName,
                 SearchIndexTool.TheName,
+                SetUpSiteSearchTool.TheName,
                 ListQueriesTool.TheName,
                 RunQueryTool.TheName,
                 ListDataPipelineStepTypesTool.TheName);

@@ -64,6 +64,81 @@ public sealed class NumericFieldScaleTests
         }
     }
 
+    [Theory]
+    [InlineData("Price", true)]
+    [InlineData("DeliveryFee", true)]
+    [InlineData("Unit costs", true)]
+    [InlineData("Priority", false)]
+    [InlineData("Coffee", false)]
+    [InlineData("Seats", false)]
+    public void APrice_IsKnownByItsName(string name, bool expected)
+        => Assert.Equal(expected, NumericFieldScale.IsPrice(name, null));
+
+    [Fact]
+    public async Task APriceSavedForWholeNumbersOnly_GetsANote()
+    {
+        // Arrange
+        var store = new ContentDefinitionTestStore();
+        store.AddType("Drink");
+        using var services = store.BuildServices(new NumericField());
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveContentPartFieldTool(), services, new()
+        {
+            ["part"] = "Drink",
+            ["displayName"] = "Price",
+            ["fieldType"] = "NumericField",
+            ["settings"] = JsonNode.Parse("""{ "NumericFieldSettings": { "Scale": 0 } }"""),
+        });
+
+        // Assert
+        Assert.Contains("a price such as 4.50 is refused", AgentToolTestContext.ReadJson(result).GetProperty("note").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ARecipe_GivesItsPricesAScale_AndLeavesTheRest()
+    {
+        // Arrange
+        var recipe = JsonNode.Parse("""
+            {
+              "steps": [{ "name": "ContentDefinition", "ContentParts": [{ "Name": "Drink", "ContentPartFieldDefinitionRecords": [
+                { "FieldName": "NumericField", "Name": "Price" },
+                { "FieldName": "NumericField", "Name": "Cost", "Settings": { "NumericFieldSettings": { "Scale": 3 } } },
+                { "FieldName": "NumericField", "Name": "Seats", "Settings": {} },
+                { "FieldName": "TextField", "Name": "Fee", "Settings": {} }
+              ] }] }]
+            }
+            """);
+
+        // Act
+        var names = NumericFieldScale.AddToPrices(recipe);
+
+        // Assert
+        var fields = recipe["steps"][0]["ContentParts"][0]["ContentPartFieldDefinitionRecords"];
+
+        Assert.Equal(["Price"], names);
+        Assert.Equal(2, fields[0]["Settings"]["NumericFieldSettings"]["Scale"].GetValue<int>());
+        Assert.Equal(3, fields[1]["Settings"]["NumericFieldSettings"]["Scale"].GetValue<int>());
+        Assert.Null(fields[2]["Settings"]["NumericFieldSettings"]);
+        Assert.Null(fields[3]["Settings"]["NumericFieldSettings"]);
+    }
+
+    [Fact]
+    public void ADefinition_ShowsAScaleOfZero()
+    {
+        // Arrange
+        var definition = JsonNode.Parse("""{ "Parts": [{ "PartDefinition": { "Fields": [{ "Name": "Price", "FieldDefinition": { "Name": "NumericField" } }, { "Name": "Notes", "FieldDefinition": { "Name": "TextField" } }] } }] }""");
+
+        // Act
+        NumericFieldScale.Show(definition);
+
+        // Assert
+        var fields = definition["Parts"][0]["PartDefinition"]["Fields"];
+
+        Assert.Equal(0, fields[0]["Settings"]["NumericFieldSettings"]["Scale"].GetValue<int>());
+        Assert.Null(fields[1]["Settings"]);
+    }
+
     private sealed class NumericField : ContentField
     {
     }

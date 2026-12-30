@@ -829,6 +829,7 @@
 | `setSubscriptionPaused` | Subscriptions | External | Permission `ManageSubscriptions` |
 | `setTelnyxNumberCallerName` | Telnyx | External | Permission `ManageTelephonySettings` |
 | `setThemeDesignPreview` | AI.Agent | Write | Policy `DesignThemePolicy` |
+| `setUpSiteSearch` | AI.Agent | Security | Policy `SetUpSiteSearchPolicy` |
 | `setUserAccountState` | AI.Agent | Security | Policy `EditUserAccountsPolicy` |
 | `setUserAvatar` | Users | Write | Policy `EditUserProfilePolicy` |
 | `setUserDisplayName` | Users | Write | Policy `EditUserProfilePolicy` |

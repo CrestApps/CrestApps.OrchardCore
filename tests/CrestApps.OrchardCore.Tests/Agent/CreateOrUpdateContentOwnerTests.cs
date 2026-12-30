@@ -112,7 +112,7 @@ public sealed class CreateOrUpdateContentOwnerTests
 
         // Act
         await new CreateOrUpdateContentTool().InvokeAsync(
-            new AIFunctionArguments { ["contentItem"] = payload.ToJsonString(), ["isDraft"] = false, Services = services },
+            new AIFunctionArguments { ["contentItem"] = payload.ToJsonString(), ["isDraft"] = false, ["createAnother"] = true, Services = services },
             TestContext.Current.CancellationToken);
 
         // Assert

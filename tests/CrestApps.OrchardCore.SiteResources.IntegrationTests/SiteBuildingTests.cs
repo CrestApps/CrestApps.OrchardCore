@@ -6,6 +6,9 @@ using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Agent.Forms;
+using CrestApps.OrchardCore.AI.Agent.Indexing;
+using CrestApps.OrchardCore.AI.Agent.Menus;
+using CrestApps.OrchardCore.AI.Agent.Search;
 using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
@@ -15,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Workflows.Services;
 using YesSql;
 using YSession = YesSql.ISession;
@@ -178,6 +182,176 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
     }
 
+    /// <summary>
+    /// The rest of the same test with a real model: a call that was repeated made the items twice, a menu item took pending
+    /// links to unpublished pages live, and the search page was a page that said search is not configured.
+    /// </summary>
+    [Fact]
+    public async Task ARepeatedCallMakesNoCopy_AMenuGoesLiveKnowingly_AndVisitorsCanSearch()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync("OrchardCore.Menu", "OrchardCore.Search", "OrchardCore.Lucene");
+        var cookies = await SignInAsync(tenant);
+
+        var ids = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "TextBlock",
+                ["displayName"] = "Text block",
+                ["stereotype"] = "Widget",
+                ["fields"] = Json("""[{ "name": "Text", "fieldType": "HtmlField" }]"""),
+            });
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "Drink",
+                ["displayName"] = "Drink",
+                ["parts"] = Json("""["TitlePart"]"""),
+                ["fields"] = Json("""[{ "name": "Notes", "fieldType": "TextField" }]"""),
+            });
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "LandingPage",
+                ["displayName"] = "Landing page",
+                ["parts"] = Json("""["TitlePart", "AutoroutePart", "FlowPart"]"""),
+            });
+
+            var about = await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "About us" }, "FlowPart": { "Widgets": [{ "ContentType": "TextBlock", "TextBlock": { "Text": { "Html": "<p>We roast in a lighthouse.</p>" } } }] } }""");
+            var latte = await CreateAsync(services, """{ "ContentType": "Drink", "TitlePart": { "Title": "Latte" }, "Drink": { "Notes": { "Text": "With cardamom" } } }""");
+            var menu = await RunAsync(services, new CreateOrUpdateContentTool(), new()
+            {
+                ["contentItem"] = """{ "ContentType": "Menu", "TitlePart": { "Title": "Main Menu" } }""",
+                ["isDraft"] = false,
+            });
+
+            return (About: about, Latte: latte, Menu: menu.Split('\'')[1]);
+        });
+
+        // Act: the same drink again, as a model does after another call of the batch failed.
+        var again = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateOrUpdateContentTool(), new()
+        {
+            ["contentItem"] = """{ "ContentType": "Drink", "TitlePart": { "Title": "Latte" }, "Drink": { "Notes": { "Text": "Again" } } }""",
+            ["isDraft"] = true,
+        }));
+        var aboutLink = await InRequestAsync(tenant, cookies, services => SaveLinkAsync(services, ids.Menu, "About", "/about-us", publish: false));
+        var searchLink = await InRequestAsync(tenant, cookies, services => SaveLinkAsync(services, ids.Menu, "Search", "~/search", publish: true));
+        var held = await GetPublishedAsync(tenant, ids.Menu);
+
+        // Assert
+        Assert.Contains("already", again, StringComparison.Ordinal);
+        Assert.Contains(ids.Latte, again, StringComparison.Ordinal);
+        Assert.Equal(1, await CountAsync(tenant, "Drink"));
+        Assert.Contains("'About' (/about-us)", aboutLink, StringComparison.Ordinal);
+        Assert.False(JsonElement.Parse(searchLink).GetProperty("published").GetBoolean());
+        Assert.Contains("added 'About'", searchLink, StringComparison.Ordinal);
+        Assert.DoesNotContain("about-us", JsonSerializer.Serialize(held), StringComparison.Ordinal);
+
+        // Act: the pages first, then the menu, which says what went live with it.
+        await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = ids.About });
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = ids.Latte });
+
+            return true;
+        });
+
+        var published = await InRequestAsync(tenant, cookies, services => RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = ids.Menu }));
+        var repeated = await InRequestAsync(tenant, cookies, services => SaveLinkAsync(services, ids.Menu, "Search", "~/search", publish: true));
+        var live = await GetPublishedAsync(tenant, ids.Menu);
+        using var visitor = CreateVisitor(tenant, out _);
+        var before = await visitor.GetStringAsync("search", TestContext.Current.CancellationToken);
+
+        var unset = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+
+        // An index the staff made to find drafts has the name already. Visitors must not get it.
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveIndexProfileTool(), new()
+        {
+            ["name"] = "Search",
+            ["indexName"] = "search",
+            ["providerName"] = "Lucene",
+            ["type"] = "Content",
+            ["indexedContentTypes"] = new[] { "Drink" },
+            ["indexLatest"] = true,
+        }));
+
+        var search = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SetUpSiteSearchTool(), new() { ["placeholder"] = "What are you looking for?" }));
+        var widgetText = await SearchAsync(visitor, "lighthouse", "About us");
+
+        // A type without pages is added to the same index.
+        var more = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SetUpSiteSearchTool(), new() { ["contentTypes"] = new[] { "Drink" } }));
+        var fieldText = await SearchAsync(visitor, "cardamom", "Latte");
+        var stillThere = await SearchAsync(visitor, "lighthouse", "About us");
+        var nothing = await visitor.GetStringAsync("search?terms=submarine", TestContext.Current.CancellationToken);
+        using var staffIndex = await visitor.GetAsync("search/Search?terms=latte", TestContext.Current.CancellationToken);
+
+        // The indexing at the end of a request leaves the request alone: what runs after it still has its context.
+        HttpContext afterIndexing = null;
+        await _host.InTenantAsync(tenant.Name, async services =>
+        {
+            await RunAsync(services, new SynchronizeIndexProfileTool(), new() { ["indexes"] = new[] { "Search 2" } });
+            ShellScope.AddDeferredTask(scope =>
+            {
+                afterIndexing = scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext;
+
+                return Task.CompletedTask;
+            });
+        });
+
+        // Assert
+        Assert.Contains("added 'About'", published, StringComparison.Ordinal);
+        Assert.DoesNotContain("404", published, StringComparison.Ordinal);
+        Assert.Contains("already an item with this text and link", repeated, StringComparison.Ordinal);
+        Assert.Contains("about-us", JsonSerializer.Serialize(live), StringComparison.Ordinal);
+        Assert.Contains("No default search index", before, StringComparison.Ordinal);
+        Assert.Contains("its search is not set up", unset, StringComparison.Ordinal);
+        Assert.True(JsonElement.Parse(search).GetProperty("visitorsMaySearch").GetBoolean());
+        Assert.Equal(["LandingPage"], JsonElement.Parse(search).GetProperty("contentTypes").EnumerateArray().Select(type => type.GetString()));
+        Assert.Equal("Search 2", JsonElement.Parse(search).GetProperty("index").GetString());
+        Assert.Equal("Search 2", JsonElement.Parse(more).GetProperty("index").GetString());
+        Assert.DoesNotContain("Contents/ContentItems", await staffIndex.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        Assert.NotEqual("/search/Search", staffIndex.RequestMessage.RequestUri.AbsolutePath[^14..]);
+        Assert.NotNull(afterIndexing);
+        Assert.True(widgetText, "A visitor doesn't find a word of a widget.");
+        Assert.True(fieldText, "A visitor doesn't find a word of a text field.");
+        Assert.True(stillThere, "The first content type is out of the index.");
+        Assert.DoesNotContain("About us</", nothing, StringComparison.Ordinal);
+    }
+
+    // The index is filled after the call, so the page is asked again for a while.
+    private static async Task<bool> SearchAsync(HttpClient visitor, string word, string title)
+    {
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            if ((await visitor.GetStringAsync($"search?terms={word}", TestContext.Current.CancellationToken)).Contains(title, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+        }
+
+
+        return false;
+    }
+
+    private static Task<string> SaveLinkAsync(IServiceProvider services, string menuId, string title, string url, bool publish)
+        => RunAsync(services, new SaveMenuItemTool(), new()
+        {
+            ["menuContentItemId"] = menuId,
+            ["contentType"] = "LinkMenuItem",
+            ["title"] = title,
+            ["url"] = url,
+            ["publish"] = publish,
+        });
+
+    private Task<ContentItem> GetPublishedAsync(TestTenant tenant, string contentItemId)
+        => _host.InTenantAsync(tenant.Name, services => services.GetRequiredService<IContentManager>().GetAsync(contentItemId, VersionOptions.Published));
+
+    private Task<int> CountAsync(TestTenant tenant, string contentType)
+        => _host.InTenantAsync(tenant.Name, services => services.GetRequiredService<YSession>()
+            .QueryIndex<ContentItemIndex>(index => index.ContentType == contentType && index.Latest)
+            .CountAsync());
+
     private static async Task<string> SendAsync(HttpClient visitor, string page, string name, string email)
     {
         var form = page[page.IndexOf("<form", StringComparison.Ordinal)..];
@@ -313,10 +487,11 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         return cookies.GetCookieHeader(tenant.BaseAddress);
     }
 
-    private async Task<TestTenant> CreateSiteAsync()
+    private async Task<TestTenant> CreateSiteAsync(params string[] otherFeatures)
     {
         var tenant = await _host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
+            [.. otherFeatures,
             OrchardCoreFeatureIds.RecipesCore,
             "OrchardCore.Autoroute",
             "OrchardCore.Contents",
@@ -332,7 +507,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
             "OrchardCore.HomeRoute",
             "OrchardCore.Themes",
             "CrestApps.OrchardCore.AI.Agent",
-            ThemeDesignerConstants.Features.ThemeDesigner);
+            ThemeDesignerConstants.Features.ThemeDesigner]);
 
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {

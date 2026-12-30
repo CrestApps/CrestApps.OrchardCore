@@ -33,7 +33,7 @@ public sealed class DeleteMenuItemTool : AIFunction
         },
         "publish": {
           "type": "boolean",
-          "description": "Whether the menu is published after the change, which makes it live. The default is false: the change is saved in a draft of the menu."
+          "description": "Whether the menu is published after the change, which makes it live. The default is false: the change is saved in a draft of the menu. The menu is kept as a draft, and the result says why, when publishing would also take other waiting changes live or link to a page that is not published."
         }
       },
       "required": [
@@ -106,7 +106,11 @@ public sealed class DeleteMenuItemTool : AIFunction
 
         entry.Container.Items.RemoveAt(entry.Position);
 
-        var (saved, saveError) = await tree.SaveAsync(services, menu, menuDefinition, root, publish);
+        var pendingChanges = publish ? await MenuPublishCheck.GetPendingChangesAsync(services, menu) : [];
+        var unpublishedLinks = publish ? await MenuPublishCheck.GetUnpublishedLinksAsync(services, menu.ContentItemId, root, cancellationToken) : [];
+        var isHeld = pendingChanges.Count > 0 || unpublishedLinks.Count > 0;
+
+        var (saved, saveError) = await tree.SaveAsync(services, menu, menuDefinition, root, publish && !isHeld);
 
         if (saveError is not null)
         {
@@ -121,7 +125,9 @@ public sealed class DeleteMenuItemTool : AIFunction
             title = NestedContentItemTree.GetString(entry.Item, nameof(ContentItem.DisplayText)),
             deletedChildItems,
             published = saved.Published,
-            note = tree.GetStateNote(saved),
+            note = isHeld
+                ? tree.GetHeldNote(saved, pendingChanges, unpublishedLinks)
+                : tree.GetStateNote(saved),
         });
     }
 }

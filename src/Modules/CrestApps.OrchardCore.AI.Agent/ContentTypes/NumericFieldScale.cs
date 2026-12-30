@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
@@ -11,8 +12,10 @@ namespace CrestApps.OrchardCore.AI.Agent.ContentTypes;
 /// The number of decimals a Numeric field accepts. Orchard Core's own default is none, which refuses a price such as 4.50,
 /// and a model that meets the refusal tends to store 450 instead.
 /// </summary>
-internal static class NumericFieldScale
+internal static partial class NumericFieldScale
 {
+    private static readonly HashSet<string> _priceWords = new(StringComparer.OrdinalIgnoreCase) { "price", "cost", "amount", "fee", "fare", "deposit" };
+
     /// <summary>
     /// The name of the field type.
     /// </summary>
@@ -51,6 +54,105 @@ internal static class NumericFieldScale
 
         return (settings, true);
     }
+
+    /// <summary>
+    /// Whether a field holds money by its name, such as Price or DeliveryFee, and so needs decimals.
+    /// </summary>
+    /// <param name="names">The technical name and the display name of the field.</param>
+    /// <returns><see langword="true"/> when one of them has such a word.</returns>
+    public static bool IsPrice(params string[] names)
+        => names.Any(name => name is not null && WordPattern().Matches(name).Any(word => _priceWords.Contains(word.Value.TrimEnd('s'))));
+
+    /// <summary>
+    /// Gives the price fields of a content definition recipe that say no scale the one a price needs.
+    /// </summary>
+    /// <param name="recipe">The recipe, or a part of it.</param>
+    /// <returns>The names of the fields that got it.</returns>
+    public static List<string> AddToPrices(JsonNode recipe)
+    {
+        var names = new List<string>();
+
+        Visit(recipe);
+
+        return names;
+
+        void Visit(JsonNode node)
+        {
+            if (node is JsonArray array)
+            {
+                foreach (var item in array)
+                {
+                    Visit(item);
+                }
+            }
+            else if (node is JsonObject value)
+            {
+                if (value["FieldName"] is JsonValue type && type.ToString() == FieldTypeName && value["Name"] is JsonValue name)
+                {
+                    var settings = value["Settings"] as JsonObject;
+                    var displayName = (settings?["ContentPartFieldSettings"] as JsonObject)?["DisplayName"]?.ToString();
+
+                    if (IsPrice(name.ToString(), displayName) && AddDefault(settings) is (var changed, true))
+                    {
+                        value["Settings"] ??= changed;
+                        names.Add(name.ToString());
+                    }
+
+                    return;
+                }
+
+                foreach (var property in value.ToArray())
+                {
+                    Visit(property.Value);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Writes the scale of each Numeric field into the JSON of a content definition. Orchard Core leaves a scale of zero
+    /// out, and then nothing tells the model that the field takes whole numbers only.
+    /// </summary>
+    /// <param name="definition">The JSON of the content type or part.</param>
+    public static void Show(JsonNode definition)
+    {
+        if (definition is JsonArray array)
+        {
+            foreach (var item in array)
+            {
+                Show(item);
+            }
+        }
+        else if (definition is JsonObject value)
+        {
+            if ((value["FieldDefinition"] as JsonObject)?["Name"]?.ToString() == FieldTypeName)
+            {
+                if (value["Settings"] is not JsonObject settings)
+                {
+                    settings = [];
+                    value["Settings"] = settings;
+                }
+
+                if (settings[SettingsName] is not JsonObject numeric)
+                {
+                    numeric = [];
+                    settings[SettingsName] = numeric;
+                }
+
+                numeric[ScaleName] ??= 0;
+
+                return;
+            }
+
+            foreach (var property in value.ToArray())
+            {
+                Show(property.Value);
+            }
+        }
+    }
+
+    [GeneratedRegex("[A-Z]?[a-z]+|[A-Z]+(?![a-z])")]
+    private static partial Regex WordPattern();
 
     /// <summary>
     /// Finds the numbers in a content item that have more decimals than their field accepts, so the model raises the scale
@@ -104,7 +206,12 @@ internal static class NumericFieldScale
         }
     }
 
-    private static int GetScale(ContentPartFieldDefinition field)
+    /// <summary>
+    /// Gets how many decimals a Numeric field accepts.
+    /// </summary>
+    /// <param name="field">The field.</param>
+    /// <returns>The scale, zero when the field takes whole numbers only.</returns>
+    public static int GetScale(ContentPartFieldDefinition field)
         => (field.Settings?[SettingsName] as JsonObject)?[ScaleName] is JsonValue value && TryReadNumber(value, out var scale)
             ? Math.Clamp((int)scale, 0, 28)
             : 0;

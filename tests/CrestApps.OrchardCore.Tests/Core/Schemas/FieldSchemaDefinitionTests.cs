@@ -122,7 +122,13 @@ public sealed class FieldSchemaDefinitionTests
         Assert.Contains("\"type\":\"null\"", schemaJson);
     }
 
-    private static async Task<string> GetFieldSchemaJsonAsync(object definition)
+    [Theory]
+    [InlineData("""{ }""", "A whole number")]
+    [InlineData("""{ "NumericFieldSettings": { "Scale": 2, "Minimum": 0.5, "Maximum": 90 } }""", "at most 2 decimals. At least 0.5. At most 90.")]
+    public async Task NumericField_SaysWhichNumbersItTakes(string settings, string expected)
+        => Assert.Contains(expected, await GetFieldSchemaJsonAsync(new NumericFieldSchema(), JsonNode.Parse(settings).AsObject()), StringComparison.Ordinal);
+
+    private static async Task<string> GetFieldSchemaJsonAsync(object definition, JsonObject settings = null)
     {
         var interfaceType = typeof(IContentSchemaDefinition).Assembly.GetType(
             "CrestApps.OrchardCore.Recipes.Core.IContentFieldSchemaDefinition",
@@ -131,7 +137,7 @@ public sealed class FieldSchemaDefinitionTests
         var task = (ValueTask<Json.Schema.JsonSchemaBuilder>)method.Invoke(
             definition,
         [
-            CreateFieldContext(((IContentSchemaDefinition)definition).Name),
+            CreateFieldContext(((IContentSchemaDefinition)definition).Name, settings: settings),
             TestContext.Current.CancellationToken,
         ]);
         var schema = await task;
@@ -275,7 +281,7 @@ public sealed class FieldSchemaDefinitionTests
         Assert.Contains("\"NationalNumber\"", schemaJson);
     }
 
-    private static ContentFieldSchemaContext CreateFieldContext(string fieldDefinitionName, string fieldName = null)
+    private static ContentFieldSchemaContext CreateFieldContext(string fieldDefinitionName, string fieldName = null, JsonObject settings = null)
     {
         var contentTypeDefinition = new ContentTypeDefinition("TestType", "TestType", [], new JsonObject());
         var contentTypePartDefinition = new ContentTypePartDefinition(
@@ -288,7 +294,7 @@ public sealed class FieldSchemaDefinitionTests
         var contentPartFieldDefinition = new ContentPartFieldDefinition(
             new ContentFieldDefinition(fieldDefinitionName),
             fieldName ?? fieldDefinitionName,
-            new JsonObject());
+            settings ?? []);
 
         return new ContentFieldSchemaContext
         {

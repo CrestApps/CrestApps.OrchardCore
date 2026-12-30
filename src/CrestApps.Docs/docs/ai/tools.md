@@ -176,7 +176,7 @@ The recipe tools take the recipe as a JSON object or as text that holds one. Whe
 
 A recipe can enable features, which reloads the site, so `importOrchardCoreRecipe`, `applySiteSettings`, `applyContentTypeDefinitionFromRecipe` and `createOrUpdateWorkflow` check the recipe and queue it: it runs right after the reply. They refuse a recipe that is not valid JSON, has no step or does not match the schema, and name the steps no enabled feature describes, because a step that nothing runs is skipped without an error. Their result says that the recipe was queued, not that it was imported. A recipe that fails is written to the site's log (the *Deferred recipe import failed* event in [Observability](../observability.md)).
 
-`createOrUpdateContentItem` and `saveNestedContentItem` say what will not show. Orchard Core stores HTML as it is and sanitizes it on display, so their result names the elements and attributes the site takes out, such as a `<form>`. When a number has more decimals than its Numeric field accepts, the result says to raise the field's scale and not to change the number. `listContentItemId` puts an item in the list of another item that has a List part, such as an event in an Events page. A draft's result has the address of its preview. A widget of a Flow part that names no alignment and size keeps the ones it had, and a new one takes the whole width.
+`createOrUpdateContentItem` and `saveNestedContentItem` say what will not show. Orchard Core stores HTML as it is and sanitizes it on display, so their result names the elements and attributes the site takes out, such as a `<form>`. `getContentItemSchema` and `getContentTypeDefinition` say how many decimals a Numeric field accepts, and a content definition recipe that gives a price field no scale gets two decimals. When a number has more decimals than its field accepts, the result says to raise the field's scale and not to change the number. `listContentItemId` puts an item in the list of another item that has a List part, such as an event in an Events page. A new item with the content type and title of an existing one is refused, with the ID of that one, because a model tends to send a whole batch again when one call of it failed. `createAnother` makes it anyway. A draft's result has the address of its preview. A widget of a Flow part that names no alignment and size keeps the ones it had, and a new one takes the whole width.
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
@@ -327,7 +327,16 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 `getMenuTree` returns the latest version, which can be a draft, to people who may edit the menu: they hold **Edit content** for it or **Manage menus**. People who may only view it get the published version, and a menu that was never published is not shown to them. `getTaxonomyTerms` does the same, with **Manage taxonomies**.
 
-`saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call. A URL is checked the way the menu item editor checks it, so a script URL is refused. `permissionNames` hides an item from users who lack the permissions; it does not protect the page the item links to. An item is placed by its parent and the sibling it goes after, never by a number: `afterId` names an item under the same parent (an empty `afterId` puts the item first); without it a new item goes at the end and a moved item keeps its place.
+`saveMenuItem` and `deleteMenuItem` save the change in a draft of the menu, so the site keeps showing the published menu until the menu is published; pass `publish: true` to publish it in the same call.
+
+The items of a menu are published together. So `publish: true` keeps the menu as a draft when publishing would do more than the call asked for, and the result says why:
+
+- other changes of the menu wait to be published, or
+- a new link leads to a page that is not published, which answers 404 to visitors.
+
+Publish the pages first, then the menu with `publishContentItem`, whose result names the changes that went live and the links that still answer 404. `saveMenuItem` also refuses to add an item with the same text and link at the same place twice.
+
+A URL is checked the way the menu item editor checks it, so a script URL is refused. `permissionNames` hides an item from users who lack the permissions; it does not protect the page the item links to. An item is placed by its parent and the sibling it goes after, never by a number: `afterId` names an item under the same parent (an empty `afterId` puts the item first); without it a new item goes at the end and a moved item keeps its place.
 
 ### Taxonomy tools
 
@@ -424,15 +433,26 @@ The six tools call the index profile manager and the index manager of the provid
 
 `getIndexProfile` returns the analyzer, the default search fields and the names of the indexed fields for Lucene and Elasticsearch indexes. For an index of another provider it returns the general and the content settings only.
 
-### Site search tool
+### Site search tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Search`
 
 | Function | Description |
 | --- | --- |
 | `searchIndex` | Runs a plain-text search against an index profile, or the default index of the site search settings when none is named, and returns the matching content items with highlights, a page at a time. |
+| `setUpSiteSearch` | Makes the search page of the site at `/search` work for visitors, in one call. Asks for approval. |
 
-It searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+`searchIndex` searches the way the search page of the site does: the search service of the provider of the index runs the terms, and the content items are loaded in the order of the results, published or latest as the index stores them. Its caller needs **Query search index**, for every index or for that one. It does not call the handlers the search page calls after a search, so a search by the tool is not recorded as a visitor's search. When the provider cannot run the search, because the physical index is missing or the terms are not valid for the index, the tool says so instead of returning no results.
+
+`setUpSiteSearch` needs a search provider, such as `OrchardCore.Lucene`, to be on. It takes these steps:
+
+1. It makes a **Content** index named `Search`, or adds content types to the index the search page uses already. Without `contentTypes` it takes every type that has an address, and the types in their lists, when visitors may view them. An index that visitors cannot search yet is not opened to them when it holds drafts or other content types: the search page then gets an index of its own, such as `Search 2`.
+2. It adds the text of widgets, nested items and text fields to the full text of those types. Orchard Core indexes only the title and the body, so a page made of widgets would be found by its title only. The words of every text field count, so keep notes that visitors must not find by a word out of those types, or write a template yourself. A full-text template that someone wrote stays as it is.
+3. It names the index in **Settings > Search**, with the page title and the placeholder that are given.
+4. It gives the **Anonymous** role the permission to query that index, unless `allowVisitors` is `false`.
+5. It starts indexing. Search again in a later message to see the results.
+
+Its caller needs **Manage indexes**, **Manage search settings**, **Edit content types** and **Manage roles**. The result says so when a content item has the address `/search`, which hides the search page. Add a link to `~/search` to the menu with `saveMenuItem`.
 
 ### Query tools
 

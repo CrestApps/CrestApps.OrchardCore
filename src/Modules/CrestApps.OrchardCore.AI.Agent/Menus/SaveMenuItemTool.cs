@@ -83,7 +83,7 @@ public sealed class SaveMenuItemTool : AIFunction
         },
         "publish": {
           "type": "boolean",
-          "description": "Whether the menu is published after the change, which makes it live. The default is false: the change is saved in a draft of the menu."
+          "description": "Whether the menu is published after the change, which makes it live. The default is false: the change is saved in a draft of the menu. The menu is kept as a draft, and the result says why, when publishing would also take other waiting changes live or link to a page that is not published."
         }
       },
       "required": [
@@ -248,10 +248,19 @@ public sealed class SaveMenuItemTool : AIFunction
                 return "Nothing was saved: a menu item cannot be placed after itself.";
             }
 
+            if (entry is null && FindSame(target, item) is { } sameId)
+            {
+                return $"Nothing was saved: there is already an item with this text and link here, with the ID '{sameId}'. An earlier call may have added it.";
+            }
+
             newPosition = ContentItemListTree.PlaceAfter(entry, item, target, first, sibling);
         }
 
-        var (saved, saveError) = await tree.SaveAsync(services, menu, menuDefinition, root, publish);
+        var unpublishedLinks = await MenuPublishCheck.GetUnpublishedLinksAsync(services, menu.ContentItemId, root, cancellationToken);
+        var pendingChanges = publish ? await MenuPublishCheck.GetPendingChangesAsync(services, menu) : [];
+        var isHeld = publish && (unpublishedLinks.Count > 0 || pendingChanges.Count > 0);
+
+        var (saved, saveError) = await tree.SaveAsync(services, menu, menuDefinition, root, publish && !isHeld);
 
         if (saveError is not null)
         {
@@ -280,8 +289,30 @@ public sealed class SaveMenuItemTool : AIFunction
             parentMenuItemId = target.OwnerId,
             position = newPosition,
             published = saved.Published,
-            note = tree.GetStateNote(saved),
+            linksToUnpublishedPages = unpublishedLinks.Count > 0
+                ? unpublishedLinks
+                : null,
+            note = isHeld
+                ? tree.GetHeldNote(saved, pendingChanges, unpublishedLinks)
+                : tree.GetStateNote(saved),
         });
+    }
+
+    // The item a repeated call would add a second time.
+    private static string FindSame(NestedContentItemContainer target, JsonObject item)
+    {
+        var link = Read(item);
+
+        return target.Items.OfType<JsonObject>().FirstOrDefault(other => Read(other) == link) is { } same
+            ? NestedContentItemTree.GetString(same, nameof(ContentItem.ContentItemId))
+            : null;
+
+        static (string Title, string Link, string HtmlLink, string Html, string Content) Read(JsonObject value)
+            => (NestedContentItemTree.GetString(value, nameof(ContentItem.DisplayText)),
+                (value[MenuContent.LinkPart] as JsonObject)?["Url"]?.ToString(),
+                (value[MenuContent.HtmlPart] as JsonObject)?["Url"]?.ToString(),
+                (value[MenuContent.HtmlPart] as JsonObject)?["Html"]?.ToString(),
+                ((value[MenuContent.ContentPart] as JsonObject)?[MenuContent.SelectedContentItemField] as JsonObject)?["ContentItemIds"]?.ToJsonString());
     }
 
     /// <summary>

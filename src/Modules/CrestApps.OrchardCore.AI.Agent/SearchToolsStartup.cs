@@ -34,5 +34,13 @@ public sealed class SearchToolsStartup : StartupBase
             .AsRead()
             .RequirePolicy<SearchIndexPolicy>()
             .Selectable();
+
+        services.AddCoreAITool<SetUpSiteSearchTool>(SetUpSiteSearchTool.TheName)
+            .WithTitle(S["Set up site search"])
+            .WithDescription(S["Makes the site's search page work in one call: makes or completes an index of the published content, puts the text of widgets and text fields in it, names it in the search settings, and lets visitors search it."])
+            .WithCategory(S["Search management"])
+            .AsSecurity()
+            .RequirePolicy<SetUpSiteSearchPolicy>()
+            .Selectable();
     }
 }

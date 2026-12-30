@@ -1,4 +1,6 @@
-﻿using CrestApps.Core.AI.Extensions;
+﻿using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,7 +39,26 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
             return MissingArgument();
         }
 
+        List<string> prices = [];
+
+        try
+        {
+            if (JsonNode.Parse(recipe) is JsonObject node && (prices = NumericFieldScale.AddToPrices(node)).Count > 0)
+            {
+                recipe = node.ToJsonString();
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or ArgumentException)
+        {
+            // The import says what is wrong with the recipe.
+        }
+
         var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+
+        if (prices.Count > 0)
+        {
+            result = $"{result}{Environment.NewLine}These price fields gave no Scale and take up to {NumericFieldScale.Default} decimals: {string.Join(", ", prices)}.";
+        }
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
