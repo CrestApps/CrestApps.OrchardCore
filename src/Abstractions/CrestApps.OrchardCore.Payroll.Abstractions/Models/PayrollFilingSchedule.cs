@@ -23,6 +23,12 @@ public sealed class PayrollFilingSchedule
     /// <summary>Gets or sets the staff member of that person.</summary>
     public string StaffMemberId { get; set; }
 
+    /// <summary>
+    /// Gets or sets the jurisdiction of the statement when a person can have one for each, such as a T4 slip for each
+    /// province, or <see langword="null"/>.
+    /// </summary>
+    public string Jurisdiction { get; set; }
+
     /// <summary>Gets or sets what the reader needs to know of the table, or <see langword="null"/>.</summary>
     public string Note { get; set; }
 

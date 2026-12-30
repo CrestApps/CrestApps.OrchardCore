@@ -125,7 +125,11 @@ public static class PayrollTaxStatementDocument
         ArgumentNullException.ThrowIfNull(filing);
         ArgumentNullException.ThrowIfNull(person);
 
-        return string.IsNullOrEmpty(person.StaffMemberId) ? null : filing.Schedules.FirstOrDefault(schedule => schedule.StaffMemberId == person.StaffMemberId && schedule.ProfileId == person.ProfileId);
+        return string.IsNullOrEmpty(person.StaffMemberId)
+            ? null
+            : filing.Schedules.FirstOrDefault(schedule => schedule.StaffMemberId == person.StaffMemberId
+                && schedule.ProfileId == person.ProfileId
+                && (string.IsNullOrEmpty(schedule.Jurisdiction) || string.Equals(schedule.Jurisdiction, person.Jurisdiction, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>

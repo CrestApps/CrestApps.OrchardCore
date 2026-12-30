@@ -91,7 +91,7 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
             {
                 var (was, now) = (before.Boxes.GetValueOrDefault(field.Number), slip.Boxes.GetValueOrDefault(field.Number));
 
-                if (cancelled ? was != 0 : was != now)
+                if (was != 0 || now != 0)
                 {
                     Row(field.Label ?? field.Number, Amount(was), Amount(now));
                 }
@@ -113,7 +113,7 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
                 Jurisdiction = slip.Jurisdiction,
                 Note = cancelled
                     ? S["This slip was filed and should not have been. Cancel it with the amounts it was filed with."]
-                    : S["Only what changes is listed. An amended slip replaces the filed one, so fill in every box of it."],
+                    : S["An amended slip replaces the filed one, so every box is listed, changed or not."],
                 RowTitle = S["Box"],
                 Columns = cancelled ? [S["As filed"]] : [S["As filed"], S["Correct"]],
                 Rows = rows,
