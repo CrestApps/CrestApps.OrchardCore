@@ -624,9 +624,17 @@ public sealed partial class DefaultPayRunService : IPayRunService
                     drafts.Add(statement);
                 }
 
-                foreach (var blocker in await _profileService.GetBlockersAsync(profile, cancellationToken))
+                foreach (var blocker in (await _profileService.GetBlockersAsync(profile, run.PayDate, cancellationToken)).Concat(context.Blockers))
                 {
-                    issues.Add(new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = blocker.Message, IsBlocker = true });
+                    issues.Add(new PayRunIssue
+                    {
+                        StaffMemberId = profile.StaffMemberId,
+                        Message = blocker.Message,
+                        IsBlocker = true,
+                        Code = blocker.Code,
+                        TaxCode = blocker.TaxCode,
+                        Jurisdiction = blocker.Jurisdiction,
+                    });
                 }
 
                 issues.AddRange(context.Warnings.Select(warning => new PayRunIssue { StaffMemberId = profile.StaffMemberId, Message = warning }));

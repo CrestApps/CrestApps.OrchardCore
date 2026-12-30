@@ -173,7 +173,8 @@ public sealed class IncomeTaxTests
         var result = await provider.CalculateAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Lines);
-        Assert.Contains("the payer has no rate for US-TX-SUI", Assert.Single(result.Warnings), StringComparison.Ordinal);
+        Assert.Empty(result.Warnings);
+        Assert.Equal((IncomeTaxProblemCodes.NoPayerValue, "US-TX-SUI"), Assert.Single(result.Problems) is { } problem ? (problem.Code, problem.TaxCode) : default);
 
         // A rate on the rule is the fallback.
         unemployment.Rate = 3.1m;

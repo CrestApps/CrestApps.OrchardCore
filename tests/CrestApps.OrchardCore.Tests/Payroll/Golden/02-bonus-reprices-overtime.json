@@ -70,6 +70,9 @@
         "Method": "Check",
         "Amount": 1210.0
       }
+    ],
+    "WarningsContaining": [
+      "no income tax rule"
     ]
   }
 }

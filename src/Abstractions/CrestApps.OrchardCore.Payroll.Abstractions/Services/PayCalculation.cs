@@ -103,6 +103,11 @@ public sealed class PayCalculationContext
     /// <summary>Gets the warnings the steps added.</summary>
     public List<string> Warnings { get; } = [];
 
+    /// <summary>
+    /// Gets what keeps the pay from being submitted, such as a tax that may be owed and was not calculated.
+    /// </summary>
+    public List<PayBlocker> Blockers { get; } = [];
+
     /// <summary>Gets the payments of net pay.</summary>
     public List<PayStatementPayment> Payments { get; } = [];
 
@@ -147,6 +152,7 @@ public sealed class PayCalculationContext
     {
         Lines.Clear();
         Warnings.Clear();
+        Blockers.Clear();
         Payments.Clear();
     }
 }
@@ -203,6 +209,16 @@ public interface IPayCalculationStep
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
     Task ExecuteAsync(PayCalculationContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds the blockers of the step that can be known without working out the pay, such as a tax whose rule ended. A pay
+    /// run asks again just before it pays people.
+    /// </summary>
+    /// <param name="context">The calculation, without lines.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task CheckAsync(PayCalculationContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 }
 
 /// <summary>

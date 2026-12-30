@@ -147,11 +147,21 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     }
 
     /// <inheritdoc />
+    public override Task CreatingAsync(CreatingContext<Employer> context, CancellationToken cancellationToken = default)
+    {
+        Normalize(context.Model);
+        StampExceptions(context.Model);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public override async Task UpdatingAsync(UpdatingContext<Employer> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         await MoveLegacyRatesAsync(context.Model);
         Normalize(context.Model);
+        StampExceptions(context.Model);
         context.Model.ModifiedUtc = _clock.UtcNow;
     }
 
@@ -169,6 +179,16 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     // Taxation's income tax rules, every version, for the kind of value each tax code takes.
     private async Task<IReadOnlyList<IncomeTaxRule>> RulesAsync()
         => _rules ??= _services.GetService<IIncomeTaxRuleManager>() is { } manager ? [.. await manager.ListAsync()] : [];
+
+    // Who recorded a tax exception and when, once: a deployment plan carries both.
+    private void StampExceptions(Employer employer)
+    {
+        foreach (var exception in employer.TaxExceptions.Where(exception => exception.RecordedUtc is null))
+        {
+            exception.RecordedUtc = _clock.UtcNow;
+            exception.RecordedBy ??= _services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.User?.Identity?.Name;
+        }
+    }
 
     // Trims and upper-cases what a page, a recipe or a deployment plan typed.
     private static void Normalize(Employer item)
@@ -195,6 +215,15 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         {
             value.TaxCode = value.TaxCode?.Trim().ToUpperInvariant();
             value.Rates = [.. (value.Rates ?? []).Where(rate => rate is not null).OrderBy(rate => rate.EffectiveFrom)];
+        }
+
+        item.TaxExceptions = [.. (item.TaxExceptions ?? []).Where(exception => exception is not null)];
+
+        foreach (var exception in item.TaxExceptions)
+        {
+            exception.Jurisdiction = string.IsNullOrWhiteSpace(exception.Jurisdiction) ? null : exception.Jurisdiction.Trim().ToUpperInvariant();
+            exception.TaxCode = string.IsNullOrWhiteSpace(exception.TaxCode) ? null : exception.TaxCode.Trim().ToUpperInvariant();
+            exception.Reason = string.IsNullOrWhiteSpace(exception.Reason) ? null : exception.Reason.Trim();
         }
     }
 
@@ -231,11 +260,36 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         }
 
         await ValidateTaxValuesAsync(context, item);
+        ValidateTaxExceptions(context, item);
 
         // The T4's box 45 takes one of the CRA's five dental benefits codes.
         if (item.GetCanadaSettings().DentalBenefitsCode is { } dental && !CanadaEmployerSettings.IsDentalBenefitsCode(dental))
         {
             context.Result.Fail(new ValidationResult(S["Choose one of the five dental benefits codes."], [nameof(CanadaEmployerSettings.DentalBenefitsCode)]));
+        }
+    }
+
+    // An exception names where, why and until when: it lets a run go on without a tax that may be owed.
+    private void ValidateTaxExceptions(ValidatingContext<Employer> context, Employer item)
+    {
+        foreach (var exception in item.TaxExceptions)
+        {
+            if (exception.Jurisdiction is null)
+            {
+                context.Result.Fail(new ValidationResult(S["Each tax calculated elsewhere needs a jurisdiction, such as US or US-CA."], [nameof(Employer.TaxExceptions)]));
+
+                continue;
+            }
+
+            if (exception.Reason is null)
+            {
+                context.Result.Fail(new ValidationResult(S["Say who calculates the taxes of {0} and why they aren't calculated here.", exception.TaxCode ?? exception.Jurisdiction], [nameof(Employer.TaxExceptions)]));
+            }
+
+            if (exception.LastDay == default)
+            {
+                context.Result.Fail(new ValidationResult(S["Enter the last pay date the taxes of {0} are calculated elsewhere.", exception.TaxCode ?? exception.Jurisdiction], [nameof(Employer.TaxExceptions)]));
+            }
         }
     }
 

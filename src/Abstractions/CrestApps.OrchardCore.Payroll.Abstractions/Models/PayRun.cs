@@ -246,6 +246,15 @@ public sealed class PayRunIssue
 
     /// <summary>Gets or sets a value indicating whether it stops the run from being submitted.</summary>
     public bool IsBlocker { get; set; }
+
+    /// <summary>Gets or sets a short code of what is wrong, such as RuleEnded, or <see langword="null"/>.</summary>
+    public string Code { get; set; }
+
+    /// <summary>Gets or sets the tax it is about, or <see langword="null"/>.</summary>
+    public string TaxCode { get; set; }
+
+    /// <summary>Gets or sets the tax jurisdiction it is about, or <see langword="null"/>.</summary>
+    public string Jurisdiction { get; set; }
 }
 
 /// <summary>

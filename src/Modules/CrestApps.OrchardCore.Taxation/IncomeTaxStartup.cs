@@ -145,6 +145,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             UnitedStatesIncomeTax.StateCertificateMethod,
             position: 55,
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
+        services.AddUnitedStatesIncomeTaxCoverage();
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }
 }

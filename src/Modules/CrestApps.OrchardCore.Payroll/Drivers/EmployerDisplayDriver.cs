@@ -34,6 +34,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 
     private static readonly LocalizationSource _signatoryAndContactSource = LocalizationSource.Create<EmployerDisplayDriver>("Signatory and contact");
     private static readonly LocalizationSource _taxRegistrationsSource = LocalizationSource.Create<EmployerDisplayDriver>("Tax registrations");
+    private static readonly LocalizationSource _taxExceptionsSource = LocalizationSource.Create<EmployerDisplayDriver>("Taxes calculated elsewhere");
     private static readonly LocalizationSource _assignedRatesSource = LocalizationSource.Create<EmployerDisplayDriver>("Assigned rates");
     private static readonly LocalizationSource _addressSource = LocalizationSource.Create<EmployerDisplayDriver>("Address");
 
@@ -45,6 +46,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private readonly IncomeTaxCategoryOptions _categories;
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly IClock _clock;
+    private readonly ILocalClock _localClock;
+    private readonly IncomeTaxCoverageOptions _coverage;
     private readonly bool _multipleEmployers;
     private IReadOnlyList<IncomeTaxRule> _rules;
 
@@ -60,8 +63,12 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IStringLocalizerFactory localizerFactory,
         IClock clock,
         IOptions<PayrollEmployerOptions> employerOptions,
+        IOptions<IncomeTaxCoverageOptions> coverage,
+        ILocalClock localClock,
         IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
+        _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
+        _localClock = localClock;
         _multipleEmployers = employerOptions?.Value.MultipleEmployers ?? false;
         _addressEditor = addressEditor;
         _shapeFactory = shapeFactory;
@@ -143,6 +150,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         }
         employer.Registrations = ReadRegistrations(model.Registrations);
         employer.TaxValues = ReadTaxValues(model.TaxValueRows, context);
+        employer.TaxExceptions = ReadTaxExceptions(model.TaxExceptions, employer.TaxExceptions);
         employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? [])
             .Where(jurisdiction => !string.IsNullOrWhiteSpace(jurisdiction))
             .Select(jurisdiction => jurisdiction.Trim().ToUpperInvariant())
@@ -296,7 +304,68 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             Initialize<EmployerViewModel>("EmployerTaxValues_Edit", async model =>
             {
                 model.TaxEditors = await TaxValueEditorsAsync(employer);
-            }).Location(l => l.Zone("Content", "1").Card(_assignedRatesSource, "35")));
+            }).Location(l => l.Zone("Content", "1").Card(_assignedRatesSource, "35")),
+            Initialize<EmployerViewModel>("EmployerTaxExceptions_Edit", async model =>
+            {
+                foreach (var exception in employer.TaxExceptions ?? [])
+                {
+                    model.TaxExceptions.Add(new EmployerTaxExceptionRow
+                    {
+                        Jurisdiction = exception.Jurisdiction,
+                        TaxCode = exception.TaxCode,
+                        Reason = exception.Reason,
+                        LastDay = exception.LastDay == default ? null : exception.LastDay,
+                        RecordedBy = exception.RecordedBy,
+                        RecordedOn = exception.RecordedUtc is { } recorded ? await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(recorded, DateTimeKind.Utc))) : null,
+                    });
+                }
+
+                model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
+                model.TaxCodeOptions = [.. (await RulesAsync())
+                    .Select(rule => rule.TaxCode)
+                    .Concat(_coverage.Taxes.Select(tax => tax.TaxCode))
+                    .Where(code => !string.IsNullOrWhiteSpace(code))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Order(StringComparer.Ordinal)];
+            }).Location(l => l.Zone("Content", "1").Card(_taxExceptionsSource, "37")));
+
+    /// <summary>
+    /// Reads the rows of the taxes calculated elsewhere. A row nobody changed keeps who recorded it and when; a new or
+    /// changed one is recorded again.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="saved">The employer's exceptions so far.</param>
+    /// <returns>The exceptions.</returns>
+    internal static IList<EmployerTaxException> ReadTaxExceptions(IEnumerable<EmployerTaxExceptionRow> rows, IList<EmployerTaxException> saved)
+    {
+        var exceptions = new List<EmployerTaxException>();
+
+        foreach (var row in rows ?? [])
+        {
+            if (row is null || (string.IsNullOrWhiteSpace(row.Jurisdiction) && string.IsNullOrWhiteSpace(row.TaxCode) && string.IsNullOrWhiteSpace(row.Reason) && row.LastDay is null))
+            {
+                continue;
+            }
+
+            var exception = new EmployerTaxException
+            {
+                Jurisdiction = row.Jurisdiction?.Trim().ToUpperInvariant(),
+                TaxCode = string.IsNullOrWhiteSpace(row.TaxCode) ? null : row.TaxCode.Trim().ToUpperInvariant(),
+                Reason = row.Reason?.Trim(),
+                LastDay = row.LastDay ?? default,
+            };
+
+            if ((saved ?? []).FirstOrDefault(other => other.Jurisdiction == exception.Jurisdiction && other.TaxCode == exception.TaxCode && other.Reason == exception.Reason && other.LastDay == exception.LastDay) is { } same)
+            {
+                exception.RecordedBy = same.RecordedBy;
+                exception.RecordedUtc = same.RecordedUtc;
+            }
+
+            exceptions.Add(exception);
+        }
+
+        return exceptions;
+    }
 
     /// <summary>
     /// The taxes the Assigned Rates card shows: the income tax rules that take each payer's own value and are collected by
@@ -380,7 +449,10 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             }
         }
 
-        foreach (var code in employer.Registrations.Select(registration => registration.Jurisdiction).Concat(employer.WorkJurisdictions ?? []))
+        foreach (var code in employer.Registrations.Select(registration => registration.Jurisdiction)
+            .Concat(employer.WorkJurisdictions ?? [])
+            .Concat((employer.TaxExceptions ?? []).Select(exception => exception.Jurisdiction))
+            .Concat(_coverage.Taxes.Select(tax => tax.Jurisdiction)))
         {
             if (!string.IsNullOrWhiteSpace(code))
             {

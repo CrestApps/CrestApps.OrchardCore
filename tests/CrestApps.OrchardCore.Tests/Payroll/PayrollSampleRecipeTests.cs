@@ -201,7 +201,7 @@ public sealed class PayrollSampleRecipeTests
 
             foreach (var profile in profiles)
             {
-                blockers.AddRange((await service.GetBlockersAsync(profile, cancellationToken)).Select(blocker => $"{profile.ItemId}: {blocker.Message}"));
+                blockers.AddRange((await service.GetBlockersAsync(profile, cancellationToken: cancellationToken)).Select(blocker => $"{profile.ItemId}: {blocker.Message}"));
             }
 
             var items = (await services.GetRequiredService<IPayItemManager>().GetAllAsync(cancellationToken)).ToList();

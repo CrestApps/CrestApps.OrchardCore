@@ -91,6 +91,7 @@ public sealed class PayPreviewsController : Controller
         model.Net = context.Round(context.Net);
         model.Payments = [.. context.Payments];
         model.Warnings.AddRange(context.Warnings);
+        model.Blockers.AddRange(context.Blockers);
 
         return View(model);
     }

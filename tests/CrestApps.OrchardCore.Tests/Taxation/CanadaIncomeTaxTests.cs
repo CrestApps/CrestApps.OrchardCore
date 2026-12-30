@@ -203,7 +203,8 @@ public sealed class CanadaIncomeTaxTests
 
         Assert.DoesNotContain(codes, code => code.StartsWith("CA-QC-", StringComparison.Ordinal));
         Assert.Contains(CanadaIncomeTax.TaxCodes.Cpp, codes);
-        Assert.Contains("No place of work in CA", Assert.Single(result.Warnings), StringComparison.Ordinal);
+        Assert.Empty(result.Warnings);
+        Assert.Equal((IncomeTaxProblemCodes.NoPlaceOfWork, "CA"), Assert.Single(result.Problems) is { } problem ? (problem.Code, problem.Jurisdiction) : default);
     }
 
     [Fact]

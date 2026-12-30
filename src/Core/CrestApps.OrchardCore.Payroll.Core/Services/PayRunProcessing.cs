@@ -3,6 +3,7 @@ using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Numbering;
+using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -86,6 +87,22 @@ public sealed partial class DefaultPayRunService
             if (stale.Count > 0)
             {
                 result.Errors.Add(S["Calculate the run again: {0} had another pay statement finalized after it was calculated.", string.Join(", ", stale)]);
+
+                return result;
+            }
+
+            // A run may have been approved before a tax rule ended, or before this was checked: ask again while nothing has
+            // changed yet.
+            var missing = await MissingTaxesAsync(run, cancellationToken);
+
+            if (missing.Count > 0)
+            {
+                result.Errors.Add(S["Nothing was paid: taxes that may be owed were not calculated. Fix this, calculate the run again and have it approved."]);
+
+                foreach (var message in missing)
+                {
+                    result.Errors.Add(message);
+                }
 
                 return result;
             }
@@ -558,6 +575,48 @@ public sealed partial class DefaultPayRunService
     // The statements of a run that count: neither voided nor reversing.
     private async Task<List<PayStatement>> OpenStatementsAsync(PayRun run, CancellationToken cancellationToken)
         => [.. (await ListStatementsAsync(run, cancellationToken)).Where(statement => statement.VoidOf is null && statement.Status != PayStatementStatus.Voided)];
+
+    // The taxes a run's drafts miss, asked without working out the pay again: one message each, with whom it is about.
+    private async Task<List<string>> MissingTaxesAsync(PayRun run, CancellationToken cancellationToken)
+    {
+        var steps = _services.GetServices<IPayCalculationStep>().OrderBy(step => step.Order).ToList();
+        var people = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+
+        foreach (var draft in (await OpenStatementsAsync(run, cancellationToken)).Where(statement => statement.Status == PayStatementStatus.Draft))
+        {
+            if (await _profiles.FindByIdAsync(draft.ProfileId, cancellationToken) is not { } profile)
+            {
+                continue;
+            }
+
+            var context = await _contexts.CreateAsync(profile, new PayCalculationRequest
+            {
+                PeriodStart = run.PeriodStart,
+                PeriodEnd = run.PeriodEnd,
+                PayDate = run.PayDate,
+                Regular = run.IsRegular,
+                IncludeSourceInputs = false,
+                SupplementalMethod = run.SupplementalMethod,
+            }, cancellationToken);
+
+            foreach (var step in steps)
+            {
+                await step.CheckAsync(context, cancellationToken);
+            }
+
+            foreach (var message in context.Blockers.Select(blocker => blocker.Message).Distinct(StringComparer.Ordinal))
+            {
+                if (!people.TryGetValue(message, out var names))
+                {
+                    people[message] = names = [];
+                }
+
+                names.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
+            }
+        }
+
+        return [.. people.Select(pair => $"{pair.Key} ({string.Join(", ", pair.Value)})")];
+    }
 
     private async Task<PayRun> FreshRunAsync(string runId, PayRun fallback, CancellationToken cancellationToken)
         => await _runs.FindByIdAsync(runId, cancellationToken) ?? fallback;

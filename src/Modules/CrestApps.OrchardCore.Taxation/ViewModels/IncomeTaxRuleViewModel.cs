@@ -38,6 +38,8 @@ public class IncomeTaxRuleViewModel
 
     public DateOnly? EffectiveTo { get; set; }
 
+    public bool EndsForGood { get; set; }
+
     public bool Enabled { get; set; }
 
     [BindNever]

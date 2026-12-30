@@ -43,6 +43,17 @@ public interface IIncomeTaxProvider
     /// </returns>
     Task<IReadOnlySet<string>> GetElectionJurisdictionsAsync(DateOnly date, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlySet<string>>(null);
+
+    /// <summary>
+    /// Gets the taxes that may be owed on a payment and that the provider can't work out, without working anything out:
+    /// the same problems as <see cref="IncomeTaxResult.Problems"/>. No income is needed in the request, so a payroll
+    /// asks again just before it pays.
+    /// </summary>
+    /// <param name="request">The payment.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The problems. The default is none.</returns>
+    Task<IReadOnlyList<IncomeTaxProblem>> GetProblemsAsync(IncomeTaxRequest request, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<IncomeTaxProblem>>([]);
 }
 
 /// <summary>
@@ -221,8 +232,13 @@ public sealed class IncomeTaxResult
     /// <summary>Gets the tax lines.</summary>
     public IList<IncomeTaxLine> Lines { get; } = [];
 
-    /// <summary>Gets the warnings, such as a rule whose table is missing.</summary>
+    /// <summary>Gets the warnings: information that stops nothing, such as a tax that starts after the pay date.</summary>
     public IList<string> Warnings { get; } = [];
+
+    /// <summary>
+    /// Gets the taxes that may be owed and were not worked out, such as one whose rule ended or whose table is missing.
+    /// </summary>
+    public IList<IncomeTaxProblem> Problems { get; } = [];
 }
 
 /// <summary>

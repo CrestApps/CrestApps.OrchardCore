@@ -702,7 +702,7 @@ public sealed class DefaultPayProfileService : IPayProfileService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<PayBlocker>> GetBlockersAsync(EmployeePayProfile profile, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PayBlocker>> GetBlockersAsync(EmployeePayProfile profile, DateOnly? payDate = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(profile);
 
@@ -731,13 +731,15 @@ public sealed class DefaultPayProfileService : IPayProfileService
 
         if (profile.WorkerType == PayWorkerType.Employee)
         {
-            var takingElections = await ElectionJurisdictionsAsync(today, cancellationToken);
+            // The certificate that counts is the one in effect when the pay is paid.
+            var day = payDate ?? today;
+            var takingElections = await ElectionJurisdictionsAsync(day, cancellationToken);
 
             foreach (var jurisdiction in await JurisdictionsAsync(profile, employer, cancellationToken))
             {
                 // Only a jurisdiction with a tax in effect that reads an election asks for one: a work city with no
                 // income tax, or whose tax reads the state's certificate, doesn't.
-                if ((takingElections is null || takingElections.Contains(jurisdiction)) && profile.ElectionOn(jurisdiction, today) is null)
+                if ((takingElections is null || takingElections.Contains(jurisdiction)) && profile.ElectionOn(jurisdiction, day) is null)
                 {
                     blockers.Add(new PayBlocker("NoElection", S["Enter the tax election for {0}.", jurisdiction]));
                 }

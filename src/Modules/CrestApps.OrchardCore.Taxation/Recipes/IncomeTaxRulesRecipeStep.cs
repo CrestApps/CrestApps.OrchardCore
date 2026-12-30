@@ -97,6 +97,7 @@ internal sealed class IncomeTaxRulesRecipeStepSchema : IRecipeStep
                             ("SupplementalExcessThreshold", Number("The supplemental wages of a calendar year above which SupplementalExcessRate applies.")),
                             ("EffectiveFrom", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("The first pay date the rule applies to.")),
                             ("EffectiveTo", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The last pay date, or null.")),
+                            ("EndsForGood", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("The tax was repealed or replaced: nothing follows its last day. Without it, a pay run after the last day stops until a version for the next days is added.")),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the rule is in use.")),
                             ("VerifiedBy", Text("Who checked the rule against the agency's publications. Kept only with VerifiedUtc; any later change clears both.")),
                             ("VerifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When the rule was checked (UTC); omit it to import the rule as not verified.")),

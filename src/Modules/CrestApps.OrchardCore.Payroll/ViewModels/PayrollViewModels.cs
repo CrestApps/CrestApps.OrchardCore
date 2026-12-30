@@ -73,7 +73,47 @@ public class EmployerViewModel
     /// </summary>
     [BindNever]
     public IList<EmployerTaxValueEditor> TaxEditors { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the rows of the taxes calculated elsewhere.
+    /// </summary>
+    public IList<EmployerTaxExceptionRow> TaxExceptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the tax codes to suggest for a tax calculated elsewhere.
+    /// </summary>
+    [BindNever]
+    public IList<string> TaxCodeOptions { get; set; } = [];
 }
+
+/// <summary>
+/// A row of the taxes calculated elsewhere: a jurisdiction or one of its taxes until a day.
+/// </summary>
+public class EmployerTaxExceptionRow
+{
+    public string Jurisdiction { get; set; }
+
+    public string TaxCode { get; set; }
+
+    public string Reason { get; set; }
+
+    public DateOnly? LastDay { get; set; }
+
+    [BindNever]
+    public string RecordedBy { get; set; }
+
+    [BindNever]
+    public DateTimeOffset? RecordedOn { get; set; }
+}
+
+/// <summary>
+/// One row of the 'Taxes calculated elsewhere' card, as its partial draws it.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record EmployerTaxExceptionRowEditor(string Prefix, string Key, EmployerTaxExceptionRow Row, EmployerViewModel Editor);
 
 /// <summary>
 /// A row of the registrations: one registration.
@@ -552,6 +592,11 @@ public class PayPreviewViewModel
     public IList<PayStatementPayment> Payments { get; set; } = [];
 
     public List<string> Warnings { get; set; } = [];
+
+    /// <summary>
+    /// Gets what would stop this pay in a pay run.
+    /// </summary>
+    public List<CrestApps.OrchardCore.Payroll.Services.PayBlocker> Blockers { get; } = [];
 
     public bool MissingSchedule { get; set; }
 }

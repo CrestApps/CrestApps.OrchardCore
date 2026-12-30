@@ -257,6 +257,13 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public DateOnly? EffectiveTo { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the tax itself ends with the rule: it was repealed, or a tax with another
+    /// code replaces it. Otherwise a rule that ended with no later version is a tax that may still be owed, and a payment
+    /// after it has an <c>IncomeTaxProblem</c>.
+    /// </summary>
+    public bool EndsForGood { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the rule is in use.
     /// </summary>
     public bool Enabled { get; set; } = true;

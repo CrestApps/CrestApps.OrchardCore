@@ -1,0 +1,124 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Taxation;
+using CrestApps.OrchardCore.Taxation.Core;
+using CrestApps.OrchardCore.Taxation.Core.Canada;
+using CrestApps.OrchardCore.Taxation.Core.Services;
+using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Moq;
+
+namespace CrestApps.OrchardCore.Tests.Taxation;
+
+/// <summary>
+/// The rules and tables of the shipped income tax recipes, and the built-in provider over them with every country pack
+/// on. Tests take their figures from here, never from a copy.
+/// </summary>
+internal sealed class ShippedTaxRules
+{
+    private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    /// <summary>Gets the rules.</summary>
+    public List<IncomeTaxRule> Rules { get; } = [];
+
+    /// <summary>Gets the tables.</summary>
+    public List<TaxTable> Tables { get; } = [];
+
+    /// <summary>
+    /// Reads shipped recipes by the end of their file name, such as united-states-2026.
+    /// </summary>
+    /// <param name="names">The names.</param>
+    /// <returns>The rules and tables of all of them.</returns>
+    public static ShippedTaxRules Read(params string[] names)
+    {
+        var shipped = new ShippedTaxRules();
+
+        foreach (var name in names)
+        {
+            var recipe = JsonNode.Parse(File.ReadAllText(Path.Combine(Directory(), $"income-tax-{name}.recipe.json")))!.AsObject();
+
+            foreach (var step in recipe["steps"]!.AsArray())
+            {
+                switch (step!["name"]!.GetValue<string>())
+                {
+                    case "TaxTable":
+                        shipped.Tables.AddRange(step["TaxTables"].Deserialize<List<TaxTable>>(_options));
+                        break;
+                    case TaxationConstants.IncomeTaxRulesRecipeStepName:
+                        shipped.Rules.AddRange(step["Rules"].Deserialize<List<IncomeTaxRule>>(_options));
+                        break;
+                }
+            }
+        }
+
+        return shipped;
+    }
+
+    /// <summary>
+    /// Gets the names of the shipped recipes, as <see cref="Read"/> takes them.
+    /// </summary>
+    /// <returns>The names.</returns>
+    public static IEnumerable<string> Names()
+        => System.IO.Directory.GetFiles(Directory(), "income-tax-*.recipe.json")
+            .Select(path => Path.GetFileName(path)["income-tax-".Length..^".recipe.json".Length])
+            .Order(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the repository's root folder.
+    /// </summary>
+    /// <returns>The folder.</returns>
+    public static string Root()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "CrestApps.OrchardCore.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found.");
+    }
+
+    /// <summary>
+    /// Builds the built-in provider over these rules, as a site with every country pack on has it.
+    /// </summary>
+    /// <returns>The provider.</returns>
+    public IIncomeTaxProvider Provider()
+    {
+        var manager = new Mock<IIncomeTaxRuleManager>();
+        var tables = new InMemoryNamedCatalog<TaxTable>();
+
+        manager.Setup(candidate => candidate.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Rules);
+
+        foreach (var table in Tables)
+        {
+            tables.CreateAsync(table).AsTask().GetAwaiter().GetResult();
+        }
+
+        var services = new ServiceCollection();
+
+        services.AddLogging();
+        services.AddOptions();
+        services.AddLocalization();
+        services.AddIncomeTaxCore();
+        services.AddElectionFieldSet(UnitedStatesElectionFields.Create());
+        services.AddElectionFieldSet(UnitedStatesStateCertificateFields.Create());
+        services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
+        services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();
+        services.AddUnitedStatesIncomeTaxCoverage();
+        services.AddCanadaIncomeTax();
+        services.AddScoped(_ => manager.Object);
+        services.AddSingleton<INamedCatalog<TaxTable>>(tables);
+
+        return services.BuildServiceProvider().CreateScope().ServiceProvider.GetServices<IIncomeTaxProvider>().Single();
+    }
+
+    private static string Directory()
+        => Path.Combine(Root(), "src", "Modules", "CrestApps.OrchardCore.Taxation", "Recipes");
+}

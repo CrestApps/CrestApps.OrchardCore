@@ -446,8 +446,9 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
 /// The built-in income tax provider: the income tax rules in effect on the pay date, worked out with Taxation's
 /// calculation methods over its tax tables, or with a country pack's withholding method. A rule applies when the payer
 /// is registered in the jurisdiction that collects it, it is for the kind of income, and, for a jurisdiction below a
-/// country (with a dash, such as US-CA or CA-ON), the person is in it (home or work); a person with neither is taxed by
-/// every registered jurisdiction. A rule never applies to a person in one of its excepted jurisdictions. Contributions
+/// country (with a dash, such as US-CA or CA-ON), the person is in it (home or work). A tax that may be owed and can't be
+/// worked out (its rule ended, its table or the payer's rate is missing, where the person is isn't known, or a country
+/// pack covers it and there is no rule) comes back as a problem. A rule never applies to a person in one of its excepted jurisdictions. Contributions
 /// and flat taxes are worked out first, then withholding methods that give credits for them, then the shares of other
 /// taxes (such as an employer's share), and the lines come back in jurisdiction and tax code order.
 /// </summary>
@@ -470,6 +471,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
     private readonly ITaxCalculationMethodProvider _methods;
     private readonly INamedCatalog<TaxTable> _tables;
     private readonly IEnumerable<IIncomeTaxWithholdingMethod> _withholdingMethods;
+    private readonly IncomeTaxCoverageOptions _coverage;
 
     internal readonly IStringLocalizer S;
 
@@ -481,12 +483,20 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
     /// <param name="tables">The tax tables.</param>
     /// <param name="withholdingMethods">The withholding methods country packs add.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public IncomeTaxRulesProvider(IIncomeTaxRuleManager rules, ITaxCalculationMethodProvider methods, INamedCatalog<TaxTable> tables, IEnumerable<IIncomeTaxWithholdingMethod> withholdingMethods, IStringLocalizer<IncomeTaxRulesProvider> stringLocalizer)
+    /// <param name="coverage">The taxes the country packs that are on ship rules for, or <see langword="null"/>.</param>
+    public IncomeTaxRulesProvider(
+        IIncomeTaxRuleManager rules,
+        ITaxCalculationMethodProvider methods,
+        INamedCatalog<TaxTable> tables,
+        IEnumerable<IIncomeTaxWithholdingMethod> withholdingMethods,
+        IStringLocalizer<IncomeTaxRulesProvider> stringLocalizer,
+        IOptions<IncomeTaxCoverageOptions> coverage = null)
     {
         _rules = rules;
         _methods = methods;
         _tables = tables;
         _withholdingMethods = withholdingMethods;
+        _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
         S = stringLocalizer;
     }
 
@@ -529,62 +539,8 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         ArgumentNullException.ThrowIfNull(request);
 
         var result = new IncomeTaxResult();
-
-        // A contractor has only contractor withholding, and only when it applies.
-        if (request.IncomeKind == IncomeKind.Contractor && !request.ContractorWithholding)
-        {
-            return result;
-        }
-
-        var registered = (request.RegisteredJurisdictions ?? [])
-            .Concat((request.Registrations ?? []).Select(registration => registration?.Jurisdiction))
-            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var personal = (request.HomeJurisdictions ?? []).Concat(request.WorkJurisdictions ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var unplaced = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        var rules = (await _rules.ListAsync(cancellationToken))
-            .Where(rule =>
-            {
-                // Where the person is, for this rule: where they work, when the rule goes by it (Canada's province of
-                // employment), never where they live; with no place of work known, a rule below the country applies
-                // nowhere.
-                var place = personal;
-
-                if (rule.ByPlaceOfWork)
-                {
-                    place = PlaceOfWork(request, rule.Jurisdiction);
-
-                    if (place is null && rule.Jurisdiction.Contains('-', StringComparison.Ordinal))
-                    {
-                        if (rule.AppliesOn(request.PayDate) && registered.Contains(rule.CollectedBy ?? rule.Jurisdiction) && rule.AppliesTo(request.IncomeKind))
-                        {
-                            unplaced.Add(rule.Jurisdiction.Split('-')[0]);
-                        }
-
-                        return false;
-                    }
-
-                    place ??= [];
-                }
-
-                return rule.AppliesOn(request.PayDate)
-                    && registered.Contains(rule.CollectedBy ?? rule.Jurisdiction)
-                    && rule.AppliesTo(request.IncomeKind)
-                    && (!rule.Jurisdiction.Contains('-', StringComparison.Ordinal) || place.Count == 0 || place.Contains(rule.Jurisdiction))
-                    && !(rule.ExceptJurisdictions ?? []).Any(place.Contains)
-                    && AppliesToResidency(rule, request);
-            })
-            .ToList();
-
-        rules = [.. Exclusive(rules)
-            .OrderBy(rule => rule.Jurisdiction, StringComparer.Ordinal)
-            .ThenBy(rule => rule.TaxCode, StringComparer.Ordinal)];
+        var rules = await SelectAsync(request, result, cancellationToken);
         var lines = new List<(int Order, IncomeTaxLine Line)>();
-
-        foreach (var country in unplaced)
-        {
-            result.Warnings.Add(S["No place of work in {0} is known: its taxes that go by the place of work (such as a province of employment) were not worked out.", country]);
-        }
 
         // Contributions and flat taxes, then the methods that give credits for them, then shares of other taxes.
         foreach (var phase in new[] { 0, 1, 2 })
@@ -602,7 +558,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
                 var line = rule.ShareOfTaxCode is not null
                     ? Share(rule, request, lines.Select(pair => pair.Line))
-                    : await CalculateRuleAsync(rule, withholding, request, [.. lines.Select(pair => pair.Line)], result, cancellationToken);
+                    : await CalculateRuleAsync(rule, withholding, request, [.. lines.Select(pair => pair.Line)], cancellationToken);
 
                 if (line is not null)
                 {
@@ -617,6 +573,254 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         }
 
         return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<IncomeTaxProblem>> GetProblemsAsync(IncomeTaxRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var result = new IncomeTaxResult();
+
+        await SelectAsync(request, result, cancellationToken);
+
+        return [.. result.Problems];
+    }
+
+    // The rules a payment is worked out with, in order, and what keeps a tax that may be owed from being worked out.
+    private async Task<List<IncomeTaxRule>> SelectAsync(IncomeTaxRequest request, IncomeTaxResult result, CancellationToken cancellationToken)
+    {
+        // A contractor has only contractor withholding, and only when it applies.
+        if (request.IncomeKind == IncomeKind.Contractor && !request.ContractorWithholding)
+        {
+            return [];
+        }
+
+        var registered = (request.RegisteredJurisdictions ?? [])
+            .Concat((request.Registrations ?? []).Select(registration => registration?.Jurisdiction))
+            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var all = await _rules.ListAsync(cancellationToken);
+        var unplaced = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Whom each rule is for, whatever its dates: a rule that ended must leave a trace.
+        var candidates = all.Where(rule => rule.Enabled && IsFor(rule, request, registered, unplaced)).ToList();
+        var rules = candidates.Where(rule => rule.AppliesOn(request.PayDate)).ToList();
+
+        // Before a group picks its winner, so a city's rule can't hide another one that ended.
+        AddEnded(candidates, all, request, result);
+        AddMissing(all, request, registered, unplaced, result);
+
+        foreach (var place in unplaced)
+        {
+            result.Problems.Add(new IncomeTaxProblem(IncomeTaxProblemCodes.NoPlaceOfWork, null, place, place.Contains('-', StringComparison.Ordinal)
+                ? S["The taxes of {0} were not calculated: neither the person's home address nor their place of work is known. Enter the home address on the pay profile or the jurisdictions of the work site.", place]
+                : S["No place of work in {0} is known: its taxes that go by the place of work (such as a province of employment) were not calculated. Set the jurisdictions of the work site or the employer.", place]));
+        }
+
+        var selected = new List<IncomeTaxRule>();
+
+        foreach (var rule in Exclusive(rules)
+            .OrderBy(rule => rule.Jurisdiction, StringComparer.Ordinal)
+            .ThenBy(rule => rule.TaxCode, StringComparer.Ordinal))
+        {
+            if (await UnableAsync(rule, request, cancellationToken) is { } problem)
+            {
+                result.Problems.Add(problem);
+            }
+            else
+            {
+                selected.Add(rule);
+            }
+        }
+
+        return selected;
+    }
+
+    // Whether a rule is for the payer, the kind of income and the person, whatever its dates. A rule that would apply
+    // but for not knowing where the person is adds its place to the unplaced ones.
+    private static bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced)
+    {
+        if (!registered.Contains(rule.CollectedBy ?? rule.Jurisdiction) || !rule.AppliesTo(request.IncomeKind))
+        {
+            return false;
+        }
+
+        var belowCountry = rule.Jurisdiction.Contains('-', StringComparison.Ordinal);
+
+        // Where the person is, for this rule: where they work, when the rule goes by it (Canada's province of
+        // employment), never where they live; with no place of work known, a rule below the country applies nowhere.
+        HashSet<string> place;
+
+        if (rule.ByPlaceOfWork)
+        {
+            place = PlaceOfWork(request, rule.Jurisdiction);
+
+            // Someone known to work in another country only is not in this one.
+            if (place is null && WorksOnlyElsewhere(request, rule.Jurisdiction))
+            {
+                return false;
+            }
+
+            if (place is null && belowCountry)
+            {
+                unplaced.Add(rule.Jurisdiction.Split('-')[0]);
+
+                return false;
+            }
+
+            place ??= [];
+        }
+        else
+        {
+            place = (request.HomeJurisdictions ?? []).Concat(request.WorkJurisdictions ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            // With neither a home nor a place of work, every state the payer is registered in would match.
+            if (place.Count == 0 && belowCountry)
+            {
+                unplaced.Add(StateOf(rule.Jurisdiction));
+
+                return false;
+            }
+        }
+
+        return (!belowCountry || place.Contains(rule.Jurisdiction))
+            && !(rule.ExceptJurisdictions ?? []).Any(place.Contains)
+            && AppliesToResidency(rule, request);
+    }
+
+    private static bool WorksOnlyElsewhere(IncomeTaxRequest request, string jurisdiction)
+    {
+        var country = jurisdiction.Split('-')[0];
+        var work = (request.WorkJurisdictions ?? []).Where(candidate => !string.IsNullOrEmpty(candidate)).ToList();
+
+        return work.Count > 0 && work.All(candidate => !string.Equals(candidate.Split('-')[0], country, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The state or province of a jurisdiction: US-MI for US-MI-DETROIT.
+    private static string StateOf(string jurisdiction)
+    {
+        var parts = jurisdiction.Split('-');
+
+        return parts.Length < 2 ? jurisdiction : parts[0] + "-" + parts[1];
+    }
+
+    // A tax whose latest rule ended before the pay date may still be owed: a version that starts later, or none at all,
+    // doesn't make up for the missing one. A tax that only starts after the pay date is information.
+    private void AddEnded(List<IncomeTaxRule> candidates, IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request, IncomeTaxResult result)
+    {
+        foreach (var versions in candidates
+            .GroupBy(rule => rule.TaxCode ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(group => group.Key, StringComparer.Ordinal))
+        {
+            // A version in effect that isn't for this person means the tax isn't either.
+            if (all.Any(rule => string.Equals(rule.TaxCode ?? string.Empty, versions.Key, StringComparison.OrdinalIgnoreCase) && rule.AppliesOn(request.PayDate)))
+            {
+                continue;
+            }
+
+            var ended = versions.Where(rule => rule.EffectiveTo < request.PayDate).OrderByDescending(rule => rule.EffectiveTo).FirstOrDefault();
+
+            if (ended is null)
+            {
+                var first = versions.OrderBy(rule => rule.EffectiveFrom).First();
+
+                result.Warnings.Add(S["{0} ({1}) starts on {2}, after the pay date: it was not calculated.", first.Name, first.TaxCode, first.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)]);
+            }
+            else if (!ended.EndsForGood)
+            {
+                result.Problems.Add(new IncomeTaxProblem(IncomeTaxProblemCodes.RuleEnded, ended.TaxCode, ended.Jurisdiction, S["{0} ({1}) was not calculated: its last rule ended on {2}. Run the recipe with the new year's rules, or add a version from the next day. If the tax was repealed or replaced, mark the rule as ended for good.", ended.Name, ended.TaxCode, ended.EffectiveTo.Value.ToString("d", CultureInfo.CurrentCulture)]));
+            }
+        }
+    }
+
+    // A tax a country pack ships rules for, with no rule here at all; and a registration nothing is known about.
+    private void AddMissing(IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced, IncomeTaxResult result)
+    {
+        var codes = all.Select(rule => rule.TaxCode).Where(code => !string.IsNullOrEmpty(code)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var warned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var tax in _coverage.Taxes.OrderBy(tax => tax.TaxCode, StringComparer.Ordinal))
+        {
+            var rule = tax.ToRule();
+
+            if (codes.Contains(tax.TaxCode) || !IsFor(rule, request, registered, unplaced))
+            {
+                continue;
+            }
+
+            // Someone may have entered the tax under a code of their own, or the payer may be registered in the state for
+            // another tax only: say it, and stop nothing.
+            var ownRule = rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
+                && all.Any(other => other.AppliesOn(request.PayDate)
+                    && string.Equals(other.Jurisdiction, rule.Jurisdiction, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(other.Category, rule.Category, StringComparison.OrdinalIgnoreCase));
+
+            if (tax.Optional || ownRule || !RegistersFor(rule, request))
+            {
+                if (warned.Add(rule.Jurisdiction + "|" + rule.Category))
+                {
+                    result.Warnings.Add(S["{0} has no income tax rule for {1}, so it was not calculated. Add it if the employer owes it.", rule.TaxCode, rule.Jurisdiction]);
+                }
+
+                continue;
+            }
+
+            result.Problems.Add(new IncomeTaxProblem(IncomeTaxProblemCodes.NoRuleForJurisdiction, rule.TaxCode, rule.Jurisdiction, S["{0} was not calculated: this site has no rule for it. Run the recipe with the rules of {1}, or record on the employer that the tax is calculated elsewhere.", rule.TaxCode, rule.Jurisdiction]));
+        }
+
+        var personal = (request.HomeJurisdictions ?? []).Concat(request.WorkJurisdictions ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var jurisdiction in registered.Order(StringComparer.Ordinal))
+        {
+            if (_coverage.Covers(jurisdiction)
+                || (jurisdiction.Contains('-', StringComparison.Ordinal) && !personal.Contains(jurisdiction))
+                || all.Any(rule => string.Equals(rule.CollectedBy ?? rule.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            result.Warnings.Add(S["The employer is registered in {0}, but there is no income tax rule for it: no tax of {0} was calculated.", jurisdiction]);
+        }
+    }
+
+    // Whether the payer's registration covers the rule's tax category: one with no category covers every tax.
+    private static bool RegistersFor(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        var collector = rule.CollectedBy ?? rule.Jurisdiction;
+        var registrations = (request.Registrations ?? []).Where(registration => string.Equals(registration?.Jurisdiction, collector, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        return registrations.Count == 0
+            || registrations.Any(registration => registration.Categories is not { Count: > 0 } || registration.Categories.Contains(rule.Category, StringComparer.OrdinalIgnoreCase));
+    }
+
+    // What keeps a rule in effect from being worked out: its table, or the payer's own rate.
+    private async Task<IncomeTaxProblem> UnableAsync(IncomeTaxRule rule, IncomeTaxRequest request, CancellationToken cancellationToken)
+    {
+        if (rule.ShareOfTaxCode is not null)
+        {
+            return null;
+        }
+
+        var withholding = WithholdingMethod(rule);
+        List<string> tableIds = withholding is not null
+            ? [.. withholding.Tables.Where(table => table.Required || !string.IsNullOrEmpty(rule.Tables?.GetValueOrDefault(table.Key))).Select(table => rule.Tables?.GetValueOrDefault(table.Key))]
+            : _methods.GetMethod(rule.Method) is { } method && method.Inputs.HasFlag(TaxCalculationMethodInputs.TaxTable) ? [rule.TaxTableId] : [];
+        var day = request.PayDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        foreach (var tableId in tableIds)
+        {
+            var table = string.IsNullOrEmpty(tableId) ? null : await _tables.FindByIdAsync(tableId, cancellationToken);
+
+            if (table is null || (table.EffectiveFromUtc is { } from && from.Date > day) || (table.EffectiveToUtc is { } to && to.Date < day))
+            {
+                return new IncomeTaxProblem(IncomeTaxProblemCodes.TableNotInEffect, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: its tax table is missing or not in effect on the pay date.", rule.Name, rule.TaxCode]);
+            }
+        }
+
+        return rule.PayerValue == IncomeTaxPayerValueKinds.Rate && rule.Rate is null && PayerValueFor(rule, request) is null
+            ? new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: the employer has no rate for it on the pay date. Enter the rate the agency assigned on the employer's page.", rule.Name, rule.TaxCode])
+            : null;
     }
 
     /// <summary>
@@ -756,38 +960,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         return Line(rule, of.Sum(line => line.TaxableIncome), tax, of.Sum(line => line.FlatIncome));
     }
 
-    private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, IncomeTaxResult result, CancellationToken cancellationToken)
+    private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, CancellationToken cancellationToken)
     {
-        List<string> tableIds = withholding is not null
-            ? [.. withholding.Tables.Where(table => table.Required || !string.IsNullOrEmpty(rule.Tables?.GetValueOrDefault(table.Key))).Select(table => rule.Tables?.GetValueOrDefault(table.Key))]
-            : _methods.GetMethod(rule.Method) is { } method && method.Inputs.HasFlag(TaxCalculationMethodInputs.TaxTable) ? [rule.TaxTableId] : [];
-        var day = request.PayDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-
-        foreach (var tableId in tableIds)
-        {
-            var table = string.IsNullOrEmpty(tableId) ? null : await _tables.FindByIdAsync(tableId, cancellationToken);
-
-            if (table is null || (table.EffectiveFromUtc is { } from && from.Date > day) || (table.EffectiveToUtc is { } to && to.Date < day))
-            {
-                result.Warnings.Add(S["{0} was not worked out: its tax table is missing or not in effect on the pay date.", rule.Name]);
-
-                return null;
-            }
-        }
-
         // The payer's own rate, the value it has for the tax's code on the pay date.
-        if (rule.PayerValue == IncomeTaxPayerValueKinds.Rate)
+        if (rule.PayerValue == IncomeTaxPayerValueKinds.Rate && PayerValueFor(rule, request) is { } rate)
         {
-            if (PayerValueFor(rule, request) is { } rate)
-            {
-                rule = rule.WithPayerValue(rate);
-            }
-            else if (rule.Rate is null)
-            {
-                result.Warnings.Add(S["{0} was not worked out: the payer has no rate for {1}.", rule.Name, rule.TaxCode]);
-
-                return null;
-            }
+            rule = rule.WithPayerValue(rate);
         }
 
         return await CalculateAsync(rule, withholding, request, others, cancellationToken);

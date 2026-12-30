@@ -38,6 +38,9 @@
         "Method": "Check",
         "Amount": 1181.82
       }
+    ],
+    "WarningsContaining": [
+      "no income tax rule"
     ]
   }
 }

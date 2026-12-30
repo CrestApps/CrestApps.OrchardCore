@@ -33,6 +33,19 @@
     @T["A preview of the period {0} to {1}, paid {2}, from the inputs and pay items there are now. Nothing is kept.", Model.PeriodStart.ToString("d", CultureInfo.CurrentCulture), Model.PeriodEnd.ToString("d", CultureInfo.CurrentCulture), Model.PayDate.ToString("d", CultureInfo.CurrentCulture)]
 </div>
 
+@if (Model.Blockers.Count > 0)
+{
+    <div class="alert alert-danger">
+        <strong>@T.Plural(Model.Blockers.Count, "1 blocker: a pay run can't be submitted with it.", "{0} blockers: a pay run can't be submitted with them.")</strong>
+        <ul class="mb-0">
+            @foreach (var blocker in Model.Blockers)
+            {
+                <li>@blocker.Message <partial name="_TaxProblemLink" model="blocker.TaxCode ?? blocker.Jurisdiction" /></li>
+            }
+        </ul>
+    </div>
+}
+
 @if (Model.Warnings.Count > 0)
 {
     <div class="alert alert-warning">

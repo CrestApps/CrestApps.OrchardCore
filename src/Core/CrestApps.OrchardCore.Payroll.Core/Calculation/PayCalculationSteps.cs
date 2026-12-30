@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -524,6 +525,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
 {
     private readonly IEnumerable<IIncomeTaxProvider> _providers;
     private readonly IncomeTaxCategoryOptions _categories;
+    private readonly IncomeTaxCoverageOptions _coverage;
     private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
@@ -535,10 +537,12 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
     /// <param name="categories">The tax categories.</param>
     /// <param name="services">The services, for the settings when there are any.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxesPayCalculationStep(IEnumerable<IIncomeTaxProvider> providers, IOptions<IncomeTaxCategoryOptions> categories, IServiceProvider services, IStringLocalizer<TaxesPayCalculationStep> stringLocalizer)
+    /// <param name="coverage">The taxes the country packs that are on ship rules for, or <see langword="null"/>.</param>
+    public TaxesPayCalculationStep(IEnumerable<IIncomeTaxProvider> providers, IOptions<IncomeTaxCategoryOptions> categories, IServiceProvider services, IStringLocalizer<TaxesPayCalculationStep> stringLocalizer, IOptions<IncomeTaxCoverageOptions> coverage = null)
     {
         _providers = providers;
         _categories = categories.Value;
+        _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
         _services = services;
         S = stringLocalizer;
     }
@@ -561,10 +565,12 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
 
         if (provider is null)
         {
-            context.Warnings.Add(S["No tax provider is set up, or several are on and Payroll's settings name none: no taxes were withheld."]);
+            AddNoProvider(context);
 
             return;
         }
+
+        WarnUnregistered(context);
 
         var request = Request(context);
         var result = await provider.CalculateAsync(request, cancellationToken);
@@ -587,6 +593,82 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         }
 
         context.Warnings.AddRange(result.Warnings);
+        AddProblems(context, result.Problems);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Asks the provider without the amounts of the pay, so nothing is worked out again.</remarks>
+    public async Task CheckAsync(PayCalculationContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (context.Profile?.WorkerType == PayWorkerType.Contractor && !WithholdsOnContractor(context.Profile))
+        {
+            return;
+        }
+
+        if (await ProviderAsync() is not { } provider)
+        {
+            AddNoProvider(context);
+
+            return;
+        }
+
+        AddProblems(context, await provider.GetProblemsAsync(Request(context), cancellationToken));
+    }
+
+    // A tax that may be owed and wasn't calculated stops the pay, unless the employer recorded that it is calculated
+    // elsewhere: then the run says so every time.
+    private void AddProblems(PayCalculationContext context, IEnumerable<IncomeTaxProblem> problems)
+    {
+        foreach (var problem in problems ?? [])
+        {
+            if (context.Employer?.TaxExceptionOn(problem.Jurisdiction, problem.TaxCode, context.PayDate) is { } exception)
+            {
+                var warning = S["{0} is recorded as calculated elsewhere until {1} ({2}): it isn't in this pay.", exception.TaxCode ?? exception.Jurisdiction, exception.LastDay.ToString("d", CultureInfo.CurrentCulture), exception.Reason].Value;
+
+                if (!context.Warnings.Contains(warning))
+                {
+                    context.Warnings.Add(warning);
+                }
+
+                continue;
+            }
+
+            context.Blockers.Add(new PayBlocker(problem.Code, problem.Message, problem.TaxCode, problem.Jurisdiction));
+        }
+    }
+
+    // With no provider, only an employer registered where a country pack ships rules is known to owe taxes.
+    private void AddNoProvider(PayCalculationContext context)
+    {
+        string message = S["No tax provider is set up, or several are on and Payroll's settings name none: no taxes were withheld."];
+        var covered = (context.Employer?.Registrations ?? [])
+            .Select(registration => registration.Jurisdiction)
+            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction) && _coverage.Covers(jurisdiction))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        if (covered.Count == 0)
+        {
+            context.Warnings.Add(message);
+
+            return;
+        }
+
+        AddProblems(context, covered.Select(jurisdiction => new IncomeTaxProblem(IncomeTaxProblemCodes.NoProvider, null, jurisdiction, message)));
+    }
+
+    // The employer's registrations say which taxes are calculated: with none, there are none to calculate.
+    private void WarnUnregistered(PayCalculationContext context)
+    {
+        if (context.Employer is { } employer
+            && context.Profile?.WorkerType != PayWorkerType.Contractor
+            && !(employer.Registrations ?? []).Any(registration => !string.IsNullOrWhiteSpace(registration.Jurisdiction)))
+        {
+            context.Warnings.Add(S["The employer has no tax registration, so no tax was calculated. Add the jurisdictions it is registered in on its page."]);
+        }
     }
 
     /// <summary>
