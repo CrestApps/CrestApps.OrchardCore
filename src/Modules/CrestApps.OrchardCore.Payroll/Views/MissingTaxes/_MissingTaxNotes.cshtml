@@ -1,0 +1,13 @@
+@model PayTaxCheck
+
+@foreach (var problem in Model.Problems)
+{
+    <div class="alert alert-warning">@problem</div>
+}
+@foreach (var filing in Model.FiledReturns)
+{
+    <div class="alert alert-info" data-filed-return>
+        @T["{0} {1} was filed with this pay in it, so an amended return may be needed after the correction (Form 941-X for Form 941, a corrected wage statement for Form W-2).", filing.Form, filing.Period]
+        <a class="alert-link" asp-action="Details" asp-controller="PayrollFilings" asp-route-id="@filing.ItemId">@T["Open it"]</a>
+    </div>
+}

@@ -6,6 +6,8 @@
     <breadcrumb name="PayrollLiabilities" title="@T["Liabilities"]" />
 </zone>
 
+@await Component.InvokeAsync("OpenPayTaxReviews")
+
 <form method="get" class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">
         <div class="row gx-2 align-items-end">

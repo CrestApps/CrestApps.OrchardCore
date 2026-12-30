@@ -7,10 +7,7 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
-using OrchardCore.DisplayManagement;
-using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 
@@ -34,10 +31,7 @@ public sealed class PayrollFilingsController : Controller
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
     private readonly IStringLocalizerFactory _localizerFactory;
-    private readonly IPayrollCompanyService _company;
-    private readonly IDisplayManager<PayrollEmployerFilter> _filterDisplay;
-    private readonly IUpdateModelAccessor _updateModelAccessor;
-    private readonly PayrollEmployerOptions _employerOptions;
+    private readonly PayrollEmployerPicker _picker;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -53,10 +47,7 @@ public sealed class PayrollFilingsController : Controller
         ILocalClock localClock,
         INotifier notifier,
         IStringLocalizerFactory localizerFactory,
-        IPayrollCompanyService company,
-        IDisplayManager<PayrollEmployerFilter> filterDisplay,
-        IUpdateModelAccessor updateModelAccessor,
-        IOptions<PayrollEmployerOptions> employerOptions,
+        PayrollEmployerPicker picker,
         IHtmlLocalizer<PayrollFilingsController> htmlLocalizer,
         IStringLocalizer<PayrollFilingsController> stringLocalizer)
     {
@@ -70,10 +61,7 @@ public sealed class PayrollFilingsController : Controller
         _localClock = localClock;
         _notifier = notifier;
         _localizerFactory = localizerFactory;
-        _company = company;
-        _filterDisplay = filterDisplay;
-        _updateModelAccessor = updateModelAccessor;
-        _employerOptions = employerOptions.Value;
+        _picker = picker;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -81,7 +69,7 @@ public sealed class PayrollFilingsController : Controller
     [Admin("payroll/liabilities", "PayrollLiabilities")]
     public async Task<IActionResult> Liabilities(string employerId, int? year)
     {
-        var (employers, employer) = await EmployersAsync(employerId);
+        var (employers, employer) = await _picker.PickAsync(User, PayrollPermissions.ManagePayrollFilings, employerId, HttpContext.RequestAborted);
 
         if (employers is null)
         {
@@ -96,8 +84,8 @@ public sealed class PayrollFilingsController : Controller
         {
             EmployerId = employer?.ItemId,
             Year = chosenYear,
-            Employers = Options(employers, employer?.ItemId),
-            EmployerFilter = await FilterAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Field),
+            Employers = PayrollEmployerPicker.Options(employers, employer?.ItemId),
+            EmployerFilter = await _picker.BuildAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Field),
             Periods = periods,
             Deposits = deposits,
             PeriodList = new AdminListContext<TaxLiabilityPeriod> { Source = periods },
@@ -180,7 +168,7 @@ public sealed class PayrollFilingsController : Controller
     [Admin("payroll/filings", "PayrollFilings")]
     public async Task<IActionResult> Index(string employerId)
     {
-        var (employers, employer) = await EmployersAsync(employerId);
+        var (employers, employer) = await _picker.PickAsync(User, PayrollPermissions.ManagePayrollFilings, employerId, HttpContext.RequestAborted);
 
         if (employers is null)
         {
@@ -197,8 +185,8 @@ public sealed class PayrollFilingsController : Controller
         {
             EmployerId = employer?.ItemId,
             Year = await TodayYearAsync(),
-            Employers = Options(employers, employer?.ItemId),
-            EmployerFilter = await FilterAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Card),
+            Employers = PayrollEmployerPicker.Options(employers, employer?.ItemId),
+            EmployerFilter = await _picker.BuildAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Card),
             Forms = employer is null ? [] : [.. (await _service.FormsForAsync(employer, HttpContext.RequestAborted)).Select(form => new SelectListItem(_localizerFactory.Localize(form.DisplayName).Value, form.Name))],
             Filings = filings,
             List = new AdminListContext<PayrollFiling> { Source = filings },
@@ -384,7 +372,7 @@ public sealed class PayrollFilingsController : Controller
     [Admin("payroll/year-end", "PayrollYearEnd")]
     public async Task<IActionResult> YearEnd(string employerId, int? year)
     {
-        var (employers, employer) = await EmployersAsync(employerId);
+        var (employers, employer) = await _picker.PickAsync(User, PayrollPermissions.ManagePayrollFilings, employerId, HttpContext.RequestAborted);
 
         if (employers is null)
         {
@@ -397,8 +385,8 @@ public sealed class PayrollFilingsController : Controller
         {
             EmployerId = employer?.ItemId,
             Year = chosenYear,
-            Employers = Options(employers, employer?.ItemId),
-            EmployerFilter = await FilterAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Field),
+            Employers = PayrollEmployerPicker.Options(employers, employer?.ItemId),
+            EmployerFilter = await _picker.BuildAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Field),
             Closed = employer?.ClosedYears.Contains(chosenYear) == true,
             Blockers = employer is null ? [] : await _service.YearEndBlockersAsync(employer, chosenYear, HttpContext.RequestAborted),
         });
@@ -428,40 +416,6 @@ public sealed class PayrollFilingsController : Controller
 
         return RedirectToAction(nameof(YearEnd), new { employerId, year });
     }
-
-    // The employers the user files for, and the one chosen (the only one, or the one asked for).
-    private async Task<(IReadOnlyList<Employer> Employers, Employer Chosen)> EmployersAsync(string employerId)
-    {
-        var scope = await _scope.GetScopeAsync(User, PayrollPermissions.ManagePayrollFilings, HttpContext.RequestAborted);
-
-        if (scope.IsEmpty)
-        {
-            return (null, null);
-        }
-
-        // The company's own payroll is the company's; Multiple Employers offers every employer in the user's scope.
-        IEnumerable<Employer> candidates = _employerOptions.MultipleEmployers
-            ? await _employers.GetAllAsync(HttpContext.RequestAborted)
-            : await _company.GetCompanyAsync(HttpContext.RequestAborted) is { } company ? [company] : [];
-        var employers = candidates
-            .Where(employer => scope.All || scope.EmployerIds.Contains(employer.ItemId))
-            .OrderBy(employer => employer.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-        var chosen = employers.FirstOrDefault(employer => employer.ItemId == employerId) ?? (employers.Count == 1 ? employers[0] : null);
-
-        return (employers, chosen);
-    }
-
-    // The employer picker Multiple Employers places on the page, or nothing for the company's own payroll.
-    private Task<IShape> FilterAsync(IReadOnlyList<Employer> employers, Employer chosen, string displayType)
-        => _filterDisplay.BuildDisplayAsync(new PayrollEmployerFilter
-        {
-            EmployerId = chosen?.ItemId,
-            Employers = Options(employers, chosen?.ItemId),
-        }, _updateModelAccessor.ModelUpdater, displayType);
-
-    private static List<SelectListItem> Options(IEnumerable<Employer> employers, string selected)
-        => [.. employers.Select(employer => new SelectListItem(employer.Name, employer.ItemId, employer.ItemId == selected))];
 
     private async Task<int> TodayYearAsync()
         => (await _localClock.GetLocalNowAsync()).Year;

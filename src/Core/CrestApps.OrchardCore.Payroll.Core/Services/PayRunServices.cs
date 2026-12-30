@@ -430,9 +430,24 @@ public sealed class PayRunInputHandler : CatalogEntryHandlerBase<PayRunInput>
     {
         var input = context.Model;
 
-        if (string.IsNullOrEmpty(input.RunId) || string.IsNullOrEmpty(input.StaffMemberId) || string.IsNullOrEmpty(input.PayCodeId))
+        if (string.IsNullOrEmpty(input.RunId) || string.IsNullOrEmpty(input.StaffMemberId) || (string.IsNullOrEmpty(input.PayCodeId) && input.TaxAdjustment is null))
         {
             context.Result.Fail(new ValidationResult(S["An input needs its run, its person and its pay code."], [nameof(PayRunInput.PayCodeId)]));
+        }
+
+        if (input.TaxAdjustment is { } adjustment)
+        {
+            if (string.IsNullOrEmpty(adjustment.StatementId) || string.IsNullOrEmpty(adjustment.TaxCode) || adjustment.PayDate == default || (adjustment.EmployeeAmount == 0 && adjustment.EmployerAmount == 0 && adjustment.TaxableWages == 0))
+            {
+                context.Result.Fail(new ValidationResult(S["A tax adjustment needs the statement it corrects, the tax and an amount."], [nameof(PayRunInput.TaxAdjustment)]));
+            }
+
+            if (adjustment.Payer == PayLinePayer.Employer && adjustment.EmployeeAmount != 0)
+            {
+                context.Result.Fail(new ValidationResult(S["The employer's own tax can't be taken from the person's pay."], [nameof(PayRunInput.TaxAdjustment)]));
+            }
+
+            return Task.CompletedTask;
         }
 
         if (input.Hours is null && input.Amount is null)
@@ -1056,6 +1071,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             SourceId = input.ItemId,
             StaffMemberId = input.StaffMemberId,
             PayCodeId = input.PayCodeId,
+            TaxAdjustment = input.TaxAdjustment,
             Date = input.Date,
             Hours = input.Hours,
             Rate = input.Rate,

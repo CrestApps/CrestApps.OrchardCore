@@ -36,6 +36,91 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
     public async Task<IReadOnlyList<PayStatement>> ListAsync(System.Linq.Expressions.Expression<Func<PayrollPayStatementIndex, bool>> filter, CancellationToken cancellationToken = default)
         => (await Session.Query<PayStatement, PayrollPayStatementIndex>(filter, collection: CollectionName).ListAsync(cancellationToken)).ToList();
 
+    /// <summary>
+    /// Lists the final statements of an employer by the day their taxes belong to, from one day to another: a line that
+    /// corrects an earlier pay is on a copy of its statement with only such lines and the corrected pay's date, so
+    /// deposits and returns count it in the period of that pay. Never save what it returns.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The statements by pay date.</returns>
+    public async Task<IReadOnlyList<PayStatement>> ListByTaxDayAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var fromDay = PayrollPayStatementLineIndex.DayNumber(from);
+        var toDay = PayrollPayStatementLineIndex.DayNumber(to);
+        var paid = await ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken);
+        var corrected = await Session.Query<PayStatement, PayrollPayStatementLineIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, collection: CollectionName).ListAsync(cancellationToken);
+        var result = new List<PayStatement>();
+
+        foreach (var statement in paid.Concat(corrected).DistinctBy(statement => statement.ItemId).Where(statement => statement.Status is not PayStatementStatus.Draft))
+        {
+            if (!statement.Lines.Any(line => line.CorrectsPayDate is not null))
+            {
+                result.Add(statement);
+
+                continue;
+            }
+
+            if (statement.PayDate >= from && statement.PayDate <= to)
+            {
+                result.Add(Part(statement, statement.PayDate, statement.Gross, statement.Lines.Where(line => line.CorrectsPayDate is null)));
+            }
+
+            foreach (var lines in statement.Lines.Where(line => line.CorrectsPayDate >= from && line.CorrectsPayDate <= to).GroupBy(line => line.CorrectsPayDate.Value))
+            {
+                result.Add(Part(statement, lines.Key, 0, lines));
+            }
+        }
+
+        return [.. result.OrderBy(statement => statement.PayDate)];
+    }
+
+    /// <summary>
+    /// Finds the first pay date of an employer's final statements from one day to another.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The pay date, or <see langword="null"/> when nothing was paid.</returns>
+    public async Task<DateOnly?> FirstPayDateAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var fromDay = PayrollPayStatementLineIndex.DayNumber(from);
+        var toDay = PayrollPayStatementLineIndex.DayNumber(to);
+        var first = await Session.QueryIndex<PayrollPayStatementIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay && index.Status != nameof(PayStatementStatus.Draft), collection: CollectionName)
+            .OrderBy(index => index.PayDay)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return first is null ? null : new DateOnly(first.PayDay / 10000, first.PayDay / 100 % 100, first.PayDay % 100);
+    }
+
+    private static PayStatement Part(PayStatement statement, DateOnly payDate, decimal gross, IEnumerable<PayStatementLine> lines)
+        => new()
+        {
+            ItemId = statement.ItemId,
+            Number = statement.Number,
+            RunId = statement.RunId,
+            ProfileId = statement.ProfileId,
+            StaffMemberId = statement.StaffMemberId,
+            EmployerId = statement.EmployerId,
+            PayDate = payDate,
+            PeriodStart = statement.PeriodStart,
+            PeriodEnd = statement.PeriodEnd,
+            Currency = statement.Currency,
+            Gross = gross,
+            Net = statement.Net,
+            Lines = [.. lines],
+            VoidOf = statement.VoidOf,
+            VoidedBy = statement.VoidedBy,
+            Snapshot = statement.Snapshot,
+            Status = statement.Status,
+            CreatedUtc = statement.CreatedUtc,
+            ProcessedUtc = statement.ProcessedUtc,
+            ModifiedUtc = statement.ModifiedUtc,
+        };
+
     /// <inheritdoc />
     protected override ValueTask DeletingAsync(PayStatement entry)
     {

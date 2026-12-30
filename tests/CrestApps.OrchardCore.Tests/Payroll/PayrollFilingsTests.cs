@@ -435,10 +435,13 @@ public sealed class PayrollFilingsTests
             services.GetRequiredService<global::OrchardCore.Modules.ILocalClock>(),
             Moq.Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>(),
             new CrestApps.OrchardCore.Tests.Doubles.SourceTextLocalizerFactory(),
-            services.GetRequiredService<IPayrollCompanyService>(),
-            Filters(),
-            Moq.Mock.Of<global::OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor>(),
-            Microsoft.Extensions.Options.Options.Create(new PayrollEmployerOptions { MultipleEmployers = true }),
+            new PayrollEmployerPicker(
+                services.GetRequiredService<IPayrollScopeService>(),
+                services.GetRequiredService<IEmployerManager>(),
+                services.GetRequiredService<IPayrollCompanyService>(),
+                Filters(),
+                Moq.Mock.Of<global::OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor>(),
+                Microsoft.Extensions.Options.Options.Create(new PayrollEmployerOptions { MultipleEmployers = true })),
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughHtmlLocalizer<CrestApps.OrchardCore.Payroll.Controllers.PayrollFilingsController>(),
             new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<CrestApps.OrchardCore.Payroll.Controllers.PayrollFilingsController>());
 

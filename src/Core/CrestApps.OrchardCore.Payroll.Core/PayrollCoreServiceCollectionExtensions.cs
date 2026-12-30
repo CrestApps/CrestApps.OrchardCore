@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
@@ -34,6 +35,7 @@ public static class PayrollCoreServiceCollectionExtensions
         services.TryAddScoped<EmployerStore>();
         services.TryAddScoped<IEmployerManager, EmployerManager>();
         services.TryAddScoped<ICatalogManager<Employer>>(serviceProvider => serviceProvider.GetRequiredService<IEmployerManager>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxPayerSource, EmployerIncomeTaxPayerSource>());
         services.TryAddScoped<IPayrollScopeService, PayrollScopeService>();
         services.TryAddScoped<IPayrollCompanyService, PayrollCompanyService>();
         services.AddSensitiveValueProtector();
@@ -97,6 +99,7 @@ public static class PayrollCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, PostTaxDeductionsPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, DisposableEarningsPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, NetCheckPayCalculationStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, TaxAdjustmentsPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, ContributionsPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, AfterTaxMatchesPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, DistributionPayCalculationStep>());

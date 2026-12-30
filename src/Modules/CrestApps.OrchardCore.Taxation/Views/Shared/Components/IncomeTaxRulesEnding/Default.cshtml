@@ -1,0 +1,32 @@
+@model IncomeTaxRulesEndingViewModel
+@inject Microsoft.Extensions.Options.IOptions<AdminOptions> AdminOptions
+
+@* The model is never empty: with nothing that ends, the component renders nothing. *@
+<div class="alert alert-warning" role="status" data-tax-rules-ending>
+    <p class="fw-semibold mb-1">@T["Income tax rules are running out"]</p>
+    <p class="mb-2">@T["A pay run stops when a tax it needs has no rule on the pay date."]</p>
+    <ul class="mb-0">
+        @foreach (var group in Model.Groups)
+        {
+            <li class="text-break">
+                @T["{0}: the last pay date is {1}.", string.Join(", ", group.TaxCodes), group.LastDay.ToString("d")]
+                @if (group.RecipeName is null)
+                {
+                    @T["No recipe with the next rules is on this site yet: update it, or add a version of each rule from the next day."]
+                }
+                else if (Model.LinksToRecipes)
+                {
+                    @T["Run the recipe"] <a href="@Url.Content("~/" + AdminOptions.Value.AdminUrlPrefix + "/Recipes")">@group.RecipeName</a>
+                }
+                else
+                {
+                    @T["The recipe '{0}' has the next rules.", group.RecipeName]
+                }
+            </li>
+        }
+    </ul>
+    @if (Model.LinksToRules)
+    {
+        <p class="mt-2 mb-0"><a class="alert-link" asp-action="Index" asp-controller="IncomeTaxRules" asp-area="CrestApps.OrchardCore.Taxation">@T["Income tax rules"]</a></p>
+    }
+</div>

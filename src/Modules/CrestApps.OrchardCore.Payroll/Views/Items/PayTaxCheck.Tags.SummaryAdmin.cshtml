@@ -1,0 +1,29 @@
+@model ShapeViewModel<PayTaxCheck>
+@using System.Globalization
+
+@{
+    var check = Model.Value;
+}
+
+<span class="badge ta-badge fw-normal">@T["Employee {0}", check.EmployeeMissing.ToString("N2", CultureInfo.CurrentCulture)]</span>
+<span class="badge ta-badge fw-normal">@T["Employer {0}", check.EmployerMissing.ToString("N2", CultureInfo.CurrentCulture)]</span>
+@if (check.Problems.Count > 0)
+{
+    <span class="badge text-bg-warning fw-normal">@T["A tax couldn't be worked out"]</span>
+}
+@if (check.IsOpen)
+{
+    <span class="badge text-bg-warning fw-normal">@T["Decide"]</span>
+}
+else if (check.Left is not null)
+{
+    <span class="badge ta-badge fw-normal">@T["Left as it is"]</span>
+}
+else if (check.Taxes.Any(tax => tax.Planned != 0))
+{
+    <span class="badge text-bg-success fw-normal">@T["In an open pay run"]</span>
+}
+@if (check.FiledReturns.Count > 0)
+{
+    <span class="badge ta-badge fw-normal">@T["Return filed: {0}", string.Join(", ", check.FiledReturns.Select(filing => filing.Form).Distinct())]</span>
+}

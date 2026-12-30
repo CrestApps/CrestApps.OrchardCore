@@ -409,10 +409,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return [];
         }
 
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft);
+        var statements = await _statements.ListByTaxDayAsync(employerId, from, to, cancellationToken);
         var periods = new Dictionary<string, TaxLiabilityPeriod>(StringComparer.Ordinal);
 
         foreach (var statement in statements)
@@ -927,12 +924,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
             ? (new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1), new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1).AddMonths(3).AddDays(-1))
             : (new DateOnly(filing.Year, 1, 1), new DateOnly(filing.Year, 12, 31));
         var employerId = employer.ItemId;
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft)
-            .OrderBy(statement => statement.PayDate)
-            .ToList();
+        var statements = await _statements.ListByTaxDayAsync(employerId, from, to, cancellationToken);
         var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
 
         foreach (var profileId in statements.Select(statement => statement.ProfileId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
@@ -985,6 +977,8 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFiling>, PayrollFilingHandler>());
         services.TryAddScoped<ITaxLiabilityService, TaxLiabilityService>();
         services.TryAddScoped<IPayrollFilingService, PayrollFilingService>();
+        services.TryAddScoped<PayTaxReviewStore>();
+        services.TryAddScoped<IMissingTaxService, MissingTaxService>();
         services.AddTaxFormsCore();
         services.AddTaxFormSource(
             PayrollConstants.TaxFormSource,

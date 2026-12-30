@@ -146,12 +146,32 @@ public sealed class PayCalculationContextFactory
             Garnishments = _services.GetService<IGarnishmentOrderManager>() is { } garnishments
                 ? [.. (await garnishments.ListByProfileAsync(profile.ItemId, cancellationToken)).Where(order => order.AppliesOn(request.PayDate))]
                 : [],
-            Accumulators = await _accumulators.GetAsync(profile.StaffMemberId, profile.EmployerId, request.PayDate, request.PeriodStart, request.PeriodEnd, cancellationToken),
+            Accumulators = Corrected(await _accumulators.GetAsync(profile.StaffMemberId, profile.EmployerId, request.PayDate, request.PeriodStart, request.PeriodEnd, cancellationToken), inputs, request.PayDate.Year),
             SupplementalMethod = request.SupplementalMethod,
             MinimumNet = settings?.MinimumNetPay ?? 0,
             HomeJurisdictions = await HomeAsync(profile, request.PayDate, cancellationToken),
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
         };
+    }
+
+    // The wages and taxes this pay records for an earlier pay of the year count before its own taxes: a wage base is
+    // used up by the first pay first.
+    private static PayAccumulators Corrected(PayAccumulators accumulators, List<PayInput> inputs, int year)
+    {
+        foreach (var adjustment in inputs.Select(input => input.TaxAdjustment).Where(adjustment => adjustment?.PayDate.Year == year && !string.IsNullOrEmpty(adjustment.TaxCode)))
+        {
+            var key = PayAccumulators.TaxKey(adjustment.TaxCode);
+
+            if (!accumulators.Totals.TryGetValue(key, out var totals))
+            {
+                accumulators.Totals[key] = totals = new PayAccumulator();
+            }
+
+            totals.Year += adjustment.EmployeeAmount + adjustment.EmployerAmount;
+            totals.YearTaxableWages += adjustment.TaxableWages;
+        }
+
+        return accumulators;
     }
 
     // The person's final statements with the employer whose period ended before this one, from a day on.

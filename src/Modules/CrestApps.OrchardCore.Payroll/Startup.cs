@@ -164,9 +164,13 @@ public sealed class PayrollStartup : StartupBase
             .AddIndexProvider<PayStatementIndexProvider>()
             .AddIndexProvider<PayStatementLineIndexProvider>()
             .AddIndexProvider<PayRunIndexProvider>()
-            .AddIndexProvider<PayRunInputIndexProvider>();
+            .AddIndexProvider<PayRunInputIndexProvider>()
+            .AddIndexProvider<PayTaxReviewIndexProvider>();
 
         services.AddScoped<PayrollNames>();
+        services.AddScoped<PayrollEmployerPicker>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleChangeHandler>());
+        services.AddDisplayDriver<PayTaxCheck, PayTaxCheckDisplayDriver>();
         services.AddScoped<PayStubService>();
         services.AddScoped<PayrollTaxFormDocuments>();
         services.AddDisplayDriver<TaxLiabilityPeriod, TaxLiabilityPeriodDisplayDriver>();

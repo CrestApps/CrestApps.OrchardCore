@@ -302,6 +302,12 @@ public sealed class PayRunInput : CatalogItem, IModifiedUtcAwareModel
     /// </summary>
     public bool IsNet { get; set; }
 
+    /// <summary>
+    /// Gets or sets the tax this input records for pay that went out without it, or <see langword="null"/> for an input
+    /// that pays hours or an amount. A tax adjustment has no pay code.
+    /// </summary>
+    public PayTaxAdjustment TaxAdjustment { get; set; }
+
     /// <summary>Gets or sets where it came from, such as the run's page or a pipeline run.</summary>
     public string Origin { get; set; }
 
