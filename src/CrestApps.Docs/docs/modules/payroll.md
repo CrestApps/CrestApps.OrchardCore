@@ -419,6 +419,14 @@ A `TaxAgency` says who a tax is paid to and when. `ITaxAgencyProvider` lists the
 
 A state's due date is moved off a weekend or a holiday only where its document says so. New York's commuter tax (MCTMT) and disability insurance, Hawaii's temporary disability insurance and Washington's workers' compensation show no due date.
 
+### Electronic filing and combined returns
+
+With **Tax E-Filing** on, a filing is a document of [electronic filing](taxation.md): its page shows the **Electronic filing** card with the submissions, the agency's answers and the form that files it.
+
+- `PayrollFilingEFileTargetProvider` (target type `PayrollConstants.FilingEFileTargetType`) offers a draft whose period is over to people with `ManagePayrollFilings` for the employer. An accepted submission marks the filing as filed with its confirmation number; a test submission leaves it a draft.
+- `PayrollFilingJsonEFileFormat` writes the employer, its account ID, the period and the boxes as JSON, and only the number of people: their names, addresses and tax IDs stay out of the file kept with a submission. The manual channel hands it over; an agency's own format (`IEFileFormat`) and channel (`IEFileTransport`) work with payroll filings without a change here.
+- With **Tax Returns** on, `PayrollTaxReturnDataProvider` adds a `Withholding` line to a state's combined return: `Amount` is the wages of the state's own income tax, and `TaxAmount` the income tax remitted to the state, city taxes it collects included. Only an employer whose registration names the return's registration in `CombinedReturnRegistrationId` adds a line, one for each jurisdiction. It adds nothing about sales.
+
 ## Tax forms
 
 Payroll's forms are Taxation [tax forms](taxation.md#tax-forms) whose source is **Payroll** (`PayrollConstants.TaxFormSource`); building them and every formula function are in the user manual's [Tax forms](../user-manual/finance/tax-forms.md). Payroll adds:

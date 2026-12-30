@@ -546,16 +546,17 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         return options;
     }
 
-    // The registrations below a country: a combined return is a state's.
+    // The registrations of a state: a combined return is a state's.
     private async Task<List<SelectListItem>> CombinedReturnOptionsAsync(Employer employer)
     {
         var used = employer.Registrations.Select(registration => registration.CombinedReturnRegistrationId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
         var options = new List<SelectListItem>();
+        var states = (await _jurisdictions.GetAllAsync()).Where(jurisdiction => jurisdiction.Level == JurisdictionLevel.State).Select(jurisdiction => jurisdiction.ItemId).ToHashSet(StringComparer.Ordinal);
 
         foreach (var store in _salesTaxRegistrations ?? [])
         {
             options.AddRange((await store.GetAllAsync())
-                .Where(registration => used.Contains(registration.ItemId) || (registration.IsActive && registration.JurisdictionId?.Contains('-', StringComparison.Ordinal) == true))
+                .Where(registration => used.Contains(registration.ItemId) || (registration.IsActive && !string.IsNullOrEmpty(registration.JurisdictionId) && states.Contains(registration.JurisdictionId)))
                 .OrderBy(registration => registration.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(registration => new SelectListItem(string.IsNullOrEmpty(registration.Name) ? registration.JurisdictionId : registration.Name, registration.ItemId)));
         }

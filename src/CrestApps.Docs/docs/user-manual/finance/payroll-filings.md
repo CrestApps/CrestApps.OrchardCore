@@ -97,6 +97,20 @@ Here is how a yearly return is prepared:
 
 For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
 
+### File a form through electronic filing
+
+With **Tax E-Filing** turned on, a filing's page has an **Electronic filing** card. It keeps the file you filed, the agency's answer and the confirmation number with the form.
+
+1. Open the draft once its period is over. In the **Electronic filing** card, choose how to file it in **File as**, then choose **File electronically**. The manual channel sends nothing: it writes the file for you.
+2. Choose **Download** and file the form on the agency's site, such as with the figures in the file. The file has the boxes of the form and how many people it covers, not their names or tax IDs.
+3. When the agency answers, choose whether it **Accepted it** or **Rejected it**, enter **Filed on** and the **Confirmation number**, and choose **Record the answer**. An accepted form is marked as filed. After a rejection, correct the draft and file it again.
+
+The file needs the account ID of the employer's registration with the agency: without it, the page asks you to add it.
+
+### A state's combined return
+
+Some states have one return for sales tax and the income tax you withhold. On the company, under **Tax registrations**, choose the state's sales tax registration in **Withholding return**. Its [tax return](tax-returns.md) then has a line with the wages and the tax withheld in the period. The choice is shown only when the site has a sales tax registration of a state. A payroll whose withholding has a return of its own keeps **Its own return**.
+
 ## Find pay that went out without its taxes
 
 When a tax rule was missing or wrong at the time people were paid, **Missing taxes** finds the pay it touches and lets you decide what to do about it.

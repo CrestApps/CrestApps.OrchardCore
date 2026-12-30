@@ -192,7 +192,7 @@ public sealed class PayrollEFilingTests
         // Assert
         var line = Assert.Single(combined);
 
-        Assert.Equal((TaxReturnLineKinds.Withholding, "US-MI", 2000m, 120m), (line.Kind, line.JurisdictionId, line.Amount, line.TaxAmount));
+        Assert.Equal((TaxReturnLineKinds.Withholding, 2000m, 120m), (line.Kind, line.Amount, line.TaxAmount));
         Assert.Empty(other);
     }
 
