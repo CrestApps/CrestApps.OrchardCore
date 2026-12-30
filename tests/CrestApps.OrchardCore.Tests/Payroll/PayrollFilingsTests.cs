@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
@@ -292,7 +293,7 @@ public sealed class PayrollFilingsTests
     [Fact]
     public async Task BackupWithholding_IsItsOwnLiability_OnForm945_AndStaysOutOfForm941()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.Form945);
         var setup = await PayRunTests.SetUpAsync(harness);
         var filer = CalendarTestHarness.User("filer", PayrollPermissions.ManagePayrollFilings.Name);
@@ -550,7 +551,7 @@ public sealed class PayrollFilingsTests
 
     private static async Task<CalendarTestHarness> CreateHarnessAsync()
     {
-        var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
 
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.FormW2);
 

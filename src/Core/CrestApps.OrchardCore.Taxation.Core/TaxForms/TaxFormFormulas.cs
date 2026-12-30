@@ -306,7 +306,8 @@ public sealed class TaxFormFormulas
     private TaxFormFormulas(TaxForm form)
     {
         Form = form;
-        RecipientFields = [.. form.Fields.Where(box => box.Level == TaxFormFieldLevel.Recipient)];
+        RecipientFields = [.. form.Fields.Where(box => box.Level == TaxFormFieldLevel.Recipient && !box.IsText)];
+        TextFields = [.. form.Fields.Where(box => box.Level == TaxFormFieldLevel.Recipient && box.IsText)];
         FilingFields = [.. form.Fields.Where(box => box.Level == TaxFormFieldLevel.Filing)];
         TotaledFields = [.. RecipientFields.Where(box => box.AddToFiling)];
 
@@ -321,6 +322,9 @@ public sealed class TaxFormFormulas
     /// <summary>Gets the recipient fields, in the order they are worked out.</summary>
     public IReadOnlyList<TaxFormField> RecipientFields { get; private set; }
 
+    /// <summary>Gets the recipient fields that hold a text, worked out after the amounts.</summary>
+    public IReadOnlyList<TaxFormField> TextFields { get; }
+
     /// <summary>Gets the filing fields, in the order they are worked out.</summary>
     public IReadOnlyList<TaxFormField> FilingFields { get; private set; }
 
@@ -333,7 +337,10 @@ public sealed class TaxFormFormulas
     /// <summary>Gets the compiled condition a recipient is reported on, or <see langword="null"/>.</summary>
     public CompiledExpression RecipientCondition { get; private set; }
 
-    /// <summary>Gets the compiled checks.</summary>
+    /// <summary>Gets the compiled checks of each recipient.</summary>
+    public List<(TaxFormCheck Check, CompiledExpression Condition)> RecipientChecks { get; } = [];
+
+    /// <summary>Gets the compiled checks of the filing.</summary>
     public List<(TaxFormCheck Check, CompiledExpression Condition)> Checks { get; } = [];
 
     /// <summary>
@@ -384,6 +391,11 @@ public sealed class TaxFormFormulas
             }
         }
 
+        foreach (var box in form.Fields.Where(box => box.IsText && box.Level == TaxFormFieldLevel.Filing && !string.IsNullOrWhiteSpace(box.Number)))
+        {
+            list.Add((box.Number, S["Field {0}: only a recipient field holds a text.", box.Number]));
+        }
+
         if (list.Count > 0)
         {
             return null;
@@ -422,9 +434,9 @@ public sealed class TaxFormFormulas
                 continue;
             }
 
-            if (TryCompile(check.Condition, filingScope, functions, S, nameof(TaxForm.Checks), list) is { } condition)
+            if (TryCompile(check.Condition, check.PerRecipient ? recipientScope : filingScope, functions, S, nameof(TaxForm.Checks), list) is { } condition)
             {
-                formulas.Checks.Add((check, condition));
+                (check.PerRecipient ? formulas.RecipientChecks : formulas.Checks).Add((check, condition));
             }
         }
 
@@ -634,7 +646,14 @@ public sealed class TaxFormRecipientInput
 /// </summary>
 /// <param name="Input">The recipient as the source handed it.</param>
 /// <param name="Fields">The fields kept on the recipient's statement: each with a formula, and a field with none only when the source reported an amount to it.</param>
-public sealed record TaxFormRecipientResult(TaxFormRecipientInput Input, IReadOnlyDictionary<string, decimal> Fields);
+public sealed record TaxFormRecipientResult(TaxFormRecipientInput Input, IReadOnlyDictionary<string, decimal> Fields)
+{
+    /// <summary>Gets the texts of the fields that hold one, by number; a field with no text is left out.</summary>
+    public IReadOnlyDictionary<string, string> Texts { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>Gets the checks of each recipient that failed for this one, in order.</summary>
+    public IReadOnlyList<TaxFormCheck> FailedChecks { get; init; } = [];
+}
 
 /// <summary>
 /// What a tax form works out to.
@@ -673,6 +692,13 @@ public sealed class TaxFormEvaluation
     /// field's formula when the field accepts reported amounts. <see langword="null"/> when the source has none.
     /// </summary>
     public Func<TaxFormField, object, decimal> ReportedAmount { get; init; }
+
+    /// <summary>
+    /// Gets the amount a person typed in place of a field's own (<see cref="TaxFormField.CanBeCorrected"/>), for a
+    /// recipient or, with no recipient, for the filing; or nothing when no one did. <see langword="null"/> when the source
+    /// takes none.
+    /// </summary>
+    public Func<TaxFormField, TaxFormRecipientInput, decimal?> CorrectedAmount { get; init; }
 }
 
 /// <summary>
@@ -699,7 +725,7 @@ public static class TaxFormEvaluator
         {
             foreach (var recipient in evaluation.Recipients)
             {
-                var (row, fields) = WorkRecipient(formulas, context, recipient.Data, evaluation.ReportedAmount);
+                var (row, fields) = WorkRecipient(formulas, context, recipient.Data, evaluation.ReportedAmount, Corrected(evaluation, recipient));
                 var include = formulas.RecipientCondition is { } condition
                     ? TaxFormFormulas.IsTrue(condition.Evaluate(new ExpressionContext { Row = row }))
                     : fields.Values.Any(value => value != 0);
@@ -715,7 +741,15 @@ public static class TaxFormEvaluator
                 }
 
                 context.Recipients.Add(fields);
-                result.Recipients.Add(new TaxFormRecipientResult(recipient, fields));
+                result.Recipients.Add(new TaxFormRecipientResult(recipient, fields)
+                {
+                    Texts = WorkTexts(formulas, row),
+                    FailedChecks = [.. formulas.RecipientChecks
+                        .Where(check => !TaxFormFormulas.IsTrue(check.Condition.Evaluate(new ExpressionContext { Row = row })))
+                        // An amount a person typed settles a check that asks to look at its field.
+                        .Where(check => formulas.Form.Fields.FirstOrDefault(field => field.Number == check.Check.Field) is not { } asked || Corrected(evaluation, recipient)?.Invoke(asked) is null)
+                        .Select(check => check.Check)],
+                });
             }
         }
 
@@ -736,7 +770,7 @@ public static class TaxFormEvaluator
 
         foreach (var field in formulas.FilingFields)
         {
-            var value = Work(formulas, field, filingRow, evaluation.FilingData, evaluation.ReportedAmount);
+            var value = Corrected(evaluation, null)?.Invoke(field) ?? Work(formulas, field, filingRow, evaluation.FilingData, evaluation.ReportedAmount);
 
             filingRow[formulas.FilingSlot(field.Number)] = value;
 
@@ -770,12 +804,49 @@ public static class TaxFormEvaluator
         ArgumentNullException.ThrowIfNull(formulas);
         ArgumentNullException.ThrowIfNull(context);
 
-        var (row, _) = WorkRecipient(formulas, context, data, reportedAmount);
+        var (row, _) = WorkRecipient(formulas, context, data, reportedAmount, null);
 
         return formulas.RecipientFields.ToDictionary(field => field.Number, field => (decimal)row[formulas.RecipientSlot(field.Number)], StringComparer.Ordinal);
     }
 
-    private static (object[] Row, Dictionary<string, decimal> Fields) WorkRecipient(TaxFormFormulas formulas, TaxFormFormulaContext context, object data, Func<TaxFormField, object, decimal> reportedAmount)
+    /// <summary>
+    /// Works out one recipient's texts, as a filing would, whether the recipient would be reported or not.
+    /// </summary>
+    /// <param name="formulas">The form's compiled formulas.</param>
+    /// <param name="context">The formula context.</param>
+    /// <param name="data">What the recipient's formulas read.</param>
+    /// <param name="reportedAmount">The amount the source's records report to a field, or <see langword="null"/>.</param>
+    /// <returns>The texts that are not empty, by field number.</returns>
+    public static IReadOnlyDictionary<string, string> RecipientTexts(TaxFormFormulas formulas, TaxFormFormulaContext context, object data, Func<TaxFormField, object, decimal> reportedAmount = null)
+    {
+        ArgumentNullException.ThrowIfNull(formulas);
+        ArgumentNullException.ThrowIfNull(context);
+
+        return WorkTexts(formulas, WorkRecipient(formulas, context, data, reportedAmount, null).Row);
+    }
+
+    // What a person typed in place of a field that takes it, for a recipient or for the filing.
+    private static Func<TaxFormField, decimal?> Corrected(TaxFormEvaluation evaluation, TaxFormRecipientInput recipient)
+        => evaluation.CorrectedAmount is { } corrected ? field => field.CanBeCorrected ? corrected(field, recipient) : null : null;
+
+    private static Dictionary<string, string> WorkTexts(TaxFormFormulas formulas, object[] row)
+    {
+        var texts = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var field in formulas.TextFields)
+        {
+            if (formulas.Compiled.TryGetValue(field, out var compiled)
+                && TaxFormFunctions.Text(compiled.Evaluate(new ExpressionContext { Row = row })) is { } text
+                && !string.IsNullOrWhiteSpace(text))
+            {
+                texts[field.Number] = text.Trim();
+            }
+        }
+
+        return texts;
+    }
+
+    private static (object[] Row, Dictionary<string, decimal> Fields) WorkRecipient(TaxFormFormulas formulas, TaxFormFormulaContext context, object data, Func<TaxFormField, object, decimal> reportedAmount, Func<TaxFormField, decimal?> corrected)
     {
         context.Data = data;
 
@@ -784,7 +855,7 @@ public static class TaxFormEvaluator
 
         foreach (var field in formulas.RecipientFields)
         {
-            var value = Work(formulas, field, row, data, reportedAmount);
+            var value = corrected?.Invoke(field) ?? Work(formulas, field, row, data, reportedAmount);
 
             row[formulas.RecipientSlot(field.Number)] = value;
 

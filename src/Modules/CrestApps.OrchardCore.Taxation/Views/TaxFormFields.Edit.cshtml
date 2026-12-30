@@ -80,6 +80,21 @@ else
     <input type="hidden" asp-for="Period" />
 }
 <div class="ocat-wrapper">
+    <label asp-for="FilingInstructions" class="ocat-label">@T["How it is filed"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="FilingInstructions" class="form-control" rows="3"></textarea>
+        <span class="hint">@T["Shown with each filing of the form, such as who must file it electronically."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="FilingUrl">
+    <label asp-for="FilingUrl" class="ocat-label">@T["The agency's page"]</label>
+    <div class="ocat-end">
+        <input asp-for="FilingUrl" type="url" class="form-control" />
+        <span asp-validation-for="FilingUrl" class="text-danger"></span>
+        <span class="hint">@T["The address where the form is filed or explained, linked from each filing."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
     <div class="ocat-end-offset">
         <div class="form-check">
             <input type="checkbox" class="form-check-input" asp-for="Enabled" />

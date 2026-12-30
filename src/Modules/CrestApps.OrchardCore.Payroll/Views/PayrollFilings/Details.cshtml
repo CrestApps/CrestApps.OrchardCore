@@ -37,6 +37,23 @@
     </div>
 </div>
 
+@if (!string.IsNullOrEmpty(Model.FilingInstructions) || !string.IsNullOrEmpty(Model.FilingUrl))
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["How to file it"]</div>
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(Model.FilingInstructions))
+            {
+                <p class="mb-2" style="white-space: pre-line">@Model.FilingInstructions</p>
+            }
+            @if (!string.IsNullOrEmpty(Model.FilingUrl))
+            {
+                <a href="@Model.FilingUrl" target="_blank" rel="noopener noreferrer">@T["Open the agency's page"] <i class="fa-solid fa-arrow-up-right-from-square small" aria-hidden="true"></i></a>
+            }
+        </div>
+    </div>
+}
+
 <div class="card mb-3">
     <div class="card-header">@T["Fields"]</div>
     <div class="card-body">
@@ -57,7 +74,7 @@
 {
     <div class="card mb-3">
         <div class="card-header">@T["Statements of each person"]</div>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <table class="table table-sm mb-0">
                 @{
                     var columns = filing.People.SelectMany(person => person.Boxes.Keys).Distinct(StringComparer.Ordinal).Take(6).ToList();
@@ -76,7 +93,27 @@
                     @foreach (var person in filing.People)
                     {
                         <tr>
-                            <td>@person.Name <span class="text-muted small">@(string.IsNullOrEmpty(person.TaxIdHint) ? string.Empty : "· " + person.TaxIdHint)</span></td>
+                            <td>
+                                @person.Name <span class="text-muted small">@(string.IsNullOrEmpty(person.TaxIdHint) ? string.Empty : "· " + person.TaxIdHint)</span>
+                                @{
+                                    var more = person.Boxes.Where(box => box.Value != 0 && !columns.Contains(box.Key)).Select(box => (box.Key, Value: box.Value.ToString("N2", CultureInfo.CurrentCulture)))
+                                        .Concat((person.Codes ?? []).Select(code => (code.Key, code.Value)))
+                                        .ToList();
+                                }
+                                @if (more.Count > 0)
+                                {
+                                    <div class="small text-body-secondary">
+                                        @foreach (var (box, value) in more)
+                                        {
+                                            <span class="me-2 text-nowrap" title="@Model.BoxLabels.GetValueOrDefault("person:" + box)">@box: @value</span>
+                                        }
+                                    </div>
+                                }
+                                @foreach (var box in person.ToCheck ?? [])
+                                {
+                                    <span class="badge text-bg-warning fw-normal">@T["Check {0}", box]</span>
+                                }
+                            </td>
                             @foreach (var column in columns)
                             {
                                 <td class="text-end">@person.Boxes.GetValueOrDefault(column).ToString("N2", CultureInfo.CurrentCulture)</td>
@@ -86,6 +123,74 @@
                     }
                 </tbody>
             </table>
+        </div>
+    </div>
+}
+
+@if (Model.TypedBoxes.Count > 0 || filing.Corrections.Count > 0)
+{
+    var names = Model.TypedPeople.ToDictionary(person => person.Value, person => person.Text, StringComparer.Ordinal);
+
+    <div class="card mb-3">
+        <div class="card-header">@T["Typed amounts"]</div>
+        <div class="card-body">
+            <p class="hint">@T["Amounts typed here replace what the form worked out, for what the pay statements can't tell. They are kept when the filing is prepared again, and an amendment starts with them."]</p>
+            @if (filing.Corrections.Count > 0)
+            {
+                <ul class="list-unstyled">
+                    @foreach (var correction in filing.Corrections)
+                    {
+                        var key = $"{correction.ProfileId}|{correction.Jurisdiction}";
+                        <li class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom py-2">
+                            <div>
+                                <div><span class="fw-semibold">@(string.IsNullOrEmpty(correction.ProfileId) ? T["The filing"].Value : names.GetValueOrDefault(key) ?? T["A person no longer in the filing"].Value)</span> · @correction.Box: @correction.Amount.ToString("N2", CultureInfo.CurrentCulture)</div>
+                                <div class="small text-body-secondary">@correction.Reason</div>
+                                <div class="small text-body-secondary">@T["Typed {0} by {1}.", (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(correction.EnteredUtc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture), correction.EnteredBy ?? string.Empty]</div>
+                            </div>
+                            @if (filing.Status == PayrollFilingStatus.Draft)
+                            {
+                                <form asp-action="Correct" asp-route-id="@filing.ItemId" method="post" class="no-multisubmit">
+                                    <input type="hidden" name="Person" value="@key" />
+                                    <input type="hidden" name="Box" value="@((string.IsNullOrEmpty(correction.ProfileId) ? "filing:" : "person:") + correction.Box)" />
+                                    <input type="hidden" name="Remove" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">@T["Remove"]</button>
+                                </form>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (Model.TypedBoxes.Count > 0)
+            {
+                <form asp-action="Correct" asp-route-id="@filing.ItemId" method="post" class="no-multisubmit" data-typed-amount>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="typedBox" class="form-label">@T["Box or line"]</label>
+                            <select id="typedBox" name="Box" class="form-select" asp-items="Model.TypedBoxes"></select>
+                        </div>
+                        @if (Model.TypedPeople.Count > 0)
+                        {
+                            <div class="col-md-6">
+                                <label for="typedPerson" class="form-label">@T["Person"]</label>
+                                <select id="typedPerson" name="Person" class="form-select" asp-items="Model.TypedPeople">
+                                    <option value="">@T["Choose a person"]</option>
+                                </select>
+                            </div>
+                        }
+                        <div class="col-md-3">
+                            <label for="typedAmount" class="form-label">@T["Amount"]</label>
+                            <input id="typedAmount" name="Amount" inputmode="decimal" class="form-control" required />
+                        </div>
+                        <div class="col-md-9">
+                            <label for="typedReason" class="form-label">@T["Reason"]</label>
+                            <input id="typedReason" name="Reason" maxlength="500" class="form-control" required />
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-secondary">@T["Save amount"]</button>
+                        </div>
+                    </div>
+                </form>
+            }
         </div>
     </div>
 }

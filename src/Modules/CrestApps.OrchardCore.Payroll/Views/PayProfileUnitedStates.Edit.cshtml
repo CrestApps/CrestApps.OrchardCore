@@ -1,0 +1,29 @@
+@model PayProfileUnitedStatesViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="TippedOccupation" class="ocat-label">@T["Tipped occupation"]</label>
+    <div class="ocat-end">
+        <select asp-for="TippedOccupation" asp-items="Model.Occupations" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span class="hint">@T["The occupation the person receives tips in, from the Treasury's list: box 14b of the W-2, or box 1c of the 1099-NEC, reports its code with the tips."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SecondTippedOccupation" class="ocat-label">@T["Second tipped occupation"]</label>
+    <div class="ocat-end">
+        <select asp-for="SecondTippedOccupation" asp-items="Model.Occupations" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span class="hint">@T["When tips came from more than one occupation. If any tips were in an occupation that is not on the list, one of the two is 000."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ExemptFromFederalOvertime" type="checkbox" class="form-check-input" />
+            <label asp-for="ExemptFromFederalOvertime" class="form-check-label">@T["Not covered by the federal overtime rule"]</label>
+            <span class="hint dashed">@T["For someone whose overtime is paid only because a state, a contract or the company asks for it: none of it is reported as qualified overtime (box 12, code TT of the W-2)."]</span>
+        </div>
+    </div>
+</div>

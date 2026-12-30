@@ -28,8 +28,8 @@ public sealed class PayrollTaxStatementTexts
     /// <summary>Gets or sets the employer's number printed.</summary>
     public string EmployerTaxId { get; set; }
 
-    /// <summary>Gets or sets the boxes printed, in order: their label and amount.</summary>
-    public IList<(string Label, decimal Amount)> Boxes { get; set; } = [];
+    /// <summary>Gets or sets the boxes printed, in order.</summary>
+    public IList<PayrollTaxStatementBox> Boxes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the column labels of the state and local rows, boxes 15 to 20 in order: the state, the employer's
@@ -46,6 +46,14 @@ public sealed class PayrollTaxStatementTexts
         "20 Locality name",
     ];
 }
+
+/// <summary>
+/// A box of a printed statement.
+/// </summary>
+/// <param name="Label">The label.</param>
+/// <param name="Amount">The amount.</param>
+/// <param name="Text">The text printed instead of the amount, for a box that holds one, or <see langword="null"/>.</param>
+public sealed record PayrollTaxStatementBox(string Label, decimal Amount, string Text = null);
 
 /// <summary>
 /// Prints a person's statement of a tax form for their records: the employer, the person (the tax id shown by its last
@@ -83,11 +91,23 @@ public static class PayrollTaxStatementDocument
 
         foreach (var box in form.Fields.Where(box => box.Level == TaxFormFieldLevel.Recipient))
         {
+            if (box.IsText)
+            {
+                var text = (person.Codes ?? []).GetValueOrDefault(box.Number);
+
+                if (box.Print == TaxFormFieldPrint.Always || (box.Print == TaxFormFieldPrint.WhenNotZero && !string.IsNullOrEmpty(text)))
+                {
+                    texts.Boxes.Add(new PayrollTaxStatementBox(box.Label ?? box.Number, 0m, text ?? string.Empty));
+                }
+
+                continue;
+            }
+
             var amount = person.Boxes.GetValueOrDefault(box.Number);
 
             if (box.Print == TaxFormFieldPrint.Always || (box.Print == TaxFormFieldPrint.WhenNotZero && amount != 0))
             {
-                texts.Boxes.Add((box.Label ?? box.Number, amount));
+                texts.Boxes.Add(new PayrollTaxStatementBox(box.Label ?? box.Number, amount));
             }
         }
 
@@ -224,12 +244,12 @@ public static class PayrollTaxStatementDocument
 
             for (var column = 0; column < 2 && i + column < texts.Boxes.Count; column++)
             {
-                var (label, amount) = texts.Boxes[i + column];
+                var (label, amount, text) = texts.Boxes[i + column];
                 var x = Margin + (column * half);
 
                 page.DrawRectangle(x, y, half - 6, 30, PdfColor.Black, 0.5);
                 Text(label, regular, 7, x + 4, y + 3);
-                TextRight(amount.ToString("N2", CultureInfo.InvariantCulture), bold, 10, x + half - 10, y + 15);
+                TextRight(text ?? amount.ToString("N2", CultureInfo.InvariantCulture), bold, 10, x + half - 10, y + 15);
             }
 
             y += 36;

@@ -410,6 +410,8 @@ public sealed class PayProfileTests
             profile.WorkerType = PayWorkerType.Contractor;
             profile.OvertimeStatus = OvertimeStatus.Exempt;
             profile.Tipped = true;
+            profile.TippedOccupationCodes = ["102", "000"];
+            profile.ExemptFromFederalOvertime = true;
             profile.BackupWithholding = true;
             profile.LegalName = "Lee A. Park";
             profile.HomeAddress = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "1 Main St", City = "Springfield", Region = "IL", PostalCode = "62701", Country = "US" };

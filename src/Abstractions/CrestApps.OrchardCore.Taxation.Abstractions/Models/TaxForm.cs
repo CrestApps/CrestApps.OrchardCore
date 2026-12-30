@@ -68,6 +68,15 @@ public sealed class TaxForm : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets how a recipient's statement is printed.</summary>
     public TaxFormStatement Statement { get; set; } = new();
 
+    /// <summary>
+    /// Gets or sets how the form is filed, shown with each filing of it, such as who must file electronically and what
+    /// a file the site writes leaves out. Empty shows nothing.
+    /// </summary>
+    public string FilingInstructions { get; set; }
+
+    /// <summary>Gets or sets the agency's page the form is filed on or explained at, shown with <see cref="FilingInstructions"/>.</summary>
+    public string FilingUrl { get; set; }
+
     /// <summary>Gets or sets whether filers can prepare the form.</summary>
     public bool Enabled { get; set; } = true;
 
@@ -153,6 +162,18 @@ public sealed class TaxFormField
 
     /// <summary>Gets or sets when a recipient field is printed on the recipient's statement.</summary>
     public TaxFormFieldPrint Print { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a recipient field holds a text instead of an amount, such as the occupation codes of a W-2's
+    /// box 14b. Its formula reads the amounts of the other recipient fields, and no other formula reads it.
+    /// </summary>
+    public bool IsText { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a person can type the amount of the field on a draft filing, in place of what the formula
+    /// gives, such as an amount the records can't tell. The filing keeps who typed it and why.
+    /// </summary>
+    public bool CanBeCorrected { get; set; }
 }
 
 /// <summary>
@@ -179,8 +200,23 @@ public sealed class TaxFormCheck
     /// <summary>Gets or sets the formula that must be true, such as <c>ISACCOUNT(ACCOUNT('CA'), '#########RP####')</c>.</summary>
     public string Condition { get; set; }
 
-    /// <summary>Gets or sets the note added when it is not.</summary>
+    /// <summary>
+    /// Gets or sets the note added when it is not. The note of a check of each recipient writes {0} for the recipient's
+    /// name.
+    /// </summary>
     public string Note { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the formula is worked out for each reported recipient, over the recipient fields, rather than
+    /// once over the filing fields.
+    /// </summary>
+    public bool PerRecipient { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of the recipient field a person should look at when a check of each recipient fails, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public string Field { get; set; }
 }
 
 /// <summary>

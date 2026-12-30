@@ -331,6 +331,12 @@ public sealed class PayStatementLine
     public decimal? FlatWages { get; set; }
 
     /// <summary>
+    /// Gets or sets the part of an overtime line that is the premium federal law requires (qualified overtime, box 12
+    /// code TT of Form W-2), or <see langword="null"/> when it wasn't worked out.
+    /// </summary>
+    public decimal? QualifiedOvertime { get; set; }
+
+    /// <summary>
     /// Gets or sets where the cost goes.
     /// </summary>
     public PayInputAllocation Allocation { get; set; }

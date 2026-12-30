@@ -50,6 +50,8 @@ internal sealed class PayProfilesRecipeStepSchema : IRecipeStep
                             ("OvertimeStatus", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("NonExempt", "Exempt")),
                             ("BackupWithholding", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether a contractor's payments are withheld on.")),
                             ("Tipped", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the person is paid a tipped wage, made up to the minimum wage when tips fall short.")),
+                            ("TippedOccupationCodes", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The occupation codes of the person's tips on a year's statement, such as a W-2's box 14b: up to two of three digits, 000 for one whose tips don't qualify.")),
+                            ("ExemptFromFederalOvertime", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the federal overtime rule doesn't cover the person, so none of their overtime is reported as qualified.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "OnLeave", "Terminated")),
                             ("TaxId", Text("The person's tax id in clear, protected with this site's keys on import. Only in a file exported with sensitive data.")),
                             ("LegalName", Text("The legal name, when it differs.")),

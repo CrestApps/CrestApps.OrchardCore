@@ -452,7 +452,7 @@
         {
           "Name": "US-W2",
           "DisplayName": "Forms W-2 and W-3 (wage and tax statements)",
-          "Description": "The wage and tax statement of each employee for a year (Form W-2) and their totals (Form W-3): wages, income tax, Social Security and Medicare wages and taxes, tips, the box 8, 10, 11 and 12 amounts of the pay codes that report to them, and the state and local wages and income tax of boxes 15 to 20 (W-3 boxes 16 to 19). An employee with no tax id on file is noted.",
+          "Description": "The wage and tax statement of each employee for a year (Form W-2) and their totals (Form W-3): wages, income tax, Social Security and Medicare wages and taxes, tips with their occupation codes (codes TP and box 14b), the box 8, 10, 11 and 12 amounts of the pay codes that report to them, and the state and local wages and income tax of boxes 15 to 20 (W-3 boxes 16 to 19). An employee with no tax id on file is noted.",
           "Source": "Payroll",
           "Jurisdiction": "US",
           "Period": "Year",
@@ -461,8 +461,23 @@
           "RecipientCondition": null,
           "MissingTaxIdNote": "{0}: no tax id on file.",
           "Enabled": true,
+          "FilingInstructions": "Forms W-2 are filed with the Social Security Administration, with the W-3 totals. The EFW2 file Payroll writes holds boxes 1 to 7 and 10 and codes D to H of box 12 only, so it is refused when a statement has another amount, such as code TA, TP, TT, W or DD: type those statements on the agency's site. The file's layout has not been checked against the agency's specification for tax year 2026, so check a file with the agency before relying on it.",
+          "FilingUrl": "https://www.ssa.gov/employer/",
           "Values": [],
-          "Checks": [],
+          "Checks": [
+            {
+              "Condition": "[12TP] <= 0 OR LEN(TIPPEDOCCUPATIONS()) > 0",
+              "Note": "{0}: tips are reported with code TP, but the pay profile has no tipped occupation for box 14b.",
+              "PerRecipient": true,
+              "Field": "14b"
+            },
+            {
+              "Condition": "FILINGYEAR() < 2026 OR OVERTIMERECORDED()",
+              "Note": "{0}: some overtime was paid before its federal part was recorded, so box 12 code TT is worked out from the hours and rates of each pay period. Check it, and type the right amount if it differs.",
+              "PerRecipient": true,
+              "Field": "12TT"
+            }
+          ],
           "Fields": [
             {
               "Number": "1",
@@ -717,6 +732,35 @@
               "Print": "WhenNotZero"
             },
             {
+              "Number": "12TA",
+              "Label": "12 Code TA: Employer contributions to a Trump account under a section 128 program",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero"
+            },
+            {
+              "Number": "12TP",
+              "Label": "12 Code TP: Total cash tips reported to the employer",
+              "Level": "Recipient",
+              "Formula": "IF(FILINGYEAR() >= 2026, PAYKIND('Tips'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "WhenNotZero",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "12TT",
+              "Label": "12 Code TT: Total qualified overtime compensation",
+              "Level": "Recipient",
+              "Formula": "IF(FILINGYEAR() >= 2026, QUALIFIEDOVERTIME(), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero",
+              "CanBeCorrected": true
+            },
+            {
               "Number": "12V",
               "Label": "12 Code V: Income from the exercise of nonstatutory stock options",
               "Level": "Recipient",
@@ -825,10 +869,29 @@
               "Print": "WhenNotZero"
             },
             {
+              "Number": "14b",
+              "Label": "14b Treasury Tipped Occupation Codes",
+              "Level": "Recipient",
+              "Formula": "IF([12TP] > 0, TIPPEDOCCUPATIONS(), '')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "WhenNotZero",
+              "IsText": true
+            },
+            {
               "Number": "c",
               "Label": "c Total number of Forms W-2",
               "Level": "Filing",
               "Formula": "RECIPIENTS()",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "W3-12a",
+              "Label": "W-3 box 12a Deferred compensation (codes D to H, S, Y, AA, BB and EE)",
+              "Level": "Filing",
+              "Formula": "TOTAL('12D') + TOTAL('12E') + TOTAL('12F') + TOTAL('12G') + TOTAL('12H') + TOTAL('12S') + TOTAL('12Y') + TOTAL('12AA') + TOTAL('12BB') + TOTAL('12EE')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"

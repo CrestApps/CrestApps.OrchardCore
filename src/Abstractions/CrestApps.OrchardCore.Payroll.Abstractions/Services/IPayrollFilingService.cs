@@ -163,6 +163,18 @@ public interface IPayrollFilingService
     Task<PayrollFilingResult> PrepareAsync(Employer employer, string form, int year, int quarter, ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Types an amount on a draft in place of what the form works out, or takes a typed amount back, and prepares the
+    /// draft again. Only the fields the form lets a person type take one.
+    /// </summary>
+    /// <param name="filing">The draft.</param>
+    /// <param name="correction">The person, the box and the reason; the amount when one is typed.</param>
+    /// <param name="remove">Whether the amount typed before for the person and the box is taken back.</param>
+    /// <param name="user">Who types it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The filing, or the errors.</returns>
+    Task<PayrollFilingResult> CorrectAsync(PayrollFiling filing, PayrollFilingCorrection correction, bool remove, ClaimsPrincipal user, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Marks a draft as filed: it never changes again, and people with a statement in it are told it is ready.
     /// </summary>
     /// <param name="filing">The filing.</param>

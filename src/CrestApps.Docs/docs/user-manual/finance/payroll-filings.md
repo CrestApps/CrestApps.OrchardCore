@@ -67,6 +67,33 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
 
    <YouTube video="payroll-year-end" title="Video of filing a form and telling the people" start={250} end={278} />
 
+### Type an amount on a draft
+
+Some boxes need something the pay statements don't have, such as overtime worked before the site recorded it. On a draft, **Typed amounts** lists the boxes that can be typed:
+
+1. Choose the **Box or line** and, for a statement, the **Person**.
+2. Type the **Amount** and the **Reason**, then choose **Save amount**. The filing is prepared again with your amount in place of what the form worked out.
+
+A typed amount is kept when you prepare the draft again, and an amendment starts with it. Choose **Remove** beside it to go back to the form's figure.
+
+### Tips on Form W-2
+
+From 2026, a W-2 reports the cash tips an employee told you about in box 12 with code **TP**, and the occupation they were received in as a code in box **14b**. Tips are the amounts of pay codes that pay for **Tips**, both charged and cash tips. They are still part of boxes 1, 5 and 7.
+
+Choose the occupation on the pay profile, under **United States tax forms**: **Tipped occupation**, and **Second tipped occupation** for someone who had tips in two. The list is the Treasury's. If any of the tips were in an occupation that is not on the list, one of the two codes must be **000**. A person with tips and no occupation is noted on the filing and marked *Check 14b*.
+
+Contributions to a Trump account are box 12 code **TA**: tick *Forms W-2 and W-3: 12 Code TA* under **Tax form fields** on their pay code.
+
+### Overtime on Form W-2
+
+From 2026, box 12 code **TT** reports qualified overtime: only the half of the regular rate that federal law requires for each hour over 40 in a week. Ten hours at time and a half on a rate of 20.00 are 300.00 of overtime pay and 100.00 of code TT. Double time counts for the same 100.00. Overtime that only a state, a contract or your own policy asks for, such as hours over 8 a day in a week of 40, counts for nothing.
+
+Each pay run records it with the overtime line, so there's nothing to do. Three cases need you:
+
+- A person whose overtime the federal rule doesn't cover: on their pay profile, under **United States tax forms**, check **Not covered by the federal overtime rule**. People exempt from overtime and contractors have none.
+- Overtime paid before the site recorded it: the filing works it out from the hours and rates of each pay period, names the person in a note and marks them *Check 12TT*. Compare it with your records and type the right amount if it differs.
+- Overtime of someone paid a salary, or entered as an amount with no hours: marked the same way, because the hours of the week aren't on the pay run.
+
 To correct a filed form, open it and choose **Amend**: a new draft that says *Corrects the filing of* the period, with a link to the filing, is prepared from the statements as they are now. File it and mark it as filed: only then is the first filing marked **Amended**, and the list tags the correction **Amendment**.
 
 Here is how a form is amended:
@@ -81,7 +108,7 @@ Here is how a yearly return is prepared:
 
 <YouTube video="payroll-filings" title="Video of the yearly returns" start={249} end={297} />
 
-For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
+For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. The file holds boxes 1 to 7 and 10 and codes D to H of box 12. A wage statement with anything else, such as code TA, TP or TT, box 14b or box 11, makes the file refuse and name the people and boxes: file those another way, such as on the Social Security Administration's site. The file's layout has not been checked against the administration's specification for tax year 2026, so check a file with them before you rely on it. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
 
 ## Contractors and Form 1099-NEC
 

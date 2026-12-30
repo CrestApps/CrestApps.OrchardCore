@@ -256,6 +256,9 @@ public static class PayCalculationOrder
     /// <summary>The overtime of earlier weeks re-priced by a bonus earned in them.</summary>
     public const int EarnedRegularRate = 210;
 
+    /// <summary>The part of overtime pay federal law requires, for the wage statement.</summary>
+    public const int QualifiedOvertime = 220;
+
     /// <summary>
     /// Employer contributions and reimbursements, after the deductions taken before tax and before the taxes, so the
     /// taxes see a taxable contribution or reimbursement.

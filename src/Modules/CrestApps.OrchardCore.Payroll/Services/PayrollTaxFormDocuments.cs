@@ -49,7 +49,11 @@ public sealed class PayrollTaxFormDocuments
                 // A form that is gone, or one a module adds in code: every box, by its number.
                 Title = filing.Form,
                 EmployerTaxId = employer?.TaxId,
-                Boxes = [.. person.Boxes.Select(pair => (pair.Key, pair.Value))],
+                Boxes =
+                [
+                    .. person.Boxes.Select(pair => new PayrollTaxStatementBox(pair.Key, pair.Value)),
+                    .. (person.Codes ?? []).Select(pair => new PayrollTaxStatementBox(pair.Key, 0m, pair.Value)),
+                ],
             }
             : PayrollTaxStatementDocument.TextsFor(form, person, employer);
 

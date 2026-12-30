@@ -29,6 +29,15 @@ public sealed record PayrollTaxFormData
 
     /// <summary>Gets the last day of the period.</summary>
     public required DateOnly To { get; init; }
+
+    /// <summary>Gets the pay profiles of the people in the statements, by id.</summary>
+    public IReadOnlyDictionary<string, EmployeePayProfile> Profiles { get; init; } = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the pay profile of the person the statements are of, for a recipient field; <see langword="null"/> for a
+    /// filing field or a person whose profile is gone.
+    /// </summary>
+    public EmployeePayProfile Profile { get; init; }
 }
 
 /// <summary>

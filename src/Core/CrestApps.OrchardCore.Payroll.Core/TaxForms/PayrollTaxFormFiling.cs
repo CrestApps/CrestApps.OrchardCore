@@ -109,7 +109,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             {
                 recipients.Add(new TaxFormRecipientInput
                 {
-                    Data = filingData with { Statements = statements },
+                    Data = filingData with { Statements = statements, Profile = profile },
                     Tag = new Recipient(person.Key, latest, profile, jurisdiction, statements),
                 });
             }
@@ -129,6 +129,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             },
             Recipients = recipients,
             FilingData = filingData,
+            CorrectedAmount = (field, recipient) => context.Filing.Corrections.FirstOrDefault(correction => IsFor(correction, field.Number, recipient?.Tag as Recipient))?.Amount,
             ReportedAmount = (field, data) => PayrollFilingSums.ReportedTo(((PayrollTaxFormData)data).Statements, context.Codes, form.PayCodeFieldPrefix() + field.Number),
         });
 
@@ -149,6 +150,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                 context.Filing.Notes.Add(string.Format(CultureInfo.CurrentCulture, form.MissingTaxIdNote, recipient.Latest.Snapshot?.EmployeeName));
             }
 
+            foreach (var check in reportedRecipient.FailedChecks)
+            {
+                context.Filing.Notes.Add(string.Format(CultureInfo.CurrentCulture, check.Note ?? "{0}", recipient.Latest.Snapshot?.EmployeeName));
+            }
+
             if (form.HasRecipientStatements)
             {
                 context.Filing.People.Add(new PayrollFilingPerson
@@ -160,6 +166,8 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                     TaxIdHint = recipient.Profile?.TaxId?.Hint,
                     Jurisdiction = recipient.Jurisdiction,
                     Boxes = new Dictionary<string, decimal>(reportedRecipient.Fields, StringComparer.Ordinal),
+                    Codes = new Dictionary<string, string>(reportedRecipient.Texts, StringComparer.Ordinal),
+                    ToCheck = [.. reportedRecipient.FailedChecks.Select(check => check.Field).Where(field => !string.IsNullOrEmpty(field)).Distinct(StringComparer.Ordinal)],
                     JurisdictionAmounts = settings.ListJurisdictionAmounts ? [.. PayrollFilingSums.JurisdictionAmounts(recipient.Statements, context.Employer)] : [],
                 });
             }
@@ -229,7 +237,17 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             Rules = rules ?? [],
             Employer = context.Employer,
             To = context.To,
+            Profiles = context.Profiles,
         };
+
+    // Whether a typed amount is for a field of a person's statement or, with no person, of the filing.
+    private static bool IsFor(PayrollFilingCorrection correction, string field, Recipient recipient)
+        => string.Equals(correction.Box, field, StringComparison.Ordinal)
+            && (recipient is null
+                ? string.IsNullOrEmpty(correction.ProfileId)
+                : !string.IsNullOrEmpty(correction.ProfileId)
+                    && string.Equals(correction.ProfileId, recipient.Latest.ProfileId, StringComparison.Ordinal)
+                    && string.Equals(correction.Jurisdiction ?? string.Empty, recipient.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsContractor(PayrollFilingContext context, PayStatement statement)
         => statement.ProfileId is not null && context.Profiles.TryGetValue(statement.ProfileId, out var profile) && profile.WorkerType == PayWorkerType.Contractor;

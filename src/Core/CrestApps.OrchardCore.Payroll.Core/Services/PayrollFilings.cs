@@ -709,6 +709,86 @@ public sealed class PayrollFilingService : IPayrollFilingService
     }
 
     /// <inheritdoc />
+    public async Task<PayrollFilingResult> CorrectAsync(PayrollFiling filing, PayrollFilingCorrection correction, bool remove, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(correction);
+
+        var result = new PayrollFilingResult { Filing = filing };
+
+        if (filing.Status != PayrollFilingStatus.Draft)
+        {
+            result.Errors.Add(S["Amounts are typed on a draft only: amend a filed form to correct it."]);
+
+            return result;
+        }
+
+        var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
+        var definition = employer is null ? null : (await FormsForAsync(employer, cancellationToken)).FirstOrDefault(candidate => string.Equals(candidate.Name, filing.Form, StringComparison.OrdinalIgnoreCase));
+
+        if (definition is null)
+        {
+            result.Errors.Add(S["The form is not available any more."]);
+
+            return result;
+        }
+
+        var level = string.IsNullOrEmpty(correction.ProfileId) ? TaxFormFieldLevel.Filing : TaxFormFieldLevel.Recipient;
+        var typed = new PayrollFilingCorrection
+        {
+            ProfileId = string.IsNullOrEmpty(correction.ProfileId) ? null : correction.ProfileId,
+            Jurisdiction = string.IsNullOrEmpty(correction.Jurisdiction) ? null : correction.Jurisdiction,
+            Box = correction.Box?.Trim(),
+            Amount = correction.Amount,
+            Reason = string.IsNullOrWhiteSpace(correction.Reason) ? null : correction.Reason.Trim(),
+            EnteredBy = user?.Identity?.Name,
+            EnteredUtc = _clock.UtcNow,
+        };
+
+        if (!remove)
+        {
+            if ((definition as PayrollTaxFormFiling)?.Form.Fields.Any(field => field.Level == level && field.CanBeCorrected && string.Equals(field.Number, typed.Box, StringComparison.Ordinal)) != true)
+            {
+                result.Errors.Add(S["The form takes no typed amount for {0}.", typed.Box ?? string.Empty]);
+            }
+
+            if (level == TaxFormFieldLevel.Recipient && !filing.People.Any(person => person.ProfileId == typed.ProfileId && string.Equals(person.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)))
+            {
+                result.Errors.Add(S["Choose a person with a statement in the filing."]);
+            }
+
+            if (typed.Reason is null)
+            {
+                result.Errors.Add(S["Say why the amount is typed: the filing keeps it."]);
+            }
+
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+        }
+
+        filing.Corrections = [.. filing.Corrections.Where(existing => existing.ProfileId != typed.ProfileId
+            || !string.Equals(existing.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existing.Box, typed.Box, StringComparison.Ordinal))];
+
+        if (!remove)
+        {
+            filing.Corrections.Add(typed);
+        }
+
+        if (!await TryFillAsync(employer, definition, filing, user, result, cancellationToken))
+        {
+            return result;
+        }
+
+        await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
+        await TellAsync(PayrollFilingChangeKind.Prepared, filing.EmployerId, filing.Year, filing, user, cancellationToken);
+
+        return result;
+    }
+
+    /// <inheritdoc />
     public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filing);
@@ -794,6 +874,18 @@ public sealed class PayrollFilingService : IPayrollFilingService
         amendment.Year = filing.Year;
         amendment.Quarter = filing.Quarter;
         amendment.AmendsId = filing.ItemId;
+
+        // What a person typed on the filed form is still what they know; it can be typed again or taken back.
+        amendment.Corrections = [.. filing.Corrections.Select(correction => new PayrollFilingCorrection
+        {
+            ProfileId = correction.ProfileId,
+            Jurisdiction = correction.Jurisdiction,
+            Box = correction.Box,
+            Amount = correction.Amount,
+            Reason = correction.Reason,
+            EnteredBy = correction.EnteredBy,
+            EnteredUtc = correction.EnteredUtc,
+        })];
 
         if (!await TryFillAsync(employer, definition, amendment, user, result, cancellationToken))
         {

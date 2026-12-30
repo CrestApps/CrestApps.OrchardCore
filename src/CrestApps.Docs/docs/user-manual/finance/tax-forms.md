@@ -62,6 +62,8 @@ The chapter shows the forms that come ready and the recipes that add them:
 5. Add the **Fields**, the **Yearly values** and the **Checks** (below), and fill in **A recipient's statement**.
 6. Choose **Save**. A form whose formulas don't work isn't saved: the page says which field is wrong and why.
 
+**How it is filed** and **The agency's page**, on the form's first card, are shown on every filing of the form: where the form goes, and what a file or a paper copy can't be used for.
+
 ## Fields
 
 The video builds a sales tax return field by field, with the answer the editor gives under each formula.
@@ -86,6 +88,8 @@ Choose **Add field**, or **Edit** on a field, to open its dialog:
 - **Add up on the filing** (recipient fields): the filing gets the total of everyone's field under the same number. That's how a W-3 totals the W-2s and the T4 Summary totals the slips.
 - **Pay codes report to it** (Payroll): pay codes can name the field under **Tax form fields** on the pay code, and their amounts are added to the formula's. A field with no formula is then just the amounts of those pay codes, such as W-2 box 12D for 401(k) deferrals. Such a field is left off a statement when no pay code reported to it.
 - **On the printed statement** (recipient fields): **Not printed**, **Always printed** or **Printed when not zero**.
+- **Holds a text** (recipient fields): the formula gives a text, such as an occupation code, instead of an amount. W-2 box 14b is one. A text is never added up, and pay codes don't report to it.
+- **Can be typed on a draft**: whoever prepares the filing can type this amount in place of what the formula gives, with a reason, for what the records can't tell. See [Type an amount on a draft](payroll-filings.md#type-an-amount-on-a-draft).
 
 The chapter shows the fields that pay codes report to:
 
@@ -160,6 +164,9 @@ The chapter shows these functions in Form 941:
 | `REGIONWAGES()`, `REGIONTAX()` | The wages and the employee's income tax of the states or provinces | `REGIONWAGES()`: W-3 box 16 |
 | `LOCALWAGES()`, `LOCALTAX()` | The same for local taxes, such as a city's | `LOCALTAX()`: W-3 box 19 |
 | `ACCOUNT(jurisdiction)` | The account number on the employer's registration in a jurisdiction | `ACCOUNT('CA-QC')` |
+| `QUALIFIEDOVERTIME()` | With United States Payroll Filings: the part of the person's overtime pay federal law requires above the regular rate, half the rate for each hour over 40 in a week | `QUALIFIEDOVERTIME()`: W-2 box 12, code TT |
+| `OVERTIMERECORDED()` | With United States Payroll Filings: true when none of it was worked out after the pay | A check of the W-2 |
+| `TIPPEDOCCUPATIONS()` | With United States Payroll Filings: a text with the occupation codes of the person's tips, from their pay profile, such as `102, 101`. Empty when it has none | `IF([12TP] > 0, TIPPEDOCCUPATIONS(), '')`: W-2 box 14b |
 | `DENTALCODE()` | With Canada Payroll Filings: the employer's dental benefits code (T4 box 45) | `IN(DENTALCODE(), 1, 2, 3, 4, 5)` |
 
 ### For sales tax returns
@@ -250,6 +257,8 @@ A check is a formula over the filing fields that must be true; when it isn't, it
 | `[15] = 0 OR [14] = 0` | A balance and an overpayment can't both be shown. |
 
 `ACCOUNT` and `DENTALCODE` are Payroll's functions, so those two checks work only on a payroll form. A sales tax return reads its registration with `REGISTRATION`, as in the third check.
+
+**Checked on** says what the check reads: the filing, or each recipient's statement. On each statement, `{0}` in the note is the recipient's name, and **Field to look at** is the box the filing's page marks with *Check*. A W-2 has one: `[12TP] <= 0 OR LEN(TIPPEDOCCUPATIONS()) > 0`, whose note names each person with tips and no occupation code.
 
 The chapter types a check:
 

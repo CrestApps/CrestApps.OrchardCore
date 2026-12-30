@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -49,7 +50,7 @@ internal static class PayrollTaxFormRecipes
 
     /// <summary>The functions a site with Canada Payroll Filings on has.</summary>
     public static TaxFormFunctionCatalog Functions()
-        => new([new TaxFormFunctions(), new PayrollTaxFormFunctions(), new CanadaTaxFormFunctions()]);
+        => new([new TaxFormFunctions(), new PayrollTaxFormFunctions(), new CanadaTaxFormFunctions(), new UnitedStatesTaxFormFunctions()]);
 
     /// <summary>The functions a Payroll form can call.</summary>
     public static global::OrchardCore.DataSources.Expressions.IExpressionFunctionCatalog PayrollFunctions()

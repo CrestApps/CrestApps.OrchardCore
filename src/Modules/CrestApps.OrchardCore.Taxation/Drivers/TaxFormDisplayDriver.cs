@@ -95,6 +95,8 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
         form.StatementPerJurisdiction = model.StatementPerJurisdiction;
         form.RecipientCondition = model.RecipientCondition;
         form.MissingTaxIdNote = model.MissingTaxIdNote;
+        form.FilingInstructions = Trim(model.FilingInstructions);
+        form.FilingUrl = Trim(model.FilingUrl);
         form.Enabled = model.Enabled;
         form.Statement = new TaxFormStatement
         {
@@ -120,6 +122,8 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
                 AddToFiling = field.AddToFiling,
                 AcceptsReportedAmounts = field.AcceptsReportedAmounts,
                 Print = Enum.TryParse<TaxFormFieldPrint>(field.Print, out var print) ? print : TaxFormFieldPrint.Never,
+                IsText = field.IsText,
+                CanBeCorrected = field.CanBeCorrected,
             })];
 
         // The handler refuses a value without a name or a year.
@@ -129,7 +133,7 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
 
         form.Checks = [.. (model.Checks ?? [])
             .Where(check => !string.IsNullOrWhiteSpace(check.Condition) || !string.IsNullOrWhiteSpace(check.Note))
-            .Select(check => new TaxFormCheck { Condition = Trim(check.Condition), Note = Trim(check.Note) })];
+            .Select(check => new TaxFormCheck { Condition = Trim(check.Condition), Note = Trim(check.Note), PerRecipient = check.PerRecipient, Field = Trim(check.Field) })];
 
         return Editor(form, model, context.IsNew);
     }
@@ -176,6 +180,8 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
         model.StatementPerJurisdiction = form.StatementPerJurisdiction;
         model.RecipientCondition = typed?.RecipientCondition ?? form.RecipientCondition;
         model.MissingTaxIdNote = typed?.MissingTaxIdNote ?? form.MissingTaxIdNote;
+        model.FilingInstructions = typed?.FilingInstructions ?? form.FilingInstructions;
+        model.FilingUrl = typed?.FilingUrl ?? form.FilingUrl;
         model.Enabled = form.Enabled;
         model.StatementName = statement.Name;
         model.StatementTitle = statement.Title;
@@ -194,12 +200,14 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
             AddToFiling = field.AddToFiling,
             AcceptsReportedAmounts = field.AcceptsReportedAmounts,
             Print = field.Print.ToString(),
+            IsText = field.IsText,
+            CanBeCorrected = field.CanBeCorrected,
         })];
         model.Values = typed?.Values ?? [.. form.Values
             .OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(value => value.Year)
             .Select(value => new TaxFormValueViewModel { Name = value.Name, Year = value.Year, Amount = value.Amount })];
-        model.Checks = typed?.Checks ?? [.. form.Checks.Select(check => new TaxFormCheckViewModel { Condition = check.Condition, Note = check.Note })];
+        model.Checks = typed?.Checks ?? [.. form.Checks.Select(check => new TaxFormCheckViewModel { Condition = check.Condition, Note = check.Note, PerRecipient = check.PerRecipient, Field = check.Field })];
         model.IsNew = isNew;
         model.HasRecipients = source?.HasRecipients ?? true;
         model.HasPeriod = source?.HasPeriod ?? true;

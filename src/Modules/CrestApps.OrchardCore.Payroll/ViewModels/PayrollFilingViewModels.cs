@@ -108,6 +108,54 @@ public class PayrollFilingDetailsViewModel
     /// </summary>
     [BindNever]
     public IReadOnlyDictionary<string, string> BoxLabels { get; set; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Gets or sets how the form is filed, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public string FilingInstructions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agency's page for the form, or <see langword="null"/>.
+    /// </summary>
+    [BindNever]
+    public string FilingUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets the boxes a person can type on the draft, by "person:" or "filing:" and their number.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> TypedBoxes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the people of the filing, for a typed amount: their profile and, for a statement per jurisdiction, its
+    /// jurisdiction.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> TypedPeople { get; set; } = [];
+}
+
+/// <summary>
+/// An amount typed on a draft filing in place of what the form worked out.
+/// </summary>
+public class PayrollFilingCorrectionViewModel
+{
+    /// <summary>
+    /// Gets or sets the person's profile and the jurisdiction of their statement, joined by a bar, or nothing for the
+    /// filing.
+    /// </summary>
+    public string Person { get; set; }
+
+    /// <summary>
+    /// Gets or sets the box, as "person:" or "filing:" and its number.
+    /// </summary>
+    public string Box { get; set; }
+
+    public string Amount { get; set; }
+
+    public string Reason { get; set; }
+
+    public bool Remove { get; set; }
 }
 
 /// <summary>

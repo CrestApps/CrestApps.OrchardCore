@@ -9,6 +9,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.SensitiveData;
@@ -266,6 +267,18 @@ public sealed class PayProfileHandler : CatalogEntryHandlerBase<EmployeePayProfi
         if (!string.IsNullOrEmpty(item.PayScheduleId) && await _schedules.FindByIdAsync(item.PayScheduleId, cancellationToken) is null)
         {
             context.Result.Fail(new ValidationResult(S["The pay schedule no longer exists."], [nameof(EmployeePayProfile.PayScheduleId)]));
+        }
+
+        item.TippedOccupationCodes = [.. (item.TippedOccupationCodes ?? []).Where(code => !string.IsNullOrWhiteSpace(code)).Select(code => code.Trim()).Distinct(StringComparer.Ordinal)];
+
+        if (item.TippedOccupationCodes.Count > UnitedStatesTippedOccupations.MaximumCodes)
+        {
+            context.Result.Fail(new ValidationResult(S["A person has at most two tipped occupations: choose any two of them, 000 being one when any tips were in an occupation that is not on the list."], [nameof(EmployeePayProfile.TippedOccupationCodes)]));
+        }
+
+        if (item.TippedOccupationCodes.Any(code => !UnitedStatesTippedOccupations.IsCode(code)))
+        {
+            context.Result.Fail(new ValidationResult(S["A tipped occupation code has three digits, such as 102."], [nameof(EmployeePayProfile.TippedOccupationCodes)]));
         }
 
         foreach (var election in item.Elections)

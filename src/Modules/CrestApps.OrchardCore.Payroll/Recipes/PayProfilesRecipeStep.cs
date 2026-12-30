@@ -89,6 +89,8 @@ internal sealed class PayProfilesRecipeStep : NamedRecipeStepHandler
             profile.WorkerType = incoming.WorkerType;
             profile.OvertimeStatus = incoming.OvertimeStatus;
             profile.Tipped = incoming.Tipped;
+            profile.TippedOccupationCodes = incoming.TippedOccupationCodes ?? [];
+            profile.ExemptFromFederalOvertime = incoming.ExemptFromFederalOvertime;
             profile.BackupWithholding = incoming.BackupWithholding;
             profile.Status = incoming.Status;
             profile.LegalName = incoming.LegalName;

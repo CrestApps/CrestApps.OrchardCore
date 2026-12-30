@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
@@ -79,7 +80,7 @@ public sealed class ContractorPaymentsTests
     [Fact]
     public async Task Form1099Nec_ListsContractorsOverTheThresholdOrWithheldOn_AndTheW2AndReturnsLeaveThemOut()
     {
-        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.FormW2, UnitedStatesTaxForms.Form1099Nec);
         var setup = await PayRunTests.SetUpAsync(harness);
         var filer = CalendarTestHarness.User("filer", PayrollPermissions.ManagePayrollFilings.Name);
