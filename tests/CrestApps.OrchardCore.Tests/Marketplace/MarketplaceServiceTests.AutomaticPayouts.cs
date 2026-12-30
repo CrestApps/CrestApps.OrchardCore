@@ -31,9 +31,11 @@ public sealed partial class MarketplaceServiceTests
         _failNextPayoutSave = true;
 
         // Act
-        await new MarketplaceJob().RunAsync(CreateTaskServices(service, settings, failing, _vendor), TestContext.Current.CancellationToken);
+        var run = new MarketplaceJob().RunAsync(CreateTaskServices(service, settings, failing, _vendor), TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert: the run is shown as failed, after everyone else was paid.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => run);
+
         var payout = Assert.Single(_payouts);
 
         Assert.Equal(_vendor.ItemId, payout.VendorId);

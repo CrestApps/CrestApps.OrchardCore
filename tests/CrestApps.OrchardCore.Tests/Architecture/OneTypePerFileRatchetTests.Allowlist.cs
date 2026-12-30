@@ -490,7 +490,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI/Providers/CustomLlm/CustomLlmClientProvider.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.AI/QualityStartup.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.AI/SiteSettingsSchemaStartups.cs"] = 3,
-        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs"] = 31, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs"] = 30, // raised for main's #1582-#1635 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI/ViewModels/AIApiKeyViewModels.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.AI/ViewModels/AIProfileVersionsViewModel.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.AI/ViewModels/AIQAViewModels.cs"] = 3,
@@ -799,7 +799,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Proposals/Indexes/ProposalIndex.cs"] = 2, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Proposals/Startup.cs"] = 6, // from main's #1666 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Recipes/ContactCenterRecipeSchemaStartups.cs"] = 17,
-        ["src/Modules/CrestApps.OrchardCore.Recipes/Startup.cs"] = 157, // raised for main's #1680 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Recipes/Startup.cs"] = 156, // raised for main's #1680 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Reports/Controllers/ReportDesignHistoryController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Reports/Designer/DesignerRecipeSchemasStartup.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.Reports/Designer/DesignerStartup.cs"] = 3,

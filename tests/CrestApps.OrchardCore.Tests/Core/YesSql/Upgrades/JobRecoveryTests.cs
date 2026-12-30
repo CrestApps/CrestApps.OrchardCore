@@ -24,6 +24,7 @@ public sealed class JobRecoveryTests
             .Build();
         var shellConfiguration = new Mock<IShellConfiguration>();
         shellConfiguration.Setup(value => value.GetSection(It.IsAny<string>())).Returns((string key) => configuration.GetSection(key));
+        shellConfiguration.Setup(value => value[It.IsAny<string>()]).Returns((string key) => configuration[key]);
 
         var services = new ServiceCollection().AddSingleton(shellConfiguration.Object);
 
