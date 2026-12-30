@@ -725,7 +725,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P6-11 Forms 940, 941, 943 and 944 for the IRS e-file system** (size L; needs 01-P6-2, 01-P6-5, and question 2 in section 11 answered yes)
   - Build: XML from the IRS schemas for the tax year, business rule checks, and a channel with test mode.
   - Checks: the IRS assurance test scenarios for the year (Publication 5078), run by the enrolled person.
-  - Not started: question 2 in section 11 has no answer.
+  - Not started. Question 2 in section 11 is answered: through an IRS-authorized filing partner, in a feature of its own.
 - **01-P6-12 New hires list** (size S; needs nothing)
   - Build: a report of hires and rehires with the fields federal law asks for and a due date by state, marked as reported by hand.
   - Checks: a rehire after 60 days is listed; no tax id is shown without the permission.
@@ -874,6 +874,19 @@ Host names not listed in the check above are from memory and are confirmed when 
 | 7 | Who is the named payroll professional for "Reviewed"? | Engage one before advertising any state | Level "Checked" is the highest shown |
 | 8 | Who owns the yearly routine (phase 8) from November to January? | One named person, with agents doing the reading | The gate protects payroll, but new figures may arrive late |
 | 9 | Block US and Canadian employers who never added the shipped rules? | Yes, in the second pull request, with an exception they can record. An employer who works out taxes elsewhere must act once after the update | Built as recommended |
+
+### Answers of 2026-12-30
+
+The maintainer answered the questions that were still open. Where an answer differs from the table above, the answer counts.
+
+- **Merging.** The pull request waits until #1319 is merged, then takes `main` in. The remaining items go into the same pull request.
+- **Proof of a figure.** Only the agency's own document, read twice and compared with its printed tables or examples. A vendor's page is only used to notice a mistake. A draft doesn't ship until it is final.
+- **Two official documents disagree.** The law wins, then the newest document, then the formula over the printed table. Each case is recorded for the reviewer.
+- **Electronic filing of 94x forms (question 2).** Yes, as an option, through an IRS-authorized partner and not as a transmitter of our own. Payroll talks to a general filing-partner contract. TaxBandits is the first implementation, in a feature of its own, so another partner can be added later without changing Payroll. Its support for Forms 943 and 944 still has to be checked.
+- **Local taxes of an address.** The software suggests them from the full address, never from the ZIP code alone, and a person confirms. The lookup uses the U.S. Census geocoder, in a feature that is off by default because it sends home addresses outside the site.
+- **Order (question 3).** Canada 2027, Colorado, Massachusetts and Michigan, then the other missing income taxes, unemployment, and cities.
+- **RL-1 file.** Waits for an employer in Quebec, because Revenu Québec certifies the software each year.
+- **Reviewer and owner (questions 7 and 8).** A certified payroll professional signs off before any state is advertised. The maintainer owns the yearly update.
 
 ## 12. Assumptions and what was not verified
 
