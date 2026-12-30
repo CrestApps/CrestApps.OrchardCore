@@ -1,0 +1,286 @@
+{
+  "name": "PayrollTaxFormsUSAZ",
+  "displayName": "Payroll tax forms: Arizona",
+  "description": "Adds the payroll returns of Arizona to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-AZ-A1QRT",
+          "DisplayName": "Arizona Form A1-QRT (quarter)",
+          "Description": "Arizona Quarterly Withholding Tax Return. Lines from: Arizona Department of Revenue, Arizona Form A1-QRT, Arizona Quarterly Withholding Tax Return, 2026, ADOR 10888 (26).",
+          "Source": "Payroll",
+          "Jurisdiction": "US-AZ",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31. Electronic filing: Required, unless there is a waiver or an exemption.",
+          "FilingUrl": "https://azdor.gov/sites/default/files/2023-03/FORMS_WITHHOLDING_A1-QRT_f.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "E",
+              "Label": "E Total Arizona payroll for this quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "F",
+              "Label": "F Total number of employees paid Arizona wages for this quarter",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "A1",
+              "Label": "A1 Tax liability (quarterly deposit schedule)",
+              "Level": "Filing",
+              "Formula": "[B4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B1",
+              "Label": "B1 Month 1 liability",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B2",
+              "Label": "B2 Month 2 liability",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B3",
+              "Label": "B3 Month 3 liability",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B4",
+              "Label": "B4 Total",
+              "Level": "Filing",
+              "Formula": "[B1] + [B2] + [B3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3.1",
+              "Label": "3.1 Liability",
+              "Level": "Filing",
+              "Formula": "[A1]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3.2",
+              "Label": "3.2 Payments made during this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-AZ', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3.3",
+              "Label": "3.3 Total amount due",
+              "Level": "Filing",
+              "Formula": "[3.1] - [3.2]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-AZ",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-AZ-A1R",
+          "DisplayName": "Arizona Form A1-R (year)",
+          "Description": "Arizona Withholding Reconciliation Return. Lines from: Arizona Department of Revenue, Arizona Form A1-R, Arizona Withholding Reconciliation Return, 2025, ADOR 10619 (25).",
+          "Source": "Payroll",
+          "Jurisdiction": "US-AZ",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 after the year. Electronic filing: Required. Type these lines when they apply, because the records can't tell them: 5.",
+          "FilingUrl": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2025_A1-R_f.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Total Arizona tax withheld per federal Forms W-2, W-2c, W-2G and 1099",
+              "Level": "Filing",
+              "Formula": "TAX('US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total Arizona wages paid to employees",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total number of employees paid Arizona wages",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Total number of federal Forms W-2, W-2c, W-2G and 1099 submitted",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Information return penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 First quarter: liability reported on Form A1-QRT",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-AZ-SIT') + MONTHTAX(2, 'US-AZ-SIT') + MONTHTAX(3, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Second quarter",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(4, 'US-AZ-SIT') + MONTHTAX(5, 'US-AZ-SIT') + MONTHTAX(6, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Third quarter",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(7, 'US-AZ-SIT') + MONTHTAX(8, 'US-AZ-SIT') + MONTHTAX(9, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Fourth quarter",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-AZ-SIT') + MONTHTAX(11, 'US-AZ-SIT') + MONTHTAX(12, 'US-AZ-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 Total annual withholding reported",
+              "Level": "Filing",
+              "Formula": "[6] + [7] + [8] + [9]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-AZ",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

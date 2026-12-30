@@ -96,7 +96,14 @@ Unemployment insurance goes to one state for all of a person's work. It is the s
 - **Ohio cities**: the site has no rates for them. Look up the city's rate, and add a rule for work there. A pay in a city with no rule shows a warning.
 - **Kentucky**: rules ship for the places whose rate could be read. Where a city and its county both have a tax, ask the city whether one is taken off the other before you add both to a work site's address.
 - **Denver**: the monthly tax is taken once the month's pay in Denver reaches 500. When another employer already withholds it (Form TD 269), check **Denver employee occupational privilege tax** under the programs the person is exempt from. The company still pays its own part.
+- **Districts that aren't a city**: Portland's Metro (US-OR-METRO), Multnomah County (US-OR-MULTNOMAH), the TriMet and Lane transit districts (US-OR-TRIMET, US-OR-LANE) and zone 2 of New York's transportation mobility tax (US-NY-MCTD2). An address doesn't tell the site that it is inside one, so choose the district among the jurisdictions of the work site, or under **Where people work** on the company page.
+- **Metro and Multnomah County**: a person who opted out, or asked for an amount of their own, on the opt form gets that on their Oregon election, with a box and an amount for each of the two taxes.
+- **Yonkers**: a resident pays a share of the state tax, and a nonresident who works there pays the earnings tax. The site picks the one from the person's home city.
 - **Newark and Jersey City**: the company pays these, and owes nothing for a quarter with a payroll under 2,500. The site doesn't check that amount: delete the city's rule if the company is always under it.
+
+#### How many people the company employs
+
+Some paid leave programs charge the company its share only above a size, such as Washington's and Oregon's. Enter the number on the company page the way each program counts it: the programs differ in the period they average and in whether people outside the state count, so use the number on the program's own notice when you have one. A pay run stops when it needs the number and it isn't there.
 
 #### A tax someone else calculates
 

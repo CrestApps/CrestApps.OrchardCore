@@ -1,0 +1,573 @@
+{
+  "jurisdiction": "US-ND",
+  "status": "complete",
+  "gaps": [
+    "The layout is dated October 2018; it is the file the agency links to now."
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-nd-file",
+      "agency": "Job Service North Dakota",
+      "title": "Electronic tax and wage reporting: filing guide",
+      "edition": "undated",
+      "url": "https://www.jobsnd.com/sites/www/files/documents/jsnd-documents/uielectronictaxreportfilingguide.pdf",
+      "sha256": "38fd8feb772d6387bd6e0c80d8aae0eb6f1eb6e666321fbf8b8da6ee3de6b9a0",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nd-ui-handbook-2024",
+      "agency": "Job Service North Dakota",
+      "title": "Employer's Handbook for the Unemployment Insurance Program in North Dakota",
+      "edition": "JSND-4036, 2024",
+      "url": "https://www.jobsnd.com/sites/www/files/documents/jsnd-documents/uiemployershandbookjsnd40362024.pdf",
+      "sha256": "fdc4bf13c4d055caa7627aab90d3cd010f736bd92a791abc9d7449bd98131815",
+      "fetched": "2026-12-30",
+      "pages": 48,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": "April 30, July 31, October 31 and January 31, or the next business day; filing opens on the 15th of the last month of the quarter",
+    "source": "us-nd-ui-handbook-2024",
+    "page": 24
+  },
+  "wages": {
+    "total": "S 64-77; T 27-40 [p. 6, 7]",
+    "excess": "T 41-54 [p. 7]",
+    "taxable": "T 55-68 [p. 7]",
+    "note": "Excess and taxable wages are reported in total only, not per person."
+  },
+  "personWithoutWages": {
+    "leftOut": null,
+    "text": "No S record \"if only blanks would be entered\" after the identifier; without any wages the T record follows the E record with zeros [p. 3, 4]."
+  },
+  "additions": {
+    "hours": false,
+    "weeks": false,
+    "occupationCode": false,
+    "county": false,
+    "plant": false,
+    "other": [
+      "Employees of each month: T 227-247 [p. 7]"
+    ]
+  },
+  "formats": [
+    {
+      "code": "ICESA",
+      "name": "JSND ICESA file (Secure FTP)",
+      "kind": "fixedWidth",
+      "source": "us-nd-file",
+      "recordLength": 276,
+      "lineEnding": "CR+LF, 278 characters in all [p. 7]",
+      "encoding": "ASCII, upper case only, not compressed [p. 3, 4, 7]",
+      "fileName": ".txt [p. 5, 7]",
+      "recordOrder": "A first (optional with Secure FTP), then per employer E, S records, T [p. 3, 4]",
+      "rules": [
+        "Type A fields at the left, filled with blanks; type N at the right, filled with zeros [p. 6]",
+        "No negative amounts and no punctuation in amounts [p. 4]",
+        "One E and one T record per account [p. 3, 4]",
+        "Corrections go through UI EASY or SFN 41270, for the quarter with the error [p. 2]",
+        "One state only [p. 1]"
+      ],
+      "records": [
+        {
+          "code": "A",
+          "name": "Transmitter (optional)",
+          "required": false,
+          "repeat": null,
+          "length": 276,
+          "fields": [
+            {
+              "name": "Record ID",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "A",
+              "text": "Constant \"A\"",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 2,
+              "end": 220,
+              "length": 219,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            },
+            {
+              "name": "Provider ID",
+              "start": 221,
+              "end": 228,
+              "length": 8,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "ID issued to user upon registration; the JSND account number or any other identifier up to 8 characters",
+              "page": 6
+            },
+            {
+              "name": "Media type",
+              "start": 229,
+              "end": 229,
+              "length": 1,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "I",
+              "text": "Constant \"I\" (Internet)",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 230,
+              "end": 276,
+              "length": 47,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            }
+          ]
+        },
+        {
+          "code": "E",
+          "name": "Employer",
+          "required": true,
+          "repeat": "one per employer account",
+          "length": 276,
+          "fields": [
+            {
+              "name": "Record ID",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "E",
+              "text": "Constant \"E\"",
+              "page": 6
+            },
+            {
+              "name": "Report year",
+              "start": 2,
+              "end": 5,
+              "length": 4,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "YYYY, year of report prepared",
+              "page": 6
+            },
+            {
+              "name": "FEIN",
+              "start": 6,
+              "end": 14,
+              "length": 9,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Federal Employer Identification Number",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 15,
+              "end": 23,
+              "length": 9,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            },
+            {
+              "name": "Employer name",
+              "start": 24,
+              "end": 73,
+              "length": 50,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "Name of employer",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 74,
+              "end": 170,
+              "length": 97,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            },
+            {
+              "name": "State identification code",
+              "start": 171,
+              "end": 172,
+              "length": 2,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": "38",
+              "text": "Constant \"38\"",
+              "page": 6
+            },
+            {
+              "name": "Tax account number",
+              "start": 173,
+              "end": 187,
+              "length": 15,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "ND UI account number (right justified)",
+              "page": 6
+            },
+            {
+              "name": "Report quarter",
+              "start": 188,
+              "end": 189,
+              "length": 2,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Last month of reported quarter: 03, 06, 09, 12",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 190,
+              "end": 276,
+              "length": 87,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            }
+          ]
+        },
+        {
+          "code": "S",
+          "name": "Employee wages",
+          "required": false,
+          "repeat": "one per employee",
+          "length": 276,
+          "fields": [
+            {
+              "name": "Record ID",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "S",
+              "text": "Constant \"S\"",
+              "page": 6
+            },
+            {
+              "name": "SSN",
+              "start": 2,
+              "end": 10,
+              "length": 9,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Employee social security number",
+              "page": 6
+            },
+            {
+              "name": "Last name",
+              "start": 11,
+              "end": 30,
+              "length": 20,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "Employee last name",
+              "page": 6
+            },
+            {
+              "name": "First name",
+              "start": 31,
+              "end": 42,
+              "length": 12,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "Employee first name",
+              "page": 6
+            },
+            {
+              "name": "Middle initial",
+              "start": 43,
+              "end": 43,
+              "length": 1,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": null,
+              "text": "Employee middle initial",
+              "page": 6
+            },
+            {
+              "name": "ND FIPS code",
+              "start": 44,
+              "end": 45,
+              "length": 2,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": "38",
+              "text": "Constant \"38\"",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 46,
+              "end": 63,
+              "length": 18,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            },
+            {
+              "name": "Wages",
+              "start": 64,
+              "end": 77,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Employee quarterly gross UI wages (decimal assumed)",
+              "page": 6
+            },
+            {
+              "name": "Filler",
+              "start": 78,
+              "end": 276,
+              "length": 199,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 6
+            }
+          ]
+        },
+        {
+          "code": "T",
+          "name": "Employer totals",
+          "required": true,
+          "repeat": "one per employer account",
+          "length": 276,
+          "fields": [
+            {
+              "name": "Record ID",
+              "start": 1,
+              "end": 1,
+              "length": 1,
+              "type": "A",
+              "justify": "left",
+              "fill": "blank",
+              "use": "required",
+              "value": "T",
+              "text": "Constant \"T\"",
+              "page": 7
+            },
+            {
+              "name": "Employee total",
+              "start": 2,
+              "end": 8,
+              "length": 7,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Total employees for this employer",
+              "page": 7
+            },
+            {
+              "name": "Filler",
+              "start": 9,
+              "end": 26,
+              "length": 18,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 7
+            },
+            {
+              "name": "Quarterly total wages",
+              "start": 27,
+              "end": 40,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Quarterly total UI wages (decimal assumed)",
+              "page": 7
+            },
+            {
+              "name": "Excess wages",
+              "start": 41,
+              "end": 54,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Excess wages of taxable wage base (decimal assumed)",
+              "page": 7
+            },
+            {
+              "name": "Taxable wages",
+              "start": 55,
+              "end": 68,
+              "length": 14,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Total wages less excess wages (decimal assumed)",
+              "page": 7
+            },
+            {
+              "name": "Filler",
+              "start": 69,
+              "end": 226,
+              "length": 158,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 7
+            },
+            {
+              "name": "Month 1 employment",
+              "start": 227,
+              "end": 233,
+              "length": 7,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Employees during month 1",
+              "page": 7
+            },
+            {
+              "name": "Month 2 employment",
+              "start": 234,
+              "end": 240,
+              "length": 7,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Employees during month 2",
+              "page": 7
+            },
+            {
+              "name": "Month 3 employment",
+              "start": 241,
+              "end": 247,
+              "length": 7,
+              "type": "N",
+              "justify": "right",
+              "fill": "zero",
+              "use": "required",
+              "value": null,
+              "text": "Employees during month 3",
+              "page": 7
+            },
+            {
+              "name": "Filler",
+              "start": 248,
+              "end": 276,
+              "length": 29,
+              "type": "A",
+              "justify": null,
+              "fill": "blank",
+              "use": "notUsed",
+              "value": null,
+              "text": "Not used",
+              "page": 7
+            }
+          ]
+        }
+      ],
+      "samples": []
+    }
+  ]
+}

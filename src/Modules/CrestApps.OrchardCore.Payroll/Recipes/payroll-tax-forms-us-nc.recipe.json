@@ -1,0 +1,308 @@
+{
+  "name": "PayrollTaxFormsUSNC",
+  "displayName": "Payroll tax forms: North Carolina",
+  "description": "Adds the payroll returns of North Carolina to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-NC-NC3",
+          "DisplayName": "North Carolina Form NC-3 (year)",
+          "Description": "Annual Withholding Reconciliation. Lines from: North Carolina Department of Revenue, NC-3, Instructions for Form NC-3, Annual Withholding Reconciliation, Web 11-22.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-NC",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 for the preceding year; after closing the business, the last day of the month after the quarter it closed. Electronic filing: Required with the W-2s and 1099s; $200 penalty otherwise. Lines 1 to 12 are the tax withheld in each month: compare them with what the employer's returns reported, by the lines its filing frequency uses. Type these lines when they apply, because the records can't tell them: 15, 20, 21a, 21b.",
+          "FilingUrl": "https://www.ncdor.gov/nc-3-instructions-form-nc-3-annual-withholding-reconciliationpdf/open",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 January: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 February: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 March: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 April: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(4, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 May: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(5, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 June: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(6, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 July: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(7, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 August: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(8, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 September: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(9, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 October: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11",
+              "Label": "11 November: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(11, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12",
+              "Label": "12 December: tax reported as withheld",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(12, 'US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "13",
+              "Label": "13 Total tax withheld as reported to the Department",
+              "Level": "Filing",
+              "Formula": "[1] + [2] + [3] + [4] + [5] + [6] + [7] + [8] + [9] + [10] + [11] + [12]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14",
+              "Label": "14 Tax withheld as reported on W-2 statements",
+              "Level": "Filing",
+              "Formula": "TAX('US-NC-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "15",
+              "Label": "15 Tax withheld as reported on 1099 statements",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "16",
+              "Label": "16 Total tax withheld as reported to the Department",
+              "Level": "Filing",
+              "Formula": "[13]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "17",
+              "Label": "17 Total tax withheld as reported on W-2 and 1099 statements",
+              "Level": "Filing",
+              "Formula": "[14] + [15]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "18",
+              "Label": "18 Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [16] - [17])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "19",
+              "Label": "19 Additional tax due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [17] - [16])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "20",
+              "Label": "20 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "21a",
+              "Label": "21a Penalty for late filing",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "21b",
+              "Label": "21b Penalty for not filing electronically",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "21c",
+              "Label": "21c Total penalty",
+              "Level": "Filing",
+              "Formula": "[21a] + [21b]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "22",
+              "Label": "22 Refund requested",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [18] - [21c])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23",
+              "Label": "23 Total amount due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [19] + [20] + [21c] - [18])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-NC",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

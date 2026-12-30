@@ -99,7 +99,7 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                             ("PrivatePlans", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(plan).Description("The approved private plans that replace a state's program.")),
                             ("WorkJurisdictions", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax jurisdictions where the employer's people work when their pay profile names no work site team (or the team has none), such as US-MI and US-MI-DETROIT.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "Inactive").Description("Whether the employer runs payroll.")),
-                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Module settings, such as UnitedStatesEmployerSettings with Form944Years, the years the Internal Revenue Service told the employer to file Form 944.")))
+                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Module settings, such as UnitedStatesEmployerSettings with Form944Years, the years the Internal Revenue Service told the employer to file Form 944, IndustryCode, the six digits of its NAICS code, TexasCountyCode, the three digits of the county most Texas employees work in, and TexasEmployeesOutsideCounty.")))
                         .Required("Name")
                         .AdditionalProperties(true))
                     .Description("The employers to create, or update by id or name.")))

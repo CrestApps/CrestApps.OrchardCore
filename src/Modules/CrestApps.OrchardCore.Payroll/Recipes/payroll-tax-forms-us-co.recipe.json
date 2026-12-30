@@ -1,0 +1,216 @@
+{
+  "name": "PayrollTaxFormsUSCO",
+  "displayName": "Payroll tax forms: Colorado",
+  "description": "Adds the payroll returns of Colorado to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-CO-DR1094",
+          "DisplayName": "Colorado Form DR 1094 (quarter)",
+          "Description": "Colorado W-2 Wage Withholding Tax Return. Lines from: Colorado Department of Revenue, DR 1094, Colorado W-2 Wage Withholding Tax Return, 08/18/20.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-CO",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: Quarterly: the last day of the month after the quarter; monthly: the 15th of the following month; weekly: the third business day after the Friday that ends the week. For employers who file by the quarter. A monthly filer sends the same lines for each month. Type these lines when they apply, because the records can't tell them: 2, 4, 5.",
+          "FilingUrl": "https://tax.colorado.gov/sites/default/files/documents/DR%201094_e_wo.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Total Colorado tax withheld from wages reportable on a W-2",
+              "Level": "Filing",
+              "Formula": "TAX('US-CO-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Overpayment of tax for prior record(s) of the current year only",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "3",
+              "Label": "3 Line 1 minus line 2",
+              "Level": "Filing",
+              "Formula": "[1] - [2]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Amount Owed",
+              "Level": "Filing",
+              "Formula": "[3] + [4] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-CO",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-CO-DR1093",
+          "DisplayName": "Colorado Form DR 1093 (year)",
+          "Description": "Annual Transmittal of State W-2 Forms. Lines from: Colorado Department of Revenue, DR 1093, Annual Transmittal of State W-2 Forms, 08/14/24.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-CO",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31, or 30 days after the business closes; the next business day. Type these lines when they apply, because the records can't tell them: 4, 5.",
+          "FilingUrl": "https://tax.colorado.gov/sites/default/files/documents/DR_1093_2024.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Total Colorado income taxes withheld per W-2 forms attached",
+              "Level": "Filing",
+              "Formula": "TAX('US-CO-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Total Colorado income taxes remitted for the period indicated above",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-CO', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3A",
+              "Label": "3A Balance Due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [1] - [2])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3B",
+              "Label": "3B Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2] - [1])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Additional Balance Paid",
+              "Level": "Filing",
+              "Formula": "[3A] + [4] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-CO",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

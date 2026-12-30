@@ -79,7 +79,7 @@ internal static class PayrollTaxFormRecipes
     /// <summary>
     /// Prepares a filing of a form from statements, without a site: the people, the boxes and the notes.
     /// </summary>
-    public static PayrollFiling Prepare(TaxForm form, IReadOnlyList<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, int year, int quarter = 0, Employer employer = null, IReadOnlyDictionary<string, EmployeePayProfile> profiles = null, IReadOnlyList<TaxDeposit> deposits = null, IReadOnlyDictionary<string, IReadOnlyList<string>> workJurisdictions = null, IList<PayrollFilingCorrection> corrections = null)
+    public static PayrollFiling Prepare(TaxForm form, IReadOnlyList<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, int year, int quarter = 0, Employer employer = null, IReadOnlyDictionary<string, EmployeePayProfile> profiles = null, IReadOnlyList<TaxDeposit> deposits = null, IReadOnlyDictionary<string, IReadOnlyList<string>> workJurisdictions = null, IList<PayrollFilingCorrection> corrections = null, IReadOnlyList<IncomeTaxRule> rules = null)
     {
         var formulas = TaxFormFormulas.Compile(form, PayrollFunctions(), new PassThroughStringLocalizer<TaxForm>(), out var errors);
 
@@ -102,7 +102,7 @@ internal static class PayrollTaxFormRecipes
             Deposits = deposits ?? [],
             WorkJurisdictions = workJurisdictions ?? new Dictionary<string, IReadOnlyList<string>>(),
             Services = new ServiceCollection().BuildServiceProvider(),
-        }, []);
+        }, rules ?? []);
 
         return filing;
     }
@@ -116,6 +116,10 @@ internal static class PayrollTaxFormRecipes
             To = new DateOnly(year, 12, 31),
             Services = new ServiceCollection().BuildServiceProvider(),
         };
+
+    /// <summary>Gets the recipes of the states' returns.</summary>
+    public static IReadOnlyList<string> StateRecipes()
+        => [.. Directory.GetFiles(Path.Combine(RepositoryRoot(), "src", "Modules", "CrestApps.OrchardCore.Payroll", "Recipes"), "payroll-tax-forms-us-??.recipe.json").Select(Path.GetFileName).Order(StringComparer.Ordinal)];
 
     private static string RepositoryRoot()
     {

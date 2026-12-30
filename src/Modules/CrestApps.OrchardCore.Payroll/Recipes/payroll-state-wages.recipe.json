@@ -1,0 +1,81 @@
+{
+  "name": "PayrollStateWages",
+  "displayName": "United States Payroll: a state's quarterly wage file",
+  "description": "Adds a draft data pipeline that writes the last quarter's unemployment wage file of California in the state's own layout. Set the parameter File of its first step to another state: US-CA, US-FL, US-MI or US-TX with the format State wage file (text), or US-NY, US-WA or US-WA-PFML with State wage file (CSV). The social security numbers are read only for a user who may see full tax ids, and each one read is recorded. Publish it under Tools > Data Pipelines and add a delivery step that keeps the file private, such as an SFTP server or a download link: never the media library.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "united states",
+    "unemployment",
+    "data pipelines"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Payroll.UnitedStates",
+        "OrchardCore.DataPipelines"
+      ]
+    },
+    {
+      "name": "DataPipelines",
+      "Pipelines": [
+        {
+          "PipelineId": "payrollstatewagesfile00001",
+          "Name": "State wage file",
+          "Description": "The last quarter's wages of a state as its unemployment agency's wage file.",
+          "IsEnabled": true,
+          "Definition": {
+            "Steps": [
+              {
+                "StepId": "records",
+                "Type": "DataSource",
+                "Title": "State wage records",
+                "X": 120,
+                "Y": 320,
+                "Properties": {
+                  "DataSourceStepSettings": {
+                    "Source": "Payroll",
+                    "DataSet": "StateWageRecords",
+                    "Fields": [],
+                    "Parameters": {
+                      "File": "US-CA"
+                    }
+                  }
+                }
+              },
+              {
+                "StepId": "file",
+                "Type": "CreateFile",
+                "Title": "Wage file",
+                "X": 400,
+                "Y": 320,
+                "Properties": {
+                  "CreateFileStepSettings": {
+                    "Format": "us-state-wages",
+                    "FileName": "STATEWAGES-{Date:yyyyMMdd}",
+                    "UseDisplayNames": false
+                  }
+                }
+              }
+            ],
+            "Connections": [
+              {
+                "SourceStepId": "records",
+                "SourcePort": "Output",
+                "TargetStepId": "file",
+                "TargetPort": "Input"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

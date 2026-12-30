@@ -146,9 +146,9 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
         AddField("ContactEmail", S["Contact email"], DataFieldType.Text, row => row.Employer?.ContactEmail, employerGroup);
         AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Person.StaffMemberId, person);
         AddField(ProtectedSsnField, S["Social security number (encrypted for the EFW2 file)"], DataFieldType.Text, row => row.Ssn, person);
-        AddField("FirstName", S["First name"], DataFieldType.Text, row => Names(row.Person.Name).First, person);
-        AddField("MiddleName", S["Middle name"], DataFieldType.Text, row => Names(row.Person.Name).Middle, person);
-        AddField("LastName", S["Last name"], DataFieldType.Text, row => Names(row.Person.Name).Last, person);
+        AddField("FirstName", S["First name"], DataFieldType.Text, row => PersonNames.Split(row.Person.Name).First, person);
+        AddField("MiddleName", S["Middle name"], DataFieldType.Text, row => PersonNames.Split(row.Person.Name).Middle, person);
+        AddField("LastName", S["Last name"], DataFieldType.Text, row => PersonNames.Split(row.Person.Name).Last, person);
         AddField("Address", S["Address"], DataFieldType.Text, row => row.Profile?.HomeAddress?.AddressLine1, person);
         AddField("City", S["City"], DataFieldType.Text, row => row.Profile?.HomeAddress?.City, person);
         AddField("State", S["State"], DataFieldType.Text, row => row.Profile?.HomeAddress?.Region, person);
@@ -216,19 +216,6 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
                 yield return new WageRecordRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, ssn), submitter);
             }
         }
-    }
-
-    // A name as first, middle and last: the first word, the last word and what is between.
-    private static (string First, string Middle, string Last) Names(string name)
-    {
-        var words = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        return words.Length switch
-        {
-            0 => (null, null, null),
-            1 => (null, null, words[0]),
-            _ => (words[0], words.Length > 2 ? string.Join(' ', words[1..^1]) : null, words[^1]),
-        };
     }
 }
 

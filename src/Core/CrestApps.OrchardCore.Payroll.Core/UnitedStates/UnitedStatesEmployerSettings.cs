@@ -13,6 +13,21 @@ public sealed class UnitedStatesEmployerSettings
     /// Form 941 each quarter.
     /// </summary>
     public IList<int> Form944Years { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the industry code (NAICS), six digits, that a state's quarterly wage file asks for.
+    /// </summary>
+    public string IndustryCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the Texas county most of the employer's Texas employees work in, three digits.
+    /// </summary>
+    public string TexasCountyCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the number of Texas employees who work outside that county.
+    /// </summary>
+    public int? TexasEmployeesOutsideCounty { get; set; }
 }
 
 /// <summary>

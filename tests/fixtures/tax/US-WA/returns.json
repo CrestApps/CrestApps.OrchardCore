@@ -1,0 +1,207 @@
+{
+  "jurisdiction": "US-WA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-wa-paid-leave-csv-v8",
+      "agency": "Washington State Employment Security Department",
+      "title": ".CSV File Specifications (v8), Paid Leave & WA Cares - Quarterly Wage Reporting",
+      "edition": "Updated May 2024",
+      "url": "https://paidleave.wa.gov/app/uploads/2023/08/Paid-Leave-and-WA-Cares-CSV-File-Specifications-v8.1-2025.08.pdf",
+      "sha256": "ea36b351736861840c64d9489b070389127df7e37e36535565b36e1124736cc6",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wa-quarterly-reports-page",
+      "agency": "Washington State Employment Security Department",
+      "title": "How to file your quarterly tax and wage reports (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://esd.wa.gov/employer-requirements/quarterly-reports/how-file-your-quarterly-tax-and-wage-reports",
+      "sha256": "16004b34827279aa4ec7399a42f2cb7752a4cfc7dc91577a360e29f57b2d21bc",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wa-toolkit",
+      "agency": "Washington State Employment Security Department, Paid Leave",
+      "title": "Employer Wage Reporting and Premiums Toolkit",
+      "edition": "v26.1, December 2026",
+      "url": "https://paidleave.wa.gov/app/uploads/2021/12/Employer-Wage-Reporting-and-Premiums-Toolkit-v26.1-2026.12.04.pdf",
+      "sha256": "9bd6dd96cb8f079175e873d9b5f9608b4a2cec7bf6ce4e946ded574f3bb3ece5",
+      "fetched": "2026-12-29",
+      "pages": 31,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": null,
+      "title": "Paid Leave and WA Cares combined quarterly report",
+      "kind": "leave",
+      "edition": "v26.1 and CSV v8",
+      "period": "quarterly",
+      "whoFiles": "Every employer, also without payroll (until 8 quarters or a notice of closing)",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required in effect: by hand up to 50 employees, a CSV file, or an ICESA file for agents",
+      "linesFrom": "The CSV columns (pages of the CSV document); the employer amounts are on page 22 of the toolkit",
+      "lines": [
+        {
+          "number": "1",
+          "label": "SSN",
+          "enter": "SSN or ITIN, 9 digits, hyphens optional; required",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "LastName",
+          "enter": "Required",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "FirstName",
+          "enter": "Required",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "MiddleInitial",
+          "enter": "Optional",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Hours",
+          "enter": "Whole number, rounded up; zero when none",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Wages",
+          "enter": "Gross wages paid this quarter without tips; two decimals, no comma",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "WACaresExempt(Y/N)",
+          "enter": "Y with an approval letter, else N or blank",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "DOB (MMDDYYYY)",
+          "enter": "Required",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "Employer",
+          "label": "Total Paid Leave premiums withheld from employees, if any",
+          "enter": "Employer amount, entered with the report",
+          "calculation": null,
+          "page": 22
+        },
+        {
+          "number": "Employer",
+          "label": "Total WA Cares premiums withheld from employees, if any",
+          "enter": "Employer amount, entered with the report",
+          "calculation": null,
+          "page": 22
+        }
+      ],
+      "rules": [
+        "The CSV has a header row and no totals; persons with zero hours and zero wages are left out [CSV p. 2, 4]",
+        "The department computes the premium on the total wages of the quarter, so it can differ from the amounts withheld by rounding [toolkit p. 21]",
+        "Premium shares are printed for 2026 and 2027 [toolkit p. 21]",
+        "From the report of 2026 Q4: a warning, then $75, $150 and $250; interest of 1% a month from August 1, 2026 [toolkit p. 24]"
+      ],
+      "gaps": [
+        "The report has no form number in the documents",
+        "The dates are the printed ones moved to the next business day where they fall on a weekend"
+      ],
+      "cites": [
+        {
+          "source": "us-wa-toolkit",
+          "page": 22,
+          "what": "due dates and what to report"
+        },
+        {
+          "source": "us-wa-toolkit",
+          "page": 23,
+          "what": "ways to file"
+        },
+        {
+          "source": "us-wa-paid-leave-csv-v8",
+          "page": 2,
+          "what": "columns"
+        },
+        {
+          "source": "us-wa-toolkit",
+          "page": 21,
+          "what": "rates and rounding"
+        },
+        {
+          "source": "us-wa-toolkit",
+          "page": 24,
+          "what": "penalties"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Quarterly tax and wage report (unemployment)",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer with an account",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "The lines were not read: the paper form is sent on request only (taxforms@esd.wa.gov); the file layouts are in wage-file.json"
+      ],
+      "cites": [
+        {
+          "source": "us-wa-quarterly-reports-page",
+          "page": 1,
+          "what": "filing and due dates"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Washington has no income tax withholding"
+  ]
+}

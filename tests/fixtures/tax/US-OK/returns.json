@@ -1,0 +1,77 @@
+{
+  "jurisdiction": "US-OK",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ok-ow2-2027",
+      "agency": "Oklahoma Tax Commission",
+      "title": "2027 Oklahoma Income Tax Withholding Tables (Packet OW-2)",
+      "edition": "Revised 11-2026",
+      "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2027.pdf",
+      "sha256": "7920d89c026d15781ef7c02de2a4ed9a27475d8f0c109d1c40324866d318ffa3",
+      "fetched": "2026-12-29",
+      "pages": 20,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": null,
+      "title": "Oklahoma withholding tax return",
+      "kind": "withholding",
+      "edition": "2027 withholding tables booklet",
+      "period": "quarterly return; payment quarterly up to $500 a quarter, monthly above, on the federal semiweekly days from an average of $10,000 a month",
+      "whoFiles": "Every employer that must withhold",
+      "dueDate": {
+        "rule": "The 20th day of the month after the quarter (or after the month for monthly payment)",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "Text of the booklet; the letters are ours",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Total number of employees paid during the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "B",
+          "label": "Total amount of wages paid during the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C",
+          "label": "Total amount of state tax withheld from wages for the entire quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The booklet names no form number; the form was not found. A person can look at https://oklahoma.gov/tax"
+      ],
+      "cites": [
+        {
+          "source": "us-ok-ow2-2027",
+          "page": 3,
+          "what": "filing and payment"
+        },
+        {
+          "source": "us-ok-ow2-2027",
+          "page": 4,
+          "what": "penalty and due date"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

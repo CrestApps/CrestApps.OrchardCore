@@ -1,0 +1,157 @@
+{
+  "jurisdiction": "US-GA",
+  "status": "partial",
+  "gaps": [
+    "The SFTP format for employers with over 15,000 employees and payroll providers is not in this document; the Electronic Filing Unit gives it out (UITax_ElectronicFileUpload@gdol.ga.gov).",
+    "Whether the CSV has a heading row is not stated; the template is behind the sign-in of the Internet Tax and Wage System."
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-ga-dol4606",
+      "agency": "Georgia Department of Labor",
+      "title": "DOL-4606, Requirements for Electronic Filing of Quarterly Tax and Wage Reports",
+      "edition": "R-09-23",
+      "url": "https://dol.georgia.gov/document/unemployment-tax/requirements-electronic-filing-quarterly-tax-and-wage-reports-dol-4606/download",
+      "sha256": "824e8d08e46eeade64abd7494c0b2b02b98d7cdf5343c381854894d3510f3827",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ga-handbook",
+      "agency": "Georgia Department of Labor",
+      "title": "DOL-224, Employer Handbook",
+      "edition": "R-12-26",
+      "url": "https://dol.georgia.gov/document/unemployment-tax/employer-handbook/download",
+      "sha256": "1287be8c02b908f1fdbad6eb9a480e0df725f1e7a7fa076a7b95577b90826bb1",
+      "fetched": "2026-12-30",
+      "pages": 158,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": "April 30, July 31, October 31 and January 31",
+    "source": "us-ga-handbook",
+    "page": 78
+  },
+  "wages": {
+    "total": "Column 5, gross wages with tips less section 125 cafeteria plan amounts [p. 3]",
+    "excess": "On the return, not in the file",
+    "taxable": "On the return, not in the file",
+    "note": null
+  },
+  "personWithoutWages": {
+    "leftOut": null,
+    "text": "Not stated."
+  },
+  "additions": {
+    "hours": false,
+    "weeks": false,
+    "occupationCode": false,
+    "county": false,
+    "plant": false,
+    "other": [
+      "Under 18: column 6 [p. 3]"
+    ]
+  },
+  "formats": [
+    {
+      "code": "CSV",
+      "name": "Internet Tax and Wage System wage file upload (CSV or Excel)",
+      "kind": "csv",
+      "source": "us-ga-dol4606",
+      "recordLength": null,
+      "lineEnding": null,
+      "encoding": null,
+      "fileName": "CSV or Excel",
+      "recordOrder": "One row per employee",
+      "rules": [
+        "No wage records without the full nine-digit SSN and no negative wages; corrections on DOL-3C [p. 3]",
+        "A refused file can be corrected within 24 hours [p. 3]"
+      ],
+      "records": [
+        {
+          "code": "row",
+          "name": "One row per employee",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "Social Security Number",
+              "maxLength": 11,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "123-45-6789 or 123456789. Dashes are acceptable. Right justified",
+              "page": 3
+            },
+            {
+              "column": 2,
+              "name": "Employee's Full Last Name",
+              "maxLength": 25,
+              "type": "A",
+              "use": "required",
+              "value": null,
+              "text": "Alpha characters only. Left justified",
+              "page": 3
+            },
+            {
+              "column": 3,
+              "name": "Employee's Full First Name",
+              "maxLength": 20,
+              "type": "A",
+              "use": "required",
+              "value": null,
+              "text": "Alpha characters only. Left justified",
+              "page": 3
+            },
+            {
+              "column": 4,
+              "name": "Middle Initial",
+              "maxLength": 1,
+              "type": "A",
+              "use": "optional",
+              "value": null,
+              "text": "Alpha characters only. Left justified",
+              "page": 3
+            },
+            {
+              "column": 5,
+              "name": "Wage Amount",
+              "maxLength": 12,
+              "type": "N",
+              "use": null,
+              "value": null,
+              "text": "Total reportable gross wages (including tips) minus section 125 cafeteria plan paid during the reporting period. Commas are acceptable, no $; example 12,345.67. Right justified",
+              "page": 3
+            },
+            {
+              "column": 6,
+              "name": "Minor Indicator",
+              "maxLength": 1,
+              "type": "A",
+              "use": null,
+              "value": null,
+              "text": "\"Y\" if the employee is under 18 years old, \"N\" if older. Left justified",
+              "page": 3
+            }
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "page": 3,
+          "note": "The example rows of the document, as a table",
+          "lines": [
+            "123456789 | LLLLLLLLLLLLLLLLLLLL | FFFFFFFFFFFFFFFF | I | 9,999.99 | N",
+            "101112134 | DOE | JOHN |  | 1,300.00 | Y",
+            "326445698 | DOE | JANE | X | 9,500.00 | N"
+          ]
+        }
+      ]
+    }
+  ]
+}

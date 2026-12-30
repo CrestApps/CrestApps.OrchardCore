@@ -1,0 +1,423 @@
+{
+  "jurisdiction": "US-PA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-pa-rev1667-2022",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-1667, Annual Withholding Reconciliation Statement",
+      "edition": "(SU) MOD 03-22",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-1667.pdf",
+      "sha256": "ae19795f690c1a01252b3897ccac6aee9cca82538df117547155fd31edc32aaa",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-rev1667-spec",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-1667 Annual Withholding Reconciliation Statement (Transmittal), myPATH file import specifications (web page)",
+      "edition": null,
+      "url": "https://www.pa.gov/agencies/revenue/resources/mypath/multi-import/employer-withholding-file-upload-specs/rev-1667-annual-withholding-reconciliation-statement-transmittal",
+      "sha256": "5bb23cbad58b42608fdfb90b876f57926ac9a0aadbdbdf7043063c3aaa10ae65",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-rev415",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-415, Employer Withholding Information Guide",
+      "edition": "(SU) 01-23",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-415.pdf",
+      "sha256": "e64161ea109692f79d6642b5cbc7b56bf67483ad78b7ee369e57b14b5cd9c7e1",
+      "fetched": "2026-12-29",
+      "pages": 26,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-uc2ins",
+      "agency": "Pennsylvania Department of Labor and Industry",
+      "title": "Instructions for Completing PA UC Quarterly Tax Forms (UC-2, UC-2A, UC-2B)",
+      "edition": "UC-2INS REV 09-23",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/uc-forms/uc-2ins.pdf",
+      "sha256": "f9a7f55d958b586c35fdf6c89b47ac894ab1a05e762f44e6e97035084e14deb0",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-pa-w3-upload-spec",
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "Employer W-3, myPATH file import specifications (web page)",
+      "edition": null,
+      "url": "https://www.pa.gov/agencies/revenue/resources/mypath/multi-import/employer-withholding-file-upload-specs/employer-w-3",
+      "sha256": "411b41d46832a4509b91523e6dd33230d2413707c567f0df7cb30b544f8d5384",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "PA W-3",
+      "title": "Employer Quarterly Return of Withholding Tax",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer required to withhold, whatever the payment schedule",
+      "dueDate": {
+        "rule": "The last day of April, July, October and January",
+        "dates": null
+      },
+      "electronic": "myPATH or TeleFile; third-party preparers with 11 or more returns must use myPATH",
+      "linesFrom": "Fields of the department's import file; the return is not printed or offered for download [REV-415 p. 16]",
+      "lines": [
+        {
+          "number": "Period Withholding 1 to 27",
+          "label": "Amount withheld for each period end date in the quarter",
+          "enter": "Monthly payers fill 1 to 3, semi-monthly 1 to 6, semi-weekly as many as there are; the quarterly payer's use is not stated",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Compensation",
+          "label": "Total compensation subject to PA tax",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Withholding Tax",
+          "label": "Total of all period withholdings reported",
+          "enter": "",
+          "calculation": "Sum of the period withholdings 1 to 27",
+          "page": 1
+        },
+        {
+          "number": "Deposits",
+          "label": "Total of all payments remitted for the period end date of the return",
+          "enter": "Verified overpayments included",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Payment",
+          "label": "Amount due when deposits are less than the withholding tax for the quarter",
+          "enter": "Zero or more",
+          "calculation": "Withholding Tax - Deposits, not below zero",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "The import row also holds the 8-digit withholding ID or 11-digit account number, the period end date, the entity ID and its type"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-pa-rev415",
+          "page": 15,
+          "what": "who, due dates"
+        },
+        {
+          "source": "us-pa-rev415",
+          "page": 16,
+          "what": "no paper form"
+        },
+        {
+          "source": "us-pa-w3-upload-spec",
+          "page": 1,
+          "what": "fields"
+        }
+      ]
+    },
+    {
+      "form": "REV-1667",
+      "title": "Annual Withholding Reconciliation Statement",
+      "kind": "reconciliation",
+      "edition": "03-22",
+      "period": "yearly",
+      "whoFiles": "Every employer, with the W-2s and 1099s",
+      "dueDate": {
+        "rule": "January 31 following the year",
+        "dates": null
+      },
+      "electronic": "Required from 10 W-2s",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1a",
+          "label": "Number of W-2 forms attached",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1b",
+          "label": "Number of 1099 forms with PA withholding",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total compensation/distribution subject to PA withholding",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "PA personal income tax withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Part II, 1st to 4th Quarter",
+          "label": "Wages/distribution paid subject to PA withholding, and PA tax withheld",
+          "enter": "Two amounts for each quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Part II, TOTAL",
+          "label": "Total",
+          "enter": "",
+          "calculation": "Sum of the four quarters, for each of the two columns",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "No payment is sent with it"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-pa-rev1667-2022",
+          "page": 1,
+          "what": "form and instructions"
+        },
+        {
+          "source": "us-pa-rev1667-spec",
+          "page": 1,
+          "what": "import fields"
+        },
+        {
+          "source": "us-pa-rev415",
+          "page": 17,
+          "what": "due date, electronic filing"
+        }
+      ]
+    },
+    {
+      "form": "UC-2",
+      "title": "Employer's Report for Unemployment Compensation",
+      "kind": "unemployment",
+      "edition": "REV 09-23",
+      "period": "quarterly",
+      "whoFiles": "Every employer, also without employment (zero in items 1, 2 and 4)",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31; the next business day",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required; payment too once $5,000 or more is due for a period",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of workers for each month",
+          "enter": "In the payroll period with the 12th",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Gross wages",
+          "enter": "All wages paid in the quarter",
+          "calculation": "Equals the total of Form UC-2A",
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Employee contributions",
+          "enter": "",
+          "calculation": "Item 2 x employee contribution rate",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Taxable wages for employer contributions",
+          "enter": "Within the wage base ($10,000 from 2018)",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Employer contributions",
+          "enter": "",
+          "calculation": "Item 4 x employer rate",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Total contributions",
+          "enter": "",
+          "calculation": "Item 3 + item 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Interest",
+          "enter": "1/12 of the yearly rate or 1%, whichever is more, for each month or part of it",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Penalty",
+          "enter": "15% of the contributions, at least $125, at most $450",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Total remittance",
+          "enter": "",
+          "calculation": "Item 6 + 7 + 8",
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Signature",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "How Form UC-2A was filed",
+          "enter": "Paper, online, upload or FTP",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12",
+          "label": "Federal identification number",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The labels are shortened from the instructions; the form itself was not read"
+      ],
+      "cites": [
+        {
+          "source": "us-pa-uc2ins",
+          "page": 1,
+          "what": "due dates and items 1 to 7"
+        },
+        {
+          "source": "us-pa-uc2ins",
+          "page": 2,
+          "what": "items 8 to 12 and wage base"
+        }
+      ]
+    },
+    {
+      "form": "UC-2A",
+      "title": "Employer's Quarterly Report of Wages Paid to Each Employee",
+      "kind": "unemployment",
+      "edition": "REV 09-23",
+      "period": "quarterly, with Form UC-2",
+      "whoFiles": "Every employer with wages; not needed without wages",
+      "dueDate": {
+        "rule": "With Form UC-2",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "3",
+          "label": "Total number of employees",
+          "enter": "Only with gross wages paid this quarter",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Total gross wages",
+          "enter": "",
+          "calculation": "Equals item 2 of Form UC-2",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Name",
+          "enter": "First initial, middle initial, last name",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Gross wages",
+          "enter": "Paid in the quarter",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Credit weeks",
+          "enter": "Calendar weeks with $116 or more earned; zero when none",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Gross wages of the page",
+          "enter": "",
+          "calculation": "Sum of item 7",
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Number of employees on the page",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-pa-uc2ins",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

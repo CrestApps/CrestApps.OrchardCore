@@ -1,0 +1,1200 @@
+[
+  {
+    "id": "US-CA",
+    "state": "US-CA",
+    "kind": "fixedWidth",
+    "title": "DE 8300, Electronic Filing Guide",
+    "edition": "Rev. 12 (7-24)",
+    "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de8300.pdf",
+    "upperCase": true,
+    "nameCharacters": "-",
+    "textCharacters": " -.,#/&",
+    "records": [
+      {
+        "code": "E",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "E"
+          },
+          {
+            "start": 24,
+            "length": 50,
+            "key": "employer.name"
+          },
+          {
+            "start": 74,
+            "length": 40,
+            "key": "employer.street"
+          },
+          {
+            "start": 114,
+            "length": 25,
+            "key": "employer.city"
+          },
+          {
+            "start": 139,
+            "length": 2,
+            "key": "employer.state"
+          },
+          {
+            "start": 149,
+            "length": 5,
+            "key": "employer.zipExtension"
+          },
+          {
+            "start": 154,
+            "length": 5,
+            "key": "employer.zip"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "S",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "S"
+          },
+          {
+            "start": 2,
+            "length": 9,
+            "key": "person.ssn"
+          },
+          {
+            "start": 11,
+            "length": 20,
+            "key": "person.last"
+          },
+          {
+            "start": 31,
+            "length": 12,
+            "key": "person.first"
+          },
+          {
+            "start": 43,
+            "length": 1,
+            "key": "person.middleInitial"
+          },
+          {
+            "start": 44,
+            "length": 2,
+            "value": "06"
+          },
+          {
+            "start": 64,
+            "length": 14,
+            "key": "wages.total"
+          },
+          {
+            "start": 147,
+            "length": 8,
+            "key": "employer.account"
+          },
+          {
+            "start": 155,
+            "length": 3,
+            "value": "000"
+          },
+          {
+            "start": 177,
+            "length": 14,
+            "key": "incomeTax.wages"
+          },
+          {
+            "start": 191,
+            "length": 14,
+            "key": "incomeTax.withheld"
+          },
+          {
+            "start": 211,
+            "length": 1,
+            "key": "person.wagePlanCode"
+          },
+          {
+            "start": 215,
+            "length": 6,
+            "key": "period.monthYear"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "T",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "T"
+          },
+          {
+            "start": 2,
+            "length": 7,
+            "key": "count.people"
+          },
+          {
+            "start": 27,
+            "length": 14,
+            "key": "wages.total"
+          },
+          {
+            "start": 199,
+            "length": 14,
+            "key": "incomeTax.wages"
+          },
+          {
+            "start": 213,
+            "length": 14,
+            "key": "incomeTax.withheld"
+          },
+          {
+            "start": 227,
+            "length": 7,
+            "key": "count.month1"
+          },
+          {
+            "start": 234,
+            "length": 7,
+            "key": "count.month2"
+          },
+          {
+            "start": 241,
+            "length": 7,
+            "key": "count.month3"
+          }
+        ],
+        "length": 275
+      }
+    ]
+  },
+  {
+    "id": "US-TX",
+    "state": "US-TX",
+    "kind": "fixedWidth",
+    "title": "ICESA Format, QuickFile Wage Reporting Program",
+    "edition": "undated (its examples are from 2002 and 2013)",
+    "url": "https://www.twc.texas.gov/sites/default/files/ui/docs/icesa-tape-format-with-c3-c4-mwr-allocation-data-information-twc.pdf",
+    "upperCase": true,
+    "nameCharacters": " -'",
+    "textCharacters": " -'.,#/&",
+    "records": [
+      {
+        "code": "A",
+        "level": "File",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "A"
+          },
+          {
+            "start": 2,
+            "length": 4,
+            "key": "period.year"
+          },
+          {
+            "start": 6,
+            "length": 9,
+            "key": "employer.ein"
+          },
+          {
+            "start": 15,
+            "length": 4,
+            "value": "UTAX"
+          },
+          {
+            "start": 24,
+            "length": 50,
+            "key": "employer.name"
+          },
+          {
+            "start": 74,
+            "length": 40,
+            "key": "employer.street"
+          },
+          {
+            "start": 114,
+            "length": 25,
+            "key": "employer.city"
+          },
+          {
+            "start": 139,
+            "length": 2,
+            "key": "employer.state"
+          },
+          {
+            "start": 154,
+            "length": 5,
+            "key": "employer.zip"
+          },
+          {
+            "start": 159,
+            "length": 5,
+            "key": "employer.zipExtension"
+          },
+          {
+            "start": 164,
+            "length": 30,
+            "key": "contact.name"
+          },
+          {
+            "start": 194,
+            "length": 10,
+            "key": "contact.phone"
+          },
+          {
+            "start": 214,
+            "length": 1,
+            "value": "Y"
+          },
+          {
+            "start": 243,
+            "length": 8,
+            "key": "file.dateMonthFirst"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "B",
+        "level": "File",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "B"
+          },
+          {
+            "start": 2,
+            "length": 4,
+            "key": "period.year"
+          },
+          {
+            "start": 6,
+            "length": 9,
+            "key": "employer.ein"
+          },
+          {
+            "start": 35,
+            "length": 4,
+            "value": "UTAX"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "E",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "E"
+          },
+          {
+            "start": 2,
+            "length": 4,
+            "key": "period.year"
+          },
+          {
+            "start": 6,
+            "length": 9,
+            "key": "employer.ein"
+          },
+          {
+            "start": 24,
+            "length": 50,
+            "key": "employer.name"
+          },
+          {
+            "start": 74,
+            "length": 40,
+            "key": "employer.street"
+          },
+          {
+            "start": 114,
+            "length": 25,
+            "key": "employer.city"
+          },
+          {
+            "start": 139,
+            "length": 2,
+            "key": "employer.state"
+          },
+          {
+            "start": 149,
+            "length": 5,
+            "key": "employer.zipExtension"
+          },
+          {
+            "start": 154,
+            "length": 5,
+            "key": "employer.zip"
+          },
+          {
+            "start": 167,
+            "length": 4,
+            "value": "UTAX"
+          },
+          {
+            "start": 171,
+            "length": 2,
+            "value": "48"
+          },
+          {
+            "start": 173,
+            "length": 9,
+            "key": "employer.account"
+          },
+          {
+            "start": 182,
+            "length": 6,
+            "key": "employer.naics"
+          },
+          {
+            "start": 188,
+            "length": 2,
+            "key": "period.lastMonth"
+          },
+          {
+            "start": 190,
+            "length": 1,
+            "key": "count.hasPeople"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "S",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "S"
+          },
+          {
+            "start": 2,
+            "length": 9,
+            "key": "person.ssn"
+          },
+          {
+            "start": 11,
+            "length": 20,
+            "key": "person.last"
+          },
+          {
+            "start": 31,
+            "length": 12,
+            "key": "person.first"
+          },
+          {
+            "start": 43,
+            "length": 1,
+            "key": "person.middleInitial"
+          },
+          {
+            "start": 44,
+            "length": 2,
+            "value": "48"
+          },
+          {
+            "start": 64,
+            "length": 14,
+            "key": "wages.total"
+          },
+          {
+            "start": 92,
+            "length": 14,
+            "key": "wages.taxable"
+          },
+          {
+            "start": 143,
+            "length": 4,
+            "value": "UTAX"
+          },
+          {
+            "start": 147,
+            "length": 9,
+            "key": "employer.account"
+          },
+          {
+            "start": 156,
+            "length": 6,
+            "key": "employer.naics"
+          },
+          {
+            "start": 172,
+            "length": 5,
+            "value": "00000"
+          },
+          {
+            "start": 212,
+            "length": 1,
+            "key": "person.month1"
+          },
+          {
+            "start": 213,
+            "length": 1,
+            "key": "person.month2"
+          },
+          {
+            "start": 214,
+            "length": 1,
+            "key": "person.month3"
+          },
+          {
+            "start": 215,
+            "length": 6,
+            "key": "period.monthYear"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "T",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "T"
+          },
+          {
+            "start": 2,
+            "length": 7,
+            "key": "count.people"
+          },
+          {
+            "start": 9,
+            "length": 4,
+            "value": "UTAX"
+          },
+          {
+            "start": 27,
+            "length": 14,
+            "key": "wages.total"
+          },
+          {
+            "start": 55,
+            "length": 14,
+            "key": "wages.taxable"
+          },
+          {
+            "start": 82,
+            "length": 6,
+            "key": "employer.rate"
+          },
+          {
+            "start": 88,
+            "length": 13,
+            "key": "employer.taxDue"
+          },
+          {
+            "start": 227,
+            "length": 7,
+            "key": "count.month1"
+          },
+          {
+            "start": 234,
+            "length": 7,
+            "key": "count.month2"
+          },
+          {
+            "start": 241,
+            "length": 7,
+            "key": "count.month3"
+          },
+          {
+            "start": 248,
+            "length": 3,
+            "key": "employer.county"
+          },
+          {
+            "start": 251,
+            "length": 7,
+            "key": "employer.outsideCounty"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "F",
+        "level": "File",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "F"
+          },
+          {
+            "start": 2,
+            "length": 10,
+            "key": "count.people"
+          },
+          {
+            "start": 12,
+            "length": 10,
+            "key": "count.employers"
+          },
+          {
+            "start": 22,
+            "length": 4,
+            "value": "UTAX"
+          },
+          {
+            "start": 41,
+            "length": 15,
+            "key": "wages.total"
+          },
+          {
+            "start": 71,
+            "length": 15,
+            "key": "wages.taxable"
+          }
+        ],
+        "length": 275
+      }
+    ]
+  },
+  {
+    "id": "US-FL",
+    "state": "US-FL",
+    "kind": "fixedWidth",
+    "title": "Reemployment Tax Import File Specifications for Flat File Web Import",
+    "edition": "Version 7, July 2026",
+    "url": "https://floridarevenue.com/taxes/Documents/flRtImpSpecs.pdf",
+    "oneEmployer": true,
+    "maximumPeople": 20000,
+    "nameCharacters": " ",
+    "textCharacters": " ",
+    "records": [
+      {
+        "code": "00",
+        "level": "File",
+        "fields": [
+          {
+            "start": 1,
+            "length": 2,
+            "value": "00"
+          },
+          {
+            "start": 3,
+            "length": 9,
+            "key": "employer.ein"
+          },
+          {
+            "start": 12,
+            "length": 7,
+            "key": "employer.account"
+          }
+        ],
+        "length": 18
+      },
+      {
+        "code": "01",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 2,
+            "value": "01"
+          },
+          {
+            "start": 3,
+            "length": 9,
+            "key": "employer.ein"
+          },
+          {
+            "start": 12,
+            "length": 7,
+            "key": "employer.account"
+          },
+          {
+            "start": 19,
+            "length": 57,
+            "key": "employer.name"
+          },
+          {
+            "start": 76,
+            "length": 22,
+            "key": "employer.street"
+          },
+          {
+            "start": 98,
+            "length": 22,
+            "key": "employer.city"
+          },
+          {
+            "start": 120,
+            "length": 2,
+            "key": "employer.state"
+          },
+          {
+            "start": 122,
+            "length": 9,
+            "key": "employer.zip",
+            "format": "zip9"
+          },
+          {
+            "start": 131,
+            "length": 4,
+            "key": "period.year"
+          },
+          {
+            "start": 135,
+            "length": 2,
+            "key": "period.quarter"
+          },
+          {
+            "start": 137,
+            "length": 15,
+            "key": "wages.total"
+          },
+          {
+            "start": 152,
+            "length": 11,
+            "key": "wages.excess"
+          },
+          {
+            "start": 163,
+            "length": 15,
+            "key": "wages.taxable"
+          },
+          {
+            "start": 178,
+            "length": 11,
+            "key": "employer.taxDue"
+          },
+          {
+            "start": 189,
+            "length": 9,
+            "value": "000000000"
+          },
+          {
+            "start": 198,
+            "length": 9,
+            "value": "000000000"
+          },
+          {
+            "start": 207,
+            "length": 11,
+            "key": "employer.taxDue"
+          },
+          {
+            "start": 218,
+            "length": 27,
+            "key": "contact.name"
+          },
+          {
+            "start": 245,
+            "length": 10,
+            "key": "contact.phone"
+          },
+          {
+            "start": 255,
+            "length": 50,
+            "key": "contact.email"
+          }
+        ],
+        "length": 304
+      },
+      {
+        "code": "02",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 2,
+            "value": "02"
+          },
+          {
+            "start": 3,
+            "length": 9,
+            "key": "person.ssn"
+          },
+          {
+            "start": 12,
+            "length": 15,
+            "key": "person.first"
+          },
+          {
+            "start": 27,
+            "length": 1,
+            "key": "person.middleInitial"
+          },
+          {
+            "start": 28,
+            "length": 20,
+            "key": "person.last"
+          },
+          {
+            "start": 48,
+            "length": 11,
+            "key": "wages.total"
+          },
+          {
+            "start": 59,
+            "length": 11,
+            "key": "wages.taxable"
+          },
+          {
+            "start": 70,
+            "length": 11,
+            "key": "elsewhere.yearTotal"
+          },
+          {
+            "start": 81,
+            "length": 11,
+            "key": "elsewhere.yearTaxable"
+          },
+          {
+            "start": 92,
+            "length": 2,
+            "key": "elsewhere.yearState"
+          },
+          {
+            "start": 94,
+            "length": 11,
+            "value": "00000000000"
+          }
+        ],
+        "length": 104
+      },
+      {
+        "code": "03",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 2,
+            "value": "03"
+          },
+          {
+            "start": 3,
+            "length": 7,
+            "key": "count.month1"
+          },
+          {
+            "start": 10,
+            "length": 7,
+            "key": "count.month2"
+          },
+          {
+            "start": 17,
+            "length": 7,
+            "key": "count.month3"
+          }
+        ],
+        "length": 23
+      },
+      {
+        "code": "99",
+        "level": "File",
+        "fields": [
+          {
+            "start": 1,
+            "length": 2,
+            "value": "99"
+          },
+          {
+            "start": 3,
+            "length": 8,
+            "key": "file.dateYearFirst"
+          }
+        ],
+        "length": 10
+      }
+    ]
+  },
+  {
+    "id": "US-MI",
+    "state": "US-MI",
+    "kind": "fixedWidth",
+    "title": "MiUI ICESA File Format, Employer Reference Document",
+    "edition": "2026 Specifications (v2), 4/3/2026",
+    "url": "https://www.michigan.gov/leo/-/media/Project/Websites/leo/Documents/UIA/Publications/MiUI-University/ICESA_File_Format_Employer_Reference_Document.pdf?rev=5ffa230a83034170ab117d3a13216992",
+    "oneEmployer": true,
+    "nameCharacters": " -'",
+    "textCharacters": " -'.,#/&",
+    "records": [
+      {
+        "code": "E",
+        "level": "Employer",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "E"
+          },
+          {
+            "start": 2,
+            "length": 4,
+            "key": "period.year"
+          },
+          {
+            "start": 24,
+            "length": 50,
+            "key": "employer.name"
+          },
+          {
+            "start": 74,
+            "length": 40,
+            "key": "employer.street"
+          },
+          {
+            "start": 114,
+            "length": 25,
+            "key": "employer.city"
+          },
+          {
+            "start": 139,
+            "length": 2,
+            "key": "employer.state"
+          },
+          {
+            "start": 149,
+            "length": 5,
+            "key": "employer.zipExtension"
+          },
+          {
+            "start": 154,
+            "length": 5,
+            "key": "employer.zip"
+          },
+          {
+            "start": 173,
+            "length": 7,
+            "key": "employer.account"
+          },
+          {
+            "start": 188,
+            "length": 2,
+            "key": "period.lastMonth"
+          },
+          {
+            "start": 209,
+            "length": 1,
+            "value": "N"
+          },
+          {
+            "start": 210,
+            "length": 1,
+            "value": "N"
+          }
+        ],
+        "length": 275
+      },
+      {
+        "code": "S",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 1,
+            "value": "S"
+          },
+          {
+            "start": 2,
+            "length": 9,
+            "key": "person.ssn"
+          },
+          {
+            "start": 11,
+            "length": 20,
+            "key": "person.last"
+          },
+          {
+            "start": 31,
+            "length": 12,
+            "key": "person.first"
+          },
+          {
+            "start": 43,
+            "length": 1,
+            "key": "person.middleInitial"
+          },
+          {
+            "start": 44,
+            "length": 2,
+            "value": "26"
+          },
+          {
+            "start": 46,
+            "length": 2,
+            "value": "00"
+          },
+          {
+            "start": 50,
+            "length": 14,
+            "key": "wages.total"
+          },
+          {
+            "start": 147,
+            "length": 7,
+            "key": "employer.account"
+          },
+          {
+            "start": 161,
+            "length": 3,
+            "value": "000"
+          },
+          {
+            "start": 212,
+            "length": 1,
+            "key": "person.month1"
+          },
+          {
+            "start": 213,
+            "length": 1,
+            "key": "person.month2"
+          },
+          {
+            "start": 214,
+            "length": 1,
+            "key": "person.month3"
+          },
+          {
+            "start": 215,
+            "length": 6,
+            "key": "period.yearMonth"
+          },
+          {
+            "start": 233,
+            "length": 11,
+            "key": "elsewhere.total",
+            "format": "moneyOrBlank"
+          },
+          {
+            "start": 244,
+            "length": 2,
+            "key": "elsewhere.state"
+          },
+          {
+            "start": 246,
+            "length": 14,
+            "value": "00000000000000"
+          }
+        ],
+        "length": 275
+      }
+    ]
+  },
+  {
+    "id": "US-NY",
+    "state": "US-NY",
+    "kind": "csv",
+    "title": "NYS-45 Web File instructions (web page)",
+    "edition": "Page read on 2026-12-30",
+    "url": "https://www.tax.ny.gov/e-services/wcwf/",
+    "oneEmployer": true,
+    "nameCharacters": " -'",
+    "records": [
+      {
+        "code": "row",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 9,
+            "key": "person.ssn"
+          },
+          {
+            "start": 2,
+            "length": 30,
+            "key": "person.last"
+          },
+          {
+            "start": 3,
+            "length": 15,
+            "key": "person.first"
+          },
+          {
+            "start": 4,
+            "length": 1,
+            "key": "person.middleInitial"
+          },
+          {
+            "start": 5,
+            "key": "wages.total"
+          },
+          {
+            "start": 6,
+            "key": "federal.wages"
+          },
+          {
+            "start": 7,
+            "key": "incomeTax.withheld"
+          },
+          {
+            "start": 8,
+            "key": "incomeTax.city",
+            "format": "US-NY-NYC"
+          },
+          {
+            "start": 9,
+            "key": "incomeTax.city",
+            "format": "US-NY-YON"
+          },
+          {
+            "start": 10,
+            "length": 1,
+            "value": "R"
+          }
+        ],
+        "columns": [
+          "Social Security number (SSN)",
+          "Last name",
+          "First name",
+          "Middle initial",
+          "Total UI remuneration paid this quarter",
+          "Gross wages or distribution",
+          "Total NYS tax withheld",
+          "Total NYC tax withheld",
+          "Total Yonkers tax withheld",
+          "Wage type"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "US-WA",
+    "state": "US-WA",
+    "kind": "csv",
+    "title": "Importing wage files in EAMS",
+    "edition": "undated web page",
+    "url": "https://esd.wa.gov/employer-requirements/quarterly-reports/importing-wage-files-employer-account-management-system-eams",
+    "oneEmployer": true,
+    "nameCharacters": " -'",
+    "maximumHours": 2208,
+    "records": [
+      {
+        "code": "row",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 11,
+            "key": "person.ssn"
+          },
+          {
+            "start": 2,
+            "length": 30,
+            "key": "person.last"
+          },
+          {
+            "start": 3,
+            "length": 30,
+            "key": "person.first"
+          },
+          {
+            "start": 4,
+            "length": 20,
+            "key": "person.middle"
+          },
+          {
+            "start": 5,
+            "length": 4
+          },
+          {
+            "start": 6,
+            "length": 4,
+            "key": "person.hours"
+          },
+          {
+            "start": 7,
+            "key": "wages.total"
+          },
+          {
+            "start": 8,
+            "length": 6
+          }
+        ],
+        "columns": [
+          "Social Security number (SSN) or Individual Taxpayer Identification Number (ITIN)",
+          "Last name",
+          "First name",
+          "Middle name",
+          "Suffix",
+          "Hours",
+          "Gross wages",
+          "Standard Occupational Classification code"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "US-WA-PFML",
+    "state": "US-WA",
+    "kind": "csv",
+    "title": ".CSV File Specifications (v8), Paid Leave & WA Cares - Quarterly Wage Reporting",
+    "edition": "Updated May 2024",
+    "url": "https://paidleave.wa.gov/app/uploads/2023/08/Paid-Leave-and-WA-Cares-CSV-File-Specifications-v8.1-2025.08.pdf",
+    "oneEmployer": true,
+    "nameCharacters": " -'",
+    "header": true,
+    "requires": [
+      "birthDate"
+    ],
+    "records": [
+      {
+        "code": "row",
+        "level": "Person",
+        "fields": [
+          {
+            "start": 1,
+            "length": 11,
+            "key": "person.ssn"
+          },
+          {
+            "start": 2,
+            "key": "person.last"
+          },
+          {
+            "start": 3,
+            "key": "person.first"
+          },
+          {
+            "start": 4,
+            "length": 1,
+            "key": "person.middleInitial"
+          },
+          {
+            "start": 5,
+            "key": "person.hours"
+          },
+          {
+            "start": 6,
+            "key": "wages.total"
+          },
+          {
+            "start": 7,
+            "length": 1,
+            "key": "person.careExempt"
+          },
+          {
+            "start": 8,
+            "length": 10,
+            "key": "person.birthDate"
+          }
+        ],
+        "columns": [
+          "SSN",
+          "LastName",
+          "FirstName",
+          "MiddleInitial",
+          "Hours",
+          "Wages",
+          "WACaresExempt(Y/N)",
+          "DOB (MMDDYYYY)"
+        ]
+      }
+    ]
+  }
+]

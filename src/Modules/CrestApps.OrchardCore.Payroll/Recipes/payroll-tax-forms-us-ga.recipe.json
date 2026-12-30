@@ -1,0 +1,128 @@
+{
+  "name": "PayrollTaxFormsUSGA",
+  "displayName": "Payroll tax forms: Georgia",
+  "description": "Adds the payroll returns of Georgia to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-GA-G7",
+          "DisplayName": "Georgia Form G-7 (quarter)",
+          "Description": "Quarterly Return for Monthly Payer. Lines from: Georgia Department of Revenue, Employer's Withholding Tax Guide 2026, Revised September 2026.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-GA",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of the month after the quarter. Electronic filing: Required when the tax on a Form G-7 is more than $500 (then for every later return), or when a series 100 tax credit is claimed. A quarterly payer reports only the total of the three months. Type these lines when they apply, because the records can't tell them: C.",
+          "FilingUrl": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "B1",
+              "Label": "B1 Tax withheld, first month",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-GA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B2",
+              "Label": "B2 Tax withheld, second month",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-GA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B3",
+              "Label": "B3 Tax withheld, third month",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-GA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B",
+              "Label": "B Tax withheld, total",
+              "Level": "Filing",
+              "Formula": "[B1] + [B2] + [B3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "C",
+              "Label": "C Adjustment to tax",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "D",
+              "Label": "D Tax due",
+              "Level": "Filing",
+              "Formula": "[B] + [C]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "E",
+              "Label": "E Tax paid",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-GA', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-GA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

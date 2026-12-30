@@ -154,6 +154,12 @@ The chapter shows these functions in Form 941:
 | `WAGES(category)` | The wages of a tax category from the pay code lines: earnings taxed for it, less deductions taken before the tax. The categories are `'IncomeTax'`, `'SocialInsurance'` and `'Unemployment'` (and any a country adds, such as `'InsurableEarnings'`) | `WAGES('IncomeTax')`: W-2 box 1, with a 401(k) taken off |
 | `TAX(code, ...)` | The amount withheld or owed for taxes with these codes. `*` matches any characters | `TAX('US-FIT')`; `TAX('CA-FIT', 'CA-*-PIT') - TAX('CA-QC-PIT')`: every provincial tax but Quebec's |
 | `TAXABLE(code, ...)` | The wages those taxes were worked out on | `TAXABLE('US-MED-EE')`: Medicare wages |
+| `SUBJECT(code, ...)` | The wages those taxes apply to, those above a wage base included | `SUBJECT('US-NY-SUI') - TAXABLE('US-NY-SUI')`: the excess wages of an unemployment return |
+| `MONTHTAX(month, code, ...)`, `MONTHTAXABLE(month, code, ...)` | The same as `TAX` and `TAXABLE` for what was paid in one month of the filing's period: 1 is its first month | `MONTHTAX(2, 'US-IL-SIT')`: the tax of the quarter's second month |
+| `PEOPLE(code, ...)` | The number of people with one of those taxes | `PEOPLE('US-PA-SIT')`: REV-1667 line 1a |
+| `WORKERS(month, code, ...)` | The number of people with one of those taxes paid for the pay period that includes the 12th of a month of the period | `WORKERS(1, 'US-FL-SUI')`: RT-6 line 1, first month |
+| `HOURS(code, ...)` | The hours paid on the statements with one of those taxes, each hour once | `HOURS('US-OR-WBF-*')`: Form OQ line 27 |
+| `RATE(code)` | The rate of a tax on the period's last day, as a percent: the one under **Assigned rates** on the employer, or else the tax rule's. Nothing when there is none | `[3] * RATE('US-NY-SUI') / 100` |
 | `HASTAX(code, ...)` | True when there's a line of one of those taxes | `HASTAX('CA-CPP', 'CA-QC-QPP')` |
 | `PAYKIND(kind, ...)` | The earnings of pay codes of a kind | `PAYKIND('Tips')` |
 | `PAYCODEFIELD(name)` | The amounts of the pay codes that report to a field, by its full name. Needed only to read another form's field; a field's own **Pay codes report to it** is simpler | `PAYCODEFIELD('W2:12D')` |

@@ -1,0 +1,289 @@
+{
+  "jurisdiction": "US-CO",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-co-dr1093-2024",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1093, Annual Transmittal of State W-2 Forms",
+      "edition": "08/14/24",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1093_2024.pdf",
+      "sha256": "e6de9210c9aefe09b19db91a3492809c2c367769d3fe364577a7d5a8989668e0",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-dr1094-2020",
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1094, Colorado W-2 Wage Withholding Tax Return",
+      "edition": "08/18/20",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR%201094_e_wo.pdf",
+      "sha256": "0b945b13c24815ab1c3d101f23a266d2b8d40f6d392065905192dd65ae4d0f2e",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-famli-wages",
+      "agency": "Colorado FAMLI Division",
+      "title": "My FAMLI+ Employer user guide: wages",
+      "edition": "undated web page",
+      "url": "https://famli.colorado.gov/employers/my-famli-employer/my-famli-employer-user-guide/my-famli-employer-user-guide-wages",
+      "sha256": "1cf51b28b2e475092af5337224f5886629471e5e912bd4bca8b5b9ab529ed1ba",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-wht-guide-2026-01",
+      "agency": "Colorado Department of Revenue",
+      "title": "Colorado Wage Withholding Tax Guide",
+      "edition": "Revised January 2026",
+      "url": "https://tax.colorado.gov/sites/tax/files/documents/Wage_Withholding_Tax_Guide_Jan_2026.pdf",
+      "sha256": "0f5d1e72ba39d0c443aa866c89364920878bb1b0a5b324ffa50054d33838ca76",
+      "fetched": "2026-12-30",
+      "pages": 14,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "DR 1094",
+      "title": "Colorado W-2 Wage Withholding Tax Return",
+      "kind": "withholding",
+      "edition": "08/18/20, the edition at the address of the department",
+      "period": "quarterly below $7,000 a year, monthly up to $50,000, weekly from $50,000",
+      "whoFiles": "Employers that do not pay by electronic funds transfer; monthly and quarterly filers also without tax",
+      "dueDate": {
+        "rule": "Quarterly: the last day of the month after the quarter; monthly: the 15th of the following month; weekly: the third business day after the Friday that ends the week",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Colorado tax withheld from wages reportable on a W-2",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "2",
+          "label": "Overpayment of tax for prior record(s) of the current year only",
+          "enter": "Never below zero",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "3",
+          "label": "Line 1 minus line 2",
+          "enter": "",
+          "calculation": "Line 1 - line 2",
+          "page": 3
+        },
+        {
+          "number": "4",
+          "label": "Penalty",
+          "enter": "5% or $5, plus 0.5% a month, at most 12%",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "5",
+          "label": "Interest",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "6",
+          "label": "Amount Owed",
+          "enter": "",
+          "calculation": "Line 3 + 4 + 5",
+          "page": 3
+        }
+      ],
+      "rules": [
+        "A payment by electronic funds transfer replaces the return [form p. 3]",
+        "Too little paid: another return with the additional amount only [p. 1]",
+        "The last weekly period of a year ends on December 31 [guide p. 9]"
+      ],
+      "gaps": [
+        "A newer edition could exist; the form pages refuse this session: https://tax.colorado.gov/DR1094"
+      ],
+      "cites": [
+        {
+          "source": "us-co-dr1094-2020",
+          "page": 1,
+          "what": "instructions"
+        },
+        {
+          "source": "us-co-dr1094-2020",
+          "page": 3,
+          "what": "form"
+        },
+        {
+          "source": "us-co-wht-guide-2026-01",
+          "page": 9,
+          "what": "frequencies and due dates"
+        },
+        {
+          "source": "us-co-wht-guide-2026-01",
+          "page": 10,
+          "what": "electronic payment"
+        }
+      ]
+    },
+    {
+      "form": "DR 1093",
+      "title": "Annual Transmittal of State W-2 Forms",
+      "kind": "reconciliation",
+      "edition": "08/14/24",
+      "period": "yearly",
+      "whoFiles": "Employers that file W-2s on paper; electronic filers only when tax is due or overpaid",
+      "dueDate": {
+        "rule": "January 31, or 30 days after the business closes; the next business day",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Colorado income taxes withheld per W-2 forms attached",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "2",
+          "label": "Total Colorado income taxes remitted for the period indicated above",
+          "enter": "Without penalty and interest",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "3A",
+          "label": "Balance Due",
+          "enter": "When line 1 is more than line 2",
+          "calculation": "Line 1 - line 2",
+          "page": 3
+        },
+        {
+          "number": "3B",
+          "label": "Overpayment",
+          "enter": "When line 2 is more than line 1",
+          "calculation": "Line 2 - line 1",
+          "page": 3
+        },
+        {
+          "number": "4",
+          "label": "Penalty",
+          "enter": "5% or $5, plus 0.5% a month, at most 12%",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "5",
+          "label": "Interest",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "6",
+          "label": "Additional Balance Paid",
+          "enter": "0 when lines 1 and 2 are equal",
+          "calculation": "Line 3A + 4 + 5",
+          "page": 3
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The interest rate printed in the instructions belongs to 2024"
+      ],
+      "cites": [
+        {
+          "source": "us-co-dr1093-2024",
+          "page": 1,
+          "what": "instructions"
+        },
+        {
+          "source": "us-co-dr1093-2024",
+          "page": 2,
+          "what": "line 6"
+        },
+        {
+          "source": "us-co-dr1093-2024",
+          "page": 3,
+          "what": "form"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "FAMLI quarterly wage report",
+      "kind": "leave",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Employers in the Colorado FAMLI program",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "My FAMLI+ Employer: XML, CSV or by hand",
+      "linesFrom": "Text of the web page; the numbers are ours",
+      "lines": [
+        {
+          "number": "1",
+          "label": "SSN or ITIN",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Name",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Gross wages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Amount withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The file specification is linked from that page to a Google Drive folder and was not read"
+      ],
+      "cites": [
+        {
+          "source": "us-co-famli-wages",
+          "page": 1,
+          "what": "fields and due date"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment premium report was not found"
+  ]
+}

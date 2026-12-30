@@ -1,0 +1,187 @@
+{
+  "jurisdiction": "US-IA",
+  "status": "partial",
+  "gaps": [
+    "The document is of September 2010; a newer one was not found. A person should compare it with the import screen of My Iowa UI.",
+    "The example files are pictures and were not copied.",
+    "The layout for Secure File Transfer is only sent on request: iwduitax@iwd.iowa.gov, 888-848-7442 (https://workforce.iowa.gov/media/1282/download?inline).",
+    "Due dates are not in this document; see returns.json for what was found.",
+    "Page 4 names 1,500 rows as the limit, page 2 names 9,999."
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-ia-ui-csv-2010-09",
+      "agency": "Iowa Workforce Development",
+      "title": "File Import Instructions, CSV File Type (My Iowa UI)",
+      "edition": "9/14/10",
+      "url": "https://workforce.iowa.gov/media/1277/download?inline=",
+      "sha256": "d53f6dfc10a6f5f357ba3a0fabfb15a7adc989e5e9869521ed6865119610af42",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": null,
+    "source": "us-ia-ui-csv-2010-09",
+    "page": null
+  },
+  "wages": {
+    "total": "Column I [p. 2]",
+    "excess": "Not in the file",
+    "taxable": "Not in the file",
+    "note": null
+  },
+  "personWithoutWages": {
+    "leftOut": null,
+    "text": "Not stated."
+  },
+  "additions": {
+    "hours": false,
+    "weeks": false,
+    "occupationCode": false,
+    "county": false,
+    "plant": "Reporting unit, column J",
+    "other": []
+  },
+  "formats": [
+    {
+      "code": "CSV",
+      "name": "My Iowa UI import",
+      "kind": "csv",
+      "source": "us-ia-ui-csv-2010-09",
+      "recordLength": null,
+      "lineEnding": null,
+      "encoding": null,
+      "fileName": ".csv",
+      "header": null,
+      "recordOrder": "One row per employee",
+      "rules": [
+        "No extra spaces, quotation marks or apostrophes [p. 2]"
+      ],
+      "records": [
+        {
+          "code": "row",
+          "name": "One row per employee and reporting unit",
+          "required": true,
+          "columns": [
+            {
+              "column": 1,
+              "name": "Sequence Number",
+              "maxLength": 4,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "Starts with 1 in each file; no leading zeros; 9,999 wage lines at most",
+              "page": 2,
+              "label": "A"
+            },
+            {
+              "column": 2,
+              "name": "UI Account Number",
+              "maxLength": 8,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "8 digits with leading zeros: 00123456",
+              "page": 2,
+              "label": "B"
+            },
+            {
+              "column": 3,
+              "name": "FEIN",
+              "maxLength": 9,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "9 digits: 42-1234567",
+              "page": 2,
+              "label": "C"
+            },
+            {
+              "column": 4,
+              "name": "Year and Quarter",
+              "maxLength": 5,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "20101",
+              "page": 2,
+              "label": "D"
+            },
+            {
+              "column": 5,
+              "name": "Social Security Number",
+              "maxLength": 9,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "9 digits: 123-45-6789; left blank when not available",
+              "page": 2,
+              "label": "E"
+            },
+            {
+              "column": 6,
+              "name": "Last Name",
+              "maxLength": 30,
+              "type": "A",
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 2,
+              "label": "F"
+            },
+            {
+              "column": 7,
+              "name": "First Name",
+              "maxLength": 15,
+              "type": "A",
+              "use": "required",
+              "value": null,
+              "text": "",
+              "page": 2,
+              "label": "G"
+            },
+            {
+              "column": 8,
+              "name": "Middle Initial",
+              "maxLength": 1,
+              "type": "A",
+              "use": "optional",
+              "value": null,
+              "text": "",
+              "page": 2,
+              "label": "H"
+            },
+            {
+              "column": 9,
+              "name": "Gross Wages",
+              "maxLength": 12,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "Two decimals: 99999.99",
+              "page": 2,
+              "label": "I"
+            },
+            {
+              "column": 10,
+              "name": "Reporting Unit Number",
+              "maxLength": 4,
+              "type": "N",
+              "use": "required",
+              "value": null,
+              "text": "Leading zeros: 0001; as in My Iowa UI",
+              "page": 2,
+              "label": "J"
+            }
+          ],
+          "repeat": "one per employee"
+        }
+      ],
+      "samples": []
+    }
+  ]
+}

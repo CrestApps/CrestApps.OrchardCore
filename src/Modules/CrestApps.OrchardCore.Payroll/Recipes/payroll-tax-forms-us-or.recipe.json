@@ -1,0 +1,602 @@
+{
+  "name": "PayrollTaxFormsUSOR",
+  "displayName": "Payroll tax forms: Oregon",
+  "description": "Adds the payroll returns of Oregon to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-OR-OQ",
+          "DisplayName": "Oregon Form OQ (quarter)",
+          "Description": "Oregon Quarterly Tax Report. Lines from: Oregon Department of Revenue, Form OQ, Oregon Quarterly Tax Report, 150-206-521 (Rev. 08-18-22).",
+          "Source": "Payroll",
+          "Jurisdiction": "US-OR",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [
+            {
+              "Name": "AssessmentRate",
+              "Year": 2026,
+              "Amount": 0.018,
+              "Yearly": true
+            }
+          ],
+          "FilingInstructions": "Due: The last day of the month after the quarter; the next business day. The deposits to the state are kept together, so line 3a holds those of the statewide transit tax and Paid Leave too: type the parts on lines 3a, 3b and 20b. Type these lines when they apply, because the records can't tell them: 3a, 3b, 20a, 21a, 20b, 21b, 23, 24, 30.",
+          "FilingUrl": "https://www.oregon.gov/dor/forms/FormsPubs/form-oq_206-521_2022.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-OR-SUI'))",
+              "Note": "The employer has no rate for US-OR-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1a",
+              "Label": "1a Subject wages, state income tax withholding",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OR-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2a",
+              "Label": "2a Total tax amount, state income tax withholding",
+              "Level": "Filing",
+              "Formula": "TAX('US-OR-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3a",
+              "Label": "3a Tax pre-paid this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-OR', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "4a",
+              "Label": "4a Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2a] - [3a])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1b",
+              "Label": "1b Subject wages, statewide transit tax",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OR-STT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2b",
+              "Label": "2b Total tax amount, statewide transit tax",
+              "Level": "Filing",
+              "Formula": "TAX('US-OR-STT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3b",
+              "Label": "3b Tax pre-paid this quarter",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "4b",
+              "Label": "4b Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [2b] - [3b])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5a",
+              "Label": "5a Subject wages, TriMet",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OR-TRIMET')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6a",
+              "Label": "6a Tax rate, TriMet",
+              "Level": "Filing",
+              "Formula": "COALESCE(RATE('US-OR-TRIMET'), 0) / 100",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7a",
+              "Label": "7a Total tax amount",
+              "Level": "Filing",
+              "Formula": "FLOOR([5a] * [6a] * 100) / 100",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8a",
+              "Label": "8a Tax pre-paid this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-OR-TRIMET')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9a",
+              "Label": "9a Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [7a] - [8a])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5b",
+              "Label": "5b Subject wages, Lane Transit",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OR-LANE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6b",
+              "Label": "6b Tax rate, Lane Transit",
+              "Level": "Filing",
+              "Formula": "COALESCE(RATE('US-OR-LANE'), 0) / 100",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7b",
+              "Label": "7b Total tax amount",
+              "Level": "Filing",
+              "Formula": "FLOOR([5b] * [6b] * 100) / 100",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8b",
+              "Label": "8b Tax pre-paid this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-OR-LANE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9b",
+              "Label": "9b Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [7b] - [8b])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 Subtotal",
+              "Level": "Filing",
+              "Formula": "[4a] + [4b] + [9a] + [9b]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11a",
+              "Label": "11a State tax withheld in the first month",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-OR-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11b",
+              "Label": "11b State tax withheld in the second month",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-OR-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11c",
+              "Label": "11c State tax withheld in the third month",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-OR-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "11d",
+              "Label": "11d Total for quarter",
+              "Level": "Filing",
+              "Formula": "[11a] + [11b] + [11c]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12a",
+              "Label": "12a Workers covered for unemployment insurance, month 1",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-OR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12b",
+              "Label": "12b Workers covered for unemployment insurance, month 2",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-OR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12c",
+              "Label": "12c Workers covered for unemployment insurance, month 3",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-OR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12d",
+              "Label": "12d Total for quarter",
+              "Level": "Filing",
+              "Formula": "[12a] + [12b] + [12c]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "13a",
+              "Label": "13a Subject wages, unemployment insurance",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-OR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14a",
+              "Label": "14a Excess wages",
+              "Level": "Filing",
+              "Formula": "[13a] - [15a]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "15a",
+              "Label": "15a Taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OR-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "16a",
+              "Label": "16a UI tax rate",
+              "Level": "Filing",
+              "Formula": "COALESCE(RATE('US-OR-SUI'), 0) / 100",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "19a",
+              "Label": "19a Total tax",
+              "Level": "Filing",
+              "Formula": "ROUND([15a] * [16a], 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "20a",
+              "Label": "20a UI tax pre-paid this quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-OR', 'Unemployment')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "21a",
+              "Label": "21a Penalty and interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "22a",
+              "Label": "22a Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [19a] - [20a] + [21a])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "13b",
+              "Label": "13b Subject wages, Paid Leave",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-OR-PFML-EE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14b",
+              "Label": "14b Excess wages",
+              "Level": "Filing",
+              "Formula": "[13b] - [15b]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "15b",
+              "Label": "15b Taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-OR-PFML-EE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "16b",
+              "Label": "16b Paid Leave contribution rate",
+              "Level": "Filing",
+              "Formula": "0.01",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "17",
+              "Label": "17 Paid Leave employer contributions",
+              "Level": "Filing",
+              "Formula": "TAX('US-OR-PFML-ER')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "18",
+              "Label": "18 Paid Leave employee contributions",
+              "Level": "Filing",
+              "Formula": "ROUND([15b] * [16b] * 0.6, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "19b",
+              "Label": "19b Total contributions",
+              "Level": "Filing",
+              "Formula": "[17] + [18]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "20b",
+              "Label": "20b Contributions pre-paid this quarter",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "21b",
+              "Label": "21b Penalty and interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "22b",
+              "Label": "22b Total due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [19b] - [20b] + [21b])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "23",
+              "Label": "23 Out-of-state employees",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "24",
+              "Label": "24 Paid Leave replacement workers",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "27",
+              "Label": "27 Hours worked by paid workers subject to workers' compensation law",
+              "Level": "Filing",
+              "Formula": "FLOOR(HOURS('US-OR-WBF-*'))",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "28",
+              "Label": "28 WBF assessment rate",
+              "Level": "Filing",
+              "Formula": "VALUE('AssessmentRate')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "29",
+              "Label": "29 Total assessment",
+              "Level": "Filing",
+              "Formula": "FLOOR([27] * [28] * 100) / 100",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "30",
+              "Label": "30 Assessment prepaid",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "31",
+              "Label": "31 Total WBF assessment due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [29] - [30])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "32",
+              "Label": "32 Total payment due",
+              "Level": "Filing",
+              "Formula": "[10] + [22a] + [22b] + [31]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-OR",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

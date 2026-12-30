@@ -498,6 +498,34 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-ak-tq01c-2026",
+      "jurisdictions": [
+        "US-AK"
+      ],
+      "agency": "Alaska Department of Labor and Workforce Development, Employment Security Tax",
+      "title": "TQ01C, Alaska Quarterly Contribution Report, 2026",
+      "edition": "TQ01C (2/26)",
+      "url": "https://labor.alaska.gov/estax/forms/TQ01C-26.pdf",
+      "sha256": "b695f649489f51ee259978e4cdc2587afad32304f45419ee17e0245dcc539707",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ak-ui-csv-2016-05",
+      "jurisdictions": [
+        "US-AK"
+      ],
+      "agency": "Alaska Department of Labor and Workforce Development, Employment Security Tax",
+      "title": "Single Filer Specifications and General Guidelines",
+      "edition": "Revised 5/17/2016",
+      "url": "https://labor.alaska.gov/estax/forms/single-filer-csv-guidlines.pdf",
+      "sha256": "f4404a0ea78b438122b46331a563ae5e4a4d7e05a24aab09b21dfeee98768d75",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
       "id": "us-ak-wage-base",
       "jurisdictions": [
         "US-AK"
@@ -513,6 +541,31 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-al-a1",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A-1, Employer's Quarterly Return of Income Tax Withheld",
+      "edition": "Revised 04/13/23",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/03/A-1.pdf",
+      "sha256": "5da7e5ea22c13b949b3b41ea8ee19407d847d4398835d28a9720bb87eff9caf3",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-a3",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A-3, Annual Reconciliation of Alabama Income Tax Withheld",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/03/A-3.pdf",
+      "sha256": "9b99309b4791df5595187a55711b5c83c62b54c9733eedc709ce187bba06f689",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-al-a4",
       "jurisdictions": [
         "US-AL"
@@ -526,9 +579,22 @@
       "pages": 1
     },
     {
-      "id": "us-al-booklet-2026",
+      "id": "us-al-a6",
       "jurisdictions": [
         "US-AL"
+      ],
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A-6, Employer's Monthly Return of Income Tax Withheld",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/03/A-6.pdf",
+      "sha256": "07b61332d652acdddbb7410ed948edeea6426111348004a7f5f780f8d6bfc5c7",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-booklet-2026",
+      "jurisdictions": [
+        "US-AL",
+        "w2-states.json"
       ],
       "agency": "Alabama Department of Revenue",
       "title": "Withholding Tax Tables and Instructions for Employers and Withholding Agents",
@@ -549,6 +615,97 @@
       "edition": "undated web page (site copyright 2026)",
       "url": "https://workforce.alabama.gov/employers/faq/",
       "sha256": "c4b675293094ca34d079cf8c852e102f2c3c6de69fde0ae40fb7b91dfe8f0374",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-form10-2024-08",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Alabama Department of Revenue",
+      "title": "Form 10, Specifications for filing wage and tax information electronically",
+      "edition": "8/24",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2024/10/Form_10_0824.pdf",
+      "sha256": "545a70f5f55d5618a8abfb6fe6078dd0d5ec2f59dc4bd17c51b9702e532c1f8a",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-ui-excel",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Labor",
+      "title": "Excel Export Instructions for Magnetic Media - Alabama Requirements",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/excel-export-format-pdf/",
+      "sha256": "4fd68e585657d8eb7cfbc40ab539a34bee3cd69e0cc8ccb06d1738243c954a56",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-al-ui-excel-sample",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Workforce",
+      "title": "Excel format, sample text file",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/excel-sample-text-file-txt/",
+      "sha256": "86e86e6254f8eb7c39b889c39d390d5d82cad3b65c5f33948fa15885bfd9343c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-ui-icesa",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Labor",
+      "title": "ICESA Format for Magnetic Media (275) (Condensed - Alabama Requirements)",
+      "edition": "read 2026-12-30",
+      "url": "https://labor.alabama.gov/uc/FileSPec/ADOL_ICESA.pdf",
+      "sha256": "ec5a74f539502527364b351b94cbe0ef76033c7a6c178deb5db83cbb593b8b4a",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-ui-icesa-sample",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Workforce",
+      "title": "275-byte ICESA format, sample file",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/275-byte-icesa-format-sample-file-txt/",
+      "sha256": "b54feb64e5171adc8cb9581ffd6cb9006255303e199179b9b563e0192c9ca984",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-ui-mmref",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Labor",
+      "title": "MMREF - 1 Format for Magnetic Media (512) (Condensed - Alabama Requirements)",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/512-byte-mmref-format-pdf/",
+      "sha256": "87647a090b079ee61e7538f48f8b9475f05c572bbd420c89a7ad51cb54523c09",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-al-ui-mmref-sample",
+      "jurisdictions": [
+        "US-AL"
+      ],
+      "agency": "Alabama Department of Workforce",
+      "title": "512-byte MMREF format, sample file",
+      "edition": "read 2026-12-30",
+      "url": "https://workforce.alabama.gov/documents/512-byte-mmref-format-sample-file-txt/",
+      "sha256": "00e4faff46e56db493016efcbdddd9b148917b95e4bd557acc2f28cd28c5f425",
       "fetched": "2026-12-30",
       "pages": 1
     },
@@ -577,6 +734,19 @@
       "sha256": "9f2c550239fe4cceefa20417d08ec811f9d6150fb86166bdc47f82298e5a74ec",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-ar-ark209b-2009",
+      "jurisdictions": [
+        "US-AR"
+      ],
+      "agency": "Arkansas Department of Workforce Services",
+      "title": "DWS-ARK-209B, Employer's Quarterly Contribution and Wage Report, with continuation sheet DWS-ARK-209C",
+      "edition": "Rev. 01-09",
+      "url": "https://dws.arkansas.gov/wp-content/uploads/DWS-ARK-209B-Interactive-1.pdf",
+      "sha256": "998849bda542e0279cc1f0f5c1f47909895375d471bc91252478541da09ce25a",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-ar-formula-2026-01",
@@ -677,6 +847,19 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-ar-magmedia-2023",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Specifications for Filing Forms W-2/1099 Electronically",
+      "edition": "Revised 12/14/2023",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Mag_Media.pdf",
+      "sha256": "b0a3897151c801331aa017481736c017fc969d8a81eaacf3dac79fa0bcf0c60b",
+      "fetched": "2026-12-30",
+      "pages": 6
+    },
+    {
       "id": "us-ar-tables-2026",
       "jurisdictions": [
         "US-AR"
@@ -717,6 +900,78 @@
       "fetched": "2026-12-29",
       "pages": 85,
       "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-az-a1qrt-2026",
+      "jurisdictions": [
+        "US-AZ"
+      ],
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-QRT, Arizona Quarterly Withholding Tax Return",
+      "edition": "2026, ADOR 10888 (26)",
+      "url": "https://azdor.gov/sites/default/files/2023-03/FORMS_WITHHOLDING_A1-QRT_f.pdf",
+      "sha256": "6287a2f556c9e4c74df66bf27e8957f7dc50b3ac57bb7a4cfa4a0bac3289a2af",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-a1qrt-instr-2026",
+      "jurisdictions": [
+        "US-AZ"
+      ],
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-QRT instructions",
+      "edition": "2026",
+      "url": "https://azdor.gov/sites/default/files/2023-03/FORMS_WITHHOLDING_A1-QRTi.pdf",
+      "sha256": "787b73529ead22dfb3354591d49d7ae627b6d4af3f554df90fa32d8062dc1463",
+      "fetched": "2026-12-30",
+      "pages": 9,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-a1qrt-page",
+      "jurisdictions": [
+        "US-AZ"
+      ],
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Quarterly Withholding Tax Return (web page)",
+      "url": "https://azdor.gov/forms/withholding-forms/arizona-quarterly-withholding-tax-return",
+      "sha256": "4e318a85f85532b24eac0df7c208b011496e182d3f2479ea68d82ad16f4e2d2c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-az-a1r-2025",
+      "jurisdictions": [
+        "US-AZ"
+      ],
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-R, Arizona Withholding Reconciliation Return",
+      "edition": "2025, ADOR 10619 (25)",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2025_A1-R_f.pdf",
+      "sha256": "32ccec54aee842202c53f29f7c6f328d84b90f595b653689493033954496574b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-az-a1r-instr-2025",
+      "jurisdictions": [
+        "US-AZ"
+      ],
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-R instructions",
+      "edition": "2025",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2025_A1-Ri.pdf",
+      "sha256": "4b1a048e25502424abd97fd4ecc251ef7156c1d4fe9916c95af70226fbc86199",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
     },
     {
       "id": "us-az-a4-2026",
@@ -789,6 +1044,19 @@
       "fetched": "2026-12-29",
       "pages": 1,
       "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-az-pub701-2026-01",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Arizona Department of Revenue",
+      "title": "Publication 701, Submitting Arizona Forms A1-R or A1-APR and Federal Forms W-2, W-2c, W-2G and 1099",
+      "edition": "January 2026",
+      "url": "https://azdor.gov/sites/default/files/2023-03/PUBLICATION_701.pdf",
+      "sha256": "acca9eeb1af16dc10a503639c5cb92804db8a68cbb35cd3ef2ddb4587c7c52eb",
+      "fetched": "2026-12-30",
+      "pages": 3
     },
     {
       "id": "us-az-web-exceptions",
@@ -960,7 +1228,8 @@
     {
       "id": "us-ca-de44-2027",
       "jurisdictions": [
-        "US-CA"
+        "US-CA",
+        "w2-states.json"
       ],
       "agency": "California Employment Development Department (EDD)",
       "title": "2027 California Employer's Guide (DE 44)",
@@ -984,6 +1253,31 @@
       "sha256": "11cc5e4cb8f04c3a09262f0720b5ee4f94dac1ede7ef1b0cc198970dedf1a0a0",
       "fetched": "2026-12-29",
       "pages": 35
+    },
+    {
+      "id": "us-ca-de9adj-2023",
+      "jurisdictions": [
+        "US-CA"
+      ],
+      "agency": "California Employment Development Department",
+      "title": "DE 9ADJ, Quarterly Contribution and Wage Adjustment Form",
+      "edition": "Rev. 4 (1-23)",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de9adj.pdf",
+      "sha256": "ae551c86ff6f48bf1332a40fa03f426a507cd5d6439adfd742a32d4f91022af1",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-ca-de9adji",
+      "jurisdictions": [
+        "US-CA"
+      ],
+      "agency": "California Employment Development Department",
+      "title": "DE 9ADJ-I, Instructions for Completing the Quarterly Contribution and Wage Adjustment Form",
+      "url": "https://edd.ca.gov/pdf_pub_ctr/de9adji.pdf",
+      "sha256": "6fba888c9b303fa71378aa6d406c241f10142395ae9d64c6470a4eeccbd17d85",
+      "fetched": "2026-12-30",
+      "pages": 5
     },
     {
       "id": "us-ca-metha-2026",
@@ -1111,6 +1405,32 @@
       "pages": 1
     },
     {
+      "id": "us-co-dr1093-2024",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1093, Annual Transmittal of State W-2 Forms",
+      "edition": "08/14/24",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1093_2024.pdf",
+      "sha256": "e6de9210c9aefe09b19db91a3492809c2c367769d3fe364577a7d5a8989668e0",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
+      "id": "us-co-dr1094-2020",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "Colorado Department of Revenue",
+      "title": "DR 1094, Colorado W-2 Wage Withholding Tax Return",
+      "edition": "08/18/20",
+      "url": "https://tax.colorado.gov/sites/default/files/documents/DR%201094_e_wo.pdf",
+      "sha256": "0b945b13c24815ab1c3d101f23a266d2b8d40f6d392065905192dd65ae4d0f2e",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
       "id": "us-co-famli-calculator",
       "jurisdictions": [
         "US-CO"
@@ -1182,6 +1502,21 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-co-wht-guide-2026-01",
+      "jurisdictions": [
+        "US-CO",
+        "w2-states.json"
+      ],
+      "agency": "Colorado Department of Revenue",
+      "title": "Colorado Wage Withholding Tax Guide",
+      "edition": "Revised January 2026",
+      "url": "https://tax.colorado.gov/sites/tax/files/documents/Wage_Withholding_Tax_Guide_Jan_2026.pdf",
+      "sha256": "0f5d1e72ba39d0c443aa866c89364920878bb1b0a5b324ffa50054d33838ca76",
+      "fetched": "2026-12-30",
+      "pages": 14,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
       "id": "us-ct-2026",
       "jurisdictions": [
         "US-CT"
@@ -1220,6 +1555,49 @@
       "url": "https://portal.ct.gov/dol/divisions/unemployment-insurance-tax/information-for-third-party-agents",
       "sha256": "653c590ebf553843b47176c444f070e10e9806fa19d8b52be8f82f8dcceeb752",
       "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
+      "id": "us-ct-ct941-2027",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form CT-941, Connecticut Quarterly Reconciliation of Withholding, 2027",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-941_1226.pdf",
+      "sha256": "04df12097409ec75cf5195416507c1ca8379898ffa79c0e618517b2c44888f6f",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ct-ctw3-2026",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form CT-W3, Connecticut Annual Reconciliation of Withholding, 2026",
+      "edition": "Rev. 12/26",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/ct-w3_1226.pdf",
+      "sha256": "3acca88cfc7fc71849776b1dd3b8eaaf8fc9f7e5c3cd2c5f510d2dfb64729e38",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-icesa-2022-06",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Department of Labor",
+      "title": "Wage Only Upload (New ICESA)",
+      "edition": "06-23-2022",
+      "url": "https://portal.ct.gov/dol/-/media/dol/2022-new-design-system/about/divisions/unemployment-insurance-tax/new-icesa-06232022.pdf?rev=2a33e576168e4d57936d832beb2485c1",
+      "sha256": "172b041d968a7d028457080eb86623e1d0e2938fc749ae921ffd5d54a05a537e",
+      "fetched": "2026-12-30",
       "pages": 1
     },
     {
@@ -1266,6 +1644,31 @@
       "pages": 60,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ct-mmref",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Department of Labor",
+      "title": "MMREF File",
+      "edition": "read 2026-12-30",
+      "url": "https://portal.ct.gov/dol/-/media/dol/2022-new-design-system/about/divisions/unemployment-insurance-tax/mmref-format.pdf?rev=a7375dd4866b4323ba6070fa5792afef",
+      "sha256": "c829a6e44844097a81139ea2a410cd07d7a10ae8ffe83037f7c04043e92db379",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ct-pfl-batch-page",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "Batch Contribution Process (web page)",
+      "url": "https://www.ctpaidleave.org/remit-contributions/batch-process",
+      "sha256": "d9f0d51463804945580160ae5c59ccb7893d98baca5e1db703211c048be3178d",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-ct-pl-contributions",
@@ -1362,6 +1765,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-ct-reemployct-276",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Department of Labor",
+      "title": "ReEmployCT New Format Overview: Unemployment Wage and Tax Reporting (bulk file format requirements)",
+      "edition": "of 2022, read 2026-12-30",
+      "url": "https://portal.ct.gov/dol/-/media/dol/2022-new-design-system/about/divisions/unemployment-insurance-tax/ftpfileformatforreemploy.pdf?rev=c59645e4cbcf4079a388c86c3b7e0823",
+      "sha256": "81932907b72bd7293b080552f0a02ba0441c5c6d868b8107dd535501808a7f4c",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
       "id": "us-ct-tables-2026",
       "jurisdictions": [
         "US-CT"
@@ -1434,6 +1850,46 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-ct-ui-guide-2026-04",
+      "jurisdictions": [
+        "US-CT"
+      ],
+      "agency": "Connecticut Department of Labor",
+      "title": "Employer's Guide to Unemployment Compensation",
+      "edition": "April 23, 2026",
+      "url": "https://portal.ct.gov/dol/-/media/dol/2022-new-design-system/about/divisions/unemployment-insurance-tax/updated-employer-guide-april-23-2026.pdf?rev=e419292e6d0046d1b1dd5c9845a90bca",
+      "sha256": "70a621089aed0ea031e21f6dc3fca039b1fc5558770d1bc08c3844e94bd36c78",
+      "fetched": "2026-12-30",
+      "pages": 42
+    },
+    {
+      "id": "us-ct-w2-filing-page",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "Form W-2 Electronic Filing Requirements (web page)",
+      "url": "https://portal.ct.gov/drs/withholding-taxes/w2-electronic-filing-requirements/filing-requirements",
+      "sha256": "53e85b555ca0920021600089f679e61f31cbdb3daaa901ac51b6afaecae9d471",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ct-w2-record-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Connecticut Department of Revenue Services",
+      "title": "2026 Form W-2 Record Specifications",
+      "edition": "Last updated August 2026, file dated 11-16-2026",
+      "url": "https://portal.ct.gov/-/media/drs/forms/2026/wth/2026-form-w-2-record-specifications11-16-2026.pdf?rev=872536f4897843839333443c4e88d440",
+      "sha256": "1f2a7d68fda70e0098936f2135a1f9c68992b2ed0a6d9d11fc58bb948936e1ac",
+      "fetched": "2026-12-30",
+      "pages": 8,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-ct-w4-2027",
       "jurisdictions": [
         "US-CT"
@@ -1502,6 +1958,21 @@
       "pages": 36,
       "effectiveFrom": "2018-01-01",
       "effectiveTo": "2018-12-31"
+    },
+    {
+      "id": "us-dc-fr900a-instr-2026",
+      "jurisdictions": [
+        "US-DC"
+      ],
+      "agency": "DC Office of Tax and Revenue",
+      "title": "2026 FR-900A MyTax.DC.gov Instructions",
+      "edition": "v1.0",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_FR900A_Instructions%20v1.0_Final.pdf",
+      "sha256": "362536d53a080942e6baffdd23c11e015c65a7665c2f64654f9b27942c6365d3",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
     },
     {
       "id": "us-dc-fr900q-2026",
@@ -1603,6 +2074,34 @@
       "pages": 4
     },
     {
+      "id": "us-dc-ui-handbook-2022-01",
+      "jurisdictions": [
+        "US-DC"
+      ],
+      "agency": "District of Columbia Department of Employment Services",
+      "title": "Unemployment Insurance Handbook for Employers",
+      "edition": "January 2022",
+      "url": "https://does.dc.gov/sites/default/files/dc/sites/does/publication/attachments/UI%20Tax%20Employer%20Handbook%20-%20January%202022.pdf",
+      "sha256": "a371f59670456e2512ade0f471ae06985805580057c29065609e7834c86fb501",
+      "fetched": "2026-12-30",
+      "pages": 32
+    },
+    {
+      "id": "us-dc-w2-specs-2025",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "Specifications for the Electronic Filing of Forms W-2/W-2C (EFW2/EFW2C), MyTax.DC.gov",
+      "edition": "Tax year 2025, version 1.0 of 09/17/2025",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025%20MyTax%20W2_W2C%20Instructions%20v1.0_Final.pdf",
+      "sha256": "b64b0cdd5b24947dc1757f08f34f6b5681f345e9e313eb49db379b27d5044ac0",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
       "id": "us-de-due-dates-2026",
       "jurisdictions": [
         "US-DE"
@@ -1673,6 +2172,18 @@
       "fetched": "2026-12-30",
       "pages": 1,
       "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-de-pfl-hours-wage",
+      "jurisdictions": [
+        "US-DE"
+      ],
+      "agency": "Delaware Department of Labor",
+      "title": "Hours & Wage Reporting, Knowledge Base (web page)",
+      "url": "https://labor.delaware.gov/laborfirst/hours-wage-reporting-knowledge-base/",
+      "sha256": "9d0aee8123fc1de839b8c58092d9a7b8ac748bbc819a0ea296d28cb8bd8fa1a4",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-de-table-biweekly",
@@ -1787,6 +2298,18 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-de-w2-faq",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Delaware Division of Revenue",
+      "title": "W-2 and 1099 Form FAQs (web page, tax year 2026)",
+      "url": "https://revenue.delaware.gov/frequently-asked-questions/w-2-and-1099-form-faqs/",
+      "sha256": "358c25c9577a5beeaa17090e8e54a097ea453f3d070f6c0e29ff9b9fd5589543",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-de-w4",
       "jurisdictions": [
         "US-DE"
@@ -1866,6 +2389,58 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-fl-rt-import-v7",
+      "jurisdictions": [
+        "US-FL"
+      ],
+      "agency": "Florida Department of Revenue",
+      "title": "Reemployment Tax Import File Specifications for Flat File Web Import",
+      "edition": "Version 7, July 2026",
+      "url": "https://floridarevenue.com/taxes/Documents/flRtImpSpecs.pdf",
+      "sha256": "3ed74cbe6855316c0a62a8aa5420890dbfb9d48a6ffa22496904e3456e24d0de",
+      "fetched": "2026-12-30",
+      "pages": 14,
+      "effectiveFrom": "2026-07-01"
+    },
+    {
+      "id": "us-fl-rt-return-page",
+      "jurisdictions": [
+        "US-FL"
+      ],
+      "agency": "Florida Department of Revenue",
+      "title": "Reemployment Tax Return and Payment Information (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://floridarevenue.com/taxes/taxesfees/Pages/rt_return_pay.aspx",
+      "sha256": "d1a39c2fa0c016997717b5f77c4f05ae989a75594d83750abb931351573a2eac",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-fl-rt6",
+      "jurisdictions": [
+        "US-FL"
+      ],
+      "agency": "Florida Department of Revenue",
+      "title": "RT-6, Employer's Quarterly Report",
+      "edition": "R. 07/23",
+      "url": "https://floridarevenue.com/Forms_library/current/rt6.pdf",
+      "sha256": "43d25f035b7f18bc6efa2781b2275cd5963ed6688777984a3c76bb4a16decbf9",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-fl-rt6n",
+      "jurisdictions": [
+        "US-FL"
+      ],
+      "agency": "Florida Department of Revenue",
+      "title": "RT-6N, Instructions for Employer's Quarterly Report",
+      "url": "https://floridarevenue.com/Forms_library/current/rt6n.pdf",
+      "sha256": "11bf26e7c1f40554d4b3d4a51140e2171a36aedc63c21da3119e829bc4d58576",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
       "id": "us-fl-rt800058",
       "jurisdictions": [
         "US-FL"
@@ -1877,6 +2452,19 @@
       "sha256": "ea4b9d72f45be4a95d77e3f4d53200ddd43cdc2f32e8d53ebefe816fc456cd72",
       "fetched": "2026-12-30",
       "pages": 6
+    },
+    {
+      "id": "us-ga-dol4606",
+      "jurisdictions": [
+        "US-GA"
+      ],
+      "agency": "Georgia Department of Labor",
+      "title": "DOL-4606, Requirements for Electronic Filing of Quarterly Tax and Wage Reports",
+      "edition": "R-09-23",
+      "url": "https://dol.georgia.gov/document/unemployment-tax/requirements-electronic-filing-quarterly-tax-and-wage-reports-dol-4606/download",
+      "sha256": "824e8d08e46eeade64abd7494c0b2b02b98d7cdf5343c381854894d3510f3827",
+      "fetched": "2026-12-30",
+      "pages": 3
     },
     {
       "id": "us-ga-employer-faq",
@@ -1894,7 +2482,8 @@
     {
       "id": "us-ga-employers-guide-2026-09",
       "jurisdictions": [
-        "US-GA"
+        "US-GA",
+        "w2-states.json"
       ],
       "agency": "Georgia Department of Revenue",
       "title": "Employer's Withholding Tax Guide 2026",
@@ -1905,6 +2494,19 @@
       "pages": 54,
       "effectiveFrom": "2026-01-01",
       "note": "The September 2026 edition also prints the rate used before 2026-05-11."
+    },
+    {
+      "id": "us-ga-federal-format-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Georgia Department of Revenue",
+      "title": "Federal Format Layout: RS and RCS record specifications",
+      "edition": "Updated 11/13/2026",
+      "url": "https://dor.georgia.gov/document/instructions/federalformatspecspdf/download",
+      "sha256": "f19f90d2dfe9d4695c7418edf2adaf74cabe98e812d46e91e2384d29563b310a",
+      "fetched": "2026-12-30",
+      "pages": 4
     },
     {
       "id": "us-ga-g4-2026-06",
@@ -1919,6 +2521,19 @@
       "fetched": "2026-12-29",
       "pages": 2,
       "effectiveFrom": "2026-06-03"
+    },
+    {
+      "id": "us-ga-g7-monthly-template",
+      "jurisdictions": [
+        "US-GA"
+      ],
+      "agency": "Georgia Department of Revenue",
+      "title": "G-7 Monthly (4Q15), Excel template for the Georgia Tax Center",
+      "edition": "revised 01/2016",
+      "url": "https://dor.georgia.gov/document/instructions/g7-monthly-4q15xls/download",
+      "sha256": "47491ecedd3d51dd4c4fe494a627bd18e5a86a1a54266b0e016df2408c12e0ee",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-ga-handbook",
@@ -1936,7 +2551,8 @@
     {
       "id": "us-hi-booklet-a-2025rev",
       "jurisdictions": [
-        "US-HI"
+        "US-HI",
+        "w2-states.json"
       ],
       "agency": "State of Hawaii, Department of Taxation",
       "title": "Booklet A, Employer's Tax Guide",
@@ -1990,6 +2606,19 @@
       "pages": 1,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-hi-ef10-2025",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Hawaii Department of Taxation",
+      "title": "Publication EF-10, Form W-2/W-2C Electronic Filing Specifications",
+      "edition": "October 2025",
+      "url": "https://files.hawaii.gov/tax/eservices/ebiz/25pubef10_EFW2_Specs_Oct2025.pdf",
+      "sha256": "cd086b041394d4bff9e4cbe86ae6e3bf99e0d4d5dc0b5b0bfa6d4d16233df2c0",
+      "fetched": "2026-12-30",
+      "pages": 10
     },
     {
       "id": "us-hi-hearing-2027",
@@ -2167,6 +2796,31 @@
       "effectiveFrom": "2024-10-03"
     },
     {
+      "id": "us-ia-44095-2025",
+      "jurisdictions": [
+        "US-IA"
+      ],
+      "agency": "Iowa Department of Revenue",
+      "title": "44-095, Iowa Withholding Quarterly Tax Return, with instructions",
+      "edition": "44-095a (06/04/2025)",
+      "url": "https://revenue.iowa.gov/media/2262/download?inline=",
+      "sha256": "151d0fe58c8b6311eebc4e1b9f1365ba7acad5d24616d995f808ae6d3aaf2405",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ia-filing-frequency",
+      "jurisdictions": [
+        "US-IA"
+      ],
+      "agency": "Iowa Department of Revenue",
+      "title": "Filing Frequency and Return Due Dates (web page)",
+      "url": "https://revenue.iowa.gov/taxes/file-my-taxes/business-taxes/filing-frequency-return-due-dates",
+      "sha256": "b25f4cdfcb3ce09dcb9809f7860b384fa51e3e2f694b1bd125ca9884b23c861b",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-ia-formula-2026",
       "jurisdictions": [
         "US-IA"
@@ -2269,6 +2923,31 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-ia-ui-csv-2010-09",
+      "jurisdictions": [
+        "US-IA"
+      ],
+      "agency": "Iowa Workforce Development",
+      "title": "File Import Instructions, CSV File Type (My Iowa UI)",
+      "edition": "9/14/10",
+      "url": "https://workforce.iowa.gov/media/1277/download?inline=",
+      "sha256": "d53f6dfc10a6f5f357ba3a0fabfb15a7adc989e5e9869521ed6865119610af42",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
+      "id": "us-ia-w2-specs",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Iowa Department of Revenue",
+      "title": "Electronic Reporting W-2 1099s (web page)",
+      "url": "https://revenue.iowa.gov/taxes/file-w-2-or-1099/electronic-reporting-w-2-1099s",
+      "sha256": "f7848dc9d76db6d63b73db975893ea82f8463f0e4dcb688687f2de29d7aa7058",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-ia-w4-2027",
       "jurisdictions": [
         "US-IA"
@@ -2300,7 +2979,8 @@
     {
       "id": "us-ia-web-due-dates",
       "jurisdictions": [
-        "US-IA"
+        "US-IA",
+        "w2-states.json"
       ],
       "agency": "Iowa Department of Revenue",
       "title": "Filing Frequency & Return Due Dates",
@@ -2380,6 +3060,22 @@
       "pages": 1,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-id-epb00668-2025",
+      "jurisdictions": [
+        "US-ID",
+        "w2-states.json"
+      ],
+      "agency": "Idaho State Tax Commission",
+      "title": "2025 W-2 E-Filing Guide (EPB00668)",
+      "edition": "10/02/2025",
+      "url": "https://tax.idaho.gov/document-mngr/pubs_epb00668/",
+      "sha256": "ddc811fd3238a5264963bda0f8af2745c267a924174156e05d1a0a6e28d7ba7d",
+      "fetched": "2026-12-30",
+      "pages": 16,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
     },
     {
       "id": "us-id-epb00744-2026",
@@ -2465,6 +3161,19 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-id-ui-amended",
+      "jurisdictions": [
+        "US-ID"
+      ],
+      "agency": "Idaho Department of Labor",
+      "title": "Amended Unemployment Insurance Tax Report Form",
+      "edition": "read 2026-12-30",
+      "url": "https://www.labor.idaho.gov/dnn/Portals/0/Publications/Business/taxreport.pdf",
+      "sha256": "009ddd3cd6c9168dbda72802ab0951016ab7a4fcc1d2337fb59fff7c5734271e",
+      "fetched": "2026-12-30",
+      "pages": 3
     },
     {
       "id": "us-id-web-computing-2026",
@@ -2619,6 +3328,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-il-employer-tax-info",
+      "jurisdictions": [
+        "US-IL"
+      ],
+      "agency": "Illinois Department of Employment Security",
+      "title": "Employer Tax Information",
+      "edition": "web page, read 2026-12-29",
+      "url": "https://ides.illinois.gov/employer-resources/tax-employer-information.html",
+      "sha256": "db33b245b38399a2950c198efe2ac1c615dd8c40d97a836e584ab6d932391d33",
+      "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
       "id": "us-il-icesa",
       "jurisdictions": [
         "US-IL"
@@ -2630,6 +3352,75 @@
       "sha256": "f3b59352814bc01094f75fe376045d2dba5fae2ba2ef98a5882db51adc3b5f69",
       "fetched": "2026-12-30",
       "pages": 20
+    },
+    {
+      "id": "us-il-idr986-2026-10",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Illinois Department of Revenue",
+      "title": "IDR-986, EFW2 and EFW2C Specification Guide",
+      "edition": "R-10/26",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/programs/electronicservices/documents/idr-986-w2-and-w2c-specs-guide.pdf",
+      "sha256": "e61e557461380edf0730e4e0b84c55815517bb943b61dec75a565e14fe087a09",
+      "fetched": "2026-12-30",
+      "pages": 10
+    },
+    {
+      "id": "us-il-il941-2026",
+      "jurisdictions": [
+        "US-IL"
+      ],
+      "agency": "Illinois Department of Revenue",
+      "title": "2026 Form IL-941, Illinois Withholding Income Tax Return, with Schedule P",
+      "edition": "R-12/25",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-941.pdf",
+      "sha256": "647c9b4b18405abb9b6c2ad2164625391e63e8166d6ca24d558c1f889cabc827",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-il-il941-instr-2026",
+      "jurisdictions": [
+        "US-IL"
+      ],
+      "agency": "Illinois Department of Revenue",
+      "title": "2026 Form IL-941 Information and Instructions",
+      "edition": "R-12/25",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-941-instr.pdf",
+      "sha256": "d3b44df6a052e6842ec419e657d01607b13f40b618164d7251d3869e0c8ae6be",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-il-monthly-wages",
+      "jurisdictions": [
+        "US-IL"
+      ],
+      "agency": "Illinois Department of Employment Security",
+      "title": "Monthly Wage Reporting",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://ides.illinois.gov/employer-resources/taxes-reporting/monthly-wages.html",
+      "sha256": "234abda7f9d9d7bd2ebc9285def6634ad56af450b354f4f4e22f879bee5da2ae",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-il-pub110-2026-10",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Illinois Department of Revenue",
+      "title": "Publication 110, Forms W-2, W-2c, W-2G, and 1099 Filing and Storage Requirements",
+      "edition": "R-10/26",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/pubs/documents/pub-110.pdf",
+      "sha256": "b70e6a7413f7c993d1e7478dd88c5fadb304f0c9aaca23829a2d9aa5f3bd1555",
+      "fetched": "2026-12-30",
+      "pages": 4
     },
     {
       "id": "us-il-pub130",
@@ -2675,6 +3466,21 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-il-ui340-2026",
+      "jurisdictions": [
+        "US-IL"
+      ],
+      "agency": "Illinois Department of Employment Security",
+      "title": "Form UI-3/40, Employer's Contribution and Wage Report, 2026",
+      "edition": "Rev. 3/2026",
+      "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/ui-340.pdf",
+      "sha256": "be780865ef1f1ad781219b2697e82390cec96767982dc20bf2a0f8ef22e59ac1",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-il-w4",
       "jurisdictions": [
         "US-IL"
@@ -2688,6 +3494,19 @@
       "pages": 2
     },
     {
+      "id": "us-il-wage-csv",
+      "jurisdictions": [
+        "US-IL"
+      ],
+      "agency": "Illinois Department of Employment Security",
+      "title": "Quarterly CSV File Format Instructions",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://ides.illinois.gov/employer-resources/tax-employer-information/quarterly-csv-file-format-instructions.html",
+      "sha256": "e293d15065de61e53abcdac497cf6dd8044e468a50701d97a9226396da72f742",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-in-audit-2026",
       "jurisdictions": [
         "US-IN"
@@ -2699,6 +3518,19 @@
       "sha256": "475f0b48241c9e2116a338852d20dff0913275377ba681198b685a008696a17f",
       "fetched": "2026-12-30",
       "pages": 75
+    },
+    {
+      "id": "us-in-csv-template",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Workforce Development",
+      "title": "Wage report template, CSV (from January 1, 2027)",
+      "edition": "file linked from the specifications",
+      "url": "https://www.in.gov/dA/588e330071/Wage-Report-Template-1.csv?language_id=1",
+      "sha256": "6b0c88330959651044b9b6abd66d030f3137754ee759f0cf4c3ac75a1d003fe7",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-in-dn1-2026-10",
@@ -2728,6 +3560,47 @@
       "fetched": "2026-12-29",
       "pages": 5,
       "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-in-dwd-employer-handbook",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Workforce Development",
+      "title": "Employer handbook",
+      "edition": "Revised 07/01/2025",
+      "url": "https://www.in.gov/dwd/files/Employer_Handbook.pdf",
+      "sha256": "f67a997a8ee5edd34be52847e43f21b3e7d31e6b522a62153bd8032497c32fec",
+      "fetched": "2026-12-29",
+      "pages": 104
+    },
+    {
+      "id": "us-in-efw2-2026-11",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Indiana Department of Revenue",
+      "title": "EFW2 (W-2 and WH-3) Electronic Filing Requirements",
+      "edition": "Last revised November 2026",
+      "url": "https://www.in.gov/dor/files/guide-efw2-w2-wh3.pdf",
+      "sha256": "eca9d76332c4f263c36d16a348f873572f28fd7046c951436855223fed221aca",
+      "fetched": "2026-12-30",
+      "pages": 11,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-in-file-specs-2026-12",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Workforce Development",
+      "title": "File specifications (current, and from January 1, 2027)",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://www.in.gov/dwd/indiana-unemployment/employers/faqs/ess-enhancement-faq/file-specifications/",
+      "sha256": "c68f6102f5eb497d81c0e095dc62973d98fbcd858e88f89f8b8d2168ecda1987",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-in-files",
@@ -2812,6 +3685,31 @@
       "effectiveFrom": "2022-11-01"
     },
     {
+      "id": "us-in-icesa-example",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Workforce Development",
+      "title": "ICESA template and example (from January 1, 2027)",
+      "edition": "file linked from the specifications",
+      "url": "https://www.in.gov/dA/4091e14cec/ICESA_Template%20and%20Example.txt?language_id=1",
+      "sha256": "e5cd0bc14379321ee94e4968b72cef55344a152b4c5a38f455d4474842dba236",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-in-intime-withholding-guide",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Revenue",
+      "title": "INTIME Guide for Withholding Tax Filers",
+      "url": "https://www.in.gov/dor/files/guide-withholding-intime.pdf",
+      "sha256": "d88a02c292c220cb1df9bb58a9ae3646cecb6708758a08c34d76f80d5f7892a6",
+      "fetched": "2026-12-30",
+      "pages": 15
+    },
+    {
       "id": "us-in-new-employer",
       "jurisdictions": [
         "US-IN"
@@ -2849,6 +3747,43 @@
       "sha256": "a0082f25fbbcfb3d77578a8f5d37b1337680bac834d755b08c60ec3348ec09df",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-in-uc5a-2026-12",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Workforce Development",
+      "title": "Quarterly Wage and Employment Report, State Form 54256 / DWD Form UC-5A",
+      "edition": "R7 / 12-26",
+      "url": "https://forms.in.gov/Download.aspx?id=8065",
+      "sha256": "43705b8ed59a11fd5989807705837767b0ea75bfbb01408810e5eafe3a95b60f",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-in-wh1-xml-rules",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Revenue",
+      "title": "WH-1 XML Business Rules",
+      "url": "https://www.in.gov/dor/files/business-rules-wh1-xml.pdf",
+      "sha256": "f68d0e7be489538a1d9e68ca52ab8aa29ecc367e63d54305f29faedb93993ba0",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-in-wh3-xml-rules",
+      "jurisdictions": [
+        "US-IN"
+      ],
+      "agency": "Indiana Department of Revenue",
+      "title": "WH-3 XML Business Rules",
+      "url": "https://www.in.gov/dor/files/business-rules-wh3-xml.pdf",
+      "sha256": "7e3a71b96314da8ec14f87af63385481abdd0fe8db78d34b33d51710e3e8a30b",
+      "fetched": "2026-12-30",
+      "pages": 4
     },
     {
       "id": "us-in-wh4",
@@ -2950,6 +3885,21 @@
       "effectiveFrom": "2025-01-01"
     },
     {
+      "id": "us-ks-k2mt-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Kansas Department of Revenue",
+      "title": "K-2MT, 2026 W-2 Specifications for Electronic Filing, EFW2 Format",
+      "edition": "Rev. 12-26",
+      "url": "https://www.ksrevenue.gov/pdf/k-2mt.pdf",
+      "sha256": "ba23b01e9a62ec61044b32e21d1a4ce86836727cd83b2e8b811fa4b0a99108f1",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-ks-k4-2024",
       "jurisdictions": [
         "US-KS"
@@ -2966,7 +3916,8 @@
     {
       "id": "us-ks-kw100-2024",
       "jurisdictions": [
-        "US-KS"
+        "US-KS",
+        "w2-states.json"
       ],
       "agency": "Kansas Department of Revenue",
       "title": "KW-100, Kansas Withholding Tax Guide",
@@ -2976,6 +3927,44 @@
       "fetched": "2026-12-29",
       "pages": 41,
       "effectiveFrom": "2024-07-01"
+    },
+    {
+      "id": "us-ks-kw2csv",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Kansas Department of Revenue",
+      "title": "KW-2CSV, W-2 CSV file specifications",
+      "url": "https://www.ksrevenue.gov/pdf/kw-2csv.pdf",
+      "sha256": "812a847b6fe17729e10e4d87ca44be7ffa6d6416d1d94a0f0db9704d3486dc72",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ks-kw3",
+      "jurisdictions": [
+        "US-KS"
+      ],
+      "agency": "Kansas Department of Revenue",
+      "title": "KW-3, Kansas Annual Withholding Tax Return",
+      "edition": "Rev. 3-16-26",
+      "url": "https://www.ksrevenue.gov/pdf/kw3.pdf",
+      "sha256": "0ee391e58c31e57cd6bf7aa18bdcbbfe48bdc2205458751ee7bb592f5dda1ee6",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ks-kw5",
+      "jurisdictions": [
+        "US-KS"
+      ],
+      "agency": "Kansas Department of Revenue",
+      "title": "KW-5, Kansas Withholding Tax Deposit Report",
+      "edition": "Rev. 11-22",
+      "url": "https://www.ksrevenue.gov/pdf/kw5.pdf",
+      "sha256": "9d81295a0e6f2e3d96ba92e9ddad9de43060e3dabcd269149605ef441b70a9ae",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-ks-web-forms",
@@ -3003,6 +3992,19 @@
       "fetched": "2026-12-29",
       "pages": 20,
       "effectiveFrom": "2024-07-01"
+    },
+    {
+      "id": "us-ky-42a003-2026-03",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "42A003, Withholding Kentucky Income Tax, Instructions for Employers",
+      "edition": "42A003 (3-26), revised March 2026",
+      "url": "https://revenue.ky.gov/Forms/42A003-March%202026.pdf",
+      "sha256": "2bc039610feedfed3678f66ada7c08e989d4cba634b991d72758af5c34dea46b",
+      "fetched": "2026-12-30",
+      "pages": 15
     },
     {
       "id": "us-ky-adair-county-239-1309",
@@ -3367,6 +4369,30 @@
       "pages": 3
     },
     {
+      "id": "us-ky-k1-guide",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "File a K-1 Withholding Return, User Guide",
+      "url": "https://revenue.ky.gov/Documents/User%20Guide%20-%20Withholding%20K1.pdf",
+      "sha256": "d5da2d9e75c2db0ba29443faca771f21e64d9b900f29e2b6f8b85a819533dd65",
+      "fetched": "2026-12-30",
+      "pages": 23
+    },
+    {
+      "id": "us-ky-k3-guide",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "File a K-3 Withholding Return, User Guide",
+      "url": "https://revenue.ky.gov/Documents/User%20Guide%20-%20Withholding%20K3.pdf",
+      "sha256": "2635fe9bf4561c30ce97ec2c5a5b654787d96405404a2664f7c7bc55477afc2f",
+      "fetched": "2026-12-30",
+      "pages": 24
+    },
+    {
       "id": "us-ky-lexington-94-273",
       "jurisdictions": [
         "US-KY"
@@ -3581,6 +4607,21 @@
       "fetched": "2026-12-30",
       "pages": 16,
       "effectiveFrom": "2025-01-13"
+    },
+    {
+      "id": "us-ky-w2-specs-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Kentucky Department of Revenue",
+      "title": "Specifications for Electronic Submission of Annual Wage and Tax Information via CD or Portal Based Filing",
+      "edition": "Tax year 2026",
+      "url": "https://revenue.ky.gov/Forms/2026%20Specifications%20for%20Electronic%20Submission%20of%20Annual%20wage%20and%20Tax%20Information%20Via%20Electronic%20Media%20or%20Web.pdf",
+      "sha256": "2f8d108465c2e6f7eb7892a33b0c37c2df2595a6bd6f327bc2821a563843c98c",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
     },
     {
       "id": "us-ky-walton-243-1321",
@@ -3813,6 +4854,21 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-la-l3-2024",
+      "jurisdictions": [
+        "US-LA"
+      ],
+      "agency": "Louisiana Department of Revenue",
+      "title": "R-1203, Form L-3, Transmittal of Withholding Tax Statements, 2024",
+      "edition": "R-1203 WEB (1/24)",
+      "url": "https://dam.ldr.la.gov/taxforms/1203%20WEB(1_24)%20F.pdf",
+      "sha256": "97cfc94a05ee96bb6dc7d1323d1130f8f4223ef21ed52afbc479404cf1ace502",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2024-01-01",
+      "effectiveTo": "2024-12-31"
+    },
+    {
       "id": "us-la-l4-2026",
       "jurisdictions": [
         "US-LA"
@@ -3825,6 +4881,19 @@
       "fetched": "2026-12-29",
       "pages": 1,
       "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-la-lac-1515",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Louisiana Department of Revenue",
+      "title": "LAC 61:III.1515, Withholding Tax Statements and Returns: Electronic Filing Requirements",
+      "edition": "Current regulation as published by the department (amended September 2012)",
+      "url": "https://dam.ldr.la.gov/lawspolicies/LAC%2061I.1515;%20LAC%2061III.Chapter%2015%20(Current%20Regulation).pdf",
+      "sha256": "23aed67c47e2289cf68039dec47ff3889af53800079699182cd6f7aaa3e5874a",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-la-lawats",
@@ -3896,6 +4965,58 @@
       "sha256": "0856a11eb4b7352af643e9896e5b2476598167ac2a8d92e14e5dde6660b0e9a9",
       "fetched": "2026-12-30",
       "pages": 25
+    },
+    {
+      "id": "us-la-ui-csv-2025-12",
+      "jurisdictions": [
+        "US-LA"
+      ],
+      "agency": "Louisiana Works",
+      "title": "Excel template guide (CSV)",
+      "edition": "Rev. 12/2025",
+      "url": "https://www.laworks.net/Downloads/UI/LaWatsExcelTemplateGuide.pdf",
+      "sha256": "4345df1157c821cf28f0d951e3bd131b72468b6a5942821d2644512d65ed5479",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-la-ui-manual-2026-11",
+      "jurisdictions": [
+        "US-LA"
+      ],
+      "agency": "Louisiana Works",
+      "title": "Instructions for Electronic Wage and Tax Reporting",
+      "edition": "Revised November 2026",
+      "url": "https://www.laworks.net/Downloads/UI/LAWATS.pdf",
+      "sha256": "47424d49cf8c0495ed1019584c0093083cc495fbd25b6b3cc662dfc7de12fbb2",
+      "fetched": "2026-12-30",
+      "pages": 7
+    },
+    {
+      "id": "us-la-ui-template-2018-06",
+      "jurisdictions": [
+        "US-LA"
+      ],
+      "agency": "Louisiana Works",
+      "title": "LaWATS Excel template: Employee Wages and Excel File Format Description",
+      "edition": "rev 6-12-2018",
+      "url": "https://www.laworks.net/Downloads/UI/WTS/LaWATsExcelTemplate.xls",
+      "sha256": "f5100f2eb6f0120a0303dafeeba8f0c2be56a80ad8a787c20d63f1267774fcb7",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-la-ui-txt-2025-12",
+      "jurisdictions": [
+        "US-LA"
+      ],
+      "agency": "Louisiana Works",
+      "title": "Instructions for .TXT Fixed File/SSA Upload, Quarterly Wage and Tax Reporting",
+      "edition": "Rev. 12/2025",
+      "url": "https://www.laworks.net/Downloads/UI/WageUploadInstructions.pdf",
+      "sha256": "e1b8d4c6c561309ab0886dd2bf5e71a2e6ac119cfb8e9ff27ee8f0342f2353af",
+      "fetched": "2026-12-30",
+      "pages": 19
     },
     {
       "id": "us-la-web-forms",
@@ -4376,6 +5497,117 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-md-ui-sample-csv",
+      "jurisdictions": [
+        "US-MD"
+      ],
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Employer sample file, CSV",
+      "edition": "read 2026-12-30",
+      "url": "https://labor.maryland.gov/uim/employer/uimemp-csv.csv",
+      "sha256": "38f2d60e476be9c5ddb4f094ba23158731ef4d32f9302ea29e7a9370c8a61e2a",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-md-ui-sample-efw2",
+      "jurisdictions": [
+        "US-MD"
+      ],
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Employer sample file, EFW2",
+      "edition": "read 2026-12-30",
+      "url": "https://labor.maryland.gov/uim/employer/uimemp-efw2.txt",
+      "sha256": "fc6c7d16ff726f10eaef28ceaa44c638f8774081348292bcc6d87eb70b9d3522",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-md-ui-sample-icesa",
+      "jurisdictions": [
+        "US-MD"
+      ],
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Employer sample file, ICESA",
+      "edition": "read 2026-12-30",
+      "url": "https://labor.maryland.gov/uim/employer/uimemp-icesa.txt",
+      "sha256": "13a039a8a46c1bd664cc65d97768e57146a03a8e392642d29256ddb7f47ca040",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-md-ui-tax-rate-page",
+      "jurisdictions": [
+        "US-MD"
+      ],
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Tax Rates and Quarterly Reporting",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://labor.maryland.gov/unemployment-insurance/employer-agent/tax-rate.shtml",
+      "sha256": "9171674a94bb5cf8d80f95750d40ad4543fe614e80d22f895c9a1f80f54f0499",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-md-ui-wage-file-2026-04",
+      "jurisdictions": [
+        "US-MD"
+      ],
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Employer Wage File Interface File Specifications",
+      "edition": "Updated April 20, 2026",
+      "url": "https://labor.maryland.gov/uim/employer/uimempfileformat.pdf",
+      "sha256": "7e23ddf46ab5d6fc2a9ce293badd2cdb9028866a4dbaa14b38bfdf64f848f9a2",
+      "fetched": "2026-12-30",
+      "pages": 43
+    },
+    {
+      "id": "us-md-w2-2026",
+      "jurisdictions": [
+        "US-MD",
+        "w2-states.json"
+      ],
+      "agency": "Comptroller of Maryland",
+      "title": "2026 Maryland Employer Reporting of W2 Instructions and Specifications",
+      "edition": "Version 1.0, 09/27/2026",
+      "url": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2026/reporting-w2-instructions.pdf",
+      "sha256": "a328aa587d12339fc25b766826533ea22ad0b64ad6e81af0a0b39e901ab3eafb",
+      "fetched": "2026-12-30",
+      "pages": 57,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-941me-2025",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "Form 941ME, Employer's Return of Maine Income Tax Withholding, 2025",
+      "edition": "2025",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/25_941ME_ff.pdf",
+      "sha256": "7861d454bc3a1d0dc8cf920532be4965d6fbb93e23dd7ca261cec01bc2db90e4",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-me-941me-instr-2026",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "2026 Form 941ME Instructions",
+      "edition": "Revised December 2025",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_941ME_instructions.pdf",
+      "sha256": "63bb232510a3d6ca5be0d8073ad8783515d8087b7625737a0bb877fc65f862bf",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-me-irs-p15-2026",
       "jurisdictions": [
         "US-ME"
@@ -4404,6 +5636,18 @@
       "pages": 60,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-me-pfml-bulk-spec",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Department of Labor",
+      "title": "File Formatting Specifications for Electronic Transmittal of Quarterly Wage Reporting, Paid Family & Medical Leave (ME PFML-1)",
+      "url": "https://www.maine.gov/paidleave/docs/2025/employerresources/bulkuploadInstructions.pdf",
+      "sha256": "5c391ac1a2a2b884505343d72b7ac8ddc5752e12e73f7878cd682b5c1fcc8ec5",
+      "fetched": "2026-12-30",
+      "pages": 21
     },
     {
       "id": "us-me-pfml-faq-2026",
@@ -4449,6 +5693,19 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-me-ui-bulk-2021-01",
+      "jurisdictions": [
+        "US-ME"
+      ],
+      "agency": "Maine Department of Labor, Bureau of Unemployment Compensation",
+      "title": "ReEmployME File Formatting Specifications for Electronic Transmittal of Quarterly Unemployment Contributions and Wage Reporting",
+      "edition": "rev. 01/13/2021",
+      "url": "https://www.maine.gov/unemployment/docs/2024/taxpublications/BulkuploadInstructions%20with%20UPAF%20012021.pdf",
+      "sha256": "b896b12735e6d5bea5b9f9bcd10c86fffa0be8517d32cb997577932ec72a36e4",
+      "fetched": "2026-12-30",
+      "pages": 23
+    },
+    {
       "id": "us-me-ui-rates-2026",
       "jurisdictions": [
         "US-ME"
@@ -4460,6 +5717,21 @@
       "sha256": "4427cc30699861fae9ad74ed74087e01e20d6c77e80e6a17e6c427f7233383a2",
       "fetched": "2026-12-29",
       "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-w2-2026-draft",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Maine Revenue Services",
+      "title": "Electronic Filing Specifications Form W-2, Tax Year 2026 (marked DRAFT)",
+      "edition": "Revised August 10, 2026",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/2026%20W2%20Specifications%20DRAFT.pdf",
+      "sha256": "d257d0f551d5521c5831372e9ef0dec282c663d056ad51fd83a8d081909017b5",
+      "fetched": "2026-12-30",
+      "pages": 28,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
     },
@@ -4507,6 +5779,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-mi-icesa-miui-2026",
+      "jurisdictions": [
+        "US-MI"
+      ],
+      "agency": "Michigan Unemployment Insurance Agency",
+      "title": "MiUI ICESA File Format, Employer Reference Document",
+      "edition": "2026 Specifications (v2), 4/3/2026",
+      "url": "https://www.michigan.gov/leo/-/media/Project/Websites/leo/Documents/UIA/Publications/MiUI-University/ICESA_File_Format_Employer_Reference_Document.pdf?rev=5ffa230a83034170ab117d3a13216992",
+      "sha256": "a846833c98efe9879d6fcc3e27cf45b88f87e1c22afa5d198ee9d9b77d97d8e9",
+      "fetched": "2026-12-29",
+      "pages": 28
+    },
+    {
       "id": "us-mi-rate",
       "jurisdictions": [
         "US-MI"
@@ -4517,6 +5802,19 @@
       "url": "https://www.michigan.gov/leo/bureaus-agencies/uia/assets/unemployment-tax-rate",
       "sha256": "6db7be3542ce2fcafd046b24f5f480f32f95d9fbed4fe46434c5164e06088312",
       "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
+      "id": "us-mn-due-dates",
+      "jurisdictions": [
+        "US-MN"
+      ],
+      "agency": "Minnesota Unemployment Insurance",
+      "title": "Reports and payments: due dates",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://ui.mn.gov/employers/employer-account/reports-payments/due-dates.jsp",
+      "sha256": "a42f5fdaa962398460e6d168901235b8dd40fe752528936edbbbc12949575cad",
+      "fetched": "2026-12-30",
       "pages": 1
     },
     {
@@ -4531,6 +5829,19 @@
       "sha256": "090ea3c01d6b15caec0cb92a7188abc750a79f3278a10109a9b24580ebdb6b72",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-mn-icesa",
+      "jurisdictions": [
+        "US-MN"
+      ],
+      "agency": "Minnesota Unemployment Insurance and Paid Leave",
+      "title": "Wage Detail File Formats Guide: ICESA (NASWA) Standardized Record Format",
+      "edition": "read 2026-12-30",
+      "url": "https://mn.gov/uimn/assets/ICESA%20Format_tcm1068-192536.pdf",
+      "sha256": "d6428ef2fd8b20d637af200dce4c431e7d656b3d3a70bb1d74f011a9f6408b0e",
+      "fetched": "2026-12-30",
+      "pages": 4
     },
     {
       "id": "us-mn-new-employer-2026",
@@ -4604,6 +5915,18 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-mn-w2-page",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Minnesota Department of Revenue",
+      "title": "Submitting Form W-2 and W-2c Information (web page)",
+      "url": "https://www.revenue.state.mn.us/submitting-form-w-2-and-w-2c-information",
+      "sha256": "e70d7059dc6a75fb48300c7794364e89bf2ddb53d120be3e75e0a8ff28016c68",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-mn-w4mn-2026",
       "jurisdictions": [
         "US-MN"
@@ -4631,6 +5954,19 @@
       "fetched": "2026-12-29",
       "pages": 5,
       "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-mn-wage-csv",
+      "jurisdictions": [
+        "US-MN"
+      ],
+      "agency": "Minnesota Unemployment Insurance and Paid Leave",
+      "title": "Wage Detail File Formats Guide: comma-delimited file format",
+      "edition": "read 2026-12-30",
+      "url": "https://ui.mn.gov/assets/Comma-Delimited%20Format_tcm1068-192535.pdf",
+      "sha256": "94aebe0192dfe195d706f5fe4888456243a86d594dd9c2cc77cf6ee836603f10",
+      "fetched": "2026-12-30",
+      "pages": 5
     },
     {
       "id": "us-mn-whinst-2026",
@@ -4691,6 +6027,18 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-mo-efw2-page",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Missouri Department of Revenue",
+      "title": "W-2 Electronic Filing (web page)",
+      "url": "https://dor.mo.gov/taxation/business/tax-types/withholding/efw2.html",
+      "sha256": "0c44b1ca2b8b35acba73663ccf64522df111ee14d502c3b952aabcf77b8d344c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-mo-formula-2026",
       "jurisdictions": [
         "US-MO"
@@ -4720,6 +6068,45 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-mo-mo941",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "Missouri Department of Revenue",
+      "title": "Form MO-941, Employer's Return of Income Taxes Withheld",
+      "edition": "Revised 06-2022",
+      "url": "https://dor.mo.gov/forms/MO-941.pdf",
+      "sha256": "ce84f254d56293675f945c53d8bfb6de3872b156521e6d9d6a4a664b97f4a63d",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-mo-modes4-2019",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "Missouri Division of Employment Security",
+      "title": "MODES-4, Quarterly Contribution and Wage Report",
+      "edition": "01-19",
+      "url": "https://labor.mo.gov/media/22491/download",
+      "sha256": "27d8d9b074467fb9414d9afeb3f028bd23f25fc155a09611828ac76a326db528",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-modes4-instr-2026-11",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "Missouri Division of Employment Security",
+      "title": "MODES-4-5, Instructions for Completing the Missouri Quarterly Contribution and Wage Report",
+      "edition": "11-26",
+      "url": "https://labor.mo.gov/media/21311/download",
+      "sha256": "e8fd9ac5f5748c68165ac7c0a281f749fb95bcf5f7f91474a99e8a446e09f106",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
       "id": "us-mo-mow4",
       "jurisdictions": [
         "US-MO"
@@ -4730,6 +6117,18 @@
       "url": "https://dor.mo.gov/forms/MO%20W-4.pdf",
       "sha256": "ad28f8db0632bb5b2db75687937c0f08b94a280627db4b9fa3402de1e9c36499",
       "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-quarterly-reports-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "Missouri Department of Labor and Industrial Relations",
+      "title": "Quarterly Reports (web page)",
+      "url": "https://labor.mo.gov/des/employers/quarterly-reports",
+      "sha256": "944a2fe67165e220e594bdc435b257f1be8df71e91b982b1108449c48b19fdf3",
+      "fetched": "2026-12-30",
       "pages": 1
     },
     {
@@ -4883,6 +6282,31 @@
       "effectiveFrom": "2027-01-01"
     },
     {
+      "id": "us-mo-ui-inf368",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "Missouri Division of Employment Security",
+      "title": "MODES-INF-368, Electronic File Transfer and Magnetic Media Reporting Specifications",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://labor.mo.gov/des/employers/reporting-specifications",
+      "sha256": "970e9db1196d50a0eb2f35650b1dc1882df568fb6b019e5a9c3f134ac0ca52cb",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-w2-guidelines",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Missouri Department of Revenue",
+      "title": "Missouri Annual W-2 Filing Guidelines",
+      "url": "https://dor.mo.gov/taxation/business/tax-types/withholding/documents/MissouriAnnualW-2FilingGuidelines.pdf",
+      "sha256": "88ad6bdc0fae72aa5501408f8ebf9ad01eb032fbae75f3ff8086b8507a0c196b",
+      "fetched": "2026-12-30",
+      "pages": 23
+    },
+    {
       "id": "us-ms-80100-2025",
       "jurisdictions": [
         "US-MS"
@@ -4895,6 +6319,19 @@
       "fetched": "2026-12-29",
       "pages": 27,
       "effectiveFrom": "2025-01-01"
+    },
+    {
+      "id": "us-ms-89145-25",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Mississippi Department of Revenue",
+      "title": "Pub. 89-145-25, Electronic filing of W-2, W-2G and 1099 information",
+      "edition": "2025 file",
+      "url": "https://www.dor.ms.gov/sites/default/files/business/89-145-25.pdf",
+      "sha256": "6a4231c112ed7588917b45badcf0275a17c61db93171cb94e7fe652e143de4fe",
+      "fetched": "2026-12-30",
+      "pages": 17
     },
     {
       "id": "us-ms-89350-2025-10",
@@ -4937,6 +6374,19 @@
       "fetched": "2026-12-29",
       "pages": 42,
       "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-ms-form-89140",
+      "jurisdictions": [
+        "US-MS"
+      ],
+      "agency": "Mississippi Department of Revenue",
+      "title": "Form 89-140, Annual Information Return",
+      "edition": "Rev. 1/25",
+      "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89140248.pdf",
+      "sha256": "cce885a4fe3ed83ae408142ef3fffc7b5cb8e555528e7ae062e57ce87d0a68da",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-ms-weekly-2026",
@@ -4983,7 +6433,8 @@
     {
       "id": "us-mt-guide-2027",
       "jurisdictions": [
-        "US-MT"
+        "US-MT",
+        "w2-states.json"
       ],
       "agency": "Montana Department of Revenue",
       "title": "Montana Employer and Information Agent Guide with Montana Withholding Tax Tables",
@@ -5006,6 +6457,32 @@
       "sha256": "a49135452d7470272a9a75a8423679316a178234e9d9da0b49863d852d170032",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-mt-mw1-2020",
+      "jurisdictions": [
+        "US-MT"
+      ],
+      "agency": "Montana Department of Revenue",
+      "title": "Form MW-1, Montana Withholding Tax Payment Voucher",
+      "edition": "V1 8/2020",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Withholding_Tax_Payment_Voucher_Form_MW-1.pdf",
+      "sha256": "c3c98ba63feaa67e3dec2176e09771f957a55bdb391d883ce28e2afea160cf89",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mt-mw3-2026",
+      "jurisdictions": [
+        "US-MT"
+      ],
+      "agency": "Montana Department of Revenue",
+      "title": "Form MW-3, Montana Annual W-2 1099 Withholding Tax Reconciliation",
+      "edition": "V5 07/2026",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Annual_W-2_1099_Withholding_Tax_Reconciliation_Form_MW-3.pdf",
+      "sha256": "4d295a579a4cdc0c1dd8af9cc709aac98e95e27c1a766cf414dba2bcf3137898",
+      "fetched": "2026-12-30",
+      "pages": 5
     },
     {
       "id": "us-mt-mw4-2027",
@@ -5050,6 +6527,99 @@
       "pages": 2,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-mt-rs-record",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Montana Department of Revenue",
+      "title": "State Withholding RS Record Requirements",
+      "url": "https://revenue.mt.gov/files/BIT/BIT-Home-Page/StateWithholdingRecord_CodeRS_Requirements-1.pdf",
+      "sha256": "633283460c2756b7650e45f1320970ec50ef2619a1406d9198120a1762af0f20",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-mt-ui5-instructions",
+      "jurisdictions": [
+        "US-MT"
+      ],
+      "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+      "title": "UI eServices for Employers, UI-5 Instructions",
+      "url": "https://uid.dli.mt.gov/Portals/55/Documents/eServices/dli-uid-es020.pdf",
+      "sha256": "37d60d0bdd2aeb4226598f5e2c3ffcefe97f847301b92eb0b0e35cb5a57a77ab",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-nc-enc3-nc3-2026",
+      "jurisdictions": [
+        "US-NC",
+        "w2-states.json"
+      ],
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-3 File Layout Specifications (eNC3), tax year 2026",
+      "edition": "Revision date 09-01-2026",
+      "url": "https://www.ncdor.gov/ty2026enc3filespecsnc3pdf/download?attachment",
+      "sha256": "5f7acc639f4e78378055bcdfe5a88250738b847c38422581a0b1a693430903be",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nc-enc3-w2-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form W-2 File Layout Specifications (eNC3), tax year 2026",
+      "edition": "Revision date 09-01-2026",
+      "url": "https://www.ncdor.gov/ty2026enc3filespecsw2pdf/download?attachment",
+      "sha256": "456e848889eddf33d6a2422b6a395f40b68c3d4ddb9a57bb4bab8688b3700a4f",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nc-enc5q-page",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Department of Revenue",
+      "title": "eNC5Q (web page)",
+      "url": "https://www.ncdor.gov/taxes-forms/withholding-tax/enc5q",
+      "sha256": "100a909657abd6710cc8455781b3c97333fe0b7b72c8a56333064383551c5b2d",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-nc-file-report",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Division of Employment Security",
+      "title": "File, Adjust or Review Quarterly Tax and Wage Report",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://www.des.nc.gov/employers/file-adjust-or-review-quarterly-tax-wage-report",
+      "sha256": "b8a100052a24ed374c0ef9fd68e35ee2480768dfd7df3cc1200837a7858f910c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-nc-nc3-instructions",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Department of Revenue",
+      "title": "NC-3, Instructions for Form NC-3, Annual Withholding Reconciliation",
+      "edition": "Web 11-22",
+      "url": "https://www.ncdor.gov/nc-3-instructions-form-nc-3-annual-withholding-reconciliationpdf/open",
+      "sha256": "202089f35ac875417f6e681c9e940fec01fe4529bd62e9868952503d96202641",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-nc-nc30-2027",
@@ -5147,6 +6717,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-nc-wage-file-2025-10",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Division of Employment Security",
+      "title": "NCSUITS Wage Report and Payment File Specification",
+      "edition": "October 2025",
+      "url": "https://www.des.nc.gov/documents/files/ncsuits-wage-report-and-payment-file-specification/open",
+      "sha256": "b8d23598983c9398aefa3a5f12af3384639cbdb5b9d5d814835bdb5608031c1d",
+      "fetched": "2026-12-30",
+      "pages": 89
+    },
+    {
       "id": "us-nc-withholding-faq",
       "jurisdictions": [
         "US-NC"
@@ -5157,6 +6740,31 @@
       "url": "https://www.ncdor.gov/taxes-forms/withholding-tax/withholding-tax-frequently-asked-questions",
       "sha256": "96d8d2c12a842dbd50e45d8b8a9637423f3fd9cd3a6a30f6311fdfe2baf7d222",
       "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
+      "id": "us-nd-306",
+      "jurisdictions": [
+        "US-ND"
+      ],
+      "agency": "North Dakota Office of State Tax Commissioner",
+      "title": "Form 306, Income Tax Withholding Return",
+      "edition": "SFN 28229 (8-2022)",
+      "url": "https://www.tax.nd.gov/sites/www/files/documents/forms/business/it-withholding/form-306-web.pdf",
+      "sha256": "78b0ccf6f0c8c6244a9801ca0a18471732edbf0e99628bded43676bca01f5479",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-nd-deadlines",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "North Dakota Office of State Tax Commissioner",
+      "title": "Income Tax Withholding Deadlines (web page)",
+      "url": "https://www.tax.nd.gov/news/resources/tax-deadlines/income-tax-withholding-deadlines",
+      "sha256": "e2e5946d9e0f9628bf1f0a039873ae1582c7710886e2f3dd6f43c2dfece4863c",
+      "fetched": "2026-12-30",
       "pages": 1
     },
     {
@@ -5175,7 +6783,8 @@
     {
       "id": "us-nd-guideline-2026",
       "jurisdictions": [
-        "US-ND"
+        "US-ND",
+        "w2-states.json"
       ],
       "agency": "North Dakota Office of State Tax Commissioner",
       "title": "Income Tax Withholding & Information Returns Guideline",
@@ -5216,6 +6825,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-nd-ui-handbook-2024",
+      "jurisdictions": [
+        "US-ND"
+      ],
+      "agency": "Job Service North Dakota",
+      "title": "Employer's Handbook for the Unemployment Insurance Program in North Dakota",
+      "edition": "JSND-4036, 2024",
+      "url": "https://www.jobsnd.com/sites/www/files/documents/jsnd-documents/uiemployershandbookjsnd40362024.pdf",
+      "sha256": "fdc4bf13c4d055caa7627aab90d3cd010f736bd92a791abc9d7449bd98131815",
+      "fetched": "2026-12-30",
+      "pages": 48
+    },
+    {
       "id": "us-nd-ui-rates-2026",
       "jurisdictions": [
         "US-ND"
@@ -5229,6 +6851,56 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ne-21efw2-2026-12",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Nebraska Department of Revenue",
+      "title": "Nebraska Computer Reporting Procedure, 21EFW2 (8-633)",
+      "edition": "December 9, 2026",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/info/8-633.pdf",
+      "sha256": "0d088f3a418c5da78a76e8df85007a7ee27f8cdb14f7720e1fc2e6c2ab50685c",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
+      "id": "us-ne-501n-2026",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form 501N, Nebraska Monthly Income Tax Withholding Deposit, 2026 forms page",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_501n.pdf",
+      "sha256": "295b72c9a90b308b71071aac3f87dab646fb51eede7a5a3011712393d3bd5ba1",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ne-941n",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form 941N, Nebraska Income Tax Withholding Return",
+      "edition": "8-009-1967 Rev. 11-2021",
+      "url": "https://revenue.nebraska.gov/files/doc/tax-forms/f_941n.pdf",
+      "sha256": "2ce90b9e9b182c9321ecb1a6a043e2bf91bdf3bd1a1cffd3611f9c64e8da5f88",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ne-941n-2026",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form 941N, Nebraska Income Tax Withholding Return, 2026 forms page",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_941n.pdf",
+      "sha256": "9c998a718e91be0b6f61e4ec500c310684832448c278813ecaade2b1d1cae528",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-ne-ciren-2026",
@@ -5290,6 +6962,57 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-ne-ui-512-2021-09",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Labor",
+      "title": "512 Byte File Specification",
+      "edition": "9/08/2021",
+      "url": "https://dol.nebraska.gov/webdocs/Resources/Items/512_Byte_File_Specifications_Document-Single_Employer.pdf",
+      "sha256": "e1032238da0eb6f7c5f15d8be0bb37d69eed7d58eff7fad5bda1f21faa6a1e47",
+      "fetched": "2026-12-30",
+      "pages": 11
+    },
+    {
+      "id": "us-ne-ui11t",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Labor",
+      "title": "Form UI-11T, Combined Tax Report",
+      "edition": "Rev. 04-11-2022",
+      "url": "https://dol.nebraska.gov/webdocs/getfile/8e6c2b4c-2c2c-4288-8965-98ebaeb2f411",
+      "sha256": "9271993379440ae7ce132d63ed41343d700d61844ebea31c9ca1672301e5f892",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ne-ui11w",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Labor",
+      "title": "Form UI-11W, Wage Report",
+      "edition": "Rev. 04-11-2022",
+      "url": "https://dol.nebraska.gov/webdocs/getfile/77acb2ae-1fbb-430d-988a-1f74bd7cb3bd",
+      "sha256": "42220250842051d4a99051e89a687d4ec6fb7ee5a3f6ee2eed702a52ad4a8f27",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ne-w3n-2026",
+      "jurisdictions": [
+        "US-NE"
+      ],
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form W-3N, Nebraska Reconciliation of Income Tax Withheld, 2026 forms page",
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_w-3n.pdf",
+      "sha256": "e17215fae1bc47603c1b49b923c75a82ea05a52464da4ab5d032fdbae750ea56",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
       "id": "us-ne-w4n",
       "jurisdictions": [
         "US-NE"
@@ -5330,6 +7053,22 @@
       "fetched": "2026-12-29",
       "pages": 1,
       "effectiveFrom": "2023-01-01"
+    },
+    {
+      "id": "us-nj-efw2-2026-08",
+      "jurisdictions": [
+        "US-NJ",
+        "w2-states.json"
+      ],
+      "agency": "New Jersey Division of Taxation / Division of Revenue and Enterprise Services",
+      "title": "NJ-EFW2, Specifications for Reporting W-2 Information via Electronic File",
+      "edition": "08/2026",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/2026/nj_efw2.pdf",
+      "sha256": "d55c2bd962fcb92f3b4252c2dd36a96029fb88cb75a00af40f73c157cf654a7b",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
     },
     {
       "id": "us-nj-handbook-tdi-fli",
@@ -5382,6 +7121,32 @@
       "edition": "as published 2026-12-30, last amended 8-8-2018 (Ord. 6PSF-F)",
       "url": "https://ecode360.com/36680222",
       "sha256": "36f2ce0be619602a86952b3af033b73568de4d6ee364c47e7a71658183c653bf",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-nj-nj927-online-draft-2009",
+      "jurisdictions": [
+        "US-NJ"
+      ],
+      "agency": "New Jersey Department of Labor and Workforce Development",
+      "title": "NJ927, Employer's Quarterly Report, online form (draft with first quarter 2009 test data)",
+      "edition": "2009 draft",
+      "url": "https://www.nj.gov/labor/forms_pdfs/ea/On-Line20NJ92720Draft.pdf",
+      "sha256": "bd2804bc181ae53229d2b3fd7002c4c7250e0447fb67cb13565f9d3ddf8d31b2",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-nj-njw3m-2007",
+      "jurisdictions": [
+        "US-NJ"
+      ],
+      "agency": "New Jersey Division of Taxation",
+      "title": "NJ-W-3M, Gross Income Tax Reconciliation of Tax Withheld",
+      "edition": "10-07",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njw3m.pdf",
+      "sha256": "91cf4488e1428a7856124a6e266cf3c7ffcf04c7a05a1d55af629a77b0d6efe1",
       "fetched": "2026-12-30",
       "pages": 1
     },
@@ -5484,7 +7249,8 @@
     {
       "id": "us-nm-fyi330-2026",
       "jurisdictions": [
-        "US-NM"
+        "US-NM",
+        "w2-states.json"
       ],
       "agency": "New Mexico Taxation and Revenue Department",
       "title": "FYI-330, Income and Withholding Information Returns and Filing Methods",
@@ -5506,6 +7272,20 @@
       "sha256": "f9bf5e0372e3d1829ba803275f31c5f98b50949e2301be49873c5ee014b6f6b4",
       "fetched": "2026-12-29",
       "pages": 3,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-nm-trd41431-2026",
+      "jurisdictions": [
+        "US-NM"
+      ],
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "TRD-41431, Workers' Compensation Fee Return and Employees' Quarterly Wage and Withholding Report",
+      "edition": "Rev. 01/01/2026",
+      "url": "https://klvg4oyd4j.execute-api.us-west-2.amazonaws.com/prod/PublicFiles/34821a9573ca43e7b06dfad20f5183fd/95e739f2-10f6-48ab-876b-918d890ffd63/trd-41431.pdf",
+      "sha256": "90b4bf2565a269823d0876bafe2c92a8de6ac56c4f83d44a39e22c09a4ae4feb",
+      "fetched": "2026-12-30",
+      "pages": 15,
       "effectiveFrom": "2026-01-01"
     },
     {
@@ -5692,11 +7472,51 @@
       "pages": 1
     },
     {
+      "id": "us-ny-nys45-2026",
+      "jurisdictions": [
+        "US-NY"
+      ],
+      "agency": "New York State Department of Taxation and Finance / Department of Labor",
+      "title": "NYS-45, Quarterly Combined Withholding, Wage Reporting, and Unemployment Insurance Return",
+      "edition": "1/26",
+      "url": "https://www.tax.ny.gov/pdf/current_forms/wt/nys45_fill_in.pdf",
+      "sha256": "8c868706697c99ce638bab5d969c20adb350373fcb9b60f6dd61364058ce70a8",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-ny-nys45-web-file",
+      "jurisdictions": [
+        "US-NY"
+      ],
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "NYS-45 Web File instructions (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://www.tax.ny.gov/e-services/wcwf/",
+      "sha256": "9b299c363110d4f0aa3c76bff1047bb003e6e4176f9e2611ec399a8d823d55df",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ny-nys45i-2026",
+      "jurisdictions": [
+        "US-NY"
+      ],
+      "agency": "New York State Department of Taxation and Finance / Department of Labor",
+      "title": "NYS-45-I, Instructions for Form NYS-45",
+      "edition": "1/26",
+      "url": "https://www.tax.ny.gov/pdf/current_forms/wt/nys45i.pdf",
+      "sha256": "b2a54b19645cd93c05bf1b68d8249814d544ac67a5325861421bd2ac37f9d642",
+      "fetched": "2026-12-30",
+      "pages": 7
+    },
+    {
       "id": "us-ny-nys50",
       "jurisdictions": [
         "US-NY",
         "US-NY-NYC",
-        "US-NY-YONKERS"
+        "US-NY-YONKERS",
+        "w2-states.json"
       ],
       "agency": "New York State Department of Taxation and Finance",
       "title": "NYS-50 Employer's Guide to Unemployment Insurance, Wage Reporting, and Withholding Tax",
@@ -5809,6 +7629,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-ny-pub-72-5",
+      "jurisdictions": [
+        "US-NY"
+      ],
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "Publication 72.5, Electronic Reporting of Form NYS-45 Information",
+      "edition": "2/25",
+      "url": "https://www.tax.ny.gov/pdf/publications/withholding/pub72-5.pdf",
+      "sha256": "edf6eb224eb1c0cb95e4f66b6dbabf95f7351e611c41c144da3662964477a10a",
+      "fetched": "2026-12-30",
+      "pages": 17
+    },
+    {
       "id": "us-ny-tsbm-06-5i",
       "jurisdictions": [
         "US-NY",
@@ -5911,6 +7744,19 @@
       "fetched": "2026-12-29",
       "pages": 3,
       "effectiveFrom": "2026-08-01"
+    },
+    {
+      "id": "us-oh-bulk-guide-b-2026",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Taxation",
+      "title": "Bulk Filing Implementation Guide Part B, File Types and Formats",
+      "edition": "file of 01/22/2026, pages marked Revised January 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/Bulk%20Filing%20Guide/BulkFilingImplementationGuideB_OHTAX_01222026.pdf",
+      "sha256": "1c18be9093f97266b1aca4306f10930c74de50a91313210a173d5545249d09a6",
+      "fetched": "2026-12-30",
+      "pages": 70
     },
     {
       "id": "us-oh-daily-2025",
@@ -6053,6 +7899,19 @@
       "sha256": "919040e2926045f512279927c3d18bb1ef897f9ab590d39dbe4e2d56139d431d",
       "fetched": "2026-12-30",
       "pages": 21
+    },
+    {
+      "id": "us-oh-oac-4141-11-01",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Administrative Code",
+      "title": "Rule 4141-11-01",
+      "edition": "last updated September 10, 2026",
+      "url": "https://codes.ohio.gov/ohio-administrative-code/rule-4141-11-01",
+      "sha256": "751c625b3b8411ea2d3bd483c202033a70c997c7dd022ce95b3f5b1dad8b3ceb",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-oh-orc-4141-25",
@@ -6224,6 +8083,45 @@
       "effectiveFrom": "2026-08-01"
     },
     {
+      "id": "us-oh-small-business-guide-2026",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Taxation",
+      "title": "2026 Ohio Small Business Tax Guide",
+      "edition": "2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/documents/Small_Business_Tax_Guide_2026.pdf",
+      "sha256": "674c0f7b8eb7d86c8dc18fee4d31b33a239ceaf67dddc83e2c53832222c0c896",
+      "fetched": "2026-12-30",
+      "pages": 33
+    },
+    {
+      "id": "us-oh-ui-new-employers",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "UI Tax for New Employers",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/ui-tax-for-new-employers",
+      "sha256": "629e947b9c6b511a47d78b110ff25836b507cf61922e5ead998d01d40429dfae",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-oh-ui-quarterly-page",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "Filing Quarterly Reports",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/tax-resources/filing-quarterly-reports",
+      "sha256": "b380177737635c3cd612dfd6252f49d87ffa846f2d258c5fc7d9a463d2eb7815",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-oh-ui-rates-2026",
       "jurisdictions": [
         "US-OH"
@@ -6270,7 +8168,8 @@
     {
       "id": "us-oh-w2-specs-2026",
       "jurisdictions": [
-        "US-OH"
+        "US-OH",
+        "w2-states.json"
       ],
       "agency": "Ohio Department of Taxation",
       "title": "W-2 Upload Specifications",
@@ -6367,6 +8266,19 @@
       "pages": 6
     },
     {
+      "id": "us-ok-oes175",
+      "jurisdictions": [
+        "US-OK"
+      ],
+      "agency": "Oklahoma Employment Security Commission",
+      "title": "OES-175, Employer Handbook",
+      "edition": "Rev. 08-2024",
+      "url": "https://oklahoma.gov/content/dam/ok/en/oesc/documents/forms/OES-175.pdf",
+      "sha256": "6972bbc8558a9108cd5b4d5d6a872ac380f1c9a50ed0b7b95d137af08ac4ca0a",
+      "fetched": "2026-12-30",
+      "pages": 10
+    },
+    {
       "id": "us-ok-okw4",
       "jurisdictions": [
         "US-OK"
@@ -6397,7 +8309,8 @@
     {
       "id": "us-ok-ow2-2027",
       "jurisdictions": [
-        "US-OK"
+        "US-OK",
+        "w2-states.json"
       ],
       "agency": "Oklahoma Tax Commission",
       "title": "2027 Oklahoma Income Tax Withholding Tables (Packet OW-2)",
@@ -6407,6 +8320,19 @@
       "fetched": "2026-12-29",
       "pages": 20,
       "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-or-132",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Oregon Department of Revenue",
+      "title": "Form 132, Oregon Employee Detail Report",
+      "edition": "150-206-523 (2022)",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-132_206-523_2022.pdf",
+      "sha256": "559348160ebd0bf7be5ec520798c479176372e8203ed50fc3fb6ccd0c2c5d427",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-or-206-430-2026",
@@ -6506,6 +8432,18 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-or-iwire-faq",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Oregon Department of Revenue",
+      "title": "iWire frequently asked questions and troubleshooting (web page)",
+      "url": "https://www.oregon.gov/dor/programs/businesses/pages/iwire-troubleshooting.aspx",
+      "sha256": "9f6b0e1c56eabea8f07077cf7d0e0b12d2a94a3490cd8d9f62f45203dcee35a5",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-or-metro-multnomah-opt-2026",
       "jurisdictions": [
         "US-OR"
@@ -6603,6 +8541,19 @@
       "sha256": "a2e959e677bfda863b35807039deaae91899308365d42971cef2123cd5ff93a5",
       "fetched": "2026-12-30",
       "pages": 1
+    },
+    {
+      "id": "us-or-oq",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Oregon Department of Revenue",
+      "title": "Form OQ, Oregon Quarterly Tax Report",
+      "edition": "150-206-521 (Rev. 08-18-22)",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-oq_206-521_2022.pdf",
+      "sha256": "a084b8888c1fa141dc78c73233885d5117b7f7f22abd97c123101dacd6b63ba5",
+      "fetched": "2026-12-30",
+      "pages": 2
     },
     {
       "id": "us-or-or-w-4-2026",
@@ -6763,6 +8714,19 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-or-w2-specs-2024",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Oregon Department of Revenue",
+      "title": "W-2 File Specifications (iWire)",
+      "edition": "final 2024 v4",
+      "url": "https://www.oregon.gov/dor/programs/businesses/Documents/iWire-w2-specifications%20pdf%20final%202024%20v4.pdf",
+      "sha256": "39ef2a26fd28ec2c5a8ca148f7208849b4ee3ca01609ba66c523783a3dd77946",
+      "fetched": "2026-12-30",
+      "pages": 6
     },
     {
       "id": "us-or-wbf-2027",
@@ -7138,9 +9102,35 @@
       "pages": 1
     },
     {
-      "id": "us-pa-rev415",
+      "id": "us-pa-rev1667-2022",
       "jurisdictions": [
         "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-1667, Annual Withholding Reconciliation Statement",
+      "edition": "(SU) MOD 03-22",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforbusinesses/employerwithholding/documents/rev-1667.pdf",
+      "sha256": "ae19795f690c1a01252b3897ccac6aee9cca82538df117547155fd31edc32aaa",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-rev1667-spec",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "REV-1667 Annual Withholding Reconciliation Statement (Transmittal), myPATH file import specifications (web page)",
+      "url": "https://www.pa.gov/agencies/revenue/resources/mypath/multi-import/employer-withholding-file-upload-specs/rev-1667-annual-withholding-reconciliation-statement-transmittal",
+      "sha256": "5bb23cbad58b42608fdfb90b876f57926ac9a0aadbdbdf7043063c3aaa10ae65",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-rev415",
+      "jurisdictions": [
+        "US-PA",
+        "w2-states.json"
       ],
       "agency": "Pennsylvania Department of Revenue",
       "title": "REV-415, Employer Withholding Information Guide",
@@ -7178,6 +9168,19 @@
       "effectiveFrom": "2022-11-01"
     },
     {
+      "id": "us-pa-uc-file-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Labor and Industry",
+      "title": "File Unemployment Compensation Quarterly Wage/Tax Reports",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://www.pa.gov/services/dli/file-unemployment-compensation-quarterly-wage-tax-reports",
+      "sha256": "fc92563b9f8a7095c1afd57b87b5f98b355a2ded55b268c603fdd445f15bef0b",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-pa-uc2010",
       "jurisdictions": [
         "US-PA"
@@ -7189,6 +9192,56 @@
       "sha256": "2e47b686f89d0190e687bd8cdf82957c33facc38e76ef81e9c95f76287937404",
       "fetched": "2026-12-29",
       "pages": 40
+    },
+    {
+      "id": "us-pa-uc2010-2025-11",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Labor and Industry, Office of UC Tax Services",
+      "title": "UC-2010, File Layouts and Formats for Electronic Reporting of PA Quarterly UC Wage and Tax Data",
+      "edition": "REV 11-25",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/uc-forms/uc-2010.pdf",
+      "sha256": "2e47b686f89d0190e687bd8cdf82957c33facc38e76ef81e9c95f76287937404",
+      "fetched": "2026-12-30",
+      "pages": 40
+    },
+    {
+      "id": "us-pa-uc2ins",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Labor and Industry",
+      "title": "Instructions for Completing PA UC Quarterly Tax Forms (UC-2, UC-2A, UC-2B)",
+      "edition": "UC-2INS REV 09-23",
+      "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/dli/documents/uc/uc-forms/uc-2ins.pdf",
+      "sha256": "f9a7f55d958b586c35fdf6c89b47ac894ab1a05e762f44e6e97035084e14deb0",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-pa-w2-efw2-page",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "PA W-2 Wage Records (EFW2), myPATH file import (web page)",
+      "url": "https://www.pa.gov/agencies/revenue/resources/mypath/multi-import/employer-withholding-file-upload-specs/pa-w-2-wage-records-efw2",
+      "sha256": "efd1fa8de85e080bd62e66caa30c4e60271247b1ade4ffc160c56c370928af90",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-w3-upload-spec",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Revenue",
+      "title": "Employer W-3, myPATH file import specifications (web page)",
+      "url": "https://www.pa.gov/agencies/revenue/resources/mypath/multi-import/employer-withholding-file-upload-specs/employer-w-3",
+      "sha256": "411b41d46832a4509b91523e6dd33230d2413707c567f0df7cb30b544f8d5384",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-pa-withholding-page",
@@ -7298,6 +9351,21 @@
       "pages": 101
     },
     {
+      "id": "us-pr-pub-26-01",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Departamento de Hacienda, Puerto Rico",
+      "title": "Publication 26-01, Form 499R-2/W-2PR (Copy A) Electronic Filing Requirements for Tax Year 2026 (EFW2PR)",
+      "edition": "Tax year 2026",
+      "url": "https://hacienda.pr.gov/sites/default/files/publicaciones/2026/10/publication_26-01.pdf",
+      "sha256": "2d75de2bc548c7218585bfeb363486de28bdd3e6f294c37202822e016eb291dc",
+      "fetched": "2026-12-30",
+      "pages": 57,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-pr-regulations-2026",
       "jurisdictions": [
         "US-PR"
@@ -7352,6 +9420,59 @@
       "effectiveFrom": "2017-01-01"
     },
     {
+      "id": "us-ri-filing-2025-12",
+      "jurisdictions": [
+        "US-RI",
+        "w2-states.json"
+      ],
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Withholding Tax Filing and Transmittal Requirements",
+      "edition": "12/30/2025",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-01/Withholding%20Filing%20Requirements_12302025.pdf",
+      "sha256": "97e1d5956b9774e77f427491f74515bbf922b557afcd9d7d4fde4547566d1539",
+      "fetched": "2026-12-30",
+      "pages": 19
+    },
+    {
+      "id": "us-ri-ri941-2020",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Form RI-941, Employer's Quarterly Tax Return and Reconciliation",
+      "edition": "Revised 10/2020",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2022-03/941-quarterly-return_w.pdf",
+      "sha256": "ea995c4444612bfa85cccfaeb1bca94430591303032f7fbdd0e441cd519fa206",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ri-ri941-instr-2023",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Form RI-941 Instructions",
+      "edition": "2023",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2023-01/RI-941%20Instructions_2023.pdf",
+      "sha256": "d2cdbd8f3820c6bb080375d39e053ae43db13e73aee3aa40500998b0ae2dd2e3",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ri-wtm-2020",
+      "jurisdictions": [
+        "US-RI"
+      ],
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Form WTM (RI-941M), Withholding Tax Return Monthly",
+      "edition": "Revised 10/2020",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/forms/2021/Withholding/WTM_w.pdf",
+      "sha256": "d74eca1d61349fa79e2ab30f1ab55e46ecd401b3d79a4608d1e63fd653243bc7",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-sc-rates-2026",
       "jurisdictions": [
         "US-SC"
@@ -7380,6 +9501,47 @@
       "pages": 1,
       "effectiveFrom": "2027-01-01",
       "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-sc-rs1-2026",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "South Carolina Department of Revenue",
+      "title": "RS-1, W-2 and 1099 Filing Instructions and Specifications, For Tax Year 2026",
+      "edition": "December 2026",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/RS1.pdf",
+      "sha256": "d45c79569cb7094462529d80c6981fa3a1269f5fcfa6ea6f6a208754c6681120",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-sc-suits-2023-10",
+      "jurisdictions": [
+        "US-SC"
+      ],
+      "agency": "South Carolina Department of Employment and Workforce",
+      "title": "SUITS Wage Report and Payment File Specifications",
+      "edition": "Version 1.6, October 25, 2023",
+      "url": "https://dew.sc.gov/sites/dew/files/Documents/SUITS-%20Wage%20Report%20and%20Payment%20File%20Specification%20version%201.6%2010.25.2023.pdf",
+      "sha256": "f9840975b09f4a2ad37c9f3a28218c46512b9c281b69f84f0c9436868f986c65",
+      "fetched": "2026-12-30",
+      "pages": 91
+    },
+    {
+      "id": "us-sc-ui-handbook-2026-10",
+      "jurisdictions": [
+        "US-SC"
+      ],
+      "agency": "South Carolina Department of Employment and Workforce",
+      "title": "Employer Handbook, a guide to the unemployment insurance program for employers",
+      "edition": "As of October 2026",
+      "url": "https://dew.sc.gov/sites/dew/files/Documents/Employer%20Handbook_As%20of%2010.2026.pdf",
+      "sha256": "04d69d6054c02e715e26f4d0f7b5a0894068f141f8e598105ddb464d886f9e56",
+      "fetched": "2026-12-30",
+      "pages": 30
     },
     {
       "id": "us-sc-w4-2026",
@@ -7485,6 +9647,32 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-sc-wh1605",
+      "jurisdictions": [
+        "US-SC"
+      ],
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1605, SC Withholding Quarterly Tax Return",
+      "edition": "Rev. 8/29/23, instructions Rev. 1/9/24",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1605.pdf",
+      "sha256": "1149ef04f89002d072d0d9f5273203da8d1728226749fe6fe30385c680cb5c73",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-sc-wh1606",
+      "jurisdictions": [
+        "US-SC"
+      ],
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1606, SC Withholding Fourth Quarter and Annual Reconciliation Return",
+      "edition": "Rev. 8/29/23, instructions Rev. 1/4/24",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1606.pdf",
+      "sha256": "ebd10480efebd2da8da32ad397ca39c8fb15ec7a4da85d0999e65c9ff4b93bbc",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
       "id": "us-sc-withholding-faq",
       "jurisdictions": [
         "US-SC"
@@ -7496,6 +9684,19 @@
       "sha256": "ee66d0a4423610709741e20edf67fffdb2d43206009eb13c1aa4e3255a09156b",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-sd-form21-2019",
+      "jurisdictions": [
+        "US-SD"
+      ],
+      "agency": "South Dakota Department of Labor and Regulation, Reemployment Assistance Tax Division",
+      "title": "Form 21, Employer's Reemployment Assistance Quarterly Report",
+      "edition": "rev. 07/19",
+      "url": "https://dlr.sd.gov/ra/forms/form21.pdf",
+      "sha256": "6c71cf05724f3acc0782b495d9a6b4d5f2f44485b564982548c3e7fab0e1cd83",
+      "fetched": "2026-12-30",
+      "pages": 6
     },
     {
       "id": "us-sd-ra-faq",
@@ -7527,6 +9728,32 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-sd-ui-cd",
+      "jurisdictions": [
+        "US-SD"
+      ],
+      "agency": "South Dakota Department of Labor and Regulation",
+      "title": "Instructions for Reporting Wages by CD or DVD (\"E\" Record Format)",
+      "edition": "read 2026-12-30",
+      "url": "https://dlr.sd.gov/ra/documents/instructions_for_reporting_on_cd_dvd.pdf",
+      "sha256": "66e59be9fab853029c9b24f063c2ea771fadb1233ef57fc40ccccd93e06df4c0",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-sd-ui-handbook-2022-07",
+      "jurisdictions": [
+        "US-SD"
+      ],
+      "agency": "South Dakota Department of Labor and Regulation",
+      "title": "Reemployment Assistance employer handbook",
+      "edition": "July 2022",
+      "url": "https://dlr.sd.gov/ra/businesses/documents/rahandbookforemployers.pdf",
+      "sha256": "269085a2ab475c340a2a5a1be64e410f03bf67dccd1e81d5e16d2dd1d0821e44",
+      "fetched": "2026-12-30",
+      "pages": 25
+    },
+    {
       "id": "us-sd-wage",
       "jurisdictions": [
         "US-SD"
@@ -7538,6 +9765,21 @@
       "sha256": "0b999aae231ccfef074977e4ba37cee95cda66d701b6261c8b066a08161a3ce8",
       "fetched": "2026-12-30",
       "pages": 1
+    },
+    {
+      "id": "us-ssa-efw2-2025",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Social Security Administration",
+      "title": "Publication 42-007, Specifications for Filing Forms W-2 Electronically (EFW2), Tax Year 2025",
+      "edition": "copy offered by the Montana Department of Revenue",
+      "url": "https://revenuefiles.mt.gov/files/Online-Services/transaction-portal/2025-SSA-EFW2-Specifications.pdf",
+      "sha256": "75555a7333f76f4c70a795bdd9775f49cf26e347cf075de0ae5d691ca309ca57",
+      "fetched": "2026-12-30",
+      "pages": 118,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
     },
     {
       "id": "us-tn-ui-rates",
@@ -7553,6 +9795,45 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-tx-due-dates",
+      "jurisdictions": [
+        "US-TX"
+      ],
+      "agency": "Texas Workforce Commission",
+      "title": "Tax Report & Payment Due Dates (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://www.twc.texas.gov/programs/unemployment-tax/tax-report-payment-due-dates",
+      "sha256": "7187d53042e25a8d363a7ea9059b456546214b152055f529ab75a970773e8052",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-tx-filing-options",
+      "jurisdictions": [
+        "US-TX"
+      ],
+      "agency": "Texas Workforce Commission",
+      "title": "Employer's Quarterly Wage Report Filing Options (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://www.twc.texas.gov/programs/unemployment-tax/employers-quarterly-wage-report-filing-options",
+      "sha256": "d23a94c5d505a6adea71172ade9dc77abe0cf950ef34d76f3f091a7352083f49",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-tx-icesa-quickfile",
+      "jurisdictions": [
+        "US-TX"
+      ],
+      "agency": "Texas Workforce Commission",
+      "title": "ICESA Format, QuickFile Wage Reporting Program",
+      "edition": "undated (its examples are from 2002 and 2013)",
+      "url": "https://www.twc.texas.gov/sites/default/files/ui/docs/icesa-tape-format-with-c3-c4-mwr-allocation-data-information-twc.pdf",
+      "sha256": "79fecdc4bb1a56386b649effde70f0afbe3473ff520767fb60d22dcf27fc404c",
+      "fetched": "2026-12-30",
+      "pages": 14
     },
     {
       "id": "us-tx-rates",
@@ -7581,6 +9862,32 @@
       "sha256": "af5969131a9025f2b1e079be13751fa1cfa48b4e6df652b22e23a3137a7a4ad9",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-tx-txus-announcement",
+      "jurisdictions": [
+        "US-TX"
+      ],
+      "agency": "Texas Workforce Commission",
+      "title": "Texas Unemployment System (TxUS) - Coming Soon! (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://www.twc.texas.gov/programs/unemployment-tax/texas-unemployment-system-txus-announcement",
+      "sha256": "0751f9e07f2e7c995a31072b75a193e56d496d5589107879ccd696acbfbc2225",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-tx-txus-file-specs",
+      "jurisdictions": [
+        "US-TX"
+      ],
+      "agency": "Texas Workforce Commission",
+      "title": "Texas Unemployment System (TxUS): Employer's Guide to Wage Report Specifications",
+      "edition": "Revised 12/15/2026",
+      "url": "https://www.twc.texas.gov/sites/default/files/ui/docs/txus-wage-report-and-and-payment-file-specifications-twc.pdf",
+      "sha256": "7e7e2b04d35d0f033285ed52dbbbe6d2c95e01701e471c9c9f178cff828ad432",
+      "fetched": "2026-12-30",
+      "pages": 176
     },
     {
       "id": "us-tx-your-rates-2026",
@@ -7643,6 +9950,32 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-ut-ui-handbook",
+      "jurisdictions": [
+        "US-UT"
+      ],
+      "agency": "Utah Department of Workforce Services",
+      "title": "Utah unemployment insurance employer handbook",
+      "edition": "read 2026-12-30",
+      "url": "https://jobs.utah.gov/ui/employer/public/handbook/Employer_Handbook.pdf",
+      "sha256": "89ffcf4705ef06d9e40f3d5daec0914861cd1ba59a8889d3746a8ca69683f1c3",
+      "fetched": "2026-12-30",
+      "pages": 52
+    },
+    {
+      "id": "us-ut-ui-mmref",
+      "jurisdictions": [
+        "US-UT"
+      ],
+      "agency": "Utah Department of Workforce Services",
+      "title": "MMREF Format RE Record (RE/RS/RT) Specifications",
+      "edition": "web page, read 2026-12-30",
+      "url": "https://jobs.utah.gov/ui/Employer/Public/MMREFFileReport.aspx",
+      "sha256": "6200ea569f3dc1b51d28d7cdd7622420231af9736bde2e0c24fa019c79e115e2",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-va-faq",
       "jurisdictions": [
         "US-VA"
@@ -7658,7 +9991,8 @@
     {
       "id": "us-va-guide-2026",
       "jurisdictions": [
-        "US-VA"
+        "US-VA",
+        "w2-states.json"
       ],
       "agency": "Virginia Department of Taxation",
       "title": "Income Tax Withholding Guide for Employers",
@@ -7739,6 +10073,32 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-va-va15-2026",
+      "jurisdictions": [
+        "US-VA"
+      ],
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-15, Employer's Voucher for Payment of Virginia Income Tax Withheld (Semi-Weekly)",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-15-any.pdf",
+      "sha256": "1c632932e294ab583a41da4b1ba3872f68f5021151bd33b5cec3df7e0fac4d08",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-va-va16-2026",
+      "jurisdictions": [
+        "US-VA"
+      ],
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-16, Employer's Quarterly Reconciliation and Return of Virginia Income Tax Withheld",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-16-any.pdf",
+      "sha256": "f8660c407acc6dd29e93d5649b4e529e84846bafbb04f510ad8593943d3f3b37",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
       "id": "us-va-va4-2026",
       "jurisdictions": [
         "US-VA"
@@ -7750,6 +10110,58 @@
       "sha256": "21cc7741c6da712f6439310370e7b2e76af0e66f8454bac96d6938e4c9d6daaa",
       "fetched": "2026-12-29",
       "pages": 2
+    },
+    {
+      "id": "us-va-va5-monthly-2026",
+      "jurisdictions": [
+        "US-VA"
+      ],
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-5, Employer's Return of Virginia Income Tax Withheld (monthly)",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-5-monthly-any.pdf",
+      "sha256": "679d583dee3760650903250f1b453df3a0c72863bbb190ff945c99a74c4043b2",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-va-va5-quarterly-2026",
+      "jurisdictions": [
+        "US-VA"
+      ],
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-5, Employer's Return of Virginia Income Tax Withheld (quarterly)",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-5-quarterly-any.pdf",
+      "sha256": "bf96806d8af7b6e8c423775120c34b2d65dbb22806cfea65d00b8aa31f2e6022",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-va-va6-2026",
+      "jurisdictions": [
+        "US-VA"
+      ],
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-6, Employer's Annual or Final Summary of Virginia Income Tax Withheld Return",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-6-any.pdf",
+      "sha256": "b427c407c96f3735e477f30488cc77115c8cb6c1123ebe9e84f7183c32003ed2",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-va-webupload-w2-2025",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Virginia Department of Taxation",
+      "title": "Web Upload Guide for W-2s, W2-Cs, and 1099s",
+      "edition": "Revised 1/2025",
+      "url": "https://www.tax.virginia.gov/sites/default/files/inline-files/web-upload-w2-1099-guide.pdf",
+      "sha256": "319b75107409da434dc7b34e0f9c646a8d235a740054f5bdeabd99c4960abb73",
+      "fetched": "2026-12-30",
+      "pages": 35
     },
     {
       "id": "us-vi-base-2027",
@@ -7782,6 +10194,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-vt-c101-2017-10",
+      "jurisdictions": [
+        "US-VT"
+      ],
+      "agency": "Vermont Department of Labor",
+      "title": "C-101, Employer's Quarterly Wage and Contribution Report, with instructions",
+      "edition": "C-101 (10/17)",
+      "url": "https://labor.vermont.gov/sites/labor/files/doc_library/C-101-Form-and-Instructions_0.pdf",
+      "sha256": "e470b88b1adbde0245ee14a5c7cb5148b85eb552f2da59a0cfe897971349e037",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
       "id": "us-vt-ccc",
       "jurisdictions": [
         "US-VT"
@@ -7793,6 +10218,21 @@
       "sha256": "0683403171da1805d0db8cd5afc32a25f7cfbc0b2308f78318a8e6dcae66ea5d",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-vt-gb1118-2025",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Vermont Department of Taxes",
+      "title": "GB-1118, 2025 Vermont Electronic W-2 (EFW-2) Filing Specifications",
+      "edition": "Revised November 2025",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/GB-1118.pdf",
+      "sha256": "c2221783264e1d7d67b47b28fcb775deffc30e77178a0950a32d9a3c6ba2404e",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
     },
     {
       "id": "us-vt-gb1326",
@@ -7807,6 +10247,33 @@
       "fetched": "2026-12-29",
       "pages": 7,
       "effectiveFrom": "2024-07-01"
+    },
+    {
+      "id": "us-vt-ui-icesa-2026",
+      "jurisdictions": [
+        "US-VT"
+      ],
+      "agency": "Vermont Department of Labor",
+      "title": "Specifications and Instructions for 3rd Party Quarterly Wage and Contribution Report (ICESA)",
+      "edition": "read 2026-12-30; its example is of 2026",
+      "url": "https://labor.vermont.gov/sites/labor/files/documents/ICESA%20Specifications.pdf",
+      "sha256": "16d86dad24d9291827f6e8eb4e8067f0f3e27399b57ec3da73774473ca02ce6a",
+      "fetched": "2026-12-30",
+      "pages": 8
+    },
+    {
+      "id": "us-vt-wht434",
+      "jurisdictions": [
+        "US-VT",
+        "w2-states.json"
+      ],
+      "agency": "Vermont Department of Taxes",
+      "title": "Form WHT-434, Annual Withholding Reconciliation",
+      "edition": "Rev. 12/20",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/WHT-434.pdf",
+      "sha256": "43a8acef9808965859e0bc0bd97322d53277fa9b8e985014bc0f6c83b3f4b8c8",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-vt-wht436-2025",
@@ -7824,6 +10291,19 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-vt-wht436-instr",
+      "jurisdictions": [
+        "US-VT"
+      ],
+      "agency": "Vermont Department of Taxes",
+      "title": "Form WHT-436 Instructions",
+      "edition": "Rev. 06/24",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/WHT-436%20Instr.pdf",
+      "sha256": "b7f9e3cdaf2aa89be8a729df5a59534d7fe5089538cefe33a47d28973f208618",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
       "id": "us-wa-eams",
       "jurisdictions": [
         "US-WA"
@@ -7835,6 +10315,19 @@
       "sha256": "e9d6bf48d3e50ba15e831439114402ad7f91f4fbd65663f9af444749c389a276",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-wa-esd-bulk-icesa-2026-09",
+      "jurisdictions": [
+        "US-WA"
+      ],
+      "agency": "Washington State Employment Security Department",
+      "title": "ICESA Washington Bulk Format Specification",
+      "edition": "Revised September 2026",
+      "url": "https://esd.wa.gov/media/pdf/1779/icesa-bulk-filing-specspdf",
+      "sha256": "83572e4330ef784f816481c8ec30d90e21c00c2c238797ffacff4fca641b6e23",
+      "fetched": "2026-12-30",
+      "pages": 15
     },
     {
       "id": "us-wa-lni-2027",
@@ -7865,6 +10358,45 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-wa-paid-leave-csv-v8",
+      "jurisdictions": [
+        "US-WA"
+      ],
+      "agency": "Washington State Employment Security Department",
+      "title": ".CSV File Specifications (v8), Paid Leave & WA Cares - Quarterly Wage Reporting",
+      "edition": "Updated May 2024",
+      "url": "https://paidleave.wa.gov/app/uploads/2023/08/Paid-Leave-and-WA-Cares-CSV-File-Specifications-v8.1-2025.08.pdf",
+      "sha256": "ea36b351736861840c64d9489b070389127df7e37e36535565b36e1124736cc6",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
+      "id": "us-wa-paid-leave-icesa-v8",
+      "jurisdictions": [
+        "US-WA"
+      ],
+      "agency": "Washington State Employment Security Department",
+      "title": "Bulk (ICESA) File Specifications (v8.2), Paid Leave & WA Cares - Quarterly Wage Reporting",
+      "edition": "Updated February 2025 (the page footers say v8.3)",
+      "url": "https://paidleave.wa.gov/app/uploads/2022/04/Paid-Leave-and-WA-Cares-Bulk-ICESA-File-Specifications-v8-May-2023-5.pdf",
+      "sha256": "7cc0f471c511b9947630730615dac22d41d13f1b84554cea60a9915ff9f6c70a",
+      "fetched": "2026-12-30",
+      "pages": 13
+    },
+    {
+      "id": "us-wa-quarterly-reports-page",
+      "jurisdictions": [
+        "US-WA"
+      ],
+      "agency": "Washington State Employment Security Department",
+      "title": "How to file your quarterly tax and wage reports (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://esd.wa.gov/employer-requirements/quarterly-reports/how-file-your-quarterly-tax-and-wage-reports",
+      "sha256": "16004b34827279aa4ec7399a42f2cb7752a4cfc7dc91577a360e29f57b2d21bc",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-wa-tax-table-2027",
@@ -7927,6 +10459,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-wi-pub172-2026-01",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "Wisconsin Department of Revenue",
+      "title": "Publication 172, Annual W-2, W-2C, 1099-R... Electronic Reporting",
+      "edition": "1/26",
+      "url": "https://www.revenue.wi.gov/DOR%20Publications/pb172.pdf",
+      "sha256": "fe5360a6b8cb095dff8d716836f426cec79fa149d8e37079fe1db00d691c28a6",
+      "fetched": "2026-12-30",
+      "pages": 18
+    },
+    {
       "id": "us-wi-w166-2026",
       "jurisdictions": [
         "US-WI"
@@ -7956,7 +10501,8 @@
     {
       "id": "us-wi-wtu-2026",
       "jurisdictions": [
-        "US-WI"
+        "US-WI",
+        "w2-states.json"
       ],
       "agency": "Wisconsin Department of Revenue",
       "title": "Withholding Tax Update 26-1 (WTU-001)",
@@ -7995,6 +10541,34 @@
       "effectiveFrom": "2026-01-01"
     },
     {
+      "id": "us-wv-it101q",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "West Virginia Tax Division",
+      "title": "WV/IT-101Q, Employer's Quarterly Return of Income Tax Withheld",
+      "edition": "rtL049 v.38",
+      "url": "https://tax.wv.gov/Documents/Withholding/it101q.pdf",
+      "sha256": "6b2b4a28d17aa4880b22410d7a4ac8fbf2cc5d38852ea5c98f615df312b095a9",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-wv-it103-2025",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "West Virginia Tax Division",
+      "title": "WV/IT-103, West Virginia Withholding Year End Reconciliation, 2025",
+      "edition": "rtL103 v.3",
+      "url": "https://tax.wv.gov/Documents/Withholding/2025/it103.2025.pdf",
+      "sha256": "d90b2bdf81ece7ce4df7ed5aae57d070e614312406d5502f03ee758725dd42a0",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
       "id": "us-wv-it104",
       "jurisdictions": [
         "US-WV"
@@ -8019,6 +10593,21 @@
       "sha256": "c1802244a337e13de2354ac38e0c72310ab82feb703211e718ce9d9d1384237a",
       "fetched": "2026-12-29",
       "pages": 1
+    },
+    {
+      "id": "us-wv-it105-2025",
+      "jurisdictions": [
+        "w2-states.json"
+      ],
+      "agency": "West Virginia Tax Division",
+      "title": "WV/IT-105, electronic filing specifications for W-2s and Form WV/IT-103",
+      "edition": "09/2025",
+      "url": "https://tax.wv.gov/Documents/Withholding/2025/it105.2025.pdf",
+      "sha256": "4590df612dcf87d4b923b92f1f68fd79c3db8b4436e7c30633f906629c604090",
+      "fetched": "2026-12-30",
+      "pages": 11,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
     },
     {
       "id": "us-wv-ratecut-2026",
