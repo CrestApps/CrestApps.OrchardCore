@@ -16,9 +16,9 @@ public class IncomeTaxRulesEndingViewModel
     public bool LinksToRules { get; set; }
 
     /// <summary>
-    /// Gets or sets whether it links to the site's recipes.
+    /// Gets or sets whether it links to 'Payroll tax updates', where the next rules are added.
     /// </summary>
-    public bool LinksToRecipes { get; set; }
+    public bool LinksToUpdates { get; set; }
 }
 
 /// <summary>

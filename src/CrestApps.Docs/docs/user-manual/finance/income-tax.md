@@ -49,8 +49,8 @@ When a rate changes, give the current version a last day under **To** and add a 
 
 A country's rules are for a year. From 45 days before the last pay date they cover, **Pay runs** and **Income tax rules** show **Income tax rules are running out**, with each tax and its last pay date, for the taxes an employer is registered for. The people who can manage income tax rules get a notification too, once for each tax. A pay run with a later pay date stops until the next rules are there, so act before then:
 
-1. When the message names a recipe, open the link and run it from **Tools** → **Recipes**.
-2. When it says there is no recipe on this site yet, update the site, or add a version of each rule from the next day yourself.
+1. When the message says the next rules are ready to add, open the link. On **Payroll tax updates**, choose **Review** for the country or state, look at what each rule changes, and add them.
+2. When it says there is no recipe with the next rules on this site yet, update the site, or add a version of each rule from the next day yourself.
 
 If a tax was abolished and nothing replaces it, check **Ends for good** on its last version, and it is no longer listed.
 
