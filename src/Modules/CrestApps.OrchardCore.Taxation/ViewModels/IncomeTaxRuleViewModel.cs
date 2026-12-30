@@ -159,6 +159,10 @@ public class IncomeTaxFixedAmountViewModel
 
     public string QuarterlyAmount { get; set; }
 
+    public string MonthlyAmount { get; set; }
+
+    public string MonthlyThreshold { get; set; }
+
     /// <summary>
     /// Gets or sets each payer's own value: empty, an amount for each hour or the part of the employee's tax the payer pays.
     /// </summary>

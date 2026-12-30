@@ -89,6 +89,7 @@ public static class PayrollCoreServiceCollectionExtensions
         services.AddSourceAccess<PayRunSourceAccess>();
         services.AddSourceAccess<PayStatementSourceAccess>();
         services.TryAddScoped<PayRunInputImporter>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxJurisdictionProvider, EmployerIncomeTaxJurisdictionProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, EarningsPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, RetroPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, TipCreditPayCalculationStep>());

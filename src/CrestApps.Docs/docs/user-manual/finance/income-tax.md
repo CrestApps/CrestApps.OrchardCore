@@ -82,7 +82,42 @@ For a nonresident alien, check **Nonresident alien** on the Form W-4 election: t
 
 A bonus paid on its own in a period is withheld on the period's total pay less what was already withheld on, unless the run uses the flat method (22%). Supplemental pay over 1,000,000 in a year is always withheld at 37%.
 
-State and local taxes are added as income tax rules. For a state that withholds by the annualized method of its withholding guide (such as Michigan, Massachusetts or Virginia), add a **State income tax (withholding certificate)** rule for the state's jurisdiction (such as US-MI) with its brackets table and amounts: the no-tax threshold, the standard and head of household deductions, the exemption amounts, and for Massachusetts the Social Security and Medicare it deducts (US-SS-EE, US-MED-EE, US-MED-ADD) up to 2,000 a year. On each pay profile, add a **Tax election** for the state from the person's state certificate: exemptions, exemptions for age or blindness, head of household, extra withholding or exempt. A city tax, such as Detroit's, is a **Flat rate** rule for the city's jurisdiction (US-MI-DETROIT) with its resident and nonresident rates as two rules in one group. The person's city comes from their home address, and where they work from their work site or the employer. The federal returns and W-2s come with **United States Payroll Filings**: see [Liabilities and filings](./payroll-filings.md).
+### State and local payroll taxes
+
+Rules for most states come with the site, a recipe for each state and year: income tax withholding, unemployment insurance, and disability, paid leave and other wage taxes. [Payroll tax coverage](./payroll-tax-coverage.md) lists what is included and what isn't.
+
+1. On the company page, add a registration for each state you pay people in, and enter the unemployment rate the state assigned you under **Assigned rates**.
+2. Open **Commerce** → **Taxation** → **Payroll tax updates**. It lists the places this site uses that have rules to add. Choose **Review**, look at what will be added, and choose **Add rules**. A rule someone changed on this site is shown beside the shipped one and is replaced only when you check it.
+3. Open **Commerce** → **Taxation** → **Payroll tax coverage** and choose the year. **Pay runs can stop: a rule is missing** marks a jurisdiction with a tax you have to add or have someone else calculate.
+4. On each pay profile, add a **Tax election** for the state from the person's state certificate. Type the state's code (such as US-GA), and the form's own lines appear. A person with no certificate is withheld as the state says for someone who gave none.
+
+Do the same each December for the new year: rules end with their year, and a pay run after that stops until the next ones are added.
+
+#### People who live and work in different states
+
+The state a person works in withholds first. The home state's tax follows its own rule: nothing where the two states have an agreement and the person's exemption form is on file, else the home state's tax less the other state's, or nothing. Enter the exemption form as an election of the state of work.
+
+Unemployment insurance goes to one state for all of a person's work. It is the state of their work site; choose another under **Unemployment insurance** on the pay profile. When someone moves, enter the new address with **Moved on**, so pay for earlier days keeps the earlier state's taxes.
+
+#### Cities, counties and school districts
+
+- **By place**: a city tax such as St. Louis's follows the person's home city and work site.
+- **By code**: Pennsylvania's earned income and local services taxes, Indiana's county tax and Ohio's school district tax follow the code on the person's state election, such as the PSD code of the Residency Certification Form. A pay run stops when the code is missing or isn't in the list.
+- A tax that doesn't ship is a **Flat rate** rule for the city's jurisdiction, such as US-MI-DETROIT, with its resident and nonresident rates as two rules in one group.
+- **Ohio cities**: the site has no rates for them. Look up the city's rate, and add a rule for work there. A pay in a city with no rule shows a warning.
+- **Kentucky**: rules ship for the places whose rate could be read. Where a city and its county both have a tax, ask the city whether one is taken off the other before you add both to a work site's address.
+- **Denver**: the monthly tax is taken once the month's pay in Denver reaches 500. When another employer already withholds it (Form TD 269), check **Denver employee occupational privilege tax** under the programs the person is exempt from. The company still pays its own part.
+- **Newark and Jersey City**: the company pays these, and owes nothing for a quarter with a payroll under 2,500. The site doesn't check that amount: delete the city's rule if the company is always under it.
+
+#### A tax someone else calculates
+
+A pay run stops when a tax the company may owe wasn't calculated. If an outside provider calculates and pays it, add an exception with a last day under **Taxes calculated elsewhere** on the company page. Until that day the run shows a warning instead.
+
+#### Pay that a state counts differently
+
+Some states tax what the federal government doesn't, such as a 401(k) deferral in Pennsylvania or a health savings account in California. The site knows this from the W-2 box chosen on the pay code. For anything else, such as health premiums of a cafeteria plan in New Jersey, open the pay code and add the state under **States that differ**.
+
+The federal returns and W-2s come with **United States Payroll Filings**: see [Liabilities and filings](./payroll-filings.md).
 
 <YouTube video="payroll-us-state-and-local-taxes" title="Video of state and local taxes" />
 

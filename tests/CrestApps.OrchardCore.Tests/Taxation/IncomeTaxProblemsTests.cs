@@ -138,7 +138,8 @@ public sealed class IncomeTaxProblemsTests
         request.HomeJurisdictions = ["US", "US-MI", "US-MI-DETROIT"];
         request.WorkJurisdictions = ["US", "US-MI", "US-MI-FLINT"];
 
-        Assert.Equal("US-MI-DETROIT-R", Assert.Single(await ProblemsAsync(shipped.Provider(), request)).TaxCode);
+        // The state's own taxes are missing too: they are other problems.
+        Assert.Equal("US-MI-DETROIT-R", Assert.Single(await ProblemsAsync(shipped.Provider(), request), problem => problem.Code == IncomeTaxProblemCodes.RuleEnded).TaxCode);
     }
 
     [Fact]

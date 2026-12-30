@@ -639,6 +639,60 @@ A resident of a taxing city pays only its resident rate; anyone else who works i
 
 Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.NonresidentAlien`): for a form from 2020 or later, the rule's `NonresidentAlienAddition` parameter (`UnitedStatesIncomeTax.NonresidentAlienAddition`, 16,100 in the 2026 recipe, from Publication 15-T) is added to the year's wages before withholding.
 
+### United States: shipped state and local rules
+
+Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, with the state's income tax, unemployment insurance, disability, paid leave, other wage taxes and local taxes. The user manual's [Payroll tax coverage](../user-manual/finance/payroll-tax-coverage.md) lists them.
+
+**A state's formula is data.** The method `UnitedStatesStateFormula` (`UnitedStatesStateFormulaWithholdingMethod`) works out a year: wages times the periods, less deductions and allowances, on brackets or one rate, plus amounts added, less credits, and back to a period with the state's rounding. Every amount is a parameter named in `UnitedStatesStateFormulaKeys`, and a parameter's name can end with a filing status or certificate code (`StandardDeduction.C`). A state never has code of its own.
+
+**Certificates.** `UnitedStatesStateCertificates` has each state's withholding certificate as an election field set, with the form's own lines, statuses and codes.
+
+**Fields of a rule added for the states:**
+
+| Field | Use |
+| --- | --- |
+| `SupplementalRates`, `SupplementalBasis` | A flat rate for each kind of supplemental pay (New York's bonus rate), and what it is taken on. |
+| `ResidentCredit` | What the home state withholds from someone the state of work withholds on: its whole tax (`None`), what its tax is over the other one (`Difference`), or nothing on those wages (`NotWithheld`). |
+| `NewPayerValue` | The rate of an employer the agency hasn't assigned one, with `PayerValue`. |
+| `MinimumEmployees`, `MaximumEmployees` | The employer sizes the rule is for, counted from `IncomeTaxPayerFacts.Employees`. |
+| `Program` | A program a person can be exempt from, or an employer can have its own plan for. |
+| `HourlyAmount`, `WeeklyMaximum`, `MonthlyAmount`, `MonthlyThreshold`, `QuarterlyAmount` | Amounts by the hour, week, month (a head tax) and quarter. |
+| `EndsForGood` | The tax was abolished, so no later rule is expected. |
+| `SourceId`, `SourcePage`, `Evidence` | The document the figures were read from, and how far they were compared with it (`Entered`, `Compared`, `Checked`, `Reviewed`). A change made on the site sets it back. |
+
+**Places.** `IncomeTaxRequest.Places` splits a pay by where it was earned, each with its jurisdictions, share and hours. A rule by place of work is worked out on its share. `UnemploymentJurisdiction` names the one state whose unemployment insurance covers the person.
+
+**Reciprocity.** `IncomeTaxReciprocityOptions` holds the agreements between states. With the certificate on file (`ReciprocityCertificate` on the election of the state of work), only the home state withholds.
+
+**Taxes by code.** A place that has no address of its own (a Pennsylvania school district, an Indiana county) has its rate or amount in the rule's parameters by code: `LocalRate` and its resident and nonresident variants. The person's codes are `LocalCode` and `WorkLocalCode` on the state's election (`IncomeTaxLocalCodes`). A missing or unknown code is the problem `NoLocalCode`.
+
+**Wages a state counts differently.** `Income`, `SupplementalIncome` and the year's amounts can have the key `{Category}@{Jurisdiction}`, such as `IncomeTax@US-PA`. A rule of that jurisdiction reads it before the category's.
+
+#### Taxes that weren't calculated
+
+`services.AddIncomeTaxCoverage(...)` says which taxes a jurisdiction has. A registered payer with none of a covered tax's rules in effect gets an `IncomeTaxProblem` in `IncomeTaxResult.Problems` (`RuleEnded`, `NoRuleForJurisdiction`, `NoPayerValue`, `NoPlaceOfWork`, `NoLocalCode`, `NoHours`, `TableNotInEffect`), and Payroll stops the pay. A coverage marked `Optional` only warns. **Commerce** → **Taxation** → **Payroll tax coverage** (`PayrollTaxCoverageReport`) shows the same for a whole year.
+
+#### Payroll tax updates
+
+**Commerce** → **Taxation** → **Payroll tax updates** (`IncomeTaxUpdatesController`, `ShippedIncomeTaxRuleCatalog`, `ShippedIncomeTaxComparison`) compares the shipped recipes with the site's rules by id and adds what is missing. It replaces a rule that differs only when someone checks it. The jurisdictions listed first come from every `IIncomeTaxJurisdictionProvider`; Payroll's gives those of its employers.
+
+#### Where the figures come from
+
+- `tests/fixtures/tax/{jurisdiction}` holds the figures with their document and page (`facts.json`, `programs.json`, `local.json`), the amounts agencies print (`cells.csv`, `tables.json`) and their worked examples (`examples.json`). `sources.json` is the register of documents.
+- `utilities/payroll-tax/build_state_recipes.py` writes the recipes from them. Never edit a state recipe by hand.
+- The tests compare every printed amount with what the engine calculates, and list each exception with its reason.
+- To add a year or a change, follow `docs/engineering/payroll/new-tax-year.md`. For checks with cases the builder never sees, see `docs/engineering/payroll/tax-cases.md`.
+
+Known limits:
+
+- Pennsylvania's local services tax isn't caught up when a year's pay first passes the exemption amount.
+- The quarterly payroll minimum of Newark and Jersey City isn't checked: an employer under it deletes the rule.
+- Kentucky's city and county fees aren't credited against each other, and Brandenburg's and Irvington's, which exempt all of a low year's pay, have no rule.
+- Ohio's municipal taxes have no rates. `IncomeTaxCoverageOptions.StatesWithUnlistedPlaces` names the states where a place without a rule or a covered tax gets a warning.
+- Washington workers' compensation takes one hourly rate for each employer, not one for each risk class.
+- When a state's rate notice has parts no rule names, include them in the assigned rate.
+- An unemployment tax the company doesn't owe is an assigned rate of 0, not a missing rule.
+
 ## Tax forms
 
 <YouTube video="tax-forms" title="Video of tax forms" />

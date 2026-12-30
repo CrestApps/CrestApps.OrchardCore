@@ -1,0 +1,274 @@
+{
+  "jurisdiction": "US-CO",
+  "status": "partial",
+  "gaps": [
+    "Aurora, Glendale, Greenwood Village and Sheridan: nothing recorded. auroragov.org, www.glendale.co.us, www.greenwoodvillage.com and www.ci.sheridan.co.us are not allowed by the network settings. To be read by a person: https://auroragov.org/business_services/taxes/occupational_privilege_tax (a search listing says Aurora repealed its tax from January 1, 2025; not confirmed from the page), https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT",
+    "Those four entries stand for the employee part; an employer part of the same tax may exist and needs its own entry once read",
+    "Denver: the ordinance (Revised Municipal Code, chapter 53, article VI) was not read; the page and the guide give the figures. The guide is of January 2021 and still names Aurora as a city with this tax",
+    "Denver W-2: no box 19 or 20 rule was found on these pages"
+  ],
+  "sources": [
+    {
+      "id": "us-co-denver-business-tax-faq",
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Business Tax FAQs, Occupational Privilege Tax (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information/Business-Tax-FAQ",
+      "sha256": "6b170d303767f85ccbf6c5aa97bfa322a30cb7e92415cf005d5f1aeca8bf9c34",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-denver-business-tax-page",
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Business Taxes (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information",
+      "sha256": "2f3a56b812893827941d9d89557989eb53ac4eda29f4f6016efb54320ce008a0",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-denver-opt-guide-61",
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Tax Guide Topic No. 61, Occupational Privilege Taxes",
+      "edition": "Revised 1/2021",
+      "url": "https://denvergov.org/files/assets/public/v/2/finance/documents/treasury/tax-guides/taxguidetopic61_occupationalprivilegetaxes.pdf",
+      "sha256": "bf8633e49deaa79eddbfcc0e5f9d39bebb3dcaf921210bbac1c45612b2ec5ca2",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-denver-td269",
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Form TD 269, Withholding Certificate, Denver Occupational Privilege Tax",
+      "edition": "4/04",
+      "url": "https://www.denvergov.org/content/dam/denvergov/Portals/571/documents/Forms/OccupationalPrivilegeTaxWithholdingCertificate.pdf",
+      "sha256": "139a6417f8458f5dfa6528e12681b3330675a1ccb125680f6ee7050ca478dd31",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "taxes": [
+    {
+      "code": "DENEE",
+      "place": "Denver",
+      "jurisdiction": "US-CO-DENVER",
+      "level": "City",
+      "name": "Denver employee occupational privilege tax",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5.75,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-denver-business-tax-faq",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 5.75,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-denver-business-tax-faq",
+            "page": 1,
+            "note": "The same standing page: no end date and no change for 2027 announced on it (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "A calendar month with at least 500 earned from services performed in Denver, all sources (wages, tips, commissions, bonuses). Gross: a 401(k) deduction does not reduce it (600 earned with 200 to a 401(k) counts as 600) [us-co-denver-business-tax-faq p. 1]. Section 125 is not mentioned",
+      "rules": [
+        "Withheld by the employer, whether or not the employee lives in Denver or the business is based there [us-co-denver-business-tax-faq p. 1]",
+        "5.75 for each calendar month in which the 500 is reached; no smaller amount for a part of a month is mentioned [us-co-denver-business-tax-faq p. 1]",
+        "Remote work: the place where the work is done decides [us-co-denver-business-tax-faq p. 1]",
+        "More than one Denver employer: paid once. The employee gives the second employer Form TD 269, signed every month and kept three years; then only the employer part is due from the second [us-co-denver-business-tax-faq p. 1; us-co-denver-td269 p. 1]",
+        "New job during a month: TD 269 section C shows the former employer already withheld that month [us-co-denver-td269 p. 1]",
+        "Work in several places with such a tax for ONE employer: only where most working hours are spent, for both parts; no exemption when the other place has no such tax [us-co-denver-opt-guide-61 p. 2]",
+        "Officers of a corporation are employees; owners and partners are not [us-co-denver-business-tax-faq p. 1]",
+        "Employees of charities, governments and households are not exempt [us-co-denver-opt-guide-61 p. 2]",
+        "Salary accrued but paid once a year still counts for every month it was earned [us-co-denver-opt-guide-61 pp. 3-4]"
+      ],
+      "returns": {
+        "forms": "Monthly with 10 or more employees, otherwise quarterly (monthly allowed); due the last day of the month after the period; sole proprietors and partnerships without employees may pay the year in advance by January 31 [us-co-denver-business-tax-faq p. 1; us-co-denver-opt-guide-61 p. 2]"
+      },
+      "w2": null
+    },
+    {
+      "code": "DENER",
+      "place": "Denver",
+      "jurisdiction": "US-CO-DENVER",
+      "level": "City",
+      "name": "Denver business occupational privilege tax",
+      "payer": "employer",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 4.0,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-denver-business-tax-faq",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 4.0,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 500,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-denver-business-tax-faq",
+            "page": 1,
+            "note": "The same standing page: no end date and no change for 2027 announced on it (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "A calendar month with at least 500 earned from services performed in Denver, all sources (wages, tips, commissions, bonuses). Gross: a 401(k) deduction does not reduce it (600 earned with 200 to a 401(k) counts as 600) [us-co-denver-business-tax-faq p. 1]. Section 125 is not mentioned",
+      "rules": [
+        "4.00 a month for each employee who owes the employee part, and for each owner, partner or manager doing business in Denver whatever they earn [us-co-denver-business-tax-faq p. 1]",
+        "At least 4.00 for every month with any activity in Denver [us-co-denver-business-tax-faq p. 1; us-co-denver-opt-guide-61 p. 1]",
+        "Due from a second employer too when the employee part is waived with TD 269 [us-co-denver-business-tax-faq p. 1]",
+        "Work in several places with such a tax for ONE employer: only where most working hours are spent, for both parts; no exemption when the other place has no such tax [us-co-denver-opt-guide-61 p. 2]",
+        "Exempt: governmental and charitable entities whose employees do work of the exempt purpose (the city issues a letter); households with domestic help [us-co-denver-opt-guide-61 pp. 2, 4]"
+      ],
+      "returns": {
+        "forms": "Monthly with 10 or more employees, otherwise quarterly (monthly allowed); due the last day of the month after the period; sole proprietors and partnerships without employees may pay the year in advance by January 31 [us-co-denver-business-tax-faq p. 1; us-co-denver-opt-guide-61 p. 2]"
+      },
+      "w2": null
+    },
+    {
+      "code": "AUR",
+      "place": "Aurora",
+      "jurisdiction": "US-CO-AURORA",
+      "level": "City",
+      "name": "Aurora occupational privilege tax",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "GLEN",
+      "place": "Glendale",
+      "jurisdiction": "US-CO-GLENDALE",
+      "level": "City",
+      "name": "Glendale occupational privilege tax",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "GWV",
+      "place": "Greenwood Village",
+      "jurisdiction": "US-CO-GREENWOOD VILLAGE",
+      "level": "City",
+      "name": "Greenwood Village occupational privilege tax",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    },
+    {
+      "code": "SHER",
+      "place": "Sheridan",
+      "jurisdiction": "US-CO-SHERIDAN",
+      "level": "City",
+      "name": "Sheridan occupational privilege tax",
+      "payer": "employee",
+      "kind": "headTax",
+      "years": {
+        "2026": [],
+        "2027": []
+      },
+      "wages": null,
+      "rules": [],
+      "returns": null,
+      "w2": null,
+      "status": "unavailable"
+    }
+  ]
+}

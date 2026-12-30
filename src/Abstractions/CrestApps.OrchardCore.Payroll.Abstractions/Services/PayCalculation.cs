@@ -341,6 +341,9 @@ public sealed class PayAccumulator
     /// <summary>Gets or sets the amount in the month of the pay date.</summary>
     public decimal Month { get; set; }
 
+    /// <summary>Gets or sets what a tax was worked out on in the month of the pay date.</summary>
+    public decimal MonthTaxableWages { get; set; }
+
     /// <summary>Gets or sets the amount in the quarter of the pay date.</summary>
     public decimal Quarter { get; set; }
 

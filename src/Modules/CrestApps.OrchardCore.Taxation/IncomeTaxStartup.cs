@@ -76,6 +76,8 @@ public sealed class IncomeTaxStartup : StartupBase
             position: 40,
             fields: IncomeTaxRuleSources.FixedAmountFields);
         services.AddDisplayDriver<PayrollTaxCoverage, PayrollTaxCoverageDisplayDriver>();
+        services.AddScoped<ShippedIncomeTaxRuleCatalog>();
+        services.AddDisplayDriver<ShippedIncomeTaxRules, IncomeTaxUpdatesDisplayDriver>();
         services.AddNavigationProvider<IncomeTaxAdminMenu>();
         services.AddPermissionProvider<IncomeTaxPermissionsProvider>();
     }
@@ -182,6 +184,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
         services.AddUnitedStatesIncomeTaxCoverage();
         services.AddUnitedStatesStateWageTaxes();
+        services.AddUnitedStatesLocalTaxCoverage();
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }
 }
@@ -221,6 +224,11 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Payroll tax coverage"], S["Payroll tax coverage"].PrefixPosition(), coverage => coverage
                 .Id("taxationPayrollTaxCoverage")
                 .Action("Index", "PayrollTaxCoverage", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Payroll tax updates"], S["Payroll tax updates"].PrefixPosition(), updates => updates
+                .Id("taxationPayrollTaxUpdates")
+                .Action("Index", "IncomeTaxUpdates", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav()));
 

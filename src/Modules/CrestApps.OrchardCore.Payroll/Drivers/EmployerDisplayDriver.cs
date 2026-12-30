@@ -330,7 +330,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 })];
                 model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
                 model.ProgramOptions = [.. (await RulesAsync())
-                    .Where(rule => !string.IsNullOrWhiteSpace(rule.Program))
+                    .Where(rule => !string.IsNullOrWhiteSpace(rule.Program) && rule.MonthlyAmount is null)
                     .GroupBy(rule => rule.Program.Trim(), StringComparer.OrdinalIgnoreCase)
                     .OrderBy(group => group.Key, StringComparer.Ordinal)
                     .Select(group => new SelectListItem(group.OrderByDescending(rule => rule.EffectiveFrom).First().Name, group.Key))];

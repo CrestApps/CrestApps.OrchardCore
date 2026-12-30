@@ -1059,6 +1059,58 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-co-denver-business-tax-faq",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Business Tax FAQs, Occupational Privilege Tax (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information/Business-Tax-FAQ",
+      "sha256": "6b170d303767f85ccbf6c5aa97bfa322a30cb7e92415cf005d5f1aeca8bf9c34",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-co-denver-business-tax-page",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Business Taxes (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information",
+      "sha256": "2f3a56b812893827941d9d89557989eb53ac4eda29f4f6016efb54320ce008a0",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-co-denver-opt-guide-61",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Tax Guide Topic No. 61, Occupational Privilege Taxes",
+      "edition": "Revised 1/2021",
+      "url": "https://denvergov.org/files/assets/public/v/2/finance/documents/treasury/tax-guides/taxguidetopic61_occupationalprivilegetaxes.pdf",
+      "sha256": "bf8633e49deaa79eddbfcc0e5f9d39bebb3dcaf921210bbac1c45612b2ec5ca2",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
+      "id": "us-co-denver-td269",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City and County of Denver, Department of Finance",
+      "title": "Form TD 269, Withholding Certificate, Denver Occupational Privilege Tax",
+      "edition": "4/04",
+      "url": "https://www.denvergov.org/content/dam/denvergov/Portals/571/documents/Forms/OccupationalPrivilegeTaxWithholdingCertificate.pdf",
+      "sha256": "139a6417f8458f5dfa6528e12681b3330675a1ccb125680f6ee7050ca478dd31",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-co-famli-calculator",
       "jurisdictions": [
         "US-CO"
@@ -1784,6 +1836,7 @@
         "US-GA",
         "US-KS",
         "US-KY",
+        "US-MS",
         "US-NH",
         "US-NV",
         "US-TN"
@@ -2952,6 +3005,654 @@
       "effectiveFrom": "2024-07-01"
     },
     {
+      "id": "us-ky-adair-county-239-1309",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Adair County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license tax ordinance (scan)",
+      "edition": "Adopted October 2025, effective January 1, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/239-1309.pdf",
+      "sha256": "0bddd181cad59a7cf85b90181036cc0dcdbf87d02569a2f0d83eccc2b7b40a98",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-ky-ashland-9-1310",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Ashland (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 124, 2025, occupational license fee",
+      "edition": "2025, register: effective 1/1/2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/9-1310.pdf",
+      "sha256": "79a09cf8b3deeb22d93755e6cc0833d00bc0e8ed8bb217c4ace413bcce2b8eb8",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-ky-ashland-9-1312",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Ashland (filed with the Kentucky Secretary of State)",
+      "title": "Form OLF-1, Employer's Return of License Fee Withheld",
+      "edition": "as filed, 2.375%",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/9-1312.pdf",
+      "sha256": "d7b5f9bf8ef148c919f8eb3f9b5559f10dca7c9f5b73c1b32a7b7032384741ed",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ky-boone-county-16-1392",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Boone County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Tax Rates for 2026, quarterly payroll taxes",
+      "edition": "2026, information current as of November 10, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/16-1392.pdf",
+      "sha256": "cd424242089f975251949a3c174cb98c42b1522cda339181e915cdd4131e2320",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-bourbon-county-17-1221",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Bourbon County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 04-11-24-01 with minutes (scan)",
+      "edition": "Effective July 1, 2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/17-1221.pdf",
+      "sha256": "3db2bc6c7dfb8ee2f51c74c0241a6247da737cf0d915c3a572ea62a7cb7233a7",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2024-07-01"
+    },
+    {
+      "id": "us-ky-bowling-green-18-1290",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Bowling Green (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance BG2023-6 (scan)",
+      "edition": "Adopted May 2, 2023, effective January 1, 2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/18-1290.pdf",
+      "sha256": "50a24fcfac2d66eb0a7b875596d1e9bbf255d4cdb337d892d50cdf7af875aa94",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "id": "us-ky-brandenburg-244-1330",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Brandenburg (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 648 (scan)",
+      "edition": "Effective July 1, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/244-1330.pdf",
+      "sha256": "086cde6a3ee1162a92c2e5546cb54e45e60ae0c6c4ec2a41e300da6d47c772f5",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2025-07-01"
+    },
+    {
+      "id": "us-ky-campbellsville-32-1394",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Campbellsville Occupational Tax Office (filed with the Kentucky Secretary of State)",
+      "title": "Employer's Quarterly Return of License Fee Withheld",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/32-1394.pdf",
+      "sha256": "035251498a661587f3a7318de69385c6dfd69f1fb2cb15d3deb16bcc527cdea3",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-carroll-county-33-1203",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Carroll County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license ordinance (scan)",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/33-1203.pdf",
+      "sha256": "fee236ea1d11d0eefe2e311b343e670cc1bc26ff40684b40cf8337b7b26eb8ff",
+      "fetched": "2026-12-30",
+      "pages": 17
+    },
+    {
+      "id": "us-ky-carroll-county-33-1225",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Carroll County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Form CCOC-Q, Employer's Return of License Fee Withheld (scan)",
+      "edition": "Rev. 02/02/24",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/33-1225.pdf",
+      "sha256": "9adce84a145e9a85eac581c2ff9c2359c6a1e9ab29325e01e5baa6b65366d458",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-crittenden-county-230-1282",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Crittenden County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 25-O-003, notice of passage and summary (scan)",
+      "edition": "Adopted April 29, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/230-1282.pdf",
+      "sha256": "c80647540bff12737c74b0c1e1f24114444360df99ab3b4a0e501274c3132a41",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-04-29"
+    },
+    {
+      "id": "us-ky-crittenden-county-230-1284",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Crittenden County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Employer's Quarterly Return of License Fee Withheld",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/230-1284.pdf",
+      "sha256": "8b96e4ffc67bf212746c973159392633329162b2c6bf703ea47da336e08fff46",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-dayton-47-1272",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Dayton (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license fee ordinance, chapter 110 (scan)",
+      "edition": "Second reading June 6, 2023",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/47-1272.pdf",
+      "sha256": "5e06dd4308d728c38905bb79dd7194404c5beafe38c1846589929314f405cf5a",
+      "fetched": "2026-12-30",
+      "pages": 14
+    },
+    {
+      "id": "us-ky-elizabethtown-52-1210",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Elizabethtown (filed with the Kentucky Secretary of State)",
+      "title": "Occupational and net profits license fee tip sheet",
+      "edition": "as of 1/1/2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/52-1210.pdf",
+      "sha256": "6715a3e503499b343727ffdfff953f2c30151dbd0b503ec51a824076cf8c33db",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-elizabethtown-52-1212",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Elizabethtown (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 13-2023 (scan)",
+      "edition": "Effective January 1, 2024",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/52-1212.pdf",
+      "sha256": "821c96590f2db18e2fc288e770ee915de6d1c48381a4b67d5a4bbc19ba4f194e",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "id": "us-ky-fayette-schools-60-171",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Fayette County School District (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license tax resolution, Order J-7 (scan)",
+      "edition": "Adopted 11/19/2007",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/60-171.pdf",
+      "sha256": "adb1facaf6a251418f32000313d3dac2e854b1eadd640f8ca269f308f37f8171",
+      "fetched": "2026-12-30",
+      "pages": 15
+    },
+    {
+      "id": "us-ky-franklin-64-1352",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Franklin (filed with the Kentucky Secretary of State)",
+      "title": "Employers Quarterly Return, Payroll/Occupational Tax Withheld",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/64-1352.pdf",
+      "sha256": "a3ba47d3569314e939e68a62740cf2319e34874fa4ef4995c6810db5fc712c6c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-glasgow-71-1228",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Glasgow (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 110",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/71-1228.pdf",
+      "sha256": "190ca7a82588eb9d1052b827bb7f3a9203d73ab4079877a9abb346f63940e9b4",
+      "fetched": "2026-12-30",
+      "pages": 8
+    },
+    {
+      "id": "us-ky-grant-county-240-1332",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Grant County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 0006-2026-0298 (scan)",
+      "edition": "Effective July 1, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/240-1332.pdf",
+      "sha256": "ba3bd306dba605b92aca64efd113726cf72b6a5947289d8c50f240363dd0b7d4",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "id": "us-ky-hardin-industrial-236-1319",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Hardin County Industrial Tax District (filed with the Kentucky Secretary of State)",
+      "title": "Form PR100, Employer's Return of License Fee Withheld (scan)",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/236-1319.pdf",
+      "sha256": "35b23a13d3732cdde47cce409e1dc762d0fb5c1f93dc4379ee90418eade70fc8",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-harrodsburg-73-1215",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Harrodsburg (filed with the Kentucky Secretary of State)",
+      "title": "Occupational License Application",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/73-1215.pdf",
+      "sha256": "681adb5f9285c34bf71045ae5e10c80a3ad420a3c3a6e234e7fd251a9a0dbc48",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-hart-county-74-1258",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Hart County Occupational Tax Administrator (filed with the Kentucky Secretary of State)",
+      "title": "Occupational tax information and application",
+      "edition": "as filed, undated",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/74-1258.pdf",
+      "sha256": "8de2ef091d3b49b3767a119503d3127c06a996ec9945b1ce5ab2a04cf0298666",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ky-hazard-75-1205",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Hazard (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 2021-01 (scan)",
+      "edition": "2021",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/75-1205.pdf",
+      "sha256": "bd02cc36cdc4b749ce57276b529bc23f09ab7838afc6f897cc46fa70cae96525",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-ky-henderson-76-1412",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Henderson (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 21 article III, business and occupational license fees",
+      "edition": "Supplement 45, created 2026-05-06",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/76-1412.pdf",
+      "sha256": "e512950957ccbd7ccdc135b3a1457553c567e11f1e1c657c2eb94d6c31243c75",
+      "fetched": "2026-12-30",
+      "pages": 15
+    },
+    {
+      "id": "us-ky-hopkinsville-81-1335",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Hopkinsville (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 09-2026",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/81-1335.pdf",
+      "sha256": "7fb009b6e52f981a77863e4021195625173643f3bbf9a3fc4e1e6778ef7772ac",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ky-irvington-242-1317",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Irvington (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2025-06 (scan)",
+      "edition": "Passed November 24, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/242-1317.pdf",
+      "sha256": "ebae85592b27d1b3f5b697cb2577fad0f57b25f00bb2ec07df61881c351d68f2",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2025-11-24"
+    },
+    {
+      "id": "us-ky-irvington-242-1334",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Irvington (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2026-01-01, amendment (scan)",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/242-1334.pdf",
+      "sha256": "a43251d43f27bab3491276217d77259d053a20a5b0b307d360964387a17ed2f2",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-ky-lexington-94-273",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Lexington-Fayette Urban County Government (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 13, Licenses and Regulations (scan)",
+      "edition": "as filed, last amendment shown 10-14-2010",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/94-273.pdf",
+      "sha256": "0f2d33ac53c2d3a494fe19f1d3f3fe70b4b1605480064b8bc2d6f3c70d967b87",
+      "fetched": "2026-12-30",
+      "pages": 23
+    },
+    {
+      "id": "us-ky-louisville-101-287",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Louisville Metro (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 110, Series 2008, chapter 110 Occupational License Tax (scan)",
+      "edition": "Series 2008; the register names a Series 2022 text that is not filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/101-287.pdf",
+      "sha256": "a0fa33240b1f10a22fd3352db794bb73945ece04037e38a54ad45bbbccbdc66e",
+      "fetched": "2026-12-30",
+      "pages": 43
+    },
+    {
+      "id": "us-ky-louisville-101-816",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Louisville Metro Revenue Commission (filed with the Kentucky Secretary of State)",
+      "title": "Form OL-3 Instructions (scan)",
+      "edition": "as filed; the form with it is OL-3 2017 V1.0",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/101-816.pdf",
+      "sha256": "d227ba18bde5ec33c43e94635a25805c0dca91a1e7b6aa7e6b9d5443fb532e47",
+      "fetched": "2026-12-30",
+      "pages": 7
+    },
+    {
+      "id": "us-ky-montgomery-county-120-1346",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Montgomery County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license ordinance with notice (scan)",
+      "edition": "Effective July 1, 2019",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/120-1346.pdf",
+      "sha256": "2ea0cc2c935f43bf25274b199b7fede31f28da6c6ccca06d872510010f117bac",
+      "fetched": "2026-12-30",
+      "pages": 18,
+      "effectiveFrom": "2019-07-01"
+    },
+    {
+      "id": "us-ky-robertson-county-144-1425",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Robertson County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Letter to business owners on the occupational tax",
+      "edition": "Effective January 1, 2027",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/144-1425.pdf",
+      "sha256": "9643914b888cbabf9a03b90ab09549a4bde01bae2db20f2f5bcd40feea80f8bc",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-ky-robertson-county-144-1426",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Robertson County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Employer's Return of Employee's Occupational Tax Withheld",
+      "edition": "Ordinance 2026-03, effective January 1, 2027",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/144-1426.pdf",
+      "sha256": "a0af9011e99aacafdedc28c9a6b37ebc17477ea82440cb50e7d92853f284242f",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01"
+    },
+    {
+      "id": "us-ky-rockcastle-county-145-1324",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Rockcastle County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 10-14-25 (scan)",
+      "edition": "Adopted October 14, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/145-1324.pdf",
+      "sha256": "e636a2ff4cf2307a2f2c071c7bbeb74221d223931ca57d48c0b805f8a2b2152b",
+      "fetched": "2026-12-30",
+      "pages": 12,
+      "effectiveFrom": "2025-10-14"
+    },
+    {
+      "id": "us-ky-russell-147-1262",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Russell (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance #17, 2021 (scan; its twin is filed under Harrison County by mistake)",
+      "edition": "Effective January 1, 2022",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/147-1262.pdf",
+      "sha256": "743c59148b55dc092daf45efa3be10cb32bfce6d12038a7c96aac4c728ba0732",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2022-01-01"
+    },
+    {
+      "id": "us-ky-russell-147-1267",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Russell (filed with the Kentucky Secretary of State)",
+      "title": "Employer's return of license fee withheld",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/147-1267.pdf",
+      "sha256": "db8732e878caa9aef00c69f1d71f21c724f76b084ddd5516529fe396bde959a6",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ky-salem-245-1337",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Salem (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2026-05 with minutes (scan)",
+      "edition": "Adopted June 30, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/245-1337.pdf",
+      "sha256": "f119a2495e8084c3ed8ed6e908cd7d7f2d140bd4bd1f486502fb9676094ea404",
+      "fetched": "2026-12-30",
+      "pages": 13,
+      "effectiveFrom": "2026-06-30"
+    },
+    {
+      "id": "us-ky-salem-245-1355",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Salem (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance amending 2026-05, payment dates (scan)",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/245-1355.pdf",
+      "sha256": "48c9c2a431907445075cd10aa379c8183b5734468b29b25b2c39afa406b93132",
+      "fetched": "2026-12-30",
+      "pages": 4
+    },
+    {
+      "id": "us-ky-shelby-county-153-1384",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Shelby County Fiscal Court (filed with the Kentucky Secretary of State)",
+      "title": "Code of Ordinances chapter 112, business and occupation license fees",
+      "edition": "as filed, Ord. 12-04-09",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/153-1384.pdf",
+      "sha256": "f0b2da0a3d858041a98e3874b2fe8e2c02e27b3baba069bce5f3e8314a8f4674",
+      "fetched": "2026-12-30",
+      "pages": 15
+    },
+    {
+      "id": "us-ky-shelby-county-153-1385",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Shelby County Occupational License Office (filed with the Kentucky Secretary of State)",
+      "title": "Quarterly return notice with due dates",
+      "edition": "as filed",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/153-1385.pdf",
+      "sha256": "8e2e3c989339118f2251b69d0ed3c121462bbd79c92fb626da781f7384f277c6",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-sos-occupational-register",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Secretary of State",
+      "title": "Occupational Tax: register of all tax districts (Excel export of the register)",
+      "edition": "as published 2026-12-30; the districts file and update their own rows",
+      "url": "https://web.sos.ky.gov/occupationaltax/",
+      "sha256": "726fb405016eee19d38401a873fd67b8332520d94454101d8b4320ed37dbf7a8",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-ky-springfield-158-1281",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Springfield (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance No. 2023-008 (scan)",
+      "edition": "Passed July 11, 2023",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/158-1281.pdf",
+      "sha256": "a87f09612a189b2a0d72ade0c18bc5503706cecef5f8db75a2cb27ca2d7a6e5a",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2023-07-19"
+    },
+    {
+      "id": "us-ky-vine-grove-229-1331",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Vine Grove (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance #2024-13, chapter 110 (scan)",
+      "edition": "Passed January 13, 2025",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/229-1331.pdf",
+      "sha256": "dbc9b9d953f18fbd08ce64419b2c3dc53ca040b260985c98267f6f9f782dc141",
+      "fetched": "2026-12-30",
+      "pages": 16,
+      "effectiveFrom": "2025-01-13"
+    },
+    {
+      "id": "us-ky-walton-243-1321",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Walton (filed with the Kentucky Secretary of State)",
+      "title": "Ordinance 2024-17 (scan)",
+      "edition": "2024-17",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/243-1321.pdf",
+      "sha256": "5c73395623fe50f99d8085c92acb705b9afd85819f0770474b9e9e1b82982d4e",
+      "fetched": "2026-12-30",
+      "pages": 10
+    },
+    {
+      "id": "us-ky-walton-243-1390",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Walton (filed with the Kentucky Secretary of State)",
+      "title": "Form W-1, Quarterly Withholding Tax Return for 2026",
+      "edition": "2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/243-1390.pdf",
+      "sha256": "a1c98e8f3f0fd964dd3bd8fd05f1cc713d65046dc3c968efacaa296d0743b9f0",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-walton-243-1391",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Walton (filed with the Kentucky Secretary of State)",
+      "title": "Form W-1, Quarterly Withholding Tax Return for 2027",
+      "edition": "2027",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/243-1391.pdf",
+      "sha256": "a95581d2ddb47c376a98fe3bbc8411267b5266c0a6c92030e934af07f21070f9",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ky-west-buechel-170-1280",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of West Buechel (filed with the Kentucky Secretary of State)",
+      "title": "Application for Business License",
+      "edition": "as filed, quotes Ordinance 269, Series 2017",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/170-1280.pdf",
+      "sha256": "a511704299298f0da1125a03243661d1927208659e076e8aa504dbd6f81f4a92",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-ky-whitesville-246-1364",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "City of Whitesville (filed with the Kentucky Secretary of State)",
+      "title": "Occupational license tax ordinance (scan)",
+      "edition": "Adopted July 7, 2026, effective with the first full pay period of October 1, 2026",
+      "url": "https://web.sos.ky.gov/occupationaltaxes/246-1364.pdf",
+      "sha256": "5bf0f771642cd803994de9d5a93634de6b593c4964b8cad0dca2a672ae4a257d",
+      "fetched": "2026-12-30",
+      "pages": 12,
+      "effectiveFrom": "2026-10-01"
+    },
+    {
       "id": "us-la-er-2026",
       "jurisdictions": [
         "US-LA"
@@ -4060,6 +4761,99 @@
       "pages": 1
     },
     {
+      "id": "us-mo-stlouis-calendar",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Tax Due Dates (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/calendar.cfm",
+      "sha256": "8ac7b4201c6365b9cac71bb2913d07e2fd57e233f583c5dd6820dc8b0b317f80",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-forms-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Earnings Tax Forms and Documents (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/index.cfm",
+      "sha256": "db33d16ab65858315c1ecdeee6fdcda393205b2ae962d2d5f86cd1b485376316",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-individual-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Individual Earnings Tax Information (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/individual-earnings-tax-info.cfm",
+      "sha256": "28ca12934e8dda74c96a675556626d201c15807c4807e4ec2116c47f0dfab3ba",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-payroll-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Employer Withholding and Payroll Expense Tax Information (web page)",
+      "edition": "as fetched 2026-12-30, no edition date and no end date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/payroll-tax-info.cfm",
+      "sha256": "b75f42b1890513cf10b280dbbfff217ea37566474276a7d0d3edf0152f2a71ee",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-taxable-items",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Taxable and Non-Taxable Items (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/taxable-items.cfm",
+      "sha256": "8e207277258baeb89ee31b247e9617841c4a2c7f1192c8eaa6fc6598f5276e23",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-w10p10-2026",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Form W-10, Employer's Quarterly Earnings Tax Return of Taxes Withheld, and Form P-10, Payroll Expense Tax Quarterly Return, with instructions",
+      "edition": "v.2026",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/upload/W10P10_2026.pdf",
+      "sha256": "5adf0f6488b76505b5499da8ade1c24e6385214a46125d0f8167330595bc1087",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mo-stlouis-w2-specs",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "W-2 Reporting Specifications (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/w2-specifications.cfm",
+      "sha256": "2fa94cf7f5b45f8f4c3b8d143c9dacfca4bddb2baa397a0afc5a4cc7b19f15a3",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-mo-tables-2026",
       "jurisdictions": [
         "US-MO"
@@ -4325,6 +5119,34 @@
       "pages": 1
     },
     {
+      "id": "us-nc-ui-faq",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Division of Employment Security",
+      "title": "Employer Tax FAQs (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.des.nc.gov/need-help/faqs/employer-tax-faqs",
+      "sha256": "d3319e917c0aaf90d05b0b50ff7fad84849acb559eb373bad72d37fbb75e9b21",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-nc-ui-rates",
+      "jurisdictions": [
+        "US-NC"
+      ],
+      "agency": "North Carolina Division of Employment Security",
+      "title": "Tax Rate Information (web page)",
+      "edition": "as fetched 2026-12-30, 2026 and 2027 figures",
+      "url": "https://www.des.nc.gov/employers/tax-rate-information",
+      "sha256": "f738079e7c56cce4a9c8ce42531675b89d51eb1dc42695ca2c55e22373c3aea1",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
       "id": "us-nc-withholding-faq",
       "jurisdictions": [
         "US-NC"
@@ -4523,6 +5345,19 @@
       "pages": 1
     },
     {
+      "id": "us-nj-jersey-city-payroll-tax",
+      "jurisdictions": [
+        "US-NJ"
+      ],
+      "agency": "City of Jersey City",
+      "title": "Payroll Tax (web page with the questions and answers on Ordinance 18-133)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://www.jerseycitynj.gov/payrolltax",
+      "sha256": "beda7b7978d8db2e997e9940010e45646232394a34230e0ee8ac1de383516735",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-nj-leave-employers",
       "jurisdictions": [
         "US-NJ"
@@ -4536,6 +5371,19 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nj-newark-code-10-21",
+      "jurisdictions": [
+        "US-NJ"
+      ],
+      "agency": "City of Newark (code published on eCode360)",
+      "title": "Newark Municipal Code chapter 10:21, Newark Payroll Tax",
+      "edition": "as published 2026-12-30, last amended 8-8-2018 (Ord. 6PSF-F)",
+      "url": "https://ecode360.com/36680222",
+      "sha256": "36f2ce0be619602a86952b3af033b73568de4d6ee364c47e7a71658183c653bf",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-nj-njw4",
@@ -5207,6 +6055,73 @@
       "pages": 21
     },
     {
+      "id": "us-oh-orc-4141-25",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 4141.25, contribution rates",
+      "edition": "Last updated February 13, 2025",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-4141.25",
+      "sha256": "fc4d04f7ea6677d3cef530954896093f6ad33fc7e70658607943619da82ef896",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-oh-orc-718-01",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.01, definitions",
+      "edition": "last updated July 16, 2025",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.01",
+      "sha256": "9e54868d1d505dba9dec3b27c6018774eb991f252e56cb6719e43aaa291707fd",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-oh-orc-718-011",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.011, occasional entrant exemption",
+      "edition": "House Bill 5, 130th General Assembly; last updated May 2, 2024",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.011",
+      "sha256": "666f4b3c7507a5cadfaa48a497107343816a2131b6d883e69a4a2acfd541044c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2015-03-23"
+    },
+    {
+      "id": "us-oh-orc-718-03",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.03, withholding taxes from qualifying wages",
+      "edition": "Senate Bill 172, 131st General Assembly",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.03",
+      "sha256": "b016fea99b1bf9e087903a71d98fe87bc666006a11b579be287dae1933bd1b0d",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2016-09-14"
+    },
+    {
+      "id": "us-oh-orc-718-04",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Legislative Service Commission",
+      "title": "Ohio Revised Code section 718.04, authority to levy, rate and credit",
+      "edition": "as published 2026-12-30",
+      "url": "https://codes.ohio.gov/ohio-revised-code/section-718.04",
+      "sha256": "8cd65137d225924fb34bd9d4303ac5e726bb7e410878f0a6145157f0fd116974",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-oh-percentage-2025",
       "jurisdictions": [
         "US-OH"
@@ -5307,6 +6222,50 @@
       "fetched": "2026-12-29",
       "pages": 3,
       "effectiveFrom": "2026-08-01"
+    },
+    {
+      "id": "us-oh-ui-rates-2026",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "2026 Rates (contribution rate schedule)",
+      "edition": "2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/jfs.ohio.gov/ouio/uctax/2026RateDetails.pdf",
+      "sha256": "ae61d0a526e8715fbf8715a9d1c00ba309ff4772f86f812f6ef65c5eb9ba2a60",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-oh-ui-rates-2027",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "2027 Rates (contribution rate schedule)",
+      "edition": "2027",
+      "url": "https://dam.assets.ohio.gov/image/upload/jfs.ohio.gov/ouio/uctax/2027RateDetails.pdf",
+      "sha256": "040e36316114a3b56aa2d7dbacc954ab7191a36fea2c79fdbda89d8e338185fe",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-oh-ui-wage-base",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Job and Family Services",
+      "title": "Taxable Wage Base (web page)",
+      "edition": "as fetched 2026-12-30, \"2020 and after\"",
+      "url": "https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/tax-help/taxable-wage-base",
+      "sha256": "916458e1348c60a37428d7a94aeadeda607f5346b80d7f8996adf07ee8599582",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2020-01-01"
     },
     {
       "id": "us-oh-w2-specs-2026",
@@ -5547,6 +6506,105 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-or-metro-multnomah-opt-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Employee OPT IN/OUT Form, Metro/MultCo OPT",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://multco.us/file/metro_&_multnomah_county_opt_form_2026_-_english-2/download",
+      "sha256": "4ec5155b13c77675c1e2fe39e8765cb572165817d3bfa54b99db198af4bbde8d",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-metro-opt-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Metro (Oregon)",
+      "title": "Employee OPT IN/OUT Form, Metro SHS tax, with 2026 tax tables",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://www.oregonmetro.gov/sites/default/files/2026-09/-2026-shs-tax-metro-opt-in-out-form-english-20240104_a11y.pdf",
+      "sha256": "dcfc094fd6f075eb167c683d125f3caa99922312f8be7b83e4c6495de118af57",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-metro-shs-faq",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Metro (Oregon)",
+      "title": "Supportive Housing Services taxes frequently asked questions (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq",
+      "sha256": "d2590f95a6afd3896e2a1565cc75b8b5bec448e3816187e6395849c4e76f4f85",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-or-metro-shs-handbook-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Metro (Oregon)",
+      "title": "Metro Supportive Housing Services Income Tax: Employer Withholding Requirements",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://www.oregonmetro.gov/sites/default/files/2026-01/metro-employer-handbook-2026.pdf",
+      "sha256": "d2652373d8419f5ccb185c7e186329a45141523224518ffdccda906448b0e5bf",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-multnomah-pfa-code",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Preschool For All Personal Income Tax, Multnomah County Code chapter 11",
+      "edition": "S-1 2023",
+      "url": "https://multco.us/file/preschool_for_all_personal_income_tax_code/download",
+      "sha256": "bbd8982dc8687b0b1fe11c052d0d9c7e1496a57a40e7687129c7a6064df6bb2d",
+      "fetched": "2026-12-30",
+      "pages": 44
+    },
+    {
+      "id": "us-or-multnomah-pfa-handbook-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Preschool For All Personal Income Tax: employer handbook (docx)",
+      "edition": "2026",
+      "url": "https://multco.us/file/employer_handbook_pfa_2026/download",
+      "sha256": "93d02609b482cef3dbd88af2016b3db5ccf0dd11f8f4a316aea3ab119d1a4057",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-multnomah-pfa-page",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Multnomah County Preschool For All Personal Income Tax (web page)",
+      "edition": "as fetched 2026-12-30, changed in December 2026",
+      "url": "https://multco.us/info/multnomah-county-preschool-all-personal-income-tax",
+      "sha256": "a2e959e677bfda863b35807039deaae91899308365d42971cef2123cd5ff93a5",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-or-or-w-4-2026",
       "jurisdictions": [
         "US-OR"
@@ -5610,6 +6668,45 @@
       "url": "https://www.oregon.gov/dor/programs/businesses/pages/withholding-and-payroll-tax.aspx",
       "sha256": "f26c214637f455a73478ff410fddba2d38d47bcdd59642d3167c017a85d9ac88",
       "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
+      "id": "us-or-portland-personal-tax-page",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Portland, Revenue Division",
+      "title": "Personal Income Tax Filing and Payment Information (web page)",
+      "edition": "as fetched 2026-12-30, thresholds for 2026 and 2027",
+      "url": "https://www.portland.gov/revenue/shs",
+      "sha256": "9a8a91425f3ab9f2080354bec00124983eef64601f83810214f9b6a4e1cce4fa",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-or-portland-w2-specs",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Portland, Revenue Division",
+      "title": "Specifications for Filing Forms W-2 Electronically",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.portland.gov/revenue/documents/specifications-filing-forms-w-2-electronically/download",
+      "sha256": "7728257091cc94dcd61f0fb5f5d59828eb900c4ea712aaf6b16738117ed4b4c3",
+      "fetched": "2026-12-30",
+      "pages": 6
+    },
+    {
+      "id": "us-or-portland-withholding-page",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Portland, Revenue Division",
+      "title": "Personal Income Tax Withholding Information for Employers/Payroll Providers (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://www.portland.gov/revenue/withholding",
+      "sha256": "178c10182843fe293ad166339fecd01b07ee7c547fc29fd2321c40f89d68991b",
+      "fetched": "2026-12-30",
       "pages": 1
     },
     {
@@ -5683,6 +6780,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-pa-act32-manual",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Act 32 of 2008 Policy and Procedure Manual",
+      "edition": "March 2020",
+      "url": "https://dced.pa.gov/download/act-32-of-2008-procedure-manual/?wpdmdl=56767",
+      "sha256": "580309fd1e67e62e7515499f29af8f8b3306818fcb75bdb26b328d2aaa22ff87",
+      "fetched": "2026-12-30",
+      "pages": 113
+    },
+    {
       "id": "us-pa-dpo05-2026",
       "jurisdictions": [
         "US-PA"
@@ -5696,6 +6806,32 @@
       "pages": 7,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-eit-quarterly-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Employer Quarterly Return, Local Earned Income Tax Withholding (CLGS-32-5)",
+      "edition": "06-13",
+      "url": "https://dced.pa.gov/download/employer-quarterly-return-local-income-tax-pdf/?wpdmdl=57772",
+      "sha256": "310ebd0abeeaec5db0a65802f55ad64500675dd30db83aa88b6a002afae30227",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-pa-eit-w2r-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "W2-R Annual Reconciliation of Earned Income Tax Withheld",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/download/w2r-annual-reconciliation-earned-income-tax-pdf/?wpdmdl=57776",
+      "sha256": "8c9a607ac472c69605cb1926804b8dc43d09d4654126d46e2c89f326895dae4e",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-pa-highlights",
@@ -5713,6 +6849,45 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-pa-local-withholding-faq",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Withholding Tax FAQs (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/local-government/local-income-tax-information/local-withholding-tax-faqs/",
+      "sha256": "5de9738200a95c951c332913e5749067e76d2db671b6222cfb2dcb50d82c4169",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-lst-exemption-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Services Tax Exemption Certificate",
+      "edition": "10-07",
+      "url": "https://dced.pa.gov/download/taxpayer-application-for-exemption-from-local-services-tax-lst/?wpdmdl=56757",
+      "sha256": "e20b0bb6ac18aa316bd66f60e7d6d87cf473316db4a2294781a5f8089e2096d7",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-pa-lst-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Services Tax (web page, Act 7 of 2007)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/local-government/local-income-tax-information/local-services-tax/",
+      "sha256": "63a8e6b0526433ac62f4e7e9c751f169af6be60aa7ec9084c4a8b8ca41b82e11",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-pa-payroll-memo-26-01",
       "jurisdictions": [
         "US-PA"
@@ -5726,6 +6901,144 @@
       "pages": 4,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-monthly-2026",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, monthly",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20251024095210/Wage-Tax-2026-monthly-due-dates.pdf",
+      "sha256": "c7c718f524cae7c703ca19fe94f35f5633552ec31b8690271e48192455e5a92f",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-semimonthly-2026",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, semi-monthly",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20251031120120/2026-Wage-Tage-semi-monthly-tax-due-dates.pdf",
+      "sha256": "a95444aa80c59b1109460f89a48f91c70d3d9ceb2a1f44e9fb3cbede46b51015",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-weekly-2026",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, weekly, first and second quarter (revised)",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20260204104728/2026-Wage-Tax-weekly-due-dates-Q1-and-Q2-revised.pdf",
+      "sha256": "5365572368baca3a4ffce5c58a6dbb813ea1fee0e93148146a001e720764a5a6",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-06-30"
+    },
+    {
+      "id": "us-pa-philadelphia-earnings-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Earnings Tax (employees) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/income-taxes/earnings-tax-employees/",
+      "sha256": "90253074a6194d11bc08fe5fa890e20ad3f5af320a8991199e834b37c3230bd2",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-philadelphia-rate-history",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Tax Rate History (web page), Wage Tax and Earnings Tax",
+      "edition": "as fetched 2026-12-30; lists the scheduled rates up to July 1, 2029",
+      "url": "https://www.phila.gov/departments/department-of-revenue/forms-documents/regulations-rulings/tax-rate-history/",
+      "sha256": "2cb3028c68faecdcadb91df024b2c7bbe2a5b8db28898ddaf04205dbad7e826b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01"
+    },
+    {
+      "id": "us-pa-philadelphia-refund-2025",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax refund petition 2025, commission employees, form and instructions",
+      "edition": "2025",
+      "url": "https://www.phila.gov/media/20260318093206/Fillable-Philadelphia-Wage-Tax-refund-2025-form-and-instructions-for-commissioned-employees.pdf",
+      "sha256": "3d446a3305306d6359fbc172fbb29904654ae61b51fb882a23ae0548bb312c6b",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-pa-philadelphia-regulations",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Income Tax Regulations (compiled)",
+      "edition": "January 2020",
+      "url": "https://www.phila.gov/media/20200131115216/Philadelphia-Income-Tax-Regulations-compiled-2020-january.pdf",
+      "sha256": "82026b8571abbb0862255195bd9d3c1ddaeedd7e50c5e36fac6d1d4887656705",
+      "fetched": "2026-12-30",
+      "pages": 72
+    },
+    {
+      "id": "us-pa-philadelphia-remote-guidance",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax policy guidance for non-resident employees in the era of remote work",
+      "edition": "Updated October 12, 2023",
+      "url": "https://www.phila.gov/media/20231024112123/UPDATED-Wage-Tax-policy-guidance-for-non-resident-employees.pdf",
+      "sha256": "d5b3071b90521c5393470d69193ad7b23ac3ea966d6c600706e324df7ad8963b",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2023-10-12"
+    },
+    {
+      "id": "us-pa-philadelphia-w2",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "W-2 submission instructions (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/w-2-submission-instructions/",
+      "sha256": "bc9dc3a4dd0265e98ed9f737fb379ad59e1cfe93044a4dd4ef2579d450d5bc56",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-philadelphia-wage-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax (employers) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
+      "sha256": "ec09f625916e708373254fdde4b317d2b70e7432336f1c97a90fc0ecce436c46",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-pa-pitguide-compensation",
@@ -5754,6 +7067,77 @@
       "pages": 26
     },
     {
+      "id": "us-pa-register-2026-01",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - January\"",
+      "edition": "the December 2025 official register",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O",
+      "sha256": "f02a81eb876ee9655f4e143941d302fb1172d2960ef06d7681d7ae6168e2e90b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-06-30"
+    },
+    {
+      "id": "us-pa-register-2026-07",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - July\"",
+      "edition": "the June 2026 official register",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O",
+      "sha256": "3cc37f4288e2b5ad9383e23a99902a05793d5fcf77a639e614ba5489c32f4a3f",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-register-2027-01",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Tax Registers (Official), State-wide report",
+      "edition": "Official Rates as of December 15, 2026; reporting year 2027",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportToPdf.aspx?report=EitWithCollector_Dyn_Excel&paramList=O;2027",
+      "sha256": "3c85ff6416f2ea6a81805d03019fbc9086d29a7816534ede58233e57dcef315c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-06-30"
+    },
+    {
+      "id": "us-pa-register-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Tax Registers (Official) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel&type=O",
+      "sha256": "88dcbfa7a8d8b1d8df9d0b5c1406edc1d447c330cd7056bde62fa075e45d9388",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-residency-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Residency Certification Form, Local Earned Income Tax Withholding",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/download/residency-certification-form-local-earned-income-tax-withholding-pdf/?wpdmdl=57773",
+      "sha256": "856807db02dd545194f2e98070a687a8c7d9f942038197866c11e9b4ddf08c8c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-pa-rev415",
       "jurisdictions": [
         "US-PA"
@@ -5778,6 +7162,20 @@
       "sha256": "aa9e73dee6797dcd8ab3a471471f3626281bf3f376a5794a06d5aaffad0d5327",
       "fetched": "2026-12-29",
       "pages": 3
+    },
+    {
+      "id": "us-pa-taxation-manual",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Taxation Manual",
+      "edition": "November 2022",
+      "url": "https://dced.pa.gov/download/Taxation%20Manual/?wpdmdl=56385",
+      "sha256": "4d06dc2b0f6b7bd4ddd2fc16a26687f20042b7de13d15af4319646cb77f910ba",
+      "fetched": "2026-12-30",
+      "pages": 92,
+      "effectiveFrom": "2022-11-01"
     },
     {
       "id": "us-pa-uc2010",

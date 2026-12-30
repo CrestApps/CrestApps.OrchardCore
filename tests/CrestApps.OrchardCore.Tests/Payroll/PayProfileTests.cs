@@ -419,6 +419,10 @@ public sealed class PayProfileTests
             profile.DefaultAllocation = new PayInputAllocation { DepartmentTeamId = "dept1", ActivityCode = "A1", Job = "J1" };
             profile.RetroPayFrom = new DateOnly(2026, 3, 1);
             profile.Status = PayProfileStatus.OnLeave;
+            profile.WithholdFromFirstPayment = true;
+            profile.Residences = [new PayrollResidence { FirstDay = new DateOnly(2026, 1, 1), Address = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "2 Oak St", City = "Gary", Region = "IN", PostalCode = "46402", Country = "US" } }];
+            profile.UnemploymentJurisdiction = "US-IL";
+            profile.ExemptPrograms = ["US-CO-FAMLI"];
             await services.GetRequiredService<IPayProfileService>().SetTaxIdAsync(profile, "123456789");
             await manager.CreateAsync(profile);
 

@@ -289,6 +289,18 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? QuarterlyAmount { get; set; }
 
     /// <summary>
+    /// Gets or sets an amount taken once a calendar month, such as a city's occupational tax, on the first pay of the
+    /// month that brings the month's pay to <see cref="MonthlyThreshold"/>.
+    /// </summary>
+    public decimal? MonthlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pay of a calendar month from which <see cref="MonthlyAmount"/> is owed, or <see langword="null"/>
+    /// when any pay owes it.
+    /// </summary>
+    public decimal? MonthlyThreshold { get; set; }
+
+    /// <summary>
     /// Gets or sets what the state a person lives in does when the state they work in withholds from the same wages.
     /// </summary>
     public IncomeTaxResidentCredit ResidentCredit { get; set; }

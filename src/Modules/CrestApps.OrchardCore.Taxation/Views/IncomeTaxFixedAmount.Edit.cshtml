@@ -15,6 +15,22 @@
         <span class="hint">@T["In place of an amount each pay, such as a workers' benefit fund assessment."]</span>
     </div>
 </div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MonthlyAmount">
+    <label asp-for="MonthlyAmount" class="ocat-label">@T["Each month"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MonthlyAmount" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="MonthlyAmount" class="text-danger"></span>
+        <span class="hint">@T["Taken once a calendar month, such as a city's occupational privilege tax."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MonthlyThreshold">
+    <label asp-for="MonthlyThreshold" class="ocat-label">@T["From a month's pay of"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MonthlyThreshold" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="MonthlyThreshold" class="text-danger"></span>
+        <span class="hint">@T["The monthly amount is taken on the pay that brings the month's pay to this; empty for any pay."]</span>
+    </div>
+</div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="QuarterlyAmount">
     <label asp-for="QuarterlyAmount" class="ocat-label">@T["Each quarter"]</label>
     <div class="ocat-limited">

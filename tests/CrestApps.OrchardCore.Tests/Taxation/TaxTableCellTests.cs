@@ -17,6 +17,9 @@ public sealed class TaxTableCellTests
 {
     private const string OutputVariable = "TAX_TABLE_CELLS_OUTPUT";
 
+    // "2/4" runs the second quarter of the tables, so four processes can share them.
+    private const string PartVariable = "TAX_TABLE_CELLS_PART";
+
     private static readonly string _folder = Path.Combine(ShippedTaxRules.Root(), "tests", "fixtures", "tax");
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web) { NumberHandling = JsonNumberHandling.AllowReadingFromString };
     private static readonly Dictionary<string, Convention> _conventions = JsonSerializer.Deserialize<Dictionary<string, Convention>>(File.ReadAllText(Path.Combine(_folder, "cells.json")), _options);
@@ -24,6 +27,8 @@ public sealed class TaxTableCellTests
     public static TheoryData<string, string> Editions()
     {
         var editions = new TheoryData<string, string>();
+        var part = Environment.GetEnvironmentVariable(PartVariable)?.Split('/').Select(int.Parse).ToArray() ?? [1, 1];
+        var index = 0;
 
         foreach (var jurisdiction in _conventions.Keys)
         {
@@ -32,7 +37,7 @@ public sealed class TaxTableCellTests
                 var year = Path.GetFileName(Path.GetDirectoryName(path));
 
                 // A year on file for reading only, such as a proposed table or an old edition, has no shipped rule.
-                if (year is "2026" or "2027")
+                if (year is ("2026" or "2027") && index++ % part[1] == part[0] - 1)
                 {
                     editions.Add(jurisdiction, year);
                 }

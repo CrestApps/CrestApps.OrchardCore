@@ -505,6 +505,8 @@ Note on decision 6 (2026-11-15): Banking, Checks and Disbursements, built as thr
 
 Note on decision 3 (2026-11-15): the tax rules, the provider seam and the country formulas moved from Payroll to Taxation's Income Tax feature, named for income tax because it covers any tax on income, not only payroll's ("Payroll Taxes" was the first name; Mike chose Income Tax). The decision itself stands: federal rules ship as dated recipes, states and localities come from a tax engine's provider behind `IIncomeTaxProvider` or hand-entered rules.
 
+Note on decision 3 (2026-12-29): the other option was chosen in [#1733](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1733). We maintain the state and local rules ourselves, as dated recipes built from official documents, and take on the yearly duty. The seam stays: another provider behind `IIncomeTaxProvider` still works, and an employer can record a tax as calculated elsewhere. How far each place is, and what is missing, is on the user manual's Payroll tax coverage page. See [`new-tax-year.md`](new-tax-year.md) for the yearly work.
+
 ## 13. Progress
 
 What is built, slice by slice, and where it differs from the plan above.

@@ -27,6 +27,9 @@ public static class IncomeTaxProblemCodes
     /// </summary>
     public const string NoHours = "NoHours";
 
+    /// <summary>The tax goes by a local code on the person's certificate, such as a county's, and there is none or it isn't known.</summary>
+    public const string NoLocalCode = "NoLocalCode";
+
     /// <summary>The rule takes the payer's own rate and the payer has none.</summary>
     public const string NoPayerValue = "NoPayerValue";
 

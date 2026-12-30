@@ -1,0 +1,161 @@
+{
+  "jurisdiction": "US-NJ",
+  "status": "partial",
+  "gaps": [
+    "Newark: the city's own page and its 2026 Payroll Tax Booklet were not read (www.newarknj.gov answers 403, not worked around): https://www.newarknj.gov/647/Payroll-Tax and https://www.newarknj.gov/DocumentCenter/View/2741/Payroll-Tax-Booklet-2026-PDF. The figures are from the municipal code. A search listing of the city page describes a 0.5% rate for employers with a majority of Newark residents, which the code does not contain: to be settled from the booklet",
+    "Jersey City: the text of Ordinance 18-133 was not read (its host is not allowed by the network settings); the figures are from the city's page. Whether withholding the tax from pay is forbidden, as in Newark, is therefore not recorded",
+    "A quarterly payroll of exactly 2,500: Newark exempts it (over 2,500 is taxed), Jersey City taxes it (less than 2,500 is exempt)"
+  ],
+  "sources": [
+    {
+      "id": "us-nj-newark-code-10-21",
+      "agency": "City of Newark (code published on eCode360)",
+      "title": "Newark Municipal Code chapter 10:21, Newark Payroll Tax",
+      "edition": "as published 2026-12-30, last amended 8-8-2018 (Ord. 6PSF-F)",
+      "url": "https://ecode360.com/36680222",
+      "sha256": "36f2ce0be619602a86952b3af033b73568de4d6ee364c47e7a71658183c653bf",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-jersey-city-payroll-tax",
+      "agency": "City of Jersey City",
+      "title": "Payroll Tax (web page with the questions and answers on Ordinance 18-133)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://www.jerseycitynj.gov/payrolltax",
+      "sha256": "beda7b7978d8db2e997e9940010e45646232394a34230e0ee8ac1de383516735",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "taxes": [
+    {
+      "code": "NWK",
+      "place": "Newark",
+      "jurisdiction": "US-NJ-NEWARK",
+      "level": "City",
+      "name": "Newark payroll tax",
+      "payer": "employer",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": 2500,
+            "source": "us-nj-newark-code-10-21",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": 2500,
+            "source": "us-nj-newark-code-10-21",
+            "page": 1,
+            "note": "Standing ordinance without an end date."
+          }
+        ]
+      },
+      "wages": "Total remuneration subject to federal income tax withholding, so pre-tax retirement and section 125 amounts that are outside federal withholding wages are outside this tax; services performed in Newark, or performed elsewhere but supervised from Newark; not domestic service in a private home [us-nj-newark-code-10-21 p. 1, sec. 10:21-2]",
+      "rules": [
+        "Paid by the employer; it may not be deducted from pay [us-nj-newark-code-10-21 p. 1, sec. 10:21-5]",
+        "Only employers with a payroll over 2,500 in a calendar quarter [us-nj-newark-code-10-21 p. 1, sec. 10:21-2]",
+        "More than 50% of the workforce living in Newark: no tax on the Newark residents above the 50% threshold; still 1% on the others; residency must be documented to the Director of Finance [us-nj-newark-code-10-21 p. 1, sec. 10:21-3]",
+        "Charities (501(c)(3)): file, but pay only on payroll of unrelated business activity (section 511) [us-nj-newark-code-10-21 p. 1, sec. 10:21-3]",
+        "Not employers: the United States, New Jersey and its counties, municipalities, school and special districts, interstate agencies, their instrumentalities, and insurers formed in another state or country (N.J.S.A. 17:32-15) [us-nj-newark-code-10-21 p. 1, sec. 10:21-2]",
+        "Transformative corporate headquarters approved by the NJEDA: residents exempt, half for nonresidents, up to a lifetime limit [us-nj-newark-code-10-21 p. 1, sec. 10:21-3]"
+      ],
+      "returns": {
+        "forms": "Quarterly payroll tax return with payment by the last day of April, July, October and January; temporary or seasonal employers within 10 days after the work ends; amended within three months after a Form 941 is amended [us-nj-newark-code-10-21 p. 1, sec. 10:21-5]"
+      },
+      "w2": null
+    },
+    {
+      "code": "JC",
+      "place": "Jersey City",
+      "jurisdiction": "US-NJ-JERSEY CITY",
+      "level": "City",
+      "name": "Jersey City payroll tax",
+      "payer": "employer",
+      "kind": "payroll",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": 0,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": 2500,
+            "source": "us-nj-jersey-city-payroll-tax",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": null,
+            "residentRate": 0,
+            "nonresidentRate": 0.01,
+            "rate": 0.01,
+            "fixedAmount": null,
+            "fixedPer": null,
+            "exemptionPerAllowance": null,
+            "threshold": null,
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": 2500,
+            "source": "us-nj-jersey-city-payroll-tax",
+            "page": 1,
+            "note": "The same standing page, no end date (read 2026-12-30)."
+          }
+        ]
+      },
+      "wages": "Total remuneration subject to federal income tax withholding, generally as on Form 941: wages, bonuses, commissions, tips, taxable benefits; so pre-tax amounts outside federal withholding wages are outside this tax; services performed in Jersey City, or elsewhere but supervised from Jersey City; not domestic service in a private home [us-nj-jersey-city-payroll-tax p. 1]",
+      "rules": [
+        "Paid by the employer [us-nj-jersey-city-payroll-tax p. 1]",
+        "Exempt when the quarterly gross payroll is less than 2,500 [us-nj-jersey-city-payroll-tax p. 1]",
+        "Wages of Jersey City residents are exempt; the city may ask for proof [us-nj-jersey-city-payroll-tax p. 1]",
+        "Not employers: the United States, New Jersey and its counties, municipalities, school and special districts, interstate agencies, their instrumentalities, and insurers formed in another state or country (N.J.S.A. 17:32-15) and charitable organizations [us-nj-jersey-city-payroll-tax p. 1]"
+      ],
+      "returns": {
+        "forms": "Quarterly return and payment by April 30, July 31, October 31 and January 31, received by then (a postmark does not count); register once [us-nj-jersey-city-payroll-tax p. 1]"
+      },
+      "w2": null
+    }
+  ]
+}

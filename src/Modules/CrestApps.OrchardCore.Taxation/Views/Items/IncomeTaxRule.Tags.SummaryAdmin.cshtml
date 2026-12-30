@@ -1,5 +1,6 @@
 @model ShapeViewModel<IncomeTaxRule>
 @using System.Globalization
+@using CrestApps.OrchardCore.Taxation.Core.Services
 @using CrestApps.OrchardCore.Taxation.Services
 @using Microsoft.Extensions.Localization
 @using Microsoft.Extensions.Options
@@ -56,6 +57,10 @@ else if (rule.PayerValue == IncomeTaxPayerValueKinds.PaidShare)
 else
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Nobody has checked the rule against the agency's publications since it last changed. It is still worked out."]"><i class="fa-solid fa-circle-question text-warning me-1" aria-hidden="true"></i>@T["Not verified"]</span>
+}
+@if (rule.Evidence != IncomeTaxEvidence.None && IncomeTaxSources.Find(rule.SourceId) is { } document)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@(string.IsNullOrEmpty(rule.SourcePage) ? T["Read from {0}, {1}", document.Agency, document.Title] : T["Read from {0}, {1}, page {2}", document.Agency, document.Title, rule.SourcePage])"><i class="fa-solid fa-file-lines text-secondary me-1" aria-hidden="true"></i>@(rule.Evidence == IncomeTaxEvidence.Entered ? T["From an official document"] : rule.Evidence == IncomeTaxEvidence.Reviewed ? T["Reviewed by a payroll professional"] : T["Compared with published amounts"])</span>
 }
 @if (!rule.Enabled)
 {

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.AuditTrail;
 using CrestApps.OrchardCore.Payroll.Core.Services;
@@ -238,6 +239,45 @@ public sealed class PayrollIntegrationTests
         Assert.False(notAsked.ContainsKey("Gross"));
         Assert.False(notAllowed.ContainsKey("Gross"));
         Assert.Equal(1600m, Convert.ToDecimal(allowed["Gross"], System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public async Task CalculatingARunWithATaxNotCalculated_EndsInBlocked_AndNamesTheTax()
+    {
+        var context = new DisbursementsTestContext();
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => PayRunProcessingTests.AddPayments(services, context, deposits: false, checks: true));
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var evaluator = new Mock<global::OrchardCore.Workflows.Services.IWorkflowExpressionEvaluator>();
+
+        evaluator
+            .Setup(service => service.EvaluateAsync(It.IsAny<global::OrchardCore.Workflows.Models.WorkflowExpression<string>>(), It.IsAny<global::OrchardCore.Workflows.Models.WorkflowExecutionContext>(), It.IsAny<System.Text.Encodings.Web.TextEncoder>()))
+            .Returns<global::OrchardCore.Workflows.Models.WorkflowExpression<string>, global::OrchardCore.Workflows.Models.WorkflowExecutionContext, System.Text.Encodings.Web.TextEncoder>((expression, _, _) => Task.FromResult(expression.Expression));
+
+        async Task<(string Outcome, string Output)> CalculateAsync()
+            => await harness.RunAsync(async services =>
+            {
+                var task = new CalculatePayRunTask(services, evaluator.Object, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<CalculatePayRunTask>()) { PayRunId = setup.RunId };
+                var workflow = Context();
+                var result = await task.ExecuteAsync(workflow, null);
+
+                return (Assert.Single(result.Outcomes), System.Text.Json.JsonSerializer.Serialize(workflow.Output));
+            });
+
+        Assert.Equal("Done", (await CalculateAsync()).Outcome);
+
+        await harness.RunAsync(async services =>
+        {
+            var rules = services.GetRequiredService<IIncomeTaxRuleManager>();
+            var rule = Assert.Single(await rules.ListAsync());
+
+            rule.EffectiveTo = new DateOnly(2026, 11, 19);
+            await rules.UpdateAsync(rule);
+        });
+
+        var (outcome, output) = await CalculateAsync();
+
+        Assert.Equal("Blocked", outcome);
+        Assert.Contains("US-SS", output, StringComparison.Ordinal);
     }
 
     [Fact]
