@@ -431,7 +431,7 @@ Payroll's forms are Taxation [tax forms](taxation.md#tax-forms) whose source is 
 - **T4 XML**: the **T4 slips** data set (for `ExportPayrollData`; one row per slip; the full SIN only for `ViewTaxIds`, each read recorded, and only encrypted, in `ProtectedSin`) and the `t4xml` file format (`T4XmlDataFileFormat` over `CanadaT4Xml`) write the CRA's Internet file transfer XML: `Submission`, `T619`, `Return`, `T4Slip` with `T4_AMT`, and `T4Summary` with `T4_TAMT`, for one employer and one tax year. The file always writes boxes 24 and 26 (zero included), box 45 (`empr_dntl_ben_rpt_cd`) and leaves out optional elements with nothing in them. A slip without a full SIN, with a SIN that fails its check digit or without a province of employment, or an employer without an RP account, a contact name and phone or a dental benefits code, refuses the file. The required elements are tested one by one; the file is not validated against the CRA's XSD. The **Canada Payroll: T4 slips as a T4 XML file** recipe adds the draft pipeline.
 - T4 and RL-1 slips print as PDFs and show in My Pay like W-2s.
 - A SIN entered on the pay profile of a person whose employer is Canadian (its country pack is `CA` or it is registered in `CA`) must pass the mod-10 check digit (`CanadaSin`).
-- Not yet: the Record of Employment, Canadian direct deposit (CPA Standard 005; pay by check), the commission methods, and Quebec's other employer contributions (labour standards, workforce skills).
+- Not yet: the Record of Employment, Canadian direct deposit (CPA Standard 005; pay by check), Quebec's commission method (TP-1015.R.13.1), and Quebec's other employer contributions (labour standards, workforce skills).
 
 ## Inputs from other modules, balances and the employee review
 

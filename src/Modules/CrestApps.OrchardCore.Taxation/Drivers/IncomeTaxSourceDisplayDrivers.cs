@@ -41,6 +41,9 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
             model.ExemptionAllowance = Text(rule.ExemptionAllowance);
             model.PaymentThreshold = Text(rule.PaymentThreshold);
             model.WeeklyMaximum = Text(rule.WeeklyMaximum);
+            model.ProratedByMonths = rule.ProratedByMonths;
+            model.MaximumSharedWith = CodesText(rule.MaximumSharedWith);
+            model.ThresholdIncomeOf = CodesText(rule.ThresholdIncomeOf);
             model.ResidentCredit = rule.ResidentCredit.ToString();
         }).Location(l => l.Zone("Content", "5").Card(_rateSource, "20"));
 
@@ -62,6 +65,9 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         rule.ExemptionAllowance = Number(model.ExemptionAllowance, nameof(model.ExemptionAllowance), context);
         rule.PaymentThreshold = Number(model.PaymentThreshold, nameof(model.PaymentThreshold), context);
         rule.WeeklyMaximum = Number(model.WeeklyMaximum, nameof(model.WeeklyMaximum), context);
+        rule.ProratedByMonths = model.ProratedByMonths;
+        rule.MaximumSharedWith = Codes(model.MaximumSharedWith);
+        rule.ThresholdIncomeOf = Codes(model.ThresholdIncomeOf);
         rule.ResidentCredit = Choice<IncomeTaxResidentCredit>(model.ResidentCredit);
 
         return Edit(rule, context);
@@ -90,6 +96,8 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
             model.ShareMultiplier = Text(rule.ShareMultiplier);
             model.PayerMultiplier = rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
+            model.ProratedByMonths = rule.ProratedByMonths;
+            model.MaximumSharedWith = CodesText(rule.MaximumSharedWith);
         }).Location(l => l.Zone("Content", "5").Card(_shareOfAnotherTaxSource, "20"));
 
     public override async Task<IDisplayResult> UpdateAsync(IncomeTaxRule rule, UpdateEditorContext context)
@@ -104,6 +112,8 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
         rule.ShareMultiplier = Number(model.ShareMultiplier, nameof(model.ShareMultiplier), context);
         rule.PayerValue = model.PayerMultiplier ? IncomeTaxPayerValueKinds.Multiplier : null;
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
+        rule.ProratedByMonths = model.ProratedByMonths;
+        rule.MaximumSharedWith = Codes(model.MaximumSharedWith);
 
         return Edit(rule, context);
     }

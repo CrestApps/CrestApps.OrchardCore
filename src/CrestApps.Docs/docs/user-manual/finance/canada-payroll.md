@@ -56,6 +56,8 @@ Provincial and territorial tax, and EI, are collected by the CRA under your CA r
 The province of employment is where the person works: the jurisdictions of their work site team (choose it on the pay profile; its province is on the team's **Payroll** card) or, when the profile has no work site team, the employer's **Where people work**. It is never where they live: a person whose work site names no province, or several, can't be paid until it names one. On the pay profile, enter the social insurance number (a number that fails its check digit is refused) and add the **Tax elections** the person gave you:
 
 - **CA**, from the federal TD1: **Total claim amount (TD1, line 13); empty for the basic personal amount**, **Additional tax to deduct each pay**, **Deduction for living in a prescribed zone, a year (TD1, HD)** and **Other deductions a tax services office authorized, a year (F1)**.
+  - **CPP or QPP owed from** and **CPP or QPP owed until**, for a person who starts or stops paying in the year: a day in the first month and a day in the last month it is owed. Leave them empty when it is owed all year. For a person who owes none this year, enter a last day in an earlier year.
+  - **Commissions: estimated total remuneration of the year (TD1X)** and **Commissions: estimated expenses of the year (TD1X)**, for a person paid commissions who gave you a Form TD1X.
 - The province or territory, such as **CA-ON**, from its TD1: the total claim amount (empty for the basic personal amount) and, in Ontario, **Dependants under 19 or disabled (Ontario tax reduction)**.
 - **CA-QC**, from the TP-1015.3: the total claim amount (empty for the basic personal amount), the deductions of line 19, any additional tax, or exemption.
 
@@ -75,7 +77,16 @@ Payroll works out each pay by the published formulas:
 - The employer's **health services fund** contribution in Quebec is its assigned rate for the fund times the pay of people who work in Quebec.
 - The employer's **EI** premium is 1.4 times the employee's. A company the CRA gave a reduced rate for a qualified wage-loss plan enters it under **Assigned rates** as a multiplier, such as 1.162.
 
-Once a maximum is reached, nothing more is taken for that contribution for the rest of the year.
+Once a maximum is reached, nothing more is taken for that contribution for the rest of the year, and the tax credit for it counts the year's maximum.
+
+Some people need more than one rule in a year:
+
+- **They start or stop paying CPP or QPP.** The year's maximums, and the earnings above which CPP2 or QPP2 starts, are for the months it is owed: half of them for six months. No contribution is taken outside those months.
+- **They move between Quebec and another province.** What they contributed to one plan this year counts toward the other's maximum, at the other plan's rate, for the employee and the employer. EI premiums count the same way between Quebec's rate and the full one.
+- **They are paid commissions and gave you a TD1X.** Federal and provincial tax is the tax of the year they estimated, less their expenses, for the part of that year's remuneration each pay is.
+- **Their year's pay is small.** When a bonus leaves the year's pay at or below 5,000, tax on the bonus is 15% (10% federal and 5% provincial; 10% federal in Quebec).
+
+These follow the results of the CRA's online calculator (PDOC, version 2026-12-03), saved with the tests.
 
 Here is how the withholding shows on a pay statement:
 
@@ -105,5 +116,7 @@ Here is how the slips are prepared:
 
 - The Record of Employment (ROE) is not prepared.
 - Direct deposit pays US dollar ACH files only: pay Canadian employees by check until a Canadian (CPA Standard 005) provider exists.
-- The commission (variable pay) methods of the T4127 and the TP-1015.F are not used: commissions are taxed as regular pay or as a bonus.
+- Quebec income tax on commissions follows no TP-1015.R.13.1: they are taxed as regular pay or as a bonus. The Revenu Québec guide with that method couldn't be read when this was written.
+- For a person paid only when they make a sale, the CPP exemption is for the pay period, not for the days since the last payment as the CRA's calculator has it.
+- The rules for 2027 are not included. The CRA's calculator has a 2027 edition, but its formulas (T4127) and Revenu Québec's (TP-1015.F) for 2027 couldn't be read when this was written.
 - Quebec employer contributions to the labour standards and the workforce skills development fund are not worked out.

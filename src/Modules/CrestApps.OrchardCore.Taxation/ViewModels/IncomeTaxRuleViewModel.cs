@@ -82,6 +82,21 @@ public class IncomeTaxFlatRateViewModel
 
     public string WeeklyMaximum { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the tax is owed for some months of a year, by the person's certificate.
+    /// </summary>
+    public bool ProratedByMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets the codes of the taxes that count toward the yearly maximum too, apart by commas.
+    /// </summary>
+    public string MaximumSharedWith { get; set; }
+
+    /// <summary>
+    /// Gets or sets the codes of the taxes whose income a prorated threshold counts, apart by commas.
+    /// </summary>
+    public string ThresholdIncomeOf { get; set; }
+
     public string WageBase { get; set; }
 
     public string WageThreshold { get; set; }
@@ -107,6 +122,16 @@ public class IncomeTaxShareOfTaxViewModel
     public bool PayerMultiplier { get; set; }
 
     public string YearlyMaximum { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the tax is owed for some months of a year, by the person's certificate.
+    /// </summary>
+    public bool ProratedByMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets the codes of the taxes that count toward the yearly maximum too, apart by commas.
+    /// </summary>
+    public string MaximumSharedWith { get; set; }
 }
 
 /// <summary>

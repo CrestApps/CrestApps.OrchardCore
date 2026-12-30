@@ -46,14 +46,34 @@ internal sealed class CanadaPay
     /// <summary>Gets the CPP or QPP enhancement deduction from the bonus (F5B).</summary>
     public decimal BonusEnhancement { get; private init; }
 
-    /// <summary>Gets the base pension contribution of periodic pay, before the cap, for a year (P × C × base ÷ rate).</summary>
+    /// <summary>
+    /// Gets the base pension contribution of a year the tax credit counts: periodic pay's (P × C × base ÷ rate) up to the
+    /// year's, or all of the year's once the person has reached it.
+    /// </summary>
     public decimal YearBasePension { get; private init; }
 
-    /// <summary>Gets the EI premium of periodic pay for a year (P × EI).</summary>
+    /// <summary>
+    /// Gets the EI premium of a year the tax credit counts: periodic pay's (P × EI) up to the year's, or all of the year's
+    /// once the person has reached it.
+    /// </summary>
     public decimal YearEmploymentInsurance { get; private init; }
 
-    /// <summary>Gets the QPIP premium of periodic pay for a year (P × QPIP).</summary>
+    /// <summary>
+    /// Gets the QPIP premium of a year the tax credit counts: periodic pay's (P × QPIP) up to the year's, or all of the
+    /// year's once the person has reached it.
+    /// </summary>
     public decimal YearParentalInsurance { get; private init; }
+
+    /// <summary>
+    /// Gets the payment with the contributions its bonus has in the year's credits too, for the year's tax with the bonus,
+    /// or <see langword="null"/> without one.
+    /// </summary>
+    public CanadaPay WithBonus { get; private set; }
+
+    /// <summary>
+    /// Gets the year of a person paid commissions who filed Form TD1X, or <see langword="null"/> for anyone else.
+    /// </summary>
+    public CanadaCommissionYear Commission { get; private init; }
 
     /// <summary>Gets the annual deduction for a prescribed zone (HD).</summary>
     public decimal PrescribedZone { get; private init; }
@@ -82,6 +102,63 @@ internal sealed class CanadaPay
         => AnnualIncomeWithEarlierBonuses + Bonus - BonusEnhancement;
 
     /// <summary>
+    /// Works out the tax of the payment from the tax of a year: periodic pay's over the periods and a bonus by the year's
+    /// tax with and without it; a commission by the year the person estimated on Form TD1X; and a bonus that leaves the
+    /// year's pay at or below the CRA's small total at its flat rate.
+    /// </summary>
+    /// <param name="context">The withholding context.</param>
+    /// <param name="yearTaxAsync">The tax of a year's taxable income.</param>
+    /// <returns>The tax of the payment.</returns>
+    public async Task<decimal> TaxAsync(IncomeTaxWithholdingContext context, Func<CanadaPay, decimal, Task<decimal>> yearTaxAsync)
+    {
+        if (Commission is { } commission)
+        {
+            // The year's tax for each dollar of the year's remuneration, on this payment.
+            var year = await yearTaxAsync(commission.Apply(this), commission.Remuneration - commission.Expenses - commission.Enhancement - PrescribedZone - AnnualDeductions);
+
+            return Math.Max(0, year * (Income + Bonus) / commission.Remuneration);
+        }
+
+        var tax = Income > 0 ? await yearTaxAsync(this, AnnualIncome) / Periods : 0m;
+
+        if (Bonus > 0)
+        {
+            tax += IsSmallYear(context)
+                ? context.Parameter(CanadaIncomeTax.Parameters.LumpSumRate) * Bonus
+                : Math.Max(0, await yearTaxAsync(WithBonus ?? this, AnnualIncomeWithBonus) - await yearTaxAsync(this, AnnualIncomeWithEarlierBonuses));
+        }
+
+        return Math.Max(0, tax);
+    }
+
+    // Whether a year of the regular pay with the year's bonuses, this one too, is at or below the total under which a bonus
+    // is withheld on at a flat rate.
+    private bool IsSmallYear(IncomeTaxWithholdingContext context)
+        => context.Rule.Parameters?.TryGetValue(CanadaIncomeTax.Parameters.LumpSumThreshold, out var threshold) == true
+            && (Periods * (Income > 0 ? Income : RegularIncome)) + YearBonuses + Bonus <= threshold;
+
+    /// <summary>
+    /// Gets the payment with the contributions of a year of its own for the credits.
+    /// </summary>
+    /// <param name="pension">The base pension contribution of the year.</param>
+    /// <param name="insurance">The EI premium of the year.</param>
+    /// <param name="parental">The QPIP premium of the year.</param>
+    /// <returns>The payment.</returns>
+    public CanadaPay WithYearCredits(decimal pension, decimal insurance, decimal parental)
+        => new()
+        {
+            Periods = Periods,
+            Income = Income,
+            Bonus = Bonus,
+            Quebec = Quebec,
+            YearBasePension = pension,
+            YearEmploymentInsurance = insurance,
+            YearParentalInsurance = parental,
+            PrescribedZone = PrescribedZone,
+            AnnualDeductions = AnnualDeductions,
+        };
+
+    /// <summary>
     /// Reads a payment for the CRA's formulas.
     /// </summary>
     /// <param name="context">The withholding context.</param>
@@ -108,7 +185,32 @@ internal sealed class CanadaPay
         var enhancement = (rate > 0 ? contribution * ((rate - baseRate) / rate) : 0m) + second;
         var federal = request.Elections.FirstOrDefault(election => string.Equals(election.Jurisdiction, CanadaIncomeTax.Jurisdiction, StringComparison.OrdinalIgnoreCase));
 
-        return new CanadaPay
+        // The most of the year's base contribution and premium, and what was already taken toward them.
+        var months = ContributionMonths.Of(federal, request.PayDate.Year);
+        var pensionMaximum = context.Parameter(quebec ? CanadaIncomeTax.Parameters.QppBaseMaximum : CanadaIncomeTax.Parameters.CppBaseMaximum, decimal.MaxValue);
+        var insuranceMaximum = context.Parameter(quebec ? CanadaIncomeTax.Parameters.EiQuebecMaximum : CanadaIncomeTax.Parameters.EiMaximum, decimal.MaxValue);
+        var toDatePension = request.ToDate(quebec ? CanadaIncomeTax.TaxCodes.Qpp : CanadaIncomeTax.TaxCodes.Cpp).YearTax;
+        var toDateInsurance = request.ToDate(quebec ? CanadaIncomeTax.TaxCodes.EmploymentInsuranceQuebec : CanadaIncomeTax.TaxCodes.EmploymentInsurance).YearTax;
+
+        // The base contribution's most is for the months the person owes it.
+        if (pensionMaximum < decimal.MaxValue)
+        {
+            pensionMaximum *= months.Share;
+        }
+
+        // The credits of a year of periodic pay, and with what the bonus has to contribute added to it.
+        decimal Pension(decimal bonusPart)
+            => rate > 0
+                ? YearPension(context, quebec, contribution * ((periods * pensionShare) + bonusPart), toDatePension, contribution, rate, baseRate, pensionMaximum)
+                : 0m;
+
+        decimal Insurance(decimal bonusPart)
+            => YearCredit(insurance * ((periods * insuranceShare) + bonusPart), toDateInsurance + insurance, insuranceMaximum);
+
+        decimal Parental(decimal bonusPart)
+            => YearCredit(parental * ((periods * insuranceShare) + bonusPart), request.ToDate(CanadaIncomeTax.TaxCodes.Qpip).YearTax + parental, context.Parameter(CanadaIncomeTax.Parameters.QpipMaximum, decimal.MaxValue));
+
+        var pay = new CanadaPay
         {
             Periods = periods,
             Income = context.Income,
@@ -118,12 +220,20 @@ internal sealed class CanadaPay
             Quebec = quebec,
             PeriodicEnhancement = enhancement * pensionShare,
             BonusEnhancement = enhancement * (1 - pensionShare),
-            YearBasePension = rate > 0 ? periods * contribution * pensionShare * (baseRate / rate) : 0m,
-            YearEmploymentInsurance = periods * insurance * insuranceShare,
-            YearParentalInsurance = periods * parental * insuranceShare,
+            YearBasePension = Pension(0),
+            YearEmploymentInsurance = Insurance(0),
+            YearParentalInsurance = Parental(0),
+            Commission = CanadaCommissionYear.Of(context, federal, quebec, months.Share),
             PrescribedZone = Amount(federal, CanadaIncomeTax.Fields.PrescribedZone),
             AnnualDeductions = Amount(federal, CanadaIncomeTax.Fields.AnnualDeductions),
         };
+
+        if (bonus > 0)
+        {
+            pay.WithBonus = pay.WithYearCredits(Pension(1 - pensionShare), Insurance(1 - insuranceShare), Parental(1 - insuranceShare));
+        }
+
+        return pay;
     }
 
     /// <summary>
@@ -194,6 +304,34 @@ internal sealed class CanadaPay
     public static decimal? AmountOrNull(IncomeTaxElection election, string name)
         => decimal.TryParse(election?.Value(name), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var amount) ? amount : null;
 
+    // The base pension contribution of a year the credit counts. Someone who worked in Quebec and in another province
+    // in the year contributed to both plans, whose base rates differ: what the other plan took counts as it was paid, and
+    // only the rest of the year's most at this plan's rate. As the CRA's calculator does, once the two plans' contributions
+    // as paid come to this plan's most, the credit is this plan's.
+    private static decimal YearPension(IncomeTaxWithholdingContext context, bool quebec, decimal annualized, decimal toDate, decimal contribution, decimal rate, decimal baseRate, decimal maximum)
+    {
+        var share = baseRate / rate;
+        var other = context.Request.ToDate(quebec ? CanadaIncomeTax.TaxCodes.Cpp : CanadaIncomeTax.TaxCodes.Qpp).YearTax;
+        var otherRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.CppRate, 0.0595m) : context.Parameter(CanadaIncomeTax.Parameters.QppRate, 0.0630m);
+        var otherBaseRate = quebec ? context.Parameter(CanadaIncomeTax.Parameters.CppBaseRate, 0.0495m) : context.Parameter(CanadaIncomeTax.Parameters.QppBaseRate, 0.0530m);
+
+        if (other <= 0 || otherRate <= 0 || maximum == decimal.MaxValue || (toDate + other + contribution) * share >= maximum - 0.01m)
+        {
+            return YearCredit(annualized * share, (toDate + other + contribution) * share, maximum);
+        }
+
+        return YearCredit(
+            annualized * share,
+            (toDate + contribution + (other * rate / otherRate)) * share,
+            maximum,
+            maximum + (other * (otherBaseRate - baseRate) / otherRate));
+    }
+
+    // What a year's credit counts of a contribution: this pay's times the periods, never more than the year's most; all of
+    // it once this pay reaches it, as the later pays of the year have none.
+    private static decimal YearCredit(decimal annualized, decimal toDate, decimal maximum, decimal? counted = null)
+        => maximum < decimal.MaxValue && toDate >= maximum - 0.01m ? counted ?? maximum : Math.Min(annualized, counted ?? maximum);
+
     private static decimal Total(IncomeTaxRequest request, string category, decimal fallback)
     {
         var regular = request.Income.TryGetValue(category, out var income) ? income : (decimal?)null;
@@ -201,6 +339,66 @@ internal sealed class CanadaPay
 
         return regular is { } value ? value + supplemental : fallback;
     }
+}
+
+/// <summary>
+/// The year a person paid commissions estimated on Form TD1X: their total remuneration and expenses, and the
+/// contributions a year of that remuneration has. The tax of a payment is the year's, by the part of the year's
+/// remuneration it is.
+/// </summary>
+/// <param name="Remuneration">The year's estimated remuneration (TD1X).</param>
+/// <param name="Expenses">The year's estimated commission expenses (TD1X).</param>
+/// <param name="Pension">The base pension contribution of the year.</param>
+/// <param name="Enhancement">The additional pension contributions of the year, a deduction.</param>
+/// <param name="Insurance">The EI premium of the year.</param>
+/// <param name="Parental">The QPIP premium of the year.</param>
+internal sealed record CanadaCommissionYear(decimal Remuneration, decimal Expenses, decimal Pension, decimal Enhancement, decimal Insurance, decimal Parental)
+{
+    /// <summary>
+    /// Reads the estimates of Form TD1X.
+    /// </summary>
+    /// <param name="context">The withholding context.</param>
+    /// <param name="federal">The federal election.</param>
+    /// <param name="quebec">Whether the person works in Quebec.</param>
+    /// <param name="months">The part of the year CPP or QPP is owed.</param>
+    /// <returns>The year, or <see langword="null"/> when the person gave no estimate.</returns>
+    public static CanadaCommissionYear Of(IncomeTaxWithholdingContext context, IncomeTaxElection federal, bool quebec, decimal months)
+    {
+        var remuneration = CanadaPay.Amount(federal, CanadaIncomeTax.Fields.CommissionRemuneration);
+
+        if (remuneration <= 0)
+        {
+            return null;
+        }
+
+        decimal Of(string key)
+            => context.Parameter(key);
+
+        var rate = Of(quebec ? CanadaIncomeTax.Parameters.QppRate : CanadaIncomeTax.Parameters.CppRate);
+        var baseRate = Of(quebec ? CanadaIncomeTax.Parameters.QppBaseRate : CanadaIncomeTax.Parameters.CppBaseRate);
+        var exemption = Of(CanadaIncomeTax.Parameters.PensionExemption);
+
+        // The most contributory earnings are what the most of the base contribution is on.
+        var most = baseRate > 0 ? Of(quebec ? CanadaIncomeTax.Parameters.QppBaseMaximum : CanadaIncomeTax.Parameters.CppBaseMaximum) / baseRate : 0m;
+        var contributory = Math.Clamp(remuneration - exemption, 0m, most) * months;
+        var second = Math.Min(Math.Max(0m, remuneration - exemption - most) * Of(CanadaIncomeTax.Parameters.SecondPensionRate), Of(CanadaIncomeTax.Parameters.SecondPensionMaximum)) * months;
+
+        return new CanadaCommissionYear(
+            remuneration,
+            CanadaPay.Amount(federal, CanadaIncomeTax.Fields.CommissionExpenses),
+            contributory * baseRate,
+            (contributory * (rate - baseRate)) + second,
+            Math.Min(remuneration * Of(quebec ? CanadaIncomeTax.Parameters.EiQuebecRate : CanadaIncomeTax.Parameters.EiRate), Of(quebec ? CanadaIncomeTax.Parameters.EiQuebecMaximum : CanadaIncomeTax.Parameters.EiMaximum)),
+            quebec ? Math.Min(remuneration * Of(CanadaIncomeTax.Parameters.QpipRate), Of(CanadaIncomeTax.Parameters.QpipMaximum)) : 0m);
+    }
+
+    /// <summary>
+    /// Gets a payment with this year's contributions for its credits.
+    /// </summary>
+    /// <param name="pay">The payment.</param>
+    /// <returns>The payment.</returns>
+    public CanadaPay Apply(CanadaPay pay)
+        => pay.WithYearCredits(Pension, Insurance, Parental);
 }
 
 /// <summary>
@@ -237,6 +435,14 @@ public sealed class CanadaFederalWithholdingMethod : IIncomeTaxWithholdingMethod
         new(CanadaIncomeTax.Parameters.EiQuebecMaximum, LocalizationSource.Create<CanadaFederalWithholdingMethod>("EI maximum premium in Quebec")),
         new(CanadaIncomeTax.Parameters.QpipMaximum, LocalizationSource.Create<CanadaFederalWithholdingMethod>("QPIP maximum premium")),
         new(CanadaIncomeTax.Parameters.QuebecAbatement, LocalizationSource.Create<CanadaFederalWithholdingMethod>("Quebec abatement (fraction of basic federal tax)")),
+        new(CanadaIncomeTax.Parameters.LumpSumThreshold, LocalizationSource.Create<CanadaFederalWithholdingMethod>("Bonuses: the year's pay at or below which the flat rate applies"), Required: false),
+        new(CanadaIncomeTax.Parameters.LumpSumRate, LocalizationSource.Create<CanadaFederalWithholdingMethod>("Bonuses: the flat rate (fraction)"), Required: false),
+        new(CanadaIncomeTax.Parameters.PensionExemption, LocalizationSource.Create<CanadaFederalWithholdingMethod>("CPP or QPP basic exemption, for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.SecondPensionRate, LocalizationSource.Create<CanadaFederalWithholdingMethod>("CPP2 or QPP2 rate (fraction), for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.SecondPensionMaximum, LocalizationSource.Create<CanadaFederalWithholdingMethod>("CPP2 or QPP2 maximum, for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.EiRate, LocalizationSource.Create<CanadaFederalWithholdingMethod>("EI rate (fraction), for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.EiQuebecRate, LocalizationSource.Create<CanadaFederalWithholdingMethod>("EI rate in Quebec (fraction), for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.QpipRate, LocalizationSource.Create<CanadaFederalWithholdingMethod>("QPIP rate (fraction), for a year of commissions"), Required: false),
     ];
 
     /// <inheritdoc />
@@ -265,14 +471,8 @@ public sealed class CanadaFederalWithholdingMethod : IIncomeTaxWithholdingMethod
 
         var pay = CanadaPay.From(context);
         var lowest = await context.LowestRateAsync(BracketsTable, cancellationToken);
-        var tax = pay.Income > 0 ? await YearTaxAsync(context, pay, lowest, pay.AnnualIncome, cancellationToken) / pay.Periods : 0m;
 
-        if (pay.Bonus > 0)
-        {
-            tax += Math.Max(0, await YearTaxAsync(context, pay, lowest, pay.AnnualIncomeWithBonus, cancellationToken) - await YearTaxAsync(context, pay, lowest, pay.AnnualIncomeWithEarlierBonuses, cancellationToken));
-        }
-
-        return Math.Max(0, tax);
+        return await pay.TaxAsync(context, (year, annual) => YearTaxAsync(context, year, lowest, annual, cancellationToken));
     }
 
     // T1: basic federal tax on an annual taxable income, less the Quebec abatement.
@@ -280,12 +480,7 @@ public sealed class CanadaFederalWithholdingMethod : IIncomeTaxWithholdingMethod
     {
         var claim = context.AmountOrNull(CanadaIncomeTax.Fields.ClaimAmount) ?? CanadaPay.BasicAmount(context, annual + pay.PrescribedZone);
         var k1 = lowest * claim;
-        var k2 = pay.Quebec
-            ? (lowest * Math.Min(pay.YearBasePension, context.Parameter(CanadaIncomeTax.Parameters.QppBaseMaximum, decimal.MaxValue)))
-                + (lowest * Math.Min(pay.YearEmploymentInsurance, context.Parameter(CanadaIncomeTax.Parameters.EiQuebecMaximum, decimal.MaxValue)))
-                + (lowest * Math.Min(pay.YearParentalInsurance, context.Parameter(CanadaIncomeTax.Parameters.QpipMaximum, decimal.MaxValue)))
-            : (lowest * Math.Min(pay.YearBasePension, context.Parameter(CanadaIncomeTax.Parameters.CppBaseMaximum, decimal.MaxValue)))
-                + (lowest * Math.Min(pay.YearEmploymentInsurance, context.Parameter(CanadaIncomeTax.Parameters.EiMaximum, decimal.MaxValue)));
+        var k2 = (lowest * pay.YearBasePension) + (lowest * pay.YearEmploymentInsurance) + (lowest * pay.YearParentalInsurance);
         // K4 = lowest rate × the lesser of A and the Canada employment amount (T4127): A, the annual taxable income, so a
         // bonus paid alone still gets the credit.
         var k4 = lowest * Math.Min(Math.Max(0, annual), context.Parameter(CanadaIncomeTax.Parameters.CanadaEmploymentAmount));
@@ -326,6 +521,8 @@ public sealed class CanadaProvincialWithholdingMethod : IIncomeTaxWithholdingMet
         new(CanadaIncomeTax.Parameters.CppRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("CPP rate, base and first additional (fraction)")),
         new(CanadaIncomeTax.Parameters.CppBaseRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("CPP base rate (fraction)")),
         new(CanadaIncomeTax.Parameters.CppBaseMaximum, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Base CPP maximum")),
+        new(CanadaIncomeTax.Parameters.QppRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("QPP rate, for someone who worked in Quebec earlier in the year (fraction)"), Required: false),
+        new(CanadaIncomeTax.Parameters.QppBaseRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("QPP base rate, for someone who worked in Quebec earlier in the year (fraction)"), Required: false),
         new(CanadaIncomeTax.Parameters.EiMaximum, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("EI maximum premium")),
         new(CanadaIncomeTax.Parameters.CanadaEmploymentAmount, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Canada employment amount for K4P (Yukon)")),
         new(CanadaIncomeTax.Parameters.SupplementalCreditThreshold, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Supplemental credit (K5P): credits it starts above (Alberta)")),
@@ -339,6 +536,12 @@ public sealed class CanadaProvincialWithholdingMethod : IIncomeTaxWithholdingMet
         new(CanadaIncomeTax.Parameters.IncomeTaxReductionAmount, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Tax reduction (S): amount (British Columbia)")),
         new(CanadaIncomeTax.Parameters.IncomeTaxReductionThreshold, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Tax reduction: income it starts falling at")),
         new(CanadaIncomeTax.Parameters.IncomeTaxReductionRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Tax reduction: how fast it falls (fraction)")),
+        new(CanadaIncomeTax.Parameters.LumpSumThreshold, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Bonuses: the year's pay at or below which the flat rate applies"), Required: false),
+        new(CanadaIncomeTax.Parameters.LumpSumRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("Bonuses: the flat rate (fraction)"), Required: false),
+        new(CanadaIncomeTax.Parameters.PensionExemption, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("CPP or QPP basic exemption, for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.SecondPensionRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("CPP2 or QPP2 rate (fraction), for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.SecondPensionMaximum, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("CPP2 or QPP2 maximum, for a year of commissions"), Required: false),
+        new(CanadaIncomeTax.Parameters.EiRate, LocalizationSource.Create<CanadaProvincialWithholdingMethod>("EI rate (fraction), for a year of commissions"), Required: false),
     ];
 
     /// <inheritdoc />
@@ -367,14 +570,8 @@ public sealed class CanadaProvincialWithholdingMethod : IIncomeTaxWithholdingMet
 
         var pay = CanadaPay.From(context);
         var lowest = await context.LowestRateAsync(BracketsTable, cancellationToken);
-        var tax = pay.Income > 0 ? await YearTaxAsync(context, pay, lowest, pay.AnnualIncome, cancellationToken) / pay.Periods : 0m;
 
-        if (pay.Bonus > 0)
-        {
-            tax += Math.Max(0, await YearTaxAsync(context, pay, lowest, pay.AnnualIncomeWithBonus, cancellationToken) - await YearTaxAsync(context, pay, lowest, pay.AnnualIncomeWithEarlierBonuses, cancellationToken));
-        }
-
-        return Math.Max(0, tax);
+        return await pay.TaxAsync(context, (year, annual) => YearTaxAsync(context, year, lowest, annual, cancellationToken));
     }
 
     // T2: provincial tax on an annual taxable income.
@@ -383,8 +580,7 @@ public sealed class CanadaProvincialWithholdingMethod : IIncomeTaxWithholdingMet
         var parameters = context.Rule.Parameters ?? [];
         var claim = context.AmountOrNull(CanadaIncomeTax.Fields.ClaimAmount) ?? CanadaPay.BasicAmount(context, annual + pay.PrescribedZone);
         var k1 = lowest * claim;
-        var k2 = (lowest * Math.Min(pay.YearBasePension, context.Parameter(CanadaIncomeTax.Parameters.CppBaseMaximum, decimal.MaxValue)))
-            + (lowest * Math.Min(pay.YearEmploymentInsurance, context.Parameter(CanadaIncomeTax.Parameters.EiMaximum, decimal.MaxValue)));
+        var k2 = (lowest * pay.YearBasePension) + (lowest * pay.YearEmploymentInsurance);
         var k4 = parameters.TryGetValue(CanadaIncomeTax.Parameters.CanadaEmploymentAmount, out var employmentAmount)
             ? lowest * Math.Min(Math.Max(0, annual), employmentAmount)
             : 0m;

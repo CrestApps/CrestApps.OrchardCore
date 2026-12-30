@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,6 +90,18 @@ public static class CanadaIncomeTax
 
         /// <summary>Exempt from withholding (income below the claim, or exempt on TP-1015.3).</summary>
         public const string Exempt = "Exempt";
+
+        /// <summary>A date in the first month CPP or QPP is owed; empty when it is owed from the start of the year.</summary>
+        public const string ContributionsFrom = ContributionMonths.FromField;
+
+        /// <summary>A date in the last month CPP or QPP is owed; empty when it doesn't stop.</summary>
+        public const string ContributionsTo = ContributionMonths.ToField;
+
+        /// <summary>The year's estimated total remuneration of a person paid commissions (TD1X).</summary>
+        public const string CommissionRemuneration = "CommissionRemuneration";
+
+        /// <summary>The year's estimated commission expenses (TD1X).</summary>
+        public const string CommissionExpenses = "CommissionExpenses";
     }
 
     /// <summary>The parameters a rule of the Canadian methods gives (amounts; rates as fractions).</summary>
@@ -183,6 +196,24 @@ public static class CanadaIncomeTax
 
         /// <summary>Quebec's lump sum rule: the flat rate (0.07).</summary>
         public const string LumpSumRate = "LumpSumRate";
+
+        /// <summary>The CPP or QPP basic exemption of a year.</summary>
+        public const string PensionExemption = "PensionExemption";
+
+        /// <summary>The CPP2 or QPP2 rate, as a fraction.</summary>
+        public const string SecondPensionRate = "SecondPensionRate";
+
+        /// <summary>The CPP2 or QPP2 maximum of a year.</summary>
+        public const string SecondPensionMaximum = "SecondPensionMaximum";
+
+        /// <summary>The EI rate outside Quebec, as a fraction.</summary>
+        public const string EiRate = "EiRate";
+
+        /// <summary>The EI rate in Quebec, as a fraction.</summary>
+        public const string EiQuebecRate = "EiQuebecRate";
+
+        /// <summary>The QPIP rate, as a fraction.</summary>
+        public const string QpipRate = "QpipRate";
     }
 
     /// <summary>
@@ -265,6 +296,13 @@ public static class CanadaIncomeTax
             taxes.Add(new() { TaxCode = $"CA-{province}-PIT", Jurisdiction = $"CA-{province}", CollectedBy = Jurisdiction, ByPlaceOfWork = true });
         }
 
+        // The health taxes only employers pay: whether one is owed goes by the size of the payroll, so an employer
+        // registered with the province is told of a missing one without its pays stopping.
+        foreach (var (province, tax) in new[] { ("ON", "EHT"), ("BC", "EHT"), ("MB", "HEL"), ("NL", "HAPSET") })
+        {
+            taxes.Add(new() { TaxCode = $"CA-{province}-{tax}", Jurisdiction = $"CA-{province}", Category = IncomeTaxCategories.SocialInsurance, ByPlaceOfWork = true, Optional = true });
+        }
+
         return [.. taxes];
     }
 }
@@ -291,6 +329,10 @@ public static class CanadaElectionFields
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.PrescribedZone, LocalizationSource.Create("Deduction for living in a prescribed zone, a year (TD1, HD)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.AnnualDeductions, LocalizationSource.Create("Other deductions a tax services office authorized, a year (F1)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.Exempt, LocalizationSource.Create("Exempt: the year's income is below the claim amount", typeof(CanadaElectionFields)), ElectionFieldKind.Boolean));
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.CommissionRemuneration, LocalizationSource.Create("Commissions: estimated total remuneration of the year (TD1X); empty without a TD1X", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.CommissionExpenses, LocalizationSource.Create("Commissions: estimated expenses of the year (TD1X)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ContributionsFrom, LocalizationSource.Create("CPP or QPP owed from, a day in the first month; empty when it is owed all year", typeof(CanadaElectionFields)), ElectionFieldKind.Date));
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ContributionsTo, LocalizationSource.Create("CPP or QPP owed until, a day in the last month; empty when it doesn't stop", typeof(CanadaElectionFields)), ElectionFieldKind.Date));
 
         return set;
     }

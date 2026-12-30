@@ -121,6 +121,22 @@ public abstract class IncomeTaxRuleSourceDisplayDriver : DisplayDriver<IncomeTax
     }
 
     /// <summary>
+    /// Writes tax codes as the editor shows them, apart by commas.
+    /// </summary>
+    /// <param name="codes">The codes.</param>
+    /// <returns>The text.</returns>
+    protected static string CodesText(IEnumerable<string> codes)
+        => string.Join(", ", codes ?? []);
+
+    /// <summary>
+    /// Reads tax codes apart by commas or spaces.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <returns>The codes, in capitals.</returns>
+    protected static List<string> Codes(string text)
+        => [.. (text ?? string.Empty).ToUpperInvariant().Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>
     /// Clears every amount of a rule, before the driver sets its own, so a rule never carries a value its kind doesn't
     /// show and the calculation would still read.
     /// </summary>

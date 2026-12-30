@@ -113,6 +113,11 @@ public enum ElectionFieldKind
     /// One of the choices.
     /// </summary>
     Choice,
+
+    /// <summary>
+    /// A date, kept as <c>yyyy-MM-dd</c>.
+    /// </summary>
+    Date,
 }
 
 /// <summary>

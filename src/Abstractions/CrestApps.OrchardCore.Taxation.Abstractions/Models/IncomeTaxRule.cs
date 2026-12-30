@@ -180,6 +180,29 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? YearlyMaximum { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the tax is owed only for some months of a year (a pension plan a person joins
+    /// at 18 and may stop paying): <see cref="YearlyMaximum"/> and <see cref="WageThreshold"/> are then that part of the
+    /// year's, and nothing is taken outside those months. The months come from the <c>ContributionsFrom</c> and
+    /// <c>ContributionsTo</c> dates of the election of <see cref="ElectionsFrom"/> (or of the rule's own jurisdiction); all
+    /// twelve without them.
+    /// </summary>
+    public bool ProratedByMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets the codes of taxes that count toward <see cref="YearlyMaximum"/> too, each at this rule's rate, because
+    /// the same earnings can't be taxed twice (Quebec's pension plan and the Canada Pension Plan, for a person who moves
+    /// between Quebec and another province in the year).
+    /// </summary>
+    public List<string> MaximumSharedWith { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the codes of the taxes whose income to date is the year's income a <see cref="WageThreshold"/> counts
+    /// for a person who owes the tax for only some months (<see cref="ProratedByMonths"/>): pay from before those months
+    /// isn't part of it.
+    /// </summary>
+    public List<string> ThresholdIncomeOf { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the code of another tax of the same pay this rule is a share of, such as the employer's share of a
     /// contribution; the rule's amount is then <see cref="ShareMultiplier"/> times that tax's amount, within
     /// <see cref="YearlyMaximum"/>.
