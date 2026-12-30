@@ -310,6 +310,12 @@ public sealed class IncomeTaxToDate
     /// <summary>Gets or sets the tax earlier this calendar year.</summary>
     public decimal YearTax { get; set; }
 
+    /// <summary>Gets or sets the tax earlier this calendar month.</summary>
+    public decimal MonthTax { get; set; }
+
+    /// <summary>Gets or sets the income the tax was worked out on earlier this calendar month.</summary>
+    public decimal MonthTaxableIncome { get; set; }
+
     /// <summary>Gets or sets the tax earlier this calendar quarter.</summary>
     public decimal QuarterTax { get; set; }
 

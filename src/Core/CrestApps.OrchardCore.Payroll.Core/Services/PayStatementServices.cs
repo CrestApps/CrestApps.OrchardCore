@@ -137,6 +137,7 @@ public sealed class PayAccumulatorService : IPayAccumulatorService
             if (month == payDate.Month)
             {
                 totals.Month += amount;
+                totals.MonthTaxableWages += row.TaxableWagesMinor * unit;
             }
 
             if (row.PeriodStartDay == periodStartDay && row.PeriodEndDay == periodEndDay)

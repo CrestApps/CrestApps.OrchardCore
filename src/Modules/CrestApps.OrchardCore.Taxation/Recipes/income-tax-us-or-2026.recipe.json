@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesOregon2026",
   "displayName": "United States Payroll Taxes: Oregon for 2026",
-  "description": "Adds Oregon's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-OR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Oregon's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-OR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -300,6 +300,157 @@
               "BaseAmount": 0
             }
           ]
+        },
+        {
+          "ItemId": "4hsz96bgxv3rh0kacv5j9dhcqj",
+          "Name": "Metro supportive housing services tax 2026-01-01 StandardDeduction",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 14570
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12820
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 11070
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 9320
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7570
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5820
+            }
+          ]
+        },
+        {
+          "ItemId": "4j85k5bxqrsmqmx7g7ntbfs67h",
+          "Name": "Metro supportive housing services tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": null,
+              "Rate": 0.01,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4k0tkqdd1rcrdmqns4e21hj14t",
+          "Name": "Multnomah County preschool for all tax 2026-01-01 StandardDeduction",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 14570
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12820
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 11070
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 9320
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7570
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5820
+            }
+          ]
+        },
+        {
+          "ItemId": "4kpadjt55x6wxknbymwverhdc5",
+          "Name": "Multnomah County preschool for all tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 400000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 400000,
+              "Maximum": null,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
         }
       ]
     },
@@ -342,6 +493,54 @@
           "SourceId": "us-or-206-436-2026",
           "SourcePage": "6-8",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4nxqctazhp1xx8ne5sj6nr1n9h",
+          "TaxCode": "US-OR-METRO-SHS",
+          "Name": "Metro supportive housing services tax",
+          "Jurisdiction": "US-OR-METRO",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "CollectedBy": "US-OR",
+          "ElectionsFrom": "US-OR",
+          "UsesElections": true,
+          "ByPlaceOfWork": true,
+          "Tables": {
+            "StandardDeduction": "4hsz96bgxv3rh0kacv5j9dhcqj",
+            "Brackets": "4j85k5bxqrsmqmx7g7ntbfs67h"
+          },
+          "SourceId": "us-or-metro-shs-handbook-2026",
+          "SourcePage": "4",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4fwdckw1b8p0w5k5g6327n8jqh",
+          "TaxCode": "US-OR-MULTNOMAH-PFA",
+          "Name": "Multnomah County preschool for all tax",
+          "Jurisdiction": "US-OR-MULTNOMAH",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "CollectedBy": "US-OR",
+          "ElectionsFrom": "US-OR",
+          "UsesElections": true,
+          "ByPlaceOfWork": true,
+          "Tables": {
+            "StandardDeduction": "4k0tkqdd1rcrdmqns4e21hj14t",
+            "Brackets": "4kpadjt55x6wxknbymwverhdc5"
+          },
+          "SourceId": "us-or-multnomah-pfa-handbook-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         },
         {
           "ItemId": "4b9jve1f29ac90sb327m1a3gca",

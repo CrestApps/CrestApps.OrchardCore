@@ -17,6 +17,7 @@ import pathlib
 import re
 import sys
 
+import state_locals
 import state_programs
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -615,7 +616,18 @@ def build(state, year):
             with open(FACTS / "US-IN" / str(year) / "counties.csv", newline="") as file:
                 for row in csv.DictReader(file):
                     county.put("LocalRate." + row["code"], percent(row["rate"]))
+            county.put("LocalCodeRequired", 1)
             add(county, "US-IN-CIT", "Indiana county income tax", start, end, {"Jurisdiction": "US-IN-COUNTY", "UsesElections": True, "ElectionsFrom": "US-IN", "CollectedBy": "US-IN"})
+
+        if state == "OH":
+            # Whoever lives in a district with a tax: on the state's taxable wages, or on all wages in an earned income one.
+            source = {**version, "source": f"us-oh-school-districts-{year}"}
+            district = Rule(source, version["figures"])
+            district.set(Allowance=value(district.figures["annualExemption"]))
+            with open(FACTS / "US-OH" / str(year) / "school-districts.csv", newline="") as file:
+                for row in csv.DictReader(file):
+                    district.put(("LocalWageRate." if row["base"] == "earned-income" else "LocalRate.") + row["number"], percent(row["rate"]))
+            add(district, "US-OH-SDIT", "Ohio school district income tax", max(start, f"{year}-01-01"), end, {"Jurisdiction": "US-OH-SCHOOLDISTRICT", "UsesElections": True, "ElectionsFrom": "US-OH", "CollectedBy": "US-OH"})
 
     if state == "NY":
         for city, tax_code, name in (("US-NY-NYC", "US-NY-NYC-RIT", "New York City resident tax"),):
@@ -643,6 +655,9 @@ def build(state, year):
                 add(nonresident, "US-NY-YON-NET", "Yonkers nonresident earnings tax", start, end, {"Jurisdiction": "US-NY-YONKERS", "CollectedBy": "US-NY", "Residency": "Nonresident"})
 
     income = bool(rules)
+    state_locals.add_rules(state, year, add, Rule, steps, brackets)
+    local = income < len(rules) and any(rule["Jurisdiction"].count("-") > 1 for rule in rules)
+    withheld = len(rules)
     rules += state_programs.rules(state, year, item_id)
     if not rules:
         return None
@@ -650,8 +665,9 @@ def build(state, year):
     name = NAMES.get(state) or state_programs.NAMES[state]
     what = f"{name}'s taxes on wages for pay dates in {year}: "
     what += "income tax withholding, by the state's published formula and the lines of its withholding certificate" if income else ""
-    others = len(rules) > sum(rule["Method"] in ("UnitedStatesStateFormula",) or "-YON-" in rule["TaxCode"] for rule in rules)
-    what += (", and " if income else "") + "unemployment insurance and the other taxes and contributions the state collects on wages" if others else ""
+    what += (", " if income else "") + "local taxes" if local else ""
+    others = len(rules) > withheld
+    what += (", and " if income or local else "") + "unemployment insurance and the other taxes and contributions the state collects on wages" if others else ""
     if not income and state not in NO_INCOME_TAX:
         what += f". Income tax isn't included: {name}'s figures for {year} could not be read from an official document"
     return {

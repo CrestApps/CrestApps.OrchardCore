@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using OrchardCore.Localization;
@@ -48,7 +49,10 @@ public static class UnitedStatesStateCertificates
         public const string LowerAmountDocumented = "LowerAmountDocumented";
 
         /// <summary>The code of the county or other local place whose rate is withheld with the state's.</summary>
-        public const string LocalCode = "LocalCode";
+        public const string LocalCode = IncomeTaxLocalCodes.HomeField;
+
+        /// <summary>The code of the local place a person works in, whose rate or amount is withheld.</summary>
+        public const string WorkLocalCode = IncomeTaxLocalCodes.WorkField;
     }
 
     private const string Single = UnitedStatesIncomeTax.FilingStatuses.Single;
@@ -106,7 +110,10 @@ public static class UnitedStatesStateCertificates
         State("OH", "Form IT 4 (Ohio)", Count(Fields.Allowances, "Total exemptions (line 4)"), new ElectionField(Fields.LocalCode, Text("School district number (four digits)"), ElectionFieldKind.Text)),
         State("OK", "Form OK-W-4 (Oklahoma)", MaritalStatus(), Count(Fields.Allowances, "Total allowances (line 5)")),
         State("OR", "Form OR-W-4 (Oregon)", MaritalStatus(), Count(Fields.Allowances, "Allowances")),
-        State("PA", "Pennsylvania (no certificate with allowances)"),
+        State("PA", "Residency Certification Form (Pennsylvania local taxes)",
+            new ElectionField(Fields.LocalCode, Text("Home political subdivision (PSD) code, six digits; 880000 for a person who lives outside Pennsylvania"), ElectionFieldKind.Text),
+            new ElectionField(Fields.WorkLocalCode, Text("Work location political subdivision (PSD) code, six digits"), ElectionFieldKind.Text),
+            new ElectionField(UnitedStatesStateCertificateFields.Exempt + ":US-PA-LST", Text("No local services tax: exemption certificate on file, or withheld by another employer"), ElectionFieldKind.Boolean)),
         State("PR", "Form 499 R-4.1 (Puerto Rico)",
             Status("Personal exemption (part A)", ("IndividualComplete", "Individual, complete"), ("None", "None"), ("MarriedComplete", "Married, complete"), ("MarriedHalf", "Married, half, or optional computation")),
             Count("Veteran", "Additional veteran exemption (1 for yes)"),

@@ -83,6 +83,9 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.FixedAmount),
         nameof(IncomeTaxRule.HourlyAmount),
         nameof(IncomeTaxRule.QuarterlyAmount),
+        nameof(IncomeTaxRule.MonthlyAmount),
+        nameof(IncomeTaxRule.MonthlyThreshold),
+        nameof(IncomeTaxRule.Parameters),
         nameof(IncomeTaxRule.PayerValue),
         nameof(IncomeTaxRule.NewPayerValue),
         nameof(IncomeTaxRule.YearlyMaximum),
@@ -196,6 +199,8 @@ public static class IncomeTaxRuleSources
         yield return (nameof(IncomeTaxRule.WeeklyMaximum), rule.WeeklyMaximum is not null, () => rule.WeeklyMaximum = null);
         yield return (nameof(IncomeTaxRule.HourlyAmount), rule.HourlyAmount is not null, () => rule.HourlyAmount = null);
         yield return (nameof(IncomeTaxRule.QuarterlyAmount), rule.QuarterlyAmount is not null, () => rule.QuarterlyAmount = null);
+        yield return (nameof(IncomeTaxRule.MonthlyAmount), rule.MonthlyAmount is not null, () => rule.MonthlyAmount = null);
+        yield return (nameof(IncomeTaxRule.MonthlyThreshold), rule.MonthlyThreshold is not null, () => rule.MonthlyThreshold = null);
         yield return (nameof(IncomeTaxRule.SupplementalBasis), rule.SupplementalBasis != IncomeTaxSupplementalBasis.Period, () => rule.SupplementalBasis = IncomeTaxSupplementalBasis.Period);
         yield return (nameof(IncomeTaxRule.ResidentCredit), rule.ResidentCredit != IncomeTaxResidentCredit.None, () => rule.ResidentCredit = IncomeTaxResidentCredit.None);
         yield return (nameof(IncomeTaxRule.Tables), rule.Tables is { Count: > 0 }, () => rule.Tables = new Dictionary<string, string>(StringComparer.Ordinal));

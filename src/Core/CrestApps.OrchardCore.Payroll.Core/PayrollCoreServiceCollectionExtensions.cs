@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.SourceAccess;
+using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
@@ -87,6 +88,7 @@ public static class PayrollCoreServiceCollectionExtensions
         services.AddSourceAccess<PayRunSourceAccess>();
         services.AddSourceAccess<PayStatementSourceAccess>();
         services.TryAddScoped<PayRunInputImporter>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxJurisdictionProvider, EmployerIncomeTaxJurisdictionProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, EarningsPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, RetroPayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, TipCreditPayCalculationStep>());

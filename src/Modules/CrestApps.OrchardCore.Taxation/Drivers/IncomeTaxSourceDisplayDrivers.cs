@@ -215,6 +215,8 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
             model.FixedAmount = Text(rule.FixedAmount);
             model.HourlyAmount = Text(rule.HourlyAmount);
             model.QuarterlyAmount = Text(rule.QuarterlyAmount);
+            model.MonthlyAmount = Text(rule.MonthlyAmount);
+            model.MonthlyThreshold = Text(rule.MonthlyThreshold);
             model.PayerValue = rule.PayerValue;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
         }).Location(l => l.Zone("Content", "5").Card(_amountSource, "20"));
@@ -225,11 +227,17 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        // The amounts of each local place come from an official list, not from this page.
+        var places = rule.Parameters;
+
         ClearAmounts(rule);
+        rule.Parameters = places;
         rule.Method = TaxCalculationMethodNames.FixedAmount;
         rule.FixedAmount = Number(model.FixedAmount, nameof(model.FixedAmount), context);
         rule.HourlyAmount = Number(model.HourlyAmount, nameof(model.HourlyAmount), context);
         rule.QuarterlyAmount = Number(model.QuarterlyAmount, nameof(model.QuarterlyAmount), context);
+        rule.MonthlyAmount = Number(model.MonthlyAmount, nameof(model.MonthlyAmount), context);
+        rule.MonthlyThreshold = Number(model.MonthlyThreshold, nameof(model.MonthlyThreshold), context);
         rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
 

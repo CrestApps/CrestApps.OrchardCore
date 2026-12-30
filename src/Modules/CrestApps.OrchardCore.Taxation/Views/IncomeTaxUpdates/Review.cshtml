@@ -1,0 +1,72 @@
+@model IncomeTaxUpdatesReviewViewModel
+@using CrestApps.OrchardCore.Taxation.Core.Models
+
+@{
+    var set = Model.Set;
+    var added = set.Entries.Where(entry => entry.State == ShippedIncomeTaxState.New).ToList();
+    var different = set.Entries.Where(entry => entry.State == ShippedIncomeTaxState.Different).ToList();
+    var same = set.Entries.Count - added.Count - different.Count;
+}
+
+<zone Name="Title">
+    <breadcrumb name="IncomeTaxUpdates" title="@T["{0} for {1}", set.Jurisdiction, set.Year]" />
+</zone>
+
+<form asp-action="Review" asp-route-id="@set.Id" method="post" class="no-multisubmit">
+    <div asp-validation-summary="All"></div>
+
+    @if (added.Count > 0)
+    {
+        <h2 class="h5">@T["To add"]</h2>
+        <ul class="list-unstyled" data-updates-new>
+            @foreach (var entry in added)
+            {
+                <li><i class="fa-solid fa-circle-plus text-primary me-1" aria-hidden="true"></i>@entry.Name @if (entry.IsTable)
+                    {
+                        <span class="text-muted small">@T["tax table"]</span>
+                    }</li>
+            }
+        </ul>
+    }
+
+    @if (different.Count > 0)
+    {
+        <h2 class="h5">@T["Different on this site"]</h2>
+        <p class="hint">@T["Someone changed these here, or a shipped figure was corrected. They stay as they are unless you check them."]</p>
+        @foreach (var entry in different)
+        {
+            <div class="mb-3" data-updates-different>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="replace" value="@entry.Id" id="replace-@entry.Id" />
+                    <label class="form-check-label" for="replace-@entry.Id">@T["Use the shipped figures of {0}", entry.Name]</label>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm small mb-0">
+                        <thead>
+                            <tr><th scope="col">@T["Field"]</th><th scope="col">@T["This site"]</th><th scope="col">@T["Shipped"]</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var difference in entry.Differences)
+                            {
+                                <tr><td>@difference.Field</td><td class="text-break">@difference.Site</td><td class="text-break">@difference.Shipped</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+
+    @if (same > 0)
+    {
+        <p class="text-muted">@T["{0} already on this site, the same.", same]</p>
+    }
+
+    <div class="action-bar-bottom">
+        @if (added.Count > 0 || different.Count > 0)
+        {
+            <button type="submit" class="btn btn-primary">@(added.Count > 0 ? T["Add rules"] : T["Use checked figures"])</button>
+        }
+        <a class="btn btn-secondary" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

@@ -356,7 +356,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         }
 
         if (rule.FixedAmount is < 0 || rule.WageBase is < 0 || rule.AllowanceAmount is < 0 || rule.ExemptionAllowance is < 0 || rule.WageThreshold is < 0 || rule.SupplementalExcessThreshold is < 0 || rule.YearlyExemption is < 0 || rule.YearlyMaximum is < 0
-            || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.QuarterlyAmount is < 0 || rule.NewPayerValue is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
+            || rule.MonthlyAmount is < 0 || rule.MonthlyThreshold is < 0 || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.QuarterlyAmount is < 0 || rule.NewPayerValue is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
         {
             context.Result.Fail(new ValidationResult(S["An amount is zero or more."], [nameof(IncomeTaxRule.WageBase)]));
         }
@@ -487,9 +487,9 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             context.Result.Fail(new ValidationResult(S["Enter the rate, or use the payer's own rate."], [nameof(IncomeTaxRule.Rate)]));
         }
 
-        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null && rule.QuarterlyAmount is null && rule.PayerValue != IncomeTaxPayerValueKinds.HourlyAmount)
+        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null && rule.QuarterlyAmount is null && rule.MonthlyAmount is null && !IncomeTaxLocalCodes.Has(rule) && rule.PayerValue != IncomeTaxPayerValueKinds.HourlyAmount)
         {
-            context.Result.Fail(new ValidationResult(S["Enter the amount each pay, each hour or each quarter."], [nameof(IncomeTaxRule.FixedAmount)]));
+            context.Result.Fail(new ValidationResult(S["Enter the amount each pay, each hour, each month or each quarter."], [nameof(IncomeTaxRule.FixedAmount)]));
         }
 
         if (method.Inputs.HasFlag(TaxCalculationMethodInputs.TaxTable) && string.IsNullOrEmpty(rule.TaxTableId))
@@ -695,6 +695,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             }
             else
             {
+                // A code that isn't in the list may be a place with no tax, or a slip: the pay goes on, and says so.
+                if (!IncomeTaxLocalCodes.IsRequired(rule) && IncomeTaxLocalCodes.Has(rule) && IncomeTaxLocalCodes.Missing(rule, CertificateOf(rule, request)) is { Length: > 0 } unknown)
+                {
+                    result.Warnings.Add(S["{0} has no rate for the local code {1} on the person's certificate, so none was withheld. Check the code on the pay profile.", rule.Name, unknown]);
+                }
+
                 selected.Add(rule);
             }
         }
@@ -766,10 +772,15 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             }
         }
 
-        return (!belowCountry || place.Contains(rule.Jurisdiction))
+        return (!belowCountry || place.Contains(PlaceOf(rule)))
             && !(rule.ExceptJurisdictions ?? []).Any(place.Contains)
             && AppliesToResidency(rule, request);
     }
+
+    // Where a rule applies. One rule of a state holds every county's or school district's rate: whoever lives or works in
+    // the state may owe it, and the code on their certificate says at which rate.
+    private static string PlaceOf(IncomeTaxRule rule)
+        => IncomeTaxLocalCodes.Has(rule) ? StateOf(rule.Jurisdiction) : rule.Jurisdiction;
 
     // Everywhere the person works: their place of work, and the others the period's work was done in.
     private static IEnumerable<string> WorkedIn(IncomeTaxRequest request)
@@ -939,12 +950,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         if (request.Places is not { Count: > 0 } places
             || !rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
             || GoesByUnemploymentState(rule, request)
-            || (!rule.ByPlaceOfWork && (request.HomeJurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase)))
+            || (!rule.ByPlaceOfWork && (request.HomeJurisdictions ?? []).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase)))
         {
             return 1m;
         }
 
-        return Math.Clamp(places.Where(place => (place?.Jurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase)).Sum(place => place.Share), 0m, 1m);
+        return Math.Clamp(places.Where(place => (place?.Jurisdictions ?? []).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase)).Sum(place => place.Share), 0m, 1m);
     }
 
     // The part of the pay a state leaves to the states that withheld from it, for a resident who works elsewhere.
@@ -1023,6 +1034,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
     {
         var codes = all.Select(rule => rule.TaxCode).Where(code => !string.IsNullOrEmpty(code)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var warned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var known = _coverage.Taxes.Select(tax => tax.TaxCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (var tax in _coverage.Taxes.OrderBy(tax => tax.TaxCode, StringComparer.Ordinal))
         {
@@ -1037,6 +1049,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             // another tax only: say it, and stop nothing.
             var ownRule = rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
                 && all.Any(other => other.AppliesOn(request.PayDate)
+                    && !known.Contains(other.TaxCode)
                     && string.Equals(other.Jurisdiction, rule.Jurisdiction, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(other.Category, rule.Category, StringComparison.OrdinalIgnoreCase));
 
@@ -1116,6 +1129,13 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             }
         }
 
+        if (IncomeTaxLocalCodes.IsRequired(rule) && CertificateOf(rule, request)?.Value(ExemptFieldName) != "true" && IncomeTaxLocalCodes.Missing(rule, CertificateOf(rule, request)) is { } missing)
+        {
+            return new IncomeTaxProblem(IncomeTaxProblemCodes.NoLocalCode, rule.TaxCode, rule.Jurisdiction, missing.Length == 0
+                ? S["{0} ({1}) was not calculated: the person's certificate has no local code. Enter it on the pay profile.", rule.Name, rule.TaxCode]
+                : S["{0} ({1}) was not calculated: the local code {2} on the person's certificate isn't one it has a rate for. Check it on the pay profile.", rule.Name, rule.TaxCode, missing]);
+        }
+
         if ((rule.MinimumEmployees is not null || rule.MaximumEmployees is not null) && request.PayerFacts?.EmployeesIn(rule.Jurisdiction) is null)
         {
             return new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by how many people the employer has in {2}, which isn't known. Enter the number on the employer's page.", rule.Name, rule.TaxCode, rule.Jurisdiction]);
@@ -1175,12 +1195,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(request);
 
-        var home = (request.HomeJurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase);
+        var home = (request.HomeJurisdictions ?? []).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase);
 
         return rule.Residency switch
         {
             IncomeTaxResidency.Resident => home,
-            IncomeTaxResidency.Nonresident => !home && WorkedIn(request).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase),
+            IncomeTaxResidency.Nonresident => !home && WorkedIn(request).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase),
             _ => true,
         };
     }
@@ -1366,6 +1386,26 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             return subject <= 0 || !IsLastOfQuarter(request) || ToDate(rule, request).QuarterTax > 0 ? null : Line(rule, subject, quarterly, 0, subject);
         }
 
+        // Once a month, on the pay that brings the month's to the amount from which it is owed. Until then the pay is kept
+        // on the line, for the next one of the month to add to.
+        if (rule.MonthlyAmount is { } monthly)
+        {
+            var month = ToDate(rule, request);
+            var owed = month.MonthTax <= 0 && month.MonthTaxableIncome + subject >= (rule.MonthlyThreshold ?? 0m);
+
+            return subject <= 0 ? null : Line(rule, subject, owed ? monthly : 0m, 0, subject);
+        }
+
+        // An amount a year by the place of work, such as Pennsylvania's local services tax: a small one at once, a larger
+        // one in equal parts of the year's pays, never more than the year's in all.
+        if (IncomeTaxLocalCodes.YearlyAmount(rule, certificate) is { } localAmount)
+        {
+            var part = localAmount <= IncomeTaxLocalCodes.AtOnce(rule) ? localAmount : Math.Truncate(localAmount / Math.Max(1, request.PeriodsPerYear) * 100m) / 100m;
+            var left = Math.Max(0m, localAmount - ToDate(rule, request).YearTax);
+
+            return subject <= 0 || certificate?.Value(ExemptFieldName) == "true" ? null : Line(rule, subject, Math.Min(part, left), 0, subject);
+        }
+
         // A tax on hours, whatever the wages.
         if (rule.HourlyAmount is { } hourly)
         {
@@ -1541,7 +1581,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         var line = Line(rule, taxable, tax, flat ? supplemental + excess : excess, subject);
 
-        line.LocalCode = election?.Value("LocalCode") is { Length: > 0 } code && rule.Parameters?.ContainsKey("LocalRate." + code) == true ? code : null;
+        line.LocalCode = IncomeTaxLocalCodes.Used(rule, election);
 
         return line;
     }

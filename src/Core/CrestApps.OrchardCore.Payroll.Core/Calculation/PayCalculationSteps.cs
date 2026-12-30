@@ -705,6 +705,8 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
                 YearTaxableIncome = totals.YearTaxableWages,
                 YearTax = totals.Year,
                 QuarterTax = totals.Quarter,
+                MonthTax = totals.Month,
+                MonthTaxableIncome = totals.MonthTaxableWages,
                 PeriodTaxableIncome = totals.PeriodTaxableWages,
                 PeriodTax = totals.Period,
                 PeriodFlatIncome = totals.PeriodFlatWages,
