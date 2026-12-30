@@ -63,7 +63,7 @@ public sealed class FederalReturnsJourneyTests
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         // Act
-        await PayrollJourney.OpenAsync(page, $"Admin/payroll/profiles/{ids.ProfileId}/edit", "farm-worker-profile");
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/employees/edit/{ids.ProfileId}", "farm-worker-profile");
         await page.Page.GetByLabel("Farm worker", new() { Exact = true }).CheckAsync();
         await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Save" }).First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
@@ -76,7 +76,7 @@ public sealed class FederalReturnsJourneyTests
         await Assertions.Expect(page.Page.Locator("[data-schedule='Monthly'] tfoot")).ToContainTextAsync("3,000.00");
 
         // Its taxes have a row of their own.
-        await PayrollJourney.OpenAsync(page, $"Admin/payroll/filings/liabilities?EmployerId={ids.EmployerId}&Year=2026", "farm-liabilities");
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/liabilities?employerId={ids.EmployerId}&year=2026", "farm-liabilities");
         await Assertions.Expect(page.Page.Locator("li, tr").GetByText("Withholding of farm workers").First).ToBeVisibleAsync();
     }
 
@@ -93,7 +93,7 @@ public sealed class FederalReturnsJourneyTests
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         // Act
-        await PayrollJourney.OpenAsync(page, $"Admin/payroll/employers/{ids.EmployerId}/edit", "employer-form-944");
+        await PayrollJourney.OpenAsync(page, $"Admin/payroll/employers/edit/{ids.EmployerId}", "employer-form-944");
         await page.Page.GetByLabel("Years filing Form 944").FillAsync("2026");
         await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Save" }).First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
