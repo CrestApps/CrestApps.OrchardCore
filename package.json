@@ -32,7 +32,7 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
-    "vue": "3.5.13"
+    "vue": "3.5.48"
   },
   "overrides": {
     "brace-expansion": "^5.0.5",
