@@ -1,0 +1,39 @@
+{
+  "jurisdiction": "US-RI",
+  "status": "unavailable",
+  "gaps": [
+    "tax.ri.gov refused our automated requests (HTTP 403) on 2026-12-29. We did not work around the refusal, so no document was read and no figure, rule or form field is recorded.",
+    "The regulation is on another official host, rules.sos.ri.gov, which this environment does not allow; it sets the rules and not the tables.",
+    "To finish this jurisdiction, a person has to download the documents below in a browser and hand over the PDFs."
+  ],
+  "sources": [],
+  "officialDocumentsNotRead": [
+    {
+      "agency": "Rhode Island Division of Taxation",
+      "title": "2026 Rhode Island Employer's Income Tax Withholding Tables",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/2026%20Withholding%20Tax%20Booklet.pdf"
+    },
+    {
+      "agency": "Rhode Island Division of Taxation",
+      "title": "2027 Rhode Island Employer's Income Tax Withholding Tables",
+      "url": "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-12/2027%20Withholding%20Tax%20Booklet.pdf"
+    },
+    {
+      "agency": "Rhode Island Division of Taxation",
+      "title": "Employers' Withholding, 280-RICR-20-55-10 (Department of State)",
+      "url": "https://rules.sos.ri.gov/Regulations/part/280-20-55-10"
+    }
+  ],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

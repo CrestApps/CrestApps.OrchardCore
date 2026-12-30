@@ -1,0 +1,998 @@
+{
+  "jurisdiction": "US-OK",
+  "status": "complete",
+  "gaps": [
+    "OW-2 does not say how residents who work in another state are credited, nor which pre-tax deductions are taxed beyond the general rule below."
+  ],
+  "sources": [
+    {
+      "id": "us-ok-ow2-2026",
+      "agency": "Oklahoma Tax Commission",
+      "title": "2026 Oklahoma Income Tax Withholding Tables (Packet OW-2)",
+      "edition": "Revised 11-2025",
+      "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2026.pdf",
+      "sha256": "6accb881c35c7dedc0abf6ef23064e0e02de1f3a3ebebc614370c853ecec95ad",
+      "fetched": "2026-12-29",
+      "pages": 20,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ok-ow2-2027",
+      "agency": "Oklahoma Tax Commission",
+      "title": "2027 Oklahoma Income Tax Withholding Tables (Packet OW-2)",
+      "edition": "Revised 11-2026",
+      "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/businesses/withholding-tables/WHTables-2027.pdf",
+      "sha256": "7920d89c026d15781ef7c02de2a4ed9a27475d8f0c109d1c40324866d318ffa3",
+      "fetched": "2026-12-29",
+      "pages": 20,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ok-okw4",
+      "agency": "Oklahoma Tax Commission",
+      "title": "Form OK-W-4, Employee's State Withholding Allowance Certificate",
+      "edition": "Revised 3-2021",
+      "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/forms/businesses/general/OK-W-4.pdf",
+      "sha256": "d491ad5ba7ecedb2c9ab705fbe36e1d1421b55fbc9a4fbc4d24e0a66224b48c5",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ok-oac710-90",
+      "agency": "Oklahoma Tax Commission",
+      "title": "OAC 710:90 Withholding (administrative rules, 2026 file)",
+      "edition": "2026",
+      "url": "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/rules-and-policies/agency-rules/2026/Chapter90-Withholding-2026.pdf",
+      "sha256": "bb43b7bf8fa64f3340dd3bee2e0a74a2994bf15067a140300c8060fb51f531c6",
+      "fetched": "2026-12-29",
+      "pages": 25,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ok-ow2-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Multiply the withholding allowance amount for the pay period by the number of allowances claimed on Form OK-W-4 (line 5). [p. 7]",
+        "Subtract that amount from the gross wages of the period. [p. 7]",
+        "Pick the rate table for the pay period and the column for the marital status. \"Married, but withhold at higher Single rate\" uses the single column. [p. 6, 7]",
+        "Tax = the base amount of the bracket + rate x (net wages - lower limit of the bracket). [p. 7, 8, 9]",
+        "Round to the nearest whole dollar: under 50 cents down, 50 to 99 cents up. [p. 6]",
+        "Add the extra amount asked for on Form OK-W-4 line 6. [form OK-W-4, line 6]"
+      ],
+      "statuses": [
+        "Single",
+        "Married"
+      ],
+      "figures": {
+        "personalExemptionPerAllowance": {
+          "value": 1000,
+          "page": 6
+        },
+        "allowancePerPeriod": {
+          "weekly": {
+            "value": 19.23,
+            "page": 6
+          },
+          "biweekly": {
+            "value": 38.46,
+            "page": 6
+          },
+          "semimonthly": {
+            "value": 41.67,
+            "page": 6
+          },
+          "monthly": {
+            "value": 83.33,
+            "page": 6
+          },
+          "daily": {
+            "value": 3.85,
+            "page": 6
+          },
+          "quarterly": {
+            "value": 250,
+            "page": 6
+          },
+          "semiannual": {
+            "value": 500,
+            "page": 6
+          },
+          "annual": {
+            "value": 1000,
+            "page": 6
+          }
+        },
+        "payPeriods": {
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "quarterly": 4,
+          "semiannual": 2,
+          "annual": 1,
+          "daily": 260,
+          "_page": 6
+        }
+      },
+      "brackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 194,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 216,
+            "rate": 0.035,
+            "base": 0.55
+          },
+          {
+            "over": 261,
+            "rate": 0.045,
+            "base": 2.1
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 388,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 433,
+            "rate": 0.035,
+            "base": 1.11
+          },
+          {
+            "over": 521,
+            "rate": 0.045,
+            "base": 4.2
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 388,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 433,
+            "rate": 0.035,
+            "base": 1.11
+          },
+          {
+            "over": 521,
+            "rate": 0.045,
+            "base": 4.2
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 777,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 865,
+            "rate": 0.035,
+            "base": 2.21
+          },
+          {
+            "over": 1042,
+            "rate": 0.045,
+            "base": 8.4
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 421,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 469,
+            "rate": 0.035,
+            "base": 1.2
+          },
+          {
+            "over": 565,
+            "rate": 0.045,
+            "base": 4.55
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 842,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 938,
+            "rate": 0.035,
+            "base": 2.4
+          },
+          {
+            "over": 1129,
+            "rate": 0.045,
+            "base": 9.1
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 842,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 938,
+            "rate": 0.035,
+            "base": 2.4
+          },
+          {
+            "over": 1129,
+            "rate": 0.045,
+            "base": 9.1
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 1683,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 1875,
+            "rate": 0.035,
+            "base": 4.79
+          },
+          {
+            "over": 2258,
+            "rate": 0.045,
+            "base": 18.21
+          }
+        ],
+        "quarterly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 2525,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 2813,
+            "rate": 0.035,
+            "base": 7.19
+          },
+          {
+            "over": 3388,
+            "rate": 0.045,
+            "base": 27.31
+          }
+        ],
+        "quarterly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 5050,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 5625,
+            "rate": 0.035,
+            "base": 14.38
+          },
+          {
+            "over": 6775,
+            "rate": 0.045,
+            "base": 54.63
+          }
+        ],
+        "semiannual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 5050,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 5625,
+            "rate": 0.035,
+            "base": 14.38
+          },
+          {
+            "over": 6775,
+            "rate": 0.045,
+            "base": 54.63
+          }
+        ],
+        "semiannual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 10100,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 11250,
+            "rate": 0.035,
+            "base": 28.75
+          },
+          {
+            "over": 13550,
+            "rate": 0.045,
+            "base": 109.25
+          }
+        ],
+        "annual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 10100,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 11250,
+            "rate": 0.035,
+            "base": 28.75
+          },
+          {
+            "over": 13550,
+            "rate": 0.045,
+            "base": 109.25
+          }
+        ],
+        "annual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 20200,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 22500,
+            "rate": 0.035,
+            "base": 57.5
+          },
+          {
+            "over": 27100,
+            "rate": 0.045,
+            "base": 218.5
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 39,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 43,
+            "rate": 0.035,
+            "base": 0.11
+          },
+          {
+            "over": 52,
+            "rate": 0.045,
+            "base": 0.42
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 78,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 87,
+            "rate": 0.035,
+            "base": 0.22
+          },
+          {
+            "over": 104,
+            "rate": 0.045,
+            "base": 0.84
+          }
+        ],
+        "_page": "8-9",
+        "_note": "The packet publishes its own rounded limits and base amounts for each pay period; \"base\" is the printed amount at the lower limit."
+      },
+      "noCertificate": "Withhold as if the employee were a single person with no withholding allowances. [OAC 710:90-1-7(f), p. 9 of the rules file]",
+      "supplemental": "Paid together without separating: as one regular payment. Paid separately or shown separately: if tax was withheld from the regular wages, either the highest rate of 68 O.S. 2355(B)(1), or add to the most recent regular wages, compute the tax on the total and subtract the tax already withheld. If no tax was withheld from the regular wages, only the second method. [OAC 710:90-1-6, p. 8 of the rules file]. The rules name the rate by statute, not as a number; the top rate in OW-2 is 4.5% [OW-2 p. 9].",
+      "rounding": "Nearest whole dollar, required with the percentage method. [p. 6]",
+      "extraNotes": [
+        "Not withheld: farm pay of $900 or less a month, domestic service, work outside the course of business unless $200 or more in a quarter, a nonresident whose income in a calendar quarter is $300 or less, ministers. [p. 2]",
+        "The 2027 packet has the same figures as 2026; only the year, the revision date and the W-2 due date differ."
+      ]
+    },
+    {
+      "source": "us-ok-ow2-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Multiply the withholding allowance amount for the pay period by the number of allowances claimed on Form OK-W-4 (line 5). [p. 7]",
+        "Subtract that amount from the gross wages of the period. [p. 7]",
+        "Pick the rate table for the pay period and the column for the marital status. \"Married, but withhold at higher Single rate\" uses the single column. [p. 6, 7]",
+        "Tax = the base amount of the bracket + rate x (net wages - lower limit of the bracket). [p. 7, 8, 9]",
+        "Round to the nearest whole dollar: under 50 cents down, 50 to 99 cents up. [p. 6]",
+        "Add the extra amount asked for on Form OK-W-4 line 6. [form OK-W-4, line 6]"
+      ],
+      "statuses": [
+        "Single",
+        "Married"
+      ],
+      "figures": {
+        "personalExemptionPerAllowance": {
+          "value": 1000,
+          "page": 6
+        },
+        "allowancePerPeriod": {
+          "weekly": {
+            "value": 19.23,
+            "page": 6
+          },
+          "biweekly": {
+            "value": 38.46,
+            "page": 6
+          },
+          "semimonthly": {
+            "value": 41.67,
+            "page": 6
+          },
+          "monthly": {
+            "value": 83.33,
+            "page": 6
+          },
+          "daily": {
+            "value": 3.85,
+            "page": 6
+          },
+          "quarterly": {
+            "value": 250,
+            "page": 6
+          },
+          "semiannual": {
+            "value": 500,
+            "page": 6
+          },
+          "annual": {
+            "value": 1000,
+            "page": 6
+          }
+        },
+        "payPeriods": {
+          "weekly": 52,
+          "biweekly": 26,
+          "semimonthly": 24,
+          "monthly": 12,
+          "quarterly": 4,
+          "semiannual": 2,
+          "annual": 1,
+          "daily": 260,
+          "_page": 6
+        }
+      },
+      "brackets": {
+        "weekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 194,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 216,
+            "rate": 0.035,
+            "base": 0.55
+          },
+          {
+            "over": 261,
+            "rate": 0.045,
+            "base": 2.1
+          }
+        ],
+        "weekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 388,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 433,
+            "rate": 0.035,
+            "base": 1.11
+          },
+          {
+            "over": 521,
+            "rate": 0.045,
+            "base": 4.2
+          }
+        ],
+        "biweekly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 388,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 433,
+            "rate": 0.035,
+            "base": 1.11
+          },
+          {
+            "over": 521,
+            "rate": 0.045,
+            "base": 4.2
+          }
+        ],
+        "biweekly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 777,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 865,
+            "rate": 0.035,
+            "base": 2.21
+          },
+          {
+            "over": 1042,
+            "rate": 0.045,
+            "base": 8.4
+          }
+        ],
+        "semimonthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 421,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 469,
+            "rate": 0.035,
+            "base": 1.2
+          },
+          {
+            "over": 565,
+            "rate": 0.045,
+            "base": 4.55
+          }
+        ],
+        "semimonthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 842,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 938,
+            "rate": 0.035,
+            "base": 2.4
+          },
+          {
+            "over": 1129,
+            "rate": 0.045,
+            "base": 9.1
+          }
+        ],
+        "monthly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 842,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 938,
+            "rate": 0.035,
+            "base": 2.4
+          },
+          {
+            "over": 1129,
+            "rate": 0.045,
+            "base": 9.1
+          }
+        ],
+        "monthly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 1683,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 1875,
+            "rate": 0.035,
+            "base": 4.79
+          },
+          {
+            "over": 2258,
+            "rate": 0.045,
+            "base": 18.21
+          }
+        ],
+        "quarterly/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 2525,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 2813,
+            "rate": 0.035,
+            "base": 7.19
+          },
+          {
+            "over": 3388,
+            "rate": 0.045,
+            "base": 27.31
+          }
+        ],
+        "quarterly/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 5050,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 5625,
+            "rate": 0.035,
+            "base": 14.38
+          },
+          {
+            "over": 6775,
+            "rate": 0.045,
+            "base": 54.63
+          }
+        ],
+        "semiannual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 5050,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 5625,
+            "rate": 0.035,
+            "base": 14.38
+          },
+          {
+            "over": 6775,
+            "rate": 0.045,
+            "base": 54.63
+          }
+        ],
+        "semiannual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 10100,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 11250,
+            "rate": 0.035,
+            "base": 28.75
+          },
+          {
+            "over": 13550,
+            "rate": 0.045,
+            "base": 109.25
+          }
+        ],
+        "annual/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 10100,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 11250,
+            "rate": 0.035,
+            "base": 28.75
+          },
+          {
+            "over": 13550,
+            "rate": 0.045,
+            "base": 109.25
+          }
+        ],
+        "annual/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 20200,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 22500,
+            "rate": 0.035,
+            "base": 57.5
+          },
+          {
+            "over": 27100,
+            "rate": 0.045,
+            "base": 218.5
+          }
+        ],
+        "daily/single": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 39,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 43,
+            "rate": 0.035,
+            "base": 0.11
+          },
+          {
+            "over": 52,
+            "rate": 0.045,
+            "base": 0.42
+          }
+        ],
+        "daily/married": [
+          {
+            "over": 0,
+            "rate": 0,
+            "base": 0
+          },
+          {
+            "over": 78,
+            "rate": 0.025,
+            "base": 0
+          },
+          {
+            "over": 87,
+            "rate": 0.035,
+            "base": 0.22
+          },
+          {
+            "over": 104,
+            "rate": 0.045,
+            "base": 0.84
+          }
+        ],
+        "_page": "8-9",
+        "_note": "The packet publishes its own rounded limits and base amounts for each pay period; \"base\" is the printed amount at the lower limit."
+      },
+      "noCertificate": "Withhold as if the employee were a single person with no withholding allowances. [OAC 710:90-1-7(f), p. 9 of the rules file]",
+      "supplemental": "Paid together without separating: as one regular payment. Paid separately or shown separately: if tax was withheld from the regular wages, either the highest rate of 68 O.S. 2355(B)(1), or add to the most recent regular wages, compute the tax on the total and subtract the tax already withheld. If no tax was withheld from the regular wages, only the second method. [OAC 710:90-1-6, p. 8 of the rules file]. The rules name the rate by statute, not as a number; the top rate in OW-2 is 4.5% [OW-2 p. 9].",
+      "rounding": "Nearest whole dollar, required with the percentage method. [p. 6]",
+      "extraNotes": [
+        "Not withheld: farm pay of $900 or less a month, domestic service, work outside the course of business unless $200 or more in a quarter, a nonresident whose income in a calendar quarter is $300 or less, ministers. [p. 2]",
+        "The 2027 packet has the same figures as 2026; only the year, the revision date and the W-2 due date differ."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "OK-W-4",
+    "edition": "Revised 3-2021",
+    "source": "us-ok-okw4",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing Status",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married",
+          "Married, but withhold at higher Single rate"
+        ]
+      },
+      {
+        "name": "TotalAllowances",
+        "label": "Total Number of Allowances You Are Claiming (line 5)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional Withholding: additional amount to be withheld each pay period (line 6)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "Exempt Status: write \"Exempt\" on Line 7",
+        "kind": "bool"
+      },
+      {
+        "name": "ExemptMilitarySpouse",
+        "label": "Servicemember Civil Relief Act / Military Spouses Residency Relief Act, no Oklahoma tax liability: write \"Exempt\" on line 8 and complete Form OW-9-MSE",
+        "kind": "bool"
+      },
+      {
+        "name": "ExemptMilitaryPay",
+        "label": "Income as an active duty member of the Armed Forces eligible for the military income deduction: write \"exempt\" on Line 9",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "The form gives no end date for line 7. Line 8 needs Form OW-9-MSE, an \"Annual Withholding Tax Exemption Certification for Military Spouses\".",
+    "notes": "A federal W-4 made before 2018-03-01 stays valid for Oklahoma until changed; anyone hired after 2018-02-28 must give an OK-W-4. [OAC 710:90-1-5, p. 7]"
+  },
+  "residency": {
+    "nonresidents": "Withholding applies to everyone paid for services rendered in Oklahoma, except a nonresident whose income in a calendar quarter is not more than $300. [OW-2 p. 2]",
+    "reciprocity": [],
+    "residentCredit": "Not stated in OW-2.",
+    "convenience": "Not stated in OW-2."
+  },
+  "pretax": "Oklahoma wages follow the Internal Revenue Code meaning: pay is withheld on when it is subject to federal income tax withholding, unless an Oklahoma statute exempts it. No list of deductions. [OAC 710:90-1-2, p. 6 of the rules file]",
+  "returns": {
+    "forms": [
+      "Quarterly report on OkTAP: number of employees, wages paid and state tax withheld for the quarter. [OW-2 p. 3]",
+      "Payment due the 20th of the month after the quarter; monthly (20th of the next month) when more than $500 a quarter; on the federal semi-weekly schedule when tax averages $10,000 or more a month in the previous fiscal year; electronic when $5,000 or more a month. [OW-2 p. 3]"
+    ],
+    "w2": "W-2 and W-3 details to the OTC through OkTAP by January 31 of the next year (upload in the EFW2 layout, or entered by hand). [OW-2 p. 3]"
+  },
+  "check": {
+    "cells": 9658,
+    "matched": 9588,
+    "examples": 2,
+    "matchedExamples": 2,
+    "differences": [
+      "70 cells differ by $1 when the printed (rounded) row limits and period tables are used. All of them match when the unrounded limits are used (annual limits / pay periods, rows $480 a year wide, annual rate table, $1,000 an allowance), so they come from the rounding of the printed limits.",
+      "2026 p.10 weekly single 342-351, 4 allowances: table 3, formula 2",
+      "2026 p.10 weekly single 351-360, 1 allowances: table 6, formula 5",
+      "2026 p.10 weekly single 425-434, 6 allowances: table 5, formula 4",
+      "2026 p.10 weekly single 434-443, 3 allowances: table 8, formula 7",
+      "2026 p.10 weekly single 462-471, 1 allowances: table 11, formula 10",
+      "2026 p.10 weekly single 508-517, 8 allowances: table 7, formula 6",
+      "2026 p.10 weekly single 536-545, 6 allowances: table 10, formula 9",
+      "2026 p.10 weekly single 545-554, 3 allowances: table 13, formula 12",
+      "2026 p.10 weekly single 554-563, 0 allowances: table 16, formula 15",
+      "2026 p.12 biweekly single 887-905, 9 allowances: table 6, formula 5"
+    ]
+  }
+}

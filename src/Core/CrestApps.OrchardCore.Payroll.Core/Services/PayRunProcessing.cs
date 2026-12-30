@@ -688,6 +688,8 @@ public sealed partial class DefaultPayRunService
             RemittedTo = line.RemittedTo,
             Payer = line.Payer,
             TaxableWages = -line.TaxableWages,
+            SubjectWages = -line.SubjectWages,
+            LocalCode = line.LocalCode,
             FlatWages = -line.FlatWages,
             QualifiedOvertime = -line.QualifiedOvertime,
             PayItemId = line.PayItemId,

@@ -1,0 +1,88 @@
+{
+  "jurisdiction": "US-GA",
+  "sources": [
+    {
+      "id": "us-ga-handbook",
+      "agency": "Georgia Department of Labor",
+      "title": "DOL-224, Employer Handbook",
+      "edition": "R-12-26",
+      "url": "https://dol.georgia.gov/document/unemployment-tax/employer-handbook/download",
+      "sha256": "1287be8c02b908f1fdbad6eb9a480e0df725f1e7a7fa076a7b95577b90826bb1",
+      "fetched": "2026-12-30",
+      "pages": 158,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ga-employer-faq",
+      "agency": "Georgia Department of Labor",
+      "title": "Employers FAQs: unemployment insurance",
+      "edition": "undated web page",
+      "url": "https://dol.georgia.gov/faqs-employers/employers-faqs-unemployment-insurance",
+      "sha256": "864c8a3502e9dd29950383a279efad71b9fca8ef50d3ab92de1ac264b95d36eb",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The handbook names no rate year. Its December 2026 edition is used for 2026 and 2027; the wage base has been $9,500 since January 1, 2013.",
+    "Administrative assessment: the handbook's glossary (p. 154) says 0.08 percent, but the 2.70% total less the 2.64% rate of the U.S. Department of Labor leaves 0.06%. The rate is left null until a rate notice settles it. The total of 2.70% is not affected."
+  ],
+  "unemployment": {
+    "agency": "Georgia Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 9500,
+        "source": "us-ga-handbook",
+        "page": 68,
+        "newEmployerRate": 0.027,
+        "rateNote": "Total rate until the employer has been charged with benefits for 36 consecutive months. The U.S. Department of Labor lists a base rate of 2.64% (us-dol-sigpros-2026-07, p. 2). The FAQ gives the same total (us-ga-employer-faq).",
+        "rateSource": "us-ga-handbook",
+        "ratePage": 72
+      },
+      "2027": {
+        "wageBase": 9500,
+        "source": "us-ga-handbook",
+        "page": 68,
+        "newEmployerRate": 0.027,
+        "rateNote": "Total rate until the employer has been charged with benefits for 36 consecutive months. The U.S. Department of Labor lists a base rate of 2.64% (us-dol-sigpros-2026-07, p. 2). The FAQ gives the same total (us-ga-employer-faq). From the December 2026 handbook, which names no year.",
+        "rateSource": "us-ga-handbook",
+        "ratePage": 72
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Administrative assessment",
+        "code": "ADMIN",
+        "rate": null,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ga-handbook",
+        "page": 68,
+        "includedInNewEmployerRate": true,
+        "note": "Reinstated from January 1, 2024 (p. 73). Added to the contribution rate to get the total tax rate. Rate unclear, see the gaps."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "CSV",
+    "note": "Internet wage file upload: CSV and Excel files (handbook, p. 78). SFTP for large employers and payroll providers.",
+    "source": "us-ga-handbook"
+  }
+}

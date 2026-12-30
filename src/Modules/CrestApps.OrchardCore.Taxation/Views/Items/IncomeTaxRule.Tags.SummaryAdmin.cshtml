@@ -36,6 +36,14 @@ else if (rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier)
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Each payer has its own multiplier"]"><i class="fa-solid fa-building text-secondary me-1" aria-hidden="true"></i>@T["Payer's multiplier"]</span>
 }
+else if (rule.PayerValue == IncomeTaxPayerValueKinds.HourlyAmount)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Each payer has its own amount for each hour"]"><i class="fa-solid fa-building text-secondary me-1" aria-hidden="true"></i>@T["Payer's amount"]</span>
+}
+else if (rule.PayerValue == IncomeTaxPayerValueKinds.PaidShare)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["The payer can pay part of it for the employee"]"><i class="fa-solid fa-building text-secondary me-1" aria-hidden="true"></i>@T["Payer may pay it"]</span>
+}
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Applies"]"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@rule.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)@(rule.EffectiveTo is { } to ? " – " + to.ToString("d", CultureInfo.CurrentCulture) : string.Empty)</span>
 @if (rule.EndsForGood && rule.EffectiveTo is not null)
 {

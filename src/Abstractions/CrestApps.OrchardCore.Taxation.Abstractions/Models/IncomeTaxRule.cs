@@ -121,6 +121,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public string PayerValue { get; set; }
 
     /// <summary>
+    /// Gets or sets the value the agency gives a new payer, such as a new employer's unemployment insurance rate, or
+    /// <see langword="null"/>. It is only shown where payers' values are entered; nothing is ever worked out with it.
+    /// </summary>
+    public decimal? NewPayerValue { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the payer's own rate replaces <see cref="Rate"/>. Kept so rules saved, exported or written in
     /// recipes before <see cref="PayerValue"/> still read: <see langword="true"/> sets <see cref="PayerValue"/> to
     /// <see cref="IncomeTaxPayerValueKinds.Rate"/>. It always reads <see langword="false"/> and is never written.
@@ -247,6 +253,80 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? SupplementalExcessThreshold { get; set; }
 
     /// <summary>
+    /// Gets or sets the flat rates, as percents, of kinds of supplemental income that have their own (such as 10.23 for
+    /// California's bonuses and stock options), by the kind of the pay code; other kinds take <see cref="SupplementalRate"/>.
+    /// </summary>
+    public Dictionary<string, decimal> SupplementalRates { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets how supplemental income paid apart from regular pay is withheld on when no flat rate is used.
+    /// </summary>
+    public IncomeTaxSupplementalBasis SupplementalBasis { get; set; }
+
+    /// <summary>
+    /// Gets or sets the income of a calendar year from which a payment is taxed, or <see langword="null"/>: nothing is
+    /// taken while the year's income, this payment included, is under it, and the whole payment that reaches it is taxed
+    /// (backup withholding). Unlike <see cref="WageThreshold"/>, not only the part over it.
+    /// </summary>
+    public decimal? PaymentThreshold { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most tax taken for a week, as New York's and Hawaii's disability contributions limit it, or
+    /// <see langword="null"/>. A pay takes as many weeks as its period has.
+    /// </summary>
+    public decimal? WeeklyMaximum { get; set; }
+
+    /// <summary>
+    /// Gets or sets the amount for each hour worked, for a tax on hours (Oregon's workers' benefit fund, Washington's
+    /// workers' compensation), or <see langword="null"/>.
+    /// </summary>
+    public decimal? HourlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets an amount taken once a calendar quarter, on the last pay of the quarter (New Mexico's workers'
+    /// compensation fee), or <see langword="null"/>.
+    /// </summary>
+    public decimal? QuarterlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the state a person lives in does when the state they work in withholds from the same wages.
+    /// </summary>
+    public IncomeTaxResidentCredit ResidentCredit { get; set; }
+
+    /// <summary>
+    /// Gets or sets the fewest people the payer employs for the rule to apply, or <see langword="null"/> for any number.
+    /// </summary>
+    public int? MinimumEmployees { get; set; }
+
+    /// <summary>
+    /// Gets or sets the most people the payer employs for the rule to apply, or <see langword="null"/> for any number.
+    /// </summary>
+    public int? MaximumEmployees { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the program an approved private plan of the payer replaces (such as <c>US-CO-FAMLI</c>):
+    /// the rule doesn't apply while the payer has one. <see langword="null"/> when no plan replaces it.
+    /// </summary>
+    public string Program { get; set; }
+
+    /// <summary>
+    /// Gets or sets the id of the official document the figures come from, in the source register that ships with the
+    /// rules, or <see langword="null"/>.
+    /// </summary>
+    public string SourceId { get; set; }
+
+    /// <summary>
+    /// Gets or sets where in the document the figures are, such as <c>p. 6</c>.
+    /// </summary>
+    public string SourcePage { get; set; }
+
+    /// <summary>
+    /// Gets or sets how far the shipped figures were compared with official publications. A change made on the site takes
+    /// it back to <see cref="IncomeTaxEvidence.None"/>.
+    /// </summary>
+    public IncomeTaxEvidence Evidence { get; set; }
+
+    /// <summary>
     /// Gets or sets the first day the rule applies (by pay date).
     /// </summary>
     public DateOnly EffectiveFrom { get; set; }
@@ -315,7 +395,8 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
 
     /// <summary>
     /// Gets a copy of the rule with the payer's own value in place of the amount <see cref="PayerValue"/> names, for one
-    /// calculation: the rate of a rate rule or the multiplier of a share of another tax.
+    /// calculation: the rate of a rate rule, the amount for an hour or the multiplier of a share of another tax. The part
+    /// of an employee's tax the payer pays itself changes no amount of the rule.
     /// </summary>
     /// <param name="value">The payer's value.</param>
     /// <returns>The copy, or the rule itself when it takes no payer value.</returns>
@@ -323,7 +404,7 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     {
         var kind = IncomeTaxPayerValueKinds.Find(PayerValue);
 
-        if (kind is null)
+        if (kind is null or IncomeTaxPayerValueKinds.PaidShare)
         {
             return this;
         }
@@ -333,6 +414,10 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
         if (kind == IncomeTaxPayerValueKinds.Rate)
         {
             copy.Rate = value;
+        }
+        else if (kind == IncomeTaxPayerValueKinds.HourlyAmount)
+        {
+            copy.HourlyAmount = value;
         }
         else
         {

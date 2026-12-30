@@ -1,0 +1,28 @@
+{
+  "source": "us-ia-tables-2026",
+  "cells": 18645,
+  "wageInBracket": null,
+  "rounding": "to the nearest cent (instructions, step 5)",
+  "page": null,
+  "notes": "Weekly, biweekly and monthly tables kept in full (18645 cells). The workbook also has daily, semimonthly and annual tables, 31328 cells in all; every one was compared with the formula in the check. 'page' is the sheet name of the workbook. 'allowances' is the lower limit in dollars of the column's allowance range (0 is $0.00-$39.99, 40 is $40.00-$79.99, up to 400 for $400.00 or over). The documents do not say which wage of the row is used; every cell equals the formula on the middle of the row with the lower limit of the allowance range. Above the last row: 3.80% of the excess over the middle of the last row, added to the last amount of the column (stated under each table).",
+  "cellsInDocument": {
+    "daily-other": 1265,
+    "weekly-other": 2277,
+    "biweekly-other": 2310,
+    "semimonthly-other": 2442,
+    "monthly-other": 2475,
+    "annual-other": 990,
+    "daily-head-of-household": 1177,
+    "weekly-head-of-household": 2002,
+    "biweekly-head-of-household": 2035,
+    "semimonthly-head-of-household": 2134,
+    "monthly-head-of-household": 2178,
+    "annual-head-of-household": 913,
+    "daily-married": 1078,
+    "weekly-married": 1727,
+    "biweekly-married": 1760,
+    "semimonthly-married": 1837,
+    "monthly-married": 1881,
+    "annual-married": 847
+  }
+}

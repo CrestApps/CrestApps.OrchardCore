@@ -1,0 +1,89 @@
+{
+  "name": "IncomeTaxUnitedStatesMississippi2026",
+  "displayName": "United States Payroll Taxes: Mississippi for 2026",
+  "description": "Adds Mississippi's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "mississippi"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4tyyhs2sx7vhz2jsntj2gt5qvd",
+          "Name": "Mississippi income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": null,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4gkj1hzntsjxztjz7yb3e52a06",
+          "TaxCode": "US-MS-SIT",
+          "Name": "Mississippi income tax",
+          "Jurisdiction": "US-MS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Tables": {
+            "Brackets": "4tyyhs2sx7vhz2jsntj2gt5qvd"
+          },
+          "Parameters": {
+            "StandardDeduction": 2300,
+            "StandardDeduction.HeadOfHousehold": 3400,
+            "StandardDeduction.MarriedSpouseNotEmployed": 4600,
+            "StandardDeduction.MarriedSpouseEmployed": 2300,
+            "RoundTaxTo": 1,
+            "RoundTo": 1
+          },
+          "SourceId": "us-ms-89700-2026",
+          "SourcePage": "2-3, 5",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

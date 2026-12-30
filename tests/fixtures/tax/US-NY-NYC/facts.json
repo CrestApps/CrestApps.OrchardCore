@@ -1,0 +1,1405 @@
+{
+  "jurisdiction": "US-NY-NYC",
+  "status": "complete",
+  "gaps": [
+    "NYS-50-T-NYC (1/27) is published only as a web page: it has no page numbers, so 2027 figures are cited by the section of the page and the page column of the 2027 CSV files is empty.",
+    "The publication does not say at which point of a wage bracket its table amounts are worked out nor how they are rounded."
+  ],
+  "sources": [
+    {
+      "id": "us-ny-nyc-nys50t-nyc-2026",
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "NYS-50-T-NYC New York City Withholding Tax Tables and Methods",
+      "edition": "1/26",
+      "url": "https://www.tax.ny.gov/pdf/publications/withholding/nys50_t_nyc.pdf",
+      "sha256": "c380ffaf226332451b4f1609cdf0e0e10dfbf9b976d3961e3e23b09da92a2f4c",
+      "fetched": "2026-12-29",
+      "pages": 32,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ny-nyc-nys50t-nyc-2027",
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "NYS-50-T-NYC New York City Withholding Tax Tables and Methods",
+      "edition": "1/27",
+      "url": "https://www.tax.ny.gov/forms/publications/wt/nys50-t-nyc.htm",
+      "sha256": "a1fc2fe4dcf68cf6312327d78cebb4175fb9437c48925955a6e356d9a34eb519",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "permanentUrl": "https://www.tax.ny.gov/forms/publications/2027/wt/nys50-t-nyc-127.htm",
+      "format": "html"
+    },
+    {
+      "id": "us-ny-it2104-2027",
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "IT-2104 Employee's Withholding Allowance Certificate",
+      "edition": "2027",
+      "url": "https://www.tax.ny.gov/pdf/current_forms/it/it2104_fill_in.pdf",
+      "sha256": "e767ee4ff01f1cae49dc96ea9a9859d2d5766bd2df459603b80ba84ed81a6377",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-it2104e-2027",
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "IT-2104-E Certificate of Exemption from Withholding",
+      "edition": "2027",
+      "url": "https://www.tax.ny.gov/pdf/current_forms/it/it2104e_fill_in.pdf",
+      "sha256": "975bf479780c36be520ab6b63fadc148acc0113631864c24747b7d9d36a06f85",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-nys50",
+      "agency": "New York State Department of Taxation and Finance",
+      "title": "NYS-50 Employer's Guide to Unemployment Insurance, Wage Reporting, and Withholding Tax",
+      "edition": "Revised December 2026",
+      "url": "https://www.tax.ny.gov/forms/publications/wt/nys50.htm",
+      "sha256": "66c179fc5d22e791ab7538e3e3cd8632f6f423fddb56b59cea4f89f4e690add5",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": "2026-12-01",
+      "effectiveTo": null,
+      "format": "html"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ny-nyc-nys50t-nyc-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Step 1: subtract the combined deduction and exemption allowance (Table A, by payroll period, marital status and number of exemptions) from the wages: net wages. More than 10 exemptions: Table B deduction + number x Table C exemption value. [p. 25]",
+        "Step 2: find the line of the payroll period's table on which the net wages fall (at least column 1, less than column 2). [p. 25]",
+        "Step 3: subtract the column 3 amount from the net wages.",
+        "Step 4: multiply by the column 4 rate.",
+        "Step 5: add the column 5 amount. The sum is the amount to withhold."
+      ],
+      "statuses": [
+        "Single (also head of household, and married but withhold at higher single rate)",
+        "Married"
+      ],
+      "figures": {
+        "deductionAndExemption": {
+          "value": {
+            "daily/Single": [
+              19.25,
+              23.1,
+              26.95,
+              30.8,
+              34.65,
+              38.5,
+              42.35,
+              46.2,
+              50.05,
+              53.9,
+              57.75
+            ],
+            "daily/Married": [
+              21.15,
+              25.0,
+              28.85,
+              32.7,
+              36.55,
+              40.4,
+              44.25,
+              48.1,
+              51.95,
+              55.8,
+              59.65
+            ],
+            "weekly/Single": [
+              96.15,
+              115.4,
+              134.65,
+              153.9,
+              173.15,
+              192.4,
+              211.65,
+              230.9,
+              250.15,
+              269.4,
+              288.65
+            ],
+            "weekly/Married": [
+              105.75,
+              125.0,
+              144.25,
+              163.5,
+              182.75,
+              202.0,
+              221.25,
+              240.5,
+              259.75,
+              279.0,
+              298.25
+            ],
+            "biweekly/Single": [
+              192.3,
+              230.8,
+              269.3,
+              307.8,
+              346.3,
+              384.8,
+              423.3,
+              461.8,
+              500.3,
+              538.8,
+              577.3
+            ],
+            "biweekly/Married": [
+              211.5,
+              250.0,
+              288.5,
+              327.0,
+              365.5,
+              404.0,
+              442.5,
+              481.0,
+              519.5,
+              558.0,
+              596.5
+            ],
+            "semimonthly/Single": [
+              208.35,
+              250.0,
+              291.65,
+              333.3,
+              374.95,
+              416.6,
+              458.25,
+              499.9,
+              541.55,
+              583.2,
+              624.85
+            ],
+            "semimonthly/Married": [
+              229.15,
+              270.8,
+              312.45,
+              354.1,
+              395.75,
+              437.4,
+              479.05,
+              520.7,
+              562.35,
+              604.0,
+              645.65
+            ],
+            "monthly/Single": [
+              416.7,
+              500.0,
+              583.3,
+              666.6,
+              749.9,
+              833.2,
+              916.5,
+              999.8,
+              1083.1,
+              1166.4,
+              1249.7
+            ],
+            "monthly/Married": [
+              458.3,
+              541.6,
+              624.9,
+              708.2,
+              791.5,
+              874.8,
+              958.1,
+              1041.4,
+              1124.7,
+              1208.0,
+              1291.3
+            ],
+            "annual/Single": [
+              5000.0,
+              6000.0,
+              7000.0,
+              8000.0,
+              9000.0,
+              10000.0,
+              11000.0,
+              12000.0,
+              13000.0,
+              14000.0,
+              15000.0
+            ],
+            "annual/Married": [
+              5500.0,
+              6500.0,
+              7500.0,
+              8500.0,
+              9500.0,
+              10500.0,
+              11500.0,
+              12500.0,
+              13500.0,
+              14500.0,
+              15500.0
+            ]
+          },
+          "page": 24,
+          "note": "index = number of exemptions, 0 to 10"
+        },
+        "deduction": {
+          "value": {
+            "daily/Single": 19.25,
+            "daily/Married": 21.15,
+            "weekly/Single": 96.15,
+            "weekly/Married": 105.75,
+            "biweekly/Single": 192.3,
+            "biweekly/Married": 211.5,
+            "semimonthly/Single": 208.35,
+            "semimonthly/Married": 229.15,
+            "monthly/Single": 416.7,
+            "monthly/Married": 458.3,
+            "annual/Single": 5000.0,
+            "annual/Married": 5500.0
+          },
+          "page": 24
+        },
+        "exemptionValue": {
+          "value": {
+            "daily": 3.85,
+            "weekly": 19.25,
+            "biweekly": 38.5,
+            "semimonthly": 41.65,
+            "monthly": 83.3,
+            "annual": 1000.0
+          },
+          "page": 24
+        },
+        "periodsPerYear": {
+          "value": {
+            "daily": 260,
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "annual": 1
+          },
+          "page": null,
+          "note": "52, 26, 24 and 12 are named in Method III; 260 days is named in the Yonkers nonresident Table P"
+        }
+      },
+      "brackets": {
+        "weekly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 154,
+            "rate": 0.028,
+            "plus": 3.15
+          },
+          {
+            "over": 167,
+            "rate": 0.0325,
+            "plus": 3.54
+          },
+          {
+            "over": 288,
+            "rate": 0.0395,
+            "plus": 7.46
+          },
+          {
+            "over": 481,
+            "rate": 0.0415,
+            "plus": 15.06
+          },
+          {
+            "over": 1154,
+            "rate": 0.0425,
+            "plus": 43.0
+          }
+        ],
+        "biweekly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 308,
+            "rate": 0.028,
+            "plus": 6.31
+          },
+          {
+            "over": 334,
+            "rate": 0.0325,
+            "plus": 7.08
+          },
+          {
+            "over": 577,
+            "rate": 0.0395,
+            "plus": 14.92
+          },
+          {
+            "over": 962,
+            "rate": 0.0415,
+            "plus": 30.12
+          },
+          {
+            "over": 2308,
+            "rate": 0.0425,
+            "plus": 86.0
+          }
+        ],
+        "semimonthly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 333,
+            "rate": 0.028,
+            "plus": 6.83
+          },
+          {
+            "over": 362,
+            "rate": 0.0325,
+            "plus": 7.67
+          },
+          {
+            "over": 625,
+            "rate": 0.0395,
+            "plus": 16.17
+          },
+          {
+            "over": 1042,
+            "rate": 0.0415,
+            "plus": 32.63
+          },
+          {
+            "over": 2500,
+            "rate": 0.0425,
+            "plus": 93.17
+          }
+        ],
+        "monthly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 667,
+            "rate": 0.028,
+            "plus": 13.67
+          },
+          {
+            "over": 725,
+            "rate": 0.0325,
+            "plus": 15.33
+          },
+          {
+            "over": 1250,
+            "rate": 0.0395,
+            "plus": 32.33
+          },
+          {
+            "over": 2083,
+            "rate": 0.0415,
+            "plus": 65.25
+          },
+          {
+            "over": 5000,
+            "rate": 0.0425,
+            "plus": 186.33
+          }
+        ],
+        "daily/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 31,
+            "rate": 0.028,
+            "plus": 0.63
+          },
+          {
+            "over": 33.5,
+            "rate": 0.0325,
+            "plus": 0.71
+          },
+          {
+            "over": 57.5,
+            "rate": 0.0395,
+            "plus": 1.49
+          },
+          {
+            "over": 96,
+            "rate": 0.0415,
+            "plus": 3.01
+          },
+          {
+            "over": 231,
+            "rate": 0.0425,
+            "plus": 8.6
+          }
+        ],
+        "annual/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 8000,
+            "rate": 0.028,
+            "plus": 164.0
+          },
+          {
+            "over": 8700,
+            "rate": 0.0325,
+            "plus": 184.0
+          },
+          {
+            "over": 15000,
+            "rate": 0.0395,
+            "plus": 388.0
+          },
+          {
+            "over": 25000,
+            "rate": 0.0415,
+            "plus": 783.0
+          },
+          {
+            "over": 60000,
+            "rate": 0.0425,
+            "plus": 2236.0
+          }
+        ],
+        "weekly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 154,
+            "rate": 0.028,
+            "plus": 3.15
+          },
+          {
+            "over": 167,
+            "rate": 0.0325,
+            "plus": 3.54
+          },
+          {
+            "over": 288,
+            "rate": 0.0395,
+            "plus": 7.46
+          },
+          {
+            "over": 481,
+            "rate": 0.0415,
+            "plus": 15.06
+          },
+          {
+            "over": 1154,
+            "rate": 0.0425,
+            "plus": 43.0
+          }
+        ],
+        "biweekly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 308,
+            "rate": 0.028,
+            "plus": 6.31
+          },
+          {
+            "over": 334,
+            "rate": 0.0325,
+            "plus": 7.08
+          },
+          {
+            "over": 577,
+            "rate": 0.0395,
+            "plus": 14.92
+          },
+          {
+            "over": 962,
+            "rate": 0.0415,
+            "plus": 30.12
+          },
+          {
+            "over": 2308,
+            "rate": 0.0425,
+            "plus": 86.0
+          }
+        ],
+        "semimonthly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 333,
+            "rate": 0.028,
+            "plus": 6.83
+          },
+          {
+            "over": 362,
+            "rate": 0.0325,
+            "plus": 7.67
+          },
+          {
+            "over": 625,
+            "rate": 0.0395,
+            "plus": 16.17
+          },
+          {
+            "over": 1042,
+            "rate": 0.0415,
+            "plus": 32.63
+          },
+          {
+            "over": 2500,
+            "rate": 0.0425,
+            "plus": 93.17
+          }
+        ],
+        "monthly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 667,
+            "rate": 0.028,
+            "plus": 13.67
+          },
+          {
+            "over": 725,
+            "rate": 0.0325,
+            "plus": 15.33
+          },
+          {
+            "over": 1250,
+            "rate": 0.0395,
+            "plus": 32.33
+          },
+          {
+            "over": 2083,
+            "rate": 0.0415,
+            "plus": 65.25
+          },
+          {
+            "over": 5000,
+            "rate": 0.0425,
+            "plus": 186.33
+          }
+        ],
+        "daily/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 31,
+            "rate": 0.028,
+            "plus": 0.63
+          },
+          {
+            "over": 33.5,
+            "rate": 0.0325,
+            "plus": 0.71
+          },
+          {
+            "over": 57.5,
+            "rate": 0.0395,
+            "plus": 1.49
+          },
+          {
+            "over": 96,
+            "rate": 0.0415,
+            "plus": 3.01
+          },
+          {
+            "over": 231,
+            "rate": 0.0425,
+            "plus": 8.6
+          }
+        ],
+        "annual/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 8000,
+            "rate": 0.028,
+            "plus": 164.0
+          },
+          {
+            "over": 8700,
+            "rate": 0.0325,
+            "plus": 184.0
+          },
+          {
+            "over": 15000,
+            "rate": 0.0395,
+            "plus": 388.0
+          },
+          {
+            "over": 25000,
+            "rate": 0.0415,
+            "plus": 783.0
+          },
+          {
+            "over": 60000,
+            "rate": 0.0425,
+            "plus": 2236.0
+          }
+        ],
+        "_page": {
+          "Single": 25,
+          "Married": 26
+        },
+        "_note": "'at least' the lower limit and 'less than' the next one"
+      },
+      "noCertificate": "Zero allowances ('the employer may use zero as the number of allowances' when only a federal W-4 of 2020 or later was given) [NYS-50, December 2026, 'Federal Form W-4s provided to employers for tax year 2020 or later']. The guide does not name the filing status for that case.",
+      "supplemental": "Flat rate 0.0425 if income tax is withheld from the regular wages, or method b: tax on supplemental plus the latest regular wages less the tax already withheld on the regular wages. If no tax was withheld from the regular wages, method b only. Paid together without specifying the amounts: as one payment [p. 3].",
+      "supplementalRates": {
+        "all": {
+          "value": 0.0425,
+          "page": 3
+        }
+      },
+      "rounding": "No rule is stated. The examples show the product of step 4 rounded to the cent, then the sum.",
+      "extraNotes": [
+        "Other payroll periods: convert to a common period (quarterly = 3 x monthly, 28 days = 2 x biweekly), work out the tax and convert back.",
+        "A dollar to dollar table gives the weekly tax for whole dollars of net weekly wages up to 1,200; it is in weekly-net-dollar.csv.",
+        "Residents of New York City only. Wages of nonresidents have no New York City withholding. The amounts for 2027 are the same as for 2026."
+      ],
+      "tables": "2026/tables.json"
+    },
+    {
+      "source": "us-ny-nyc-nys50t-nyc-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Step 1: subtract the combined deduction and exemption allowance (Table A, by payroll period, marital status and number of exemptions) from the wages: net wages. More than 10 exemptions: Table B deduction + number x Table C exemption value. [Method 2, Step 1]",
+        "Step 2: find the line of the payroll period's table on which the net wages fall (at least column 1, less than column 2). [Method 2, Step 2]",
+        "Step 3: subtract the column 3 amount from the net wages.",
+        "Step 4: multiply by the column 4 rate.",
+        "Step 5: add the column 5 amount. The sum is the amount to withhold."
+      ],
+      "statuses": [
+        "Single (also head of household, and married but withhold at higher single rate)",
+        "Married"
+      ],
+      "figures": {
+        "deductionAndExemption": {
+          "value": {
+            "daily/Single": [
+              19.25,
+              23.1,
+              26.95,
+              30.8,
+              34.65,
+              38.5,
+              42.35,
+              46.2,
+              50.05,
+              53.9,
+              57.75
+            ],
+            "daily/Married": [
+              21.15,
+              25.0,
+              28.85,
+              32.7,
+              36.55,
+              40.4,
+              44.25,
+              48.1,
+              51.95,
+              55.8,
+              59.65
+            ],
+            "weekly/Single": [
+              96.15,
+              115.4,
+              134.65,
+              153.9,
+              173.15,
+              192.4,
+              211.65,
+              230.9,
+              250.15,
+              269.4,
+              288.65
+            ],
+            "weekly/Married": [
+              105.75,
+              125.0,
+              144.25,
+              163.5,
+              182.75,
+              202.0,
+              221.25,
+              240.5,
+              259.75,
+              279.0,
+              298.25
+            ],
+            "biweekly/Single": [
+              192.3,
+              230.8,
+              269.3,
+              307.8,
+              346.3,
+              384.8,
+              423.3,
+              461.8,
+              500.3,
+              538.8,
+              577.3
+            ],
+            "biweekly/Married": [
+              211.5,
+              250.0,
+              288.5,
+              327.0,
+              365.5,
+              404.0,
+              442.5,
+              481.0,
+              519.5,
+              558.0,
+              596.5
+            ],
+            "semimonthly/Single": [
+              208.35,
+              250.0,
+              291.65,
+              333.3,
+              374.95,
+              416.6,
+              458.25,
+              499.9,
+              541.55,
+              583.2,
+              624.85
+            ],
+            "semimonthly/Married": [
+              229.15,
+              270.8,
+              312.45,
+              354.1,
+              395.75,
+              437.4,
+              479.05,
+              520.7,
+              562.35,
+              604.0,
+              645.65
+            ],
+            "monthly/Single": [
+              416.7,
+              500.0,
+              583.3,
+              666.6,
+              749.9,
+              833.2,
+              916.5,
+              999.8,
+              1083.1,
+              1166.4,
+              1249.7
+            ],
+            "monthly/Married": [
+              458.3,
+              541.6,
+              624.9,
+              708.2,
+              791.5,
+              874.8,
+              958.1,
+              1041.4,
+              1124.7,
+              1208.0,
+              1291.3
+            ],
+            "annual/Single": [
+              5000.0,
+              6000.0,
+              7000.0,
+              8000.0,
+              9000.0,
+              10000.0,
+              11000.0,
+              12000.0,
+              13000.0,
+              14000.0,
+              15000.0
+            ],
+            "annual/Married": [
+              5500.0,
+              6500.0,
+              7500.0,
+              8500.0,
+              9500.0,
+              10500.0,
+              11500.0,
+              12500.0,
+              13500.0,
+              14500.0,
+              15500.0
+            ]
+          },
+          "page": "section Special Tables, Table A",
+          "note": "index = number of exemptions, 0 to 10"
+        },
+        "deduction": {
+          "value": {
+            "daily/Single": 19.25,
+            "daily/Married": 21.15,
+            "weekly/Single": 96.15,
+            "weekly/Married": 105.75,
+            "biweekly/Single": 192.3,
+            "biweekly/Married": 211.5,
+            "semimonthly/Single": 208.35,
+            "semimonthly/Married": 229.15,
+            "monthly/Single": 416.7,
+            "monthly/Married": 458.3,
+            "annual/Single": 5000.0,
+            "annual/Married": 5500.0
+          },
+          "page": "Table B"
+        },
+        "exemptionValue": {
+          "value": {
+            "daily": 3.85,
+            "weekly": 19.25,
+            "biweekly": 38.5,
+            "semimonthly": 41.65,
+            "monthly": 83.3,
+            "annual": 1000.0
+          },
+          "page": "Table C"
+        },
+        "periodsPerYear": {
+          "value": {
+            "daily": 260,
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "annual": 1
+          },
+          "page": null,
+          "note": "52, 26, 24 and 12 are named in Method III; 260 days is named in the Yonkers nonresident Table P"
+        }
+      },
+      "brackets": {
+        "weekly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 154,
+            "rate": 0.028,
+            "plus": 3.15
+          },
+          {
+            "over": 167,
+            "rate": 0.0325,
+            "plus": 3.54
+          },
+          {
+            "over": 288,
+            "rate": 0.0395,
+            "plus": 7.46
+          },
+          {
+            "over": 481,
+            "rate": 0.0415,
+            "plus": 15.06
+          },
+          {
+            "over": 1154,
+            "rate": 0.0425,
+            "plus": 43.0
+          }
+        ],
+        "biweekly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 308,
+            "rate": 0.028,
+            "plus": 6.31
+          },
+          {
+            "over": 334,
+            "rate": 0.0325,
+            "plus": 7.08
+          },
+          {
+            "over": 577,
+            "rate": 0.0395,
+            "plus": 14.92
+          },
+          {
+            "over": 962,
+            "rate": 0.0415,
+            "plus": 30.12
+          },
+          {
+            "over": 2308,
+            "rate": 0.0425,
+            "plus": 86.0
+          }
+        ],
+        "semimonthly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 333,
+            "rate": 0.028,
+            "plus": 6.83
+          },
+          {
+            "over": 362,
+            "rate": 0.0325,
+            "plus": 7.67
+          },
+          {
+            "over": 625,
+            "rate": 0.0395,
+            "plus": 16.17
+          },
+          {
+            "over": 1042,
+            "rate": 0.0415,
+            "plus": 32.63
+          },
+          {
+            "over": 2500,
+            "rate": 0.0425,
+            "plus": 93.17
+          }
+        ],
+        "monthly/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 667,
+            "rate": 0.028,
+            "plus": 13.67
+          },
+          {
+            "over": 725,
+            "rate": 0.0325,
+            "plus": 15.33
+          },
+          {
+            "over": 1250,
+            "rate": 0.0395,
+            "plus": 32.33
+          },
+          {
+            "over": 2083,
+            "rate": 0.0415,
+            "plus": 65.25
+          },
+          {
+            "over": 5000,
+            "rate": 0.0425,
+            "plus": 186.33
+          }
+        ],
+        "daily/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 31,
+            "rate": 0.028,
+            "plus": 0.63
+          },
+          {
+            "over": 33.5,
+            "rate": 0.0325,
+            "plus": 0.71
+          },
+          {
+            "over": 57.5,
+            "rate": 0.0395,
+            "plus": 1.49
+          },
+          {
+            "over": 96,
+            "rate": 0.0415,
+            "plus": 3.01
+          },
+          {
+            "over": 231,
+            "rate": 0.0425,
+            "plus": 8.6
+          }
+        ],
+        "annual/Single": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 8000,
+            "rate": 0.028,
+            "plus": 164.0
+          },
+          {
+            "over": 8700,
+            "rate": 0.0325,
+            "plus": 184.0
+          },
+          {
+            "over": 15000,
+            "rate": 0.0395,
+            "plus": 388.0
+          },
+          {
+            "over": 25000,
+            "rate": 0.0415,
+            "plus": 783.0
+          },
+          {
+            "over": 60000,
+            "rate": 0.0425,
+            "plus": 2236.0
+          }
+        ],
+        "weekly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 154,
+            "rate": 0.028,
+            "plus": 3.15
+          },
+          {
+            "over": 167,
+            "rate": 0.0325,
+            "plus": 3.54
+          },
+          {
+            "over": 288,
+            "rate": 0.0395,
+            "plus": 7.46
+          },
+          {
+            "over": 481,
+            "rate": 0.0415,
+            "plus": 15.06
+          },
+          {
+            "over": 1154,
+            "rate": 0.0425,
+            "plus": 43.0
+          }
+        ],
+        "biweekly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 308,
+            "rate": 0.028,
+            "plus": 6.31
+          },
+          {
+            "over": 334,
+            "rate": 0.0325,
+            "plus": 7.08
+          },
+          {
+            "over": 577,
+            "rate": 0.0395,
+            "plus": 14.92
+          },
+          {
+            "over": 962,
+            "rate": 0.0415,
+            "plus": 30.12
+          },
+          {
+            "over": 2308,
+            "rate": 0.0425,
+            "plus": 86.0
+          }
+        ],
+        "semimonthly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 333,
+            "rate": 0.028,
+            "plus": 6.83
+          },
+          {
+            "over": 362,
+            "rate": 0.0325,
+            "plus": 7.67
+          },
+          {
+            "over": 625,
+            "rate": 0.0395,
+            "plus": 16.17
+          },
+          {
+            "over": 1042,
+            "rate": 0.0415,
+            "plus": 32.63
+          },
+          {
+            "over": 2500,
+            "rate": 0.0425,
+            "plus": 93.17
+          }
+        ],
+        "monthly/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 667,
+            "rate": 0.028,
+            "plus": 13.67
+          },
+          {
+            "over": 725,
+            "rate": 0.0325,
+            "plus": 15.33
+          },
+          {
+            "over": 1250,
+            "rate": 0.0395,
+            "plus": 32.33
+          },
+          {
+            "over": 2083,
+            "rate": 0.0415,
+            "plus": 65.25
+          },
+          {
+            "over": 5000,
+            "rate": 0.0425,
+            "plus": 186.33
+          }
+        ],
+        "daily/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 31,
+            "rate": 0.028,
+            "plus": 0.63
+          },
+          {
+            "over": 33.5,
+            "rate": 0.0325,
+            "plus": 0.71
+          },
+          {
+            "over": 57.5,
+            "rate": 0.0395,
+            "plus": 1.49
+          },
+          {
+            "over": 96,
+            "rate": 0.0415,
+            "plus": 3.01
+          },
+          {
+            "over": 231,
+            "rate": 0.0425,
+            "plus": 8.6
+          }
+        ],
+        "annual/Married": [
+          {
+            "over": 0,
+            "rate": 0.0205,
+            "plus": 0.0
+          },
+          {
+            "over": 8000,
+            "rate": 0.028,
+            "plus": 164.0
+          },
+          {
+            "over": 8700,
+            "rate": 0.0325,
+            "plus": 184.0
+          },
+          {
+            "over": 15000,
+            "rate": 0.0395,
+            "plus": 388.0
+          },
+          {
+            "over": 25000,
+            "rate": 0.0415,
+            "plus": 783.0
+          },
+          {
+            "over": 60000,
+            "rate": 0.0425,
+            "plus": 2236.0
+          }
+        ],
+        "_page": "Method 2, Tables 2-A to 2-E and Annual Tax Rate Schedule",
+        "_note": "'at least' the lower limit and 'less than' the next one"
+      },
+      "noCertificate": "Zero allowances ('the employer may use zero as the number of allowances' when only a federal W-4 of 2020 or later was given) [NYS-50, December 2026, 'Federal Form W-4s provided to employers for tax year 2020 or later']. The guide does not name the filing status for that case.",
+      "supplemental": "Flat rate 0.0425 if income tax is withheld from the regular wages, or method b: tax on supplemental plus the latest regular wages less the tax already withheld on the regular wages. If no tax was withheld from the regular wages, method b only. Paid together without specifying the amounts: as one payment [Supplemental wage payment withholding rates].",
+      "supplementalRates": {
+        "all": {
+          "value": 0.0425,
+          "page": 3
+        }
+      },
+      "rounding": "No rule is stated. The examples show the product of step 4 rounded to the cent, then the sum.",
+      "extraNotes": [
+        "Other payroll periods: convert to a common period (quarterly = 3 x monthly, 28 days = 2 x biweekly), work out the tax and convert back.",
+        "A dollar to dollar table gives the weekly tax for whole dollars of net weekly wages up to 1,200; it is in weekly-net-dollar.csv.",
+        "Residents of New York City only. Wages of nonresidents have no New York City withholding. The amounts for 2027 are the same as for 2026."
+      ],
+      "tables": "2027/tables.json"
+    }
+  ],
+  "certificate": {
+    "form": "IT-2104",
+    "edition": "2027",
+    "source": "us-ny-it2104-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "(marital status boxes)",
+        "kind": "choice",
+        "values": [
+          "Single or Head of household",
+          "Married",
+          "Married, but withhold at higher single rate"
+        ]
+      },
+      {
+        "name": "NewYorkCityResident",
+        "label": "Are you a resident of New York City (this includes the Bronx, Brooklyn, Manhattan, Queens, and Staten Island)?",
+        "kind": "bool"
+      },
+      {
+        "name": "YonkersResident",
+        "label": "Are you a resident of Yonkers?",
+        "kind": "bool"
+      },
+      {
+        "name": "StateAllowances",
+        "label": "1 Total number of allowances you are claiming for New York State and Yonkers, if applicable",
+        "kind": "count"
+      },
+      {
+        "name": "CityAllowances",
+        "label": "2 Total number of allowances for New York City",
+        "kind": "count"
+      },
+      {
+        "name": "StateAdditional",
+        "label": "3 New York State amount (additional withholding per pay period under special agreement with your employer)",
+        "kind": "amount"
+      },
+      {
+        "name": "CityAdditional",
+        "label": "4 New York City amount",
+        "kind": "amount"
+      },
+      {
+        "name": "YonkersAdditional",
+        "label": "5 Yonkers amount",
+        "kind": "amount"
+      }
+    ],
+    "usedHere": "the New York City resident answer, lines 2 and 4",
+    "exemptRule": "Form IT-2104-E, new each year: the 2027 form says \"This certificate will expire on April 30, 2028.\" Group A: under 18, over 65, or a full-time student under 25, with no New York tax last year and none expected; group B: military spouse (SCRA) [IT-2104-E p. 1]."
+  },
+  "residency": {
+    "nonresidents": "No New York City withholding: the tables are a resident tax. An employee certifies nonresidence of the city on Form IT-2104.1 [NYS-50 parts G and K].",
+    "reciprocity": [],
+    "reciprocityNote": "NYS-50 names no reciprocal agreement",
+    "residentCredit": "City residents: withhold wherever the work is done [NYS-50 part G].",
+    "convenience": "not applicable: residents only"
+  },
+  "pretax": "New York follows the federal definition of wages except: public employee 414(h) retirement contributions and the New York City IRC section 125 flexible benefits program (city public employers) ARE subject to New York withholding. Elective contributions to 401(k), 403(b), SEP, SIMPLE, 457 and 403(a) plans are not, unless subject to federal withholding [NYS-50 table of payments]. The guide does not mention health savings accounts.",
+  "returns": {
+    "forms": [
+      "NYS-45 Quarterly Combined Withholding, Wage Reporting, and Unemployment Insurance Return: due April 30, July 31, October 31 and January 31",
+      "NYS-1 Return of Tax Withheld: after each payroll that brings the accumulated tax to 700 or more; within 3 business days if 15,000 or more was required for the year before the previous calendar year, else within 5 business days. Less than 700 in the quarter is paid with NYS-45."
+    ],
+    "w2": "Two copies of federal Form W-2 to each employee. State wages for a full-year or part-year resident, and for a nonresident who worked any time in the state, are the same as federal box 1; none for a nonresident with no services in New York [NYS-50, Form W-2]. NYS-45 part C reports wages and tax for each employee."
+  },
+  "check": {
+    "cells": 31482,
+    "matched": 31482,
+    "examples": 18,
+    "matchedExamples": 18,
+    "differences": [
+      "2026: the comparison uses the publication's ANNUAL schedule (annualize the middle of the bracket, subtract the annual allowance, divide by 52, 26, 24, 12 or 260), which is how the tables were evidently made. With the period tables of Method II 11763 of 14541 wage bracket cells match; the rest differ by one rounding step because the period tables' limits are rounded to the dollar.",
+      "2027: the comparison uses the publication's ANNUAL schedule (annualize the middle of the bracket, subtract the annual allowance, divide by 52, 26, 24, 12 or 260), which is how the tables were evidently made. With the period tables of Method II 11763 of 14541 wage bracket cells match; the rest differ by one rounding step because the period tables' limits are rounded to the dollar.",
+      "Both years: three empty cells would round to 0.05 (daily single 58-60 with 10 exemptions: 0.0268; daily married 45-46 with 6: 0.0260 and 56-58 with 9: 0.0252); the table prints nothing there."
+    ],
+    "method": "annual schedule at the middle of each bracket, rounded half up to the step the table is printed in; examples by Method II with the period tables"
+  }
+}

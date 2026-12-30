@@ -233,6 +233,7 @@ public sealed class UnitedStatesStateWithholdingTests
                 Election = Election("US", values)[0],
                 Income = 2000m,
                 PeriodsPerYear = 26,
+                AmountAtAsync = (_, amount, _) => Task.FromResult(new ProgressiveTaxCalculationMethod().Compute(new TaxComputationRequest { TaxableBase = amount, Table = single }).TaxAmount),
                 ComputeTableAsync = (_, amount, _) => Task.FromResult(new ProgressiveTaxCalculationMethod().Compute(new TaxComputationRequest { TaxableBase = amount, Table = single }).TaxAmount),
             }, TestContext.Current.CancellationToken), 2, MidpointRounding.AwayFromZero);
 

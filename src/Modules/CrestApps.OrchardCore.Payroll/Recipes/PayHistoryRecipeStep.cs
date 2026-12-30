@@ -82,7 +82,9 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
                 ("Hours", Number("The hours.")),
                 ("Rate", Number("The rate.")),
                 ("Amount", Number("The amount, positive.")),
-                ("TaxableWages", Number("The wages the tax was worked out on; required on a tax line.")))
+                ("TaxableWages", Number("The wages the tax was worked out on; required on a tax line.")),
+                ("SubjectWages", Number("The wages the tax is on before any wage base or exemption, which returns report; the taxable wages when left out.")),
+                ("LocalCode", Text("The code of the local place whose rate was used, such as a county's.")))
             .Required("Type", "Amount");
 
         _cached ??= new JsonSchemaBuilder()

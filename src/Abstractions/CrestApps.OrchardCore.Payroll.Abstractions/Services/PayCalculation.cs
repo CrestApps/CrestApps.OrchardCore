@@ -93,6 +93,12 @@ public sealed class PayCalculationContext
     /// <summary>Gets or sets the jurisdictions of the person's work site.</summary>
     public IList<string> WorkJurisdictions { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the jurisdictions of the sites the hours of the pay were worked at, by the site team, for the sites that
+    /// have any.
+    /// </summary>
+    public IReadOnlyDictionary<string, IList<string>> SiteJurisdictions { get; set; } = new Dictionary<string, IList<string>>(StringComparer.Ordinal);
+
     /// <summary>Gets the currency of the amounts: the employer's.</summary>
     public string Currency
         => Employer?.Currency;

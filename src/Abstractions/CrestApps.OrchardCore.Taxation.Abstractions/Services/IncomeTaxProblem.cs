@@ -22,6 +22,11 @@ public static class IncomeTaxProblemCodes
     /// <summary>The tax table a rule names is missing or not in effect on the pay date.</summary>
     public const string TableNotInEffect = "TableNotInEffect";
 
+    /// <summary>
+    /// The tax goes by hours worked, and the payment says none.
+    /// </summary>
+    public const string NoHours = "NoHours";
+
     /// <summary>The rule takes the payer's own rate and the payer has none.</summary>
     public const string NoPayerValue = "NoPayerValue";
 

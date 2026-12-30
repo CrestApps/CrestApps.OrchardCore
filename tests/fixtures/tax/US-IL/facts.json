@@ -1,0 +1,286 @@
+{
+  "jurisdiction": "US-IL",
+  "status": "complete",
+  "gaps": [
+    "Publications 130 and 131 are the 2026 editions; no 2027 edition was found at the agency address.",
+    "The IL-W-5-NR and IL-W-6 forms were not opened; they are described in Publication 130."
+  ],
+  "sources": [
+    {
+      "id": "us-il-700t-2026",
+      "agency": "Illinois Department of Revenue",
+      "title": "2026 Booklet IL-700-T, Illinois Withholding Tax Tables",
+      "edition": "R-12/25",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/2026/il-700-t.pdf",
+      "sha256": "f8f05eda8025bc8b80b7dee5fa9a69af04e2c32b3320386ace7027b5fc6d635e",
+      "fetched": "2026-12-29",
+      "pages": 22,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-il-700t-2027",
+      "agency": "Illinois Department of Revenue",
+      "title": "2027 Booklet IL-700-T, Illinois Withholding Tax Tables",
+      "edition": "R-12/26",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-700-t.pdf",
+      "sha256": "43a94136ebaa15171a95f26d11504f0c3144e3bcbf033b94ed2d19588e93a2c1",
+      "fetched": "2026-12-29",
+      "pages": 22,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-il-w4",
+      "agency": "Illinois Department of Revenue",
+      "title": "Form IL-W-4, Employee's and other Payee's Illinois Withholding Allowance Certificate and Instructions",
+      "edition": "R-07/23",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-w-4.pdf",
+      "sha256": "435f12ee27ae5d15e85704f37a1a0700250634adedc2e3b497ed1aa83aa600ef",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-il-pub130",
+      "agency": "Illinois Department of Revenue",
+      "title": "Publication 130, Who is Required to Withhold Illinois Income Tax",
+      "edition": "R-02/26",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/pubs/documents/pub-130.pdf",
+      "sha256": "b917e792f678c963fe804debe8064b0fc3b1a09679c36c80e085de281d1b5424",
+      "fetched": "2026-12-29",
+      "pages": 13,
+      "effectiveFrom": "2026-02-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-il-pub131",
+      "agency": "Illinois Department of Revenue",
+      "title": "Publication 131, Withholding Income Tax Payment and Filing Requirements",
+      "edition": "R-01/26",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/pubs/documents/pub-131.pdf",
+      "sha256": "fcc79784ab661bdb803e5c1aba58b058b9ed5fe2910f68e9a1907de18f970477",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-il-700t-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Exemptions for the year = Line 1 allowances x $2,925 + Line 2 allowances x $1,000 [p. 4]",
+        "Exemptions for the period = that amount / number of pay periods in the year [p. 4]",
+        "Taxable amount = wages for the period - exemptions for the period [p. 4]",
+        "Tax = taxable amount x 4.95% [p. 4]",
+        "Add the additional amount of Form IL-W-4 Line 3 [p. 4]"
+      ],
+      "statuses": [],
+      "figures": {
+        "basicAllowance": {
+          "value": 2925,
+          "page": 4
+        },
+        "additionalAllowance": {
+          "value": 1000,
+          "page": 4
+        },
+        "rate": {
+          "value": 0.0495,
+          "page": 3
+        },
+        "tableReductionPerLine2Allowance": {
+          "daily": {
+            "value": 0.14,
+            "page": 5
+          },
+          "weekly": {
+            "value": 0.95,
+            "page": 6
+          },
+          "biweekly": {
+            "value": 1.9,
+            "page": 11
+          },
+          "semimonthly": {
+            "value": 2.06,
+            "page": 15
+          },
+          "monthly": {
+            "value": 4.13,
+            "page": 19
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0495
+          }
+        ],
+        "_page": 4
+      },
+      "noCertificate": "Withhold with no allowances (no completed IL-W-4, unsigned or altered form, or a form to be disregarded) [us-il-pub130 p. 7; us-il-w4 p. 1]",
+      "supplemental": "No separate rate or method in the booklet or Publication 130. Bonus, overtime and commission pay are employee compensation subject to the general 4.95% withholding [us-il-pub130 p. 2; booklet p. 3]",
+      "rounding": "No rule stated. The example rounds the exemption for the period to the cent and then the tax to the cent [p. 4]; the tables are to the cent.",
+      "extraNotes": [
+        "The booklet does not say how many periods a daily payroll has; the daily table equals the formula with 365.",
+        "Allowances may not be used on the return above $500,000 (joint) or $250,000 (other) of adjusted gross income; the form lets the employee lower the allowances, the withholding formula has no such limit [us-il-w4 p. 1]"
+      ]
+    },
+    {
+      "source": "us-il-700t-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Exemptions for the year = Line 1 allowances x $3,025 + Line 2 allowances x $1,000 [p. 4]",
+        "Exemptions for the period = that amount / number of pay periods in the year [p. 4]",
+        "Taxable amount = wages for the period - exemptions for the period [p. 4]",
+        "Tax = taxable amount x 4.95% [p. 4]",
+        "Add the additional amount of Form IL-W-4 Line 3 [p. 4]"
+      ],
+      "statuses": [],
+      "figures": {
+        "basicAllowance": {
+          "value": 3025,
+          "page": 4
+        },
+        "additionalAllowance": {
+          "value": 1000,
+          "page": 4
+        },
+        "rate": {
+          "value": 0.0495,
+          "page": 3
+        },
+        "tableReductionPerLine2Allowance": {
+          "daily": {
+            "value": 0.14,
+            "page": 5
+          },
+          "weekly": {
+            "value": 0.95,
+            "page": 6
+          },
+          "biweekly": {
+            "value": 1.9,
+            "page": 11
+          },
+          "semimonthly": {
+            "value": 2.06,
+            "page": 15
+          },
+          "monthly": {
+            "value": 4.13,
+            "page": 19
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0495
+          }
+        ],
+        "_page": 4
+      },
+      "noCertificate": "Withhold with no allowances (no completed IL-W-4, unsigned or altered form, or a form to be disregarded) [us-il-pub130 p. 7; us-il-w4 p. 1]",
+      "supplemental": "No separate rate or method in the booklet or Publication 130. Bonus, overtime and commission pay are employee compensation subject to the general 4.95% withholding [us-il-pub130 p. 2; booklet p. 3]",
+      "rounding": "No rule stated. The example rounds the exemption for the period to the cent and then the tax to the cent [p. 4]; the tables are to the cent.",
+      "extraNotes": [
+        "The booklet does not say how many periods a daily payroll has; the daily table equals the formula with 365.",
+        "Allowances may not be used on the return above $500,000 (joint) or $250,000 (other) of adjusted gross income; the form lets the employee lower the allowances, the withholding formula has no such limit [us-il-w4 p. 1]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "IL-W-4",
+    "edition": "R-7/23",
+    "source": "us-il-w4",
+    "fields": [
+      {
+        "name": "BasicAllowances",
+        "label": "Enter the total number of basic allowances that you are claiming (Step 1, Line 4, of the worksheet). (Line 1)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalAllowances",
+        "label": "Enter the total number of additional allowances that you are claiming (Step 2, Line 9, of the worksheet). (Line 2)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Enter the additional amount you want withheld (deducted) from each pay. (Line 3)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "Check the box if you are exempt from federal and Illinois Income Tax withholding and sign and date the certificate.",
+        "kind": "bool",
+        "values": []
+      }
+    ],
+    "exemptRule": "No end date on the form: it stays valid until a new form takes effect or the employer must disregard it. An Illinois exempt claim is disregarded when the employee has not claimed total exemption on a federal W-4 [us-il-w4 p. 1; us-il-pub130 p. 7]. A new form may take effect at once, and at the latest with the first payment after the first day of the next calendar quarter that falls at least 30 days after filing [us-il-w4 p. 1]."
+  },
+  "residency": {
+    "nonresidents": "4.95% on compensation paid in Illinois. A nonresident whose work is not localized in Illinois is withheld on only when working in Illinois more than 30 working days: wages x Illinois working days / total working days [us-il-pub130 pp. 4-6]",
+    "reciprocity": [
+      {
+        "state": "US-IA",
+        "certificate": "IL-W-5-NR",
+        "page": 8,
+        "source": "us-il-pub130"
+      },
+      {
+        "state": "US-KY",
+        "certificate": "IL-W-5-NR",
+        "page": 8,
+        "source": "us-il-pub130"
+      },
+      {
+        "state": "US-MI",
+        "certificate": "IL-W-5-NR",
+        "page": 8,
+        "source": "us-il-pub130"
+      },
+      {
+        "state": "US-WI",
+        "certificate": "IL-W-5-NR",
+        "page": 8,
+        "source": "us-il-pub130"
+      }
+    ],
+    "residentCredit": "No withholding for an Illinois resident whose service is performed entirely in another state when the pay is subject to withholding there [us-il-pub130 p. 6]. If the work is not localized anywhere and no other state tax is withheld, the resident is withheld in Illinois [p. 5]. The credit for tax paid to the other state is claimed on the return [p. 7]; no partial withholding credit is described.",
+    "convenience": "No rule in the publications. The IL-W-4 tells an Illinois resident working from home more than 30 working days for an employer in a non-reciprocal state to adjust withholding [us-il-w4 p. 1]"
+  },
+  "pretax": "Not stated in the booklet or publications read.",
+  "returns": {
+    "forms": [
+      "IL-941: quarterly, electronic, due the last day of the month after the quarter; no annual reconciliation [us-il-pub131 p. 2]",
+      "IL-501 payments: monthly by the 15th of the next month ($12,000 or less in the look-back period), or semi-weekly: Wednesday for pay of Wednesday to Friday, Friday for pay of Saturday to Tuesday [us-il-pub131 p. 3]",
+      "Schedule P with the IL-941 [us-il-pub131 p. 3]"
+    ],
+    "w2": "W-2, W-2c, W-2G and 1099-K are submitted electronically; due dates are in Publication 110 (not opened) [us-il-pub131 p. 4]"
+  },
+  "check": {
+    "cells": 8770,
+    "matched": 8767,
+    "examples": 4,
+    "matchedExamples": 4,
+    "differences": [
+      "2027 p. 21 monthly $1,280-$1,290, 2 allowances: printed 36.65, formula 38.65. A misprint: the rows above and below are 38.16 and 39.15.",
+      "2027 p. 21 monthly $1,020-$1,030, 4 allowances: printed 0.82, formula exactly 0.825 (0.83 rounded half up).",
+      "2027 p. 17 semimonthly $505-$510, 4 allowances: printed 0.16, formula exactly 0.165 (0.17 rounded half up)."
+    ],
+    "notes": "Wage at the middle of the bracket, 365 periods for daily, exact arithmetic, rounded half up. Nine more 2027 semimonthly cells (4 allowances) are exact half cents and match only when the division is not rounded first: 4 x 3,025 / 24 has no finite decimal, so a decimal division gives one cent less."
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "jurisdiction": "US-GA",
+  "status": "complete",
+  "gaps": [
+    "No 2027 guide or tables were published on dor.georgia.gov on 2026-12-29 (the Employer's Tax Guide page lists 2026, 2025, 2024 and 2023 only). The 2026 guide says nothing about the 2027 rate.",
+    "The guide that applied to wages paid 2026-01-01 to 2026-05-10 (5.19%) is no longer served; the June 2026 address now returns the September 2026 file. The current guide states only the earlier rate (5.19%) and the earlier dependent deduction ($4,000), not the earlier standard deductions or tables."
+  ],
+  "sources": [
+    {
+      "id": "us-ga-employers-guide-2026-09",
+      "agency": "Georgia Department of Revenue",
+      "title": "Employer's Withholding Tax Guide 2026",
+      "edition": "Revised September 2026",
+      "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download",
+      "sha256": "d63c2828c91a0aaa0d3c80e9e97b13f173aee00573d77c2e3cb54895c481ea58",
+      "fetched": "2026-12-29",
+      "pages": 54,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "note": "The September 2026 edition also prints the rate used before 2026-05-11."
+    },
+    {
+      "id": "us-ga-g4-2026-06",
+      "agency": "Georgia Department of Revenue",
+      "title": "Form G-4, State of Georgia Employee's Withholding Allowance Certificate",
+      "edition": "Rev. 06/03/26",
+      "url": "https://dor.georgia.gov/document/form/tsdemployeeswithholdingallowancecertificateg-4pdf/download",
+      "sha256": "b4d72d1cb133db75c03ae327c0ffa6e3a0d78a36f00f08183f44f3a1176ca036",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-06-03",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ga-employers-guide-2026-09",
+      "effectiveFrom": "2026-05-11",
+      "effectiveTo": null,
+      "steps": [
+        "Take the taxable wages of the pay period [p. 51]",
+        "Subtract the standard deduction of the filing status for the pay period, Table E columns (1) to (3) [p. 51]",
+        "If allowances are claimed, subtract the number of allowances times the dependent allowance for the pay period, Table E column (4) [p. 51]",
+        "Multiply the result by 4.99% [p. 51]",
+        "If zero allowances are claimed, subtract the standard deduction only [p. 51]",
+        "Add the additional withholding of Form G-4 line 6 [p. 17]"
+      ],
+      "statuses": [
+        "A (Single)",
+        "B (Married Filing Separate or Married Filing Joint, both spouses working)",
+        "C (Married Filing Joint, one spouse working)",
+        "D (Head of Household)"
+      ],
+      "figures": {
+        "rate": {
+          "value": 0.0499,
+          "page": 51
+        },
+        "rateBefore2026-05-11": {
+          "value": 0.0519,
+          "page": 3
+        },
+        "standardDeduction": {
+          "A": {
+            "weekly": 288.46,
+            "biweekly": 576.92,
+            "semimonthly": 625.0,
+            "monthly": 1250.0,
+            "quarterly": 3750.0,
+            "semiannual": 7500.0,
+            "annual": 15000.0,
+            "daily": 41.1,
+            "page": 51
+          },
+          "B": {
+            "weekly": 288.46,
+            "biweekly": 576.92,
+            "semimonthly": 625.0,
+            "monthly": 1250.0,
+            "quarterly": 3750.0,
+            "semiannual": 7500.0,
+            "annual": 15000.0,
+            "daily": 41.1,
+            "page": 51
+          },
+          "C": {
+            "weekly": 576.92,
+            "biweekly": 1153.85,
+            "semimonthly": 1250.0,
+            "monthly": 2500.0,
+            "quarterly": 7500.0,
+            "semiannual": 15000.0,
+            "annual": 30000.0,
+            "daily": 82.19,
+            "page": 51
+          },
+          "D": {
+            "weekly": 288.46,
+            "biweekly": 576.92,
+            "semimonthly": 625.0,
+            "monthly": 1250.0,
+            "quarterly": 3750.0,
+            "semiannual": 7500.0,
+            "annual": 15000.0,
+            "daily": 41.1,
+            "page": 51
+          }
+        },
+        "dependentAllowance": {
+          "weekly": 96.15,
+          "biweekly": 192.31,
+          "semimonthly": 208.33,
+          "monthly": 416.67,
+          "quarterly": 1250.0,
+          "semiannual": 2500.0,
+          "annual": 5000.0,
+          "daily": 13.7,
+          "page": 51
+        }
+      },
+      "brackets": {
+        "A": [
+          {
+            "over": 0,
+            "rate": 0.0499
+          }
+        ],
+        "B": [
+          {
+            "over": 0,
+            "rate": 0.0499
+          }
+        ],
+        "C": [
+          {
+            "over": 0,
+            "rate": 0.0499
+          }
+        ],
+        "D": [
+          {
+            "over": 0,
+            "rate": 0.0499
+          }
+        ],
+        "_page": 51
+      },
+      "noCertificate": "Use the information on the federal Form W-4 if it is enough to work out the state withholding; otherwise withhold as single with zero allowances [p. 15, 16]. The Form G-4 instructions say single with zero allowances.",
+      "supplemental": "Bonuses and other compensation: the income tax rate in effect when they are paid, 4.99% from 2026-05-11 and 5.19% before [p. 14]",
+      "rounding": "The guide states no rounding rule. Its example rounds the tax to the cent (541.67 x 0.0499 = 27.03) and the tables are in cents [p. 51].",
+      "extraNotes": [
+        "HB 463 was signed on 2026-05-11 and is retroactive to taxable years beginning on or after 2026-01-01, but employers had to keep withholding at 5.19% before 2026-05-11 and 'can begin' withholding at 4.99% from that date [p. 3, 14].",
+        "The heading of column (1) of Table E is 'Married Filing Joint', (2) 'Single or Head of Household', (3) 'Married Filing Separate'. Couples who both have income use column (3) [p. 51].",
+        "The tables and the percentage method are both allowed and 'will differ slightly' [p. 14].",
+        "Qualified overtime and cash tips do not reduce Georgia withholding or Box 16 [p. 4, 22].",
+        "6% withholding on Form 1099-NEC labor services when the individual gave no or a wrong taxpayer number [p. 21]. Lottery winnings above $5,000: 4.99% [p. 24].",
+        "Withholding is not required on wages of household workers, farm laborers and ministers [p. 27].",
+        "Severance pay to a person who is not a Georgia resident when it is paid: no Georgia withholding [p. 27]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "G-4",
+    "edition": "Rev. 06/03/26",
+    "source": "us-ga-g4-2026-06",
+    "fields": [
+      {
+        "name": "MaritalStatus",
+        "label": "3. MARITAL STATUS (letter used, line 7)",
+        "kind": "choice",
+        "values": [
+          "A. Single",
+          "B. Married Filing Separate or Married Filing Joint, both spouses working",
+          "C. Married Filing Joint, one spouse working",
+          "D. Head of Household"
+        ]
+      },
+      {
+        "name": "DependentAllowances",
+        "label": "4. DEPENDENT ALLOWANCES",
+        "kind": "count"
+      },
+      {
+        "name": "GeorgiaAdjustmentsAllowance",
+        "label": "5. GEORGIA ADJUSTMENTS ALLOWANCE",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "6. ADDITIONAL WITHHOLDING",
+        "kind": "amount"
+      },
+      {
+        "name": "TotalAllowances",
+        "label": "7. TOTAL ALLOWANCES (Total of Lines 4 and 5)",
+        "kind": "count"
+      },
+      {
+        "name": "Exempt",
+        "label": "8a. I claim exemption from withholding because I incurred no Georgia income tax liability last year and I do not expect to have a Georgia income tax liability this year",
+        "kind": "bool"
+      },
+      {
+        "name": "ExemptMilitarySpouse",
+        "label": "8b. I certify that I am not subject to Georgia withholding because I meet the conditions set forth under the Servicemembers Civil Relief Act",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "Forms claiming more than 14 allowances or exempt are mailed to the Department and 'remain in effect until changed or until February 15 of the following year' [guide p. 16; G-4 p. 2]. Exempt cannot be claimed by someone who filed no Georgia return for the previous year [G-4 p. 2]."
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages earned in Georgia by nonresidents working in the state if more than 5% of their total earned income, or more than $5,000 of their wages, is attributable to Georgia [p. 15].",
+    "reciprocity": [],
+    "residentCredit": "Withholding is required from residents for services inside or outside Georgia, but not when the services are performed outside Georgia and the other state requires withholding [p. 9]. If that state requires no withholding, tax is withheld and paid to Georgia [p. 16].",
+    "convenience": null
+  },
+  "pretax": "Contributions to qualified 401(k), profit sharing or deferred compensation plans are deducted before taxable income, as for federal tax [p. 27]. The guide says nothing about section 125 or HSA.",
+  "returns": {
+    "forms": [
+      "Form G-7 (quarterly return; versions for monthly and quarterly payers, and G-7/Schedule B for semi-weekly payers): last day of the month after the quarter [p. 6-9]",
+      "Form GA-V payment voucher (monthly payers): the 15th of the following month [p. 6, 8]",
+      "Annual payers ($800 or less a year): Form G-7 by January 31 [p. 7-8]",
+      "Semi-weekly payers (more than $50,000 in the lookback period, July 1 to June 30): by electronic transfer the following Wednesday or Friday [p. 7, 9]",
+      "More than $100,000 to be withheld for a payday: the next banking day [p. 6, 8]",
+      "Form G-1003 (income statement transmittal): W-2 and 1099-NEC January 31, other 1099 February 28 [p. 6, 19]",
+      "From 2027 the G-7 forms collect quarterly totals and employee counts of qualified overtime and cash tips [p. 4, 14]"
+    ],
+    "w2": "W-2 with Georgia withholding are filed with Form G-1003 by January 31; electronically when the employer must pay or file electronically. For 2026, Box 12 codes TT and TP, Box 14b occupation codes and Box 14a 'GA OT' (railway employees) are reported, without the $1,750 limit [p. 18-22]."
+  },
+  "check": {
+    "cells": 14300,
+    "matched": 14300,
+    "examples": 2,
+    "matchedExamples": 2,
+    "differences": [
+      "The tables are the formula on the top of each wage range, with the yearly deductions divided by 52, 26, 24, 12 or 365 and not rounded; the tax is rounded to the cent. With the rounded per-period deductions of Table E, 14175 of 14300 cells match and 125 are 0.01 higher or lower."
+    ]
+  }
+}

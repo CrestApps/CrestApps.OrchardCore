@@ -1,10 +1,38 @@
 @model IncomeTaxFixedAmountViewModel
 
 <div class="ocat-limited-wrapper" asp-validation-class-for="FixedAmount">
-    <label asp-for="FixedAmount" class="ocat-label ocat-label-required">@T["Each pay"]</label>
+    <label asp-for="FixedAmount" class="ocat-label">@T["Each pay"]</label>
     <div class="ocat-limited">
         <input asp-for="FixedAmount" class="form-control" inputmode="decimal" />
         <span asp-validation-for="FixedAmount" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="HourlyAmount">
+    <label asp-for="HourlyAmount" class="ocat-label">@T["Each hour worked"]</label>
+    <div class="ocat-limited">
+        <input asp-for="HourlyAmount" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="HourlyAmount" class="text-danger"></span>
+        <span class="hint">@T["In place of an amount each pay, such as a workers' benefit fund assessment."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="QuarterlyAmount">
+    <label asp-for="QuarterlyAmount" class="ocat-label">@T["Each quarter"]</label>
+    <div class="ocat-limited">
+        <input asp-for="QuarterlyAmount" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="QuarterlyAmount" class="text-danger"></span>
+        <span class="hint">@T["Taken once, on the last pay of the calendar quarter, such as a workers' compensation fee."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="PayerValue">
+    <label asp-for="PayerValue" class="ocat-label">@T["Each payer's own"]</label>
+    <div class="ocat-end">
+        <select asp-for="PayerValue" class="form-select">
+            <option value="">@T["Nothing: the rule applies as it is"]</option>
+            <option value="HourlyAmount">@T["Amount for each hour, given by the agency"]</option>
+            <option value="PaidShare">@T["Part of the employee's tax the payer pays"]</option>
+        </select>
+        <span asp-validation-for="PayerValue" class="text-danger"></span>
+        <span class="hint">@T["Payers keep their own by the tax code, such as under an employer's 'Assigned rates'."]</span>
     </div>
 </div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="YearlyMaximum">

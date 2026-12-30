@@ -1,0 +1,22 @@
+{
+  "jurisdiction": "US-WI",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base, new employer rates and surcharges for 2026 and 2027: dwd.wisconsin.gov refuses automated requests (403, Cloudflare block). Address of the figures, to be read by a person: https://dwd.wisconsin.gov/ui/employers/taxrates/."
+  ],
+  "unemployment": {
+    "agency": "Wisconsin Department of Workforce Development",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

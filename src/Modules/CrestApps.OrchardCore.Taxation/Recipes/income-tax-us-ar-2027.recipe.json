@@ -1,0 +1,319 @@
+{
+  "name": "IncomeTaxUnitedStatesArkansas2027",
+  "displayName": "United States Payroll Taxes: Arkansas for 2027",
+  "description": "Adds Arkansas's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-AR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "arkansas"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4t3gj364gyehderftp85yjf4yw",
+          "Name": "Arkansas income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 5800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 5800,
+              "Maximum": 11500,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0.02
+            },
+            {
+              "Minimum": 11500,
+              "Maximum": 16500,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 114.03
+            },
+            {
+              "Minimum": 16500,
+              "Maximum": 27200,
+              "Rate": 0.034,
+              "FixedAmount": 0,
+              "BaseAmount": 264.03
+            },
+            {
+              "Minimum": 27200,
+              "Maximum": 97500,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 627.8
+            },
+            {
+              "Minimum": 97500,
+              "Maximum": 97600,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3236.1
+            },
+            {
+              "Minimum": 97600,
+              "Maximum": 97700,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3249.8
+            },
+            {
+              "Minimum": 97700,
+              "Maximum": 97800,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3263.5
+            },
+            {
+              "Minimum": 97800,
+              "Maximum": 97900,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3277.2
+            },
+            {
+              "Minimum": 97900,
+              "Maximum": 98000,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3290.9
+            },
+            {
+              "Minimum": 98000,
+              "Maximum": 98100,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3304.6
+            },
+            {
+              "Minimum": 98100,
+              "Maximum": 98200,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3318.3
+            },
+            {
+              "Minimum": 98200,
+              "Maximum": 98300,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3332
+            },
+            {
+              "Minimum": 98300,
+              "Maximum": 98400,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3345.7
+            },
+            {
+              "Minimum": 98400,
+              "Maximum": 98500,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3359.4
+            },
+            {
+              "Minimum": 98500,
+              "Maximum": 98600,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3373.1
+            },
+            {
+              "Minimum": 98600,
+              "Maximum": 98700,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3386.8
+            },
+            {
+              "Minimum": 98700,
+              "Maximum": 98800,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3400.5
+            },
+            {
+              "Minimum": 98800,
+              "Maximum": 98900,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3414.2
+            },
+            {
+              "Minimum": 98900,
+              "Maximum": 99000,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3427.9
+            },
+            {
+              "Minimum": 99000,
+              "Maximum": 99100,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3441.6
+            },
+            {
+              "Minimum": 99100,
+              "Maximum": 99200,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3455.3
+            },
+            {
+              "Minimum": 99200,
+              "Maximum": 99300,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3469
+            },
+            {
+              "Minimum": 99300,
+              "Maximum": 99400,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3482.7
+            },
+            {
+              "Minimum": 99400,
+              "Maximum": 99500,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3496.4
+            },
+            {
+              "Minimum": 99500,
+              "Maximum": 99600,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3510.1
+            },
+            {
+              "Minimum": 99600,
+              "Maximum": 99700,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3523.8
+            },
+            {
+              "Minimum": 99700,
+              "Maximum": 99800,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3537.5
+            },
+            {
+              "Minimum": 99800,
+              "Maximum": 99900,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3551.2
+            },
+            {
+              "Minimum": 99900,
+              "Maximum": 100000,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3564.9
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 100100,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3578.6
+            },
+            {
+              "Minimum": 100100,
+              "Maximum": 100200,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3592.3
+            },
+            {
+              "Minimum": 100200,
+              "Maximum": 100300,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3606
+            },
+            {
+              "Minimum": 100300,
+              "Maximum": 100400,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3619.7
+            },
+            {
+              "Minimum": 100400,
+              "Maximum": null,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 3633.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4mswbcvvk6zm01cg4vjsyxdndb",
+          "TaxCode": "US-AR-SIT",
+          "Name": "Arkansas income tax",
+          "Jurisdiction": "US-AR",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 3.7,
+          "Tables": {
+            "Brackets": "4t3gj364gyehderftp85yjf4yw"
+          },
+          "Parameters": {
+            "StandardDeduction": 2550,
+            "MidpointRange": 100,
+            "MidpointBelow": 100001,
+            "RoundTaxTo": 1,
+            "AllowanceCredit:Exemptions": 29
+          },
+          "SourceId": "us-ar-tables-2027",
+          "SourcePage": "2-3",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

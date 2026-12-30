@@ -1,0 +1,130 @@
+{
+  "jurisdiction": "US-DC",
+  "sources": [
+    {
+      "id": "us-dc-uc30",
+      "agency": "District of Columbia Department of Employment Services",
+      "title": "Form UC30, Employer's Quarterly Contribution and Wage Report",
+      "edition": "undated form",
+      "url": "https://does.dc.gov/sites/default/files/dc/sites/does/page_content/attachments/Form%20DOES%20-%20UC30_%20Employer%27s%20Quarterly%20Contribution%20and%20Wage%20Report%20%28Fillable%20PDF%29.pdf",
+      "sha256": "f6c7946894ccf5e1448cb74c0dc83001882e24d7b764c1cfe1f2063e04b77a6f",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dc-tax-rates",
+      "agency": "District of Columbia Department of Employment Services",
+      "title": "Tax rate questions",
+      "edition": "undated web page",
+      "url": "https://does.dc.gov/service/tax-rate-questions",
+      "sha256": "6e6afdef72ee982469b3fc27ac5044ab70977d5a90796ac264e8fd0870880cdd",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dc-pfl-employers",
+      "agency": "District of Columbia Department of Employment Services, Office of Paid Family Leave",
+      "title": "Paid Family Leave: employer information",
+      "edition": "2026",
+      "url": "https://dcpaidfamilyleave.dc.gov/employer-information/",
+      "sha256": "bafcac5d167d9cb8237b7725b7da69c43cfb884728f117da60f377b4830f62a6",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-dc-pfl-calculator",
+      "agency": "District of Columbia Department of Employment Services, Office of Paid Family Leave",
+      "title": "Tax calculators",
+      "edition": "2026",
+      "url": "https://dcpaidfamilyleave.dc.gov/tax-calculators/",
+      "sha256": "6bfd48695ffa4637dc442a4b6dcf9e2c5d42f6728834bef7490ac74298e0a3a3",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "2027 unemployment figures and the 2027 Paid Family Leave rate table are not on the pages that were read. The agency's employer portal (essp.does.dc.gov) posts yearly notices; that host is not on the allowed list."
+  ],
+  "unemployment": {
+    "agency": "District of Columbia Department of Employment Services",
+    "years": {
+      "2026": {
+        "wageBase": 9000,
+        "source": "us-dc-uc30",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "New employers pay the average rate of all employers in the preceding year or 2.7%, whichever is higher (us-dc-tax-rates). 2.70% for 2026 is confirmed by the U.S. Department of Labor's July 2026 publication.",
+        "rateSource": "us-dol-sigpros-2026-07",
+        "ratePage": 2
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Administrative assessment",
+        "code": "ADMIN",
+        "rate": 0.002,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-dc-uc30",
+        "page": 3,
+        "includedInNewEmployerRate": false,
+        "note": "Two tenths of one percent of taxable wages, on its own line of Form UC30."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "UPL",
+      "name": "Universal Paid Leave (Paid Family Leave)",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0,
+          "employerRate": 0.0075,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-dc-pfl-employers",
+          "page": 1,
+          "note": "0.75% in each quarter of 2026."
+        },
+        "2027": null
+      },
+      "sizeRules": "",
+      "splitRules": "Employer only. It may not be deducted from a worker's paycheck (us-dc-pfl-calculator).",
+      "privatePlan": "",
+      "exemptions": "Self-employed individuals may opt in.",
+      "taxableWages": "Wages paid to each covered employee. The pages state no cap."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}

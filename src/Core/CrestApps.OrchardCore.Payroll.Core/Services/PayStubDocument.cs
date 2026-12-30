@@ -192,7 +192,7 @@ public static class PayStubDocument
             y += LineHeight;
         }
 
-        foreach (var line in statement.Lines.Where(line => !PaidByEmployer(line)))
+        foreach (var line in statement.Lines.Where(line => !line.IsRecordOnly && !PaidByEmployer(line)))
         {
             Line(line);
 
@@ -228,7 +228,7 @@ public static class PayStubDocument
             }
         }
 
-        var employerPaid = statement.Lines.Where(PaidByEmployer).ToList();
+        var employerPaid = statement.Lines.Where(line => !line.IsRecordOnly && PaidByEmployer(line)).ToList();
 
         if (employerPaid.Count > 0 && y < PdfPageSize.Letter.Height - 120)
         {

@@ -1,0 +1,19 @@
+[
+  {
+    "page": 1,
+    "text": "750 a week, 3 allowances (subtraction and addition methods give the same)",
+    "period": "weekly",
+    "wages": 750,
+    "certificate": {
+      "Allowances": 3
+    },
+    "expected": 10.58,
+    "intermediate": {
+      "annualGross": 39000,
+      "personalAllowances": 15000,
+      "standardDeductionOrSciad": 3900,
+      "taxableIncome": 20100,
+      "annualTax": 549.9
+    }
+  }
+]

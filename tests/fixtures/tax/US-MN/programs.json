@@ -1,0 +1,667 @@
+{
+  "jurisdiction": "US-MN",
+  "sources": [
+    {
+      "id": "us-mn-rates-2026",
+      "agency": "Minnesota Unemployment Insurance Program",
+      "title": "Unemployment tax rates",
+      "edition": "2026",
+      "url": "https://ui.mn.gov/employers/wages-taxes/tax-rates",
+      "sha256": "e07053931c0f908dda3767c4c200aa605270b3bda400cd4c04ef5ea95ffae651",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mn-rates-2027",
+      "agency": "Minnesota Unemployment Insurance Program",
+      "title": "Overview of tax rates",
+      "edition": "2027",
+      "url": "https://ui.mn.gov/employers/employer-account/news-updates/overview-tax-rates.jsp",
+      "sha256": "94e06a6049ab0227e4d53032fdf014239d0a3799943fee87406fe2bc0f68271b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-mn-paid-leave-small",
+      "agency": "Minnesota Unemployment Insurance Program",
+      "title": "Small employer premium rate",
+      "edition": "undated web page",
+      "url": "https://ui.mn.gov/employers/paid-leave/small-employer-premiums.jsp",
+      "sha256": "407c92bd3bf4844b7ec546ab876f1e4578a2fa7e05c23df1301057b9cf2e98d8",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mn-file",
+      "agency": "Minnesota Unemployment Insurance Program",
+      "title": "Wage detail: file formats",
+      "edition": "undated web page",
+      "url": "https://ui.mn.gov/employers/employer-account/reports-payments/file-form.jsp",
+      "sha256": "090ea3c01d6b15caec0cb92a7188abc750a79f3278a10109a9b24580ebdb6b72",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mn-new-employer-2026",
+      "agency": "Minnesota Unemployment Insurance Program",
+      "title": "New employer tax rates (2026 table)",
+      "edition": "2026",
+      "url": "https://ui.mn.gov/employers/wages-taxes/tax-rates/new-employer-rates.jsp",
+      "sha256": "5c9f9ca7cb78d6880354b704f1f67c5c5b2cd9275eaa027b2522a0d8bfd84da2",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mn-paid-leave-premiums",
+      "agency": "Minnesota Unemployment Insurance Program",
+      "title": "Taxes and premiums",
+      "edition": "undated web page",
+      "url": "https://ui.mn.gov/employers/paid-leave/taxes-premiums/index.jsp",
+      "sha256": "8a2363f7abb6056dfc6bb3d76e804fbc63c129eedf54f2a358ef523533fd84b8",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "Paid Leave: the employee share, the wage cap, private (equivalent) plans and a dated 2026 and 2027 rate. mn.gov answers automated requests with a bot check (redirect to validate.perfdrive.com) and was left alone; pl.mn.gov, the program's own site, is outside the network settings; paidleave.mn.gov only answers with a sign-in page. The total rates recorded come from a page of the unemployment program that carries no year and does not give the split."
+  ],
+  "unemployment": {
+    "agency": "Minnesota Unemployment Insurance Program",
+    "years": {
+      "2026": {
+        "wageBase": 44000,
+        "source": "us-mn-rates-2026",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employer rate is assigned by industry (newEmployerRatesByIndustry). Base tax rate 0.40%. No special assessment.",
+        "rateSource": "us-mn-new-employer-2026",
+        "newEmployerRatesByIndustry": [
+          {
+            "group": "Non-Construction",
+            "industry": "Agriculture, Forestry, Fishing and Hunting",
+            "rate": 0.015
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Mining",
+            "rate": 0.0406
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Utilities",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Manufacturing -- NAICS codes beginning 31",
+            "rate": 0.011
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Manufacturing -- NAICS codes beginning 32",
+            "rate": 0.0128
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Manufacturing -- NAICS codes beginning 33",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Wholesale Trade",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Retail Trade -- NAICS codes beginning 44",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Retail Trade -- NAICS codes beginning 45",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Transportation Warehousing -- NAICS codes beginning 48",
+            "rate": 0.0129
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Transportation Warehousing -- NAICS codes beginning 49",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Information",
+            "rate": 0.0129
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Finance and Insurance",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Real Estate and Rental and Leasing",
+            "rate": 0.0106
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Professional, Scientific, and Technical Services",
+            "rate": 0.0108
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Management of Companies and Enterprises",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Administrative and Support and Waste Management and Remediation Services",
+            "rate": 0.0204
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Educational Services",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Health Care and Social Assistance",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Arts, Entertainment, and Recreation",
+            "rate": 0.0105
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Accommodation and Food Services",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Other Services (except Public Administration)",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Public Administration",
+            "rate": 0.01
+          },
+          {
+            "group": "Construction",
+            "industry": "Residential Building Construction",
+            "rate": 0.0198
+          },
+          {
+            "group": "Construction",
+            "industry": "Industrial Building Construction",
+            "rate": 0.0613
+          },
+          {
+            "group": "Construction",
+            "industry": "Commercial and Institutional Building Construction",
+            "rate": 0.0304
+          },
+          {
+            "group": "Construction",
+            "industry": "Water and Sewer Line and Related Structures Construction",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Oil and Gas Pipeline and Related Structures Construction",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Power and Communication Line and Related Structures Construction",
+            "rate": 0.0822
+          },
+          {
+            "group": "Construction",
+            "industry": "Land Subdivision",
+            "rate": 0.0332
+          },
+          {
+            "group": "Construction",
+            "industry": "Highway, Street, and Bridge Construction",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Heavy and Civil Engineering Construction",
+            "rate": 0.0809
+          },
+          {
+            "group": "Construction",
+            "industry": "Poured Concrete Foundation and Structure Contractors",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Structural Steel and Precast Concrete Contractors",
+            "rate": 0.0629
+          },
+          {
+            "group": "Construction",
+            "industry": "Framing Contractors",
+            "rate": 0.0211
+          },
+          {
+            "group": "Construction",
+            "industry": "Masonry Contractors",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Glass and Glazing Contractors",
+            "rate": 0.0226
+          },
+          {
+            "group": "Construction",
+            "industry": "Roofing Contractors",
+            "rate": 0.0527
+          },
+          {
+            "group": "Construction",
+            "industry": "Siding Contractors",
+            "rate": 0.0356
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Foundation, Structure, and Building Exterior Contractors",
+            "rate": 0.0513
+          },
+          {
+            "group": "Construction",
+            "industry": "Electrical Contractors",
+            "rate": 0.0206
+          },
+          {
+            "group": "Construction",
+            "industry": "Plumbing, Heating, and Air-Conditioning Contractors",
+            "rate": 0.0238
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Building Equipment Contractors",
+            "rate": 0.0198
+          },
+          {
+            "group": "Construction",
+            "industry": "Drywall and Insulation Contractors",
+            "rate": 0.0356
+          },
+          {
+            "group": "Construction",
+            "industry": "Painting and Wall Covering Contractors",
+            "rate": 0.0368
+          },
+          {
+            "group": "Construction",
+            "industry": "Flooring Contractors",
+            "rate": 0.022
+          },
+          {
+            "group": "Construction",
+            "industry": "Tile and Terrazzo Contractors",
+            "rate": 0.0249
+          },
+          {
+            "group": "Construction",
+            "industry": "Finish Carpentry Contractors",
+            "rate": 0.0242
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Building Finishing Contractors",
+            "rate": 0.0376
+          },
+          {
+            "group": "Construction",
+            "industry": "Site Preparation Contractors",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "All Other Specialty Trade Contractors",
+            "rate": 0.0719
+          }
+        ]
+      },
+      "2027": {
+        "wageBase": 46000,
+        "source": "us-mn-rates-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employer rate is assigned by industry (newEmployerRatesByIndustry). Base tax rate 0.40%, experience rating at most 8.90%. No special assessment.",
+        "newEmployerRatesByIndustry": [
+          {
+            "group": "Non-Construction",
+            "industry": "Agriculture, Forestry, Fishing and Hunting",
+            "rate": 0.0144
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Mining",
+            "rate": 0.0587
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Utilities",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Manufacturing -- NAICS codes beginning 31",
+            "rate": 0.0116
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Manufacturing -- NAICS codes beginning 32",
+            "rate": 0.0146
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Manufacturing -- NAICS codes beginning 33",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Wholesale Trade",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Retail Trade -- NAICS codes beginning 44",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Retail Trade -- NAICS codes beginning 45",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Transportation Warehousing -- NAICS codes beginning 48",
+            "rate": 0.0153
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Transportation Warehousing -- NAICS codes beginning 49",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Information",
+            "rate": 0.0152
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Finance and Insurance",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Real Estate and Rental and Leasing",
+            "rate": 0.0123
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Professional, Scientific, and Technical Services",
+            "rate": 0.0127
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Management of Companies and Enterprises",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Administrative and Support and Waste Management and Remediation Services",
+            "rate": 0.0229
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Educational Services",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Health Care and Social Assistance",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Arts, Entertainment, and Recreation",
+            "rate": 0.0119
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Accommodation and Food Services",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Other Services (except Public Administration)",
+            "rate": 0.01
+          },
+          {
+            "group": "Non-Construction",
+            "industry": "Public Administration",
+            "rate": 0.01
+          },
+          {
+            "group": "Construction",
+            "industry": "Residential Building Construction",
+            "rate": 0.0229
+          },
+          {
+            "group": "Construction",
+            "industry": "Industrial Building Construction",
+            "rate": 0.0641
+          },
+          {
+            "group": "Construction",
+            "industry": "Commercial and Institutional Building Construction",
+            "rate": 0.0333
+          },
+          {
+            "group": "Construction",
+            "industry": "Water and Sewer Line and Related Structures Construction",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Oil and Gas Pipeline and Related Structures Construction",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Power and Communication Line and Related Structures Construction",
+            "rate": 0.084
+          },
+          {
+            "group": "Construction",
+            "industry": "Land Subdivision",
+            "rate": 0.0286
+          },
+          {
+            "group": "Construction",
+            "industry": "Highway, Street, and Bridge Construction",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Heavy and Civil Engineering Construction",
+            "rate": 0.0815
+          },
+          {
+            "group": "Construction",
+            "industry": "Poured Concrete Foundation and Structure Contractors",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Structural Steel and Precast Concrete Contractors",
+            "rate": 0.063
+          },
+          {
+            "group": "Construction",
+            "industry": "Framing Contractors",
+            "rate": 0.0226
+          },
+          {
+            "group": "Construction",
+            "industry": "Masonry Contractors",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "Glass and Glazing Contractors",
+            "rate": 0.0251
+          },
+          {
+            "group": "Construction",
+            "industry": "Roofing Contractors",
+            "rate": 0.0589
+          },
+          {
+            "group": "Construction",
+            "industry": "Siding Contractors",
+            "rate": 0.0434
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Foundation, Structure, and Building Exterior Contractors",
+            "rate": 0.057
+          },
+          {
+            "group": "Construction",
+            "industry": "Electrical Contractors",
+            "rate": 0.0243
+          },
+          {
+            "group": "Construction",
+            "industry": "Plumbing, Heating, and Air-Conditioning Contractors",
+            "rate": 0.0261
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Building Equipment Contractors",
+            "rate": 0.0199
+          },
+          {
+            "group": "Construction",
+            "industry": "Drywall and Insulation Contractors",
+            "rate": 0.044
+          },
+          {
+            "group": "Construction",
+            "industry": "Painting and Wall Covering Contractors",
+            "rate": 0.0422
+          },
+          {
+            "group": "Construction",
+            "industry": "Flooring Contractors",
+            "rate": 0.0279
+          },
+          {
+            "group": "Construction",
+            "industry": "Tile and Terrazzo Contractors",
+            "rate": 0.0314
+          },
+          {
+            "group": "Construction",
+            "industry": "Finish Carpentry Contractors",
+            "rate": 0.027
+          },
+          {
+            "group": "Construction",
+            "industry": "Other Building Finishing Contractors",
+            "rate": 0.0435
+          },
+          {
+            "group": "Construction",
+            "industry": "Site Preparation Contractors",
+            "rate": 0.089
+          },
+          {
+            "group": "Construction",
+            "industry": "All Other Specialty Trade Contractors",
+            "rate": 0.0739
+          }
+        ]
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Additional assessment",
+        "code": "ADDL",
+        "rate": 0.14,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-mn-rates-2027",
+        "source2026": "us-mn-rates-2026",
+        "includedInNewEmployerRate": false,
+        "basis": "percent of the unemployment tax, not of wages",
+        "years": {
+          "2026": 0.14,
+          "2027": 0.14
+        }
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Minnesota Paid Leave",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "",
+          "source": "us-mn-paid-leave-small",
+          "page": 1,
+          "totalRate": 0.0088,
+          "totalRateSmallEmployer": 0.0066,
+          "note": "wageBase is null because it was not found, not because there is no cap: the premium uses \"taxable wages\". The page carries no year."
+        },
+        "2027": null
+      },
+      "sizeRules": "Small employer rate: \"You must have 30 or fewer employees\" and \"Your average employee wage must be less than 150 percent of the statewide average annual wage.\" Measured on the four quarters that ended September 30 of the previous year.",
+      "splitRules": "",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": ""
+    }
+  ],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "ICESA, EFW2 (formerly MMREF) or comma-delimited.",
+    "source": "us-mn-file"
+  }
+}

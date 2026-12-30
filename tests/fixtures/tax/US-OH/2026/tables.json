@@ -1,0 +1,15 @@
+{
+  "source": "us-oh-percentage-2026",
+  "cells": 6193,
+  "wageInBracket": "upper",
+  "rounding": "Not stated; amounts are to the cent",
+  "page": 1,
+  "sources": {
+    "weekly": "us-oh-weekly-2026",
+    "biweekly": "us-oh-biweekly-2026",
+    "semimonthly": "us-oh-semimonthly-2026",
+    "monthly": "us-oh-monthly-2026",
+    "daily": "us-oh-daily-2026"
+  },
+  "notes": "Effective August 1, 2026; no later edition was found on 2026-12-30, so it also serves 2027 until one is published. One document per payroll period; pages are those of that document. 'upper' is not stated: every cell equals the percentage method at the UPPER limit of the bracket. Brackets are 'more than / not more than'. allowances 10 means '10 +'. Above the last bracket add the top rate of the excess: weekly 1,923, biweekly 3,846, semimonthly 4,167, monthly 8,333, daily 385 at 3.400%."
+}

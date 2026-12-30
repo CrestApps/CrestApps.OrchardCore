@@ -1,0 +1,62 @@
+{
+  "jurisdiction": "US-FL",
+  "sources": [
+    {
+      "id": "us-fl-rt800058",
+      "agency": "Florida Department of Revenue",
+      "title": "RT-800058, What Employers Need to Know About Reemployment Tax",
+      "edition": "R. 10/26",
+      "url": "https://floridarevenue.com/Forms_library/current/brochure/rt800058.pdf",
+      "sha256": "ea4b9d72f45be4a95d77e3f4d53200ddd43cdc2f32e8d53ebefe816fc456cd72",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-fl-rate",
+      "agency": "Florida Department of Revenue",
+      "title": "Reemployment tax rate information",
+      "edition": "2026",
+      "url": "https://floridarevenue.com/taxes/taxesfees/Pages/rt_rate.aspx",
+      "sha256": "a5cfc51d79751c150b0e3f0943e03e8f8483927b5f95d0876fb79991d39bd86e",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "gaps": [
+    "The 2027 minimum rate is not published on the page that was read. The brochure used for 2027 is the October 2026 edition and names no year.",
+    "The wage file layout was not looked up."
+  ],
+  "unemployment": {
+    "agency": "Florida Department of Revenue",
+    "years": {
+      "2026": {
+        "wageBase": 7000,
+        "source": "us-fl-rt800058",
+        "page": 4,
+        "newEmployerRate": 0.027,
+        "rateNote": "Initial rate until the employer has reported for 10 quarters. 2026 range: 0.10% to 5.40%.",
+        "rateSource": "us-fl-rate",
+        "ratePage": 1
+      },
+      "2027": {
+        "wageBase": 7000,
+        "source": "us-fl-rt800058",
+        "page": 4,
+        "newEmployerRate": 0.027,
+        "rateNote": "Initial rate in the October 2026 brochure, which names no year. The maximum allowed by law is 5.4%."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}

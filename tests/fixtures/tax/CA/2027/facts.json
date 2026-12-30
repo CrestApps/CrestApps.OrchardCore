@@ -1,0 +1,436 @@
+{
+  "taxYear": 2027,
+  "checked": "2026-12-30",
+  "status": "partial",
+  "facts": [
+    {
+      "name": "qc.indexingRate",
+      "value": 0.0315,
+      "unit": "rate",
+      "source": "qc-finances-2027",
+      "page": 1,
+      "value2026": 0.0205
+    },
+    {
+      "name": "qc.incomeTax.bracket1.upTo",
+      "value": 56055,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 54345
+    },
+    {
+      "name": "qc.incomeTax.bracket2.upTo",
+      "value": 112105,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 108680
+    },
+    {
+      "name": "qc.incomeTax.bracket3.upTo",
+      "value": 136410,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 132245
+    },
+    {
+      "name": "qc.basicPersonalAmount",
+      "value": 19549,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 18952
+    },
+    {
+      "name": "qc.livingAlone",
+      "value": 2240,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 2172
+    },
+    {
+      "name": "qc.singleParentSupplement",
+      "value": 2765,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 2681
+    },
+    {
+      "name": "qc.ageAmount",
+      "value": 4112,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3986
+    },
+    {
+      "name": "qc.retirementIncomeAmount",
+      "value": 3653,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3541
+    },
+    {
+      "name": "qc.parentalContributionTransferMaximum",
+      "value": 14377,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 13938
+    },
+    {
+      "name": "qc.parentalContributionReductionOneTerm",
+      "value": 4024,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3901
+    },
+    {
+      "name": "qc.minorChildInStudiesPerTerm",
+      "value": 4024,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 3901
+    },
+    {
+      "name": "qc.otherDependents",
+      "value": 5863,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 5684
+    },
+    {
+      "name": "qc.severeImpairment",
+      "value": 4341,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 4208
+    },
+    {
+      "name": "qc.deductionForWorkersMaximum",
+      "value": 1495,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 1450
+    },
+    {
+      "name": "qc.emergencyVolunteerExemptionMaximum",
+      "value": 1495,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 1450
+    },
+    {
+      "name": "qc.volunteerFirefighterAmount",
+      "value": 5689,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 5515
+    },
+    {
+      "name": "qc.searchAndRescueVolunteerAmount",
+      "value": 5689,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 9,
+      "value2026": 5515
+    },
+    {
+      "name": "qc.reductionThresholdLivingAloneAgeRetirement",
+      "value": 44310,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 42955
+    },
+    {
+      "name": "qc.careerExtension.excludedIncome",
+      "value": 7895,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 7655
+    },
+    {
+      "name": "qc.careerExtension.maximumIncome",
+      "value": 13155,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 12755
+    },
+    {
+      "name": "qc.careerExtension.reductionThreshold",
+      "value": 59475,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 57660
+    },
+    {
+      "name": "qc.healthServicesFundIndividual.bracket1.upTo",
+      "value": 19085,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 18500
+    },
+    {
+      "name": "qc.healthServicesFundIndividual.bracket2.upTo",
+      "value": 66380,
+      "unit": "CAD",
+      "source": "qc-finances-2027",
+      "page": 10,
+      "value2026": 64355
+    },
+    {
+      "name": "qpp.basicExemption",
+      "value": 3500,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "source2": "retraite-quebec-2027",
+      "page2": 1
+    },
+    {
+      "name": "qpp.maximumPensionableEarnings",
+      "value": 76700,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "source2": "retraite-quebec-2027",
+      "page2": 1
+    },
+    {
+      "name": "qpp.additionalMaximumPensionableEarnings",
+      "value": 87400,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    },
+    {
+      "name": "qpp.base.employeeRate",
+      "value": 0.053,
+      "unit": "rate",
+      "source": "retraite-quebec-2027",
+      "page": 1,
+      "note": "Total rate of 10.60% on the key data page, shared equally with the employer."
+    },
+    {
+      "name": "qpp.firstAdditional.employeeRate",
+      "value": 0.01,
+      "unit": "rate",
+      "source": "retraite-quebec-2027",
+      "page": 1,
+      "note": "Total rate of 2.00% on the key data page, shared equally with the employer."
+    },
+    {
+      "name": "qpp.secondAdditional.employeeRate",
+      "value": 0.04,
+      "unit": "rate",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "On earnings from 76,700 to 87,400. Total rate 8.00%."
+    },
+    {
+      "name": "qpp.base.maximumEmployee",
+      "value": 3879.6,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "The same amount for the employer."
+    },
+    {
+      "name": "qpp.firstAdditional.maximumEmployee",
+      "value": 732.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "The same amount for the employer."
+    },
+    {
+      "name": "qpp.secondAdditional.maximumEmployee",
+      "value": 428.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1,
+      "note": "The same amount for the employer."
+    },
+    {
+      "name": "qpp.base.maximumSelfEmployed",
+      "value": 7759.2,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    },
+    {
+      "name": "qpp.firstAdditional.maximumSelfEmployed",
+      "value": 1464.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    },
+    {
+      "name": "qpp.secondAdditional.maximumSelfEmployed",
+      "value": 856.0,
+      "unit": "CAD",
+      "source": "retraite-quebec-key-data-2027",
+      "page": 1
+    }
+  ],
+  "note": "Only two Quebec publishers could be read. Every figure in facts is printed in the source named with it; web search results and news pages were left out. These figures are not enough to compute any source deduction for 2027: no tax rate, credit rate or official formula was read.",
+  "documents": [
+    {
+      "id": "t4127-124",
+      "title": "T4127 Payroll Deductions Formulas, 124th edition, effective January 1, 2027",
+      "status": "unavailable",
+      "address": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas.html",
+      "reason": "Tried once more on 2026-12-30: www.canada.ca closed the connection without an answer (HTTP/2 stream error). It was not tried again or worked around.",
+      "publication": "No canada.ca page of this edition was found by search; a news site reports that it was published on 2026-11-19 (not confirmed).",
+      "checked": "2026-12-30"
+    },
+    {
+      "id": "t4127-123",
+      "title": "T4127 Payroll Deductions Formulas, 123rd edition, effective July 1, 2026",
+      "status": "unavailable",
+      "address": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html",
+      "reason": "www.canada.ca closed the connection without an answer (two addresses, HTTP/2 and HTTP/1.1). This was not worked around."
+    },
+    {
+      "id": "t4127-122",
+      "title": "T4127 Payroll Deductions Formulas, 122nd edition, effective January 1, 2026",
+      "status": "unavailable",
+      "address": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan/t4127-jan-payroll-deductions-formulas-computer-programs.html",
+      "reason": "Same host as the other T4127 editions, which closed the connection; not requested separately."
+    },
+    {
+      "id": "t4032",
+      "title": "T4032 Payroll Deductions Tables, January 2027 and the 2026 editions",
+      "status": "unavailable",
+      "address": null,
+      "reason": "Published on www.canada.ca, which closed the connection; not requested separately."
+    },
+    {
+      "id": "cpp-ei-2027",
+      "title": "CPP and EI rates and maximums for 2027",
+      "status": "unavailable",
+      "address": "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/payroll-deductions-contributions/employment-insurance-ei/ei-premium-rates-maximums.html",
+      "reason": "Tried once more on 2026-12-30: www.canada.ca closed the connection without an answer (HTTP/2 stream error). It was not tried again or worked around. The address is the EI page; the CPP page was not requested separately.",
+      "checked": "2026-12-30"
+    },
+    {
+      "id": "rq-changes-2027",
+      "title": "Principal Changes for 2027 (Revenu Québec)",
+      "status": "unavailable",
+      "address": "https://www.revenuquebec.ca/en/businesses/source-deductions-and-employer-contributions/employers-principal-changes-for-2027/",
+      "reason": "www.revenuquebec.ca answered 403 to an automated request. This was not worked around."
+    },
+    {
+      "id": "tp-1015-f-2027",
+      "title": "TP-1015.F-V, Formulas to Calculate Source Deductions and Contributions, 2027",
+      "status": "unavailable",
+      "address": "https://www.revenuquebec.ca/en/online-services/forms-and-publications/current-details/tp-1015-f-v/",
+      "reason": "Same host, which answered 403; not requested separately."
+    },
+    {
+      "id": "tp-1015-ti-2027",
+      "title": "TP-1015.TI-V, Source Deduction Table for Québec Income Tax, 2027",
+      "status": "unavailable",
+      "address": "https://www.revenuquebec.ca/en/online-services/forms-and-publications/current-details/tp-1015-ti-v/",
+      "reason": "Same host, which answered 403; not requested separately."
+    }
+  ],
+  "otherOfficialSources": [
+    {
+      "id": "qc-finances-2027",
+      "title": "Parameters of the Personal Income Tax System for 2027 (Ministère des Finances du Québec)",
+      "status": "read",
+      "address": "https://cdn-contenu.quebec.ca/cdn-contenu/adm/min/finances/publications-adm/parametres/AUTEN_IncomeTax2027.pdf",
+      "agency": "Ministère des Finances du Québec",
+      "edition": "December 2026",
+      "pages": 18,
+      "sha256": "fd0f61e32f4dc4861857b6c9fb4e38443047cf45d018a1f131cca022640fb6df",
+      "fetched": "2026-12-30",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "states": "States the indexing rate, bracket limits, personal amounts, credit thresholds and the income limits of the 1% individual contribution. Does not state the tax rates of the brackets, the credit rate, or withholding formulas."
+    },
+    {
+      "id": "retraite-quebec-2027",
+      "title": "Communiqué-retraite, volume 50, numéro 1: QPP rates and maximums for 2027 (Retraite Québec)",
+      "status": "read",
+      "address": "https://www.retraitequebec.gouv.qc.ca/sites/default/files/221c5749/communique-retraite-taux-2027.pdf",
+      "agency": "Retraite Québec",
+      "edition": "Volume 50, number 1, December 2026 (French)",
+      "pages": 5,
+      "sha256": "709c4705b029fcf1ad4813e338ec54d3e9858043a8c83ffcaa43b14ff4fc1869",
+      "fetched": "2026-12-30",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "states": "States the maximum pensionable earnings, the exemption and the employee rate (5.3% and 1.0%). Does not state the second additional limit or maximum contributions. The rest is about public sector pension plans."
+    },
+    {
+      "id": "retraite-quebec-key-data-2027",
+      "title": "2027 Benefit Amounts and Key Data",
+      "status": "read",
+      "address": "https://www.retraitequebec.gouv.qc.ca/en/benefits-amounts-key-data",
+      "agency": "Retraite Québec",
+      "edition": "2027 web page",
+      "pages": 1,
+      "sha256": "d65cfc68a0303817455596564eedac160a2efc95faa4bf8c3589aad4ef5441b7",
+      "fetched": "2026-12-30",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "states": "The exemption, both earnings limits, the total rates of the three parts and the maximum contributions of workers, employers and self-employed persons."
+    },
+    {
+      "id": "osfi-ei-2027",
+      "title": "2027 Actuarial Report on the Employment Insurance Premium Rate (Office of the Chief Actuary)",
+      "status": "unavailable",
+      "address": "https://www.osfi-bsif.gc.ca/sites/default/files/documents/2027-ei-ae-en.pdf",
+      "reason": "Not read: the network settings of the session do not allow the host. It can be read once the host is allowed.",
+      "limit": "The actuary forecasts the break-even rate; the Commission sets the premium rate."
+    },
+    {
+      "id": "osfi-cpp33",
+      "title": "33rd Actuarial Report supplementing the 32nd Actuarial Report on the Canada Pension Plan (Office of the Chief Actuary)",
+      "status": "unavailable",
+      "address": "https://www.osfi-bsif.gc.ca/sites/default/files/documents/cpp33-rpc33-supplement-en.pdf",
+      "reason": "Not read: the network settings of the session do not allow the host. It can be read once the host is allowed.",
+      "limit": "Its maximum pensionable earnings are projections, not the 2027 maximum in force."
+    }
+  ],
+  "hostsToAllow": [
+    "www.osfi-bsif.gc.ca"
+  ],
+  "pageNote": "For qc-finances-2027 page = the printed page; page of the PDF = printed page + 4.",
+  "checks": [
+    {
+      "name": "QPP maximum contributions = rate x earnings between the limits",
+      "cells": 3,
+      "matched": 3,
+      "source": "retraite-quebec-key-data-2027"
+    }
+  ],
+  "gaps": [
+    "Federal: T4127 (124th edition), T4032 and TD1 for January 2027, with the federal brackets, rates, credits and formulas, and those of every province and territory.",
+    "CPP rates, maximums and exemption for 2027 from the Canada Revenue Agency (only the QPP was read).",
+    "EI premium rates, maximum insurable earnings and maximum premiums for 2027, for Quebec and elsewhere.",
+    "QPIP rates and maximum insurable earnings for 2027.",
+    "TP-1015.F-V and TP-1015.TI-V for 2027: the Quebec formulas and tables; the Quebec income tax rates of the four brackets and the rate that converts the amounts into credits, neither of which is stated in qc-finances-2027.",
+    "Employer contributions in Quebec (health services fund rates, labour standards and its earnings limit, training).",
+    "qc-finances-2027 also prints indexing rates of the federal government and other provinces for 2027 (p. 7). They are projections of the Quebec ministry, not decisions of those governments, and are not recorded."
+  ]
+}

@@ -1,0 +1,31 @@
+@model PayProfileViewModel
+
+@if (Model.UnemploymentStates.Count > 0)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="UnemploymentJurisdiction">
+        <label asp-for="UnemploymentJurisdiction" class="ocat-label">@T["Unemployment insurance"]</label>
+        <div class="ocat-end">
+            <select asp-for="UnemploymentJurisdiction" asp-items="Model.UnemploymentStates" class="form-select">
+                <option value="">@T["The state they work in"]</option>
+            </select>
+            <span asp-validation-for="UnemploymentJurisdiction" class="text-danger"></span>
+            <span class="hint">@T["One state covers all of a person's work, even when they work in several. Choose it when it isn't the state of their work site."]</span>
+        </div>
+    </div>
+}
+@if (Model.Programs.Count > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Exempt from"]</span>
+        <div class="ocat-end">
+            @foreach (var program in Model.Programs)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="exempt-@program.Value" name="@Html.NameFor(m => m.ExemptPrograms)" value="@program.Value" checked="@Model.ExemptPrograms.Contains(program.Value, StringComparer.OrdinalIgnoreCase)" />
+                    <label class="form-check-label" for="exempt-@program.Value">@program.Text</label>
+                </div>
+            }
+            <span class="hint">@T["Only with an approval on file, such as an exemption letter for long-term care insurance."]</span>
+        </div>
+    </div>
+}

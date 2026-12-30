@@ -1,0 +1,303 @@
+{
+  "jurisdiction": "US-AL",
+  "status": "complete",
+  "gaps": [
+    "No 2027 edition was listed on the forms page on 2026-12-29; the booklet of January 2026 is the only one shown",
+    "Semimonthly, quarterly and annual tables were checked but not stored, for size",
+    "Local occupational taxes are not run by the department and are not in the booklet"
+  ],
+  "sources": [
+    {
+      "id": "us-al-booklet-2026",
+      "agency": "Alabama Department of Revenue",
+      "title": "Withholding Tax Tables and Instructions for Employers and Withholding Agents",
+      "edition": "Revised January 2026",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2026/01/whbooklet_0126.pdf",
+      "sha256": "11aa9a42eb1ba920918bcb7ed9356d6b2aad5b446079ac14c170b46c7313f628",
+      "fetched": "2026-12-29",
+      "pages": 84,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-al-a4",
+      "agency": "Alabama Department of Revenue",
+      "title": "Form A4, Employee's Withholding Tax Exemption Certificate",
+      "edition": "Rev. 4/2025",
+      "url": "https://www.revenue.alabama.gov/wp-content/uploads/2025/04/A4_0425.pdf",
+      "sha256": "e343e459a9b49ac94f0d798511a0ca7d652c2db02f249e95e973ed948b113327",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-irs-p15t-2025",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15-T for use in 2025 (only used to check the tables, p. 11)",
+      "edition": "2025",
+      "url": "https://www.irs.gov/pub/irs-prior/p15t--2025.pdf",
+      "sha256": "dbf925980a6a79a291e9605808d5b29f0802f0e689d818b5e97e01f42c06fb94",
+      "fetched": "2026-12-29",
+      "pages": 70,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-al-booklet-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "effectiveNote": "The booklet gives no effective date, only \"Revised January 2026\"",
+      "steps": [
+        "Multiply the gross wages of the pay period by the number of pay periods: gross income (GI) [p. 8 line 1]",
+        "Deduct the standard deduction for the exemption claimed and GI [p. 8 line 2A; schedule p. 9]",
+        "Deduct the annual federal withholding tax: the actual amount of this pay period times the number of pay periods [p. 8 line 2B]",
+        "Deduct the personal exemption [p. 8 line 2C]",
+        "Deduct the dependents: number times the amount for GI [p. 8 line 2D]",
+        "Compute the tax on the rest from the rates [p. 8 line 5]",
+        "Divide by the number of pay periods [p. 8 line 6]"
+      ],
+      "statuses": [
+        "0 (none)",
+        "S (single)",
+        "MS (married filing separately)",
+        "M (married)",
+        "H (head of family)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "page": "8-9",
+          "value": {
+            "0": {
+              "maximum": 3000,
+              "reducedOver": 25999,
+              "forEach": 500,
+              "by": 25,
+              "minimumFrom": 35500,
+              "minimum": 2500
+            },
+            "S": {
+              "maximum": 3000,
+              "reducedOver": 25999,
+              "forEach": 500,
+              "by": 25,
+              "minimumFrom": 35500,
+              "minimum": 2500
+            },
+            "MS": {
+              "maximum": 4250,
+              "reducedOver": 12999,
+              "forEach": 250,
+              "by": 88,
+              "minimumFrom": 17750,
+              "minimum": 2500
+            },
+            "M": {
+              "maximum": 8500,
+              "reducedOver": 25999,
+              "forEach": 500,
+              "by": 175,
+              "minimumFrom": 35500,
+              "minimum": 5000
+            },
+            "H": {
+              "maximum": 5200,
+              "reducedOver": 25999,
+              "forEach": 500,
+              "by": 135,
+              "minimumFrom": 35500,
+              "minimum": 2500
+            }
+          },
+          "note": "Less the \"by\" amount for each \"forEach\" step, or part of it, of GI above \"reducedOver\""
+        },
+        "personalExemption": {
+          "page": 8,
+          "value": {
+            "0": 0,
+            "S": 1500,
+            "MS": 1500,
+            "M": 3000,
+            "H": 3000
+          }
+        },
+        "dependent": {
+          "page": 8,
+          "value": [
+            {
+              "grossIncomeOver": 0,
+              "amount": 1000
+            },
+            {
+              "grossIncomeOver": 50000,
+              "amount": 500
+            },
+            {
+              "grossIncomeOver": 100000,
+              "amount": 300
+            }
+          ]
+        }
+      },
+      "brackets": {
+        "0": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 500,
+            "rate": 0.04
+          },
+          {
+            "over": 3000,
+            "rate": 0.05
+          }
+        ],
+        "S": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 500,
+            "rate": 0.04
+          },
+          {
+            "over": 3000,
+            "rate": 0.05
+          }
+        ],
+        "MS": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 500,
+            "rate": 0.04
+          },
+          {
+            "over": 3000,
+            "rate": 0.05
+          }
+        ],
+        "H": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 500,
+            "rate": 0.04
+          },
+          {
+            "over": 3000,
+            "rate": 0.05
+          }
+        ],
+        "M": [
+          {
+            "over": 0,
+            "rate": 0.02
+          },
+          {
+            "over": 1000,
+            "rate": 0.04
+          },
+          {
+            "over": 6000,
+            "rate": 0.05
+          }
+        ],
+        "_page": 8
+      },
+      "noCertificate": "Withhold with zero exemptions [p. 4]",
+      "supplemental": "Bonuses and supplemental wages may be withheld at 5% [p. 4]",
+      "supplementalRate": 0.05,
+      "rounding": "With the formula the tax may be rounded to the nearest dollar [p. 4]",
+      "extraNotes": [
+        "The formula must be used when the dependents or the wages exceed the tables, and should be used by computer programs [p. 4]",
+        "The example uses 1,830 for 35.19 x 52 (1,829.88)"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "A4",
+    "edition": "Rev. 4/2025",
+    "source": "us-al-a4",
+    "fields": [
+      {
+        "name": "WithholdingStatus",
+        "label": "0 = no personal exemption; S = single; MS = married filing separately; M = married, exemption for both; H = head of family",
+        "kind": "choice",
+        "values": [
+          "0",
+          "S",
+          "MS",
+          "M",
+          "H"
+        ]
+      },
+      {
+        "name": "Dependents",
+        "label": "Number of dependents (other than spouse)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "Additional amount, if any, you want deducted each pay period",
+        "kind": "amount",
+        "values": []
+      }
+    ],
+    "exemptRule": "The form has no exempt box. Form A4-MS is for the spouse of a service member who is not a resident of Alabama [booklet p. 3, 83]",
+    "notes": [
+      "The federal Form W-4 is not an acceptable substitute [p. 4]",
+      "For 8 or more dependent exemptions, or an unlikely claim, the employer contacts the department [form]",
+      "A single employee may claim 0, S or H; a married one 0, S, MS or M; if one spouse claims M the other claims 0 [p. 4]"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withhold only on wages earned in Alabama [p. 4]. Safe harbor of Act 2025-334: no Alabama tax for out-of-state workers with 30 or fewer days in Alabama in the calendar year; from day 31 the income and withholding are taxable and reportable [p. 4]",
+    "reciprocity": [],
+    "residentCredit": "A resident employer withholds Alabama tax from resident employees wherever they work, except when it withholds tax for the state where the employee works. A nonresident employer does not withhold on work done outside Alabama [p. 4]",
+    "convenience": null,
+    "notes": [
+      "The booklet names no reciprocal agreement",
+      "Interstate air, rail, motor and water carriers: federal rules, state of residence [p. 3]"
+    ]
+  },
+  "pretax": "Not wages: sections 125, 219, 401(k), SIMPLE 401(k), 403(b), 408(k), 408(k)(6), 408(p) and 457 [p. 3]. Up to 50,000 of severance pay from administrative downsizing may be exempt with the department's approval [p. 3-4]. Agricultural and domestic wages are exempt [p. 3]. Wages exempt for federal purposes but taxable in Alabama are included [p. 3]",
+  "returns": {
+    "forms": [
+      "Form A-1, quarterly, also with no tax: last day of the month after the quarter [p. 2, 4]",
+      "Form A-6, monthly when more than 1,000 was withheld in the first or second month of the quarter: the 15th of the next month [p. 2, 4]",
+      "Form A-3, annual reconciliation with the W-2s, also with no tax: last day of January [p. 2, 5]",
+      "Electronic filing and payment for a single payment of 750 or more [p. 2]"
+    ],
+    "w2": "W-2 with Form A-3 by the last day of January; electronic with 10 or more; to employees with 1,500 or more of Alabama wages or any Alabama tax [p. 5]"
+  },
+  "check": {
+    "cells": 57600,
+    "matched": 57541,
+    "examples": 1,
+    "matchedExamples": 1,
+    "differences": [
+      "The formula needs the federal tax, which the tables do not name. The cells follow from the UPPER limit of the bracket and the 2025 federal tax (IRS Publication 15-T for 2025, standard schedule, no other entries: single for 0, S and MS, married for M, head of household for H), rounded half up to a dollar. At the middle of the bracket only 32,269 of 57,600 match.",
+      "59 cells differ, all but 9 by one dollar.",
+      "weekly, p. 10, married-separate, 0 dependents, 320 to 330: printed 10, computed 11.433",
+      "biweekly, p. 22, married-separate, 0 dependents, 640 to 660: printed 21, computed 22.865",
+      "biweekly, p. 22, married-separate, 1 dependents, 640 to 660: printed 19, computed 20.942",
+      "biweekly, p. 22, married-separate, 2 dependents, 640 to 660: printed 17, computed 19.019",
+      "biweekly, p. 22, married-separate, 3 dependents, 640 to 660: printed 15, computed 17.096",
+      "biweekly, p. 22, married-separate, 4 dependents, 640 to 660: printed 13, computed 15.173",
+      "biweekly, p. 22, married-separate, 5 dependents, 640 to 660: printed 11, computed 13.25",
+      "biweekly, p. 22, married-separate, 6 dependents, 640 to 660: printed 9, computed 11.327",
+      "Semimonthly 19,193, quarterly 19,077 and annual 18,605 of 19,200 match the same way."
+    ]
+  }
+}

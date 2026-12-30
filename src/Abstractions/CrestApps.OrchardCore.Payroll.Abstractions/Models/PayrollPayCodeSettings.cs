@@ -209,13 +209,22 @@ public static class PayrollPayCodeSettingsExtensions
     }
 
     /// <summary>
-    /// Gets how a code counts for a tax category: its own treatment, else the class's default.
+    /// Gets how a code counts for a tax category: its own treatment, else the class's default. A state that differs has its
+    /// own key, such as <c>IncomeTax@US-PA</c>; a code without it counts there as it does for the category.
     /// </summary>
     /// <param name="code">The pay code.</param>
-    /// <param name="category">The tax category.</param>
+    /// <param name="category">The tax category, alone or with a jurisdiction.</param>
     /// <returns>The treatment.</returns>
     public static PayCodeTaxTreatment TreatmentFor(this PayCode code, string category)
-        => code.GetPayrollSettings().TaxTreatment.TryGetValue(category, out var treatment) ? treatment : DefaultTreatment(code.Class);
+    {
+        ArgumentException.ThrowIfNullOrEmpty(category);
+
+        var treatments = code.GetPayrollSettings().TaxTreatment;
+
+        return treatments.TryGetValue(category, out var treatment) || treatments.TryGetValue(category.Split('@')[0], out treatment)
+            ? treatment
+            : DefaultTreatment(code.Class);
+    }
 
     /// <summary>
     /// Gets how a class counts for every tax category unless a code says otherwise: earnings and imputed income are

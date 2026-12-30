@@ -1,0 +1,70 @@
+{
+  "name": "IncomeTaxUnitedStatesVermont2027",
+  "displayName": "United States Payroll Taxes: Vermont for 2027",
+  "description": "Adds Vermont's taxes on wages for pay dates in 2027: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Vermont's figures for 2027 could not be read from an official document. It applies to employers registered in US-VT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "vermont"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4qzqab956p6sm7se9q87qeknz9",
+          "TaxCode": "US-VT-CCC-EE",
+          "Name": "Vermont child care contribution (employee)",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.11,
+          "PayerValue": "PaidShare",
+          "Program": "US-VT-CCC",
+          "SourceId": "us-vt-gb1326",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qv15932qs2wcfqnarnzffk3nw",
+          "TaxCode": "US-VT-CCC-ER",
+          "Name": "Vermont child care contribution",
+          "Jurisdiction": "US-VT",
+          "Category": "IncomeTax",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.33,
+          "Program": "US-VT-CCC",
+          "SourceId": "us-vt-gb1326",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

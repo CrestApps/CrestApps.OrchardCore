@@ -1,0 +1,8 @@
+{
+  "source": "us-or-206-430-2027",
+  "cells": 3996,
+  "wageInBracket": null,
+  "rounding": "Whole dollars: \"The income tax withholding amounts in the wage bracket tables have been rounded to whole dollar amounts\" (p. 4)",
+  "page": 6,
+  "notes": "Pages 6 to 10: monthly, twice a month, biweekly, weekly, daily. Status \"single\" and \"married\" hold 0 to 2 allowances; three or more allowances share one column set, status \"single-or-married\" (3 to 14). The federal tax is built in. 150-211-602 (p. 1): use the tables only for wages under 50,000 a year, a federal Form W-4 of 2019 or earlier, and the same status and allowances for both; otherwise use the formulas. Tables stop at 4,250 monthly, 2,125 twice a month and biweekly, 990 weekly, 213 daily: above that the formula applies. Misprint kept: biweekly, p. 8, the last row is printed 2,075 to 2,125 after a row that ends at 2,100."
+}

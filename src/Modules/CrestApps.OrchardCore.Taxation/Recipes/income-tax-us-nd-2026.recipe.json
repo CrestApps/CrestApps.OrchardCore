@@ -1,0 +1,233 @@
+{
+  "name": "IncomeTaxUnitedStatesNorthDakota2026",
+  "displayName": "United States Payroll Taxes: North Dakota for 2026",
+  "description": "Adds North Dakota's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-ND. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "north dakota"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "46y89y4hnp2y1c1rqjmaap2qrm",
+          "Name": "North Dakota income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 57625,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 57625,
+              "Maximum": 258450,
+              "Rate": 0.0195,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 258450,
+              "Maximum": null,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4dx5vm9kbbv08hpja86z6m2gnt",
+          "Name": "North Dakota income tax 2026-01-01 Brackets.MarriedFilingJointly",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 57500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 57500,
+              "Maximum": 168525,
+              "Rate": 0.0195,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 168525,
+              "Maximum": null,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4c7ht7j9k3va1gfzbrp4jt37j3",
+          "Name": "North Dakota income tax 2026-01-01 Brackets.HeadOfHousehold",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 78475,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 78475,
+              "Maximum": 289675,
+              "Rate": 0.0195,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 289675,
+              "Maximum": null,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4df33r9qnm17hgmwb3qvzht1xf",
+          "Name": "North Dakota income tax 2026-01-01 Brackets.Single.2019",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 57625,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 57625,
+              "Maximum": 258450,
+              "Rate": 0.0195,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 258450,
+              "Maximum": null,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "43gph9bwxmp8nv68jchpzfxex8",
+          "Name": "North Dakota income tax 2026-01-01 Brackets.MarriedFilingJointly.2019",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 57500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 57500,
+              "Maximum": 168525,
+              "Rate": 0.0195,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 168525,
+              "Maximum": null,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4xh5vryqhtx3pv1m88xpvapm8k",
+          "TaxCode": "US-ND-SIT",
+          "Name": "North Dakota income tax",
+          "Jurisdiction": "US-ND",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 1.5,
+          "Tables": {
+            "Brackets.Single": "46y89y4hnp2y1c1rqjmaap2qrm",
+            "Brackets.MarriedFilingJointly": "4dx5vm9kbbv08hpja86z6m2gnt",
+            "Brackets.HeadOfHousehold": "4c7ht7j9k3va1gfzbrp4jt37j3",
+            "Brackets.Single.2019": "4df33r9qnm17hgmwb3qvzht1xf",
+            "Brackets.MarriedFilingJointly.2019": "43gph9bwxmp8nv68jchpzfxex8"
+          },
+          "Parameters": {
+            "ReadsFederalForm": 1,
+            "RoundTo": 1,
+            "Allowance.Single.2019": 5050,
+            "Allowance.MarriedFilingJointly.2019": 5050
+          },
+          "SourceId": "us-nd-rates-2026",
+          "SourcePage": "45",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4pvqzvz5v02d0wrgs6x5hvrt60",
+          "TaxCode": "US-ND-SUI",
+          "Name": "North Dakota unemployment insurance",
+          "Jurisdiction": "US-ND",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 46600,
+          "SourceId": "us-nd-ui-rates-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

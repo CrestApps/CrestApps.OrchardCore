@@ -1,0 +1,8 @@
+{
+  "source": "us-id-epb00745-2026",
+  "cells": 13442,
+  "wageInBracket": null,
+  "rounding": "whole dollars",
+  "page": 1,
+  "notes": "Pages 1 to 24, columns 0 to 10. Rows are 'at least' and 'but less than'. The document does not say which wage of the row is used; the cells follow the middle of the row. For wages below the first row it says to enter 0 (monthly 300 single and 390 married, semimonthly 130 and 195, biweekly 120 and 181, weekly 60 and 90). Above the last row the guide says to use the percentage method. Cells are kept as printed, including the misprint in daily-married 134 to 136, column 9."
+}

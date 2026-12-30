@@ -1,0 +1,42 @@
+{
+  "jurisdiction": "US-AZ",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "des.az.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
+    "Surcharges and assessments, and the 2027 wage base and rate: not read."
+  ],
+  "unemployment": {
+    "agency": "Arizona Department of Economic Security",
+    "years": {
+      "2026": {
+        "wageBase": 8000,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 1,
+        "newEmployerRate": 0.02,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

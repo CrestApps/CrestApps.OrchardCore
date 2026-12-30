@@ -1,0 +1,8 @@
+{
+  "source": "us-al-booklet-2026",
+  "cells": 57600,
+  "wageInBracket": null,
+  "rounding": "Nearest dollar: \"The tax tables are computed to the nearest dollar\" (p. 4)",
+  "page": 10,
+  "notes": "Weekly (p. 10-21), biweekly (p. 22-33) and monthly (p. 46-57) in full. The booklet also has semimonthly (p. 34-45), quarterly (p. 58-69) and annual (p. 70-81) tables of 19,200 cells each, left out for size. Column \"allowances\" is the number of dependents. Statuses by the letter on Form A-4: none = 0, single = S, married-separate = MS, married = M, head-of-family = H (H starts at one dependent, 0 has no dependents). The document does not say which wage of the bracket is used; the upper limit reproduces the cells. The federal tax is built in and is that of 2025. PDF page = printed page + 1."
+}

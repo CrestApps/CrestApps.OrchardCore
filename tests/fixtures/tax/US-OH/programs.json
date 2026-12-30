@@ -1,0 +1,22 @@
+{
+  "jurisdiction": "US-OH",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base, new employer rate, mutualized rate and surcharges for 2026 and 2027: jfs.ohio.gov answered \"404 Error Page\" for its home page and for every employer page tried, all of which search lists as current. Addresses to be read by a person: https://jfs.ohio.gov/unemployment-services/for-employers/file-unemployment-taxes/tax-help/taxable-wage-base and .../tax-resources."
+  ],
+  "unemployment": {
+    "agency": "Ohio Department of Job and Family Services",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site answered page not found.",
+    "source": ""
+  }
+}

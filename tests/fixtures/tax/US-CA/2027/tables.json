@@ -1,0 +1,183 @@
+{
+  "source": "us-ca-metha-2027",
+  "cells": 3665,
+  "wageInBracket": null,
+  "rounding": "not stated; amounts are printed to the cent",
+  "page": "4-23",
+  "notes": "wages 'at least' from, 'less than' to. Allowances column 10 is '10 or more'. A cell printed empty is not in the CSV (no tax). The top open row has no amounts: 'Use Method B - Exact Calculation Method'. The tables leave the step 1 low income exemption out: rows below it show an amount although nothing is withheld, so step 1 comes first.",
+  "tables": [
+    {
+      "file": "weekly-single.csv",
+      "table": 3,
+      "pages": [
+        4
+      ],
+      "rows": 51,
+      "cells": 158,
+      "matchedToTheCent": 18
+    },
+    {
+      "file": "weekly-married.csv",
+      "table": 4,
+      "pages": [
+        5,
+        6
+      ],
+      "rows": 91,
+      "cells": 382,
+      "matchedToTheCent": 75
+    },
+    {
+      "file": "weekly-headofhousehold.csv",
+      "table": 5,
+      "pages": [
+        7
+      ],
+      "rows": 52,
+      "cells": 143,
+      "matchedToTheCent": 101
+    },
+    {
+      "file": "biweekly-single.csv",
+      "table": 6,
+      "pages": [
+        8
+      ],
+      "rows": 52,
+      "cells": 154,
+      "matchedToTheCent": 55
+    },
+    {
+      "file": "biweekly-married.csv",
+      "table": 7,
+      "pages": [
+        9,
+        10
+      ],
+      "rows": 100,
+      "cells": 448,
+      "matchedToTheCent": 111
+    },
+    {
+      "file": "biweekly-headofhousehold.csv",
+      "table": 8,
+      "pages": [
+        11
+      ],
+      "rows": 54,
+      "cells": 163,
+      "matchedToTheCent": 99
+    },
+    {
+      "file": "semimonthly-single.csv",
+      "table": 9,
+      "pages": [
+        12
+      ],
+      "rows": 51,
+      "cells": 177,
+      "matchedToTheCent": 47
+    },
+    {
+      "file": "semimonthly-married.csv",
+      "table": 10,
+      "pages": [
+        13,
+        14
+      ],
+      "rows": 99,
+      "cells": 386,
+      "matchedToTheCent": 1
+    },
+    {
+      "file": "semimonthly-headofhousehold.csv",
+      "table": 11,
+      "pages": [
+        15
+      ],
+      "rows": 51,
+      "cells": 157,
+      "matchedToTheCent": 71
+    },
+    {
+      "file": "monthly-single.csv",
+      "table": 12,
+      "pages": [
+        16
+      ],
+      "rows": 50,
+      "cells": 175,
+      "matchedToTheCent": 11
+    },
+    {
+      "file": "monthly-married.csv",
+      "table": 13,
+      "pages": [
+        17,
+        18
+      ],
+      "rows": 106,
+      "cells": 409,
+      "matchedToTheCent": 92
+    },
+    {
+      "file": "monthly-headofhousehold.csv",
+      "table": 14,
+      "pages": [
+        19
+      ],
+      "rows": 54,
+      "cells": 178,
+      "matchedToTheCent": 82
+    },
+    {
+      "file": "daily-single.csv",
+      "table": 15,
+      "pages": [
+        20
+      ],
+      "rows": 48,
+      "cells": 165,
+      "matchedToTheCent": 26
+    },
+    {
+      "file": "daily-married.csv",
+      "table": 16,
+      "pages": [
+        21,
+        22
+      ],
+      "rows": 95,
+      "cells": 408,
+      "matchedToTheCent": 60
+    },
+    {
+      "file": "daily-headofhousehold.csv",
+      "table": 17,
+      "pages": [
+        23
+      ],
+      "rows": 54,
+      "cells": 162,
+      "matchedToTheCent": 17
+    }
+  ],
+  "openRows": {
+    "weekly-single.csv": 1650,
+    "weekly-married.csv": 3300,
+    "weekly-headofhousehold.csv": 2360,
+    "biweekly-single.csv": 3330,
+    "biweekly-married.csv": 6320,
+    "biweekly-headofhousehold.csv": 4720,
+    "semimonthly-single.csv": 3610,
+    "semimonthly-married.csv": 7350,
+    "semimonthly-headofhousehold.csv": 5050,
+    "monthly-single.csv": 7185,
+    "monthly-married.csv": 14180,
+    "monthly-headofhousehold.csv": 10200,
+    "daily-single.csv": 351,
+    "daily-married.csv": 650,
+    "daily-headofhousehold.csv": 481
+  },
+  "knownDefect": "Tables 7 (married, biweekly) and 16 (married, daily): the columns for 2 or more allowances were built with the standard deduction for 0 or 1 allowance (amounts are too high by the lower standard deduction x the bracket's rate). Tables 4, 10 and 13 (married, weekly, semimonthly, monthly) use the higher deduction, as the instructions say."
+}

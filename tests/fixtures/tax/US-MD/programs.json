@@ -1,0 +1,138 @@
+{
+  "jurisdiction": "US-MD",
+  "sources": [
+    {
+      "id": "us-md-famli-2027",
+      "agency": "Maryland Department of Labor, FAMLI Division",
+      "title": "Make contributions",
+      "edition": "2027",
+      "url": "https://paidleave.maryland.gov/employers/make-contributions/",
+      "sha256": "21887daa6b062c9340ca2acca39b969946b65cc8b8545699e16c5540a4329c05",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-md-famli-plan",
+      "agency": "Maryland Department of Labor, FAMLI Division",
+      "title": "Understand your plan",
+      "edition": "undated web page",
+      "url": "https://paidleave.maryland.gov/employers/understand-your-plan",
+      "sha256": "4d8aa3f4718b04171726663729d1d873052985b5d3f47418a544f972e4904343",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-md-famli-file",
+      "agency": "Maryland Department of Labor, FAMLI Division",
+      "title": "Quarterly Wage and Hour Report file guide",
+      "edition": "undated web page",
+      "url": "https://paidleave.maryland.gov/files/qwhr-file-guide.pdf",
+      "sha256": "d3e9cf80f2246fa40de2747105e314b7e150c3cf7144c4896162111f1cb2d93a",
+      "fetched": "2026-12-29",
+      "pages": 19,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-md-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-md-ui-rate-2026",
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Tax rates and quarterly reporting",
+      "edition": "2026",
+      "url": "https://labor.maryland.gov/unemployment-insurance/employer-agent/tax-rate.shtml",
+      "sha256": "2e6ef42e8268c6dca3571d5059c10c4ba8842c6d79b60ac2c6be5ba04827e9ba",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-md-ui-guide",
+      "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+      "title": "Employers' Quick Reference Guide",
+      "edition": "undated",
+      "url": "https://labor.maryland.gov/employment/empguide/empguide.pdf",
+      "sha256": "b5c4150cb05e758dab9aa9878b3fcf3b328acca34fc756caabbf693ffbe21280",
+      "fetched": "2026-12-30",
+      "pages": 43,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The exact 2026 new employer rate: the agency publishes only the range from 1.0% to 2.6%.",
+    "2027 unemployment wage base, tax table and rates: on December 30, 2026 the agency's page still showed 2026 only."
+  ],
+  "unemployment": {
+    "agency": "Maryland Department of Labor, Division of Unemployment Insurance",
+    "years": {
+      "2026": {
+        "wageBase": 8500,
+        "source": "us-md-ui-rate-2026",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "The agency gives a range, not one figure: \"The tax rate for new employers may range from 1.0% to 2.6%.\" The exact 2026 rate is on the employer's notice. New construction employers headquartered in another state get the average construction rate. Tax Table A is in effect: experience rates run from 0.30% to 7.50%.",
+        "newEmployerRateRange": {
+          "from": 0.01,
+          "to": 0.026
+        }
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "FAMLI",
+      "name": "Family and Medical Leave Insurance",
+      "kind": "leave",
+      "years": {
+        "2026": null,
+        "2027": {
+          "employeeRate": 0.0045,
+          "employerRate": 0.0045,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 865.35,
+          "yearlyMaximumEmployer": 865.35,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-md-famli-2027",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "effectiveTo": "2027-12-31",
+          "totalRate": 0.009,
+          "wageBaseSource": "us-md-irs-p15-2027",
+          "wageBasePage": 2,
+          "note": "Contributions start with wages paid on January 1, 2027."
+        }
+      },
+      "sizeRules": "\"Employers with fewer than 15 total employees, counting both Maryland and out-of-state employees are only responsible for remitting 50% of the contribution rate.\" In 2027 the size is measured each quarter; from 2028 it is the average of the previous 4 quarters.",
+      "splitRules": "Split equally. Employers may pay all or a portion of the employee contribution.",
+      "privatePlan": "A private plan may charge a higher rate, but employees never more than under the state plan. Employers on any plan file wage and hour reports from April 2027.",
+      "exemptions": "Employees can't opt out.",
+      "taxableWages": "Wages up to the social security wage cap."
+    }
+  ],
+  "wageFile": {
+    "format": "CSV, XML, ICESA or EFW2",
+    "note": "Unemployment wage files in BEACON: CSV, XML, ICESA or EFW2. The FAMLI Quarterly Wage and Hour Report is a CSV UTF-8 file (us-md-famli-file).",
+    "source": "us-md-ui-rate-2026"
+  }
+}

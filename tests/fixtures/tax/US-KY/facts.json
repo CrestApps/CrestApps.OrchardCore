@@ -1,0 +1,33 @@
+{
+  "jurisdiction": "US-KY",
+  "status": "unavailable",
+  "gaps": [
+    "revenue.ky.gov answers automated requests with HTTP 403 (checked 2026-12-29 for the 42A003 instructions, the 42A003 (TCF) 2026 formula, the 42A003 (T) tables and the employer payroll withholding page). The refusal was not worked around and no other official address that serves these documents was found.",
+    "Everything is missing: rate and standard deduction for 2026 and 2027, tables, K-4, reciprocity conditions, returns."
+  ],
+  "sources": [],
+  "addressesNotRead": [
+    "https://revenue.ky.gov/Software-Developer/Software%20Development%20Documents/2026%20Withholding%20Tax%20Tables%20-%20Computer%20Formula%2042A003%20(TCF)(10-2025)(2026).pdf",
+    "https://revenue.ky.gov/Forms/42A003-March%202026.pdf",
+    "https://revenue.ky.gov/Forms/42A003.pdf",
+    "https://revenue.ky.gov/Business/Pages/Employer-Payroll-Withholding.aspx",
+    "https://revenue.ky.gov/Forms/2027%2042A804%20(K-4).pdf (2027 K-4 according to a search result)"
+  ],
+  "confirmedByOtherStates": [
+    "Reciprocity between Kentucky and Virginia (daily commuters): US-VA/facts.json (guide p. 12)",
+    "Reciprocity between Kentucky and Illinois: US-IL/facts.json (Publication 130 p. 6)",
+    "Reciprocity between Kentucky and Indiana: US-IN/facts.json (Bulletin #33 p. 1)"
+  ],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "jurisdiction": "US-VI",
+  "sources": [
+    {
+      "id": "us-vi-rates-2027",
+      "agency": "Virgin Islands Department of Labor",
+      "title": "VIDOL announces 2027 unemployment insurance tax rates (with the 2026 wage base)",
+      "edition": "December 29, 2026",
+      "url": "https://www.vidol.gov/2026/12/29/vidol-announces-2027-unemployment-insurance-tax-rates/",
+      "sha256": "08e4d72f70119487a43abd7089c1dff788780538a1140dcda20267018018c54a",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-vi-base-2027",
+      "agency": "Virgin Islands Department of Labor",
+      "title": "VIDOL announces 2027 maximum weekly benefit amount and taxable wage base",
+      "edition": "December 23, 2026",
+      "url": "https://www.vidol.gov/2026/12/23/vidol-announces-2027-unemployment-insurance-maximum-weekly-benefit-amount-and-taxable-wage-base/",
+      "sha256": "937ed8cbd456b3a4a57174e6a98d5ec31bf9fcf588b05887c3112c740a698367",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "The new employer rate for 2026 and 2027: the two announcements read do not give it, and www.vidol.gov then refused the automated requests for the 2026 announcement and the employer handbook (\"Access Denied\"). Addresses to be read by a person: https://www.vidol.gov/2025/12/30/vidol-announces-2026-unemployment-insurance-tax-rates/ and https://www.vidol.gov/wp-content/doluploads/16_141.pdf."
+  ],
+  "unemployment": {
+    "agency": "Virgin Islands Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 32100,
+        "source": "us-vi-rates-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employer rate not found. The annual (average) contribution rate is 4.04%; it is not every employer's rate."
+      },
+      "2027": {
+        "wageBase": 33000,
+        "source": "us-vi-rates-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employer rate not found. The annual (average) contribution rate is 4.00%: base rate 2.00% and solvency rate 2.00%. It is not every employer's rate."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refused further automated requests.",
+    "source": ""
+  }
+}

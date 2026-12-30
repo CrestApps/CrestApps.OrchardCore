@@ -1,0 +1,245 @@
+{
+  "jurisdiction": "US-WA",
+  "sources": [
+    {
+      "id": "us-wa-ui-rates-2026",
+      "agency": "Washington State Employment Security Department",
+      "title": "How we determine tax rates",
+      "edition": "2026",
+      "url": "https://esd.wa.gov/employer-requirements/unemployment-taxes/how-we-determine-tax-rates",
+      "sha256": "59bbdee0279c052ae72f06ddcc5b87af5b7ce14d574e99ccc991472bce36f1f2",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-wa-wage-base-2027",
+      "agency": "Washington State Employment Security Department",
+      "title": "Taxable wage base (2026 and 2027)",
+      "edition": "2027",
+      "url": "https://esd.wa.gov/node/1254",
+      "sha256": "24177efa35aeec2ba7852f308c8aae75db850c30a763250eac78546b88136c82",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-wa-tax-table-2027",
+      "agency": "Washington State Employment Security Department",
+      "title": "2027 tax rate table and formulas",
+      "edition": "updated 12/9/2026",
+      "url": "https://esd.wa.gov/media/pdf/4819/2027-tax-rate-table-qualified-and-deliquent-employers-formulas-and-dpcpdf",
+      "sha256": "9e7271798fd8d5577eb74a9e004c8ffed2dfdcdab1646d502f52d45540957440",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-wa-toolkit",
+      "agency": "Washington State Employment Security Department, Paid Leave",
+      "title": "Employer Wage Reporting and Premiums Toolkit",
+      "edition": "v26.1, December 2026",
+      "url": "https://paidleave.wa.gov/app/uploads/2021/12/Employer-Wage-Reporting-and-Premiums-Toolkit-v26.1-2026.12.04.pdf",
+      "sha256": "9bd6dd96cb8f079175e873d9b5f9608b4a2cec7bf6ce4e946ded574f3bb3ece5",
+      "fetched": "2026-12-29",
+      "pages": 31,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-wa-paid-leave-2026",
+      "agency": "Washington State Employment Security Department, Paid Leave",
+      "title": "Estimate your Paid Leave payments",
+      "edition": "2026",
+      "url": "https://paidleave.wa.gov/estimate-your-paid-leave-payments/",
+      "sha256": "2343be6f7c9de984aa444133218cff6a0407019ed080a487dad1d2267e5854a3",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-wa-lni-2027",
+      "agency": "Washington State Department of Labor and Industries",
+      "title": "2027 workers' compensation rates notice",
+      "edition": "2027",
+      "url": "https://www.lni.wa.gov/insurance/rates-risk-classes/rates-for-workers-compensation/rates-notice",
+      "sha256": "3833a978cafbef642935677f10545cce53d1bb5597618f2fc1d08b527db9974b",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-wa-eams",
+      "agency": "Washington State Employment Security Department",
+      "title": "Importing wage files in EAMS",
+      "edition": "undated web page",
+      "url": "https://esd.wa.gov/employer-requirements/quarterly-reports/importing-wage-files-employer-account-management-system-eams",
+      "sha256": "e9d6bf48d3e50ba15e831439114402ad7f91f4fbd65663f9af444749c389a276",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "2027 new employer unemployment rate: not in the 2027 table that was read, and on December 30, 2026 the \"How we determine tax rates\" page still shows the 2026 rule only.",
+    "L&I hourly rates per risk class are in rules on apps.leg.wa.gov, which the network settings do not allow.",
+    "The historic table in the toolkit (p. 27) shows 0.2724 as the 2026 employer share, but its own calculation and the 2026 page use 0.2857. 0.2857 is recorded."
+  ],
+  "unemployment": {
+    "agency": "Washington State Employment Security Department",
+    "years": {
+      "2026": {
+        "wageBase": 78200,
+        "source": "us-wa-ui-rates-2026",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employers pay 115% of the average rate for all businesses in their industry, at least 1%."
+      },
+      "2027": {
+        "wageBase": 82000,
+        "source": "us-wa-wage-base-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "New employer rate not found for 2027. Flat social cost 0.6% in the 2027 table."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Employment Administration Fund",
+        "code": "EAF",
+        "rate": null,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-wa-ui-rates-2026",
+        "includedInNewEmployerRate": null,
+        "range": [
+          0.0002,
+          0.0003
+        ],
+        "note": "0.02% to 0.03%, by rate class."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Paid Family and Medical Leave",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.00807159,
+          "employerRate": 0.00322841,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 1489.21,
+          "yearlyMaximumEmployer": 595.64,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-wa-paid-leave-2026",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0113,
+          "employeeShare": 0.7143,
+          "employerShare": 0.2857,
+          "note": "employeeRate and employerRate are computed: totalRate x the published share."
+        },
+        "2027": {
+          "employeeRate": 0.008484,
+          "employerRate": 0.003516,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 1631.47,
+          "yearlyMaximumEmployer": 676.13,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-wa-toolkit",
+          "page": 20,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.012,
+          "employeeShare": 0.707,
+          "employerShare": 0.293,
+          "note": "employeeRate and employerRate are computed: totalRate x the published share."
+        }
+      },
+      "sizeRules": "Businesses with fewer than 50 employees (as calculated by the department) are exempt from the employer share, but still send the employee share. They must pay it for a period after receiving a small business grant (toolkit, p. 18).",
+      "splitRules": "The toolkit multiplies wages x total rate x share and rounds each result to two decimals. An employer may pay some or all of the employee share. Missed employee premiums can't be collected later.",
+      "privatePlan": "Voluntary plans are allowed with approval.",
+      "exemptions": "Federal employees; federally recognized tribes and self-employed individuals unless they opt in (p. 5).",
+      "taxableWages": "Gross wages without tips, up to the social security cap."
+    },
+    {
+      "code": "LTC",
+      "name": "WA Cares Fund (long-term care)",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0058,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-wa-toolkit",
+          "page": 19
+        },
+        "2027": {
+          "employeeRate": 0.0058,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-wa-toolkit",
+          "page": 19
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Employees are responsible for the full premium.",
+      "privatePlan": "None.",
+      "exemptions": "Employees with an approved exemption letter; the employer stops deducting from the letter's effective date (p. 8). The groups excluded from Paid Leave (p. 5).",
+      "taxableWages": "Gross wages without tips. No cap."
+    },
+    {
+      "code": "WC",
+      "name": "L&I workers' compensation premium",
+      "kind": "other",
+      "years": {
+        "2026": null,
+        "2027": {
+          "employeeRate": null,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-wa-lni-2027",
+          "page": 1,
+          "note": "Average increase of 4.9% for 2027. The hourly rate depends on the risk class and the employer's experience, so no single rate exists."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Workers and employers each pay one-half of the medical aid, Stay at Work and supplemental pension parts; the employer pays all of the accident fund.",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": "Hours worked, by risk class."
+    }
+  ],
+  "wageFile": {
+    "format": "CSV",
+    "note": "Unemployment (EAMS): CSV preferred, also tab-delimited text and Excel; MMREF is not accepted. Paid Leave and WA Cares: CSV or ICESA (toolkit).",
+    "source": "us-wa-eams"
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "jurisdiction": "US-ME",
+  "sources": [
+    {
+      "id": "us-me-ui-rates-2026",
+      "agency": "Maine Department of Labor",
+      "title": "Unemployment tax rates",
+      "edition": "2026",
+      "url": "https://www.maine.gov/unemployment/docs/2026/employers/uitaxrates2026.pdf",
+      "sha256": "4427cc30699861fae9ad74ed74087e01e20d6c77e80e6a17e6c427f7233383a2",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-uc1-instructions-2026",
+      "agency": "Maine Department of Labor",
+      "title": "ME UC-1 instructions",
+      "edition": "2026",
+      "url": "https://www.maine.gov/unemployment/docs/2026/employers/2026_ME_UC1_instructions.pdf",
+      "sha256": "4fa191a6a63e8adc2df53a86f1db16506559455171f46586f9ef63a9ac910a8d",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-pfml-faq-2026",
+      "agency": "Maine Department of Labor",
+      "title": "Paid Family and Medical Leave: employer FAQ",
+      "edition": "July 2026",
+      "url": "https://www.maine.gov/paidleave/docs/2026/employers/faq/employerFAQenglish.pdf",
+      "sha256": "10c6b972b5daae6ba82c0a9b6a5123ae3346d028c3f65fc841d0740df201b2b9",
+      "fetched": "2026-12-29",
+      "pages": 22,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-me-pfml-premiums",
+      "agency": "Maine Department of Labor",
+      "title": "What employers need to know: premiums and counting employees",
+      "edition": "see document",
+      "url": "https://www.maine.gov/paidleave/docs/2026/employers/WhatEmployersNeedtoKnowPremiumsandCountingEmployees.pdf",
+      "sha256": "1930890331d28fe781c9154a75baa9b21fba8026f05f1c650dccdd6988e7a6f8",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-me-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "2027 unemployment rates, wage base and assessments: www.maine.gov refused every request on December 29 and 30, 2026 (403, CloudFront \"Request blocked\"). Address to be read by a person: https://www.maine.gov/labor/news_events/article.shtml?id=13365725.",
+    "The 2026 UC-1 instructions (p. 6) give UPAF as 0.16%, but the 2026 rate table gives 0.17%. The rate table is recorded."
+  ],
+  "unemployment": {
+    "agency": "Maine Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 12000,
+        "source": "us-me-uc1-instructions-2026",
+        "page": 4,
+        "newEmployerRate": 0.0223,
+        "rateNote": "Contribution rate alone; with CSSF and UPAF the combined rate is 2.54%.",
+        "rateSource": "us-me-ui-rates-2026",
+        "ratePage": 1
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Competitive Skills Scholarship Fund",
+        "code": "CSSF",
+        "rate": 0.0014,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-me-ui-rates-2026",
+        "includedInNewEmployerRate": false
+      },
+      {
+        "name": "Unemployment Program Administrative Fund",
+        "code": "UPAF",
+        "rate": 0.0017,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-me-ui-rates-2026",
+        "includedInNewEmployerRate": false
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Maine Paid Family and Medical Leave",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.005,
+          "employerRate": 0.005,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 922.5,
+          "yearlyMaximumEmployer": 922.5,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-me-pfml-faq-2026",
+          "page": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.01,
+          "totalRateSmallEmployer": 0.005,
+          "wageBaseSource": "us-me-irs-p15-2026",
+          "wageBasePage": 2,
+          "note": "Rates for an employer with 15 or more employees. The premium rate is set for 2025 to 2027."
+        },
+        "2027": {
+          "employeeRate": 0.005,
+          "employerRate": 0.005,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 961.5,
+          "yearlyMaximumEmployer": 961.5,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-me-pfml-faq-2026",
+          "page": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.01,
+          "totalRateSmallEmployer": 0.005,
+          "wageBaseSource": "us-me-irs-p15-2027",
+          "wageBasePage": 2,
+          "note": "Rates for an employer with 15 or more employees. The premium rate is set for 2025 to 2027."
+        }
+      },
+      "sizeRules": "15 or more Maine employees paid in 20 or more weeks: 1.0% of wages. Less than 15: 0.5% of wages. Counted once a year over the 12 months that end on September 30.",
+      "splitRules": "15 or more: up to half of the premium (0.5% of wages) may be deducted from employees. Less than 15: all or a portion of the 0.5% may be deducted.",
+      "privatePlan": "An approved private plan may replace the state plan.",
+      "exemptions": "Self-employed individuals and tribal governments may opt in.",
+      "taxableWages": "All compensation, including tips, gratuities, severance, terminal pay, commissions and bonuses, up to the social security wage base."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "The paid leave bulk wage report specification was not found (the address tried answers page not found), and the unemployment wage file was not read.",
+    "source": ""
+  }
+}

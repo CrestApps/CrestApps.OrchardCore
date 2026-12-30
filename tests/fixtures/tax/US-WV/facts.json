@@ -1,0 +1,564 @@
+{
+  "jurisdiction": "US-WV",
+  "status": "complete",
+  "gaps": [
+    "The tables give no first payroll date and no rounding rule.",
+    "No 2027 edition was found on the forms page on 2026-12-29; it lists only the March 2026 tables.",
+    "No default for an employee without a certificate and no supplemental (bonus) rule in the documents read.",
+    "The plan names IT-100.1A; the current documents are IT-100.2A (percentage method) and IT-100.2B (tables)."
+  ],
+  "sources": [
+    {
+      "id": "us-wv-it100-2a-2026",
+      "agency": "West Virginia Tax Division",
+      "title": "IT-100.2A, Tables for Percentage Method of Withholding",
+      "edition": "March 2026",
+      "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf",
+      "sha256": "c103bacc00f5d3c6c02ce3831c76d328e3ada5ee8af3746a48100b9001ee68b2",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "effectiveNote": "The form prints only \"March 2026\". The Tax Division says the rate cut (SB 392, signed 2026-03-31) is retroactive to 2026-01-01 and that the tables \"have been updated for the 2026 tax year\". No first payroll date is given."
+    },
+    {
+      "id": "us-wv-it100-2b-2026",
+      "agency": "West Virginia Tax Division",
+      "title": "IT-100.2B, Employer's Withholding Tax Tables",
+      "edition": "March 2026",
+      "url": "https://tax.wv.gov/Documents/Withholding/it100.2b.pdf",
+      "sha256": "1db9c2effbfcd02ac5200b0614e6e5a2e9ca0a64aefcbb2291f06af6044058f0",
+      "fetched": "2026-12-29",
+      "pages": 25,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-it104",
+      "agency": "West Virginia Tax Division",
+      "title": "WV IT-104, Employee's Withholding Exemption Certificate, with IT-104NR",
+      "edition": "Rev. 03/2023",
+      "url": "https://tax.wv.gov/Documents/Withholding/it104.pdf",
+      "sha256": "d1db0a2bbfc289e126c92ea759bcc31cc0208f54a6b93a56b37c58af76ec4f08",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-it104-1",
+      "agency": "West Virginia Tax Division",
+      "title": "IT-104.1, Low-Income Earned Income Exclusion Certificate",
+      "edition": "Rev. 03/2023",
+      "url": "https://tax.wv.gov/Documents/PIT/it104.1.pdf",
+      "sha256": "c1802244a337e13de2354ac38e0c72310ab82feb703211e718ce9d9d1384237a",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-tsd381",
+      "agency": "West Virginia Tax Division",
+      "title": "TSD 381, Withholding Information for Employers",
+      "edition": "Rev. September 2025",
+      "url": "https://tax.wv.gov/Documents/TSD/tsd381.pdf",
+      "sha256": "015823d0e17e759ca8cee080e3067563b66b15e4b85a139c4c2d2d1022c8b99e",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-ratecut-2026",
+      "agency": "West Virginia Tax Division",
+      "title": "2026 Income Tax Rate Cut (web page)",
+      "edition": "2026",
+      "url": "https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx",
+      "sha256": "da870bb5a2c2868c26aa584c23f4249fc5af73079b6c6c4b6f12d9afdad9948b",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-wv-it100-2a-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Choose the table set: \"Optional one earner/one job\" (single, head of household or married with nonemployed spouse) only when the employee checked line 5 of IT-104; otherwise \"Two earner/two or more jobs\". [IT-100.2A p. 1, 3; IT-104 line 5]",
+        "Taxable wage = gross wage - the exemption amount of the pay period x the exemptions claimed on line 4. [p. 1-4]",
+        "Tax = base amount of the bracket + rate x (taxable wage - lower limit of the bracket). [p. 1-4]",
+        "Add the extra amount per pay period from line 6 of IT-104."
+      ],
+      "statuses": [
+        "two",
+        "one"
+      ],
+      "figures": {
+        "exemptionPerPeriod": {
+          "weekly": {
+            "value": 38.46,
+            "page": "1-4"
+          },
+          "biweekly": {
+            "value": 76.92,
+            "page": "1-4"
+          },
+          "semimonthly": {
+            "value": 83.33,
+            "page": "1-4"
+          },
+          "monthly": {
+            "value": 166.67,
+            "page": "1-4"
+          },
+          "annual": {
+            "value": 2000,
+            "page": "1-4"
+          },
+          "daily": {
+            "value": 7.66,
+            "page": "1-4"
+          }
+        }
+      },
+      "brackets": {
+        "weekly/two": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 144,
+            "rate": 0.0281,
+            "base": 3.04
+          },
+          {
+            "over": 361,
+            "rate": 0.0316,
+            "base": 9.13
+          },
+          {
+            "over": 577,
+            "rate": 0.0422,
+            "base": 15.95
+          },
+          {
+            "over": 866,
+            "rate": 0.0458,
+            "base": 28.14
+          }
+        ],
+        "biweekly/two": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 289,
+            "rate": 0.0281,
+            "base": 6.09
+          },
+          {
+            "over": 722,
+            "rate": 0.0316,
+            "base": 18.25
+          },
+          {
+            "over": 1154,
+            "rate": 0.0422,
+            "base": 31.9
+          },
+          {
+            "over": 1731,
+            "rate": 0.0458,
+            "base": 56.27
+          }
+        ],
+        "semimonthly/two": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 313,
+            "rate": 0.0281,
+            "base": 6.6
+          },
+          {
+            "over": 782,
+            "rate": 0.0316,
+            "base": 19.77
+          },
+          {
+            "over": 1250,
+            "rate": 0.0422,
+            "base": 34.58
+          },
+          {
+            "over": 1875,
+            "rate": 0.0458,
+            "base": 60.95
+          }
+        ],
+        "monthly/two": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 625,
+            "rate": 0.0281,
+            "base": 13.18
+          },
+          {
+            "over": 1562,
+            "rate": 0.0316,
+            "base": 39.53
+          },
+          {
+            "over": 2500,
+            "rate": 0.0422,
+            "base": 69.15
+          },
+          {
+            "over": 3750,
+            "rate": 0.0458,
+            "base": 121.91
+          }
+        ],
+        "annual/two": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 7500,
+            "rate": 0.0281,
+            "base": 158.25
+          },
+          {
+            "over": 18750,
+            "rate": 0.0316,
+            "base": 474.38
+          },
+          {
+            "over": 30000,
+            "rate": 0.0422,
+            "base": 829.88
+          },
+          {
+            "over": 45000,
+            "rate": 0.0458,
+            "base": 1462.88
+          }
+        ],
+        "daily/two": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 29,
+            "rate": 0.0281,
+            "base": 0.6
+          },
+          {
+            "over": 72,
+            "rate": 0.0316,
+            "base": 1.82
+          },
+          {
+            "over": 115,
+            "rate": 0.0422,
+            "base": 3.17
+          },
+          {
+            "over": 173,
+            "rate": 0.0458,
+            "base": 5.61
+          }
+        ],
+        "weekly/one": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 192,
+            "rate": 0.0281,
+            "base": 4.05
+          },
+          {
+            "over": 481,
+            "rate": 0.0316,
+            "base": 12.17
+          },
+          {
+            "over": 769,
+            "rate": 0.0422,
+            "base": 21.27
+          },
+          {
+            "over": 1154,
+            "rate": 0.0458,
+            "base": 37.52
+          }
+        ],
+        "biweekly/one": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 385,
+            "rate": 0.0281,
+            "base": 8.12
+          },
+          {
+            "over": 962,
+            "rate": 0.0316,
+            "base": 24.34
+          },
+          {
+            "over": 1538,
+            "rate": 0.0422,
+            "base": 42.54
+          },
+          {
+            "over": 2308,
+            "rate": 0.0458,
+            "base": 75.03
+          }
+        ],
+        "semimonthly/one": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 417,
+            "rate": 0.0281,
+            "base": 8.8
+          },
+          {
+            "over": 1042,
+            "rate": 0.0316,
+            "base": 26.36
+          },
+          {
+            "over": 1667,
+            "rate": 0.0422,
+            "base": 46.11
+          },
+          {
+            "over": 2500,
+            "rate": 0.0458,
+            "base": 81.26
+          }
+        ],
+        "monthly/one": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 833,
+            "rate": 0.0281,
+            "base": 17.58
+          },
+          {
+            "over": 2083,
+            "rate": 0.0316,
+            "base": 52.7
+          },
+          {
+            "over": 3333,
+            "rate": 0.0422,
+            "base": 92.2
+          },
+          {
+            "over": 5000,
+            "rate": 0.0458,
+            "base": 162.55
+          }
+        ],
+        "annual/one": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 10000,
+            "rate": 0.0281,
+            "base": 211
+          },
+          {
+            "over": 25000,
+            "rate": 0.0316,
+            "base": 632.5
+          },
+          {
+            "over": 40000,
+            "rate": 0.0422,
+            "base": 1106.5
+          },
+          {
+            "over": 60000,
+            "rate": 0.0458,
+            "base": 1950.5
+          }
+        ],
+        "daily/one": [
+          {
+            "over": 0,
+            "rate": 0.0211,
+            "base": 0
+          },
+          {
+            "over": 38,
+            "rate": 0.0281,
+            "base": 0.8
+          },
+          {
+            "over": 96,
+            "rate": 0.0316,
+            "base": 2.43
+          },
+          {
+            "over": 153,
+            "rate": 0.0422,
+            "base": 4.23
+          },
+          {
+            "over": 230,
+            "rate": 0.0458,
+            "base": 7.48
+          }
+        ],
+        "_page": "1-4",
+        "_note": "Printed limits and base amounts for each pay period; \"base\" is the printed amount at the lower limit. two = two earner/two or more jobs, one = optional one earner/one job."
+      },
+      "noCertificate": "Not stated in IT-100.2A, IT-100.2B, IT-104 or TSD 381.",
+      "supplemental": "Bonuses are compensation subject to withholding [TSD 381 p. 1]; no flat rate or method is given.",
+      "rounding": "Not stated. The wage tables are in whole dollars and match rounding to the nearest dollar.",
+      "extraNotes": [
+        "Compensation subject to federal withholding is subject to West Virginia withholding. [TSD 381 p. 1]",
+        "The daily exemption is printed as $7.66 (2,000 / 260 is 7.69). Use the printed amount.",
+        "Rates come from SB 392, signed 2026-03-31, code in force 2026-06-12, retroactive to 2026-01-01. [2026 Income Tax Rate Cut page]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "WV IT-104",
+    "edition": "Rev. 03/2023",
+    "source": "us-wv-it104",
+    "fields": [
+      {
+        "name": "Exemptions",
+        "label": "Add the number of exemptions which you have claimed above and enter the total (line 4)",
+        "kind": "count"
+      },
+      {
+        "name": "LowerRate",
+        "label": "If you are Single, Head of Household, or Married and your spouse does not work, and you are receiving wages from only one job, and you wish to have your tax withheld at a lower rate, check here (line 5)",
+        "kind": "bool"
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional withholding per pay period under agreement with employer (line 6)",
+        "kind": "amount"
+      },
+      {
+        "name": "NonresidentState",
+        "label": "IT-104NR: I am a legal resident of the state of ... (Kentucky, Maryland, Ohio, Pennsylvania, Virginia, or military spouse)",
+        "kind": "choice",
+        "values": [
+          "US-KY",
+          "US-MD",
+          "US-OH",
+          "US-PA",
+          "US-VA",
+          "Military spouse"
+        ]
+      },
+      {
+        "name": "LowIncomeExclusion",
+        "label": "IT-104.1: my federal adjusted gross income will be $10,000 or less ($5,000 or less if married filing separately); do not withhold on up to $10,000 of wages ($5,000) in the calendar year",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "IT-104NR: the employee reports a change within ten days; no yearly renewal is stated. IT-104.1 is worded for \"the current calendar year\"."
+  },
+  "residency": {
+    "nonresidents": "Withheld on wages for work in West Virginia, like residents. Not required for a nonresident who works 30 days or less in the state, works in more than one state, is not a professional athlete, entertainer or public figure, and whose home state has a similar exclusion or no income tax. [TSD 381 p. 1]",
+    "reciprocity": [
+      {
+        "state": "US-KY",
+        "certificate": "WV IT-104NR (page 2 of WV IT-104)",
+        "page": 2
+      },
+      {
+        "state": "US-MD",
+        "certificate": "WV IT-104NR (page 2 of WV IT-104)",
+        "page": 2
+      },
+      {
+        "state": "US-OH",
+        "certificate": "WV IT-104NR (page 2 of WV IT-104)",
+        "page": 2
+      },
+      {
+        "state": "US-PA",
+        "certificate": "WV IT-104NR (page 2 of WV IT-104)",
+        "page": 2
+      },
+      {
+        "state": "US-VA",
+        "certificate": "WV IT-104NR (page 2 of WV IT-104)",
+        "page": 2
+      }
+    ],
+    "residentCredit": "Not stated in these documents.",
+    "convenience": "None stated. Employers may track work places daily or take a written estimate of days in the state from the employee. [TSD 381 p. 1]"
+  },
+  "pretax": "Follows federal withholding: \"Compensation subject to Federal withholding is subject to West Virginia withholding.\" No list of deductions. [TSD 381 p. 1]",
+  "returns": {
+    "forms": [
+      "IT-101V payment: by the 15th of the following month. [TSD 381 p. 1]",
+      "IT-101Q quarterly return: employees, wages, West Virginia tax withheld, liability for each month, payments, balance; by the last day of the month after the quarter. [TSD 381 p. 1; IT-101Q]",
+      "IT-101A annual return by January 31, for employers who withhold less than $600 a year or have certain domestic employees. [TSD 381 p. 1]",
+      "IT-103 year-end reconciliation with the state copies of W-2 by January 31. [TSD 381 p. 1]",
+      "Electronic filing for 10 or more employees or when a payroll service is used, periods after 2024-12-31. [TSD 381 p. 1]"
+    ],
+    "w2": "By January 31, in the SSA EFW2 layout. [TSD 381 p. 1]"
+  },
+  "check": {
+    "cells": 10648,
+    "matched": 10643,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": [
+      "p.4 weekly two-earner 540-550, 10 allowances: table 3, printed percentage table gives 3.5008; annual table / pay periods gives 3.4972, which matches",
+      "p.7 biweekly two-earner 1420-1520, 3 allowances: table 36, printed percentage table gives 35.4971; annual table / pay periods gives 35.5215, which matches",
+      "p.10 semimonthly two-earner 1140-1160, 3 allowances: table 24, printed percentage table gives 23.4991; annual table / pay periods gives 23.5181, which matches",
+      "p.19 biweekly one-earner 1300-1320, 10 allowances: table 13, printed percentage table gives 12.4980; annual table / pay periods gives 12.5033, which matches",
+      "p.24 monthly one-earner 2140-2180, 2 allowances: table 45, printed percentage table gives 45.5018; annual table / pay periods gives 45.4960, which matches",
+      "All differences are $1. They come from the rounded limits and base amounts printed in the period tables."
+    ]
+  }
+}

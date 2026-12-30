@@ -1,0 +1,76 @@
+{
+  "name": "IncomeTaxUnitedStatesIllinois2027",
+  "displayName": "United States Payroll Taxes: Illinois for 2027",
+  "description": "Adds Illinois's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-IL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "illinois"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4wf6mcxfrk72e42h8hp08anamj",
+          "TaxCode": "US-IL-SIT",
+          "Name": "Illinois income tax",
+          "Jurisdiction": "US-IL",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "SupplementalRate": 4.95,
+          "Parameters": {
+            "Rate": 4.95,
+            "Allowance": 3025,
+            "Allowance:AdditionalAllowances": 1000
+          },
+          "SourceId": "us-il-700t-2027",
+          "SourcePage": "3-6, 11, 15, 19",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4fxx6hn5g3j939gevfcxf60dnx",
+          "TaxCode": "US-IL-SUI",
+          "Name": "Illinois unemployment insurance",
+          "Jurisdiction": "US-IL",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 3.75,
+          "WageBase": 14592,
+          "SourceId": "us-il-ea50-2027",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

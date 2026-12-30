@@ -1,0 +1,52 @@
+{
+  "jurisdiction": "US-RI",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base, new employer rate and Job Development Fund assessment for 2026 and 2027: dlt.ri.gov refuses automated requests (403, Cloudflare check). Address of the 2026 figures, to be read by a person: https://dlt.ri.gov/press-releases/2026-tax-rates-unemployment-insurance-and-temporary-disability-insurance.",
+    "Temporary Disability Insurance (with Temporary Caregiver Insurance) rate and wage base for 2026 and 2027: same site and same press release. tax.ri.gov also answers 403."
+  ],
+  "unemployment": {
+    "agency": "Rhode Island Department of Labor and Training",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Temporary Disability Insurance (with Temporary Caregiver Insurance)",
+      "kind": "disability",
+      "years": {
+        "2026": null,
+        "2027": null
+      },
+      "sizeRules": "",
+      "splitRules": "",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": ""
+    },
+    {
+      "code": "JDF",
+      "name": "Job Development Fund",
+      "kind": "training",
+      "years": {
+        "2026": null,
+        "2027": null
+      },
+      "sizeRules": "",
+      "splitRules": "",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": ""
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

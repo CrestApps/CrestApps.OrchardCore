@@ -1,0 +1,138 @@
+{
+  "name": "IncomeTaxUnitedStatesKansas2027",
+  "displayName": "United States Payroll Taxes: Kansas for 2027",
+  "description": "Adds Kansas's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-KS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "kansas"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "444w2rsbeyfnzf3mgy5nbp61tz",
+          "Name": "Kansas income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3605,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3605,
+              "Maximum": 26605,
+              "Rate": 0.052,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 26605,
+              "Maximum": null,
+              "Rate": 0.0558,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4d5jp8xexfez5nr7ht8w5d34az",
+          "Name": "Kansas income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8240,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8240,
+              "Maximum": 54240,
+              "Rate": 0.052,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 54240,
+              "Maximum": null,
+              "Rate": 0.0558,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "46qeag9tbhe432ymp27v2qfqbf",
+          "TaxCode": "US-KS-SIT",
+          "Name": "Kansas income tax",
+          "Jurisdiction": "US-KS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 5,
+          "Tables": {
+            "Brackets.Single": "444w2rsbeyfnzf3mgy5nbp61tz",
+            "Brackets.Married": "4d5jp8xexfez5nr7ht8w5d34az"
+          },
+          "Parameters": {
+            "FirstAllowance": 9160,
+            "FirstAllowances": 1,
+            "FirstAllowances.Married": 2,
+            "Allowance": 2320,
+            "RoundTo": 1,
+            "FirstAllowance/52": 176.15,
+            "FirstAllowance/26": 352.31,
+            "FirstAllowance/24": 381.67,
+            "FirstAllowance/12": 763.33,
+            "FirstAllowance/4": 2290,
+            "FirstAllowance/2": 4580,
+            "Allowance/52": 44.62,
+            "Allowance/26": 89.23,
+            "Allowance/24": 96.67,
+            "Allowance/12": 193.33,
+            "Allowance/4": 580,
+            "Allowance/2": 1160
+          },
+          "SourceId": "us-ks-kw100-2024",
+          "SourcePage": "6, 20",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

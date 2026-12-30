@@ -1,0 +1,248 @@
+{
+  "name": "IncomeTaxUnitedStatesHawaii2027",
+  "displayName": "United States Payroll Taxes: Hawaii for 2027",
+  "description": "Adds Hawaii's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-HI. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "hawaii"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "48n0m3e9bt1kz87wat7vv2hr10",
+          "Name": "Hawaii income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 9600,
+              "Rate": 0.014,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 9600,
+              "Maximum": 14400,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 134
+            },
+            {
+              "Minimum": 14400,
+              "Maximum": 19200,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 288
+            },
+            {
+              "Minimum": 19200,
+              "Maximum": 24000,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 552
+            },
+            {
+              "Minimum": 24000,
+              "Maximum": 36000,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 859
+            },
+            {
+              "Minimum": 36000,
+              "Maximum": 48000,
+              "Rate": 0.072,
+              "FixedAmount": 0,
+              "BaseAmount": 1675
+            },
+            {
+              "Minimum": 48000,
+              "Maximum": 125000,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 2539
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": null,
+              "Rate": 0.079,
+              "FixedAmount": 0,
+              "BaseAmount": 8391
+            }
+          ]
+        },
+        {
+          "ItemId": "49a9376ea9ty5crnvbn6qa6m1k",
+          "Name": "Hawaii income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 19200,
+              "Rate": 0.014,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 19200,
+              "Maximum": 28800,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 269
+            },
+            {
+              "Minimum": 28800,
+              "Maximum": 38400,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 576
+            },
+            {
+              "Minimum": 38400,
+              "Maximum": 48000,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 1104
+            },
+            {
+              "Minimum": 48000,
+              "Maximum": 72000,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 1718
+            },
+            {
+              "Minimum": 72000,
+              "Maximum": 96000,
+              "Rate": 0.072,
+              "FixedAmount": 0,
+              "BaseAmount": 3350
+            },
+            {
+              "Minimum": 96000,
+              "Maximum": 250000,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 5078
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": null,
+              "Rate": 0.079,
+              "FixedAmount": 0,
+              "BaseAmount": 16782
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4wrv305b3y9qv2sfky58dqjpnw",
+          "TaxCode": "US-HI-SIT",
+          "Name": "Hawaii income tax",
+          "Jurisdiction": "US-HI",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets.Single": "48n0m3e9bt1kz87wat7vv2hr10",
+            "Brackets.Married": "49a9376ea9ty5crnvbn6qa6m1k"
+          },
+          "Parameters": {
+            "StandardDeduction": 4350,
+            "Allowance": 1144
+          },
+          "SourceId": "us-hi-booklet-a-2025rev",
+          "SourcePage": "14, 20-25",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4dzhgvtnxbq4db164432dna0rs",
+          "TaxCode": "US-HI-SUI",
+          "Name": "Hawaii unemployment insurance",
+          "Jurisdiction": "US-HI",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1.9,
+          "WageBase": 67200,
+          "SourceId": "us-hi-ui-rates",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "48b5pahwwkz9p3bnf6msf256z1",
+          "TaxCode": "US-HI-ET",
+          "Name": "Hawaii employment and training assessment",
+          "Jurisdiction": "US-HI",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.01,
+          "WageBase": 67200,
+          "SourceId": "us-hi-ui-rates",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4p5ercar802rwwqafew1wf5vex",
+          "TaxCode": "US-HI-TDI",
+          "Name": "Hawaii temporary disability insurance",
+          "Jurisdiction": "US-HI",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 0.5,
+          "WeeklyMaximum": 7.82,
+          "Program": "US-HI-TDI",
+          "SourceId": "us-hi-dcd-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

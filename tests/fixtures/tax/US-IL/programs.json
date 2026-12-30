@@ -1,0 +1,101 @@
+{
+  "jurisdiction": "US-IL",
+  "sources": [
+    {
+      "id": "us-il-ea50-2026",
+      "agency": "Illinois Department of Employment Security",
+      "title": "EA-50, state experience factor and employers' UI contribution rates",
+      "edition": "2026",
+      "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50_2026.pdf",
+      "sha256": "4b66ca453cfa1b7455929ef971ad25c17fbea454272c73c934e2228480bebd69",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-il-ea50-2027",
+      "agency": "Illinois Department of Employment Security",
+      "title": "EA-50, state experience factor and employers' UI contribution rates",
+      "edition": "2027 (11/2026)",
+      "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/EA-50-2027.pdf",
+      "sha256": "62dfced7d7f3555da4f1a259307387fd8e03e148f89601e3809678933bbb068c",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-il-rate-history",
+      "agency": "Illinois Department of Employment Security",
+      "title": "UI tax rates, 2017 to 2027",
+      "edition": "2027",
+      "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/ui-tax-rates-2027.pdf",
+      "sha256": "ea254d4e0ca1805420a656d763285dc47b0bc5337cacdd5e6a893871d5fa576b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-il-icesa",
+      "agency": "Illinois Department of Employment Security",
+      "title": "IDES ICESA file format",
+      "edition": "undated guide",
+      "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/ides-iceasa.pdf",
+      "sha256": "f3b59352814bc01094f75fe376045d2dba5fae2ba2ef98a5882db51adc3b5f69",
+      "fetched": "2026-12-30",
+      "pages": 20,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [],
+  "unemployment": {
+    "agency": "Illinois Department of Employment Security",
+    "years": {
+      "2026": {
+        "wageBase": 14250,
+        "source": "us-il-ea50-2026",
+        "page": 5,
+        "newEmployerRate": 0.0335,
+        "rateNote": "Entry rate, fund building rate included. NAICS sector 56 (administrative support and waste management): 3.450%. An employer with quarterly wages under $50,000 pays at most 5.4%.",
+        "rateSource": "us-il-ea50-2026",
+        "ratePage": 3
+      },
+      "2027": {
+        "wageBase": 14592,
+        "source": "us-il-ea50-2027",
+        "page": 5,
+        "newEmployerRate": 0.0375,
+        "rateNote": "Entry rate, fund building rate included. No NAICS sector has a higher entry rate in 2027. An employer with quarterly wages under $50,000 pays at most 5.4%.",
+        "rateSource": "us-il-ea50-2027",
+        "ratePage": 3
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Fund building rate",
+        "code": "FBR",
+        "rate": 0.0055,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-il-rate-history",
+        "page": 1,
+        "includedInNewEmployerRate": true,
+        "years": {
+          "2026": 0.0055,
+          "2027": 0.0055
+        },
+        "note": "Part of every rate, the entry rate included."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "ICESA file of 276-character lines. The agency also accepts a quarterly CSV file.",
+    "source": "us-il-icesa"
+  }
+}

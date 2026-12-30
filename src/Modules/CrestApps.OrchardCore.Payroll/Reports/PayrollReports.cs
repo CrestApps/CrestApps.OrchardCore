@@ -193,7 +193,7 @@ public sealed class PayrollSummaryReport : PayrollReportBase, IReport
         }
 
         var rows = statements
-            .SelectMany(statement => statement.Lines.Select(line => (statement.Currency, Line: line)))
+            .SelectMany(statement => statement.Lines.Where(line => !line.IsRecordOnly).Select(line => (statement.Currency, Line: line)))
             .GroupBy(entry => (entry.Line.Type, entry.Line.Payer, Name: entry.Line.Description ?? entry.Line.TaxCode ?? entry.Line.PayCodeId, entry.Currency))
             .OrderBy(group => group.Key.Type)
             .ThenBy(group => group.Key.Name, StringComparer.CurrentCultureIgnoreCase)

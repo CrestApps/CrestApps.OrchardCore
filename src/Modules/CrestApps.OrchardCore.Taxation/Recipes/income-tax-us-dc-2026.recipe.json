@@ -1,0 +1,88 @@
+{
+  "name": "IncomeTaxUnitedStatesDistrictofColumbia2026",
+  "displayName": "United States Payroll Taxes: District of Columbia for 2026",
+  "description": "Adds District of Columbia's taxes on wages for pay dates in 2026: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: District of Columbia's figures for 2026 could not be read from an official document. It applies to employers registered in US-DC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "district of columbia"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "418bw3y876630tvym67sb6nkrd",
+          "TaxCode": "US-DC-SUI",
+          "Name": "District of Columbia unemployment insurance",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.7,
+          "WageBase": 9000,
+          "SourceId": "us-dc-uc30",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4p6j16d6s5wa85nhk17bc3367p",
+          "TaxCode": "US-DC-ADMIN",
+          "Name": "District of Columbia administrative assessment",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.2,
+          "WageBase": 9000,
+          "SourceId": "us-dc-uc30",
+          "SourcePage": "3",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "42nkcp7wknqfetvkv8r0ftp6yt",
+          "TaxCode": "US-DC-UPL",
+          "Name": "District of Columbia paid family leave",
+          "Jurisdiction": "US-DC",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.75,
+          "Program": "US-DC-UPL",
+          "SourceId": "us-dc-pfl-employers",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

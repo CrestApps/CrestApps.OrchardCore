@@ -1,0 +1,126 @@
+{
+  "name": "IncomeTaxUnitedStatesMaine2026",
+  "displayName": "United States Payroll Taxes: Maine for 2026",
+  "description": "Adds Maine's taxes on wages for pay dates in 2026: unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Maine's figures for 2026 could not be read from an official document. It applies to employers registered in US-ME. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "maine"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4d6s1ye2wj1hzrd16ajmzph095",
+          "TaxCode": "US-ME-SUI",
+          "Name": "Maine unemployment insurance",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.23,
+          "WageBase": 12000,
+          "SourceId": "us-me-uc1-instructions-2026",
+          "SourcePage": "4",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4vjfd758psecfr5q13pwd12jj6",
+          "TaxCode": "US-ME-CSSF",
+          "Name": "Maine competitive skills scholarship fund",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.14,
+          "WageBase": 12000,
+          "SourceId": "us-me-ui-rates-2026",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4yexam80hce5h6ttwy0j2bgvtj",
+          "TaxCode": "US-ME-UPAF",
+          "Name": "Maine unemployment program administrative fund",
+          "Jurisdiction": "US-ME",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.17,
+          "WageBase": 12000,
+          "SourceId": "us-me-ui-rates-2026",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "44q6k1kdntc9nyenvnn512xgdn",
+          "TaxCode": "US-ME-PFML-EE",
+          "Name": "Maine paid family and medical leave (employee)",
+          "Jurisdiction": "US-ME",
+          "Category": "SocialInsurance",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.5,
+          "PayerValue": "PaidShare",
+          "WageBase": 184500,
+          "Program": "US-ME-PFML",
+          "SourceId": "us-me-pfml-faq-2026",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4pcm7wn99e98ve2n5qfa7j15q3",
+          "TaxCode": "US-ME-PFML-ER",
+          "Name": "Maine paid family and medical leave",
+          "Jurisdiction": "US-ME",
+          "Category": "SocialInsurance",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.5,
+          "MinimumEmployees": 15,
+          "WageBase": 184500,
+          "Program": "US-ME-PFML",
+          "SourceId": "us-me-pfml-faq-2026",
+          "SourcePage": "2",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

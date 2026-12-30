@@ -1,0 +1,354 @@
+{
+  "jurisdiction": "US-SC",
+  "status": "complete",
+  "gaps": [
+    "No document read states how to withhold on supplemental wages",
+    "No rounding rule is stated; the tables round up to the whole dollar, the formula example is to the cent",
+    "Days in the year for the daily table are not stated (260 reproduces it)",
+    "No reciprocity statement was found in the documents read"
+  ],
+  "sources": [
+    {
+      "id": "us-sc-wh1603f-2026",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1603F, Formula for Computing South Carolina 2026 Withholding Tax",
+      "edition": "Rev. 11/4/25",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2026.pdf",
+      "sha256": "588edf32e0876bc842d41dea20eebac59c2b12e5457562d052c0c28ac5e9ffff",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-sc-wh1603f-2027",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1603F, Formula for Computing South Carolina 2027 Withholding Tax",
+      "edition": "Rev. 10/28/26",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603F_2027.pdf",
+      "sha256": "8b70cfc22d25d144924b0ba5c86f764d516938d931dc0b9386756a15a612786f",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-sc-wh1603-2026",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1603, Withholding Tax Tables 2026",
+      "edition": "Rev. 10/30/25",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603_2026.pdf",
+      "sha256": "26ae14870f86018aa4c040fe2be5ce0c443c43e0ce438e6e547c15b93645d5c2",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-sc-wh1603-2027",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-1603, Withholding Tax Tables 2027",
+      "edition": "Rev. 11/19/26",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH1603_2027.pdf",
+      "sha256": "3e942fcfe7c7292c43c3332a263e66909e5f1734fce3a2a608b54154070acfb1",
+      "fetched": "2026-12-29",
+      "pages": 5,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-sc-w4-2026",
+      "agency": "South Carolina Department of Revenue",
+      "title": "SC W-4, South Carolina Employee's Withholding Allowance Certificate 2026",
+      "edition": "Rev. 12/5/25",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/SCW4_2026.pdf",
+      "sha256": "402d65b07bd11d5a9ea5357a50a54b6373b4dc32036833686da117684fc9d08a",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-sc-w4-2027",
+      "agency": "South Carolina Department of Revenue",
+      "title": "SC W-4, South Carolina Employee's Withholding Allowance Certificate 2027",
+      "edition": "Rev. 11/3/26",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/SCW4_2027.pdf",
+      "sha256": "e8d0887f657110cb79c22f756e784e0701dad8a508828cc13be8e71937478369",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-sc-wh105",
+      "agency": "South Carolina Department of Revenue",
+      "title": "WH-105, South Carolina Withholding Tax Information Guide",
+      "edition": "Rev. 2/13/23",
+      "url": "https://dor.sc.gov/sites/dor/files/forms/WH105.pdf",
+      "sha256": "b4ac5e3837600a2e1d1b424b8f1aa78c411a2a420a2aa66bb9745f60a34667af",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-sc-withholding-faq",
+      "agency": "South Carolina Department of Revenue",
+      "title": "Withholding FAQs & Refund Procedures (web page)",
+      "edition": "read 2026-12-29",
+      "url": "https://dor.sc.gov/withholding/withholding-faqs-refund-procedures",
+      "sha256": "ee66d0a4423610709741e20edf67fffdb2d43206009eb13c1aa4e3255a09156b",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-sc-wh1603f-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Multiply the weekly pay by 52 to get annual gross wages [p. 1, I]. The constants table gives the other periods: monthly, semimonthly, biweekly, weekly",
+        "If one or more allowances are claimed, subtract 5,000 per allowance and the standard deduction: 10% of gross wages, at most 7,500. With zero allowances subtract nothing [p. 1, II]",
+        "Compute the annual tax with the subtraction method or the addition method (same result) [p. 1, III]",
+        "Divide by 52 for the weekly amount [p. 1, IV]"
+      ],
+      "statuses": [
+        "none: the formula uses only the number of allowances; the filing status on the SC W-4 does not change it"
+      ],
+      "figures": {
+        "personalAllowance": {
+          "value": 5000,
+          "page": 1,
+          "note": "0 if zero allowances are claimed"
+        },
+        "percentDeduction": {
+          "value": 0.1,
+          "page": 1,
+          "name": "standard deduction",
+          "maximum": 7500,
+          "note": "10% of gross wages with one or more allowances; 0 if zero allowances"
+        },
+        "subtraction": {
+          "value": {
+            "3640": 109.2,
+            "18230": 656.1
+          },
+          "page": 1
+        },
+        "addition": {
+          "value": {
+            "18230": 437.7
+          },
+          "page": 1
+        },
+        "periodConstants": {
+          "page": 1,
+          "amountPerAllowance": {
+            "monthly": 416.67,
+            "semimonthly": 208.33,
+            "biweekly": 192.31,
+            "weekly": 96.15
+          },
+          "maximumDeduction": {
+            "monthly": 625,
+            "semimonthly": 312.5,
+            "biweekly": 288.46,
+            "weekly": 144.23
+          },
+          "maximumTaxFirstBracket": {
+            "yearly": 437.7,
+            "monthly": 36.48,
+            "semimonthly": 18.24,
+            "biweekly": 16.83,
+            "weekly": 8.42
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 3640,
+            "rate": 0.03
+          },
+          {
+            "over": 18230,
+            "rate": 0.06
+          }
+        ],
+        "_page": 1
+      },
+      "noCertificate": "For employees hired after December 31, 2019, withhold at the rate of zero allowances if there is no SC W-4 [us-sc-wh105 p. 1]",
+      "supplemental": "Not stated in the formula, the tables, WH-105 or the withholding pages read",
+      "rounding": "The formula states none; its example is to the cent. The tables round up to the whole dollar",
+      "extraNotes": [
+        "The example prints 437.7 and 1,206,00 (misprints)",
+        "The SC W-4 says withholding on regular wages must be based on allowances and may not be a flat amount or percentage [SC W-4 p. 1]"
+      ]
+    },
+    {
+      "source": "us-sc-wh1603f-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Multiply the weekly pay by 52 to get annual gross wages [p. 1, I]. The constants table gives the other periods: monthly, semimonthly, biweekly, weekly",
+        "If one or more allowances are claimed, subtract 2,250 per allowance and the SCIAD: 10% of gross wages, at most 3,750. With zero allowances subtract nothing [p. 1, II]",
+        "Compute the annual tax with the subtraction method or the addition method (same result) [p. 1, III]",
+        "Divide by 52 for the weekly amount [p. 1, IV]"
+      ],
+      "statuses": [
+        "none: the formula uses only the number of allowances; the filing status on the SC W-4 does not change it"
+      ],
+      "figures": {
+        "personalAllowance": {
+          "value": 2250,
+          "page": 1,
+          "note": "0 if zero allowances are claimed"
+        },
+        "percentDeduction": {
+          "value": 0.1,
+          "page": 1,
+          "name": "SCIAD",
+          "maximum": 3750,
+          "note": "10% of gross wages with one or more allowances; 0 if zero allowances"
+        },
+        "subtraction": {
+          "value": {
+            "19000": 611.8
+          },
+          "page": 1
+        },
+        "addition": {
+          "value": {
+            "19000": 378.1
+          },
+          "page": 1
+        },
+        "periodConstants": {
+          "page": 1,
+          "amountPerAllowance": {
+            "monthly": 187.5,
+            "semimonthly": 93.75,
+            "biweekly": 86.54,
+            "weekly": 43.27
+          },
+          "maximumDeduction": {
+            "monthly": 312.5,
+            "semimonthly": 156.25,
+            "biweekly": 144.23,
+            "weekly": 72.12
+          }
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0199
+          },
+          {
+            "over": 19000,
+            "rate": 0.0521
+          }
+        ],
+        "_page": 1
+      },
+      "noCertificate": "For employees hired after December 31, 2019, withhold at the rate of zero allowances if there is no SC W-4 [us-sc-wh105 p. 1]",
+      "supplemental": "Not stated in the formula, the tables, WH-105 or the withholding pages read",
+      "rounding": "The formula states none; its example is to the cent. The tables round up to the whole dollar",
+      "extraNotes": [
+        "The document calls the 10% deduction \"SCIAD\" and does not spell the name out. The first bracket is taxed from the first dollar at 1.99%",
+        "The SC W-4 says withholding on regular wages must be based on allowances and may not be a flat amount or percentage [SC W-4 p. 1]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "SC W-4",
+    "edition": "2027, Rev. 11/3/26 (2026 edition Rev. 12/5/25 has the same fields)",
+    "source": "us-sc-w4-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Single / Married / Married, but withhold at higher Single rate",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married",
+          "Married, but withhold at higher Single rate"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Total number of allowances (from the applicable worksheet on page 3)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "Additional amount, if any, to withhold from each paycheck",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "I claim exemption from withholding for 2027",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExemptReason",
+        "label": "Check the box for the exemption reason",
+        "kind": "choice",
+        "values": [
+          "No tax liability last year and none expected",
+          "Military servicemember or spouse electing another state of domicile"
+        ]
+      },
+      {
+        "name": "StateOfDomicile",
+        "label": "State of domicile",
+        "kind": "choice",
+        "values": []
+      }
+    ],
+    "exemptRule": "An exempt claim expires on December 31 of the form's year unless a new SC W-4 is given [p. 1]",
+    "notes": [
+      "Employers send the SCDOR a copy within 30 days when 10 or more allowances are claimed or the form looks wrong [WH-105 p. 1]",
+      "Married but filing separately uses \"Married, but withhold at higher Single rate\"",
+      "Deductions worksheet, amount per extra allowance: 2,250 in 2027 (p. 3, line 4), 5,200 in 2026 (p. 3, line 8), although the 2026 formula uses 5,000 per allowance"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Wages earned in South Carolina are withheld for it, wherever the employee lives [FAQ; WH-105 p. 1]",
+    "reciprocity": [],
+    "residentCredit": "A South Carolina resident who works in another state is withheld for that state; if that state has no income tax, withhold South Carolina tax [WH-105 p. 1, FAQ]",
+    "convenience": null
+  },
+  "pretax": null,
+  "returns": {
+    "forms": [
+      "WH-1605, quarterly return, first three quarters: April 30, July 31, October 31 [WH-105 p. 2]",
+      "WH-1606, fourth quarter and annual reconciliation: January 31 [WH-105 p. 2]",
+      "A return is due each quarter while the account is open, even with no tax",
+      "Payments: resident employers when the federal payment is due; nonresident employers by the 15th of the next month once 500 or more in the quarter, otherwise by the end of the month after the quarter [WH-105 p. 1]",
+      "Electronic filing and payment at 15,000 or more a quarter (withholding page; WH-105 says \"15,000 or more\"), or 24 or more payments a year"
+    ],
+    "w2": "W-2s with South Carolina wages or tax go to the SCDOR by January 31 (WH-1612 on paper); online with 10 or more forms, or when required federally [WH-105 p. 1, FAQ]"
+  },
+  "check": {
+    "cells": 9746,
+    "matched": 9746,
+    "examples": 2,
+    "matchedExamples": 2,
+    "differences": [
+      "All 9,746 cells of both years match at the middle of the bracket, annualized (daily x 260), rounded up to the whole dollar. With ordinary rounding 3,840 (2026) and 3,130 (2027) match and the rest are one dollar higher than it, so the tables always withhold a little more than the formula."
+    ]
+  }
+}

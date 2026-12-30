@@ -1,0 +1,1351 @@
+{
+  "jurisdiction": "US-MT",
+  "status": "complete",
+  "gaps": [
+    "The rounding rule contradicts itself: the words and the tables round up, 17 of the 18 worked examples round to the nearest dollar. A decision is needed (at most one dollar a pay period)",
+    "Only the 2027 edition of Form MW-4 is served at the form's address; its fields are recorded. The 2026 edition was not read (the 2027 form says the only change is that the tax year box on line 5 was removed)",
+    "The guide does not list which pre-tax deductions stay taxable; it says net taxable pay"
+  ],
+  "sources": [
+    {
+      "id": "us-mt-guide-2026",
+      "agency": "Montana Department of Revenue",
+      "title": "Montana Employer and Information Agent Guide with Montana Withholding Tax Tables",
+      "edition": "V4 November 2025 (\"For use January 1 through December 31, 2026\")",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_with_Tax_Tables.pdf",
+      "sha256": "be5e53a31b7175ed17fd2457ef40dff1224e4e9737ac18248f1434c6d4b578eb",
+      "fetched": "2026-12-29",
+      "pages": 21,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mt-guide-2027",
+      "agency": "Montana Department of Revenue",
+      "title": "Montana Employer and Information Agent Guide with Montana Withholding Tax Tables",
+      "edition": "V5 November 2026 (\"For use beginning January 1, 2027\")",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employer_and_Information_Agent_Guide_2027.pdf",
+      "sha256": "9d5e73f049e345da5da1f0ce5ab2e77296c8c71292d4557f80b7f8afccdb5326",
+      "fetched": "2026-12-30",
+      "pages": 21,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mt-mw4-2027",
+      "agency": "Montana Department of Revenue",
+      "title": "2027 Montana Employee's Withholding and Exemption Certificate (Form MW-4)",
+      "edition": "V1 11/2026",
+      "url": "https://revenuefiles.mt.gov/files/Forms/Montana_Employee_Withholding_Allowance_and_Exemption_Certificate_Form_MW-4.pdf",
+      "sha256": "d41ded7462ab834a1ce1be31656c10a8ed6dcc91df11137e0e0761f6c5bf594e",
+      "fetched": "2026-12-29",
+      "pages": 7,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-mt-guide-page",
+      "agency": "Montana Department of Revenue",
+      "title": "Montana Employer and Information Agent Guide (web page that says when each edition is used)",
+      "edition": "read 2026-12-30",
+      "url": "https://revenue.mt.gov/publications/montana-employer-and-information-agent-guide",
+      "sha256": "a49135452d7470272a9a75a8423679316a178234e9d9da0b49863d852d170032",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-mt-guide-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Take the net taxable earnings of the pay period (G) and the employee's filing status: line 1a, 1b or 1c, or line 2, of Form MW-4 [PDF p. 3, 18-21]",
+        "Choose the table for the pay period and status. Line 2 (married filing jointly, both spouses working) uses the single table [PDF p. 19]",
+        "W = A + (B x (G - C)): A, B and C are the fixed amount, the rate and the lower limit of the line that holds G ('at least' / 'less than') [PDF p. 18]",
+        "Round to whole dollars. The definition says 'All amounts to be withheld must be rounded up to the nearest dollar' [PDF p. 18]; the worked examples round to the NEAREST dollar (see check)",
+        "Add the extra withholding of Form MW-4 line 3 [PDF p. 3]. An amount on line 4 replaces the whole calculation [MW-4 p. 1, 3]"
+      ],
+      "statuses": [
+        "single",
+        "married-filing-jointly",
+        "head-of-household",
+        "married-filing-jointly-both-working"
+      ],
+      "figures": {
+        "periodTables": {
+          "value": {
+            "monthly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 1342,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1342,
+                  "to": 5300,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 5300,
+                  "to": null,
+                  "base": 187,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 2683,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 2683,
+                  "to": 10600,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 10600,
+                  "to": null,
+                  "base": 372,
+                  "rate": 0.0565
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 2013,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 2013,
+                  "to": 7950,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 7950,
+                  "to": null,
+                  "base": 280,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 1342,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1342,
+                  "to": 5300,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 5300,
+                  "to": null,
+                  "base": 187,
+                  "rate": 0.0565
+                }
+              ]
+            },
+            "semimonthly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 671,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 671,
+                  "to": 2650,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2650,
+                  "to": null,
+                  "base": 94,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 1342,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1342,
+                  "to": 5300,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 5300,
+                  "to": null,
+                  "base": 187,
+                  "rate": 0.0565
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 1006,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1006,
+                  "to": 3975,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3975,
+                  "to": null,
+                  "base": 140,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 671,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 671,
+                  "to": 2650,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2650,
+                  "to": null,
+                  "base": 94,
+                  "rate": 0.0565
+                }
+              ]
+            },
+            "biweekly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 619,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 619,
+                  "to": 2446,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2446,
+                  "to": null,
+                  "base": 86,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 1238,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1238,
+                  "to": 4892,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4892,
+                  "to": null,
+                  "base": 172,
+                  "rate": 0.0565
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 929,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 929,
+                  "to": 3669,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3669,
+                  "to": null,
+                  "base": 129,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 619,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 619,
+                  "to": 2446,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2446,
+                  "to": null,
+                  "base": 86,
+                  "rate": 0.0565
+                }
+              ]
+            },
+            "weekly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 310,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 310,
+                  "to": 1223,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1223,
+                  "to": null,
+                  "base": 43,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 619,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 619,
+                  "to": 2446,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2446,
+                  "to": null,
+                  "base": 86,
+                  "rate": 0.0565
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 464,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 464,
+                  "to": 1835,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1835,
+                  "to": null,
+                  "base": 65,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 310,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 310,
+                  "to": 1223,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1223,
+                  "to": null,
+                  "base": 43,
+                  "rate": 0.0565
+                }
+              ]
+            },
+            "daily": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 62,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 62,
+                  "to": 245,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 245,
+                  "to": null,
+                  "base": 9,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 124,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 124,
+                  "to": 489,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 489,
+                  "to": null,
+                  "base": 18,
+                  "rate": 0.0565
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 93,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 93,
+                  "to": 367,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 367,
+                  "to": null,
+                  "base": 13,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 62,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 62,
+                  "to": 245,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 245,
+                  "to": null,
+                  "base": 9,
+                  "rate": 0.0565
+                }
+              ]
+            },
+            "annual": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 16100,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 16100,
+                  "to": 63600,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 63600,
+                  "to": null,
+                  "base": 2233,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 32200,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 32200,
+                  "to": 127200,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 127200,
+                  "to": null,
+                  "base": 4465,
+                  "rate": 0.0565
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 24150,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 24150,
+                  "to": 95400,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 95400,
+                  "to": null,
+                  "base": 3349,
+                  "rate": 0.0565
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 16100,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 16100,
+                  "to": 63600,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 63600,
+                  "to": null,
+                  "base": 2233,
+                  "rate": 0.0565
+                }
+              ]
+            }
+          },
+          "page": "19-21",
+          "note": "over, to, base (A) and rate (B) as printed for each pay period; the standard deduction is in the first line"
+        },
+        "supplementalRate": {
+          "value": 0.05,
+          "page": 5
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 16100,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 63600,
+            "rate": 0.0565,
+            "base": 2233
+          }
+        ],
+        "married-filing-jointly": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 32200,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 127200,
+            "rate": 0.0565,
+            "base": 4465
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 24150,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 95400,
+            "rate": 0.0565,
+            "base": 3349
+          }
+        ],
+        "married-filing-jointly-both-working": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 16100,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 63600,
+            "rate": 0.0565,
+            "base": 2233
+          }
+        ],
+        "_page": "19-21",
+        "_note": "Annual table on earnings before the standard deduction; the guide prints one rounded table for each period, use periodTables to reproduce the agency figures"
+      },
+      "noCertificate": "Withhold as single (line 1a) [MW-4 p. 3, 5]",
+      "supplemental": "Total of regular and supplemental wages; paid separately: with the regular wage of the current period, or of the last period in the same calendar year, or a flat 5 percent [PDF p. 5]",
+      "rounding": "Whole dollars; \"rounded up\" in words, to the nearest dollar in the examples (decision needed)",
+      "extraNotes": [
+        "Agricultural laborers (not cannabis), interstate motor and rail carrier employees who are not Montana residents, and active-duty members of the armed forces are not withheld on; no Form MW-4 needed [PDF p. 4]"
+      ]
+    },
+    {
+      "source": "us-mt-guide-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Take the net taxable earnings of the pay period (G) and the employee's filing status: line 1a, 1b or 1c, or line 2, of Form MW-4 [PDF p. 3, 18-21]",
+        "Choose the table for the pay period and status. Line 2 (married filing jointly, both spouses working) uses the single table [PDF p. 19]",
+        "W = A + (B x (G - C)): A, B and C are the fixed amount, the rate and the lower limit of the line that holds G ('at least' / 'less than') [PDF p. 18]",
+        "Round to whole dollars. The definition says 'All amounts to be withheld must be rounded up to the nearest dollar' [PDF p. 18]; the worked examples round to the NEAREST dollar (see check)",
+        "Add the extra withholding of Form MW-4 line 3 [PDF p. 3]. An amount on line 4 replaces the whole calculation [MW-4 p. 1, 3]"
+      ],
+      "statuses": [
+        "single",
+        "married-filing-jointly",
+        "head-of-household",
+        "married-filing-jointly-both-working"
+      ],
+      "figures": {
+        "periodTables": {
+          "value": {
+            "monthly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 1383,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1383,
+                  "to": 6800,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 6800,
+                  "to": null,
+                  "base": 255,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 2767,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 2767,
+                  "to": 13600,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 13600,
+                  "to": null,
+                  "base": 509,
+                  "rate": 0.054
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 2077,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 2077,
+                  "to": 10202,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 10202,
+                  "to": null,
+                  "base": 382,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 1383,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1383,
+                  "to": 6800,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 6800,
+                  "to": null,
+                  "base": 255,
+                  "rate": 0.054
+                }
+              ]
+            },
+            "semimonthly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 692,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 692,
+                  "to": 3400,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3400,
+                  "to": null,
+                  "base": 128,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 1383,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1383,
+                  "to": 6800,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 6800,
+                  "to": null,
+                  "base": 255,
+                  "rate": 0.054
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 1039,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1039,
+                  "to": 5101,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 5101,
+                  "to": null,
+                  "base": 191,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 692,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 692,
+                  "to": 3400,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3400,
+                  "to": null,
+                  "base": 128,
+                  "rate": 0.054
+                }
+              ]
+            },
+            "biweekly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 638,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 638,
+                  "to": 3138,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3138,
+                  "to": null,
+                  "base": 118,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 1277,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 1277,
+                  "to": 6277,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 6277,
+                  "to": null,
+                  "base": 235,
+                  "rate": 0.054
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 959,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 959,
+                  "to": 4709,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4709,
+                  "to": null,
+                  "base": 177,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 638,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 638,
+                  "to": 3138,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3138,
+                  "to": null,
+                  "base": 118,
+                  "rate": 0.054
+                }
+              ]
+            },
+            "weekly": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 319,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 319,
+                  "to": 1569,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1569,
+                  "to": null,
+                  "base": 59,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 638,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 638,
+                  "to": 3138,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3138,
+                  "to": null,
+                  "base": 118,
+                  "rate": 0.054
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 479,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 479,
+                  "to": 2354,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2354,
+                  "to": null,
+                  "base": 89,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 319,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 319,
+                  "to": 1569,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1569,
+                  "to": null,
+                  "base": 59,
+                  "rate": 0.054
+                }
+              ]
+            },
+            "daily": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 64,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 64,
+                  "to": 314,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 314,
+                  "to": null,
+                  "base": 12,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 128,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 128,
+                  "to": 628,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 628,
+                  "to": null,
+                  "base": 24,
+                  "rate": 0.054
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 96,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 96,
+                  "to": 471,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 471,
+                  "to": null,
+                  "base": 18,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 64,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 64,
+                  "to": 314,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 314,
+                  "to": null,
+                  "base": 12,
+                  "rate": 0.054
+                }
+              ]
+            },
+            "annual": {
+              "single": [
+                {
+                  "over": 0,
+                  "to": 16600,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 16600,
+                  "to": 81600,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 81600,
+                  "to": null,
+                  "base": 3055,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly": [
+                {
+                  "over": 0,
+                  "to": 33200,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 33200,
+                  "to": 163200,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 163200,
+                  "to": null,
+                  "base": 6110,
+                  "rate": 0.054
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 0,
+                  "to": 24925,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 24925,
+                  "to": 122425,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 122425,
+                  "to": null,
+                  "base": 4583,
+                  "rate": 0.054
+                }
+              ],
+              "married-filing-jointly-both-working": [
+                {
+                  "over": 0,
+                  "to": 16600,
+                  "base": 0,
+                  "rate": 0.0
+                },
+                {
+                  "over": 16600,
+                  "to": 81600,
+                  "base": 0,
+                  "rate": 0.047
+                },
+                {
+                  "over": 81600,
+                  "to": null,
+                  "base": 3055,
+                  "rate": 0.054
+                }
+              ]
+            }
+          },
+          "page": "19-21",
+          "note": "over, to, base (A) and rate (B) as printed for each pay period; the standard deduction is in the first line"
+        },
+        "supplementalRate": {
+          "value": 0.05,
+          "page": 5
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 16600,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 81600,
+            "rate": 0.054,
+            "base": 3055
+          }
+        ],
+        "married-filing-jointly": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 33200,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 163200,
+            "rate": 0.054,
+            "base": 6110
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 24925,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 122425,
+            "rate": 0.054,
+            "base": 4583
+          }
+        ],
+        "married-filing-jointly-both-working": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "base": 0
+          },
+          {
+            "over": 16600,
+            "rate": 0.047,
+            "base": 0
+          },
+          {
+            "over": 81600,
+            "rate": 0.054,
+            "base": 3055
+          }
+        ],
+        "_page": "19-21",
+        "_note": "Annual table on earnings before the standard deduction; the guide prints one rounded table for each period, use periodTables to reproduce the agency figures"
+      },
+      "noCertificate": "Withhold as single (line 1a) [MW-4 p. 3, 5]",
+      "supplemental": "Total of regular and supplemental wages; paid separately: with the regular wage of the current period, or of the last period in the same calendar year, or a flat 5 percent [PDF p. 5]",
+      "rounding": "Whole dollars; \"rounded up\" in words, to the nearest dollar in the examples (decision needed)",
+      "extraNotes": [
+        "Agricultural laborers (not cannabis), interstate motor and rail carrier employees who are not Montana residents, and active-duty members of the armed forces are not withheld on; no Form MW-4 needed [PDF p. 4]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "MW-4",
+    "edition": "2027, V1 11/2026",
+    "source": "us-mt-mw4-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "1. Federal filing status: a. Single or married filing separately; b. Married filing jointly or qualifying surviving spouse; c. Head of household",
+        "kind": "choice",
+        "values": [
+          "single",
+          "married-filing-jointly",
+          "head-of-household"
+        ]
+      },
+      {
+        "name": "BothSpousesWorking",
+        "label": "2. Married Filing Jointly with Both Spouses Working",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExtraWithholding",
+        "label": "3. Extra withholding: additional tax each pay period",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "SpecifiedWithholding",
+        "label": "4. Specified withholding (replaces the calculation; lines 1, 2 and 3 stay empty)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "ExemptReason",
+        "label": "5. Exemptions from Income Tax Withholding",
+        "kind": "choice",
+        "values": [
+          "a. enrolled member of a tribe living and working on its reservation",
+          "b. Reserve or National Guard pay under U.S.C. Title 10",
+          "c. North Dakota resident",
+          "d. spouse of a service member stationed in Montana, resident of the same other state"
+        ]
+      }
+    ],
+    "exemptRule": "Renew every year: a new form by January 31, otherwise the employer begins withholding [guide PDF p. 8; MW-4 p. 4, 5]. The employer sends every form with an exemption to the Department through TAP by the last day of the payroll period. Montana does not recognize the federal exempt status [MW-4 p. 4]",
+    "notes": [
+      "The Multiple Jobs Worksheet and its wage tables (MW-4 p. 2, 6, 7) help the employee find the line 3 amount; the employer does not use them"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withheld on wages earned in Montana. Not required for a nonresident who worked in Montana 30 days or less (the 2026 guide: less than 30 days) and worked in more than one state; not for professional athletes, entertainers, people paid per event, construction workers, key employees (over 500,000 the year before), MEDIA credit production employees, or those with other Montana source income [PDF p. 5]",
+    "reciprocity": [
+      {
+        "state": "US-ND",
+        "certificate": "MW-4 line 5c",
+        "page": 4
+      }
+    ],
+    "residentCredit": null,
+    "convenience": null
+  },
+  "pretax": "Contributions to qualifying annuity contracts, public employees' deferred compensation and similar plans are exempt as far as they are not in federal adjusted gross income [PDF p. 5]. Nothing else is stated",
+  "returns": {
+    "forms": [
+      "Payments by the tax withheld in the lookback period (July 1 to June 30): 12,000 or more, the federal schedule; 1,200 to 11,999, the 15th of the following month; 1,199 or less, January 31 of the following year. New employers: monthly [PDF p. 7]",
+      "MW-3, annual reconciliation, with all Forms W-2: January 31 [PDF p. 7, 8]",
+      "MW-1 payment voucher for checks [PDF p. 7]"
+    ],
+    "w2": "All Forms W-2 with Form MW-3 by January 31, whether or not tax was withheld; the federal W-3 is not accepted; no shortened SSN or FEIN [PDF p. 8]"
+  },
+  "check": {
+    "cells": 2880,
+    "matched": 2850,
+    "examples": 18,
+    "matchedExamples": 17,
+    "differences": [
+      "Cells: formula of the period at the upper limit of the bracket, rounded UP. Examples: rounded to the NEAREST dollar",
+      "2027 p. 19 semimonthly single 1375: 32.101 rounds to 32, the guide prints 33 (rounded up); every other example is rounded to the nearest dollar",
+      "30 cells differ, all by 1 dollar: the printed limits and fixed amounts of the formula are rounded (e.g. biweekly 619 for 16,100/26 = 619.23) and the tables were built from finer values. First ones:",
+      "2026 monthly married-filing-jointly 10500-10750: formula 380.475 -> 381, printed 382",
+      "2026 monthly married-filing-jointly 10750-11000: formula 394.600 -> 395, printed 396",
+      "2026 biweekly single 1200-1300: formula 32.007 -> 33, printed 32",
+      "2026 biweekly married-filing-jointly-both-working 1200-1300: formula 32.007 -> 33, printed 32",
+      "2026 biweekly married-filing-jointly 1500-1600: formula 17.014 -> 18, printed 17",
+      "2026 biweekly single 2200-2300: formula 79.007 -> 80, printed 79",
+      "2026 biweekly married-filing-jointly-both-working 2200-2300: formula 79.007 -> 80, printed 79",
+      "2026 biweekly married-filing-jointly 2500-2600: formula 64.014 -> 65, printed 64"
+    ]
+  }
+}

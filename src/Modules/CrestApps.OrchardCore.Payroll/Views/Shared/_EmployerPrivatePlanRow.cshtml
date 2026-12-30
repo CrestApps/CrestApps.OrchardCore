@@ -1,0 +1,21 @@
+@model EmployerPrivatePlanRowEditor
+@using System.Globalization
+
+@* One private plan. The card's template has the key __KEY__, which the add button replaces. *@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input name="@(name)Program" value="@row.Program" class="form-control form-control-sm text-uppercase" list="@Html.Id("ProgramOptions")" aria-label="@T["Program"]" autocomplete="off" />
+    </td>
+    <td><input name="@(name)Approval" value="@row.Approval" class="form-control form-control-sm" aria-label="@T["Approval or insurer"]" /></td>
+    <td><input name="@(name)From" value="@row.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" type="date" class="form-control form-control-sm" aria-label="@T["First pay date"]" /></td>
+    <td><input name="@(name)To" value="@row.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" type="date" class="form-control form-control-sm" aria-label="@T["Last pay date"]" /></td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

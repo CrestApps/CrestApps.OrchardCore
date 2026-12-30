@@ -1,0 +1,161 @@
+{
+  "name": "IncomeTaxUnitedStatesOklahoma2027",
+  "displayName": "United States Payroll Taxes: Oklahoma for 2027",
+  "description": "Adds Oklahoma's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-OK. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "oklahoma"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4ksaqg4j1ch58nd0qsc33cq6tn",
+          "Name": "Oklahoma income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10100,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10100,
+              "Maximum": 11250,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 11250,
+              "Maximum": 13550,
+              "Rate": 0.035,
+              "FixedAmount": 0,
+              "BaseAmount": 28.75
+            },
+            {
+              "Minimum": 13550,
+              "Maximum": null,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 109.25
+            }
+          ]
+        },
+        {
+          "ItemId": "4ggw176s0vqjqbr4sk3vqjr7tb",
+          "Name": "Oklahoma income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20200,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20200,
+              "Maximum": 22500,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 22500,
+              "Maximum": 27100,
+              "Rate": 0.035,
+              "FixedAmount": 0,
+              "BaseAmount": 57.5
+            },
+            {
+              "Minimum": 27100,
+              "Maximum": null,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 218.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4tace4n1pvqemdsmq80ay8yq36",
+          "TaxCode": "US-OK-SIT",
+          "Name": "Oklahoma income tax",
+          "Jurisdiction": "US-OK",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 4.5,
+          "Tables": {
+            "Brackets.Single": "4ksaqg4j1ch58nd0qsc33cq6tn",
+            "Brackets.Married": "4ggw176s0vqjqbr4sk3vqjr7tb"
+          },
+          "Parameters": {
+            "Allowance": 1000,
+            "RoundTo": 1,
+            "Allowance/52": 19.23,
+            "Allowance/26": 38.46,
+            "Allowance/24": 41.67,
+            "Allowance/12": 83.33,
+            "Allowance/4": 250,
+            "Allowance/2": 500
+          },
+          "SourceId": "us-ok-ow2-2027",
+          "SourcePage": "6, 8-9",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4hvqz1kzdj2q7rd5p6pxhwk47h",
+          "TaxCode": "US-OK-SUI",
+          "Name": "Oklahoma unemployment insurance",
+          "Jurisdiction": "US-OK",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1.5,
+          "WageBase": 24400,
+          "SourceId": "us-ok-numbers-2027",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

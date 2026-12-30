@@ -42,6 +42,12 @@ public class IncomeTaxRuleViewModel
 
     public bool Enabled { get; set; }
 
+    public int? MinimumEmployees { get; set; }
+
+    public int? MaximumEmployees { get; set; }
+
+    public string Program { get; set; }
+
     [BindNever]
     public string SourceDisplayName { get; set; }
 
@@ -65,7 +71,16 @@ public class IncomeTaxFlatRateViewModel
 {
     public string Rate { get; set; }
 
-    public bool PayerRate { get; set; }
+    /// <summary>
+    /// Gets or sets each payer's own value: empty, a rate or the part of the employee's tax the payer pays.
+    /// </summary>
+    public string PayerValue { get; set; }
+
+    public string NewPayerValue { get; set; }
+
+    public string PaymentThreshold { get; set; }
+
+    public string WeeklyMaximum { get; set; }
 
     public string WageBase { get; set; }
 
@@ -76,6 +91,8 @@ public class IncomeTaxFlatRateViewModel
     public string YearlyMaximum { get; set; }
 
     public string ExemptionAllowance { get; set; }
+
+    public string ResidentCredit { get; set; }
 }
 
 /// <summary>
@@ -115,6 +132,15 @@ public class IncomeTaxTableViewModel
 
     public string SupplementalExcessThreshold { get; set; }
 
+    /// <summary>
+    /// Gets or sets the flat rates of kinds of supplemental income with their own, a kind and a percent on each line.
+    /// </summary>
+    public string SupplementalRates { get; set; }
+
+    public string SupplementalBasis { get; set; }
+
+    public string ResidentCredit { get; set; }
+
     [BindNever]
     public IList<SelectListItem> Methods { get; set; } = [];
 
@@ -128,6 +154,15 @@ public class IncomeTaxTableViewModel
 public class IncomeTaxFixedAmountViewModel
 {
     public string FixedAmount { get; set; }
+
+    public string HourlyAmount { get; set; }
+
+    public string QuarterlyAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets each payer's own value: empty, an amount for each hour or the part of the employee's tax the payer pays.
+    /// </summary>
+    public string PayerValue { get; set; }
 
     public string YearlyMaximum { get; set; }
 }
@@ -151,6 +186,15 @@ public class IncomeTaxWithholdingViewModel
     public string SupplementalExcessRate { get; set; }
 
     public string SupplementalExcessThreshold { get; set; }
+
+    /// <summary>
+    /// Gets or sets the flat rates of kinds of supplemental income with their own, a kind and a percent on each line.
+    /// </summary>
+    public string SupplementalRates { get; set; }
+
+    public string SupplementalBasis { get; set; }
+
+    public string ResidentCredit { get; set; }
 
     public string DeductedTaxCodes { get; set; }
 

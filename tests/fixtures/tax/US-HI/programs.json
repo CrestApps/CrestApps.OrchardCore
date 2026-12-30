@@ -1,0 +1,192 @@
+{
+  "jurisdiction": "US-HI",
+  "sources": [
+    {
+      "id": "us-hi-ui-rates",
+      "agency": "Hawaii Department of Labor and Industrial Relations, Unemployment Insurance Division",
+      "title": "Tax rate schedule and weekly benefit amount",
+      "edition": "2027",
+      "url": "https://labor.hawaii.gov/ui/tax-rate-schedule-and-weekly-benefit-amount/",
+      "sha256": "d1def9a639653d706b180e53e7a196e84550d57e6572c5ed4b4a2ecde199b6f6",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-hi-ui-explained",
+      "agency": "Hawaii Department of Labor and Industrial Relations, Unemployment Insurance Division",
+      "title": "Contribution rates explained",
+      "edition": "2026",
+      "url": "https://labor.hawaii.gov/ui/contribution-rates-explained/",
+      "sha256": "4c9f4c0b6f484baa804012fd7f183dc3fbefe062784edc254ecaa4869da7f63a",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-hi-dcd-2026",
+      "agency": "Hawaii Department of Labor and Industrial Relations, Disability Compensation Division",
+      "title": "2026 maximum weekly wage base and maximum weekly benefit amount",
+      "edition": "December 10, 2025",
+      "url": "https://labor.hawaii.gov/dcd/files/2025/12/2026-Maximum-Weekly-Wage-Base.pdf",
+      "sha256": "91303976983f33164d0c3a823d6f577a1d42e4ce46ab2c38f40d7563b23814d2",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-hi-dcd-2027",
+      "agency": "Hawaii Department of Labor and Industrial Relations, Disability Compensation Division",
+      "title": "2027 maximum weekly wage base and maximum weekly benefit amount",
+      "edition": "December 2, 2026",
+      "url": "https://labor.hawaii.gov/dcd/files/2026/12/2027-Maximum-Weekly-Wage-Base-Weekly-Benefit-Amount.pdf",
+      "sha256": "a05aafdf941beb1c6707a565c692a05c63ecb51c438e235c80a793d625184afe",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-hi-tdi",
+      "agency": "Hawaii Department of Labor and Industrial Relations, Disability Compensation Division",
+      "title": "About temporary disability insurance",
+      "edition": "undated web page",
+      "url": "https://labor.hawaii.gov/dcd/home/about-tdi/",
+      "sha256": "21dbe69e3d94088f5ae234f0b95be7e2328532b3bc481371ba0abcab1d0395dc",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The wage file layout was not looked up."
+  ],
+  "unemployment": {
+    "agency": "Hawaii Department of Labor and Industrial Relations",
+    "years": {
+      "2026": {
+        "wageBase": 64500,
+        "source": "us-hi-ui-rates",
+        "page": 1,
+        "newEmployerRate": 0.024,
+        "rateNote": "Schedule C. Maximum rate 5.60%."
+      },
+      "2027": {
+        "wageBase": 67200,
+        "source": "us-hi-ui-rates",
+        "page": 1,
+        "newEmployerRate": 0.019,
+        "rateNote": "Schedule B. Maximum rate 5.40%."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Employment and Training assessment",
+        "code": "E&T",
+        "rate": 0.0001,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-hi-ui-rates",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.0001,
+          "2027": 0.0001
+        },
+        "note": "On taxable wages of employers whose rate is above 0% and below the schedule's maximum. Added to the contribution (us-hi-ui-explained)."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Temporary Disability Insurance",
+      "kind": "disability",
+      "years": {
+        "2026": {
+          "employeeRate": 0.005,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": 7.5,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-hi-dcd-2026",
+          "page": 1,
+          "weeklyWageBase": 1500.21,
+          "note": "employeeRate is a ceiling: the employer may withhold one-half of the premium, but not more than 0.5% of weekly wages and not more than weeklyMaximum. The employer pays the rest of its insurer's premium."
+        },
+        "2027": {
+          "employeeRate": 0.005,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": 7.82,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-hi-dcd-2027",
+          "page": 1,
+          "weeklyWageBase": 1564.18,
+          "note": "employeeRate is a ceiling: the employer may withhold one-half of the premium, but not more than 0.5% of weekly wages and not more than weeklyMaximum. The employer pays the rest of its insurer's premium."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "The employer may pay the whole cost or share it equally with eligible employees, within the ceiling (us-hi-tdi).",
+      "privatePlan": "There is no state fund rate: the employer buys an insured plan, runs an approved self-insured plan, or uses a collective bargaining agreement.",
+      "exemptions": "No deduction from an employee who does not meet section 392-25 (at least 14 weeks of Hawaii employment of 20 hours or more, and $400 earned in the 52 weeks before). Excluded: federal employees, certain domestic workers, commission-only insurance agents and real estate salespersons, certain family employees and others in section 392-5.",
+      "taxableWages": "Weekly wages up to the maximum weekly wage base (weeklyWageBase)."
+    },
+    {
+      "code": "PHC",
+      "name": "Prepaid Health Care",
+      "kind": "other",
+      "years": {
+        "2026": {
+          "employeeRate": 0.015,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-hi-dcd-2026",
+          "page": 1,
+          "minimumMonthlyWage": 1387,
+          "note": "employeeRate is a ceiling: the employer may withhold one-half of the premium, but not more than 1.5% of the employee's wages. The employer pays the rest."
+        },
+        "2027": {
+          "employeeRate": 0.015,
+          "employerRate": null,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-hi-dcd-2027",
+          "page": 1,
+          "minimumMonthlyWage": 1387,
+          "note": "employeeRate is a ceiling: the employer may withhold one-half of the premium, but not more than 1.5% of the employee's wages. The employer pays the rest."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Employee: at most one-half of the premium and at most 1.5% of wages. Employer: the rest.",
+      "privatePlan": "",
+      "exemptions": "Coverage is mandatory for an employee who works 20 or more hours a week and earns at least 86.67 times the minimum wage a month (minimumMonthlyWage).",
+      "taxableWages": "The employee's wages."
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "No wage file layout was found on the pages read.",
+    "source": ""
+  }
+}
