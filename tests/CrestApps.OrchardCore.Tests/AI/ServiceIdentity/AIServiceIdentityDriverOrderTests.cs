@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AI.Mcp.Drivers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
 using A2AModule = CrestApps.OrchardCore.AI.A2A;
 using AIModule = CrestApps.OrchardCore.AI;
@@ -25,16 +26,16 @@ public sealed class AIServiceIdentityDriverOrderTests
     [Fact]
     public void TheWorkflowWork_IsRememberedBeforeAnyEditorRuns_AndCheckedAfterThemAll()
     {
-        AssertBrackets(new AIModule.WorkflowToolIdentitySnapshotStartup(), new AIModule.Startup(), new AIModule.WorkflowToolIdentityEditorStartup());
-        AssertBrackets(new AIModule.ChatInteractionsWorkflowToolIdentitySnapshotStartup(), new AIModule.Startup(), new AIModule.ChatInteractionsWorkflowToolIdentityEditorStartup());
-        AssertBrackets(new AIModule.ProfileRoleReachSnapshotStartup(), new AIModule.Startup(), new AIModule.ProfileRoleReachCheckStartup());
+        AssertBrackets(new AIModule.WorkflowToolIdentitySnapshotStartup(), new AIModule.Startup(new ShellConfiguration()), new AIModule.WorkflowToolIdentityEditorStartup());
+        AssertBrackets(new AIModule.ChatInteractionsWorkflowToolIdentitySnapshotStartup(), new AIModule.Startup(new ShellConfiguration()), new AIModule.ChatInteractionsWorkflowToolIdentityEditorStartup());
+        AssertBrackets(new AIModule.ProfileRoleReachSnapshotStartup(), new AIModule.Startup(new ShellConfiguration()), new AIModule.ProfileRoleReachCheckStartup());
     }
 
     [Fact]
     public void TheMcpSettingsKey_IsRememberedBySettingsDriver_BeforeTheKeyIdentityDriverRuns()
     {
         var services = new ServiceCollection();
-        new McpModule.McpServerStartup(Mock.Of<IStringLocalizer<McpModule.McpServerStartup>>()).ConfigureServices(services);
+        new McpModule.McpServerStartup(new ShellConfiguration(), Mock.Of<IStringLocalizer<McpModule.McpServerStartup>>()).ConfigureServices(services);
 
         Assert.True(IndexOf<McpServerSettingsDisplayDriver>(services) < IndexOf<McpServerKeyIdentityDisplayDriver>(services));
 

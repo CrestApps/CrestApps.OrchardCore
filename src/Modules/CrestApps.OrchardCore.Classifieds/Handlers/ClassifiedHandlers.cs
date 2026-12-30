@@ -3,7 +3,9 @@ using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Classifieds.Models;
 using CrestApps.OrchardCore.Classifieds.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Products.Core.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -79,7 +81,8 @@ internal sealed class ClassifiedUpgradeLineHandler : ICartLineHandler
 }
 
 /// <summary>
-/// Features or bumps a listing when the upgrade bought for it is paid.
+/// Features or bumps a listing once the money for the upgrade bought for it is in, or at once when the upgrade's product
+/// is delivered before payment.
 /// </summary>
 internal sealed class ClassifiedUpgradeOrderHandler : OrderEventHandlerBase
 {
@@ -94,12 +97,21 @@ internal sealed class ClassifiedUpgradeOrderHandler : OrderEventHandlerBase
         _classifieds = classifieds;
     }
 
-    public override async Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+    public override Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => UpgradeAsync(context.Order, deliversBeforePayment => context.Order.IsPaymentCollected || deliversBeforePayment);
+
+    // What wasn't delivered before payment is applied now; the rest was applied when the order was placed.
+    public override Task PaymentSettledAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => UpgradeAsync(context.Order, deliversBeforePayment => !deliversBeforePayment);
+
+    private async Task UpgradeAsync(Order order, Func<bool, bool> applies)
     {
-        foreach (var line in context.Order.Lines ?? [])
+        foreach (var line in order.Lines ?? [])
         {
             if (line.Details?.GetValueOrDefault(ClassifiedsConstants.ListingDetail) is { Length: > 0 } listingId &&
-                (await _contentManager.GetPurchasedAsync(line))?.TryGet<ClassifiedUpgradePart>(out var upgrade) == true)
+                await _contentManager.GetPurchasedAsync(line) is { } item &&
+                item.TryGet<ClassifiedUpgradePart>(out var upgrade) &&
+                applies(item.TryGet<ProductPart>(out var product) && product.DeliverBeforePayment))
             {
                 await _classifieds.UpgradeAsync(listingId, upgrade, line.Quantity);
             }

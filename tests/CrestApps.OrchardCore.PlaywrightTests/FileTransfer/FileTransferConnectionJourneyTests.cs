@@ -24,20 +24,26 @@ public sealed class FileTransferConnectionJourneyTests
     [InlineData("sftp", "phone", "The server or its proxy changed.")]
     public async Task Administrator_MovesAConnectionToAnotherServer_AndIsAskedForItsPassword(string type, string viewportName, string expectedError)
     {
-        // Arrange: a stored connection.
+        // Arrange: a stored connection. A server is saved only when its name resolves to an allowed address, and the
+        // machine itself is one in Development.
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
         var title = $"Handbooks {type} {viewportName}";
 
         await page.GotoAsync($"Admin/ai/mcp/resource/create/{type}");
         await Field(page, "DisplayText").FillAsync(title);
         await Field(page, "Name").FillAsync($"handbooks-{type}-{viewportName}");
-        await Field(page, "Host").FillAsync("files.example.com");
+        await Field(page, "Host").FillAsync("127.0.0.1");
         await Field(page, "Username").FillAsync("reader");
         await Field(page, "Password.Value").FillAsync("first-password");
 
         if (type == "sftp")
         {
             await Field(page, "HostKeyFingerprint").FillAsync("SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU");
+        }
+        else
+        {
+            // A user name is never sent without TLS.
+            await page.Page.Locator("select[name$='.EncryptionMode']").SelectOptionAsync("Explicit");
         }
 
         await SaveAsync(page);
@@ -46,12 +52,12 @@ public sealed class FileTransferConnectionJourneyTests
         await CheckAsync(page, $"{type}-connection");
 
         // Act: another server without its password is refused, with the reason beside the field.
-        await Field(page, "Host").FillAsync("other.example.com");
+        await Field(page, "Host").FillAsync("localhost");
         await SaveAsync(page);
 
         // Assert
         await Assertions.Expect(page.Page.Locator(".field-validation-error").GetByText(expectedError)).ToBeVisibleAsync();
-        await Assertions.Expect(Field(page, "Host")).ToHaveValueAsync("other.example.com");
+        await Assertions.Expect(Field(page, "Host")).ToHaveValueAsync("localhost");
         await Assertions.Expect(page.Page.GetByLabel("Remove the saved password").First).ToBeVisibleAsync();
         await CheckAsync(page, $"{type}-connection-moved");
 
@@ -61,7 +67,7 @@ public sealed class FileTransferConnectionJourneyTests
         await OpenEditorAsync(page, title);
 
         // Assert
-        await Assertions.Expect(Field(page, "Host")).ToHaveValueAsync("other.example.com");
+        await Assertions.Expect(Field(page, "Host")).ToHaveValueAsync("localhost");
 
         // Act and assert: with nothing moved, the password can stay blank.
         await Field(page, "Username").FillAsync("writer");

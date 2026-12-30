@@ -5,9 +5,11 @@ using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Calendars.AI;
 using CrestApps.OrchardCore.Calendars.Core.External;
 using CrestApps.OrchardCore.Calendars.Core.ICalendar;
+using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -406,7 +408,7 @@ public sealed class CalendarManagementAIToolTests
         // Act
         var janeResets = await InvokeAsync(harness, CalendarTestHarness.User("jane", _access), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "new" });
         var made = await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "new" });
-        var token = (await FindCalendarAsync(harness, calendar.ItemId)).FeedToken;
+        var token = CalendarFeedTokens.GetHash(await FindCalendarAsync(harness, calendar.ItemId));
         var removed = await InvokeAsync(harness, Admin(), new ResetCalendarFeedAddressTool(), new() { ["calendarId"] = calendar.ItemId, ["action"] = "remove" });
 
         // Assert
@@ -415,7 +417,7 @@ public sealed class CalendarManagementAIToolTests
         Assert.DoesNotContain(token, made.ToString(), StringComparison.Ordinal);
         Assert.True(Parse(made).GetProperty("hasFeedAddress").GetBoolean());
         Assert.False(Parse(removed).GetProperty("hasFeedAddress").GetBoolean());
-        Assert.Null((await FindCalendarAsync(harness, calendar.ItemId)).FeedToken);
+        Assert.Null(CalendarFeedTokens.GetHash(await FindCalendarAsync(harness, calendar.ItemId)));
     }
 
     private static ClaimsPrincipal Admin()
@@ -436,6 +438,7 @@ public sealed class CalendarManagementAIToolTests
         {
             services.AddScoped<CalendarEventEditor>();
             services.AddScoped<CalendarUserLookup>();
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
             services.AddSingleton<IUserSearchService, FakeUserSearchService>();
             services.AddSingleton<IRoleService, FakeRoleService>();
             services.AddCalendarProvider<FakeIcsProvider>();

@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.AI.Mcp.Models;
@@ -47,6 +48,9 @@ public sealed class ConfiguredApiKeyAuthenticationHandlerTests
         Assert.True(result.Succeeded);
         Assert.Equal(McpApiKeyAuthenticationDefaults.AuthenticationScheme, result.Ticket.AuthenticationScheme);
         Assert.Equal("mcp-api-key-user", result.Principal.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
+
+        // Every caller of the key is the same user, so it is an application, never a signed-in person.
+        Assert.True(AIToolCallerPrincipal.IsApplication(result.Principal));
     }
 
     [Fact]

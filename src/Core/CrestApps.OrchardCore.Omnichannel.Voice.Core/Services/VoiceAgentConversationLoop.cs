@@ -76,7 +76,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
     private readonly IVoiceAgentMediaProviderResolver _mediaResolver;
     private readonly IRealtimeVoiceConversationRunner _realtimeRunner;
     private readonly ITurnBasedSilenceWatchdog _silenceWatchdog;
-    private readonly ITurnBasedCallerKeys _callerKeys;
+    private readonly CallerKeypad _keypad;
     private readonly IAIVoiceSessionTracker _sessionTracker;
     private readonly IAIVoiceCallShutdown _callShutdown;
     private readonly IAIProfileTextRenderer _textRenderer;
@@ -116,7 +116,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         IVoiceAgentMediaProviderResolver mediaResolver,
         IRealtimeVoiceConversationRunner realtimeRunner,
         ITurnBasedSilenceWatchdog silenceWatchdog,
-        ITurnBasedCallerKeys callerKeys,
+        CallerKeypad keypad,
         IAIVoiceSessionTracker sessionTracker,
         IAIVoiceCallShutdown callShutdown,
         IAIProfileTextRenderer textRenderer,
@@ -154,7 +154,7 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         _mediaResolver = mediaResolver;
         _realtimeRunner = realtimeRunner;
         _silenceWatchdog = silenceWatchdog;
-        _callerKeys = callerKeys;
+        _keypad = keypad;
         _sessionTracker = sessionTracker;
         _callShutdown = callShutdown;
         _textRenderer = textRenderer;
@@ -567,7 +567,18 @@ public sealed partial class VoiceAgentConversationLoop : IVoiceAgentConversation
         ReleaseVoicemailClaim(voiceEvent.ActivityId);
         _answeringMachineSignals.Forget(voiceEvent.ProviderName, voiceEvent.ProviderCallId);
         _silenceWatchdog.Forget(voiceEvent.ActivityId);
-        _callerKeys.Forget(voiceEvent.ActivityId);
+        _keypad.ForgetCollected(voiceEvent.ActivityId);
+
+        // A secure entry the caller never finished ends with the call. Losing it to a cache that fails is not worth
+        // losing the call's conclusion and the queued caller's release for: the entry expires on its own.
+        try
+        {
+            await _keypad.ForgetSecureAsync(voiceEvent.ActivityId, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "The secure keypad entry of AI voice activity '{ActivityId}' could not be removed at hangup; it expires on its own.", voiceEvent.ActivityId.SanitizeLogValue());
+        }
 
         var activity = await _activityStore.FindByIdAsync(voiceEvent.ActivityId, cancellationToken);
 

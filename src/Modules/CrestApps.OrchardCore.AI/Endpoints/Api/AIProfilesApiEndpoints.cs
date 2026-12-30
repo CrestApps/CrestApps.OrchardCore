@@ -64,6 +64,7 @@ internal static class AIProfilesApiEndpoints
 
         group.MapPost("profiles/{profileId}/versions/{versionId}/restore", RestoreAsync)
             .WithName("RestoreAIProfileVersion")
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithSummary("Publishes a saved version again: the profile takes its settings back, saved as a new version.");

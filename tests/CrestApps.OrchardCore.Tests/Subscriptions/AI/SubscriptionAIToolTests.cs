@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.AI;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -15,6 +16,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -297,6 +299,25 @@ public sealed class SubscriptionAIToolTests
     }
 
     [Fact]
+    public async Task ResolveSiteProvisioningJob_SaysAnUnpaidSiteWaitsForItsPayment_AndNeverToBuildItByHand()
+    {
+        // Arrange
+        _abandoned.Status = TenantProvisioningStatus.AwaitingPayment;
+
+        // Act
+        var retry = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new() { ["jobId"] = "job-1", ["action"] = "retry" });
+        var markCreated = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new() { ["jobId"] = "job-1", ["action"] = "markCreated", ["siteUrl"] = "https://bluebird.example.com" });
+
+        // Assert
+        Assert.Contains("waits for its payment", retry, StringComparison.Ordinal);
+        Assert.Contains("Don't create it by hand.", retry, StringComparison.Ordinal);
+        Assert.Contains("is awaitingPayment.", markCreated, StringComparison.Ordinal);
+        Assert.DoesNotContain("Retry it instead", markCreated, StringComparison.Ordinal);
+        Assert.Equal(TenantProvisioningStatus.AwaitingPayment, _abandoned.Status);
+        _jobs.Verify(store => store.UpdateAsync(It.IsAny<TenantProvisioningJob>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task GetInstallmentPlan_DescribesTheCardWithoutItsReferences()
     {
         // Act
@@ -481,6 +502,8 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
+        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>()));
+        services.AddSingleton<TenantProvisioningFollowUp>();
         services.AddSingleton<IDistributedCache>(_cache);
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());
 

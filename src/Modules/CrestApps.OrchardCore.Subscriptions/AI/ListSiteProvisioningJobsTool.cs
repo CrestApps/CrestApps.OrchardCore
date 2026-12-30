@@ -28,8 +28,8 @@ internal sealed class ListSiteProvisioningJobsTool : SubscriptionsAIToolBase
       "properties": {
         "status": {
           "type": "string",
-          "enum": ["pending", "running", "succeeded", "failed", "abandoned"],
-          "description": "Only jobs in this status. Abandoned jobs are paid sites the store stopped trying to create. Leave it out for every status."
+          "enum": ["pending", "running", "succeeded", "failed", "abandoned", "awaitingPayment"],
+          "description": "Only jobs in this status. An abandoned job is a site the store stopped trying to create; its lastError says why, such as a site that was never paid for. An awaitingPayment job is created once its payment arrives. Leave it out for every status."
         },
         "tenantName": {
           "type": "string",
@@ -63,7 +63,7 @@ internal sealed class ListSiteProvisioningJobsTool : SubscriptionsAIToolBase
     {
         if (!TryReadEnum<TenantProvisioningStatus>(arguments, "status", out var status))
         {
-            return "Nothing was listed: status must be pending, running, succeeded, failed or abandoned.";
+            return "Nothing was listed: status must be pending, running, succeeded, failed, abandoned or awaitingPayment.";
         }
 
         var tenantName = ReadString(arguments, "tenantName");

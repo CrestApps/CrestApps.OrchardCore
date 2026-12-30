@@ -46,12 +46,12 @@ internal static class ContentItemLookup
 
         options.FilterResult.MapTo(options);
 
-        var query = await CallerContentsListQuery.GetQueryService(services).QueryAsync(options, new NullModelUpdater());
+        var query = await CallerContentsListQuery.QueryAsync(services, options, CancellationToken.None);
         var contentItems = await query
             .Take(MaxListed)
             .ListAsync(services.GetRequiredService<IContentManager>());
 
-        return contentItems
+        return (await CallerContentsListQuery.WithoutHiddenDraftsAsync(services, contentItems, CancellationToken.None))
             .Where(contentItem => string.Equals(contentItem.ContentType, contentType, StringComparison.OrdinalIgnoreCase))
             .ToList();
     }

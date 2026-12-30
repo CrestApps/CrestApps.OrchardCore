@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -291,6 +292,36 @@ public sealed class ContactCenterToolAccessTests
         Assert.False(withoutPermission.IsAllowed);
     }
 
+    [Theory]
+    [InlineData(GetLiveAIVoiceCallTranscriptTool.TheName, "MonitorContactCenter")]
+    [InlineData(SendNoteToLiveAIVoiceCallTool.TheName, "MonitorContactCenter")]
+    [InlineData(SendNoteToLiveAIVoiceCallTool.TheName, "ContactCenterInterveneInCalls")]
+    public async Task ALiveAICall_OpensForTheSupervisorsOfItsCampaign_AndForWhoMayMonitorEveryAICall(string toolName, string needed)
+    {
+        // Arrange
+        string[] supervisor = ["MonitorContactCenter", "ContactCenterInterveneInCalls"];
+        _harness.OverseenQueueIds.Add(ContactCenterConstants.CampaignQueue.CreateId("campaign-1"));
+        _harness.AddLiveAICall("own", "campaign-1");
+        _harness.AddLiveAICall("other", "campaign-2");
+        _harness.AddLiveAICall("none", campaignId: null);
+
+        // Act
+        var own = await DecideAsync(toolName, new() { ["activityId"] = "own" }, supervisor);
+        var other = await DecideAsync(toolName, new() { ["activityId"] = "other" }, supervisor);
+        var none = await DecideAsync(toolName, new() { ["activityId"] = "none" }, supervisor);
+        var missing = await DecideAsync(toolName, new() { ["activityId"] = "gone" }, supervisor);
+        var everyCall = await DecideAsync(toolName, new() { ["activityId"] = "none" }, [.. supervisor, ContactCenterPermissions.MonitorAllAICalls.Name]);
+        var withoutPermission = await DecideWithoutAsync(needed, toolName, new() { ["activityId"] = "own" });
+
+        // Assert
+        Assert.True(own.IsAllowed);
+        Assert.False(other.IsAllowed);
+        Assert.False(none.IsAllowed);
+        Assert.Equal(other.Reason.Replace("other", "gone", StringComparison.Ordinal), missing.Reason);
+        Assert.True(everyCall.IsAllowed);
+        Assert.False(withoutPermission.IsAllowed);
+    }
+
     [Fact]
     public async Task AnAgent_ChangesTheirOwnState_WithoutBeingASupervisor()
     {
@@ -421,12 +452,14 @@ public sealed class ContactCenterToolAccessTests
     public async Task ANoteIntoALiveAICall_NeedsToInterveneInCalls_AndToMonitorTheContactCenter(bool mayIntervene, bool mayMonitor, bool expected)
     {
         // Arrange
-        using var services = AgentToolTestContext.CreateServices(authorize: (permission, _) =>
+        _harness.OverseenQueueIds.Add(ContactCenterConstants.CampaignQueue.CreateId("campaign-1"));
+        _harness.AddLiveAICall("own", "campaign-1");
+        var services = _harness.Build(authorize: (permission, _) =>
             (permission.Name == ContactCenterPermissions.InterveneInCalls.Name && mayIntervene) ||
-            (permission.Name == ContactCenterPermissions.MonitorContactCenter.Name && mayMonitor)).BuildServiceProvider();
+            (permission.Name == ContactCenterPermissions.MonitorContactCenter.Name && mayMonitor));
 
         // Act
-        var decision = await AIToolAccessTestServices.DecideAsync(SendNoteToLiveAIVoiceCallTool.TheName, services);
+        var decision = await AIToolAccessTestServices.DecideAsync(SendNoteToLiveAIVoiceCallTool.TheName, services, new() { ["activityId"] = "own" });
 
         // Assert
         Assert.Equal(expected, decision.IsAllowed);

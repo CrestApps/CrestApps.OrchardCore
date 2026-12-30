@@ -44,6 +44,7 @@ internal sealed class CustomerEditDisplayDriver : DisplayDriver<CustomerEditView
             m => m.DisplayName,
             m => m.CompanyName,
             m => m.TaxId,
+            m => m.TaxIdVerified,
             m => m.IsTaxExempt,
             m => m.TaxExemptionReason,
             m => m.Email,
@@ -75,6 +76,7 @@ internal sealed class CustomerEditDisplayDriver : DisplayDriver<CustomerEditView
         model.DisplayName = source.DisplayName;
         model.CompanyName = source.CompanyName;
         model.TaxId = source.TaxId;
+        model.TaxIdVerified = source.TaxIdVerified;
         model.IsTaxExempt = source.IsTaxExempt;
         model.TaxExemptionReason = source.TaxExemptionReason;
         model.Email = source.Email;

@@ -1,15 +1,8 @@
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.Roles.Core.Indexes;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using OrchardCore.ContentManagement;
-using OrchardCore.ContentManagement.Metadata;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.ContentManagement.Records;
-using OrchardCore.Data;
 using OrchardCore.Data.Migration;
-using OrchardCore.Environment.Shell.Scope;
-using YesSql;
-using YesSql.Services;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Migrations;
@@ -19,16 +12,40 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Migrations;
 /// </summary>
 internal sealed class ContentAccessControlMigrations : DataMigration
 {
-    private const int BatchSize = 100;
+    private readonly ResumableSteps _steps;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ContentAccessControlMigrations"/> class.
+    /// </summary>
+    /// <param name="steps">Asks for the background step that indexes the restricted items again.</param>
+    public ContentAccessControlMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
 
     public async Task<int> CreateAsync()
     {
         await CreateRoleIndexTableAsync(SchemaBuilder);
 
-        // Items restricted before the index existed are indexed again once the feature is running, a batch at a time.
-        ShellScope.AddDeferredTask(IndexRestrictedItemsAsync);
+        // Items restricted before the index existed, a 2.x site's included, are indexed in the background. A task that ran
+        // once and stopped part way left the rest hidden from everyone but administrators.
+        await _steps.RequestAsync(RestrictedItemsReindexStep.StepName);
 
-        return 1;
+        return 2;
+    }
+
+    /// <summary>
+    /// Indexes every restricted item again, in the background. An item published before its type was restricted, or before
+    /// the type got a second role picker, has missing or outdated rows, and one with a role name longer than the column got
+    /// none. Lists and searches now show an item only when its rows let the reader open it, so such an item would be
+    /// hidden from everyone, the people allowed to see it included.
+    /// </summary>
+    /// <returns>The new version.</returns>
+    public async Task<int> UpdateFrom1Async()
+    {
+        await _steps.RequestAsync(RestrictedItemsReindexStep.StepName);
+
+        return 2;
     }
 
     /// <summary>
@@ -48,56 +65,5 @@ internal sealed class ContentAccessControlMigrations : DataMigration
             table.CreateIndex("IDX_ContentAccessRoleIndex_ContentItemId", nameof(ContentAccessRoleIndex.ContentItemId), nameof(ContentAccessRoleIndex.RoleName));
             table.CreateIndex("IDX_ContentAccessRoleIndex_RoleName", nameof(ContentAccessRoleIndex.RoleName), nameof(ContentAccessRoleIndex.ContentType), "DocumentId");
         });
-    }
-
-    private static async Task IndexRestrictedItemsAsync(ShellScope scope)
-    {
-        var services = scope.ServiceProvider;
-        var definitions = services.GetRequiredService<IContentDefinitionManager>();
-        var store = services.GetRequiredService<IStore>();
-        var logger = services.GetRequiredService<ILogger<ContentAccessControlMigrations>>();
-        var types = (await definitions.ListTypeDefinitionsAsync())
-            .Where(ContentAccessRestriction.IsRestricted)
-            .Select(type => type.Name)
-            .ToArray();
-
-        if (types.Length == 0)
-        {
-            return;
-        }
-
-        var lastId = 0L;
-        var count = 0;
-
-        while (true)
-        {
-            // Each batch in its own session, so a large site never holds every item at once. The session gets the
-            // scoped index providers as Orchard's own does, this feature's included.
-            await using var session = store.CreateSession();
-            session.RegisterIndexes([.. services.GetServices<IScopedIndexProvider>()]);
-            var items = (await session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(types) && index.DocumentId > lastId)
-                .OrderBy(index => index.DocumentId)
-                .Take(BatchSize)
-                .ListAsync()).ToList();
-
-            if (items.Count == 0)
-            {
-                break;
-            }
-
-            foreach (var item in items)
-            {
-                await session.SaveAsync(item, checkConcurrency: false);
-            }
-
-            await session.SaveChangesAsync();
-            lastId = items[^1].Id;
-            count += items.Count;
-        }
-
-        if (logger.IsEnabled(LogLevel.Information))
-        {
-            logger.LogInformation("Content Access Control indexed the roles of {Count} restricted content items.", count);
-        }
     }
 }

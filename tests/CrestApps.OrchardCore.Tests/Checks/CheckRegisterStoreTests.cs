@@ -101,6 +101,9 @@ public sealed class CheckRegisterStoreTests : IAsyncLifetime
         // Assert
         Assert.Equal(["manual", "other"], Ids(lee));
         Assert.Equal(["groupA", "manual", "other"], Ids(pat));
+
+        // Grouping in the database reads every row, so a data set that gives each reader their own leaves it to the reader's rows.
+        Assert.Null(await dataSet.AggregateAsync(new DataAggregateQuery { DataSet = CheckRegisterReportDataSet.DataSetName }, TestContext.Current.CancellationToken));
     }
 
     [Fact]

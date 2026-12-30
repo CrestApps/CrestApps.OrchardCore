@@ -87,7 +87,7 @@ internal sealed class DonationLineHandler : ICartLineHandler
 }
 
 /// <summary>
-/// Records donations, with their receipts, when their order is paid, and takes refunds off them.
+/// Records donations, with their receipts, once their order's money is in, and takes refunds off them.
 /// </summary>
 internal sealed class DonationOrderHandler : OrderEventHandlerBase
 {
@@ -99,6 +99,10 @@ internal sealed class DonationOrderHandler : OrderEventHandlerBase
     }
 
     public override Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
+        => _donations.RecordAsync(context.Order, cancellationToken);
+
+    // An order paid later recorded nothing while it was owed.
+    public override Task PaymentSettledAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
         => _donations.RecordAsync(context.Order, cancellationToken);
 
     public override Task RefundedAsync(OrderRefundedContext context, CancellationToken cancellationToken = default)

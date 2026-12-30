@@ -1,4 +1,5 @@
 using CrestApps.Core;
+using CrestApps.OrchardCore.ContactCenter.AI.Access;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Services;
@@ -41,8 +42,8 @@ internal enum LiveCallType
 internal sealed record LiveCallTarget(LiveCallType Type, string Id, OmnichannelActivity Activity = null, AILiveCall AICall = null);
 
 /// <summary>
-/// Finds the live AI call or the agent a supervision tool acts on. The tools do not check permissions, so every live AI
-/// call is found, whoever supervises its campaign's queue.
+/// Finds the live AI call or the agent a supervision tool acts on. Who may act on it is checked by the rules of the
+/// tools (<see cref="LiveAIVoiceCallPolicy"/>, <see cref="SupervisedAgentPolicy"/>), before the tools run.
 /// </summary>
 internal static class LiveCallTargets
 {

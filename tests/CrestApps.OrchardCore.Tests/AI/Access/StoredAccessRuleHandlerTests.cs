@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Security.Permissions;
 using A2AStartup = CrestApps.OrchardCore.AI.A2A.Startup;
 using McpClientStartup = CrestApps.OrchardCore.AI.Mcp.Startup;
@@ -167,7 +168,7 @@ public sealed class StoredAccessRuleHandlerTests
         // Act
         services.AddAICoreServices();
         new McpClientStartup(new PassThroughStringLocalizer<McpClientStartup>()).ConfigureServices(services);
-        new McpServerStartup(new PassThroughStringLocalizer<McpServerStartup>()).ConfigureServices(services);
+        new McpServerStartup(new ShellConfiguration(), new PassThroughStringLocalizer<McpServerStartup>()).ConfigureServices(services);
         new A2AStartup().ConfigureServices(services);
 
         // Assert

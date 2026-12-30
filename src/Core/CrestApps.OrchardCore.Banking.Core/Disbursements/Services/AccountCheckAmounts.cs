@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Currencies;
 
 namespace CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
@@ -35,5 +36,5 @@ public static class AccountCheckAmounts
     /// <param name="amount">The amount.</param>
     /// <param name="currency">The currency.</param>
     public static string Display(string sourceKind, decimal amount, string currency)
-        => AreHidden(sourceKind) ? Mask : CurrencyScale.FormatForDisplay(amount, currency);
+        => AreHidden(sourceKind) ? Mask : CurrencyScale.FormatForDisplay(amount, currency, CultureInfo.CurrentCulture);
 }

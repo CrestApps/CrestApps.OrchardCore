@@ -26,6 +26,12 @@ namespace CrestApps.OrchardCore.ContactCenter;
 public interface ISecureCaptureTokenSink
 {
     /// <summary>
+    /// Gets a value indicating whether the sink can take a value. One that only refuses, because no vault is connected,
+    /// returns <see langword="false"/>, so nobody is asked for a value that can't be saved.
+    /// </summary>
+    bool IsConfigured => true;
+
+    /// <summary>
     /// Exchanges a raw sensitive value for a non-reversible token and a masked representation.
     /// </summary>
     /// <param name="field">The kind of sensitive value being tokenized, which drives validation and masking.</param>

@@ -49,7 +49,7 @@ using YesSql;
 
 namespace CrestApps.OrchardCore.Omnichannel.Sms.Handlers;
 
-internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
+internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHandler
 {
     private const string SmsConclusionAnalysisPromptId = "sms-conclusion-analysis";
 
@@ -543,35 +543,8 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             context.AdditionalProperties["Session"] = chatSession;
                             invocationScope.Context.CompletionContext = context;
 
-                            // The profile's tools a texter may call, plus the transfer tool when a live agent is
-                            // available. Anyone can text the number, so only tools marked safe for callers who are not
-                            // signed in, or whose permission the Anonymous role holds, are offered. The completion
-                            // service is called directly rather than through the orchestrator, so they must be attached
-                            // here or the model sees no tools at all.
-                            await AIConversationTools.AttachForVisitorAsync(
-                                _toolRegistry,
-                                _accessGate,
-                                context,
-                                handoffAvailable
-                                    ? [AIConversationTools.SystemTool(_toolDefinitions, OmnichannelHandoffHelper.TransferToAgentToolName, "Transfers the current conversation to a live human agent.")]
-                                    : [],
-                                generationToken);
-
-                            // What the tools did is kept with the customer's message, because a reply that is never sent is
-                            // asked for again from a transcript that does not show it. The tools that already ran for this
-                            // message return what they returned then, so asking again never books a callback twice. A tool
-                            // that only reads still runs when it is asked something else, such as another order. The
-                            // transfer tool only records a decision for this turn, so it always runs.
                             var toolRuns = new ConcurrentQueue<AIToolRun>();
-
-                            AIConversationTools.RecordRuns(context, run =>
-                            {
-                                if (run.Name != OmnichannelHandoffHelper.TransferToAgentToolName)
-                                {
-                                    toolRuns.Enqueue(run);
-                                }
-                            });
-                            AIConversationTools.Replay(context, owedPrompts.SelectMany(SmsToolRuns.GetRuns));
+                            await AttachReplyToolsAsync(context, handoffAvailable, owedPrompts, toolRuns, generationToken);
 
                             // When a live agent is available, guide the model on when to escalate. Guidance is injected
                             // as a leading system message so it never leaks into the separate should-respond evaluation
@@ -597,19 +570,7 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
                             _handoffTurn.Reset();
 
                             using var usageScope = AIUsageScope.Begin(contextType: AIUsageCategories.Sms);
-                            ChatResponse completion;
-
-                            try
-                            {
-                                completion = await _aICompletionService.CompleteAsync(deployment, transcript, context, generationToken);
-                            }
-                            finally
-                            {
-                                // Also when the provider failed after a tool ran: that reply is asked for again too. When this
-                                // cannot be written the turn ends as a failed completion, because the reply could not be
-                                // recorded either and would be sent twice.
-                                await RecordToolRunsAsync(answeredPrompt, toolRuns, cancellationToken);
-                            }
+                            var completion = await CompleteReplyAsync(deployment, transcript, context, answeredPrompt, toolRuns, generationToken, cancellationToken);
 
                             bestChoice = completion.GetAnswerText();
                             handoffRequested = handoffAvailable && _handoffTurn.HandoffRequested;
@@ -1109,30 +1070,6 @@ internal sealed class SmsOmnichannelEventHandler : IOmnichannelEventHandler
         {
             _logger.AITurnEnded(activity.ItemId.SanitizeLogValue(), turn.Result, (long)turn.Elapsed.TotalMilliseconds);
         }
-    }
-
-    // Keeps what the tools did with the customer's message the reply is for. Committed at once, while the conversation lock is
-    // held: the reply still has to be "typed" and sent, and a restart in between must not lose what already happened.
-    private async Task RecordToolRunsAsync(AIChatSessionPrompt answeredPrompt, ConcurrentQueue<AIToolRun> toolRuns, CancellationToken cancellationToken)
-    {
-        if (answeredPrompt is null || toolRuns.IsEmpty)
-        {
-            return;
-        }
-
-        // Read again: a tool that saved the session made it forget the message, and saving the copy read before the tool ran
-        // would then store the customer's message a second time.
-        var prompt = (await _promptStore.GetPromptsAsync(answeredPrompt.SessionId))
-            .FirstOrDefault(stored => stored.ItemId == answeredPrompt.ItemId);
-
-        if (prompt is null)
-        {
-            return;
-        }
-
-        SmsToolRuns.Add(prompt, toolRuns);
-        await _promptStore.UpdateAsync(prompt, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
     }
 
     // Hands the automated SMS conversation off to a live agent: it hydrates the human thread with the transcript

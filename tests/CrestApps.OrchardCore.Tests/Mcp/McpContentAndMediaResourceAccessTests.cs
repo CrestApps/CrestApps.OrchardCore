@@ -95,6 +95,10 @@ public sealed class McpContentAndMediaResourceAccessTests
 
         var typed = new Mock<IQuery<ContentItem, ContentItemIndex>>();
         typed.Setup(query => query.Where(It.IsAny<Expression<Func<ContentItemIndex, bool>>>())).Returns(typed.Object);
+        typed.Setup(query => query.OrderByDescending(It.IsAny<Expression<Func<ContentItemIndex, object>>>())).Returns(typed.Object);
+        typed.Setup(query => query.ThenBy(It.IsAny<Expression<Func<ContentItemIndex, object>>>())).Returns(typed.Object);
+        typed.Setup(query => query.Skip(It.IsAny<int>())).Returns(typed.Object);
+        typed.Setup(query => query.Take(It.IsAny<int>())).Returns(typed.Object);
         typed.Setup(query => query.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync([_published, hidden]);
 
         var items = new Mock<IQuery<ContentItem>>();

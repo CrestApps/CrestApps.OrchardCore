@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Reports.DataSources;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
@@ -184,6 +185,9 @@ public sealed class PayInputsDataSet : RecordDataSet<PayInputRow>, IPayrollDataS
     protected override async IAsyncEnumerable<PayInputRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query.Context);
 
         var conditions = query.Conditions ?? [];
         var schedules = DataConditions.Keys(conditions, "PayScheduleId")?.Select(key => key?.ToString()).ToHashSet(StringComparer.Ordinal);

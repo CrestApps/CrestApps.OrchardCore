@@ -1,0 +1,146 @@
+using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Models;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Tests.Subscriptions;
+
+/// <summary>
+/// A site an operator created by hand is linked to the subscription it was sold with, so it is suspended when the customer
+/// stops paying. A tenant that only has the job's name, or belongs to another purchase, is never linked.
+/// </summary>
+public sealed class HandMadeSiteLinkTests
+{
+    private const string StoreHost = "store.example";
+
+    private readonly TenantProvisioningJob _job = new() { ItemId = "job-1", TenantName = "bluebird", CheckoutSessionId = "session-1", SiteUrl = "https://store.example/bluebird" };
+    private readonly Subscription _subscription = new() { ItemId = "sub-1", Status = SubscriptionStatus.Active, CurrentPeriodEndUtc = new DateTime(2027, 12, 1, 0, 0, 0, DateTimeKind.Utc) };
+
+    [Theory]
+    [InlineData("https://store.example/bluebird", "bluebird", null)]
+    [InlineData("https://store.example/bluebird/", "bluebird", null)]
+    [InlineData("/bluebird", "bluebird", null)]
+    [InlineData("https://bluebird.example.com", null, "bluebird.example.com")]
+    [InlineData("https://bluebird.example.com/", null, "www.example.com,bluebird.example.com:443")]
+    public async Task TheSiteAtTheAddress_IsLinked(string siteUrl, string prefix, string host)
+    {
+        // Arrange
+        _job.SiteUrl = siteUrl;
+
+        // Act
+        var link = await LinkAsync([Tenant("bluebird", prefix, host)]);
+
+        // Assert
+        Assert.Equal(HandMadeSiteLink.Linked, link);
+
+        var entitlement = Assert.Single(_subscription.Entitlements);
+
+        Assert.Equal("bluebird", entitlement.Value);
+        Assert.Equal("id-bluebird", entitlement.Data[SubscriptionConstants.EntitlementData.TenantId]);
+    }
+
+    [Fact]
+    public async Task ASiteCreatedUnderAnotherName_IsLinkedUnderThatName()
+    {
+        // Arrange: the name the customer asked for was taken by somebody else's site.
+        _job.SiteUrl = "https://store.example/bluebird2";
+
+        // Act
+        var link = await LinkAsync([Tenant("bluebird", "bluebird"), Tenant("bluebird2", "bluebird2")]);
+
+        // Assert
+        Assert.Equal(HandMadeSiteLink.Linked, link);
+        Assert.Equal("bluebird2", _job.TenantName);
+        Assert.Equal("bluebird2", Assert.Single(_subscription.Entitlements).Value);
+    }
+
+    [Theory]
+    [InlineData("https://elsewhere.example/bluebird")]
+    [InlineData("https://store.example/missing")]
+    [InlineData("bluebird")]
+    [InlineData(null)]
+    public async Task AnAddressNoTenantAnswersAt_LinksNothing(string siteUrl)
+    {
+        // Arrange: a tenant has the job's name, which proves nothing.
+        _job.SiteUrl = siteUrl;
+
+        // Act
+        var link = await LinkAsync([Tenant("bluebird", "bluebird")]);
+
+        // Assert
+        Assert.Equal(HandMadeSiteLink.SiteNotFound, link);
+        Assert.Empty(_subscription.Entitlements);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASiteOfAnotherPurchase_IsNeverLinked(bool savedByTheOtherJob)
+    {
+        // Arrange
+        var tenant = Tenant("bluebird", "bluebird");
+        TenantProvisioningJob[] others = [];
+
+        if (savedByTheOtherJob)
+        {
+            tenant[SubscriptionConstants.ProvisioningJobSetting] = "job-2";
+        }
+        else
+        {
+            others = [new TenantProvisioningJob { ItemId = "job-2", TenantName = "bluebird", Status = TenantProvisioningStatus.Succeeded, CreatedUtc = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc) }];
+        }
+
+        // Act
+        var link = await LinkAsync([tenant], others);
+
+        // Assert
+        Assert.Equal(HandMadeSiteLink.SiteNotFound, link);
+        Assert.Empty(_subscription.Entitlements);
+    }
+
+    [Fact]
+    public async Task ASiteSoldWithoutASubscription_HasNothingToLink()
+        => Assert.Equal(HandMadeSiteLink.NoSubscription, await LinkAsync([Tenant("bluebird", "bluebird")], hasSubscription: false));
+
+    private static ShellSettings Tenant(string name, string prefix, string host = null)
+    {
+        var tenant = new ShellSettings { Name = name, RequestUrlPrefix = prefix, RequestUrlHost = host }.AsRunning();
+
+        tenant.VersionId = "id-" + name;
+
+        return tenant;
+    }
+
+    private Task<HandMadeSiteLink> LinkAsync(ShellSettings[] tenants, TenantProvisioningJob[] otherJobs = null, bool hasSubscription = true)
+    {
+        var subscriptions = new Mock<ISubscriptionManager>();
+        subscriptions.Setup(manager => manager.GetByCheckoutSessionAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(hasSubscription ? [_subscription] : []);
+
+        var shellHost = new Mock<IShellHost>();
+        shellHost.Setup(host => host.GetAllSettings()).Returns(tenants);
+        shellHost.Setup(host => host.TryGetSettings(It.IsAny<string>(), out It.Ref<ShellSettings>.IsAny))
+            .Returns((string name, out ShellSettings settings) =>
+            {
+                settings = tenants.FirstOrDefault(tenant => tenant.Name == name);
+
+                return settings is not null;
+            });
+
+        var followUp = new TenantProvisioningFollowUp(
+            subscriptions.Object,
+            new InMemoryTenantProvisioningJobStore([_job, .. otherJobs ?? []]),
+            shellHost.Object,
+            Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 28, 0, 0, 0, DateTimeKind.Utc)),
+            [],
+            [],
+            NullLogger<TenantProvisioningFollowUp>.Instance);
+
+        return followUp.GrantHandMadeEntitlementAsync(_job, StoreHost, TestContext.Current.CancellationToken);
+    }
+}

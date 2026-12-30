@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps AI MCP FTP resources configuration",
+  "description": "The settings of the module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps_AI": {
+          "type": "object",
+          "properties": {
+            "FileTransfer": {
+              "type": "object",
+              "description": "What the host's operator allows a tenant's remote file connections (FTP and SFTP) to do. Read from the tenant's configuration, never from settings its administrators edit.",
+              "additionalProperties": false,
+              "properties": {
+                "AllowAnyFtpCertificate": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether an FTP connection may accept any server certificate. Accepting any certificate lets anyone on the network path read the credentials and the files."
+                },
+                "AllowUnencryptedFtp": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether an FTP connection may send a user name and password without TLS (an encryption mode other than Explicit or Implicit)."
+                },
+                "AllowPrivateNetwork": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether an FTP or SFTP connection, or an SFTP proxy, may be on the site's own network, for a host whose file servers are internal on purpose. Link-local addresses and the cloud metadata services are refused even when on."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

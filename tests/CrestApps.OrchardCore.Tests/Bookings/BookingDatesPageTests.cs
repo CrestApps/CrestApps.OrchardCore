@@ -63,7 +63,7 @@ public sealed class BookingDatesPageTests
         controller.ModelState.AddModelError(nameof(BookingDatesViewModel.NewCapacity), "The value '99999999999' is not valid.");
 
         // Act
-        var result = await controller.DatesPost("tour", new BookingDatesViewModel { NewPrice = "free" });
+        var result = await controller.DatesPost("tour", new BookingDatesViewModel { NewPrice = -1m });
 
         // Assert
         Assert.IsType<ViewResult>(result);
@@ -95,7 +95,7 @@ public sealed class BookingDatesPageTests
         var controller = CreateController();
 
         // Act
-        var result = await controller.DatesPost("tour", new BookingDatesViewModel { NewPrice = "free" });
+        var result = await controller.DatesPost("tour", new BookingDatesViewModel { NewPrice = -1m });
 
         // Assert
         Assert.IsType<ViewResult>(result);

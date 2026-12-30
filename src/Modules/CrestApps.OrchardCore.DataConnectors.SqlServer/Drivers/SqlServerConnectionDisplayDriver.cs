@@ -4,8 +4,10 @@ using CrestApps.OrchardCore.DataConnectors.Services;
 using CrestApps.OrchardCore.DataConnectors.SqlServer.ViewModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
@@ -22,16 +24,20 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
 
     private readonly IDataConnectorManager _connectorManager;
     private readonly IDataConnectionSecretManager _secretManager;
+    private readonly bool _allowHostIdentity;
 
     internal readonly IStringLocalizer S;
 
     public SqlServerConnectionDisplayDriver(
         IDataConnectorManager connectorManager,
         IDataConnectionSecretManager secretManager,
+        ShellSettings shellSettings,
+        IOptions<SqlServerHostIdentityOptions> hostIdentityOptions,
         IStringLocalizer<SqlServerConnectionDisplayDriver> stringLocalizer)
     {
         _connectorManager = connectorManager;
         _secretManager = secretManager;
+        _allowHostIdentity = SqlServerHostIdentity.IsAllowed(shellSettings, hostIdentityOptions.Value);
         S = stringLocalizer;
     }
 
@@ -63,6 +69,7 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
             model.ConnectTimeoutSeconds = settings.ConnectTimeoutSeconds;
             model.Password = _secretManager.GetStored(connection, SqlServerDataConnector.PasswordSecret).ToInput();
             model.HasPassword = _secretManager.Has(connection, SqlServerDataConnector.PasswordSecret);
+            model.AllowHostIdentity = _allowHostIdentity;
     }
 
     public override async Task<IDisplayResult> UpdateAsync(DataConnection connection, UpdateEditorContext context)
@@ -93,6 +100,11 @@ internal sealed class SqlServerConnectionDisplayDriver : DisplayDriver<DataConne
         if (model.Authentication is SqlServerAuthenticationType.SqlLogin or SqlServerAuthenticationType.EntraServicePrincipal && string.IsNullOrWhiteSpace(model.UserName))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserName), S["The login or client ID is required."]);
+        }
+
+        if (!_allowHostIdentity && SqlServerHostIdentity.IsHostIdentity(model.Authentication))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Authentication), S["Signing in as the site's host is only available on the default tenant."]);
         }
 
         if (model.ConnectTimeoutSeconds is < 1 or > 300)

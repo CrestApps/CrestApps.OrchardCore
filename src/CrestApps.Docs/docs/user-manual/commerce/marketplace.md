@@ -29,7 +29,7 @@ To try it, run the **Marketplace sample** recipe under **Configuration** → **R
 Under **Settings** → **Commerce** → **Marketplace**:
 
 - **Commission (%)**: what the store keeps of each vendor's sale, after discounts. A vendor can have its own.
-- **Days held**: how long a sale is held after it's paid, such as for returns, before the vendor can be paid for it.
+- **Days held**: how long a sale is held after it's paid, such as for returns, before the vendor can be paid for it. An order paid offline, such as with Pay Later, is counted once its payment is received.
 - **Hold a sale of goods until its order is fulfilled**: goods wait for shipping as well as the days held. Services and downloads wait for the days only.
 - **Pay vendors out by themselves**: what's released is paid within the hour. Untick it to pay out from each vendor's page.
 - **Vendors' country**: the country, as two letters such as *US*, that a vendor's payout account is made in when the vendor names none.

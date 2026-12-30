@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
@@ -27,6 +28,7 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     private readonly IEnumerable<ICatalogEntryHandler<AIProviderConnection>> _handlers;
     private readonly AIOptions _aiOptions;
     private readonly ILogger _logger;
+    private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
 
@@ -43,6 +45,7 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         IEnumerable<ICatalogEntryHandler<AIProviderConnection>> handlers,
         IOptions<AIOptions> aiOptions,
         ILogger<AIProviderConnectionsStep> logger,
+        IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<AIProfileStep> stringLocalizer)
         : base(StepKey, "Connections")
     {
@@ -50,6 +53,7 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         _handlers = handlers;
         _aiOptions = aiOptions.Value;
         _logger = logger;
+        _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
 
@@ -75,6 +79,12 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
     // The update is validated on a copy, so a rejected one leaves the stored entry as it was.
     protected override ValueTask<AIProviderConnection> PrepareUpdateAsync(AIProviderConnection entry, JsonObject token)
     {
+        // An endpoint on the site's own network is refused from what the recipe sends, as the tool instance step does (C13).
+        if (AIRecipeEndpoints.FindRefusedInRecipe(token, _endpointPolicy) is { } refused)
+        {
+            throw new InvalidOperationException($"The recipe can't point the AI provider connection '{entry.ItemId}' at '{refused}': it is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.");
+        }
+
         RemoveProtectedSecrets(token);
 
         return DetachedCatalogUpdate.ApplyAsync(entry, token, _handlers, _logger);
@@ -99,8 +109,18 @@ internal sealed class AIProviderConnectionsStep : CatalogRecipeStepBase<AIProvid
         return await _manager.NewAsync(source, token);
     }
 
-    protected override ValueTask<ValidationResultDetails> ValidateAsync(AIProviderConnection entry)
-        => _manager.ValidateAsync(entry);
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(AIProviderConnection entry)
+    {
+        var result = await _manager.ValidateAsync(entry);
+
+        // The editor refuses an endpoint on the site's own network; a recipe is held to the same rule.
+        if (AIRecipeEndpoints.FindRefused(entry, _endpointPolicy) is { } refused)
+        {
+            result.Fail(new System.ComponentModel.DataAnnotations.ValidationResult(S["The endpoint '{0}' is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections.", refused]));
+        }
+
+        return result;
+    }
 
     protected override ValueTask CreateAsync(AIProviderConnection entry)
         => _manager.CreateAsync(entry);
