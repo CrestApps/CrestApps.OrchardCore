@@ -1,0 +1,205 @@
+{
+  "jurisdiction": "US-WV",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-wv-it101q",
+      "agency": "West Virginia Tax Division",
+      "title": "WV/IT-101Q, Employer's Quarterly Return of Income Tax Withheld",
+      "edition": "rtL049 v.38",
+      "url": "https://tax.wv.gov/Documents/Withholding/it101q.pdf",
+      "sha256": "6b2b4a28d17aa4880b22410d7a4ac8fbf2cc5d38852ea5c98f615df312b095a9",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wv-it103-2025",
+      "agency": "West Virginia Tax Division",
+      "title": "WV/IT-103, West Virginia Withholding Year End Reconciliation, 2025",
+      "edition": "rtL103 v.3",
+      "url": "https://tax.wv.gov/Documents/Withholding/2025/it103.2025.pdf",
+      "sha256": "d90b2bdf81ece7ce4df7ed5aae57d070e614312406d5502f03ee758725dd42a0",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "WV/IT-101Q",
+      "title": "Employer's Quarterly Return of Income Tax Withheld",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Employers that pay monthly or quarterly; not those under $600 a year or with domestic help, who file yearly",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Required above ten employees",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of employees who received wages, tips and other compensation for the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Wages, tips and other compensation for the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Total WV income tax withheld from wages, tips and other compensation for the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "WV liability",
+          "enter": "First month of the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "WV liability",
+          "enter": "Second month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "WV liability",
+          "enter": "Third month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Total WV liability for quarter (must equal line 3)",
+          "enter": "",
+          "calculation": "Line 4 + 5 + 6",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Total payments for the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Balance due",
+          "enter": "",
+          "calculation": "Line 7 - line 8",
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Overpayment",
+          "enter": "",
+          "calculation": "Line 8 - line 7",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-wv-it101q",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-wv-it101q",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": "WV/IT-103",
+      "title": "Withholding Year End Reconciliation",
+      "kind": "reconciliation",
+      "edition": "2025",
+      "period": "yearly",
+      "whoFiles": "Every employer, with the W-2s",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": "Required above ten employees; $25 for each statement not filed electronically",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "First to fourth quarter",
+          "label": "Tax of each quarter",
+          "enter": "Whole dollars",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A",
+          "label": "Total for the year",
+          "enter": "",
+          "calculation": "Sum of the four quarters",
+          "page": 1
+        },
+        {
+          "number": "Number of W-2",
+          "label": "Number of W-2 withholding tax statements transmitted",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Number of 1099",
+          "label": "Number of 1099 withholding tax statements transmitted",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Total WV tax shown as withheld by all statements transmitted",
+          "enter": "",
+          "calculation": "Explain any difference between A and B",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "No payment is sent with it"
+      ],
+      "gaps": [
+        "The 2026 edition was not found; try https://tax.wv.gov/Documents/Withholding/2026/"
+      ],
+      "cites": [
+        {
+          "source": "us-wv-it103-2025",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-wv-it103-2025",
+          "page": 2,
+          "what": "who files electronically"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

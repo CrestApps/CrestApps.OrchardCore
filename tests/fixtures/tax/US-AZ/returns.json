@@ -1,0 +1,294 @@
+{
+  "jurisdiction": "US-AZ",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-az-a1qrt-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-QRT, Arizona Quarterly Withholding Tax Return",
+      "edition": "2026, ADOR 10888 (26)",
+      "url": "https://azdor.gov/sites/default/files/2023-03/FORMS_WITHHOLDING_A1-QRT_f.pdf",
+      "sha256": "6287a2f556c9e4c74df66bf27e8957f7dc50b3ac57bb7a4cfa4a0bac3289a2af",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-a1qrt-instr-2026",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-QRT instructions",
+      "edition": "2026",
+      "url": "https://azdor.gov/sites/default/files/2023-03/FORMS_WITHHOLDING_A1-QRTi.pdf",
+      "sha256": "787b73529ead22dfb3354591d49d7ae627b6d4af3f554df90fa32d8062dc1463",
+      "fetched": "2026-12-30",
+      "pages": 9,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-az-a1qrt-page",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Quarterly Withholding Tax Return (web page)",
+      "edition": null,
+      "url": "https://azdor.gov/forms/withholding-forms/arizona-quarterly-withholding-tax-return",
+      "sha256": "4e318a85f85532b24eac0df7c208b011496e182d3f2479ea68d82ad16f4e2d2c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-az-a1r-2025",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-R, Arizona Withholding Reconciliation Return",
+      "edition": "2025, ADOR 10619 (25)",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2025_A1-R_f.pdf",
+      "sha256": "32ccec54aee842202c53f29f7c6f328d84b90f595b653689493033954496574b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-az-a1r-instr-2025",
+      "agency": "Arizona Department of Revenue",
+      "title": "Arizona Form A1-R instructions",
+      "edition": "2025",
+      "url": "https://azdor.gov/sites/default/files/document/FORMS_WITHHOLDING_2025_A1-Ri.pdf",
+      "sha256": "4b1a048e25502424abd97fd4ecc251ef7156c1d4fe9916c95af70226fbc86199",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "A1-QRT",
+      "title": "Arizona Quarterly Withholding Tax Return",
+      "kind": "withholding",
+      "edition": "2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer with an Arizona withholding account, one for each EIN and quarter, except annual payers (Form A1-APR)",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31",
+        "dates": null
+      },
+      "electronic": "Required, unless there is a waiver or an exemption",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "E",
+          "label": "Total Arizona payroll for this quarter",
+          "enter": "Gross wages for federal income tax withholding",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "F",
+          "label": "Total number of employees paid Arizona wages for this quarter",
+          "enter": "Also those who elected no Arizona withholding; not annuity or pension recipients or contractors",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A1",
+          "label": "Tax liability (quarterly deposit schedule)",
+          "enter": "When the average of the prior 4 quarters is not more than $1,500",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B1",
+          "label": "Month 1 liability",
+          "enter": "Prior 4 quarter average above $1,500",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B2",
+          "label": "Month 2 liability",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B3",
+          "label": "Month 3 liability",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B4",
+          "label": "Total",
+          "enter": "",
+          "calculation": "B1 + B2 + B3",
+          "page": 1
+        },
+        {
+          "number": "3.1",
+          "label": "Liability",
+          "enter": "Part 3 line 1",
+          "calculation": "A1 or B4",
+          "page": 1
+        },
+        {
+          "number": "3.2",
+          "label": "Payments made during this quarter",
+          "enter": "Part 3 line 2; 0 when none; not the payment sent with the return",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3.3",
+          "label": "Total amount due",
+          "enter": "Part 3 line 3; negative for an overpayment",
+          "calculation": "3.1 - 3.2",
+          "page": 1
+        },
+        {
+          "number": "Part 4 A, B, C",
+          "label": "Semi-weekly/next day deposit schedule: days 1 to 31 of each month",
+          "enter": "The liability on the day it arose, with a box for a next-day obligation",
+          "calculation": "Month totals to B1, B2 and B3",
+          "page": 2
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-az-a1qrt-2026",
+          "page": 1,
+          "what": "parts 1 to 3"
+        },
+        {
+          "source": "us-az-a1qrt-2026",
+          "page": 2,
+          "what": "parts 4 to 6"
+        },
+        {
+          "source": "us-az-a1qrt-instr-2026",
+          "page": 7,
+          "what": "line instructions"
+        },
+        {
+          "source": "us-az-a1qrt-page",
+          "page": 1,
+          "what": "due dates"
+        }
+      ]
+    },
+    {
+      "form": "A1-R",
+      "title": "Arizona Withholding Reconciliation Return",
+      "kind": "reconciliation",
+      "edition": "2025; the 2026 form is listed for January 1, 2027 on https://azdor.gov/forms/withholding-forms/arizona-withholding-reconciliation-tax-return",
+      "period": "yearly",
+      "whoFiles": "Employers that file Form A1-QRT",
+      "dueDate": {
+        "rule": "January 31 after the year",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Arizona tax withheld per federal Forms W-2, W-2c, W-2G and 1099",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total Arizona wages paid to employees",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Total number of employees paid Arizona wages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Total number of federal Forms W-2, W-2c, W-2G and 1099 submitted",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Information return penalty",
+          "enter": "",
+          "calculation": "$100 for each month or fraction late or incomplete, at most $500",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "First quarter: liability reported on Form A1-QRT",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Second quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Third quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Fourth quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Total annual withholding reported",
+          "enter": "Should equal line 1",
+          "calculation": "6 + 7 + 8 + 9",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "An information return: no tax is paid or refunded with it [p. 1]"
+      ],
+      "gaps": [
+        "2026 form"
+      ],
+      "cites": [
+        {
+          "source": "us-az-a1r-2025",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-az-a1r-instr-2025",
+          "page": 4,
+          "what": "line instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Form A1-APR (annual payers) not copied",
+    "The unemployment site refused (des.az.gov)"
+  ]
+}

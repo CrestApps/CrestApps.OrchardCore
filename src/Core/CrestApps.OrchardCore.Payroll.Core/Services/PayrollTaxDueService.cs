@@ -30,6 +30,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     private readonly IPayrollFilingManager _filingManager;
     private readonly IEmployerManager _employers;
     private readonly PayStatementStore _statements;
+    private readonly IPayProfileManager _profiles;
     private readonly TaxDepositCalendar _calendar;
     private readonly IEnumerable<ITaxAgencyProvider> _agencies;
     private readonly ILocalClock _localClock;
@@ -46,6 +47,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     /// <param name="filingManager">The filings.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="statements">The statements.</param>
+    /// <param name="profiles">The pay profiles.</param>
     /// <param name="calendar">The deposit calendar.</param>
     /// <param name="agencies">The agencies, for their working days.</param>
     /// <param name="localClock">The site's clock, for its day.</param>
@@ -58,6 +60,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         IPayrollFilingManager filingManager,
         IEmployerManager employers,
         PayStatementStore statements,
+        IPayProfileManager profiles,
         TaxDepositCalendar calendar,
         IEnumerable<ITaxAgencyProvider> agencies,
         ILocalClock localClock,
@@ -70,6 +73,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         _filingManager = filingManager;
         _employers = employers;
         _statements = statements;
+        _profiles = profiles;
         _calendar = calendar;
         _agencies = agencies;
         _localClock = localClock;
@@ -90,6 +94,9 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
             due.Add(new PayrollTaxDue(period.Key, employer.ItemId, period.DueDate, Title(period), false, period.PeriodStart.Year));
         }
 
+        var people = await _profiles.ListByEmployersAsync([employer.ItemId], cancellationToken);
+        var paidIn = new Dictionary<(DateOnly First, DateOnly Last), List<EmployeePayProfile>>();
+
         foreach (var form in (await _filings.FormsForAsync(employer, cancellationToken)).Where(form => form.DueMonths is not null))
         {
             for (var year = from.Year - 1; year <= to.Year; year++)
@@ -100,10 +107,12 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
                     var last = first.AddMonths(form.IsQuarterly ? 3 : 12).AddDays(-1);
                     var day = DueDate(form, last);
 
-                    // A form of a period with no pay is left out: whether it must be filed anyway is the agency's rule.
+                    // A form of a period with nobody it reports on is left out: whether it must be filed anyway is the
+                    // agency's rule.
                     if (day < from || day > to
                         || await _filingManager.FindCurrentAsync(employer.ItemId, form.Name, year, quarter, cancellationToken) is { Status: PayrollFilingStatus.Filed }
-                        || await _statements.FirstPayDateAsync(employer.ItemId, first, last, cancellationToken) is null)
+                        || await PaidAsync(first, last) is not { Count: > 0 } paid
+                        || !form.IsExpected(employer, year, paid))
                     {
                         continue;
                     }
@@ -122,6 +131,18 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         }
 
         return [.. due.OrderBy(item => item.DueDate).ThenBy(item => item.IsFiling).ThenBy(item => item.Title, StringComparer.CurrentCulture)];
+
+        async Task<List<EmployeePayProfile>> PaidAsync(DateOnly first, DateOnly last)
+        {
+            if (!paidIn.TryGetValue((first, last), out var paid))
+            {
+                var staff = await _statements.ListPaidStaffAsync(employer.ItemId, first, last, cancellationToken);
+
+                paidIn[(first, last)] = paid = [.. people.Where(profile => staff.Contains(profile.StaffMemberId ?? string.Empty))];
+            }
+
+            return paid;
+        }
     }
 
     /// <inheritdoc />
@@ -206,8 +227,8 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         return period.Group switch
         {
             TaxLiabilityGroups.Unemployment => S["Deposit {0} unemployment taxes: {1}", period.Jurisdiction, amount],
-            TaxLiabilityGroups.NonPayrollWithholding => S["Deposit {0} withholding from other payments: {1}", period.Jurisdiction, amount],
             TaxLiabilityGroups.FarmWithholding => S["Deposit {0} withholding of farm workers: {1}", period.Jurisdiction, amount],
+            TaxLiabilityGroups.NonPayrollWithholding => S["Deposit {0} withholding from other payments: {1}", period.Jurisdiction, amount],
             _ when period.Agency is not null => S["Pay {0}: {1}", period.AgencyName, amount],
             _ => S["Deposit {0} withholding: {1}", period.Jurisdiction, amount],
         };

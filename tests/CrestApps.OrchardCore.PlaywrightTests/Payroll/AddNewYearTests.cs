@@ -55,7 +55,7 @@ public sealed class AddNewYearTests : IClassFixture<PayrollSiteFixture>
         await _payroll.InTenantAsync(async services =>
         {
             var rules = services.GetRequiredService<IIncomeTaxRuleManager>();
-            var rule = (await rules.ListAsync()).First(rule => rule.TaxCode == code && rule.EffectiveFrom?.Year == 2027);
+            var rule = (await rules.ListAsync()).First(rule => rule.TaxCode == code && rule.EffectiveFrom.Year == 2027);
 
             rule.WageBase = 12345m;
             await rules.UpdateAsync(rule);

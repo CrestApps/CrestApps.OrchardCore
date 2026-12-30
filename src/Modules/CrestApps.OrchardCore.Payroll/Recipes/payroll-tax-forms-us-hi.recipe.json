@@ -1,0 +1,126 @@
+{
+  "name": "PayrollTaxFormsUSHI",
+  "displayName": "Payroll tax forms: Hawaii",
+  "description": "Adds the payroll returns of Hawaii to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-HI-HW14",
+          "DisplayName": "Hawaii Form HW-14 (quarter)",
+          "Description": "Withholding Tax Return. Lines from: State of Hawaii, Department of Taxation, Booklet A, Employer's Tax Guide, Rev. 2025.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-HI",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The 15th day of the month after the quarter. Electronic filing: Required above $40,000 a year.",
+          "FilingUrl": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "A",
+              "Label": "A Total wages paid",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-HI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B",
+              "Label": "B Total taxes withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-HI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "C",
+              "Label": "C Amount of payment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [B] - DEPOSITS('US-HI', 'Withholding'))",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-HI",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-HI-HW30",
+          "DisplayName": "Hawaii Form HW-30 (year)",
+          "Description": "Employer's Annual Transmittal of Hawaii Income Tax Withheld from Wages. Lines from: State of Hawaii, Department of Taxation, Booklet A, Employer's Tax Guide, Rev. 2025.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-HI",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31.",
+          "FilingUrl": "https://files.hawaii.gov/tax/news/pubs/25BkltA.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "2",
+              "Label": "2 Total wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-HI-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-HI",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

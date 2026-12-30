@@ -1,0 +1,215 @@
+{
+  "name": "PayrollTaxFormsUSSD",
+  "displayName": "Payroll tax forms: South Dakota",
+  "description": "Adds the payroll returns of South Dakota to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-SD-21",
+          "DisplayName": "South Dakota Form 21 (quarter)",
+          "Description": "Employer's Reemployment Assistance Quarterly Report. Lines from: South Dakota Department of Labor and Regulation, Reemployment Assistance Tax Division, Form 21, Employer's Reemployment Assistance Quarterly Report, rev. 07/19.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-SD",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of April, July, October and January. Type these lines when they apply, because the records can't tell them: 10, 11, 12, 13.",
+          "FilingUrl": "https://dlr.sd.gov/ra/forms/form21.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-SD-SUI'))",
+              "Note": "The employer has no rate for US-SD-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1.1",
+              "Label": "1.1 Covered workers in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-SD-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.2",
+              "Label": "1.2 Covered workers in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-SD-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.3",
+              "Label": "1.3 Covered workers in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-SD-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total gross wages paid in this quarter",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-SD-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Wages paid this quarter in excess of annual base per person",
+              "Level": "Filing",
+              "Formula": "[3] - [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-SD-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 RA contribution rate",
+              "Level": "Filing",
+              "Formula": "ROUND([5] * COALESCE(RATE('US-SD-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Administrative fee rate",
+              "Level": "Filing",
+              "Formula": "ROUND([5] * COALESCE(RATE('US-SD-ADMFEE'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Investment fee rate",
+              "Level": "Filing",
+              "Formula": "ROUND([5] * COALESCE(RATE('US-SD-INVFEE'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total due",
+              "Level": "Filing",
+              "Formula": "[6] + [7] + [8]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 Adjustment from prior quarters",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "11",
+              "Label": "11 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "12",
+              "Label": "12 Penalty for late filings",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "13",
+              "Label": "13 Penalty for late payments",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "14",
+              "Label": "14 Total remittance",
+              "Level": "Filing",
+              "Formula": "[9] + [10] + [11] + [12] + [13]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-SD",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

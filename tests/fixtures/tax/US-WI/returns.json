@@ -1,0 +1,103 @@
+{
+  "jurisdiction": "US-WI",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-wi-w166-2026",
+      "agency": "Wisconsin Department of Revenue",
+      "title": "Publication W-166, Withholding Tax Guide, effective for withholding periods beginning on or after January 1, 2022",
+      "edition": "W-166 (1/26)",
+      "url": "https://www.revenue.wi.gov/dor%20publications/pb166.pdf",
+      "sha256": "c400ce62d7a945f111d01f42e541415d27c3cae45eb30f3fbf25ac5220949fb7",
+      "fetched": "2026-12-29",
+      "pages": 63,
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "WT-6",
+      "title": "Withholding Tax Deposit Report",
+      "kind": "payment",
+      "edition": null,
+      "period": "semi-monthly, monthly or quarterly",
+      "whoFiles": "Every employer with an active account, except yearly filers, even without tax",
+      "dueDate": {
+        "rule": "Monthly and quarterly: the last day of the following month; semi-monthly: the last day of the month for days 1 to 15, the 15th of the following month for the rest; the next business day",
+        "dates": null
+      },
+      "electronic": "Required, unless waived",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found; a person can see them in My Tax Account, https://www.revenue.wi.gov"
+      ],
+      "cites": [
+        {
+          "source": "us-wi-w166-2026",
+          "page": 14,
+          "what": "who files"
+        },
+        {
+          "source": "us-wi-w166-2026",
+          "page": 15,
+          "what": "periods"
+        },
+        {
+          "source": "us-wi-w166-2026",
+          "page": 16,
+          "what": "due dates"
+        }
+      ]
+    },
+    {
+      "form": "WT-7",
+      "title": "Employer's Annual Reconciliation of Wisconsin Income Tax Withheld from Wages",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Every employer whose account was active in any part of the year",
+      "dueDate": {
+        "rule": "January 31, or 30 days after the account ends; the next business day",
+        "dates": null
+      },
+      "electronic": "Required, unless waived",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [
+        "It compares the tax withheld from wages with the deposits of the WT-6 reports [p. 19]"
+      ],
+      "gaps": [
+        "Lines not found; the withholding part of the RV record in w2-states.json was not checked against it"
+      ],
+      "cites": [
+        {
+          "source": "us-wi-w166-2026",
+          "page": 16,
+          "what": "due dates"
+        },
+        {
+          "source": "us-wi-w166-2026",
+          "page": 19,
+          "what": "filing options"
+        },
+        {
+          "source": "us-wi-w166-2026",
+          "page": 4,
+          "what": "title"
+        },
+        {
+          "source": "us-wi-w166-2026",
+          "page": 7,
+          "what": "one for each legal entity"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

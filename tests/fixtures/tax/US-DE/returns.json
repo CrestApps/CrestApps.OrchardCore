@@ -1,0 +1,169 @@
+{
+  "jurisdiction": "US-DE",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-de-pfl-hours-wage",
+      "agency": "Delaware Department of Labor",
+      "title": "Hours & Wage Reporting, Knowledge Base (web page)",
+      "edition": null,
+      "url": "https://labor.delaware.gov/laborfirst/hours-wage-reporting-knowledge-base/",
+      "sha256": "9d0aee8123fc1de839b8c58092d9a7b8ac748bbc819a0ea296d28cb8bd8fa1a4",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": null,
+      "title": "Paid Leave Hours & Wage report",
+      "kind": "leave",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Employers enrolled in Delaware Paid Leave; employers with an approved private plan from April 30, 2026; exempt employers not",
+      "dueDate": {
+        "rule": "30 days after the quarter: April 30, July 30, October 30, January 30",
+        "dates": null
+      },
+      "electronic": "LaborFirst: by hand up to 1,000 employees, CSV or XML",
+      "linesFrom": "CSV columns in their order",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Record Count",
+          "enter": "5 digits, the same on every row",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Preparer Legal Name",
+          "enter": "Up to 200 characters, administrators only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Preparer FEIN",
+          "enter": "9 digits, administrators only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Employer Account Number",
+          "enter": "LaborFirst account, no leading zero",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Year",
+          "enter": "4 digits",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Quarter",
+          "enter": "1 to 4",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Social Security Number",
+          "enter": "9 digits without hyphens, 999999999 for a person without a number yet",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "First Name",
+          "enter": "Up to 40 characters, FNU when there is none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Middle Initial",
+          "enter": "1 capital letter, optional",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Last Name",
+          "enter": "Up to 80 characters, LNU when there is none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Employer Contribution %",
+          "enter": "Whole number, 50 to 100",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "FICA Wages",
+          "enter": "16,2: Delaware wages under the FICA rules, zero allowed",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Combined Out of State Wages",
+          "enter": "16,2, zero allowed",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Total Hours",
+          "enter": "0 to 2,200 for the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Weeks Worked",
+          "enter": "At most 14",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "Adjustment Code",
+          "enter": "Blank for an original, UP1 name, UP3 wages, hours or weeks, DEL delete, ADD add",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [
+        "Without wages one record: record count 1, SSN 777777777, FNU, M, LNU, all amounts, hours and weeks 0",
+        "Plain CSV (comma delimited), not CSV UTF-8; no commas inside text; at most 5 MB; processing stops at 25 errors",
+        "Hours are reported also for employees on a waiver",
+        "One file per employer and quarter; an original and an adjustment of the same person and quarter never in one file"
+      ],
+      "gaps": [
+        "The header template with the exact column titles is on a host this session may not reach: https://laborfiles.delaware.gov/main/dlf/Hours_and_Wage_Header_Template.csv"
+      ],
+      "cites": [
+        {
+          "source": "us-de-pfl-hours-wage",
+          "page": 1,
+          "what": "who, due dates, columns, rules"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The withholding returns were not found: tax.delaware.gov is not reachable from this session",
+    "The unemployment contribution return was not searched"
+  ]
+}

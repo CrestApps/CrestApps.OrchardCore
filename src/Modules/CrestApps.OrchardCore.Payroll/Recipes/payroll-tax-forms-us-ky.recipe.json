@@ -1,0 +1,118 @@
+{
+  "name": "PayrollTaxFormsUSKY",
+  "displayName": "Payroll tax forms: Kentucky",
+  "description": "Adds the payroll returns of Kentucky to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-KY-K3",
+          "DisplayName": "Kentucky Form K-3 (year)",
+          "Description": "Employer's Return of Income Tax Withheld (with annual reconciliation). Lines from: Kentucky Department of Revenue, 42A003, Withholding Kentucky Income Tax, Instructions for Employers, 42A003 (3-26), revised March 2026.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-KY",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31. Electronic filing: Required. The three amounts of the last filing period of the year are typed: they depend on how often the employer files. Type these lines when they apply, because the records can't tell them: K3.a, K3.b, K3.c.",
+          "FilingUrl": "https://revenue.ky.gov/Forms/42A003-March%202026.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "K3.a",
+              "Label": "K3.a Employees/payees for period",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "K3.b",
+              "Label": "K3.b Total wages/distributions paid",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "K3.c",
+              "Label": "K3.c Income tax withheld",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "Annual.a",
+              "Label": "Annual.a Total employees/payees for year",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-KY-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Annual.b",
+              "Label": "Annual.b Total wages/distributions for year",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-KY-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Annual.c",
+              "Label": "Annual.c Total income tax withheld on W-2s",
+              "Level": "Filing",
+              "Formula": "TAX('US-KY-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-KY",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

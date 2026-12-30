@@ -115,6 +115,10 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
                         .Add(S["Year end"], S["Year end"].PrefixPosition("30"), item => item
                             .Id("payrollYearEnd")
                             .Action("YearEnd", "PayrollFilings", PayrollConstants.Features.Payroll)
+                            .LocalNav())
+                        .Add(S["New hires"], S["New hires"].PrefixPosition("40"), item => item
+                            .Id("payrollNewHires")
+                            .Action("Index", "NewHires", PayrollConstants.Features.Payroll)
                             .LocalNav()));
                 }
 

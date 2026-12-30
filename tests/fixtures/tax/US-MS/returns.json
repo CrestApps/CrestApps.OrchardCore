@@ -1,0 +1,139 @@
+{
+  "jurisdiction": "US-MS",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ms-89700-2026",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Pub 89-700-25-1, Withholding Income Tax Tables and Employer Instructions",
+      "edition": "Rev. 07/25, file revised 1.13.2026; tables effective January 1, 2026",
+      "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89700251revised1.13.2026.pdf",
+      "sha256": "5eabfe62a2d271ab21f72f741c95d1e0b49021b4ef286a644f4270b512a4d585",
+      "fetched": "2026-12-29",
+      "pages": 42,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ms-form-89140",
+      "agency": "Mississippi Department of Revenue",
+      "title": "Form 89-140, Annual Information Return",
+      "edition": "Rev. 1/25",
+      "url": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89140248.pdf",
+      "sha256": "cce885a4fe3ed83ae408142ef3fffc7b5cb8e555528e7ae062e57ce87d0a68da",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "89-105",
+      "title": "Withholding Tax Return",
+      "kind": "withholding",
+      "edition": null,
+      "period": "monthly or quarterly, as the department decides",
+      "whoFiles": "Every employer, for every period, even without tax",
+      "dueDate": {
+        "rule": "The 15th day of the month after the period; the next working day",
+        "dates": null
+      },
+      "electronic": "Required from 10 W-2s or 1099s",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found: the form is a coupon with the employer's data, sent by the department; a person can see it in the Taxpayer Access Point, www.dor.ms.gov"
+      ],
+      "cites": [
+        {
+          "source": "us-ms-89700-2026",
+          "page": 8,
+          "what": "who files, coupons"
+        },
+        {
+          "source": "us-ms-89700-2026",
+          "page": 42,
+          "what": "calendar"
+        },
+        {
+          "source": "us-ms-form-89140",
+          "page": 1,
+          "what": "title"
+        }
+      ]
+    },
+    {
+      "form": "89-140",
+      "title": "Annual Information Return",
+      "kind": "reconciliation",
+      "edition": "Rev. 1/25",
+      "period": "yearly",
+      "whoFiles": "Employers that send W-2s or 1099s on paper; one form for each kind",
+      "dueDate": {
+        "rule": "January 31 for W-2s, February 28 for 1099s; the next working day",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "Boxes of the form; the numbers are ours",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Form type",
+          "enter": "W-2, W-2C, 1099-R or other 1099",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Number of Forms",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "MS Taxable Wages",
+          "enter": "Or the income on the 1099s",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "MS Tax Withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "MS Tax Remitted",
+          "enter": "When it differs from the tax withheld, an amended return is needed",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [
+        "Not filed with electronic returns"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ms-form-89140",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ms-89700-2026",
+          "page": 42,
+          "what": "calendar"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment return is only at www.mdes.ms.gov, which refuses this session"
+  ]
+}

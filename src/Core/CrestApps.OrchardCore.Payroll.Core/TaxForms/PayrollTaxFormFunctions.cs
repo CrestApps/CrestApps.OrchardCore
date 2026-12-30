@@ -64,6 +64,20 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (args, data) => PayrollFilingSums.Tax(data.Statements, Texts(args)));
         yield return Number("TAXABLE", "TAXABLE(taxCode, ...)", "The wages the taxes with these codes were worked out on; * matches any characters.", 1, 50,
             (args, data) => PayrollFilingSums.Taxable(data.Statements, Texts(args)));
+        yield return Number("SUBJECT", "SUBJECT(taxCode, ...)", "The wages the taxes with these codes apply to, those above a wage base included; * matches any characters.", 1, 50,
+            (args, data) => PayrollFilingSums.Subject(data.Statements, Texts(args)));
+        yield return OfMonth("MONTHTAX", "MONTHTAX(month, taxCode, ...)", "The amount of the taxes with these codes on what was paid in a month of the filing's period: 1 is its first month.",
+            (statements, codes) => PayrollFilingSums.Tax(statements, codes));
+        yield return OfMonth("MONTHTAXABLE", "MONTHTAXABLE(month, taxCode, ...)", "The wages the taxes with these codes were worked out on, of what was paid in a month of the filing's period: 1 is its first month.",
+            (statements, codes) => PayrollFilingSums.Taxable(statements, codes));
+        yield return Number("PEOPLE", "PEOPLE(taxCode, ...)", "The number of people with a line of a tax with one of these codes.", 1, 50,
+            (args, data) => PayrollFilingSums.WithoutVoided(PayrollFilingSums.WithTax(data.Statements, Texts(args))).Select(statement => statement.StaffMemberId).Distinct(StringComparer.Ordinal).Count());
+        yield return Number("WORKERS", "WORKERS(month, taxCode, ...)", "The number of people paid for the pay period that includes the 12th of a month of the filing's period (1 is its first), with a line of a tax with one of these codes.", 2, 50,
+            (args, data, context) => Month(args[0], context) is { } month
+                ? PayrollFilingSums.Headcount(PayrollFilingSums.WithoutVoided(PayrollFilingSums.WithTax(data.Statements, Texts(args[1..]))), month, 12)
+                : 0);
+        yield return Number("HOURS", "HOURS(taxCode, ...)", "The hours paid on the statements with a line of a tax with one of these codes, each hour once.", 1, 50,
+            (args, data) => PayrollFilingSums.Hours(PayrollFilingSums.WithTax(data.Statements, Texts(args)), data.Codes) ?? 0);
         yield return Boolean("HASTAX", "HASTAX(taxCode, ...)", "True when the statements have a line of a tax with one of these codes.", 1, 50,
             (args, data) => PayrollFilingSums.HasTax(data.Statements, Texts(args)));
         yield return Number("PAYKIND", "PAYKIND(kind, ...)", "The earnings and imputed income of pay codes of these kinds, such as 'Tips'.", 1, 50,
@@ -102,6 +116,17 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
         };
         yield return new ExpressionFunction
         {
+            Name = "RATE",
+            Category = Category,
+            Signature = "RATE(taxCode)",
+            Description = "The rate of a tax on the period's last day, as a percent: the one the agency gave the employer, or else the tax rule's; nothing when there is none.",
+            MinArguments = 1,
+            MaxArguments = 1,
+            ReturnType = _ => DataFieldType.Decimal,
+            Invoke = (args, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data ? EmployerRate(data, TaxFormFunctions.Text(args[0])) : null,
+        };
+        yield return new ExpressionFunction
+        {
             Name = "ACCOUNT",
             Category = Category,
             Signature = "ACCOUNT(jurisdiction)",
@@ -113,6 +138,14 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
                 .FirstOrDefault(registration => string.Equals(registration.Jurisdiction, TaxFormFunctions.Text(args[0]), StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(registration.AccountId))?.AccountId?.Trim(),
         };
     }
+
+    private static decimal? EmployerRate(PayrollTaxFormData data, string taxCode)
+        => data.Employer?.TaxValues?.FirstOrDefault(value => string.Equals(value.TaxCode, taxCode, StringComparison.OrdinalIgnoreCase))?.RateOn(data.To)
+            ?? data.Rules.FirstOrDefault(rule => string.Equals(rule.TaxCode, taxCode, StringComparison.OrdinalIgnoreCase))?.Rate;
+
+    // A month of the filing's period, 1 being its first, or null when the period has no such month.
+    private static DateOnly? Month(object value, TaxFormFormulaContext context)
+        => context is not null && TaxFormFunctions.Decimal(value) is >= 1 and { } number && context.From.AddMonths((int)number - 1) is var month && month <= context.To ? month : null;
 
     private static string[] Texts(object[] args)
         => [.. args.Select(TaxFormFunctions.Text).Where(text => !string.IsNullOrEmpty(text))];
@@ -141,6 +174,22 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             ReturnType = _ => DataFieldType.Decimal,
             Invoke = (args, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data ? invoke(args, data) : null,
         };
+
+    private static ExpressionFunction Number(string name, string signature, string description, int min, int max, Func<object[], PayrollTaxFormData, TaxFormFormulaContext, decimal> invoke)
+        => new()
+        {
+            Name = name,
+            Category = Category,
+            Signature = signature,
+            Description = description,
+            MinArguments = min,
+            MaxArguments = max,
+            ReturnType = _ => DataFieldType.Decimal,
+            Invoke = (args, expression) => TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression) is { } data ? invoke(args, data, TaxFormFormulaContext.Current(expression)) : null,
+        };
+
+    private static ExpressionFunction OfMonth(string name, string signature, string description, Func<IEnumerable<PayStatement>, string[], decimal> sum)
+        => Number(name, signature, description, 2, 50, (args, data, context) => Month(args[0], context) is { } month ? sum(PayrollFilingSums.PaidIn(data.Statements, month), Texts(args[1..])) : 0);
 
     private static ExpressionFunction Boolean(string name, string signature, string description, int min, int max, Func<object[], PayrollTaxFormData, bool> invoke)
         => new()

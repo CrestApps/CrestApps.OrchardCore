@@ -1,0 +1,175 @@
+{
+  "name": "PayrollTaxFormsUSUT",
+  "displayName": "Payroll tax forms: Utah",
+  "description": "Adds the payroll returns of Utah to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-UT-33H",
+          "DisplayName": "Utah Form 33H (quarter)",
+          "Description": "Utah Employer Quarterly Wage List and Contribution Report. Lines from: Utah Department of Workforce Services, Utah unemployment insurance employer handbook, read 2026-12-30.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-UT",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of the month following the end of the quarter. Electronic filing: Required from 250 employees. Type these lines when they apply, because the records can't tell them: 6, 7.",
+          "FilingUrl": "https://jobs.utah.gov/ui/employer/public/handbook/Employer_Handbook.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-UT-SUI'))",
+              "Note": "The employer has no rate for US-UT-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "Employees.1",
+              "Label": "Employees.1 Employees in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-UT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Employees.2",
+              "Label": "Employees.2 Employees in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-UT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Employees.3",
+              "Label": "Employees.3 Employees in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-UT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1",
+              "Label": "1 Grand Total Wages (All Pages)",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-UT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Wages in Excess",
+              "Level": "Filing",
+              "Formula": "[1] - [3]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Subject Wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-UT-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Contribution Rate",
+              "Level": "Filing",
+              "Formula": "COALESCE(RATE('US-UT-SUI'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Contribution Due",
+              "Level": "Filing",
+              "Formula": "ROUND([3] * COALESCE(RATE('US-UT-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "7",
+              "Label": "7 Late Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "8",
+              "Label": "8 Total Payment Due",
+              "Level": "Filing",
+              "Formula": "[5] + [6] + [7]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-UT",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

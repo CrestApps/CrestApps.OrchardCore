@@ -1,0 +1,335 @@
+{
+  "jurisdiction": "US-NY",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ny-nys45-2026",
+      "agency": "New York State Department of Taxation and Finance / Department of Labor",
+      "title": "NYS-45, Quarterly Combined Withholding, Wage Reporting, and Unemployment Insurance Return",
+      "edition": "1/26",
+      "url": "https://www.tax.ny.gov/pdf/current_forms/wt/nys45_fill_in.pdf",
+      "sha256": "8c868706697c99ce638bab5d969c20adb350373fcb9b60f6dd61364058ce70a8",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ny-nys45i-2026",
+      "agency": "New York State Department of Taxation and Finance / Department of Labor",
+      "title": "NYS-45-I, Instructions for Form NYS-45",
+      "edition": "1/26",
+      "url": "https://www.tax.ny.gov/pdf/current_forms/wt/nys45i.pdf",
+      "sha256": "b2a54b19645cd93c05bf1b68d8249814d544ac67a5325861421bd2ac37f9d642",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "NYS-45",
+      "title": "Quarterly Combined Withholding, Wage Reporting, and Unemployment Insurance Return",
+      "kind": "combined",
+      "edition": "1/26",
+      "period": "quarterly",
+      "whoFiles": "Employers subject to unemployment contributions, to withholding tax, or to both; a quarter without payroll still needs parts A and B and 0 on line 24. A seasonal employer skips quarters without wages",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter: April 30, July 31, October 31, January 31; the next business day on a weekend or holiday",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "a, b, c",
+          "label": "Number of employees: first, second and third month",
+          "enter": "Full-time and part-time covered employees who worked in or were paid for the week (instructions: pay period) with the 12th day of the month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1",
+          "label": "Total remuneration paid this quarter",
+          "enter": "All employees, amounts above the wage base included; 0 when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Remuneration paid this quarter in excess of the UI wage base since January 1",
+          "enter": "Each employee: this quarter's wages minus what is left of the base after the earlier quarters; wages paid by a predecessor or reported to another state count",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Wages subject to contribution",
+          "enter": "",
+          "calculation": "1 - 2",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "UI contributions due",
+          "enter": "",
+          "calculation": "3 x the employer's UI rate (normal plus subsidiary rate)",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Re-employment service fund",
+          "enter": "",
+          "calculation": "3 x 0.075%",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Subtotal",
+          "enter": "",
+          "calculation": "4 + 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "UI previously underpaid with interest",
+          "enter": "Original returns only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Total of lines 6 and 7",
+          "enter": "",
+          "calculation": "6 + 7",
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "UI previously overpaid",
+          "enter": "Original returns only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Total UI amounts due",
+          "enter": "When 8 is greater than 9",
+          "calculation": "8 - 9",
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Total UI overpaid",
+          "enter": "When 9 is greater than 8",
+          "calculation": "9 - 8",
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Apply to outstanding liabilities or refund, or both",
+          "enter": "Box",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1a-6a, 1b-3b",
+          "label": "Corrected amounts and differences",
+          "enter": "Amended returns only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Total tax withheld (from part C, line 24)",
+          "enter": "",
+          "calculation": "Line 24",
+          "page": 2
+        },
+        {
+          "number": "14",
+          "label": "WT credit from previous quarter's return",
+          "enter": "Only when box 21b was marked on last quarter's return",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "15",
+          "label": "Form NYS-1 payments made for quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "16",
+          "label": "WT payments made with previously filed Forms NYS-45",
+          "enter": "Amended returns only",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "17",
+          "label": "Total payments",
+          "enter": "",
+          "calculation": "14 + 15 + 16",
+          "page": 2
+        },
+        {
+          "number": "18",
+          "label": "WT overpayment shown on previously filed Forms NYS-45",
+          "enter": "Amended returns only",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "19",
+          "label": "Subtract line 18 from line 17",
+          "enter": "",
+          "calculation": "17 - 18",
+          "page": 2
+        },
+        {
+          "number": "20",
+          "label": "Total WT amount due",
+          "enter": "When 13 is greater than 19",
+          "calculation": "13 - 19",
+          "page": 2
+        },
+        {
+          "number": "21",
+          "label": "Total WT overpaid",
+          "enter": "When 19 is greater than 13; box 21a refund or 21b credit to the next quarter",
+          "calculation": "19 - 13",
+          "page": 2
+        },
+        {
+          "number": "22",
+          "label": "Total payment due",
+          "enter": "One remittance",
+          "calculation": "10 + 20",
+          "page": 2
+        },
+        {
+          "number": "C a-d",
+          "label": "Social Security number, last name, first name, middle initial",
+          "enter": "One block for each employee; nine zeros electronically when the number is applied for",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C e",
+          "label": "Wages code",
+          "enter": "R regular wages, O other wages (severance, first six months of sick pay, pensions, gambling winnings)",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C f",
+          "label": "Total UI remuneration paid this quarter",
+          "enter": "Before deductions, whatever the wage base",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C g",
+          "label": "Gross federal wages or distribution",
+          "enter": "Federal gross wages subject to withholding in the quarter, before any allocation; government employees also taxable 414(h) contributions and New York City section 125 amounts",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C h",
+          "label": "Total NYS tax withheld",
+          "enter": "In the quarter",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C i",
+          "label": "Total NYC tax withheld",
+          "enter": "In the quarter",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "C j",
+          "label": "Total Yonkers tax withheld",
+          "enter": "In the quarter",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "23",
+          "label": "Totals of all part C pages, columns f to j",
+          "enter": "Column f must equal line 1",
+          "calculation": "Sum of the pages",
+          "page": 3
+        },
+        {
+          "number": "24",
+          "label": "Total of all New York State, New York City and Yonkers tax withheld",
+          "enter": "To line 13",
+          "calculation": "23h + 23i + 23j",
+          "page": 3
+        }
+      ],
+      "rules": [
+        "Wage base for 2026: $17,600; from 2026 it is 18% of the state average annual wage, rounded up to the next $100 [instructions p. 2]",
+        "Default UI rate when none is on record: 9.825% plus 0.075% [instructions p. 4]",
+        "A UI overpayment never offsets withholding tax, nor the other way round [form p. 1-2]",
+        "No negative amounts in part C; a wrong earlier quarter needs a complete amended return [instructions p. 5]",
+        "Final return: within 30 days of the last payroll [instructions p. 5]",
+        "Every quarter since 2025 has the NYS, NYC and Yonkers tax of each employee, so there is no yearly reconciliation; W-2s are not sent"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ny-nys45-2026",
+          "page": 1,
+          "what": "part A"
+        },
+        {
+          "source": "us-ny-nys45-2026",
+          "page": 2,
+          "what": "part B"
+        },
+        {
+          "source": "us-ny-nys45-2026",
+          "page": 3,
+          "what": "part C"
+        },
+        {
+          "source": "us-ny-nys45i-2026",
+          "page": 1,
+          "what": "who and when"
+        },
+        {
+          "source": "us-ny-nys45i-2026",
+          "page": 3,
+          "what": "lines 1 and 2"
+        },
+        {
+          "source": "us-ny-nys45i-2026",
+          "page": 4,
+          "what": "lines 3 to 20"
+        },
+        {
+          "source": "us-ny-nys45i-2026",
+          "page": 5,
+          "what": "lines 21 and 22, part C"
+        },
+        {
+          "source": "us-ny-nys45i-2026",
+          "page": 6,
+          "what": "totals"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The 2027 edition was not on the site on 2026-12-30",
+    "MCTMT and Paid Family Leave returns not searched"
+  ]
+}

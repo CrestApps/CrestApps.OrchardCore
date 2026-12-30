@@ -1,0 +1,194 @@
+{
+  "name": "PayrollTaxFormsUSNM",
+  "displayName": "Payroll tax forms: New Mexico",
+  "description": "Adds the payroll returns of New Mexico to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-NM-TRD41431",
+          "DisplayName": "New Mexico Form TRD-41431 (quarter)",
+          "Description": "Workers' Compensation Fee Return and Employees' Quarterly Wage and Withholding Report. Lines from: New Mexico Taxation and Revenue Department, TRD-41431, Workers' Compensation Fee Return and Employees' Quarterly Wage and Withholding Report, Rev. 01/01/2026.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-NM",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [
+            {
+              "Name": "WorkersCompensationFee",
+              "Year": 2026,
+              "Amount": 4.8
+            }
+          ],
+          "FilingInstructions": "Due: The 25th day of the month after the quarter. Electronic filing: Required. Lines 3 and 4 count the people employed on the last working day of the quarter: change them when someone left before it. Type these lines when they apply, because the records can't tell them: 3, 4, 9, 10.",
+          "FilingUrl": "https://klvg4oyd4j.execute-api.us-west-2.amazonaws.com/prod/PublicFiles/34821a9573ca43e7b06dfad20f5183fd/95e739f2-10f6-48ab-876b-918d890ffd63/trd-41431.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "2.wages",
+              "Label": "2.wages Total quarterly gross wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-NM-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2.tax",
+              "Label": "2.tax Total state income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-NM-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2.fee",
+              "Label": "2.fee Total workers' compensation fee due",
+              "Level": "Filing",
+              "Formula": "[6]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total number of covered workers to whom the workers' compensation fee applies",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-NM-WCFEE-*')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "4",
+              "Label": "4 Total number of non-covered workers to whom the workers' compensation fee does not apply",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Total quarterly workers' compensation fee per employee",
+              "Level": "Filing",
+              "Formula": "VALUE('WorkersCompensationFee')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Workers' compensation fee due",
+              "Level": "Filing",
+              "Formula": "[3] * [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Payments",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-NM', 'Unemployment')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Fee due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [6] - [7])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "10",
+              "Label": "10 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "11",
+              "Label": "11 Workers' compensation fee, penalty, and interest due",
+              "Level": "Filing",
+              "Formula": "[8] + [9] + [10]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "12",
+              "Label": "12 Amount to be refunded",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [7] - [6])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-NM",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

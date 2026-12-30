@@ -1,0 +1,400 @@
+{
+  "jurisdiction": "US-GA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ga-employers-guide-2026-09",
+      "agency": "Georgia Department of Revenue",
+      "title": "Employer's Withholding Tax Guide 2026",
+      "edition": "Revised September 2026",
+      "url": "https://dor.georgia.gov/document/document/2026-employers-tax-guide-updated-september-2026/download",
+      "sha256": "d63c2828c91a0aaa0d3c80e9e97b13f173aee00573d77c2e3cb54895c481ea58",
+      "fetched": "2026-12-29",
+      "pages": 54,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ga-g7-monthly-template",
+      "agency": "Georgia Department of Revenue",
+      "title": "G-7 Monthly (4Q15), Excel template for the Georgia Tax Center",
+      "edition": "revised 01/2016",
+      "url": "https://dor.georgia.gov/document/instructions/g7-monthly-4q15xls/download",
+      "sha256": "47491ecedd3d51dd4c4fe494a627bd18e5a86a1a54266b0e016df2408c12e0ee",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ga-handbook",
+      "agency": "Georgia Department of Labor",
+      "title": "DOL-224, Employer Handbook",
+      "edition": "R-12-26",
+      "url": "https://dol.georgia.gov/document/unemployment-tax/employer-handbook/download",
+      "sha256": "1287be8c02b908f1fdbad6eb9a480e0df725f1e7a7fa076a7b95577b90826bb1",
+      "fetched": "2026-12-30",
+      "pages": 158,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "G-7",
+      "title": "Quarterly Return for Monthly Payer",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Employers whose tax withheld is more than $200 a month and not more than $50,000 in the lookback period (July 1 to June 30)",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required when the tax on a Form G-7 is more than $500 (then for every later return), or when a series 100 tax credit is claimed",
+      "linesFrom": "Fields of the department's Excel template; the letters are ours, the form's own line numbers were not found",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Amended",
+          "enter": "Mark an amended return",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Tax withheld",
+          "enter": "Georgia income tax withheld, for each month of the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Adjustment to tax",
+          "enter": "Credits, additional tax or an overpayment, each with its type, month and amount; a wrong amount withheld in an earlier month may be corrected here",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Tax due",
+          "enter": "For each month",
+          "calculation": "The template computes it; the formula is not printed",
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Tax paid",
+          "enter": "Payments made, for each month",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [
+        "A return is due even when no tax was withheld [p. 8, 13]",
+        "The total of the quarter is the sum of the three months (template, sheet Monthly View)",
+        "From 2027 the G-7 forms also collect the quarter's qualified overtime compensation and qualified cash tips; for 2026 they must not be reported there [p. 4, 14]"
+      ],
+      "gaps": [
+        "The 2027 form with the qualified overtime and cash tip lines was not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 6,
+          "what": "due dates"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 7,
+          "what": "summary table"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 8,
+          "what": "filing statuses"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 14,
+          "what": "2027 change"
+        },
+        {
+          "source": "us-ga-g7-monthly-template",
+          "page": 1,
+          "what": "fields of the template"
+        }
+      ]
+    },
+    {
+      "form": "G-7",
+      "title": "Quarterly Return for Quarterly Payer",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Employers with tax of $200 a month or less and more than $800 a year; annual payers ($800 a year or less, on request) file it once",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; annual payers January 31",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "Fields of the Excel template",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Amended",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Tax withheld",
+          "enter": "Georgia income tax withheld in the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Adjustment to tax",
+          "enter": "See the monthly return",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Tax due",
+          "enter": "",
+          "calculation": "The template computes it",
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Tax paid",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 8,
+          "what": "filing statuses"
+        },
+        {
+          "source": "us-ga-g7-monthly-template",
+          "page": 1,
+          "what": "sheet Quarterly View"
+        }
+      ]
+    },
+    {
+      "form": "G-7/Schedule B",
+      "title": "Quarterly Return for Semi-weekly Payer",
+      "kind": "withholding",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Employers with more than $50,000 withheld in the lookback period",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required",
+      "linesFrom": "Fields of the Excel template",
+      "lines": [
+        {
+          "number": "A",
+          "label": "First month, days 1 to 31",
+          "enter": "Tax liability on each payday",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A total",
+          "label": "Total tax liability A",
+          "enter": "",
+          "calculation": "Sum of the days of the first month",
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Second month, days 1 to 31",
+          "enter": "Tax liability on each payday",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B total",
+          "label": "Total tax liability B",
+          "enter": "",
+          "calculation": "Sum of the days of the second month",
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Third month, days 1 to 31",
+          "enter": "Tax liability on each payday",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C total",
+          "label": "Total tax liability C",
+          "enter": "",
+          "calculation": "Sum of the days of the third month",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 8,
+          "what": "semi-weekly filers"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 9,
+          "what": "Schedule B due date"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 12,
+          "what": "one return for each quarter"
+        },
+        {
+          "source": "us-ga-g7-monthly-template",
+          "page": 1,
+          "what": "sheet Schedule B"
+        }
+      ]
+    },
+    {
+      "form": "G-1003",
+      "title": "Income Statement Transmittal",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Every employer, with the W-2s and 1099s",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": {
+          "2026 (W-2 and 1099-NEC)": "2027-02-01",
+          "2026 (other 1099s)": "2027-03-01"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found. A person can look at https://dor.georgia.gov/withholding (Forms) and in the Georgia Tax Center"
+      ],
+      "cites": [
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 6,
+          "what": "due dates"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 13,
+          "what": "amended G-1003"
+        },
+        {
+          "source": "us-ga-employers-guide-2026-09",
+          "page": 5,
+          "what": "corrections"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Employer's Quarterly Tax and Wage Report",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every liable employer, for the entire calendar year",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31",
+        "dates": null
+      },
+      "electronic": "All, since January 1, 2025: by hand, by CSV or Excel upload, or by SFTP",
+      "linesFrom": "The only line the handbook names",
+      "lines": [
+        {
+          "number": "4",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": null,
+          "page": 70
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The other lines are not printed in the handbook; a person can see them in the Employer Portal at dol.georgia.gov"
+      ],
+      "cites": [
+        {
+          "source": "us-ga-handbook",
+          "page": 78,
+          "what": "who, when and how"
+        },
+        {
+          "source": "us-ga-handbook",
+          "page": 70,
+          "what": "line 4"
+        }
+      ]
+    },
+    {
+      "form": "DOL-4",
+      "title": "Annual Tax and Wage Report for domestic employment",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "yearly, with the wages of each quarter",
+      "whoFiles": "Employers with only domestic service employees",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": "Online or on paper",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ga-handbook",
+          "page": 78,
+          "what": "who and when"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The template of 2016 is the only public copy of the G-7 fields; the current form is in the Georgia Tax Center"
+  ]
+}

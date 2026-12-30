@@ -1,0 +1,175 @@
+{
+  "name": "PayrollTaxFormsUSFL",
+  "displayName": "Payroll tax forms: Florida",
+  "description": "Adds the payroll returns of Florida to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-FL-RT6",
+          "DisplayName": "Florida Form RT-6 (quarter)",
+          "Description": "Employer's Quarterly Report (reemployment tax). Lines from: Florida Department of Revenue, RT-6, Employer's Quarterly Report, R. 07/23.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-FL",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31 (the \"Penalty After Date\"); the next business day on a weekend or holiday. Type these lines when they apply, because the records can't tell them: 6, 7, 8.",
+          "FilingUrl": "https://floridarevenue.com/Forms_library/current/rt6.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-FL-SUI'))",
+              "Note": "The employer has no rate for US-FL-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1.1",
+              "Label": "1.1 Covered workers in month 1 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(1, 'US-FL-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.2",
+              "Label": "1.2 Covered workers in month 2 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(2, 'US-FL-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "1.3",
+              "Label": "1.3 Covered workers in month 3 of the quarter",
+              "Level": "Filing",
+              "Formula": "WORKERS(3, 'US-FL-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Gross wages paid this quarter",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-FL-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Excess wages paid this quarter",
+              "Level": "Filing",
+              "Formula": "[2] - [4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Taxable wages paid this quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-FL-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Tax due",
+              "Level": "Filing",
+              "Formula": "ROUND([4] * COALESCE(RATE('US-FL-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Penalty due",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "7",
+              "Label": "7 Interest due",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "8",
+              "Label": "8 Installment fee",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "9a",
+              "Label": "9a Total amount due",
+              "Level": "Filing",
+              "Formula": "[5] + [6] + [7] + [8]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-FL",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,563 @@
+{
+  "jurisdiction": "US-NE",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ne-941n",
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form 941N, Nebraska Income Tax Withholding Return",
+      "edition": "8-009-1967 Rev. 11-2021",
+      "url": "https://revenue.nebraska.gov/files/doc/tax-forms/f_941n.pdf",
+      "sha256": "2ce90b9e9b182c9321ecb1a6a043e2bf91bdf3bd1a1cffd3611f9c64e8da5f88",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ne-ui11t",
+      "agency": "Nebraska Department of Labor",
+      "title": "Form UI-11T, Combined Tax Report",
+      "edition": "Rev. 04-11-2022",
+      "url": "https://dol.nebraska.gov/webdocs/getfile/8e6c2b4c-2c2c-4288-8965-98ebaeb2f411",
+      "sha256": "9271993379440ae7ce132d63ed41343d700d61844ebea31c9ca1672301e5f892",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ne-ui11w",
+      "agency": "Nebraska Department of Labor",
+      "title": "Form UI-11W, Wage Report",
+      "edition": "Rev. 04-11-2022",
+      "url": "https://dol.nebraska.gov/webdocs/getfile/77acb2ae-1fbb-430d-988a-1f74bd7cb3bd",
+      "sha256": "42220250842051d4a99051e89a687d4ec6fb7ee5a3f6ee2eed702a52ad4a8f27",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ne-941n-2026",
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form 941N, Nebraska Income Tax Withholding Return, 2026 forms page",
+      "edition": null,
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_941n.pdf",
+      "sha256": "9c998a718e91be0b6f61e4ec500c310684832448c278813ecaade2b1d1cae528",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ne-w3n-2026",
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form W-3N, Nebraska Reconciliation of Income Tax Withheld, 2026 forms page",
+      "edition": null,
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_w-3n.pdf",
+      "sha256": "e17215fae1bc47603c1b49b923c75a82ea05a52464da4ab5d032fdbae750ea56",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ne-501n-2026",
+      "agency": "Nebraska Department of Revenue",
+      "title": "Form 501N, Nebraska Monthly Income Tax Withholding Deposit, 2026 forms page",
+      "edition": null,
+      "url": "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2026/f_501n.pdf",
+      "sha256": "295b72c9a90b308b71071aac3f87dab646fb51eede7a5a3011712393d3bd5ba1",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "941N",
+      "title": "Nebraska Income Tax Withholding Return",
+      "kind": "withholding",
+      "edition": "2026 forms page of the department",
+      "period": "quarterly; yearly for employers under $500 a year who are licensed for it",
+      "whoFiles": "Everyone who pays wages or other amounts subject to Nebraska withholding, even when nothing was paid",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; yearly filers January 31",
+        "dates": null
+      },
+      "electronic": "When the department says so in writing",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Wages, tips, other compensation, gambling winnings, pensions and annuities, nonresident personal services, and construction services subject to Nebraska income tax withholding",
+          "enter": "Paid this quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Nebraska income tax withheld for the reporting period identified above",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Adjustments of income tax withheld for preceding quarters of calendar year",
+          "enter": "A reduction in brackets; never a previous year and never deposits; with a statement",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Adjusted total",
+          "enter": "",
+          "calculation": "Line 2 + line 3",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Nebraska incentive compensation credits",
+          "enter": "-0- when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Subtotal",
+          "enter": "",
+          "calculation": "Line 4 - line 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "First monthly deposit",
+          "enter": "Required when more than $500 was withheld in the month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Second monthly deposit",
+          "enter": "Also required when the first was",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Total tax due",
+          "enter": "",
+          "calculation": "Line 6 - line 7 - line 8",
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Penalty",
+          "enter": "5% a month or part of a month, up to 25%",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Interest",
+          "enter": "Yearly rate on line 9, paid after the due date",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Previous balance with payments received through (date)",
+          "enter": "Printed by the department",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Balance due",
+          "enter": "",
+          "calculation": "Line 9 + 10 + 11 + 12",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "Yearly filers complete only lines 1 and 2 [p. 2]",
+        "When filed electronically the credit is on line 4 and the previous balance on line 6 of the form [p. 2]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ne-941n",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ne-941n",
+          "page": 2,
+          "what": "instructions"
+        },
+        {
+          "source": "us-ne-941n-2026",
+          "page": 1,
+          "what": "form for 2026, the same line numbers"
+        }
+      ]
+    },
+    {
+      "form": "UI-11T",
+      "title": "Combined Tax Report",
+      "kind": "unemployment",
+      "edition": "Rev. 04-11-2022",
+      "period": "quarterly",
+      "whoFiles": "Every liable employer, with Form UI-11W",
+      "dueDate": {
+        "rule": "Not printed on the form",
+        "dates": null
+      },
+      "electronic": "Required from a payroll of $100,000 a year",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Covered workers for each month",
+          "enter": "On the payroll of the period with the 12th; 0 when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Gross wages paid for covered employment during the quarter",
+          "enter": "401(k) contributions included, section 125 plans not",
+          "calculation": "Equals the total of the wage report",
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Wages paid each individual worker in excess of taxable wage base",
+          "enter": "$9,000; $24,000 for tax category 20 (since 2020)",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Total taxable wages",
+          "enter": "",
+          "calculation": "Item 2 - item 3",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Your combined tax rate",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Combined tax payments due for this quarter",
+          "enter": "Nothing to pay below $5.00",
+          "calculation": "Item 4 x item 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Less previous overpayment",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Adjustment",
+          "enter": "With an explanation",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Item 6 - item 7 +/- item 8",
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Preparer's name, e-mail, phone and date",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "Due date"
+      ],
+      "cites": [
+        {
+          "source": "us-ne-ui11t",
+          "page": 1,
+          "what": "form"
+        }
+      ]
+    },
+    {
+      "form": "UI-11W",
+      "title": "Wage Report",
+      "kind": "unemployment",
+      "edition": "Rev. 04-11-2022",
+      "period": "quarterly, with Form UI-11T",
+      "whoFiles": "Every liable employer",
+      "dueDate": {
+        "rule": "Not printed on the form",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "a",
+          "label": "Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "b",
+          "label": "Worker name",
+          "enter": "Last name, first and second initial",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "c",
+          "label": "Gross wages paid each covered worker in this quarter",
+          "enter": "401(k) included, section 125 not",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "d",
+          "label": "Hours paid in this quarter",
+          "enter": "Optional, whole hours rounded down",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "e",
+          "label": "Primary job title",
+          "enter": "Optional",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Total",
+          "label": "Total of this page and of all pages",
+          "enter": "",
+          "calculation": "Equals item 2 of Form UI-11T",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ne-ui11w",
+          "page": 1,
+          "what": "form"
+        }
+      ]
+    },
+    {
+      "form": "W-3N",
+      "title": "Nebraska Reconciliation of Income Tax Withheld",
+      "kind": "reconciliation",
+      "edition": "2026 forms page of the department",
+      "period": "yearly",
+      "whoFiles": "Everyone licensed for withholding, even without payments or when the license ended in the year",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": "Above 50 forms",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Federal Forms W-2 with Nebraska source income; other Federal Forms W-2G, 1099-R, 1099-MISC and 1099-NEC with Nebraska withholding",
+          "enter": "Number of forms; boxes for electronic filing and the combined 1099 program",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Nebraska wages, tips, and other compensation shown on Forms W-2",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Nebraska gambling winnings shown on Forms W-2G",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Nebraska pensions, annuities, etc., shown on Forms 1099-R",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Nebraska nonresident personal service payments, any payments to construction contractors, or prizes shown on Forms 1099-NEC or 1099-MISC",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Total payments subject to Nebraska income tax withholding",
+          "enter": "",
+          "calculation": "Lines 2 to 5",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Total Nebraska income tax withheld as shown on submitted forms",
+          "enter": "Yearly filers go on with line 12",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Nebraska incentive compensation credits applied to income tax withholding",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Income tax withholding paid for the period ended March 31",
+          "enter": "Tax only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Income tax withholding paid for the period ended June 30",
+          "enter": "Tax only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Income tax withholding paid for the period ended Sept. 30",
+          "enter": "Tax only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Income tax withholding paid for the period ended Dec. 31",
+          "enter": "Yearly filers: the whole year",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Total Nebraska income tax withholding paid or credit applied",
+          "enter": "",
+          "calculation": "Lines 8 to 12",
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Balance due",
+          "enter": "When line 13 is less than line 7",
+          "calculation": "Line 7 - line 13",
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Penalty",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "Interest",
+          "enter": "After January 31",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "17",
+          "label": "Total Balance Due",
+          "enter": "Paid from $2",
+          "calculation": "Line 14 + 15 + 16",
+          "page": 1
+        },
+        {
+          "number": "18",
+          "label": "Overpayment",
+          "enter": "When line 7 is less than line 13; with the reason; moves to the next year",
+          "calculation": "Line 13 - line 7",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ne-w3n-2026",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ne-w3n-2026",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    },
+    {
+      "form": "501N",
+      "title": "Nebraska Monthly Income Tax Withholding Deposit",
+      "kind": "payment",
+      "edition": "2026 forms page of the department",
+      "period": "first and second month of a quarter",
+      "whoFiles": "Employers with more than $500 withheld in either month",
+      "dueDate": {
+        "rule": "The 15th day of the following month",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Amount",
+          "label": "Nebraska income tax withheld this period",
+          "enter": "Not filed when paid electronically",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ne-501n-2026",
+          "page": 1,
+          "what": "form and instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

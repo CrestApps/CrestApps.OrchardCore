@@ -1,0 +1,165 @@
+{
+  "name": "PayrollTaxFormsUSCA",
+  "displayName": "Payroll tax forms: California",
+  "description": "Adds the payroll returns of California to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-CA-DE9",
+          "DisplayName": "California Form DE 9 (quarter)",
+          "Description": "Quarterly Contribution Return and Report of Wages. Lines from: California Employment Development Department, DE 44, California Employer's Guide, 2027 (Rev. 53, 1-27).",
+          "Source": "Payroll",
+          "Jurisdiction": "US-CA",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: Due on the first day of the month after the quarter; late when not filed by the last day of that month (the next business day on a weekend or holiday). Electronic filing: Required ($50 penalty for paper). The letters are those of the adjustment form DE 9ADJ, which follows the amounts of the DE 9: the agency's guide no longer prints the lines of the DE 9 itself.",
+          "FilingUrl": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44.pdf",
+          "Checks": [
+            {
+              "Condition": "NOT ISNULL(RATE('US-CA-SUI'))",
+              "Note": "The employer has no rate for US-CA-SUI on the last day of the period: add it on the employer before filing.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "A",
+              "Label": "A Total subject wages",
+              "Level": "Filing",
+              "Formula": "SUBJECT('US-CA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "B",
+              "Label": "B UI taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-CA-SUI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "C",
+              "Label": "C SDI taxable wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-CA-SDI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "D",
+              "Label": "D Employer's UI contributions",
+              "Level": "Filing",
+              "Formula": "ROUND([B] * COALESCE(RATE('US-CA-SUI'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "E",
+              "Label": "E Employment training tax",
+              "Level": "Filing",
+              "Formula": "ROUND([B] * COALESCE(RATE('US-CA-ETT'), 0) / 100, 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "F",
+              "Label": "F SDI withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-CA-SDI')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "G",
+              "Label": "G PIT withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-CA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "H",
+              "Label": "H Subtotal",
+              "Level": "Filing",
+              "Formula": "[D] + [E] + [F] + [G]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "I",
+              "Label": "I Contributions and withholdings paid for the quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-CA')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "J",
+              "Label": "J Total taxes due or overpaid",
+              "Level": "Filing",
+              "Formula": "[H] - [I]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-CA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

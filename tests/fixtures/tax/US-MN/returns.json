@@ -1,0 +1,201 @@
+{
+  "jurisdiction": "US-MN",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-mn-whinst-2027",
+      "agency": "Minnesota Department of Revenue",
+      "title": "2027 Minnesota Income Tax Withholding: Instruction Booklet and Tax Tables",
+      "edition": "Rev. 12/26, start using Jan. 1, 2027",
+      "url": "https://www.revenue.state.mn.us/sites/default/files/2026-12/wh-inst-27.pdf",
+      "sha256": "7cd4b166a59b934a841a882349f7b7084f603f457ee58b1e3e689eeb01ab32a0",
+      "fetched": "2026-12-29",
+      "pages": 34,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": null,
+      "title": "Withholding tax return, quarterly",
+      "kind": "withholding",
+      "edition": "2027 instructions",
+      "period": "quarterly",
+      "whoFiles": "Most employers; all four quarters, even without tax (seasonal businesses can be allowed fewer)",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31; the next business day",
+        "dates": {
+          "2027Q1": "2027-04-30",
+          "2027Q2": "2027-08-02",
+          "2027Q3": "2027-11-01",
+          "2027Q4": "2028-01-31"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "Worksheet A, made for the electronic return",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Wages paid to employees during the quarter",
+          "enter": "Gross wages and other pay subject to Minnesota withholding, also the nontaxable retirement contributions; not pensions or Form 1099 income",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "2",
+          "label": "Total number of employees during the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "3",
+          "label": "Total Minnesota income tax withheld for the quarter",
+          "enter": "With tax withheld from pensions and annuities",
+          "calculation": "Total of Table A",
+          "page": 10
+        },
+        {
+          "number": "4",
+          "label": "Total deposits and credit",
+          "enter": "",
+          "calculation": "Table B + credit carried forward",
+          "page": 10
+        },
+        {
+          "number": "5",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Line 3 - line 4",
+          "page": 10
+        },
+        {
+          "number": "6a",
+          "label": "Credit to carry forward",
+          "enter": "When line 5 is below zero",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "6b",
+          "label": "Credit to be refunded",
+          "enter": "When line 5 is below zero",
+          "calculation": null,
+          "page": 10
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The return has no form number in the instructions"
+      ],
+      "cites": [
+        {
+          "source": "us-mn-whinst-2027",
+          "page": 8,
+          "what": "due dates"
+        },
+        {
+          "source": "us-mn-whinst-2027",
+          "page": 9,
+          "what": "filing and lines 1 to 3"
+        },
+        {
+          "source": "us-mn-whinst-2027",
+          "page": 10,
+          "what": "Worksheet A"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Withholding tax return, yearly",
+      "kind": "withholding",
+      "edition": "2027 instructions",
+      "period": "yearly",
+      "whoFiles": "Employers with a history of $500 or less withheld in the prior year",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "Worksheet B",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Wages paid to employees during the year",
+          "enter": "Gross wages and other pay subject to Minnesota withholding, also the nontaxable retirement contributions; not pensions or Form 1099 income",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "2",
+          "label": "Total number of employees during the year",
+          "enter": "",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "3",
+          "label": "Total Minnesota income tax withheld for the year",
+          "enter": "With tax withheld from pensions and annuities",
+          "calculation": "Total of Table A",
+          "page": 10
+        },
+        {
+          "number": "4",
+          "label": "Total deposits and credit",
+          "enter": "",
+          "calculation": "Table B + credit carried forward",
+          "page": 10
+        },
+        {
+          "number": "5",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Line 3 - line 4",
+          "page": 10
+        },
+        {
+          "number": "6a",
+          "label": "Credit to carry forward",
+          "enter": "When line 5 is below zero",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "6b",
+          "label": "Credit to be refunded",
+          "enter": "When line 5 is below zero",
+          "calculation": null,
+          "page": 10
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-mn-whinst-2027",
+          "page": 9,
+          "what": "filing"
+        },
+        {
+          "source": "us-mn-whinst-2027",
+          "page": 10,
+          "what": "Worksheet B"
+        },
+        {
+          "source": "us-mn-whinst-2027",
+          "page": 8,
+          "what": "deposit when more than $500 is withheld"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched",
+    "The paid leave wage detail report was not searched in this group",
+    "No yearly reconciliation of the quarterly returns is named on the pages read"
+  ]
+}

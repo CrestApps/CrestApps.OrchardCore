@@ -85,10 +85,10 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
     /// <param name="from">The first day.</param>
     /// <param name="to">The last day.</param>
     /// <param name="withCorrections">Whether to count the lines that correct an earlier pay, or only the taxes as the pay was first taxed.</param>
-    /// <param name="apart">The statements to tell apart, such as those of farm workers, or <see langword="null"/>.</param>
+    /// <param name="apart">The staff members whose taxes are added up apart from everyone else's, such as farm workers.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The day, the tax's key (<see cref="PayAccumulators.TaxKey"/>), its jurisdiction, whether it is of a statement to tell apart and the amount in minor units.</returns>
-    public async Task<IReadOnlyList<(DateOnly Day, string Key, string Jurisdiction, bool Apart, long AmountMinor)>> ListTaxAmountsAsync(string employerId, DateOnly from, DateOnly to, bool withCorrections, ISet<string> apart = null, CancellationToken cancellationToken = default)
+    /// <returns>The day, the tax's key (<see cref="PayAccumulators.TaxKey"/>), its jurisdiction, whether it is of the people added up apart, and the amount in minor units.</returns>
+    public async Task<IReadOnlyList<(DateOnly Day, string Key, string Jurisdiction, bool Apart, long AmountMinor)>> ListTaxAmountsAsync(string employerId, DateOnly from, DateOnly to, bool withCorrections, IReadOnlySet<string> apart, CancellationToken cancellationToken = default)
     {
         var fromDay = PayrollPayStatementLineIndex.DayNumber(from);
         var toDay = PayrollPayStatementLineIndex.DayNumber(to);
@@ -98,33 +98,26 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
 
         return [.. lines
             .Where(line => withCorrections || (paid.TryGetValue(line.StatementId, out var payDay) && payDay == line.PayDay))
-            .GroupBy(line => (line.PayDay, line.LineKey, line.Jurisdiction, Apart: apart?.Contains(line.StatementId) == true))
+            .GroupBy(line => (line.PayDay, line.LineKey, line.Jurisdiction, Apart: apart?.Contains(line.StaffMemberId ?? string.Empty) == true))
             .Select(group => (new DateOnly(group.Key.PayDay / 10000, group.Key.PayDay / 100 % 100, group.Key.PayDay % 100), group.Key.LineKey, group.Key.Jurisdiction, group.Key.Apart, group.Sum(line => line.AmountMinor)))];
     }
 
     /// <summary>
-    /// Lists the ids of an employer's statements of some pay profiles, by the people they are of.
+    /// Lists the staff members an employer paid from one day to another.
     /// </summary>
     /// <param name="employerId">The employer.</param>
-    /// <param name="profiles">The pay profiles.</param>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns>The ids.</returns>
-    public async Task<ISet<string>> ListIdsOfAsync(string employerId, IReadOnlyCollection<EmployeePayProfile> profiles, CancellationToken cancellationToken = default)
+    /// <returns>The staff members.</returns>
+    public async Task<IReadOnlySet<string>> ListPaidStaffAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(profiles);
+        var fromDay = PayrollPayStatementLineIndex.DayNumber(from);
+        var toDay = PayrollPayStatementLineIndex.DayNumber(to);
 
-        var ids = profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
-        var result = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var staffMemberId in profiles.Select(profile => profile.StaffMemberId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
-        {
-            // One person can have farm work and other work at an employer, each with its own profile.
-            result.UnionWith((await ListAsync(index => index.EmployerId == employerId && index.StaffMemberId == staffMemberId, cancellationToken))
-                .Where(statement => ids.Contains(statement.ProfileId ?? string.Empty))
-                .Select(statement => statement.ItemId));
-        }
-
-        return result;
+        return (await Session.QueryIndex<PayrollPayStatementIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay && index.Status != nameof(PayStatementStatus.Draft), collection: CollectionName).ListAsync(cancellationToken))
+            .Select(index => index.StaffMemberId ?? string.Empty)
+            .ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>

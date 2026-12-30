@@ -24,6 +24,7 @@ public sealed class PayrollReportsStartup : StartupBase
         services.AddReport<DeductionsAndContributionsReport>();
         services.AddReport<LaborDistributionReport>();
         services.AddReport<YearToDateEarningsReport>();
+        services.AddReport<NewHiresReport>();
     }
 }
 

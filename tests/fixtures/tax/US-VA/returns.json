@@ -1,0 +1,360 @@
+{
+  "jurisdiction": "US-VA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-va-guide-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Income Tax Withholding Guide for Employers",
+      "edition": "2614086 Rev. 10/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/vatax-pdf/employer-withholding-instructions.pdf",
+      "sha256": "268d74df7828646a932df9df4344232aadd5d9dcdb013e4c67ddd73ed84c44aa",
+      "fetched": "2026-12-29",
+      "pages": 22,
+      "effectiveFrom": "2025-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-va15-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-15, Employer's Voucher for Payment of Virginia Income Tax Withheld (Semi-Weekly)",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-15-any.pdf",
+      "sha256": "1c632932e294ab583a41da4b1ba3872f68f5021151bd33b5cec3df7e0fac4d08",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-va16-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-16, Employer's Quarterly Reconciliation and Return of Virginia Income Tax Withheld",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-16-any.pdf",
+      "sha256": "f8660c407acc6dd29e93d5649b4e529e84846bafbb04f510ad8593943d3f3b37",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-va5-monthly-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-5, Employer's Return of Virginia Income Tax Withheld (monthly)",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-5-monthly-any.pdf",
+      "sha256": "679d583dee3760650903250f1b453df3a0c72863bbb190ff945c99a74c4043b2",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-va5-quarterly-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-5, Employer's Return of Virginia Income Tax Withheld (quarterly)",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-5-quarterly-any.pdf",
+      "sha256": "bf96806d8af7b6e8c423775120c34b2d65dbb22806cfea65d00b8aa31f2e6022",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-va6-2026",
+      "agency": "Virginia Department of Taxation",
+      "title": "Form VA-6, Employer's Annual or Final Summary of Virginia Income Tax Withheld Return",
+      "edition": "Rev. 09/26",
+      "url": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-6-any.pdf",
+      "sha256": "b427c407c96f3735e477f30488cc77115c8cb6c1123ebe9e84f7183c32003ed2",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "VA-5",
+      "title": "Employer's Return of Virginia Income Tax Withheld",
+      "kind": "withholding",
+      "edition": "Rev. 09/26",
+      "period": "monthly, quarterly or seasonal",
+      "whoFiles": "Average monthly tax under $100: quarterly; $100 to less than $1,000: monthly; seasonal filers for their months. Required even without tax",
+      "dueDate": {
+        "rule": "Monthly and seasonal: the 25th day of the following month; quarterly: the last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "VA income tax withheld",
+          "enter": "The liability of the period",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Previous period(s) adjustments",
+          "enter": "Overpayment or underpayment of an earlier period, with an explanation",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Adjusted total",
+          "enter": "",
+          "calculation": "1 minus an overpayment, or plus an underpayment",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Penalty",
+          "enter": "",
+          "calculation": "6% of the tax for each month or fraction, at most 30%, at least $10",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Interest",
+          "enter": "",
+          "calculation": "Federal underpayment rate plus 2%, by the day",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "3 + 4 + 5",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "The VA-5 says to show an underpayment as a negative figure on line 2, while the VA-16 says to put an overpayment in brackets: the sign of line 2 needs a person's decision before a file is made"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-va-va5-monthly-2026",
+          "page": 1,
+          "what": "form and instructions"
+        },
+        {
+          "source": "us-va-va5-quarterly-2026",
+          "page": 1,
+          "what": "quarterly form"
+        },
+        {
+          "source": "us-va-guide-2026",
+          "page": 16,
+          "what": "due dates"
+        }
+      ]
+    },
+    {
+      "form": "VA-15",
+      "title": "Employer's Voucher for Payment",
+      "kind": "payment",
+      "edition": "Rev. 09/26",
+      "period": "semi-weekly",
+      "whoFiles": "Average monthly tax of $1,000 or more",
+      "dueDate": {
+        "rule": "Within three banking days when more than $500 is withheld at the close of a federal period",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "",
+          "label": "Total amount due",
+          "enter": "No voucher when nothing is due",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-va-va15-2026",
+          "page": 1,
+          "what": "voucher"
+        }
+      ]
+    },
+    {
+      "form": "VA-16",
+      "title": "Employer's Quarterly Reconciliation and Return",
+      "kind": "withholding",
+      "edition": "Rev. 09/26",
+      "period": "quarterly",
+      "whoFiles": "Semi-weekly filers",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "VA income tax withheld",
+          "enter": "The liability of the quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Previous period(s) adjustments",
+          "enter": "With an explanation; an overpayment in brackets",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Adjusted total",
+          "enter": "",
+          "calculation": "1 minus an overpayment, or plus an underpayment",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Payments made during this period",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Balance of tax due this quarter",
+          "enter": "",
+          "calculation": "3 - 4",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Penalty",
+          "enter": "When 5 is more than 10% of 3 and 3 is more than $500, or when late",
+          "calculation": "6% of the amount the instructions define",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Interest",
+          "enter": "",
+          "calculation": "Federal underpayment rate plus 2%",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Payment for month following this period",
+          "enter": "VA-15 payments due within 3 days of this return's due date",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "5 + 6 + 7 + 8",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-va-va16-2026",
+          "page": 1,
+          "what": "form and instructions"
+        },
+        {
+          "source": "us-va-guide-2026",
+          "page": 15,
+          "what": "semi-weekly filers"
+        }
+      ]
+    },
+    {
+      "form": "VA-6",
+      "title": "Employer's Annual or Final Summary",
+      "kind": "reconciliation",
+      "edition": "Rev. 09/26",
+      "period": "yearly",
+      "whoFiles": "Every employer, even when no tax is due",
+      "dueDate": {
+        "rule": "January 31 after the year; within 30 days after the last month with wages when the business ends",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1-12",
+          "label": "Jan to Dec: Virginia income tax paid",
+          "enter": "Monthly and seasonal filers each month; quarterly filers on 3, 6, 9 and 12; semi-weekly filers the tax withheld of each VA-16. Without penalty and interest",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Total payments",
+          "enter": "",
+          "calculation": "Sum of 1 to 12",
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Total VA tax withheld",
+          "enter": "As shown on Forms W-2 and 1099",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Additional payment",
+          "enter": "When 13 is less than 14, the difference; when 13 is larger, attach an explanation",
+          "calculation": "14 - 13",
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "Total number of statements",
+          "enter": "Forms W-2 and 1099",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [
+        "The W-2 upload does not make the VA-6 [guide p. 9]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-va-va6-2026",
+          "page": 1,
+          "what": "form and instructions"
+        },
+        {
+          "source": "us-va-guide-2026",
+          "page": 9,
+          "what": "separate from the W-2 file"
+        },
+        {
+          "source": "us-va-guide-2026",
+          "page": 17,
+          "what": "who and when"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment site (vec.virginia.gov) is not reachable from here"
+  ]
+}

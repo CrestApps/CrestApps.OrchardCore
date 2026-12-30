@@ -1,0 +1,352 @@
+{
+  "jurisdiction": "US-IL",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-il-il941-2026",
+      "agency": "Illinois Department of Revenue",
+      "title": "2026 Form IL-941, Illinois Withholding Income Tax Return, with Schedule P",
+      "edition": "R-12/25",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-941.pdf",
+      "sha256": "647c9b4b18405abb9b6c2ad2164625391e63e8166d6ca24d558c1f889cabc827",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-il-il941-instr-2026",
+      "agency": "Illinois Department of Revenue",
+      "title": "2026 Form IL-941 Information and Instructions",
+      "edition": "R-12/25",
+      "url": "https://tax.illinois.gov/content/dam/soi/en/web/tax/forms/withholding/documents/currentyear/il-941-instr.pdf",
+      "sha256": "d3b44df6a052e6842ec419e657d01607b13f40b618164d7251d3869e0c8ae6be",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-il-ui340-2026",
+      "agency": "Illinois Department of Employment Security",
+      "title": "Form UI-3/40, Employer's Contribution and Wage Report, 2026",
+      "edition": "Rev. 3/2026",
+      "url": "https://ides.illinois.gov/content/dam/soi/en/web/ides/ides_forms_and_publications/ui-340.pdf",
+      "sha256": "be780865ef1f1ad781219b2697e82390cec96767982dc20bf2a0f8ef22e59ac1",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "IL-941",
+      "title": "Illinois Withholding Income Tax Return",
+      "kind": "withholding",
+      "edition": "R-12/25, for wages paid in 2026",
+      "period": "quarterly",
+      "whoFiles": "Everyone who paid amounts subject to Illinois withholding, even when no tax was withheld (household employers may use Form IL-1040)",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day on a weekend or holiday",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required, unless a waiver (Form IL-900-EW) is granted",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "A1",
+          "label": "Total number of Forms W-2 reporting Illinois withholding issued for the entire year",
+          "enter": "Only on the fourth quarter or final return",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A2",
+          "label": "Total number of Forms 1099 reporting Illinois withholding issued for the entire year",
+          "enter": "Only on the fourth quarter or final return",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Permanently stopped withholding",
+          "enter": "Box and date; makes it the final return",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1",
+          "label": "Total dollar amount subject to Illinois withholding tax this reporting period",
+          "enter": "Payroll, compensation and other amounts; zero when none, never blank",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2a",
+          "label": "First month of quarter",
+          "enter": "Tax withheld on each day compensation was paid (days 1 to 31), not the deposit day",
+          "calculation": "Sum of the days",
+          "page": 1
+        },
+        {
+          "number": "2b",
+          "label": "Amount from page 1, line 2a",
+          "enter": "",
+          "calculation": "Line 2a",
+          "page": 2
+        },
+        {
+          "number": "2c",
+          "label": "Second month of quarter",
+          "enter": "As 2a",
+          "calculation": "Sum of the days",
+          "page": 2
+        },
+        {
+          "number": "2d",
+          "label": "Third month of quarter",
+          "enter": "As 2a",
+          "calculation": "Sum of the days",
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Total Illinois income tax actually withheld for this quarter",
+          "enter": "Zero when none",
+          "calculation": "2b + 2c + 2d",
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Credit from the Schedule WC used this period",
+          "enter": "Schedule WC line 7; attach the schedule",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Total withholding payments made for this period",
+          "enter": "All IL-501 payments, electronic and paper; not estimated, never blank",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Total credits and payments",
+          "enter": "",
+          "calculation": "3 + 4",
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Remaining balance due",
+          "enter": "When 5 is greater than 2 and the amounts are right, enter zero, never a negative number",
+          "calculation": "2 - 5",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "No yearly reconciliation return is filed [instructions p. 1]",
+        "Schedule P is required: name, SSN, income subject to Illinois withholding in the quarter, tax withheld in the quarter for each person [form p. 3, instructions p. 8]",
+        "Schedule P CSV: name up to 30 characters without periods, SSN 9 digits, income and withholding up to 13 characters, no header; at most 32,767 rows [instructions p. 8]"
+      ],
+      "gaps": [
+        "The 2027 form was not published at the address of the current year on 2026-12-30"
+      ],
+      "cites": [
+        {
+          "source": "us-il-il941-2026",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-il-il941-2026",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-il-il941-2026",
+          "page": 3,
+          "what": "Schedule P"
+        },
+        {
+          "source": "us-il-il941-instr-2026",
+          "page": 1,
+          "what": "due dates"
+        },
+        {
+          "source": "us-il-il941-instr-2026",
+          "page": 2,
+          "what": "electronic filing"
+        },
+        {
+          "source": "us-il-il941-instr-2026",
+          "page": 6,
+          "what": "steps 1 to 4"
+        },
+        {
+          "source": "us-il-il941-instr-2026",
+          "page": 7,
+          "what": "steps 5 and 6"
+        },
+        {
+          "source": "us-il-il941-instr-2026",
+          "page": 8,
+          "what": "Schedule P"
+        }
+      ]
+    },
+    {
+      "form": "UI-3/40",
+      "title": "Employer's Contribution and Wage Report",
+      "kind": "unemployment",
+      "edition": "Rev. 3/2026",
+      "period": "quarterly",
+      "whoFiles": "Every liable employer, also without wages",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter: April 30, July 31, October 31, January 31",
+        "dates": null
+      },
+      "electronic": "Required from 25 employees",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total number of covered workers",
+          "enter": "For each month, in the payroll period with the 12th; workers on strike not",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Total wages paid",
+          "enter": "Also wages above the base; \"No Wages Paid This Quarter\" when none",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Less wages in excess of $14,250 per covered worker",
+          "enter": "Of this quarter only",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "Line 2 - line 3",
+          "page": 2
+        },
+        {
+          "number": "5A",
+          "label": "Contribution when total wages are less than $50,000",
+          "enter": "",
+          "calculation": "Line 4 x the smaller of your rate and 5.4%",
+          "page": 2
+        },
+        {
+          "number": "5B",
+          "label": "Contribution due",
+          "enter": "Total wages of $50,000 or more",
+          "calculation": "Line 4 x your rate",
+          "page": 2
+        },
+        {
+          "number": "6A",
+          "label": "Add: interest",
+          "enter": "2% a month; 12/365 of it a day for the first 30 days",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6B",
+          "label": "Add: penalty for late filing",
+          "enter": "$5 for each $10,000 of wages or part of it, at most $2,500 a month; at least $50, at most $5,000",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6C",
+          "label": "Add: previous underpayment plus interest",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6D",
+          "label": "Deduct: previous overpayment",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Total payment due",
+          "enter": "Nothing to pay below $2.00",
+          "calculation": "Line 5A or 5B + 6A + 6B + 6C - 6D",
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Worker's Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Name of worker",
+          "enter": "First, initial, last",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Total wages paid",
+          "enter": "Also above the base",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Total wages for this quarter",
+          "enter": "",
+          "calculation": "Sum of column 10",
+          "page": 3
+        }
+      ],
+      "rules": [
+        "No corrections of an earlier quarter on this report [p. 2]"
+      ],
+      "gaps": [
+        "The dates on a weekend are not explained on this form; the 2027 wage base needs the next edition"
+      ],
+      "cites": [
+        {
+          "source": "us-il-ui340-2026",
+          "page": 1,
+          "what": "edition"
+        },
+        {
+          "source": "us-il-ui340-2026",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-il-ui340-2026",
+          "page": 3,
+          "what": "instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

@@ -120,6 +120,17 @@ public interface IPayrollFilingForm
         => null;
 
     /// <summary>
+    /// Gets whether the form is one an employer files for a year in which it paid the people given, for a reminder of its
+    /// due date. A form can be prepared whatever this says.
+    /// </summary>
+    /// <param name="employer">The employer.</param>
+    /// <param name="year">The year.</param>
+    /// <param name="paid">The pay profiles of the people paid in the period.</param>
+    /// <returns>Whether to remind of it.</returns>
+    bool IsExpected(Employer employer, int year, IReadOnlyCollection<EmployeePayProfile> paid)
+        => true;
+
+    /// <summary>
     /// Prepares the form's boxes (and each person's) from the period's statements.
     /// </summary>
     /// <param name="context">The period, its statements and deposits.</param>

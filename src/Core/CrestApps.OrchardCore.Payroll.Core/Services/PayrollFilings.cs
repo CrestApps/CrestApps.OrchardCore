@@ -891,6 +891,7 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddScoped<IPayrollTaxDueService, PayrollTaxDueService>();
         services.TryAddScoped<PayTaxReviewStore>();
         services.TryAddScoped<IMissingTaxService, MissingTaxService>();
+        services.TryAddScoped<INewHireService, NewHireService>();
         services.AddTaxFormsCore();
         services.AddTaxFormSource(
             PayrollConstants.TaxFormSource,

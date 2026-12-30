@@ -695,9 +695,9 @@ public sealed partial class DefaultPayRunService
             SubjectWages = -line.SubjectWages,
             LocalCode = line.LocalCode,
             FlatWages = -line.FlatWages,
-            QualifiedOvertime = -line.QualifiedOvertime,
             CorrectsStatementId = line.CorrectsStatementId,
             CorrectsPayDate = line.CorrectsPayDate,
+            QualifiedOvertime = -line.QualifiedOvertime,
             PayItemId = line.PayItemId,
             Allocation = line.Allocation,
         };
