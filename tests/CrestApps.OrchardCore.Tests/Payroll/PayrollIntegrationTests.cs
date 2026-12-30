@@ -253,14 +253,14 @@ public sealed class PayrollIntegrationTests
             .Setup(service => service.EvaluateAsync(It.IsAny<global::OrchardCore.Workflows.Models.WorkflowExpression<string>>(), It.IsAny<global::OrchardCore.Workflows.Models.WorkflowExecutionContext>(), It.IsAny<System.Text.Encodings.Web.TextEncoder>()))
             .Returns<global::OrchardCore.Workflows.Models.WorkflowExpression<string>, global::OrchardCore.Workflows.Models.WorkflowExecutionContext, System.Text.Encodings.Web.TextEncoder>((expression, _, _) => Task.FromResult(expression.Expression));
 
-        async Task<(string Outcome, string Output)> CalculateAsync()
+        async Task<(string Outcome, string Message)> CalculateAsync()
             => await harness.RunAsync(async services =>
             {
                 var task = new CalculatePayRunTask(services, evaluator.Object, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<CalculatePayRunTask>()) { PayRunId = setup.RunId };
                 var workflow = Context();
                 var result = await task.ExecuteAsync(workflow, null);
 
-                return (Assert.Single(result.Outcomes), System.Text.Json.JsonSerializer.Serialize(workflow.Output));
+                return (Assert.Single(result.Outcomes), workflow.LastResult as string);
             });
 
         Assert.Equal("Done", (await CalculateAsync()).Outcome);
@@ -274,10 +274,10 @@ public sealed class PayrollIntegrationTests
             await rules.UpdateAsync(rule);
         });
 
-        var (outcome, output) = await CalculateAsync();
+        var (outcome, message) = await CalculateAsync();
 
         Assert.Equal("Blocked", outcome);
-        Assert.Contains("US-SS", output, StringComparison.Ordinal);
+        Assert.Contains("US-SS", message, StringComparison.Ordinal);
     }
 
     [Fact]
