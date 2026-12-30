@@ -184,25 +184,7 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
             yield break;
         }
 
-        // One filing an employer and a year, so nobody is listed twice: the one filed, or the draft (a first one being
-        // prepared, or an amendment when the Draft parameter asks for it); never both.
-        var draft = query?.Parameters is { } parameters
-            && parameters.TryGetValue(DraftParameter, out var value)
-            && bool.TryParse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture), out var wanted)
-            && wanted;
-        var filings = (await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds], cancellationToken))
-            .Where(filing => filing.Form == UnitedStatesTaxForms.FormW2 && filing.Status != PayrollFilingStatus.Amended)
-            .GroupBy(filing => (filing.EmployerId, filing.Year))
-            .Select(group =>
-            {
-                var filed = group.Where(filing => filing.Status == PayrollFilingStatus.Filed).OrderBy(filing => filing.FiledOn).ThenBy(filing => filing.CreatedUtc).LastOrDefault();
-                var prepared = group.Where(filing => filing.Status == PayrollFilingStatus.Draft).OrderBy(filing => filing.CreatedUtc).LastOrDefault();
-
-                return draft ? prepared ?? filed : filed ?? prepared;
-            })
-            .Where(filing => filing is not null);
-
-        foreach (var filing in filings.OrderBy(filing => filing.Year))
+        foreach (var filing in await PayrollFilingRecords.CurrentAsync(_filings, scope.All ? null : [.. scope.EmployerIds], UnitedStatesTaxForms.FormW2, query, cancellationToken))
         {
             var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
             var submitter = employer?.Registrations.FirstOrDefault(registration => string.Equals(registration.Agency, SsaAgency, StringComparison.OrdinalIgnoreCase))?.AccountId;
@@ -259,41 +241,18 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(batches);
 
-        var rows = new List<Dictionary<string, object>>();
-
-        await foreach (var batch in batches.WithCancellation(cancellationToken))
-        {
-            foreach (var row in batch.Rows)
-            {
-                var values = new Dictionary<string, object>(StringComparer.Ordinal);
-
-                for (var i = 0; i < batch.Fields.Count && i < row.Length; i++)
-                {
-                    values[batch.Fields[i].Name] = row[i];
-                }
-
-                rows.Add(values);
-            }
-        }
+        var (rows, year) = await PayrollFilingRecords.LatestYearAsync(batches, cancellationToken);
 
         if (rows.Count == 0)
         {
             return 0;
         }
 
-        string Text(Dictionary<string, object> row, string name)
-            => row.TryGetValue(name, out var value) ? Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) : null;
+        static string Text(Dictionary<string, object> row, string name)
+            => PayrollFilingRecords.Text(row, name);
 
-        decimal Money(Dictionary<string, object> row, string name)
-            => row.TryGetValue(name, out var value) && value is not null ? Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture) : 0;
-
-        // One tax year a file: the latest year among the rows.
-        int YearOf(Dictionary<string, object> row)
-            => int.TryParse(Text(row, "Year"), out var value) ? value : 0;
-
-        var year = rows.Max(YearOf);
-
-        rows = [.. rows.Where(row => YearOf(row) == year)];
+        static decimal Money(Dictionary<string, object> row, string name)
+            => PayrollFilingRecords.Money(row, name);
 
         // Every person needs their full number: a row without it is the publisher not seeing tax ids, or a profile
         // with none. The file is refused rather than written with zeros.

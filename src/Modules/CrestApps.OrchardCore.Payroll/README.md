@@ -67,8 +67,8 @@ owns pay schedules and pay codes; Workforce's time clock depends on it and Payro
 - Garnishments (`CrestApps.OrchardCore.Payroll.Garnishments`): orders withheld within the law's limits and sent to
   their payees by check or deposit.
 - United States Payroll Filings (`CrestApps.OrchardCore.Payroll.UnitedStates`): adds Forms 941, 940, 945, W-2/W-3,
-  1099-NEC and 1096 from its tax forms recipe, and the EFW2 file, over Taxation's United States Income Tax (Form W-4, state certificates and the
-  2026 federal rules). The W-2 has the state and local boxes 15 to 20.
+  1099-NEC and 1096 from its tax forms recipe, the EFW2 file and the IRIS CSV file of Forms 1099-NEC, over Taxation's
+  United States Income Tax (Form W-4, state certificates and the 2026 federal rules). The W-2 has the state and local boxes 15 to 20.
 - Canada Payroll Filings (`CrestApps.OrchardCore.Payroll.Canada`): adds the T4 and RL-1 forms from its tax forms recipe, the T4 XML file,
   and CRA and Revenu Québec remittances, over Taxation's Canada Income Tax.
 - My Pay (`CrestApps.OrchardCore.Payroll.SelfService`): `MyPayController` (own statements, stubs, elections and net

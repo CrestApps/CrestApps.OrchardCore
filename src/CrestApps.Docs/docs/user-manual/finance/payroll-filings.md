@@ -223,6 +223,29 @@ Here is how contractors are paid and reported:
 
 <YouTube video="payroll-year-end" title="Video of contractors and Form 1099-NEC" start={223} end={250} />
 
+### Send Forms 1099-NEC to the IRS
+
+The Internal Revenue Service takes Forms 1099-NEC on its [IRIS Taxpayer Portal](https://www.irs.gov/filing/e-file-information-returns-with-iris), typed or as a CSV file of up to 250 forms. Signing in there needs a Transmitter Control Code, which the IRS says can take up to 45 days, so apply early.
+
+1. Prepare the year's **1099-NEC** filing under **Payroll** → **Filings**.
+2. Run **United States Payroll: Forms 1099-NEC as an IRIS Taxpayer Portal CSV file** from **Tools** → **Recipes**.
+3. Under **Tools** → **Data Pipelines**, publish the pipeline it adds with a delivery step that keeps the file private. Whoever publishes it needs to see full tax ids of the employer.
+4. Download the 1099-NEC template from the portal, which takes only its own template. The file has the template's columns in the same order, but its header row is written from the IRS's published guidelines, not copied from the template. Compare the two header rows. If they differ, copy the file's rows under the template's header.
+5. Upload the file. One with several employers needs a transmitter's TCC.
+
+:::warning Only tax year 2025 for now
+The IRS publishes the layout for each tax year. This site has the one of tax year 2025. Form 1099-NEC has new boxes for 2026, and the IRS hadn't published their CSV layout by the end of December 2026, so a 2026 file is refused with a message. Type the forms on the portal, or wait for an update that adds the layout.
+:::
+
+The file is refused, with the person's name and the reason, when:
+
+- a contractor's tax id was typed without its dashes. The form asks whether it is a business's (`12-3456789`) or a person's (`123-45-6789`), and only the dashes tell. A number that begins with 9 is another kind, so type that form on the portal;
+- an address is outside the United States, or is missing;
+- a name or an address is too long. Nothing is cut;
+- the filing corrects one already filed. Correct it on the portal, under **View Submitted Forms**.
+
+State boxes, box 2 and the second TIN notice are left empty or **N**: fill them on the portal when they apply to you.
+
 ## Close a year
 
 The video checks a year, closes it and reopens it.
