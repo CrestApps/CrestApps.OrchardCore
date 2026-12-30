@@ -164,6 +164,10 @@ public class ValidationOwnershipArchitectureTests
             "Hours and amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers."),
         (
             "src/Core/CrestApps.OrchardCore.Taxation.Core/Drivers/IncomeTaxRuleSourceDisplayDriver.cs",
+            "Type a kind and its rate on each line, such as Bonus 10.23, and each kind once.",
+            "The rates of kinds of income are typed as lines of text; a recipe carries a kind and a number, whose range the handler checks."),
+        (
+            "src/Core/CrestApps.OrchardCore.Taxation.Core/Drivers/IncomeTaxRuleSourceDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",
             "Rates, amounts and wage bases are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
         (
