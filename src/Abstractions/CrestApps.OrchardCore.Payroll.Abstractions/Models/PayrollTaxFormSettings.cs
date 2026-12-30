@@ -55,6 +55,12 @@ public enum PayrollTaxFormWorkers
 
     /// <summary>Employees and contractors.</summary>
     Everyone,
+
+    /// <summary>Employees who don't do farm work.</summary>
+    NonfarmEmployees,
+
+    /// <summary>Employees who do farm work.</summary>
+    FarmEmployees,
 }
 
 /// <summary>

@@ -388,10 +388,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
     private readonly IEnumerable<IPayrollFilingForm> _forms;
     private readonly ITaxFormManager _taxForms;
     private readonly TaxFormFunctionCatalog _functions;
-    private readonly PayStatementStore _statements;
-    private readonly IPayCodeManager _codes;
-    private readonly IPayProfileManager _profiles;
-    private readonly ITaxDepositManager _deposits;
     private readonly IEmployerManager _employers;
     private readonly IPayRunManager _runs;
     private readonly IClock _clock;
@@ -404,10 +400,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
     /// <param name="forms">The forms modules add in code.</param>
     /// <param name="taxForms">Taxation's tax forms; those of the Payroll source are filed here.</param>
     /// <param name="functions">The functions of the tax forms' formulas.</param>
-    /// <param name="statements">The statements.</param>
-    /// <param name="codes">The pay codes.</param>
-    /// <param name="profiles">The pay profiles.</param>
-    /// <param name="deposits">The deposits.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="runs">The pay runs.</param>
     /// <param name="clock">The clock.</param>
@@ -418,10 +410,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
         IEnumerable<IPayrollFilingForm> forms,
         ITaxFormManager taxForms,
         TaxFormFunctionCatalog functions,
-        PayStatementStore statements,
-        IPayCodeManager codes,
-        IPayProfileManager profiles,
-        ITaxDepositManager deposits,
         IEmployerManager employers,
         IPayRunManager runs,
         IClock clock,
@@ -432,10 +420,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
         _forms = forms;
         _taxForms = taxForms;
         _functions = functions;
-        _statements = statements;
-        _codes = codes;
-        _profiles = profiles;
-        _deposits = deposits;
         _employers = employers;
         _runs = runs;
         _clock = clock;
@@ -540,7 +524,87 @@ public sealed class PayrollFilingService : IPayrollFilingService
     }
 
     /// <inheritdoc />
-    public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public async Task<PayrollFilingResult> CorrectAsync(PayrollFiling filing, PayrollFilingCorrection correction, bool remove, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(correction);
+
+        var result = new PayrollFilingResult { Filing = filing };
+
+        if (filing.Status != PayrollFilingStatus.Draft)
+        {
+            result.Errors.Add(S["Amounts are typed on a draft only: amend a filed form to correct it."]);
+
+            return result;
+        }
+
+        var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
+        var definition = employer is null ? null : (await FormsForAsync(employer, cancellationToken)).FirstOrDefault(candidate => string.Equals(candidate.Name, filing.Form, StringComparison.OrdinalIgnoreCase));
+
+        if (definition is null)
+        {
+            result.Errors.Add(S["The form is not available any more."]);
+
+            return result;
+        }
+
+        var level = string.IsNullOrEmpty(correction.ProfileId) ? TaxFormFieldLevel.Filing : TaxFormFieldLevel.Recipient;
+        var typed = new PayrollFilingCorrection
+        {
+            ProfileId = string.IsNullOrEmpty(correction.ProfileId) ? null : correction.ProfileId,
+            Jurisdiction = string.IsNullOrEmpty(correction.Jurisdiction) ? null : correction.Jurisdiction,
+            Box = correction.Box?.Trim(),
+            Amount = correction.Amount,
+            Reason = string.IsNullOrWhiteSpace(correction.Reason) ? null : correction.Reason.Trim(),
+            EnteredBy = user?.Identity?.Name,
+            EnteredUtc = _clock.UtcNow,
+        };
+
+        if (!remove)
+        {
+            if ((definition as PayrollTaxFormFiling)?.Form.Fields.Any(field => field.Level == level && field.CanBeCorrected && string.Equals(field.Number, typed.Box, StringComparison.Ordinal)) != true)
+            {
+                result.Errors.Add(S["The form takes no typed amount for {0}.", typed.Box ?? string.Empty]);
+            }
+
+            if (level == TaxFormFieldLevel.Recipient && !filing.People.Any(person => person.ProfileId == typed.ProfileId && string.Equals(person.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)))
+            {
+                result.Errors.Add(S["Choose a person with a statement in the filing."]);
+            }
+
+            if (typed.Reason is null)
+            {
+                result.Errors.Add(S["Say why the amount is typed: the filing keeps it."]);
+            }
+
+            if (!result.Succeeded)
+            {
+                return result;
+            }
+        }
+
+        filing.Corrections = [.. filing.Corrections.Where(existing => existing.ProfileId != typed.ProfileId
+            || !string.Equals(existing.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(existing.Box, typed.Box, StringComparison.Ordinal))];
+
+        if (!remove)
+        {
+            filing.Corrections.Add(typed);
+        }
+
+        if (!await TryFillAsync(employer, definition, filing, user, result, cancellationToken))
+        {
+            return result;
+        }
+
+        await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
+        await TellAsync(PayrollFilingChangeKind.Prepared, filing.EmployerId, filing.Year, filing, user, cancellationToken);
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public async Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, bool oldValuesConfirmed = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(filing);
 
@@ -556,6 +620,13 @@ public sealed class PayrollFilingService : IPayrollFilingService
         if (filedOn == default)
         {
             result.Errors.Add(S["Give the day it was filed."]);
+
+            return result;
+        }
+
+        if (filing.OldValues.Count > 0 && !oldValuesConfirmed)
+        {
+            result.Errors.Add(S["The filing uses values of an earlier year: {0}. Confirm them, or add this year's to the form and prepare the filing again.", string.Join(", ", filing.OldValues.Select(value => $"{value.Name} ({value.Year})"))]);
 
             return result;
         }
@@ -577,7 +648,12 @@ public sealed class PayrollFilingService : IPayrollFilingService
         // Each person with a statement in it is told their form is ready, with no amount.
         if (await FindFormAsync(filing.Form, cancellationToken) is { HasPersonStatements: true } definition)
         {
-            foreach (var person in filing.People)
+            // Of a correction, only the people whose statement it changes.
+            var told = filing.Schedules.Any(schedule => schedule.StaffMemberId is not null)
+                ? filing.People.Where(person => PayrollTaxStatementDocument.CorrectionFor(filing, person) is not null)
+                : filing.People;
+
+            foreach (var person in told)
             {
                 await StaffNotices.SendAsync(_services, person.StaffMemberId, new NotificationMessage
                 {
@@ -625,6 +701,18 @@ public sealed class PayrollFilingService : IPayrollFilingService
         amendment.Year = filing.Year;
         amendment.Quarter = filing.Quarter;
         amendment.AmendsId = filing.ItemId;
+
+        // What a person typed on the filed form is still what they know; it can be typed again or taken back.
+        amendment.Corrections = [.. filing.Corrections.Select(correction => new PayrollFilingCorrection
+        {
+            ProfileId = correction.ProfileId,
+            Jurisdiction = correction.Jurisdiction,
+            Box = correction.Box,
+            Amount = correction.Amount,
+            Reason = correction.Reason,
+            EnteredBy = correction.EnteredBy,
+            EnteredUtc = correction.EnteredUtc,
+        })];
 
         if (!await TryFillAsync(employer, definition, amendment, user, result, cancellationToken))
         {
@@ -757,36 +845,22 @@ public sealed class PayrollFilingService : IPayrollFilingService
         var (from, to) = definition.IsQuarterly
             ? (new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1), new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1).AddMonths(3).AddDays(-1))
             : (new DateOnly(filing.Year, 1, 1), new DateOnly(filing.Year, 12, 31));
-        var employerId = employer.ItemId;
-        var statements = await _statements.ListByTaxDayAsync(employerId, from, to, cancellationToken);
-        var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
-
-        foreach (var profileId in statements.Select(statement => statement.ProfileId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
-        {
-            if (await _profiles.FindByIdAsync(profileId, cancellationToken) is { } profile)
-            {
-                profiles[profileId] = profile;
-            }
-        }
+        var context = await PayrollFilingContexts.ForPeriodAsync(_services, employer, filing, from, to, cancellationToken);
 
         filing.Boxes.Clear();
         filing.People.Clear();
         filing.Notes.Clear();
+        filing.Schedules.Clear();
+        filing.OldValues.Clear();
         filing.PreparedBy = user?.Identity?.Name;
         filing.PreparedUtc = _clock.UtcNow;
 
-        await definition.PrepareAsync(new PayrollFilingContext
+        await definition.PrepareAsync(context, cancellationToken);
+
+        foreach (var contributor in _services.GetServices<IPayrollFilingContributor>())
         {
-            Employer = employer,
-            Filing = filing,
-            From = from,
-            To = to,
-            Statements = statements,
-            Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
-            Profiles = profiles,
-            Deposits = await _deposits.ListAsync(employerId, from, to, cancellationToken),
-            Services = _services,
-        }, cancellationToken);
+            await contributor.ContributeAsync(context, cancellationToken);
+        }
     }
 }
 

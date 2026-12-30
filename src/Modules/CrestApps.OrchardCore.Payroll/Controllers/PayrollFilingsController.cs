@@ -139,7 +139,7 @@ public sealed class PayrollFilingsController : Controller
         else
         {
             deposit.Jurisdiction = model.Jurisdiction?.Trim().ToUpperInvariant();
-            deposit.Group = model.Group is TaxLiabilityGroups.Unemployment or TaxLiabilityGroups.NonPayrollWithholding ? model.Group : TaxLiabilityGroups.Withholding;
+            deposit.Group = model.Group is TaxLiabilityGroups.Unemployment or TaxLiabilityGroups.NonPayrollWithholding or TaxLiabilityGroups.FarmWithholding ? model.Group : TaxLiabilityGroups.Withholding;
             deposit.PeriodStart = model.PeriodStart ?? default;
             deposit.PeriodEnd = model.PeriodEnd ?? default;
         }
@@ -282,7 +282,67 @@ public sealed class PayrollFilingsController : Controller
             FiledOn = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
             EFiling = HttpContext.RequestServices.GetService<CrestApps.OrchardCore.Taxation.Services.IEFilingService>() is not null,
             Amends = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId),
+            FilingInstructions = record?.FilingInstructions,
+            FilingUrl = record?.FilingUrl,
+            TypedBoxes = filing.Status == PayrollFilingStatus.Draft && record is not null
+                ? [.. record.Fields
+                    .Where(box => box.CanBeCorrected && !string.IsNullOrEmpty(box.Number) && (box.Level == CrestApps.OrchardCore.Taxation.Models.TaxFormFieldLevel.Filing || filing.People.Count > 0))
+                    .Select(box => new SelectListItem(box.Label ?? box.Number, (box.Level == CrestApps.OrchardCore.Taxation.Models.TaxFormFieldLevel.Filing ? "filing:" : "person:") + box.Number))]
+                : [],
+            TypedPeople = [.. filing.People
+                .Where(person => !string.IsNullOrEmpty(person.ProfileId))
+                .Select(person => new SelectListItem(string.IsNullOrEmpty(person.Jurisdiction) ? person.Name : $"{person.Name} ({person.Jurisdiction})", $"{person.ProfileId}|{person.Jurisdiction}"))],
         });
+    }
+
+    [HttpPost]
+    [Admin("payroll/filings/{id}/amounts", "PayrollFilingsCorrect")]
+    public async Task<IActionResult> Correct(string id, PayrollFilingCorrectionViewModel model)
+    {
+        if (string.IsNullOrEmpty(id) || await _filings.FindByIdAsync(id) is not { } filing)
+        {
+            return NotFound();
+        }
+
+        if (!await _scope.AuthorizeAsync(User, PayrollPermissions.ManagePayrollFilings, filing.EmployerId))
+        {
+            return Forbid();
+        }
+
+        var amount = 0m;
+
+        if (!model.Remove && !decimal.TryParse(model.Amount?.Trim(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out amount))
+        {
+            await _notifier.ErrorAsync(H["Type the amount as a number, with a dot for decimals."]);
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // The box says whether it is on a person's statement or on the filing.
+        var onPerson = model.Box?.StartsWith("person:", StringComparison.Ordinal) == true;
+        var person = onPerson ? (model.Person ?? string.Empty).Split('|', 2) : [];
+
+        if (onPerson && string.IsNullOrEmpty(person[0]))
+        {
+            await _notifier.ErrorAsync(H["Choose the person the amount is for."]);
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var result = await _service.CorrectAsync(filing, new PayrollFilingCorrection
+        {
+            ProfileId = onPerson ? person[0] : null,
+            Jurisdiction = person.Length > 1 ? person[1] : null,
+            Box = model.Box?[(model.Box.IndexOf(':', StringComparison.Ordinal) + 1)..],
+            Amount = amount,
+            Reason = model.Reason,
+        }, model.Remove, User, HttpContext.RequestAborted);
+
+        await (result.Succeeded
+            ? _notifier.SuccessAsync(model.Remove ? H["The typed amount was removed, and the filing prepared again."] : H["The amount was saved, and the filing prepared again."])
+            : _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]));
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost]
@@ -309,7 +369,7 @@ public sealed class PayrollFilingsController : Controller
 
     [HttpPost]
     [Admin("payroll/filings/{id}/filed", "PayrollFilingsFiled")]
-    public async Task<IActionResult> MarkFiled(string id, DateOnly? filedOn, string reference)
+    public async Task<IActionResult> MarkFiled(string id, DateOnly? filedOn, string reference, bool oldValuesConfirmed)
     {
         if (string.IsNullOrEmpty(id) || await _filings.FindByIdAsync(id) is not { } filing)
         {
@@ -321,7 +381,7 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
-        var result = await _service.MarkFiledAsync(filing, filedOn ?? default, reference, User, HttpContext.RequestAborted);
+        var result = await _service.MarkFiledAsync(filing, filedOn ?? default, reference, User, oldValuesConfirmed, HttpContext.RequestAborted);
 
         await (result.Succeeded ? _notifier.SuccessAsync(H["The filing is marked as filed."]) : _notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]));
 

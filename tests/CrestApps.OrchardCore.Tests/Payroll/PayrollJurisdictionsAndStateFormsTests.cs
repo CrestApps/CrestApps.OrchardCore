@@ -123,6 +123,24 @@ public sealed class PayrollJurisdictionsAndStateFormsTests
     }
 
     [Fact]
+    public void FormW2_StateWages_AreThoseTheTaxIsOnBeforeAnyExemption_CountedOnce()
+    {
+        // Oregon has two taxes on the same pay, one of them with the first 100.00 exempt; Ohio's came to nothing, and its
+        // line is kept for its wages.
+        var statement = Statement(("US-OR-SIT", "US-OR", IncomeTaxCategories.IncomeTax, 1900m, 120m), ("US-OR-STT", "US-OR", IncomeTaxCategories.IncomeTax, 2000m, 2m), ("US-OH-SIT", "US-OH", IncomeTaxCategories.IncomeTax, 0m, 0m));
+
+        statement.Lines[0].SubjectWages = 2000;
+        statement.Lines[1].SubjectWages = 2000;
+        statement.Lines[2].SubjectWages = 400;
+
+        // A statement made before the subject wages were kept has the taxed ones.
+        var older = Statement(("US-OR-SIT", "US-OR", IncomeTaxCategories.IncomeTax, 500m, 30m));
+
+        Assert.Equal([("US-OH", 400m, 0m), ("US-OR", 2500m, 152m)], PayrollFilingSums.JurisdictionAmounts([statement, older], null).Select(amount => (amount.Jurisdiction, amount.Wages, amount.Tax)));
+        Assert.Equal((2900m, 152m), (PayrollFilingSums.BelowCountry([statement, older], local: false, tax: false), PayrollFilingSums.BelowCountry([statement, older], local: false, tax: true)));
+    }
+
+    [Fact]
     public void FormW2_StateRows_PairEachStateWithItsLocalities()
     {
         var rows = PayrollTaxStatementDocument.StateRows(

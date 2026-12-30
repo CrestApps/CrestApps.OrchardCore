@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -259,6 +260,11 @@ public sealed class TaxFormReturnForm : ITaxReturnForm
         }
 
         Compute(formulas, context);
+
+        foreach (var value in TaxFormFormulaContext.OldValues(Form, context.Return.PeriodEnd.Year))
+        {
+            context.Return.Notes.Add(S["{0} is {1}, the figure of {2}: the form has none for {3}. Check whether the agency has set a new one and add it to the form's yearly values before filing.", value.Name, value.Amount.ToString(CultureInfo.CurrentCulture), value.Year, context.Return.PeriodEnd.Year]);
+        }
 
         return Task.CompletedTask;
     }

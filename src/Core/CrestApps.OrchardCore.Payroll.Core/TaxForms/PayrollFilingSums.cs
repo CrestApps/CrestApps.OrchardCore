@@ -10,6 +10,23 @@ namespace CrestApps.OrchardCore.Payroll.Core.TaxForms;
 /// </summary>
 public static class PayrollFilingSums
 {
+    /// <summary>
+    /// Gets the statements without those voided and their reversals, which cancel out. One whose other half is not among
+    /// them, such as a reversal in a later quarter, stays.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <returns>The statements left.</returns>
+    public static IReadOnlyList<PayStatement> WithoutVoided(IEnumerable<PayStatement> statements)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+
+        var all = statements.ToList();
+        var voided = all.Where(statement => statement.VoidOf is not null).Select(statement => statement.VoidOf).ToHashSet(StringComparer.Ordinal);
+        var cancelled = all.Where(statement => voided.Contains(statement.ItemId)).Select(statement => statement.ItemId).ToHashSet(StringComparer.Ordinal);
+
+        return [.. all.Where(statement => !cancelled.Contains(statement.ItemId) && (statement.VoidOf is null || !cancelled.Contains(statement.VoidOf)))];
+    }
+
     /// <summary>Gets the wages of a tax category of statements, from their pay code lines.</summary>
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes.</param>
@@ -195,8 +212,8 @@ public static class PayrollFilingSums
 
     /// <summary>
     /// Gets the state and local amounts of one person's statements of a year (a W-2's boxes 15 to 20): for each
-    /// jurisdiction below the country of an income tax the person paid, the wages it was worked out on and the tax, the
-    /// employer's account id from its registration with the jurisdiction (the one for income tax first) and, for a local
+    /// jurisdiction below the country of an income tax the person paid, the wages the tax is on (before any
+    /// exemption, and with no tax withheld too) and the tax, the employer's account id from its registration with the jurisdiction (the one for income tax first) and, for a local
     /// jurisdiction, the name printed, the code's part after the region (DETROIT for US-MI-DETROIT). States come first,
     /// each followed by its local jurisdictions.
     /// </summary>
@@ -207,13 +224,8 @@ public static class PayrollFilingSums
     {
         ArgumentNullException.ThrowIfNull(statements);
 
-        return [.. statements
-            .SelectMany(statement => statement.Lines)
-            .Where(line => line.Type == PayLineType.Tax
-                && line.Payer == PayLinePayer.Employee
-                && string.Equals(line.TaxCategory, IncomeTaxCategories.IncomeTax, StringComparison.Ordinal)
-                && line.Jurisdiction?.Contains('-', StringComparison.Ordinal) == true)
-            .GroupBy(line => line.Jurisdiction.ToUpperInvariant(), StringComparer.Ordinal)
+        return [.. IncomeTaxesBelowCountry(statements)
+            .GroupBy(entry => entry.Line.Jurisdiction.ToUpperInvariant(), StringComparer.Ordinal)
             .Select(group =>
             {
                 var registrations = (employer?.Registrations ?? []).Where(registration => string.Equals(registration.Jurisdiction, group.Key, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -224,8 +236,8 @@ public static class PayrollFilingSums
                 {
                     Jurisdiction = group.Key,
                     AccountId = registration?.AccountId,
-                    Wages = group.Sum(line => line.TaxableWages ?? 0),
-                    Tax = group.Sum(line => line.Amount),
+                    Wages = IncomeTaxWages(group),
+                    Tax = group.Sum(entry => entry.Line.Amount),
                 };
 
                 if (amount.IsLocal)
@@ -253,14 +265,28 @@ public static class PayrollFilingSums
     {
         ArgumentNullException.ThrowIfNull(statements);
 
-        return statements.SelectMany(statement => statement.Lines)
-            .Where(line => line.Type == PayLineType.Tax
-                && line.Payer == PayLinePayer.Employee
-                && string.Equals(line.TaxCategory, IncomeTaxCategories.IncomeTax, StringComparison.Ordinal)
-                && line.Jurisdiction?.Contains('-', StringComparison.Ordinal) == true
-                && (line.Jurisdiction.Count(character => character == '-') >= 2) == local)
-            .Sum(line => tax ? line.Amount : line.TaxableWages ?? 0);
+        var entries = IncomeTaxesBelowCountry(statements).Where(entry => (entry.Line.Jurisdiction.Count(character => character == '-') >= 2) == local);
+
+        return tax ? entries.Sum(entry => entry.Line.Amount) : IncomeTaxWages(entries);
     }
+
+    private static IEnumerable<(PayStatement Statement, PayStatementLine Line)> IncomeTaxesBelowCountry(IEnumerable<PayStatement> statements)
+        => statements
+            .SelectMany(statement => statement.Lines.Select(line => (Statement: statement, Line: line)))
+            .Where(entry => entry.Line.Type == PayLineType.Tax
+                && entry.Line.Payer == PayLinePayer.Employee
+                && string.Equals(entry.Line.TaxCategory, IncomeTaxCategories.IncomeTax, StringComparison.Ordinal)
+                && entry.Line.Jurisdiction?.Contains('-', StringComparison.Ordinal) == true);
+
+    // The wages of a jurisdiction on a statement count once, however many taxes it has on them: those of the tax on the
+    // most. A line made before the subject wages were kept has only the taxed ones.
+    private static decimal IncomeTaxWages(IEnumerable<(PayStatement Statement, PayStatementLine Line)> entries)
+        => entries
+            .GroupBy(entry => (entry.Statement, Jurisdiction: entry.Line.Jurisdiction.ToUpperInvariant()))
+            .Sum(place => place
+                .GroupBy(entry => entry.Line.TaxCode, StringComparer.OrdinalIgnoreCase)
+                .Select(taxed => taxed.Sum(entry => entry.Line.SubjectWages ?? entry.Line.TaxableWages ?? 0))
+                .MaxBy(Math.Abs));
 
     /// <summary>Gets whether a tax code matches a pattern, ignoring case; * matches any characters.</summary>
     /// <param name="code">The tax code.</param>

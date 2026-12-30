@@ -1,5 +1,5 @@
 using CrestApps.OrchardCore.Currencies;
-using CrestApps.OrchardCore.Payroll.Core.Indexes;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -12,13 +12,16 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 /// Works out the tax liabilities of an employer: the tax lines (both sides) of its final statements, by the agency they
 /// are paid to (<see cref="TaxAgency"/>) and group (withholding, unemployment), in the periods of the registration's
 /// deposit schedule and the agency's rules, with the deposits recorded and the due date of each. A reversal counts with
-/// its pay date, and a correction with the pay date it corrects.
+/// its pay date, and a correction with the pay date it corrects. The federal taxes of farm workers, reported on Form 943,
+/// have deposits of their own.
 /// </summary>
 public sealed class TaxLiabilityService : ITaxLiabilityService
 {
     private readonly PayStatementStore _statements;
     private readonly IEmployerManager _employers;
     private readonly ITaxDepositManager _deposits;
+    private readonly IPayProfileManager _profiles;
+    private readonly IEnumerable<ITaxLiabilityContributor> _contributors;
     private readonly IIncomeTaxRuleManager _rules;
     private readonly TaxDepositCalendar _calendar;
     private readonly ILocalClock _localClock;
@@ -28,6 +31,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     /// <param name="statements">The statements.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="deposits">The deposits.</param>
+    /// <param name="profiles">The pay profiles, for who is a farm worker.</param>
+    /// <param name="contributors">What adds taxes no pay statement has a line for.</param>
     /// <param name="rules">The income tax rules, for the taxes of pay from before a list starts.</param>
     /// <param name="agencies">The agencies and their deposit rules.</param>
     /// <param name="calendar">The deposit calendar.</param>
@@ -36,6 +41,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         PayStatementStore statements,
         IEmployerManager employers,
         ITaxDepositManager deposits,
+        IPayProfileManager profiles,
+        IEnumerable<ITaxLiabilityContributor> contributors,
         IIncomeTaxRuleManager rules,
         IEnumerable<ITaxAgencyProvider> agencies,
         TaxDepositCalendar calendar,
@@ -44,6 +51,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         _statements = statements;
         _employers = employers;
         _deposits = deposits;
+        _profiles = profiles;
+        _contributors = contributors;
         _rules = rules;
         _calendar = calendar;
         _localClock = localClock;
@@ -62,6 +71,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
 
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
         var codes = new Dictionary<string, (TaxAgency Agency, bool ByEmployer)>(StringComparer.Ordinal);
+        var farmWorkers = await FarmWorkersAsync(employerId, cancellationToken);
         string currency = null;
 
         foreach (var statement in await _statements.ListByTaxDayAsync(employerId, from, to, cancellationToken))
@@ -74,7 +84,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
 
                 currency ??= statement.Currency;
                 codes[PayAccumulators.TaxKey(line.TaxCode)] = (agency, byEmployer);
-                AddDay(taxes, agency, new TaxDepositDay(statement.PayDate, byEmployer ? 0 : line.Amount, byEmployer ? line.Amount : 0, statement.Currency));
+                AddDay(taxes, WorkersAgency(agency, farmWorkers.Contains(statement.StaffMemberId ?? string.Empty)), new TaxDepositDay(statement.PayDate, byEmployer ? 0 : line.Amount, byEmployer ? line.Amount : 0, statement.Currency));
             }
         }
 
@@ -82,8 +92,10 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         // before.
         if (taxes.Keys.Any(NeedsEarlierPay))
         {
-            await AddEarlierDaysAsync(taxes, codes, employerId, new DateOnly(from.Year - 1, 1, 1), from.AddDays(-1), currency, withCorrections: true, cancellationToken);
+            await AddEarlierDaysAsync(taxes, codes, farmWorkers, employerId, new DateOnly(from.Year - 1, 1, 1), from.AddDays(-1), currency, withCorrections: true, cancellationToken);
         }
+
+        await AddContributedAsync(taxes, employer, from, to, cancellationToken);
 
         return await PeriodsAsync(employer, taxes, from, to, cancellationToken);
     }
@@ -102,7 +114,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         var first = new DateOnly(from.Year - 1, 1, 1);
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
 
-        await AddEarlierDaysAsync(taxes, new(StringComparer.Ordinal), employerId, first, to, employer.Currency, withCorrections: true, cancellationToken);
+        await AddEarlierDaysAsync(taxes, new(StringComparer.Ordinal), await FarmWorkersAsync(employerId, cancellationToken), employerId, first, to, employer.Currency, withCorrections: true, cancellationToken);
+        await AddContributedAsync(taxes, employer, first, to, cancellationToken);
 
         return [.. (await PeriodsAsync(employer, taxes, first, to, cancellationToken))
             .Where(period => period.Reason != TaxDueReason.NoDueDate && period.Balance > 0 && period.DueDate >= from && period.DueDate <= to)];
@@ -142,7 +155,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         var first = new DateOnly(year - 2, 1, 1);
         var last = new DateOnly(year - 1, 12, 31);
 
-        await AddEarlierDaysAsync(taxes, codes, employerId, first, last, employer.Currency, withCorrections: false, cancellationToken);
+        await AddEarlierDaysAsync(taxes, codes, await FarmWorkersAsync(employerId, cancellationToken), employerId, first, last, employer.Currency, withCorrections: false, cancellationToken);
 
         var firstPayDate = await _statements.FirstPayDateAsync(employerId, DateOnly.MinValue, last, cancellationToken);
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
@@ -183,6 +196,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     private async Task AddEarlierDaysAsync(
         Dictionary<TaxAgency, List<TaxDepositDay>> taxes,
         Dictionary<string, (TaxAgency Agency, bool ByEmployer)> codes,
+        HashSet<string> farmWorkers,
         string employerId,
         DateOnly from,
         DateOnly to,
@@ -205,7 +219,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             unit /= 10;
         }
 
-        foreach (var (day, key, jurisdiction, amountMinor) in await _statements.ListTaxAmountsAsync(employerId, from, to, withCorrections, cancellationToken))
+        foreach (var (day, key, jurisdiction, farmWorker, amountMinor) in await _statements.ListTaxAmountsAsync(employerId, from, to, withCorrections, farmWorkers, cancellationToken))
         {
             if (!codes.TryGetValue(key, out var tax))
             {
@@ -220,9 +234,33 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
 
             var amount = amountMinor * unit;
 
-            AddDay(taxes, tax.Agency, new TaxDepositDay(day, tax.ByEmployer ? 0 : amount, tax.ByEmployer ? amount : 0, currency));
+            AddDay(taxes, WorkersAgency(tax.Agency, farmWorker), new TaxDepositDay(day, tax.ByEmployer ? 0 : amount, tax.ByEmployer ? amount : 0, currency));
         }
     }
+
+    // Taxes with no line on a pay statement, such as the credit reduction of the federal unemployment tax.
+    private async Task AddContributedAsync(Dictionary<TaxAgency, List<TaxDepositDay>> taxes, Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        foreach (var contributor in _contributors)
+        {
+            foreach (var added in await contributor.ListAsync(employer, from, to, cancellationToken))
+            {
+                AddDay(taxes, AgencyFor(added.Jurisdiction, added.Group), new TaxDepositDay(added.Day, 0, added.Amount, employer.Currency));
+            }
+        }
+    }
+
+    private async Task<HashSet<string>> FarmWorkersAsync(string employerId, CancellationToken cancellationToken)
+        => (await _profiles.ListByEmployersAsync([employerId], cancellationToken))
+            .Where(profile => profile.FarmWorker && !string.IsNullOrEmpty(profile.StaffMemberId))
+            .Select(profile => profile.StaffMemberId)
+            .ToHashSet(StringComparer.Ordinal);
+
+    // The federal taxes of farm workers are deposited apart: no deposit rule adds them to those of the others.
+    private TaxAgency WorkersAgency(TaxAgency agency, bool farmWorker)
+        => farmWorker && agency.Code is null && agency.Group == TaxLiabilityGroups.Withholding && string.Equals(agency.Jurisdiction, UnitedStatesTaxForms.Jurisdiction, StringComparison.OrdinalIgnoreCase)
+            ? AgencyFor(agency.Jurisdiction, TaxLiabilityGroups.FarmWithholding)
+            : agency;
 
     // The federal deposit period of a day, for a state whose deposits go with the federal ones.
     private Func<DateOnly, TaxLiabilityPeriod> FederalPeriods(Employer employer, Dictionary<TaxAgency, List<TaxDepositDay>> taxes, DateOnly today)
@@ -278,6 +316,12 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             IncomeTaxCategories.ContractorWithholding => TaxLiabilityGroups.NonPayrollWithholding,
             _ => TaxLiabilityGroups.Withholding,
         };
+
+        return AgencyFor(jurisdiction, group);
+    }
+
+    private TaxAgency AgencyFor(string jurisdiction, string group)
+    {
         var agency = _agencies.Find(agency => agency.Code is null && agency.Group == group && string.Equals(agency.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase));
 
         if (agency is null)

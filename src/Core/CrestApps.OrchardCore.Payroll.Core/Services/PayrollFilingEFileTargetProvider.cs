@@ -86,7 +86,9 @@ public sealed class PayrollFilingEFileTargetProvider : IEFileTargetProvider
                 ? S["The form is filed already."]
                 : DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime) <= last
                     ? S["The period ends on {0}: file the form once it is over.", last.ToString("d", CultureInfo.CurrentCulture)]
-                    : null,
+                    : filing.OldValues.Count > 0
+                        ? S["The filing uses values of an earlier year: {0}. Add this year's to the form and prepare the filing again.", string.Join(", ", filing.OldValues.Select(value => $"{value.Name} ({value.Year})"))]
+                        : null,
             Url = $"~/{_adminOptions.AdminUrlPrefix}/payroll/filings/{filing.ItemId}",
             Document = filing,
         };
@@ -107,6 +109,6 @@ public sealed class PayrollFilingEFileTargetProvider : IEFileTargetProvider
             return [S["The document filed is not a payroll filing."]];
         }
 
-        return [.. (await _service.MarkFiledAsync(filing, filedOn, submission.ConfirmationNumber, user, cancellationToken)).Errors];
+        return [.. (await _service.MarkFiledAsync(filing, filedOn, submission.ConfirmationNumber, user, cancellationToken: cancellationToken)).Errors];
     }
 }
