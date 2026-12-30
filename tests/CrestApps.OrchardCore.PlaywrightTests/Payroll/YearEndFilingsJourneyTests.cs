@@ -39,7 +39,7 @@ public sealed class YearEndFilingsJourneyTests
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/filings/{filingId}", "nec-filing");
 
         // Assert
-        await Assertions.Expect(page.Page.GetByText("1b: 500.00")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "Lee Park" }).GetByRole(AriaRole.Cell, new() { Name = "500.00", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.GetByText("Check 1c")).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.GetByRole(AriaRole.Link, new() { Name = "Open the agency's page" })).ToHaveAttributeAsync("href", "https://www.irs.gov/filing/e-file-information-returns-with-iris");
     }

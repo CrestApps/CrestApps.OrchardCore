@@ -59,7 +59,7 @@ public sealed class W2OvertimeJourneyTests
         await Assertions.Expect(page.Page.GetByText("12TT: 100.00")).ToBeVisibleAsync();
 
         // The federal rule doesn't cover the person: nothing is qualified and nothing is asked.
-        await page.GotoAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
         await page.Page.GetByLabel("Not covered by the federal overtime rule").CheckAsync();
         await page.Page.Locator(".action-bar-bottom button[type=submit]").First.ClickAsync();
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);

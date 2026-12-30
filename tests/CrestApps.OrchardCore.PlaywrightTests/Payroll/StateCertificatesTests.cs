@@ -36,7 +36,7 @@ public sealed class StateCertificatesTests : IClassFixture<PayrollSiteFixture>
         var person = await _payroll.AddPaidPersonAsync("Ana Reyes " + viewportName, "GA", "Savannah", 2000m);
 
         // Act: the state's form replaces the fields as its code is typed.
-        await page.GotoAsync($"Admin/payroll/employees/edit/{person.ItemId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{person.ItemId}");
         await page.Page.Locator("[data-election-jurisdiction]").FillAsync("US-GA");
         await page.Page.Locator("#election-FilingStatus").SelectOptionAsync("C");
         await page.Page.Locator("#election-Allowances").FillAsync("2");
@@ -45,7 +45,7 @@ public sealed class StateCertificatesTests : IClassFixture<PayrollSiteFixture>
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
 
         // Assert
-        await page.GotoAsync($"Admin/payroll/employees/edit/{person.ItemId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{person.ItemId}");
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "US-GA" }).First).ToContainTextAsync("Total allowances (line 7): 2");
 
         await page.PreviewAsync(person);

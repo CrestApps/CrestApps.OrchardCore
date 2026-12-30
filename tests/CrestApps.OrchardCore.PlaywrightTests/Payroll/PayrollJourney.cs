@@ -140,7 +140,7 @@ internal static class PayrollJourney
     /// <returns>A task.</returns>
     public static async Task OpenAsync(SitePage page, string path, string name)
     {
-        var response = await page.GotoAsync(path);
+        var response = await page.GotoPrivateAsync(path);
 
         Assert.True(response?.Ok, $"{path} answered {response?.Status}.");
         await CheckAsync(page, name);

@@ -50,7 +50,7 @@ public sealed class TwoStatesTests : IClassFixture<PayrollSiteFixture>
         await page.CheckAsync("payroll-two-states-preview");
 
         // The person's unemployment insurance is moved to the state they live in.
-        await page.GotoAsync($"Admin/payroll/employees/edit/{person.ItemId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{person.ItemId}");
         await page.Page.Locator("select[name$='UnemploymentJurisdiction']").SelectOptionAsync("US-NJ");
         await page.CheckAsync("payroll-two-states-profile");
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();

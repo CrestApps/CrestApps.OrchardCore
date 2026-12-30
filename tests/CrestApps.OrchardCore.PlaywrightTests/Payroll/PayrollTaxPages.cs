@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
 
@@ -61,8 +62,33 @@ internal static class PayrollTaxPages
         return added;
     }
 
+    /// <summary>
+    /// Opens a page with someone's pay, and confirms the password when the site asks for it.
+    /// </summary>
+    /// <param name="page">The browser page, signed in.</param>
+    /// <param name="path">The path.</param>
+    /// <returns>The page's response.</returns>
+    public static async Task<IResponse> GotoPrivateAsync(this SitePage page, string path)
+    {
+        var response = await page.GotoAsync(path);
+
+        var password = page.Page.GetByLabel("Your password");
+
+        if (await password.CountAsync() == 0)
+        {
+            return response;
+        }
+
+        await password.FillAsync(TestSiteLogin.Password);
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Confirm", Exact = true }).ClickAsync();
+        await Assertions.Expect(password).ToHaveCountAsync(0);
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        return await page.GotoAsync(path);
+    }
+
     public static Task PreviewAsync(this SitePage page, EmployeePayProfile profile)
-        => page.GotoAsync($"Admin/payroll/employees/preview/{profile.ItemId}?on={On}");
+        => page.GotoPrivateAsync($"Admin/payroll/employees/preview/{profile.ItemId}?on={On}");
 
     public static async Task CheckAsync(this SitePage page, string name)
     {

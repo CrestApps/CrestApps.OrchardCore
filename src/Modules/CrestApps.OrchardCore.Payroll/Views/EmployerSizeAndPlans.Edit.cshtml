@@ -9,7 +9,7 @@
 }
 
 <div class="mb-4" data-repeater>
-    <h6>@T["Employer size"]</h6>
+    <h2 class="h6">@T["Employer size"]</h2>
     <p class="hint">@T["Some states' contributions depend on how many people you employ, such as paid leave. Enter the number the way the state counts it. A pay run stops when it needs a number that isn't here."]</p>
     <span asp-validation-for="Headcounts" class="text-danger"></span>
 
@@ -41,7 +41,7 @@
 </div>
 
 <div data-repeater>
-    <h6>@T["Private plans"]</h6>
+    <h2 class="h6">@T["Private plans"]</h2>
     <p class="hint">@T["An approved private plan replaces a state's program, such as paid leave or disability insurance: the state's contributions aren't taken while it lasts."]</p>
     <span asp-validation-for="PrivatePlans" class="text-danger"></span>
 

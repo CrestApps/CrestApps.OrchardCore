@@ -32,7 +32,7 @@
 @foreach (var set in Model.FieldSets)
 {
     <template data-election-set="@set.Jurisdiction">
-        <h6>@(set.DisplayName is null ? set.Jurisdiction : LocalizerFactory.Localize(set.DisplayName).Value)</h6>
+        <h2 class="h6">@(set.DisplayName is null ? set.Jurisdiction : LocalizerFactory.Localize(set.DisplayName).Value)</h2>
         <partial name="_PayProfileElectionFields" model="new PayProfileElectionFieldsEditor(prefix, set.Fields, new Dictionary<string, string>())" />
     </template>
 }
