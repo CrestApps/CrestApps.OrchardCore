@@ -32,6 +32,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAIEndpointPolicy _endpointPolicy;
     private readonly CopilotCallbackUrlProvider _callbackUrlProvider;
     private readonly IOptionsUpdateNotifier _optionsUpdateNotifier;
 
@@ -44,6 +45,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="endpointPolicy">The policy that keeps the base URL off the site's own network.</param>
     /// <param name="callbackUrlProvider">The callback url provider.</param>
     /// <param name="htmlLocalizer">The html localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -51,6 +53,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
         IServiceProvider serviceProvider,
+        IAIEndpointPolicy endpointPolicy,
         CopilotCallbackUrlProvider callbackUrlProvider,
         IOptionsUpdateNotifier optionsUpdateNotifier,
         IHtmlLocalizer<CopilotSettingsDisplayDriver> htmlLocalizer,
@@ -59,6 +62,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _serviceProvider = serviceProvider;
+        _endpointPolicy = endpointPolicy;
         _callbackUrlProvider = callbackUrlProvider;
         _optionsUpdateNotifier = optionsUpdateNotifier;
         H = htmlLocalizer;
@@ -174,6 +178,12 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["Base URL is required."]);
             }
+            else if (!_endpointPolicy.IsAllowed(settings.BaseUrl))
+            {
+                // The Copilot SDK builds its own transport, which the connect-time egress guard does not cover, so the base
+                // URL is checked here, as every other AI endpoint is when it is saved.
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
+            }
 
             if (string.IsNullOrWhiteSpace(settings.DefaultModel))
             {
@@ -184,7 +194,7 @@ public sealed class CopilotSettingsDisplayDriver : SiteDisplayDriver<CopilotSett
 
             // The editor never shows the stored key, so whoever changes the address may not know it. Moving to another
             // server must not hand the key to that server.
-            var moved = !string.IsNullOrWhiteSpace(settings.BaseUrl) && !CredentialDestination.IsSameServer(currentBaseUrl, settings.BaseUrl);
+            var moved = !string.IsNullOrWhiteSpace(settings.BaseUrl) && CredentialDestination.IsAnotherServer(currentBaseUrl, settings.BaseUrl);
 
             var apiKey = await CredentialEditor.ApplySecretAsync(
                 context,

@@ -20,5 +20,6 @@ public sealed class RecipeSchemasStartup : StartupBase
         services.AddScoped<IRecipeStep, CouponsRecipeStepSchema>();
         services.AddDeploymentStepSchema<CouponsDeploymentStepSchema>();
         services.AddScoped<ISiteSettingsSchemaDefinition, CheckoutSettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, PaymentProtectionSettingsSchema>();
     }
 }

@@ -2,6 +2,7 @@ using CrestApps.Core.AI.AzureAIInference;
 using CrestApps.Core.AI.OpenAI;
 using CrestApps.Core.AI.OpenAI.Azure;
 using CrestApps.Core.AI.Services;
+using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -60,6 +61,35 @@ public sealed class AIProviderStartupRegistrationTests
         using var serviceProvider = services.BuildServiceProvider();
 
         AssertProviderHttpClient(serviceProvider, AzureAIInferenceConstants.HttpClientName);
+    }
+
+    // Only the AI feature is on beside the provider: the guard may not depend on another AI feature, such as the tool
+    // instances, being on too. The provider's client keeps its own settings.
+    [Theory]
+    [InlineData(OpenAIConstants.HttpClientName)]
+    [InlineData(AzureOpenAIConstants.HttpClientName)]
+    [InlineData(AzureAIInferenceConstants.HttpClientName)]
+    [InlineData("CrestApps.Ollama")]
+    [InlineData("CrestApps.Claude")]
+    [InlineData("CrestApps.Copilot")]
+    public async Task TheAIFeatureAlone_KeepsEveryProvidersClientOffTheSitesOwnNetwork(string clientName)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        new CrestApps.OrchardCore.AI.Startup(new ShellConfiguration()).ConfigureServices(services);
+        new CrestApps.OrchardCore.OpenAI.Startup(Mock.Of<IStringLocalizer<CrestApps.OrchardCore.OpenAI.Startup>>()).ConfigureServices(services);
+        new CrestApps.OrchardCore.AzureAIInference.Startup(Mock.Of<IStringLocalizer<CrestApps.OrchardCore.AzureAIInference.Startup>>()).ConfigureServices(services);
+        new CrestApps.OrchardCore.Ollama.Startup().ConfigureServices(services);
+
+        using var serviceProvider = services.BuildServiceProvider();
+        using var client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(clientName);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => client.GetAsync("http://127.0.0.1:9/", TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Contains(EgressNetwork.RefusedMessage, exception.Message, StringComparison.Ordinal);
     }
 
     // AddCoreAIProviderHttpClient() removes the HttpClient time limit, because the SDK applies its own. A client name

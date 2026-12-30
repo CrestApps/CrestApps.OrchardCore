@@ -435,6 +435,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public string AgentId { get; set; }
         public string CampaignId { get; set; }
         public string Channel { get; set; }
+        public string CustomerKey { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Models.MessagingInboxFilter Filter { get; set; }
         public string HolderAgentId { get; set; }
         public bool IncludeAll { get; set; }

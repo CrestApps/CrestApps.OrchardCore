@@ -4,9 +4,12 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// A <c>LocalizedHtmlString</c> writes its value as HTML, unencoded, and through <c>string.Format</c>. A view that falls
 /// back to <c>new LocalizedHtmlString(value, value)</c> for a stored value it has no translation for (a survey kind, a
 /// path's set title) writes that value as markup, which is stored XSS when anyone can set it (R11-M1), and a brace in it
-/// throws while the page renders. This guard fails when a view under <c>src/Modules</c> builds a
-/// <c>LocalizedHtmlString</c> whose value is not a string literal. Write a stored value as
-/// <c>new HtmlString(Html.Encode(value))</c>, or as a plain string.
+/// throws while the page renders. The same applies in C# code, where a notice built as
+/// <c>new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error))</c> still throws a <c>FormatException</c> when
+/// the text holds a <c>{</c>, because the encoded text is the format string. This guard fails when a view under
+/// <c>src/Modules</c> or C# code under <c>src</c> builds a <c>LocalizedHtmlString</c> whose value is not a string
+/// literal. Write a stored value as <c>new HtmlString(Html.Encode(value))</c>, as a plain string, or, for a notice, as
+/// <c>new LocalizedHtmlString(value, "{0}", false, value)</c>, which encodes the argument.
 /// </summary>
 public sealed class ViewRawLocalizedHtmlStringArchitectureTests
 {
@@ -41,7 +44,39 @@ public sealed class ViewRawLocalizedHtmlStringArchitectureTests
             $"{string.Join(", ", violations)}.");
     }
 
+    [Fact]
+    public void Code_DoNotWriteAStoredValueAsALocalizedHtmlString()
+    {
+        // Arrange
+        var repositoryRoot = FindRepositoryRoot();
+        var sourceRoot = Path.Combine(repositoryRoot, "src");
+        var violations = new List<string>();
+        var scannedFileCount = 0;
+
+        // Act
+        foreach (var fullPath in SourceTreeFiles.Enumerate(sourceRoot, "*.cs", SourceTreeFiles.IsBuildOutputDirectory))
+        {
+            scannedFileCount++;
+            var relativePath = Path.GetRelativePath(repositoryRoot, fullPath).Replace(Path.DirectorySeparatorChar, '/');
+
+            foreach (var line in FindRawValues(File.ReadAllText(fullPath)))
+            {
+                violations.Add($"{relativePath}:{line}");
+            }
+        }
+
+        // Assert
+        Assert.True(scannedFileCount > 0, "No .cs files were found under src, so the guard would pass vacuously.");
+        Assert.True(
+            violations.Count == 0,
+            "These files write a stored value as a LocalizedHtmlString format string, so a brace in it throws instead of being shown. " +
+            "Write new LocalizedHtmlString(value, \"{0}\", false, value) instead: " +
+            $"{string.Join(", ", violations)}.");
+    }
+
     [Theory]
+    [InlineData("await _notifier.WarningAsync(new LocalizedHtmlString(error, HtmlEncoder.Default.Encode(error)));", 1)]
+    [InlineData("await _notifier.WarningAsync(new LocalizedHtmlString(error, \"{0}\", false, error));", 0)]
     [InlineData("_ => new LocalizedHtmlString(survey.Kind ?? string.Empty, survey.Kind ?? string.Empty),", 1)]
     [InlineData("@(x ? T[\"A\"] : new Microsoft.AspNetCore.Mvc.Localization.LocalizedHtmlString(set.Title, set.Title))", 1)]
     [InlineData("_ => new LocalizedHtmlString(survey.Kind ?? string.Empty, Html.Encode(survey.Kind ?? string.Empty)),", 1)]

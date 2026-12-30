@@ -2,6 +2,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.AI.Tooling.Instances;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Core.Security;
@@ -28,6 +29,7 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     private static readonly string[] _httpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAIEndpointPolicy _endpointPolicy;
 
     internal readonly IStringLocalizer S;
 
@@ -35,12 +37,15 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
     /// Initializes a new instance of the <see cref="HttpApiRequestToolInstanceDisplayDriver"/> class.
     /// </summary>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
+    /// <param name="endpointPolicy">The policy that keeps the base URL and token endpoint off the site's own network.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public HttpApiRequestToolInstanceDisplayDriver(
         IServiceProvider serviceProvider,
+        IAIEndpointPolicy endpointPolicy,
         IStringLocalizer<HttpApiRequestToolInstanceDisplayDriver> stringLocalizer)
     {
         _serviceProvider = serviceProvider;
+        _endpointPolicy = endpointPolicy;
         S = stringLocalizer;
     }
 
@@ -77,6 +82,10 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
             (baseUrl.Scheme != Uri.UriSchemeHttp && baseUrl.Scheme != Uri.UriSchemeHttps))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["The base URL must be an absolute HTTP or HTTPS URL."]);
+        }
+        else if (!_endpointPolicy.IsAllowed(model.BaseUrl))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BaseUrl), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
         }
 
         if (model.TimeoutSeconds.HasValue && model.TimeoutSeconds.Value <= 0)
@@ -172,6 +181,10 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
                 {
                     context.Updater.ModelState.AddModelError(Prefix, nameof(model.TokenEndpoint), S["The token endpoint is required."]);
                 }
+                else if (!_endpointPolicy.IsAllowed(settings.TokenEndpoint))
+                {
+                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.TokenEndpoint), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
+                }
 
                 if (string.IsNullOrEmpty(settings.ClientId))
                 {
@@ -192,8 +205,8 @@ internal sealed class HttpApiRequestToolInstanceDisplayDriver : DisplayDriver<AI
         instance.SetSecretName(nameof(settings.Password), password.SecretName);
         instance.SetSecretName(nameof(settings.ClientSecret), clientSecret.SecretName);
 
-        // The access token the tool keeps was issued for the credentials it had before.
-        if (password != existingPassword || clientSecret != existingClientSecret)
+        // The access token the tool keeps was issued for the credentials and the server it had before.
+        if (moved || password != existingPassword || clientSecret != existingClientSecret)
         {
             instance.Remove<HttpApiRequestTokenState>();
         }

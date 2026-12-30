@@ -106,6 +106,8 @@ A password given in the recipe is encrypted when it is imported. Leave it out or
 
 The **Folder** field on the **Server** card (`RootPath` in `FtpConnectionMetadata`) is the folder on the server the resource reads under, such as `/public/reports`. A request can't reach outside it, and a folder with a segment made only of dots or spaces is refused when you save. A resource without a folder reads from the server's root, where every file the account can open is reachable, so set one on every resource.
 
+A stored password is kept when the field is left blank only while the resource signs in to the same account on the same server: changing the host, the port or the user name, in the editor or in a recipe, drops it, and it must be entered again.
+
 ## Security Considerations
 
 - **Password Encryption**: Passwords are encrypted at rest using ASP.NET Core Data Protection

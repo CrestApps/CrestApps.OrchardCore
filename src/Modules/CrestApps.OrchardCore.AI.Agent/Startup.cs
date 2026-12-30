@@ -364,7 +364,7 @@ public sealed class ContentsStartup : StartupBase
             .WithDescription(S["Retrieves a link for a content item."])
             .WithCategory(S["Content management"])
             .AsRead()
-            .RequirePermission(CommonPermissions.ViewContent)
+            .RequirePolicy<LinkContentItemPolicy>()
             .Selectable();
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
@@ -15,6 +15,10 @@ namespace CrestApps.OrchardCore.AI.Agent.ContentTypes;
 public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseTool
 {
     public const string TheName = "applyContentTypeDefinitionFromRecipe";
+
+    // A recipe runs every step it carries, so this tool is held to the content definition steps: without the list, it would
+    // import a Roles, Users or settings step too.
+    private static readonly string[] _allowedSteps = ["ContentDefinition", "ReplaceContentDefinition"];
 
     public override string Name => TheName;
 
@@ -53,7 +57,7 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
             // The import says what is wrong with the recipe.
         }
 
-        var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, cancellationToken);
+        var result = await ProcessRecipeAsync(arguments.Services, recipe, logger, _allowedSteps, cancellationToken);
 
         if (prices.Count > 0)
         {

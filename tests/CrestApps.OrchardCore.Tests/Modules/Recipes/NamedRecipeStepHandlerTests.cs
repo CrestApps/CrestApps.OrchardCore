@@ -8,10 +8,13 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Recipes;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Recipes.Models;
@@ -36,7 +39,8 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<IAIProfileManager>();
         manager.Setup(x => x.FindByIdAsync("profile-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(profile));
-        manager.Setup(x => x.ValidateAsync(profile, It.IsAny<CancellationToken>()))
+        // The update is validated on a detached copy before the profile itself is written.
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateHandler(
@@ -170,14 +174,16 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<INamedSourceCatalogManager<AIProviderConnection>>();
         manager.Setup(x => x.FindByIdAsync("connection-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(connection));
-        manager.Setup(x => x.ValidateAsync(connection, It.IsAny<CancellationToken>()))
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIProviderConnection>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.AIProviderConnectionsStep, CrestApps.OrchardCore.AI",
             manager.Object,
+            Array.Empty<ICatalogEntryHandler<AIProviderConnection>>(),
             Options.Create(new AIOptions()),
             null,
+            AllowAnyEndpoint(),
             null);
 
         var context = CreateContext("AIProviderConnections", new JsonObject
@@ -216,14 +222,16 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<IAIDeploymentManager>();
         manager.Setup(x => x.FindByIdAsync("deployment-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(deployment));
-        manager.Setup(x => x.ValidateAsync(deployment, It.IsAny<CancellationToken>()))
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIDeployment>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.AIDeploymentStep, CrestApps.OrchardCore.AI",
             manager.Object,
+            Array.Empty<ICatalogEntryHandler<AIDeployment>>(),
             Options.Create(new AIOptions()),
             null,
+            AllowAnyEndpoint(),
             null);
 
         var context = CreateContext("AIDeployment", new JsonObject
@@ -302,7 +310,7 @@ public sealed class NamedRecipeStepHandlerTests
         var profileManager = new Mock<IAIProfileManager>();
         profileManager.Setup(x => x.FindByNameAsync("support", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(profile));
-        profileManager.Setup(x => x.ValidateAsync(profile, It.IsAny<CancellationToken>()))
+        profileManager.Setup(x => x.ValidateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var templateManager = new Mock<INamedSourceCatalogManager<AIProfileTemplate>>();
@@ -530,11 +538,16 @@ public sealed class NamedRecipeStepHandlerTests
 
         var options = Options.Create(new McpClientAIOptions());
 
+        // The default tenant is being set up, which runs as the host: it may change a local connection.
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Mcp.Recipes.McpConnectionStep, CrestApps.OrchardCore.AI.Mcp",
             manager.Object,
             options,
-            null);
+            new global::OrchardCore.Environment.Shell.ShellSettings { Name = global::OrchardCore.Environment.Shell.ShellSettings.DefaultShellName, State = global::OrchardCore.Environment.Shell.Models.TenantState.Initializing },
+            Mock.Of<Microsoft.AspNetCore.Authorization.IAuthorizationService>(),
+            new Microsoft.AspNetCore.Http.HttpContextAccessor(),
+            null,
+            AllowAnyEndpoint());
 
         var context = CreateContext("McpConnection", new JsonObject
         {
@@ -695,6 +708,10 @@ public sealed class NamedRecipeStepHandlerTests
         session.Verify(x => x.SaveAsync(It.IsAny<object>(), false, null, It.IsAny<CancellationToken>()), Times.Never);
         session.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    // The steps refuse endpoints on the site's own network; these tests are about update versus create.
+    private static IAIEndpointPolicy AllowAnyEndpoint()
+        => Mock.Of<IAIEndpointPolicy>(policy => policy.IsAllowed(It.IsAny<string>()));
 
     private static object CreateHandler(string typeName, params object[] arguments)
     {

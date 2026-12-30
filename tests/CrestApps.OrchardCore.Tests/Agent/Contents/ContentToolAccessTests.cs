@@ -368,11 +368,29 @@ public sealed class ContentToolAccessTests
 
     [Theory]
     [InlineData(SearchForContentsTool.TheName, "EditContent")]
-    [InlineData(GetContentItemLinkTool.TheName, "ViewContent")]
     public void ATool_ThatDoesNotDependOnOneItem_NeedsThePermissionForAllContent(string toolName, string permission)
     {
         // Act & Assert
         AIToolAccessTestServices.AssertNeeds(new Permission(permission), toolName);
+    }
+
+    /// <summary>
+    /// A link gives the address of the item away, so it takes the permission to view that item, not only content in general.
+    /// </summary>
+    [Fact]
+    public async Task ALink_NeedsToViewThePublishedItem_AndOneToAnUnpublishedItemToViewContent()
+    {
+        // Arrange: the caller may view content, but not this item.
+        using var services = CreateServices(authorize: (permission, resource) => permission.Name == "ViewContent" && resource is null);
+
+        // Act
+        var refused = await AIToolAccessTestServices.DecideAsync(GetContentItemLinkTool.TheName, services, new() { ["contentItemId"] = ItemId });
+        var unpublished = await AIToolAccessTestServices.DecideAsync(GetContentItemLinkTool.TheName, services, new() { ["contentItemId"] = "nothing" });
+
+        // Assert
+        Assert.False(refused.IsAllowed);
+        Assert.Contains(Checks(services), check => check.Permission == "ViewContent" && ReferenceEquals(check.Resource, _published));
+        Assert.True(unpublished.IsAllowed);
     }
 
     [Theory]

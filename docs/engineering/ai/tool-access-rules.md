@@ -47,7 +47,7 @@
 | `arrange_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
 | `ask` | NLWeb | Read | Permission `QueryNLWeb` |
 | `ask_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `assignTimeOffPolicy` | Workforce | Write | Permission `ManageTimeOffPolicies` |
+| `assignTimeOffPolicy` | Workforce | Write | Policy `WorkerTimeOffPoliciesPolicy` |
 | `auditSeoPage` | Seo | Write | Policy `AuditSeoPagePolicy` |
 | `bookAppointment` | Scheduling | Write | Anyone |
 | `buyShipmentLabel` | Shipping | External | Permission `FulfillOrders` |
@@ -104,6 +104,14 @@
 | `configureLlmsTxt` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureSeoAudits` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
 | `configureSiteStructuredData` | Seo | Write | Permission `ManageAdvancedSeoSettings` |
+| `contactCenterAgentRoster` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `contactCenterDecisionLog` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `contactCenterDispatchDiagnostics` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `contactCenterExplainActivity` | ContactCenter | External | Policy `ExplainActivityPolicy` |
+| `contactCenterExplainAgentNoCalls` | ContactCenter | Read | Policy `ExplainAgentPolicy` |
+| `contactCenterListConfiguration` | ContactCenter | Read | Policy `ListConfigurationPolicy` |
+| `contactCenterQueueInventory` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `contactCenterStuckWork` | ContactCenter | Read | Permission `MonitorContactCenter` |
 | `convertEstimateToInvoice` | Invoicing | Write | Policy `ConvertEstimatePolicy` |
 | `convertLead` | Omnichannel.Managements | Write | Permission `ConvertLead` |
 | `convert_from_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
@@ -326,8 +334,8 @@
 | `getIntradayStatus` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
 | `getInvoice` | Invoicing | Read | Permission `ViewInvoices` |
 | `getKnowledgeArticle` | KnowledgeBase | Read | Permission `View_KnowledgeArticle` |
-| `getLinkForContentItem` | AI.Agent | Read | Permission `ViewContent` |
-| `getLiveAIVoiceCallTranscript` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `getLinkForContentItem` | AI.Agent | Read | Policy `LinkContentItemPolicy` |
+| `getLiveAIVoiceCallTranscript` | ContactCenter | Read | Policy `LiveAIVoiceCallPolicy` |
 | `getMarketingSegment` | Marketing | Read | Permission `ManageMarketing` |
 | `getMediaFile` | AI.Agent | Read | Policy `ManageMediaPathPolicy` |
 | `getMenuTree` | AI.Agent | Read | Policy `ViewMenuPolicy` |

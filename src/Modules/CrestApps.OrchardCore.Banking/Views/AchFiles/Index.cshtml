@@ -12,7 +12,7 @@
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
             <div class="input-group">
-                <input id="search-box" asp-for="Search" class="form-control" placeholder="@T["Search by file name"]" type="search" autofocus autocomplete="off" />
+                <input id="search-box" asp-for="Search" class="form-control" placeholder="@T["Search by file name"]" aria-label="@T["Search by file name"]" type="search" autofocus autocomplete="off" />
                 <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
             </div>
         </div>

@@ -62,6 +62,9 @@ public sealed class GarnishmentsDataSet : RecordDataSet<GarnishmentRow>, IPayrol
 
     protected override async IAsyncEnumerable<GarnishmentRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var scope = await _reader.GetScopeAsync(query?.Context?.User, PayrollPermissions.ExportPayrollData, cancellationToken);
 
         if (scope.IsEmpty)

@@ -66,6 +66,37 @@ public sealed class CarrierShippingTests
         Assert.Equal("Address not found", failed.Error);
     }
 
+    /// <summary>
+    /// A purchase EasyPost never answered was reported as not made, so a second label could be bought for the parcel.
+    /// </summary>
+    [Theory]
+    [InlineData("timeout", true)]
+    [InlineData("connection broken", true)]
+    [InlineData("server failed", true)]
+    [InlineData("empty answer", true)]
+    [InlineData("no connection", false)]
+    [InlineData("refused", false)]
+    public async Task APurchaseEasyPostDidntAnswer_IsUnconfirmed(string answer, bool isUnconfirmed)
+    {
+        // Arrange
+        var carrier = EasyPost(_ => answer switch
+        {
+            "timeout" => throw new TaskCanceledException("The request timed out."),
+            "connection broken" => throw new HttpRequestException(HttpRequestError.ResponseEnded),
+            "server failed" => Json(HttpStatusCode.BadGateway, "<html>Bad gateway</html>"),
+            "empty answer" => Json(HttpStatusCode.OK, string.Empty),
+            "no connection" => throw new HttpRequestException(HttpRequestError.ConnectionError),
+            _ => Json(HttpStatusCode.UnprocessableEntity, """{"error":{"code":"SHIPMENT.POSTAGE.FAILURE","message":"Insufficient funds"}}"""),
+        });
+
+        // Act
+        var label = await carrier.BuyLabelAsync("shp_1", "rate_a", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(label.Succeeded);
+        Assert.Equal(isUnconfirmed, label.IsUnconfirmed);
+    }
+
     [Fact]
     public async Task ACarrierMethod_OffersTheCheapestServicesWithItsMarkup_AndFallsBackWhenTheCarriersFail()
     {

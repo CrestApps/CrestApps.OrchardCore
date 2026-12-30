@@ -26,7 +26,7 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
         var service = await CreateServiceAsync(isPreview: true, Stylesheet("site-theme", themes: "TheBlogTheme"));
 
         // Act: the page another theme renders, and the profile's template asking for the stylesheet.
-        var offered = await service.GetPageResourcesAsync(isAdmin: false, "TheTheme");
+        var offered = await service.GetPageResourcesAsync(isAdmin: false, "TheTheme", TestContext.Current.CancellationToken);
         _resourceManager.RegisterResource("stylesheet", "site-theme");
         var written = _resourceManager.GetRequiredResources("stylesheet").ToArray();
 
@@ -44,7 +44,7 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
         var service = await CreateServiceAsync(isPreview, Stylesheet("brand"));
 
         // Act
-        var offered = await service.GetPageResourcesAsync(isAdmin: false, "TheTheme");
+        var offered = await service.GetPageResourcesAsync(isAdmin: false, "TheTheme", TestContext.Current.CancellationToken);
 
         // Assert: the other one of the site's own is still there.
         Assert.Equal(["brand", "site"], offered.Select(entry => entry.Resource.Name).Order(StringComparer.Ordinal));
@@ -58,7 +58,7 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
         var service = await CreateServiceAsync(isPreview: false, new ThemeProfileItem { Kind = ThemeProfileItemKinds.Stylesheet, Name = "brand", Hidden = true });
 
         // Act & Assert
-        Assert.Equal("site", Assert.Single(await service.GetPageResourcesAsync(isAdmin: false, "TheTheme")).Resource.Name);
+        Assert.Equal("site", Assert.Single(await service.GetPageResourcesAsync(isAdmin: false, "TheTheme", TestContext.Current.CancellationToken)).Resource.Name);
     }
 
     private static ThemeProfileItem Stylesheet(string name, params string[] themes)

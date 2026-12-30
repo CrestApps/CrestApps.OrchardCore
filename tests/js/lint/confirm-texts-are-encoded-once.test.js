@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // The admin's confirm dialog shows the texts of a link or button (data-title, data-message, data-ok-text and
-// data-cancel-text) as text. Razor already encodes a name in an attribute, so encoding it again shows the codes
+// data-cancel-text, and the data-confirm texts the crestapps-browser script hands it) as text. Razor already encodes a name in an attribute, so encoding it again shows the codes
 // ("O&#x27;Brien"), and Html.Raw lets a name end the attribute and add its own.
 function views(directory) {
     return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
@@ -43,7 +43,7 @@ function attributeValue(text, start) {
 }
 
 function confirmTexts(text) {
-    return [...text.matchAll(/\bdata-(?:title|message|ok-text|cancel-text)="/g)].map(match => attributeValue(text, match.index + match[0].length));
+    return [...text.matchAll(/\bdata-(?:title|message|ok-text|cancel-text|confirm(?:-title|-ok|-cancel)?)="/g)].map(match => attributeValue(text, match.index + match[0].length));
 }
 
 // Html.Raw, HtmlString and an interpolated text skip the encoding of Razor; the rest does it a second time.
@@ -66,7 +66,7 @@ describe('the texts of a confirm dialog', () => {
     });
 
     it('are in quotes, which a plain element needs to keep more than the first word', () => {
-        const cut = all.filter(({ text }) => /\sdata-(?:title|message|ok-text|cancel-text)=(?!")/.test(text)).map(({ path }) => path);
+        const cut = all.filter(({ text }) => /\sdata-(?:title|message|ok-text|cancel-text|confirm(?:-title|-ok|-cancel)?)=(?!")/.test(text)).map(({ path }) => path);
 
         expect(cut).toEqual([]);
     });

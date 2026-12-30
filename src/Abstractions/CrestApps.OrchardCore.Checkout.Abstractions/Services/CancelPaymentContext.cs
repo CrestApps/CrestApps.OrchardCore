@@ -31,4 +31,12 @@ public sealed class CancelPaymentContext
     /// finish the payment any more, because the caller may then charge the same debt another way. Every provider must honor it.
     /// </summary>
     public bool VoidOnly { get; set; }
+
+    /// <summary>
+    /// Whether to cancel only a payment that took nothing and waits for another card. The provider asks its gateway, not
+    /// the local attempt: a payment that succeeded, is processing, holds an authorization or waits for the buyer to
+    /// authenticate is left alone, and the cancel answers a failure. Nothing is refunded. It is stricter than
+    /// <see cref="VoidOnly"/>, which a caller sets too, for the providers that know no payment waiting for another card.
+    /// </summary>
+    public bool OnlyIfUnpaid { get; set; }
 }

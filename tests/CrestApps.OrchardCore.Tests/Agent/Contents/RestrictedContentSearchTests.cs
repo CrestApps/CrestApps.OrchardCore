@@ -1,0 +1,121 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Agent;
+using CrestApps.OrchardCore.ContentAccessControl.Indexes;
+using CrestApps.OrchardCore.ContentAccessControl.Migrations;
+using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.ContentAccessControl;
+using CrestApps.OrchardCore.Tests.Modules.ContentAccessControl;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Records;
+using OrchardCore.Contents.Services;
+using OrchardCore.Contents.ViewModels;
+using OrchardCore.DisplayManagement.ModelBinding;
+using YesSql;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Tests.Agent.Contents;
+
+/// <summary>
+/// The content searches of the AI tools return whole items. They keep to what Content Access Control lets the caller open:
+/// in the query, so counts are right, and for a draft that is restricted further than its published version.
+/// </summary>
+public sealed class RestrictedContentSearchTests
+{
+    private const string Restricted = "Handbook";
+    private const string Open = "Page";
+
+    [Fact]
+    public async Task ACallerOutsideTheRoles_FindsAndCountsOnlyWhatTheyMayOpen()
+    {
+        // Act
+        var (count, found) = await SearchAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Editor"));
+
+        // Assert: "tightened" is live for editors, but its draft is for members, so its body is left out.
+        Assert.Equal(["open", "tightened"], count);
+        Assert.Equal(["open"], found);
+    }
+
+    [Fact]
+    public async Task ACallerInTheRoles_FindsEverything()
+    {
+        // Act
+        var (count, found) = await SearchAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert
+        Assert.Equal(["members", "open"], count);
+        Assert.Equal(["members", "open"], found);
+    }
+
+    private static async Task<(string[] InTheQuery, string[] Found)> SearchAsync(ClaimsPrincipal caller)
+    {
+        await using var harness = await CreateAsync(caller);
+
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+
+            await session.SaveAsync(ContentAccessListFilteringTests.CreateItem("open", Open, ["Member"], order: 1));
+            await session.SaveAsync(ContentAccessListFilteringTests.CreateItem("members", Restricted, ["Member"], order: 2));
+
+            var live = ContentAccessListFilteringTests.CreateItem("tightened", Restricted, ["Editor"], order: 3);
+            live.Latest = false;
+            await session.SaveAsync(live);
+
+            var draft = ContentAccessListFilteringTests.CreateItem("tightened", Restricted, ["Member"], order: 3, published: false);
+            draft.ContentItemVersionId = "tightened-v2";
+            await session.SaveAsync(draft);
+        });
+
+        return await harness.RunAsync(
+            async services =>
+            {
+                var query = await CallerContentsListQuery.QueryAsync(services, new ContentOptionsViewModel(), TestContext.Current.CancellationToken);
+                var items = (await query.ListAsync(TestContext.Current.CancellationToken)).ToList();
+                var readable = await CallerContentsListQuery.WithoutHiddenDraftsAsync(services, items, TestContext.Current.CancellationToken);
+
+                Assert.Equal(items.Count, await query.CountAsync(TestContext.Current.CancellationToken));
+
+                return (Ids(items), Ids(readable));
+            },
+            commit: false);
+    }
+
+    private static string[] Ids(IEnumerable<ContentItem> items)
+        => [.. items.Select(item => item.ContentItemId).Order(StringComparer.Ordinal)];
+
+    private static Task<CalendarTestHarness> CreateAsync(ClaimsPrincipal caller)
+    {
+        var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = caller } };
+
+        return CalendarTestHarness.CreateAsync(
+            services => services
+                .AddSingleton(ContentAccessListFilteringTests.Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
+                .AddSingleton<IHttpContextAccessor>(accessor)
+                .AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>()
+                .AddScoped<IContentListRestriction, ContentAccessListRestriction>()
+                .AddScoped(LatestItems)
+                .AddSingleton(new CallerContentsListQuery(new ServiceCollection().AddScoped(LatestItems))),
+            async schema =>
+            {
+                await ContentAccessControlMigrations.CreateRoleIndexTableAsync(schema);
+                await ContentAccessListFilteringTests.CreateContentItemIndexAsync(schema);
+            },
+            [new ContentItemIndexProvider(), new ContentAccessRoleIndexProvider(ContentAccessRoleIndexTests.DefinitionServices(Restricted))]);
+    }
+
+    // The latest version of every item, as the admin Content Items page lists them.
+    private static IContentsAdminListQueryService LatestItems(IServiceProvider services)
+    {
+        var queryService = new Mock<IContentsAdminListQueryService>();
+        queryService
+            .Setup(service => service.QueryAsync(It.IsAny<ContentOptionsViewModel>(), It.IsAny<IUpdateModel>()))
+            .ReturnsAsync(() => services.GetRequiredService<ISession>().Query<ContentItem>().With<ContentItemIndex>(index => index.Latest));
+
+        return queryService.Object;
+    }
+}

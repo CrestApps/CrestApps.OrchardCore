@@ -2,8 +2,11 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
+using CrestApps.OrchardCore.Tests.AI.Access;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.AI;
@@ -208,6 +211,35 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         Assert.Equal("The action must be Assign or Unassign.", invalid);
     }
 
+    [Fact]
+    public async Task AManager_CancelsTheirOwnRequest_ButDoesNotDecideIt_NorChangeTheirOwnBalanceOrPolicy()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var maya = await PlanningKit.AddMemberAsync(harness, "Maya", setup.East, worker => worker.TeamMemberships[0].Role = TeamMemberRole.Manager);
+        var manager = CalendarTestHarness.User(maya.UserId, WorkforcePermissions.ApproveTimeOff.Name, WorkforcePermissions.AdjustTimeOffBalances.Name, WorkforcePermissions.ManageTimeOffPolicies.Name);
+
+        await TimeOffKit.OpenBalanceAsync(harness, maya, setup.Policy, 40);
+
+        var submitted = await TimeOffKit.SubmitAsync(harness, maya, setup.Vacation, _tuesday);
+        var approved = await RefusalAsync(harness, DecideTimeOffRequestTool.ToolName, manager, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Approve" });
+        var declined = await RefusalAsync(harness, DecideTimeOffRequestTool.ToolName, manager, new() { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Decline" });
+        var adjusted = await RefusalAsync(harness, AdjustTimeOffBalanceTool.ToolName, manager, new() { ["workerId"] = maya.ItemId, ["policy"] = "Vacation", ["amount"] = 80, ["note"] = "Bonus" });
+        var assigned = await RefusalAsync(harness, AssignTimeOffPolicyTool.ToolName, manager, new() { ["workerId"] = maya.ItemId, ["policy"] = "Vacation", ["action"] = "Assign" });
+        var pending = (await TimeOffKit.FindAsync(harness, submitted.Value.ItemId)).Status;
+        var cancel = new Dictionary<string, object> { ["requestIds"] = new[] { submitted.Value.ItemId }, ["decision"] = "Cancel" };
+        var cancelRefusal = await RefusalAsync(harness, DecideTimeOffRequestTool.ToolName, manager, cancel);
+        var canceled = await InvokeAsync(harness, DecideTimeOffRequestTool.ToolName, manager, cancel);
+
+        Assert.All(new[] { approved, declined }, result => Assert.Equal(WorkforceAdminTools.OwnRecord, result));
+        Assert.Equal(WorkforceAdminTools.OwnRecord, adjusted);
+        Assert.Equal(WorkforceAdminTools.OwnRecord, assigned);
+        Assert.Null(cancelRefusal);
+        Assert.Equal(TimeOffRequestStatus.Pending, pending);
+        Assert.DoesNotContain((await PolicyAsync(harness, setup.Policy.ItemId)).Assignments, item => item.WorkerId == maya.ItemId);
+        Assert.Equal(1, JsonElement.Parse(canceled).GetProperty("decided").GetInt32());
+    }
+
     [Theory]
     [MemberData(nameof(ToolNames))]
     public void Tool_IsRegisteredWithItsTextsAndApproval(string toolName)
@@ -291,11 +323,29 @@ public sealed class WorkforceTimeOffAdminAIToolTests
     private static Task<string> InvokeAsync(CalendarTestHarness harness, string toolName, ClaimsPrincipal user, Dictionary<string, object> arguments)
         => InvokeAsync(harness, Create(toolName), user, arguments);
 
+    /// <summary>
+    /// Runs the access rule a tool declares, as the gate does before a call, and returns why it refuses.
+    /// </summary>
+    internal static Task<string> RefusalAsync(CalendarTestHarness harness, string toolName, ClaimsPrincipal user, Dictionary<string, object> arguments)
+    {
+        return harness.RunAsync(
+            async services =>
+            {
+                services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = user, RequestServices = services };
+
+                var decision = await AIToolAccessTestServices.DecideAsync(toolName, services, arguments);
+
+                return decision.IsAllowed ? null : decision.Reason ?? "Refused.";
+            },
+            commit: false);
+    }
+
     private static Task<CalendarTestHarness> CreateAsync()
     {
         return TimeOffKit.CreateAsync(services =>
         {
             services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            services.AddSingleton<IUserAccessor, UserAccessor>();
             services.AddSingleton(LocalClock(() => CalendarTestHarness.Now));
         });
     }

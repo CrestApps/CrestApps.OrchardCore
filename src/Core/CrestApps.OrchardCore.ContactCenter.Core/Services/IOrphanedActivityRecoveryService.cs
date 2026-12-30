@@ -25,4 +25,15 @@ public interface IOrphanedActivityRecoveryService
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The number of activities recovered.</returns>
     Task<int> RecoverAsync(TimeSpan gracePeriod, int maxToRecover, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Finds, without changing anything, the activities <see cref="RecoverAsync"/> would act on: those stranded in an
+    /// intermediate status for at least <paramref name="gracePeriod"/> that have no live reservation, no unsettled call and
+    /// no after-call work waiting for an agent. A manager reads this to see stuck work before the sweep reaches it.
+    /// </summary>
+    /// <param name="gracePeriod">How long an intermediate-status record must have been stale to be listed.</param>
+    /// <param name="maxToFind">The most activities to examine.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The orphaned activities, with what recovery would do with each, and whether every candidate was examined.</returns>
+    Task<OrphanedActivitySearch> FindAsync(TimeSpan gracePeriod, int maxToFind, CancellationToken cancellationToken = default);
 }

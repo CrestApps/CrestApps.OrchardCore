@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentFields.Fields;
 using OrchardCore.ContentFields.Settings;
@@ -19,7 +20,8 @@ public sealed class NumberFieldImportHandler : StandardFieldImportHandler
     {
         var value = string.IsNullOrEmpty(text) ? context.ContentPartFieldDefinition.GetSettings<NumericFieldSettings>()?.DefaultValue : text?.Trim();
 
-        if (decimal.TryParse(value, out var decimalValue))
+        if (decimal.TryParse(value, NumberStyles.Number & ~NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var decimalValue) ||
+            decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out decimalValue))
         {
             context.ContentPart.Alter<NumericField>(context.ContentPartFieldDefinition.Name, (field) =>
             {
@@ -34,7 +36,7 @@ public sealed class NumberFieldImportHandler : StandardFieldImportHandler
     {
         var field = context.ContentPart.Get<NumericField>(context.ContentPartFieldDefinition.Name);
 
-        return Task.FromResult<object>(field?.Value);
+        return Task.FromResult<object>(field?.Value?.ToString(CultureInfo.InvariantCulture));
     }
 
     protected override string Description(ImportContentFieldContext context)

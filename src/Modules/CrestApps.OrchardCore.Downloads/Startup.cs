@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Throttling;
+using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Downloads.Drivers;
 using CrestApps.OrchardCore.Downloads.Handlers;

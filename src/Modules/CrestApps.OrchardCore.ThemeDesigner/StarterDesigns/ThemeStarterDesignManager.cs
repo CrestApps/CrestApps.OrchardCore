@@ -292,7 +292,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
     }
 
     // The page of a list is one item, so a section of it would show one link and none of the drinks or events people mean.
-    private async Task<List<ThemeStarterDesignSection>> ShowWhatListsHoldAsync(IReadOnlyCollection<ThemeStarterDesignSection> sections, int max, List<string> notes)
+    private async Task<List<ThemeStarterDesignSection>> ShowWhatListsHoldAsync(List<ThemeStarterDesignSection> sections, int max, List<string> notes)
     {
         var result = new List<ThemeStarterDesignSection>();
         var room = Math.Max(0, max - sections.Count);

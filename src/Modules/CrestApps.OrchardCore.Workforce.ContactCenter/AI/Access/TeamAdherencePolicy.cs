@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Teams.Services;
+using CrestApps.OrchardCore.Workforce.ContactCenter.Models;
 using CrestApps.OrchardCore.Workforce.ContactCenter.Services;
 using CrestApps.OrchardCore.Workforce.Core;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -55,10 +56,45 @@ internal sealed class TeamAdherencePolicy : AIToolPermissionPolicy
 
         var scope = await _scopeService.GetManagedScopeAsync(context.User, cancellationToken);
 
-        return scope.All || await IsInScopeAsync(context, scope, cancellationToken)
-            ? AIToolAccessDecision.Allow()
-            : AIToolAccessDecision.Refuse(GetRefusal(context));
+        if (!scope.All && !await IsInScopeAsync(context, scope, cancellationToken))
+        {
+            return AIToolAccessDecision.Refuse(GetRefusal(context));
+        }
+
+        return await GetOwnAdherenceRefusalAsync(context, cancellationToken) is { } refusal
+            ? AIToolAccessDecision.Refuse(refusal)
+            : AIToolAccessDecision.Allow();
     }
+
+    // As the page: a manager doesn't excuse their own adherence on the strength of managing their own team. Without a worker
+    // or an exception the tool changes nothing: it only says so.
+    private async Task<string> GetOwnAdherenceRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        if (context.ToolName == AddAdherenceExceptionTool.ToolName)
+        {
+            var (worker, _) = await ContactCenterWorkforceTools.FindWorkerAsync(context.Services, context.Arguments, cancellationToken);
+
+            return worker is null || await _scopeService.CanDecideForWorkerAsync(context.User, worker.ItemId, cancellationToken)
+                ? null
+                : "Nothing was recorded: the user can't record an exception on their own adherence. Someone else has to.";
+        }
+
+        if (context.ToolName == DeleteAdherenceExceptionTool.ToolName)
+        {
+            var exception = await FindExceptionAsync(context, cancellationToken);
+
+            return exception is null || await _scopeService.CanDecideForWorkerAsync(context.User, exception.WorkerId, cancellationToken)
+                ? null
+                : "Nothing was deleted: the user can't change the exceptions on their own adherence. Someone else has to.";
+        }
+
+        return null;
+    }
+
+    private static async Task<AdherenceException> FindExceptionAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+        => ContactCenterWorkforceTools.Read(context.Arguments, "exceptionId") is { } exceptionId
+            ? await context.Services.GetRequiredService<AdherenceService>().FindExceptionAsync(exceptionId, cancellationToken)
+            : null;
 
     private async Task<bool> IsInScopeAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken)
     {
@@ -121,8 +157,7 @@ internal sealed class TeamAdherencePolicy : AIToolPermissionPolicy
 
     private async Task<bool> NamesOwnExceptionAsync(AIToolAccessContext context, CancellationToken cancellationToken)
     {
-        if (ContactCenterWorkforceTools.Read(context.Arguments, "exceptionId") is not { } exceptionId ||
-            await context.Services.GetRequiredService<AdherenceService>().FindExceptionAsync(exceptionId, cancellationToken) is not { } exception)
+        if (await FindExceptionAsync(context, cancellationToken) is not { } exception)
         {
             return false;
         }

@@ -33,6 +33,12 @@ public sealed class TransactionRecurrence
     public DateTime PeriodEndUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the UTC start of the following cycle when it doesn't start at <see cref="PeriodEndUtc"/>, such as
+    /// after a pause that isn't billed. <see langword="null"/> when one cycle follows the other.
+    /// </summary>
+    public DateTime? NextPeriodStartUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the one-based number of this cycle, so a renewal can be capped and reported.
     /// </summary>
     public int CycleNumber { get; set; } = 1;
@@ -83,7 +89,7 @@ public sealed class TransactionRecurrence
             return null;
         }
 
-        return PeriodEndUtc;
+        return NextPeriodStartUtc ?? PeriodEndUtc;
     }
 
     /// <summary>

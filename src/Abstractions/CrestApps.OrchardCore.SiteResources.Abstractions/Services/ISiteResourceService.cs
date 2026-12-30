@@ -14,7 +14,8 @@ public interface ISiteResourceService
     /// </summary>
     /// <param name="isAdmin">Whether the page is an admin page.</param>
     /// <param name="themeId">The identifier of the theme that renders the page.</param>
-    Task<IReadOnlyList<SiteResourceEntry>> GetPageResourcesAsync(bool isAdmin, string themeId);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task<IReadOnlyList<SiteResourceEntry>> GetPageResourcesAsync(bool isAdmin, string themeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the address a published resource is served from, with its version so browsers cache it until it changes.

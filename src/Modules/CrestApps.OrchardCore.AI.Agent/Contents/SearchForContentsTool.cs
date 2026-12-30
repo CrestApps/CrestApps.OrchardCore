@@ -69,7 +69,6 @@ public sealed class SearchForContentsTool : AIFunction
         }
 
         var contentManager = arguments.Services.GetRequiredService<IContentManager>();
-        var contentsAdminListQueryService = CallerContentsListQuery.GetQueryService(arguments.Services);
 
         var options = arguments.Services.GetRequiredService<IOptions<DocumentJsonSerializerOptions>>().Value;
         var pagerOptions = arguments.Services.GetRequiredService<IOptions<PagerOptions>>().Value;
@@ -98,13 +97,14 @@ public sealed class SearchForContentsTool : AIFunction
 
         listOptions.FilterResult.MapTo(listOptions);
 
-        var query = await contentsAdminListQueryService.QueryAsync(listOptions, new NullModelUpdater());
+        var query = await CallerContentsListQuery.QueryAsync(arguments.Services, listOptions, cancellationToken);
 
         var contentItemsCount = await query.CountAsync(cancellationToken);
 
-        var contentItems = await query.Skip(startingIndex)
+        var listed = await query.Skip(startingIndex)
             .Take(pagerOptions.PageSize)
             .ListAsync(contentManager);
+        var contentItems = await CallerContentsListQuery.WithoutHiddenDraftsAsync(arguments.Services, listed, cancellationToken);
 
         var found = new JsonArray();
 

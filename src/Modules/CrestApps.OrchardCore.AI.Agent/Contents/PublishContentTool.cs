@@ -86,7 +86,10 @@ public sealed class PublishContentTool : AIFunction
             unpublishedLinks = await MenuPublishCheck.GetUnpublishedLinksAsync(arguments.Services, contentItem.ContentItemId, NestedContentItemTree.ToJson(arguments.Services, contentItem), cancellationToken);
         }
 
-        await contentManager.PublishAsync(contentItem);
+        if (!await contentManager.PublishAsync(contentItem))
+        {
+            return "Nothing was published: a publishing rule of the site stopped it. The content item is still a draft.";
+        }
 
         // The site shows the change right away, to the next tool call as well as to a visitor.
         await AgentToolSession.CommitAsync(arguments, cancellationToken);

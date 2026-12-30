@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.FollowUps;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -44,6 +45,9 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        // A proposal posts hours, a rate and a percentage, which bind the same in every culture.
+        services.AddInvariantNumberInputs();
+
         services.AddAgreementRenewalByProposal();
 
         services.AddScoped<ProposalScopes>();

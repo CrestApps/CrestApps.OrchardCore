@@ -42,7 +42,7 @@ When a customer signs up for that plan, the checkout adds a **Your new site** st
 
 | Field | What it does |
 | --- | --- |
-| **Site name** | Letters, digits, and underscores, starting with a letter. It identifies the site and cannot be changed later. It must not already be taken. |
+| **Site name** | Letters, digits, and underscores, starting with a letter, at most 63 characters. It identifies the site and cannot be changed later. It must not already be taken, including by a site another customer bought that is waiting for its payment, and a few names, such as *CON*, *NUL* or *wpad*, are reserved. |
 | **Site title** | What visitors see. The customer can change it at any time. |
 | **URL prefix** | The part of the address after your domain, for example *contoso* for a site at your-domain/contoso. It must not belong to another site. |
 | **Custom domains** | Optional domain names the site answers on, separated by commas, such as *contoso.example.com*. They must not belong to another site. |
@@ -89,7 +89,7 @@ Each row also shows the **Site name** and when it was **Bought**. While a site i
 | **Being created** | Being created right now. |
 | **Created** | The site exists and the customer can sign in. |
 | **Retrying** | The last attempt failed and another is scheduled, with a longer wait after each failure. |
-| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. |
+| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. A job is also abandoned when the subscription the site was bought with ended before the site was built; its error then says so, and the site name is free again. |
 
 Each row shows the site name, its status, the **Owner**, when it was **Bought**, the number of **Attempts**, and the last error in red when there is one.
 
@@ -110,11 +110,22 @@ The page then says *The site was created.* or *The site was not created. The job
 For safety, the administrator password the customer entered is discarded once a job is **Abandoned**, so the site can no longer create it and **Retry now** isn't offered. Create the site by hand, give the customer its administrator account, then close the job as described below, or refund the purchase.
 :::
 
+### Check a job waiting for its payment
+
+A site bought with Pay Later or a bank transfer waits for its payment and is created on its own once the site's transaction is paid, or once the installment plan the customer turned that balance into has received every payment. If the payment was recorded and the site still waits:
+
+1. Click **Check for the payment** on the job's row.
+2. In the confirmation, click **Check**.
+
+The site is created when its transaction is paid or its installment plan is fully paid. Otherwise the page says no payment was found: record the payment on the site's transaction first. You can't release an unpaid site from here.
+
+While it waits, the site's name, URL prefix and domains are held for it, so no other customer can buy them. If the subscription the site was bought with ends before the payment arrives (it expires, or it is canceled), the job is **Abandoned** and the name is free again; a payment that arrives after that does not create the site.
+
 ### Close an abandoned job
 
 Once you have created an abandoned job's site by hand:
 
-1. Optionally, type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**.
+1. Type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**, and the site is linked to the customer's subscription, so it is suspended if they stop paying. Without the address, or when no site is found at it, you have to suspend the site yourself.
 2. Click **Mark as created**, then click **Mark as created** in the confirmation box.
 
 The job becomes **Created**, and the customer sees the site as **Ready**. Only an **Abandoned** job can be marked as created.
@@ -124,6 +135,8 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 <YouTube video="selling-sites" title="Video of the statuses and what happens when the subscription ends" start={241} end={301} />
 
 A sold site runs for as long as its subscription is current, including the period the customer already paid for after cancelling and the grace period after a failed payment. When the subscription is no longer current, the site is **disabled**: it stops serving visitors, but nothing is deleted. If the subscription becomes current again, for example when the customer pays a late renewal, the site is enabled again exactly as it was.
+
+A site you disabled yourself under **Tenants** stays off whatever the customer pays, until you enable it. The same goes for every site that was disabled before the upgrade to 3.0.0, including those disabled for a lapsed subscription: when such a customer pays, enable their site under **Tenants**.
 
 ## Tips and troubleshooting
 

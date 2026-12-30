@@ -184,7 +184,7 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
             .WithDescription(S["Assigns a time-off policy to a worker from a date, or takes it away. A worker without a policy for a type cannot ask for that type."])
             .WithCategory(S["Workforce"])
             .AsWrite()
-            .RequirePermission(WorkforcePermissions.ManageTimeOffPolicies)
+            .RequirePolicy<WorkerTimeOffPoliciesPolicy>()
             .Selectable();
     }
 }

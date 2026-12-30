@@ -1,8 +1,14 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Contents.Services;
+using OrchardCore.Contents.ViewModels;
+using OrchardCore.DisplayManagement.ModelBinding;
+using YesSql;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -53,6 +59,71 @@ internal sealed class CallerContentsListQuery
 
         return services.GetRequiredService<CallerContentsListQuery>().Create(services, caller);
     }
+
+    /// <summary>
+    /// Runs the query of the admin Content Items page for the caller of the tool, kept to the items the caller may open
+    /// when a feature restricts single items. The restriction is part of the query, so pages and counts stay right.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="options">The options of the list, with its parsed filter.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The query.</returns>
+    public static async Task<IQuery<ContentItem>> QueryAsync(IServiceProvider services, ContentOptionsViewModel options, CancellationToken cancellationToken)
+    {
+        var query = await GetQueryService(services).QueryAsync(options, new NullModelUpdater());
+        var caller = GetReader(services);
+
+        foreach (var restriction in services.GetServices<IContentListRestriction>())
+        {
+            if (await restriction.GetReadablePredicateAsync(caller, cancellationToken) is { } readable)
+            {
+                query = query.With<ContentItemIndex>(readable);
+            }
+        }
+
+        return query;
+    }
+
+    /// <summary>
+    /// Leaves out the drafts the caller may not open: a draft can be restricted further than the published version the
+    /// query knows.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="contentItems">The items <see cref="QueryAsync"/> found.</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns>The items the caller may open.</returns>
+    public static async Task<List<ContentItem>> WithoutHiddenDraftsAsync(IServiceProvider services, IEnumerable<ContentItem> contentItems, CancellationToken cancellationToken)
+    {
+        var restrictions = services.GetServices<IContentListRestriction>().ToList();
+        var caller = GetReader(services);
+        var readable = new List<ContentItem>();
+
+        foreach (var contentItem in contentItems)
+        {
+            if (contentItem.Published || await IsReadableAsync(restrictions, contentItem, caller, cancellationToken))
+            {
+                readable.Add(contentItem);
+            }
+        }
+
+        return readable;
+    }
+
+    private static async Task<bool> IsReadableAsync(IEnumerable<IContentListRestriction> restrictions, ContentItem contentItem, ClaimsPrincipal caller, CancellationToken cancellationToken)
+    {
+        foreach (var restriction in restrictions)
+        {
+            if (!await restriction.IsReadableAsync(contentItem, caller, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static ClaimsPrincipal GetReader(IServiceProvider services)
+        => AIToolCallerPrincipal.Get(services) ?? new ClaimsPrincipal(new ClaimsIdentity());
 
     private IContentsAdminListQueryService Create(IServiceProvider services, ClaimsPrincipal caller)
     {

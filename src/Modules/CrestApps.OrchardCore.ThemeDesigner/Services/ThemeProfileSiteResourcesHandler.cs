@@ -26,7 +26,7 @@ internal sealed class ThemeProfileSiteResourcesHandler : ISiteResourcesHandler
         _resourceManager = resourceManager;
     }
 
-    public async Task ResolvingAsync(SiteResourcesResolvingContext context)
+    public async Task ResolvingAsync(SiteResourcesResolvingContext context, CancellationToken cancellationToken = default)
     {
         if (await _profileContext.GetActiveAsync() is not { } profile)
         {

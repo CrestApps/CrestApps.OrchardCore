@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.ContentTransfer.Handlers;
@@ -11,6 +12,7 @@ using OrchardCore.Alias.Models;
 using OrchardCore.ArchiveLater.Models;
 using OrchardCore.Autoroute.Models;
 using OrchardCore.ContentFields.Fields;
+using OrchardCore.ContentFields.Settings;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Html.Models;
@@ -365,6 +367,32 @@ public class CommonContentImportHandlerTests
         };
 
         await _handler.ImportAsync(context);
+
+        Assert.Equal("abcdefghijklmnopqrstuvwxyz", contentItem.ContentItemId);
+    }
+
+    /// <summary>
+    /// SEC-A7: an existing item keeps its id. A row matched to it on a case-insensitive collation carries the id in
+    /// another case, which must not be written onto the stored item.
+    /// </summary>
+    [Fact]
+    public async Task ImportAsync_KeepsTheIdOfAnExistingItem()
+    {
+        var dataTable = new DataTable();
+        dataTable.Columns.Add(nameof(ContentItem.ContentItemId));
+        var row = dataTable.NewRow();
+        row[nameof(ContentItem.ContentItemId)] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        dataTable.Rows.Add(row);
+
+        var contentItem = new ContentItem { Id = 12, ContentItemId = "abcdefghijklmnopqrstuvwxyz" };
+
+        await _handler.ImportAsync(new ContentImportContext
+        {
+            ContentItem = contentItem,
+            ContentTypeDefinition = new ContentTypeDefinition("Test", "Test"),
+            Columns = dataTable.Columns,
+            Row = row,
+        });
 
         Assert.Equal("abcdefghijklmnopqrstuvwxyz", contentItem.ContentItemId);
     }
@@ -751,6 +779,96 @@ public class NumberFieldImportHandlerTests
     }
 
     [Theory]
+    [InlineData("el-GR", "3.14", 3.14)]
+    [InlineData("de-DE", "1.5", 1.5)]
+    [InlineData("de-DE", "3,14", 3.14)]
+    [InlineData("fr-FR", "-42.75", -42.75)]
+    [InlineData("en-US", "1234.56", 1234.56)]
+    public async Task ImportAsync_ParsesInvariantThenCurrentCultureDecimals(
+        string cultureName,
+        string input,
+        double expected)
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+
+            var part = new ContentPart();
+            var dataTable = new DataTable();
+            dataTable.Columns.Add("MyPart_Price_Value");
+            var row = dataTable.NewRow();
+            row["MyPart_Price_Value"] = input;
+            dataTable.Rows.Add(row);
+
+            var context = new ContentFieldImportMapContext
+            {
+                PartName = "MyPart",
+                ContentPartFieldDefinition = CreateFieldDefinition("Price", nameof(NumericField)),
+                ContentPart = part,
+                ContentItem = new ContentItem(),
+                Columns = dataTable.Columns,
+                Row = row,
+            };
+
+            await _handler.ImportAsync(context);
+
+            var field = part.Get<NumericField>("Price");
+            Assert.NotNull(field);
+            Assert.Equal(DecimalConversion.FromDouble(expected), field.Value);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Fact]
+    public async Task ImportAsync_ParsesInvariantDefaultValue_UnderCommaDecimalCulture()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+
+            var settings = new JsonObject
+            {
+                [nameof(NumericFieldSettings)] = new JsonObject
+                {
+                    [nameof(NumericFieldSettings.DefaultValue)] = "3.25",
+                },
+            };
+
+            var part = new ContentPart();
+            var dataTable = new DataTable();
+            dataTable.Columns.Add("MyPart_Price_Value");
+            var row = dataTable.NewRow();
+            row["MyPart_Price_Value"] = string.Empty;
+            dataTable.Rows.Add(row);
+
+            var context = new ContentFieldImportMapContext
+            {
+                PartName = "MyPart",
+                ContentPartFieldDefinition = new ContentPartFieldDefinition(new ContentFieldDefinition(nameof(NumericField)), "Price", settings),
+                ContentPart = part,
+                ContentItem = new ContentItem(),
+                Columns = dataTable.Columns,
+                Row = row,
+            };
+
+            await _handler.ImportAsync(context);
+
+            var field = part.Get<NumericField>("Price");
+            Assert.NotNull(field);
+            Assert.Equal(3.25m, field.Value);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Theory]
     [InlineData("not-a-number")]
     [InlineData("abc")]
     public async Task ImportAsync_DoesNotSetValue_ForInvalidInput(string input)
@@ -800,7 +918,72 @@ public class NumberFieldImportHandlerTests
 
         await _handler.ExportAsync(context);
 
-        Assert.Equal(99.99m.ToString(), row["MyPart_Price_Value"]?.ToString());
+        Assert.Equal("99.99", row["MyPart_Price_Value"]?.ToString());
+    }
+
+    [Theory]
+    [InlineData("de-DE", "3.14")]
+    [InlineData("de-DE", "1.234")]
+    [InlineData("de-DE", "-1234567.89")]
+    [InlineData("el-GR", "3.14")]
+    [InlineData("el-GR", "1.234")]
+    [InlineData("el-GR", "-1234567.89")]
+    [InlineData("fr-FR", "3.14")]
+    [InlineData("fr-FR", "1.234")]
+    [InlineData("fr-FR", "-1234567.89")]
+    [InlineData("en-US", "3.14")]
+    [InlineData("en-US", "1.234")]
+    [InlineData("en-US", "-1234567.89")]
+    public async Task ExportAsync_ThenImportAsync_KeepsValue_RegardlessOfCurrentCulture(
+        string cultureName,
+        string invariantText)
+    {
+        var value = decimal.Parse(invariantText, CultureInfo.InvariantCulture);
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(cultureName);
+
+            var exportedPart = new ContentPart();
+            exportedPart.Alter<NumericField>("Price", f => f.Value = value);
+
+            var dataTable = new DataTable();
+            dataTable.Columns.Add("MyPart_Price_Value");
+            var row = dataTable.NewRow();
+            dataTable.Rows.Add(row);
+
+            await _handler.ExportAsync(new ContentFieldExportMapContext
+            {
+                PartName = "MyPart",
+                ContentPartFieldDefinition = CreateFieldDefinition("Price", nameof(NumericField)),
+                ContentPart = exportedPart,
+                ContentField = exportedPart.Get<NumericField>("Price"),
+                ContentItem = new ContentItem(),
+                Row = row,
+            });
+
+            Assert.Equal(invariantText, row["MyPart_Price_Value"]?.ToString());
+
+            var importedPart = new ContentPart();
+
+            await _handler.ImportAsync(new ContentFieldImportMapContext
+            {
+                PartName = "MyPart",
+                ContentPartFieldDefinition = CreateFieldDefinition("Price", nameof(NumericField)),
+                ContentPart = importedPart,
+                ContentItem = new ContentItem(),
+                Columns = dataTable.Columns,
+                Row = row,
+            });
+
+            var field = importedPart.Get<NumericField>("Price");
+            Assert.NotNull(field);
+            Assert.Equal(value, field.Value);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     private static ContentPartFieldDefinition CreateFieldDefinition(string fieldName, string fieldType)
@@ -935,7 +1118,35 @@ public class HtmlBodyPartContentImportHandlerTests
 
     public HtmlBodyPartContentImportHandlerTests()
     {
-        _handler = new HtmlBodyPartContentImportHandler(Mock.Of<IStringLocalizer<HtmlBodyPartContentImportHandler>>());
+        _handler = new HtmlBodyPartContentImportHandler(
+            Mock.Of<IStringLocalizer<HtmlBodyPartContentImportHandler>>(),
+            new global::OrchardCore.Infrastructure.Html.HtmlSanitizerService(Microsoft.Extensions.Options.Options.Create(new global::OrchardCore.Infrastructure.Html.HtmlSanitizerOptions())));
+    }
+
+    // SEC-A17: imported HTML was stored as it came, so a file could put script into every page it created, unlike the
+    // HTML body editor, which sanitizes. The import now sanitizes as the editor does.
+    [Fact]
+    public async Task ImportAsync_StripsScriptFromTheHtml()
+    {
+        var contentItem = new ContentItem { ContentType = "Article" };
+        var dataTable = new DataTable();
+        dataTable.Columns.Add("HtmlBodyPart_Html");
+        var row = dataTable.NewRow();
+        row["HtmlBodyPart_Html"] = "<p>Hello</p><script>alert(document.cookie)</script><img src=x onerror=alert(1)>";
+        dataTable.Rows.Add(row);
+
+        await _handler.ImportAsync(new ContentPartImportMapContext
+        {
+            ContentTypePartDefinition = CreateTypePartDefinition("HtmlBodyPart"),
+            ContentItem = contentItem,
+            Columns = dataTable.Columns,
+            Row = row,
+        });
+
+        Assert.True(contentItem.TryGet<HtmlBodyPart>(out var part));
+        Assert.Contains("<p>Hello</p>", part.Html);
+        Assert.DoesNotContain("script", part.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("onerror", part.Html, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -1566,7 +1777,33 @@ public class HtmlFieldImportHandlerTests
 
     public HtmlFieldImportHandlerTests()
     {
-        _handler = new HtmlFieldImportHandler(Mock.Of<IStringLocalizer<HtmlFieldImportHandler>>());
+        _handler = new HtmlFieldImportHandler(
+            Mock.Of<IStringLocalizer<HtmlFieldImportHandler>>(),
+            new global::OrchardCore.Infrastructure.Html.HtmlSanitizerService(Microsoft.Extensions.Options.Options.Create(new global::OrchardCore.Infrastructure.Html.HtmlSanitizerOptions())));
+    }
+
+    // Round 3: the HTML body import was sanitized, but an HTML field was stored as it came, so a file could still put
+    // script into every item it created or updated.
+    [Fact]
+    public async Task ImportAsync_StripsScriptFromTheHtml()
+    {
+        // Arrange
+        var part = new ContentPart();
+        var dataTable = new DataTable();
+        dataTable.Columns.Add("MyPart_MyField_Html");
+        var row = dataTable.NewRow();
+        row["MyPart_MyField_Html"] = "<p>Hello</p><script>alert(document.cookie)</script><img src=x onerror=alert(1)>";
+        dataTable.Rows.Add(row);
+
+        // Act
+        await _handler.ImportAsync(CreateFieldImportContext("MyPart", "MyField", part, dataTable, row));
+
+        // Assert
+        var field = part.Get<HtmlField>("MyField");
+        Assert.NotNull(field);
+        Assert.Contains("<p>Hello</p>", field.Html);
+        Assert.DoesNotContain("script", field.Html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("onerror", field.Html, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

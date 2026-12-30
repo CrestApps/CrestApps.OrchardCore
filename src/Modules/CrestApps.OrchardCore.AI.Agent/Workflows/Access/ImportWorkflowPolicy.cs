@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Workflows.Access;
 
 /// <summary>
 /// Checks what saving a workflow from a recipe needs: the permission to import, the one to manage workflows, and the one to
-/// view secrets when the recipe names a secret.
+/// view secrets when the recipe names a secret. An AI completion task may only get tools the caller may use.
 /// </summary>
 internal sealed class ImportWorkflowPolicy : AllPermissionsPolicy
 {
@@ -39,6 +39,11 @@ internal sealed class ImportWorkflowPolicy : AllPermissionsPolicy
             return decision;
         }
 
-        return await WorkflowSecretReferences.AuthorizeAsync(AuthorizationService, context, WorkflowSecretReferences.Parse(recipe));
+        var definition = WorkflowSecretReferences.Parse(recipe);
+        decision = await WorkflowSecretReferences.AuthorizeAsync(AuthorizationService, context, definition);
+
+        return decision.IsAllowed
+            ? await WorkflowTaskTools.AuthorizeAsync(context, definition)
+            : decision;
     }
 }

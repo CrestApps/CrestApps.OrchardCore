@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Users;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Subscriptions.Services;
 
@@ -24,14 +26,20 @@ public sealed class RoleSubscriptionEntitlementApplier : ISubscriptionEntitlemen
     public const string SourceName = "Subscription";
 
     private readonly IRoleGrantService _roleGrantService;
+    private readonly IRoleGrantPolicy _roleGrantPolicy;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RoleSubscriptionEntitlementApplier"/> class.
     /// </summary>
     /// <param name="roleGrantService">The service that records the grant and adds or removes the role.</param>
-    public RoleSubscriptionEntitlementApplier(IRoleGrantService roleGrantService)
+    /// <param name="roleGrantPolicy">The policy that says which roles a subscription may grant.</param>
+    /// <param name="logger">The logger.</param>
+    public RoleSubscriptionEntitlementApplier(IRoleGrantService roleGrantService, IRoleGrantPolicy roleGrantPolicy, ILogger<RoleSubscriptionEntitlementApplier> logger)
     {
         _roleGrantService = roleGrantService;
+        _roleGrantPolicy = roleGrantPolicy;
+        _logger = logger;
     }
 
     /// <inheritdoc/>
@@ -40,12 +48,23 @@ public sealed class RoleSubscriptionEntitlementApplier : ISubscriptionEntitlemen
     /// <inheritdoc/>
     public async Task ApplyAsync(SubscriptionEntitlementContext context)
     {
-        if (TryResolve(context, out var ownerId, out var roleName))
+        // A subscription never makes anyone an administrator, or gives a role that can manage users, roles or security,
+        // whatever a plan saved by a recipe or an API write names: subscriptions have no allowlist to name one.
+        // A guest subscriber has no account to put in a role. The subscription is still valid; it simply
+        // cannot grant a role until the buyer has an account.
+        if (!TryResolve(context, out var ownerId, out var roleName))
         {
-            // A guest subscriber has no account to put in a role. The subscription is still valid; it simply
-            // cannot grant a role until the buyer has an account.
-            await _roleGrantService.GrantAsync(ownerId, roleName, SourceName, context.Subscription.ItemId);
+            return;
         }
+
+        if (!await SubscriptionRoles.CanGrantAsync(_roleGrantPolicy, roleName))
+        {
+            _logger.LogWarning("The subscription '{SubscriptionId}' names a role a purchase may not grant, so its subscriber was not put in it. Choose another role on the plan.", context.Subscription.ItemId);
+
+            return;
+        }
+
+        await _roleGrantService.GrantAsync(ownerId, roleName, SourceName, context.Subscription.ItemId);
     }
 
     /// <inheritdoc/>

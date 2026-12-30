@@ -90,6 +90,8 @@ The **Commerce starter** recipe sets all of this up, with a **Plans** page at */
 
 Add the **Subscription Entitlements** part to a plan type, then on each plan tick the roles under **Member access**. A subscriber holds these roles for as long as their subscription is current. They keep them through the period they have paid for, even after cancelling, and lose them once it lapses. Because roles control what people can see and do across the site, this is how you make content or features members-only.
 
+A subscription can't give the Administrator role, or a role that can manage users, roles, settings or other security-related areas of the site. If none of the roles ticked on a plan can be given, nobody can sign up for it until you tick another role: its sign-up page says that the plan is unavailable.
+
 What a plan grants is copied onto each subscription when it is bought, so changing a plan later does not change what existing subscribers were sold.
 
 ### Subscription settings
@@ -161,12 +163,16 @@ What the subscriber keeps:
 
 - With **Keep access until the paid period ends**, the subscriber keeps their access, including any roles the plan gives, until the end of the period they paid for.
 - Without it, access ends now.
+- A **Paused** subscription, or an **Incomplete** one still waiting for its first payment, has no paid period to run to, so it ends now either way. A **Past due** one keeps access only until its **Grace ends** date.
 - Payments already taken are not refunded automatically. To refund one, use **Commerce** → **Payments** (see [Payments and refunds](payments-and-refunds.md)).
 
 ### Pause and resume billing
 
 - To suspend billing without ending the subscription, enter an optional **Reason**, click **Pause billing**, and confirm with **Pause billing**. It is offered on **Active** and **Trial** subscriptions. The status becomes **Paused**.
 - To restart billing on a **Paused** or **Past due** subscription, click **Resume** and confirm with **Resume**. The status becomes **Active** again.
+- A **Paused** subscription paid with Pay Later or a bank transfer is not billed for the time it was paused. If the period it was paid for ended during the pause, a new one starts on the day you resume it.
+- **Resume** is also offered on an **Expired** subscription paid with Pay Later or a bank transfer that nobody canceled. It is not billed for the time it was expired: if its period is over, a new one starts on the day you resume it. Invoices issued before it expired are still owed. One that billed every cycle it was sold for can't be resumed once its last period is over.
+- An **Incomplete** subscription bought with Pay Later or a bank transfer can't be paused or resumed: it becomes **Active** when its first payment arrives, and its first period starts on that day.
 
 Each action is written to the subscription's **History**.
 
@@ -181,7 +187,7 @@ Each action is written to the subscription's **History**.
 | **Past due** | A renewal payment failed. The subscriber keeps access until **Grace ends** while the payment is retried. |
 | **Paused** | Billing was suspended by an administrator. |
 | **Canceled** | Cancelled by the subscriber, an administrator or the payment provider. When cancelled at the end of the period, access lasts until the paid period ends. |
-| **Expired** | Ended because the grace period ran out after a failed payment, or because the plan billed all of its cycles. |
+| **Expired** | Ended because the grace period ran out after a failed payment, or because the plan billed all of its cycles and the last one is over. |
 | **Incomplete** | The subscription was created, but its first payment never went through, so nothing is owed to the subscriber yet. |
 
 ## My Plans (for subscribers)

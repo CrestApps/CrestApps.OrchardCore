@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Users;
 using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -18,9 +19,10 @@ public static class SubscriptionPlanPricing
     /// Resolves the price of a plan and the recurrence it is billed on.
     /// </summary>
     /// <param name="priceResolver">The pricing seam.</param>
+    /// <param name="roleGrantPolicy">The policy that says which roles a purchase may give.</param>
     /// <param name="contentItem">The plan.</param>
     /// <param name="selection">The price, quantity or amount the buyer chose, if any.</param>
-    public static async Task<SubscriptionPlanPrice> ResolveAsync(IPriceResolver priceResolver, ContentItem contentItem, CheckoutPriceSelection selection)
+    public static async Task<SubscriptionPlanPrice> ResolveAsync(IPriceResolver priceResolver, IRoleGrantPolicy roleGrantPolicy, ContentItem contentItem, CheckoutPriceSelection selection)
     {
         ArgumentNullException.ThrowIfNull(priceResolver);
         ArgumentNullException.ThrowIfNull(contentItem);
@@ -44,9 +46,14 @@ public static class SubscriptionPlanPricing
         // prices is the authority on its own terms.
         var recurrence = BuildRecurringPlan(price, plan);
 
-        return recurrence is null
-            ? new SubscriptionPlanPrice(plan, price, null, SubscriptionPlanPriceProblem.NotRecurring)
-            : new SubscriptionPlanPrice(plan, price, recurrence, SubscriptionPlanPriceProblem.None);
+        if (recurrence is null)
+        {
+            return new SubscriptionPlanPrice(plan, price, null, SubscriptionPlanPriceProblem.NotRecurring);
+        }
+
+        return new SubscriptionPlanPrice(plan, price, recurrence, await SubscriptionRoles.GivesNoneAsync(roleGrantPolicy, contentItem)
+            ? SubscriptionPlanPriceProblem.NoGrantableRole
+            : SubscriptionPlanPriceProblem.None);
     }
 
     private static RecurringPlan BuildRecurringPlan(PriceResult price, SubscriptionPart plan)
@@ -115,6 +122,11 @@ public enum SubscriptionPlanPriceProblem
     /// The plan's price is charged once, so it cannot be sold as something that renews.
     /// </summary>
     NotRecurring,
+
+    /// <summary>
+    /// The plan names roles and a purchase may give none of them, so its buyer would pay for a role they never get.
+    /// </summary>
+    NoGrantableRole,
 }
 
 /// <summary>
