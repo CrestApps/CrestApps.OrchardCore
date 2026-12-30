@@ -61,6 +61,16 @@ public sealed class PayTaxDifference
     public decimal RecordedWages { get; set; }
 
     /// <summary>
+    /// Gets or sets the wages the tax applies to by the rules in effect now, those above a wage base included.
+    /// </summary>
+    public decimal ExpectedSubjectWages { get; set; }
+
+    /// <summary>
+    /// Gets or sets the wages the pay has a record of for the tax, those above a wage base and in open pay runs included.
+    /// </summary>
+    public decimal RecordedSubjectWages { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the tax of this pay can still be corrected here: income tax only in the year it was paid.
     /// </summary>
     public bool CanCorrect { get; set; } = true;

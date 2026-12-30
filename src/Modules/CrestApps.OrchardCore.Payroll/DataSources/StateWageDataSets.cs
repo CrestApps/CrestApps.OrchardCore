@@ -176,7 +176,7 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
 
         var end = new DateOnly(year, quarter * 3, DateTime.DaysInMonth(year, quarter * 3));
         var employerId = Parameter(EmployerParameter);
-        var statements = (await _reader.ListStatementsAsync(scope, new DateOnly(year, 1, 1), end.AddDays(StateWageSums.DaysAfter), cancellationToken))
+        var statements = (await _reader.ListStatementsByTaxDayAsync(scope, new DateOnly(year, 1, 1), end.AddDays(StateWageSums.DaysAfter), cancellationToken))
             .Where(statement => string.IsNullOrEmpty(employerId) || statement.EmployerId == employerId)
             .ToList();
         var codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal);

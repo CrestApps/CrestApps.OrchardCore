@@ -1,7 +1,18 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
+using CrestApps.OrchardCore.Payroll.DataSources;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.Tests.Payroll;
 
@@ -207,6 +218,58 @@ public sealed class StateWageFileTests
 
         // Nothing of Texas in the quarter.
         Assert.Null(StateWageSums.Of(StateWageFileLayout.Find("US-TX"), statements, new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2));
+    }
+
+    [Fact]
+    public async Task ACorrection_IsInTheQuarterOfThePayItCorrects_AndItsWagesCountOnce()
+    {
+        // Paid 5,000 in March with unemployment tax and no disability insurance, which a pay of April 16 records: 5,000 of
+        // wages for the first quarter, not 10,000, and April's own 5,000 for the second.
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var march = new DateOnly(2027, 3, 19);
+
+        await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<PayStatementStore>();
+            var correction = Line("US-CA", "US-CA-SDI", 5000, 5000, 65);
+
+            correction.CorrectsStatementId = "statement00000000000000001";
+            correction.CorrectsPayDate = march;
+
+            foreach (var statement in new[]
+            {
+                Statement("statement00000000000000001", march, new(2027, 3, 1), new(2027, 3, 14), Line("US-CA", "US-CA-SUI", 5000, 5000)),
+                Statement("statement00000000000000002", new(2027, 4, 16), new(2027, 3, 29), new(2027, 4, 11), Line("US-CA", "US-CA-SUI", 5000, 2000), Line("US-CA", "US-CA-SDI", 5000, 5000, 65), correction),
+            })
+            {
+                statement.EmployerId = setup.EmployerId;
+                statement.StaffMemberId = setup.StaffMemberId;
+                statement.Status = PayStatementStatus.Paid;
+                await store.CreateAsync(statement);
+            }
+        });
+
+        Assert.Equal((5000m, 5000m, "S"), await ReadAsync(1));
+        Assert.Equal((5000m, 2000m, "S"), await ReadAsync(2));
+
+        Task<(decimal Wages, decimal Taxable, string Plan)> ReadAsync(int quarter)
+            => harness.RunAsync(async services =>
+            {
+                var reader = new PayrollReportReader(services.GetRequiredService<IPayrollScopeService>(), services.GetRequiredService<PayStatementStore>(), services.GetRequiredService<PayRunStore>(), services.GetRequiredService<EmployerStore>(), new HttpContextAccessor());
+                var table = await ReportDesignerTestServices.ReadAsync(new PayrollDataSource([ActivatorUtilities.CreateInstance<StateWageRecordsDataSet>(services, reader, Mock.Of<IStaffMemberManager>())]), new DataSourceQuery
+                {
+                    DataSet = StateWageRecordsDataSet.DataSetName,
+                    Fields = new HashSet<string>(StringComparer.Ordinal),
+                    MaxRows = 100,
+                    Parameters = new Dictionary<string, object> { [StateWageRecordsDataSet.FileParameter] = "US-CA", [StateWageRecordsDataSet.YearParameter] = "2027", [StateWageRecordsDataSet.QuarterParameter] = quarter.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                    Context = new DataSourceContext { User = CalendarTestHarness.User("exporter", PayrollPermissions.ExportPayrollData.Name) },
+                }, TestContext.Current.CancellationToken);
+                var row = Assert.Single(table.Rows);
+                var values = table.Fields.Select((field, index) => (field.Name, Value: row[index])).ToDictionary(pair => pair.Name, pair => pair.Value, StringComparer.Ordinal);
+
+                return (Convert.ToDecimal(values["Wages"], System.Globalization.CultureInfo.InvariantCulture), Convert.ToDecimal(values["TaxableWages"], System.Globalization.CultureInfo.InvariantCulture), (string)values["WagePlanCode"]);
+            }, commit: false);
     }
 
     [Theory]

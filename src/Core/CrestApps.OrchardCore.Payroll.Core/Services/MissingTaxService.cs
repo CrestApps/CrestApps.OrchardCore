@@ -487,6 +487,7 @@ public sealed class MissingTaxService : IMissingTaxService
             RemittedTo = tax.RemittedTo,
             Payer = tax.Payer,
             TaxableWages = tax.ExpectedWages - tax.RecordedWages,
+            SubjectWages = tax.ExpectedSubjectWages - tax.RecordedSubjectWages,
             EmployeeAmount = share,
             EmployerAmount = takes ? 0 : tax.Open,
         };
@@ -547,7 +548,7 @@ public sealed class MissingTaxService : IMissingTaxService
 
     // An adjustment as a line of the pay it corrects.
     private static PayStatementLine Own(PayStatementLine line)
-        => new() { Type = line.Type, TaxCode = line.TaxCode, TaxCategory = line.TaxCategory, Jurisdiction = line.Jurisdiction, Payer = line.Payer, Amount = line.Amount, TaxableWages = line.TaxableWages, FlatWages = line.FlatWages };
+        => new() { Type = line.Type, TaxCode = line.TaxCode, TaxCategory = line.TaxCategory, Jurisdiction = line.Jurisdiction, Payer = line.Payer, Amount = line.Amount, TaxableWages = line.TaxableWages, SubjectWages = line.SubjectWages, FlatWages = line.FlatWages };
 
     private static PayTaxCheck Compare(PayStatement statement, PayCalculationContext context, List<PayStatementLine> recorded, List<PayTaxAdjustment> planned, DateOnly today)
     {
@@ -590,6 +591,8 @@ public sealed class MissingTaxService : IMissingTaxService
                 Planned = plannedHere.Sum(adjustment => adjustment.EmployeeAmount + adjustment.EmployerAmount),
                 ExpectedWages = tax.Where(pair => pair.Expected).Sum(pair => pair.Line.TaxableWages ?? 0),
                 RecordedWages = tax.Where(pair => !pair.Expected).Sum(pair => pair.Line.TaxableWages ?? 0) + plannedHere.Sum(adjustment => adjustment.TaxableWages),
+                ExpectedSubjectWages = tax.Where(pair => pair.Expected).Sum(pair => pair.Line.SubjectWages ?? pair.Line.TaxableWages ?? 0),
+                RecordedSubjectWages = tax.Where(pair => !pair.Expected).Sum(pair => pair.Line.SubjectWages ?? pair.Line.TaxableWages ?? 0) + plannedHere.Sum(adjustment => adjustment.SubjectWages ?? adjustment.TaxableWages),
                 CanCorrect = line.Payer == PayLinePayer.Employer || PayTaxRecovery.CanRecord(line.TaxCode, line.TaxCategory, statement.PayDate, today),
             };
 
