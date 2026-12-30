@@ -143,7 +143,7 @@ public static class UnitedStatesStateCertificates
             Count("FirstTimeDependents", LocalizationSource.Create("Dependents claimed for the first time (line 7)", typeof(UnitedStatesStateCertificates))),
             Count("AdoptedChildren", LocalizationSource.Create("Adopted qualifying dependents (line 8)", typeof(UnitedStatesStateCertificates))),
             new ElectionField(Fields.LocalCode, LocalizationSource.Create("County code: of residence on January 1, or of employment when the person lives outside Indiana (01 to 92)", typeof(UnitedStatesStateCertificates)), ElectionFieldKind.Text),
-            Amount(UnitedStatesStateCertificateFields.ExtraWithholding + ":" + "US-IN-COUNTY", "Extra county withholding each pay period (line 10)")),
+            Amount(UnitedStatesStateCertificateFields.ExtraWithholding + ":" + "US-IN-COUNTY", LocalizationSource.Create("Extra county withholding each pay period (line 10)", typeof(UnitedStatesStateCertificates)))),
         State("KS", LocalizationSource.Create("Form K-4 (Kansas)", typeof(UnitedStatesStateCertificates)),
             Status(LocalizationSource.Create("Allowance rate (line 3)", typeof(UnitedStatesStateCertificates)),
                 (Single, LocalizationSource.Create("Single", typeof(UnitedStatesStateCertificates))),
