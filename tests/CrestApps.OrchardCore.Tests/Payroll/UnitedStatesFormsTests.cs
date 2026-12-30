@@ -30,6 +30,9 @@ public sealed class UnitedStatesFormsTests
 
     private static readonly Dictionary<string, PayCode> _codes = new[] { _regular, _tips, _trumpAccount, _overtime }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
 
+    // The yearly values version 1 shipped of those a later version adds years to.
+    private static readonly HashSet<(string Name, int Year)> _shippedValues = [("ReportingThreshold", 1982), ("ReportingThreshold", 2026)];
+
     [Fact]
     public void TheW2_ReportsCashTipsAsCodeTP_WithTheOccupationCodesInBox14b_AndLeavesBoxes1And5()
     {
@@ -123,6 +126,43 @@ public sealed class UnitedStatesFormsTests
     }
 
     [Fact]
+    public void The1099Nec_ReportsTipsWithTheirOccupation_AndOvertime_InsideBox1a()
+    {
+        var form = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form1099Nec);
+        var codes = new Dictionary<string, PayCode>(_codes, StringComparer.Ordinal) { ["cot"] = Code("cot", PayCodeClass.Earning, settings => settings.FormBoxes = ["US-1099NEC:1d"]) };
+        var profiles = Profiles(("ana", ["602"]), ("bo", []), ("cy", []));
+
+        foreach (var profile in profiles.Values)
+        {
+            profile.WorkerType = PayWorkerType.Contractor;
+        }
+
+        var day = new DateOnly(2026, 11, 20);
+        var filing = PayrollTaxFormRecipes.Prepare(form, [
+            Statement("ana", "Ana", day, Earn(2300), Earn(500, "tips"), Earn(200, "cot")),
+            Statement("bo", "Bo", day, Earn(3000)),
+            Statement("cy", "Cy", day, Earn(2500), Earn(100, "tips")),
+        ], codes, 2026, profiles: profiles);
+        var (ana, bo, cy) = (filing.People[0], filing.People[1], filing.People[2]);
+
+        // 500.00 of tips and 200.00 of overtime are inside the 3,000.00 of box 1a.
+        Assert.Equal((3000m, 500m, 200m), (ana.Boxes["1"], ana.Boxes["1b"], ana.Boxes["1d"]));
+        Assert.Equal("602", ana.Codes["1c"]);
+
+        // A contractor with neither has the form as before: nothing more is printed.
+        Assert.Equal((3000m, 0m), (bo.Boxes["1"], bo.Boxes.GetValueOrDefault("1b")));
+        Assert.Empty(bo.Codes);
+        Assert.Equal(["1a Nonemployee compensation", "4 Federal income tax withheld"], PayrollTaxStatementDocument.TextsFor(form, bo, new Employer()).Boxes.Select(box => box.Label));
+
+        // Tips with no occupation are noted.
+        Assert.Single(filing.Notes, note => note.StartsWith("Cy", StringComparison.Ordinal) && note.Contains("box 1c", StringComparison.Ordinal));
+        Assert.Equal(["1c"], cy.ToCheck);
+        Assert.Equal((3m, 8600m), (filing.Boxes["3"], filing.Boxes["5"]));
+        Assert.Contains("IRIS", form.FilingInstructions, StringComparison.Ordinal);
+        Assert.Contains("iris", form.FilingUrl, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AnAmountTypedOnADraft_ReplacesTheFormulas_IsKeptWhenPreparedAgain_AndIsTakenBack()
     {
         await using var harness = await HarnessAsync();
@@ -199,8 +239,20 @@ public sealed class UnitedStatesFormsTests
         var second = await UpgradeAsync(harness, shipped);
         var w2 = await harness.RunAsync(services => services.GetRequiredService<ITaxFormManager>().FindByNameAsync(UnitedStatesTaxForms.FormW2), commit: false);
 
-        Assert.Contains(UnitedStatesTaxForms.FormW2, first);
+        Assert.Equal(UnitedStatesTaxFormsMigrations.Version2.Select(upgrade => upgrade.Form).Order(StringComparer.Ordinal), first.Order(StringComparer.Ordinal));
         Assert.Empty(second);
+
+        // The forms the site didn't touch are now what a new site gets.
+        var untouched = await harness.RunAsync(async services => (await services.GetRequiredService<ITaxFormManager>().GetAllAsync()).Where(form => form.Name != UnitedStatesTaxForms.FormW2).ToList(), commit: false);
+
+        Assert.All(untouched, form =>
+        {
+            var fresh = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, form.Name);
+
+            Assert.Equal(fresh.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)), form.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)));
+            Assert.Equal(fresh.Values.Select(value => (value.Name, value.Year, value.Amount)).Order(), form.Values.Select(value => (value.Name, value.Year, value.Amount)).Order());
+            Assert.Equal((fresh.Description, fresh.FilingInstructions, fresh.Checks.Count), (form.Description, form.FilingInstructions, form.Checks.Count));
+        });
 
         var box1 = w2.Fields.Single(field => field.Number == "1");
 
@@ -233,6 +285,13 @@ public sealed class UnitedStatesFormsTests
             if (upgrade is not null)
             {
                 form["Fields"] = new JsonArray([.. form["Fields"]!.AsArray().Where(field => !upgrade.Fields.Contains(field!["Number"]!.GetValue<string>())).Select(field => field!.DeepClone())]);
+
+                form["Values"] = new JsonArray([.. form["Values"]!.AsArray().Where(value => !(upgrade.Values.Contains(value!["Name"]!.GetValue<string>()) && !_shippedValues.Contains((value["Name"]!.GetValue<string>(), value["Year"]!.GetValue<int>())))).Select(value => value!.DeepClone())]);
+
+                foreach (var field in form["Fields"]!.AsArray().Where(field => upgrade.Labels.ContainsKey(field!["Number"]!.GetValue<string>())))
+                {
+                    field!["Label"] = upgrade.Labels[field["Number"]!.GetValue<string>()];
+                }
 
                 foreach (var field in form["Fields"]!.AsArray().Where(field => upgrade.Formulas.ContainsKey(field!["Number"]!.GetValue<string>())))
                 {

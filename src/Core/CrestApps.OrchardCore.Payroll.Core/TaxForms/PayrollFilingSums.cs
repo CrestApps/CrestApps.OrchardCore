@@ -10,6 +10,23 @@ namespace CrestApps.OrchardCore.Payroll.Core.TaxForms;
 /// </summary>
 public static class PayrollFilingSums
 {
+    /// <summary>
+    /// Gets the statements without those voided and their reversals, which cancel out. One whose other half is not among
+    /// them, such as a reversal in a later quarter, stays.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <returns>The statements left.</returns>
+    public static IReadOnlyList<PayStatement> WithoutVoided(IEnumerable<PayStatement> statements)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+
+        var all = statements.ToList();
+        var voided = all.Where(statement => statement.VoidOf is not null).Select(statement => statement.VoidOf).ToHashSet(StringComparer.Ordinal);
+        var cancelled = all.Where(statement => voided.Contains(statement.ItemId)).Select(statement => statement.ItemId).ToHashSet(StringComparer.Ordinal);
+
+        return [.. all.Where(statement => !cancelled.Contains(statement.ItemId) && (statement.VoidOf is null || !cancelled.Contains(statement.VoidOf)))];
+    }
+
     /// <summary>Gets the wages of a tax category of statements, from their pay code lines.</summary>
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes.</param>

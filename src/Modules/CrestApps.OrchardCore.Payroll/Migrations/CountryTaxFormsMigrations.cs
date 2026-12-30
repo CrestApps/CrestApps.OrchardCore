@@ -34,6 +34,29 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
             FilingInstructions = true,
             Description = "The wage and tax statement of each employee for a year (Form W-2) and their totals (Form W-3): wages, income tax, Social Security and Medicare wages and taxes, tips, the box 8, 10, 11 and 12 amounts of the pay codes that report to them, and the state and local wages and income tax of boxes 15 to 20 (W-3 boxes 16 to 19). An employee with no tax id on file is noted.",
         },
+
+        // The December 2026 Form 1099-NEC: tips, their occupations and overtime.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.Form1099Nec,
+            Fields = ["1b", "1c", "1d"],
+            Labels = new Dictionary<string, string>(StringComparer.Ordinal) { ["1"] = "1 Nonemployee compensation" },
+            Checks = true,
+            FilingInstructions = true,
+            Description = "Form 1099-NEC of each contractor paid at least the year's reporting threshold (2,000 from 2026, 600 before) or withheld on, and the Form 1096 count and totals: box 1 the contractor's payments, box 4 the backup withholding. A contractor with no tax id on file is noted.",
+        },
+
+        // Form 940's adjustments, Schedule A and the liability of each quarter.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.Form940,
+            Fields = ["A.guessed", "9", "10", "11", "16a", "16b", "16c", "16d", "17"],
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal) { ["12"] = "[8]" },
+            Values = ["CreditReduction.CA"],
+            Checks = true,
+            FilingInstructions = true,
+            Description = "The employer's annual federal unemployment (FUTA) return: payments to employees, the part exempt or over each person's wage base, the taxable wages, the tax at the federal rule's rate, the deposits and the balance.",
+        },
     ];
 
     public async Task<int> CreateAsync()

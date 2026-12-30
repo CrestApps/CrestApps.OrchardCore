@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -93,13 +94,7 @@ public static class QualifiedOvertime
         ArgumentNullException.ThrowIfNull(codes);
 
         // A voided statement and its reversal cancel out, whatever is worked out for each.
-        var all = statements.ToList();
-        var voided = all.Where(statement => statement.VoidOf is not null).Select(statement => statement.VoidOf).ToHashSet(StringComparer.Ordinal);
-        var cancelled = all.Where(statement => voided.Contains(statement.ItemId)).Select(statement => statement.ItemId).ToHashSet(StringComparer.Ordinal);
-
-        return all
-            .Where(statement => !cancelled.Contains(statement.ItemId) && (statement.VoidOf is null || !cancelled.Contains(statement.VoidOf)))
-            .Sum(statement => Of(statement, codes, profile));
+        return PayrollFilingSums.WithoutVoided(statements).Sum(statement => Of(statement, codes, profile));
     }
 
     /// <summary>

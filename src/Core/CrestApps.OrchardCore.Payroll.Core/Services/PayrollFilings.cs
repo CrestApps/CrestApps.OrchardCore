@@ -384,6 +384,7 @@ public sealed class PayrollFilingHandler : CatalogEntryHandlerBase<PayrollFiling
 /// </summary>
 public sealed class TaxLiabilityService : ITaxLiabilityService
 {
+    private readonly IEnumerable<ITaxLiabilityContributor> _contributors;
     private readonly PayStatementStore _statements;
     private readonly IEmployerManager _employers;
     private readonly ITaxDepositManager _deposits;
@@ -392,8 +393,10 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     /// <param name="statements">The statements.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="deposits">The deposits.</param>
-    public TaxLiabilityService(PayStatementStore statements, IEmployerManager employers, ITaxDepositManager deposits)
+    /// <param name="contributors">What adds taxes no pay statement has a line for.</param>
+    public TaxLiabilityService(PayStatementStore statements, IEmployerManager employers, ITaxDepositManager deposits, IEnumerable<ITaxLiabilityContributor> contributors)
     {
+        _contributors = contributors;
         _statements = statements;
         _employers = employers;
         _deposits = deposits;
@@ -429,16 +432,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
                     IncomeTaxCategories.ContractorWithholding => TaxLiabilityGroups.NonPayrollWithholding,
                     _ => TaxLiabilityGroups.Withholding,
                 };
-                var schedule = group == TaxLiabilityGroups.Unemployment
-                    ? DepositSchedules.Quarterly
-                    : employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(registration.DepositFrequency))?.DepositFrequency ?? DepositSchedules.Monthly;
-                var (start, end, due) = Period(schedule, statement.PayDate);
-                var period = new TaxLiabilityPeriod { EmployerId = employerId, Jurisdiction = jurisdiction, Group = group, Schedule = schedule, PeriodStart = start, PeriodEnd = end, DueDate = due, Currency = statement.Currency };
-
-                if (!periods.TryGetValue(period.Key, out var existing))
-                {
-                    periods[period.Key] = existing = period;
-                }
+                var existing = PeriodFor(jurisdiction, group, statement.PayDate, statement.Currency);
 
                 if (line.Payer == PayLinePayer.Employer)
                 {
@@ -448,6 +442,14 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
                 {
                     existing.EmployeeTaxes += line.Amount;
                 }
+            }
+        }
+
+        foreach (var contributor in _contributors)
+        {
+            foreach (var added in await contributor.ListAsync(employer, from, to, cancellationToken))
+            {
+                PeriodFor(added.Jurisdiction, added.Group, added.Day, employer.Currency).EmployerTaxes += added.Amount;
             }
         }
 
@@ -462,6 +464,23 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         }
 
         return [.. periods.Values.OrderBy(period => period.DueDate).ThenBy(period => period.Jurisdiction, StringComparer.Ordinal)];
+
+        // The deposit period of a day, added the first time a tax is owed for it.
+        TaxLiabilityPeriod PeriodFor(string jurisdiction, string group, DateOnly day, string currency)
+        {
+            var schedule = group == TaxLiabilityGroups.Unemployment
+                ? DepositSchedules.Quarterly
+                : employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(registration.DepositFrequency))?.DepositFrequency ?? DepositSchedules.Monthly;
+            var (start, end, due) = Period(schedule, day);
+            var period = new TaxLiabilityPeriod { EmployerId = employerId, Jurisdiction = jurisdiction, Group = group, Schedule = schedule, PeriodStart = start, PeriodEnd = end, DueDate = due, Currency = currency };
+
+            if (!periods.TryGetValue(period.Key, out var existing))
+            {
+                periods[period.Key] = existing = period;
+            }
+
+            return existing;
+        }
     }
 
     /// <summary>
@@ -557,10 +576,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
     private readonly IEnumerable<IPayrollFilingForm> _forms;
     private readonly ITaxFormManager _taxForms;
     private readonly TaxFormFunctionCatalog _functions;
-    private readonly PayStatementStore _statements;
-    private readonly IPayCodeManager _codes;
-    private readonly IPayProfileManager _profiles;
-    private readonly ITaxDepositManager _deposits;
     private readonly IEmployerManager _employers;
     private readonly IPayRunManager _runs;
     private readonly IClock _clock;
@@ -573,10 +588,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
     /// <param name="forms">The forms modules add in code.</param>
     /// <param name="taxForms">Taxation's tax forms; those of the Payroll source are filed here.</param>
     /// <param name="functions">The functions of the tax forms' formulas.</param>
-    /// <param name="statements">The statements.</param>
-    /// <param name="codes">The pay codes.</param>
-    /// <param name="profiles">The pay profiles.</param>
-    /// <param name="deposits">The deposits.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="runs">The pay runs.</param>
     /// <param name="clock">The clock.</param>
@@ -587,10 +598,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
         IEnumerable<IPayrollFilingForm> forms,
         ITaxFormManager taxForms,
         TaxFormFunctionCatalog functions,
-        PayStatementStore statements,
-        IPayCodeManager codes,
-        IPayProfileManager profiles,
-        ITaxDepositManager deposits,
         IEmployerManager employers,
         IPayRunManager runs,
         IClock clock,
@@ -601,10 +608,6 @@ public sealed class PayrollFilingService : IPayrollFilingService
         _forms = forms;
         _taxForms = taxForms;
         _functions = functions;
-        _statements = statements;
-        _codes = codes;
-        _profiles = profiles;
-        _deposits = deposits;
         _employers = employers;
         _runs = runs;
         _clock = clock;
@@ -1018,41 +1021,21 @@ public sealed class PayrollFilingService : IPayrollFilingService
         var (from, to) = definition.IsQuarterly
             ? (new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1), new DateOnly(filing.Year, ((filing.Quarter - 1) * 3) + 1, 1).AddMonths(3).AddDays(-1))
             : (new DateOnly(filing.Year, 1, 1), new DateOnly(filing.Year, 12, 31));
-        var employerId = employer.ItemId;
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft)
-            .OrderBy(statement => statement.PayDate)
-            .ToList();
-        var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
-
-        foreach (var profileId in statements.Select(statement => statement.ProfileId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
-        {
-            if (await _profiles.FindByIdAsync(profileId, cancellationToken) is { } profile)
-            {
-                profiles[profileId] = profile;
-            }
-        }
+        var context = await PayrollFilingContexts.ForPeriodAsync(_services, employer, filing, from, to, cancellationToken);
 
         filing.Boxes.Clear();
         filing.People.Clear();
         filing.Notes.Clear();
+        filing.Schedules.Clear();
         filing.PreparedBy = user?.Identity?.Name;
         filing.PreparedUtc = _clock.UtcNow;
 
-        await definition.PrepareAsync(new PayrollFilingContext
+        await definition.PrepareAsync(context, cancellationToken);
+
+        foreach (var contributor in _services.GetServices<IPayrollFilingContributor>())
         {
-            Employer = employer,
-            Filing = filing,
-            From = from,
-            To = to,
-            Statements = statements,
-            Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
-            Profiles = profiles,
-            Deposits = await _deposits.ListAsync(employerId, from, to, cancellationToken),
-            Services = _services,
-        }, cancellationToken);
+            await contributor.ContributeAsync(context, cancellationToken);
+        }
     }
 }
 

@@ -245,7 +245,7 @@
         {
           "Name": "US-940",
           "DisplayName": "Form 940 (annual federal unemployment return)",
-          "Description": "The employer's annual federal unemployment (FUTA) return: payments to employees, the part exempt or over each person's wage base, the taxable wages, the tax at the federal rule's rate, the deposits and the balance.",
+          "Description": "The employer's annual federal unemployment (FUTA) return: payments to employees, the part exempt or over each person's wage base, the taxable wages, the tax at the federal rule's rate, the adjustments with the credit reduction of Schedule A, the deposits, the balance and the liability of each quarter.",
           "Source": "Payroll",
           "Jurisdiction": "US",
           "Period": "Year",
@@ -264,9 +264,29 @@
               "Name": "Rate",
               "Year": 2011,
               "Amount": 0.6
+            },
+            {
+              "Name": "CreditReduction.CA",
+              "Year": 2026,
+              "Amount": 0.015
             }
           ],
-          "Checks": [],
+          "FilingInstructions": "Lines 9 and 10 depend on what your states excluded and on when you paid them, which payroll doesn't know: work them out with the worksheet in the form's instructions and type them on the draft. Lines 16a to 17 are filled only when line 12 is more than 500. Attach Schedule A when it is listed on this page.",
+          "FilingUrl": "https://www.irs.gov/forms-pubs/about-form-940",
+          "Checks": [
+            {
+              "Condition": "CREDITREDUCTIONRATES()",
+              "Note": "The form has no credit reduction rates for this year, so line 11 is 0. Schedule A of the year lists the states: add a yearly value for each, such as CreditReduction.CA with 0.015, or one state with 0 when there are none.",
+              "PerRecipient": false,
+              "Field": null
+            },
+            {
+              "Condition": "[A.guessed] = 0",
+              "Note": "{0}: some pay has no state unemployment tax, so Schedule A counts it in the state of the work site. Check that it is right.",
+              "PerRecipient": true,
+              "Field": null
+            }
+          ],
           "Fields": [
             {
               "Number": "5",
@@ -274,6 +294,15 @@
               "Level": "Recipient",
               "Formula": "GREATEST(0, WAGES('Unemployment') - COALESCE(RULE('US-FUTA', 'WageBase'), VALUE('WageBase')))",
               "AddToFiling": true,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "A.guessed",
+              "Label": "Schedule A: the state is that of the work site",
+              "Level": "Recipient",
+              "Formula": "IF(STATEGUESSED(), 1, 0)",
+              "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"
             },
@@ -323,10 +352,40 @@
               "Print": "Never"
             },
             {
+              "Number": "9",
+              "Label": "9 Adjustment when all the taxable wages were excluded from state unemployment tax",
+              "Level": "Filing",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "10",
+              "Label": "10 Adjustment when some were excluded, or state unemployment tax was paid late",
+              "Level": "Filing",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "11",
+              "Label": "11 Credit reduction (Schedule A)",
+              "Level": "Filing",
+              "Formula": "IF([9] > 0, 0, CREDITREDUCTION())",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
               "Number": "12",
               "Label": "12 Total FUTA tax after adjustments",
               "Level": "Filing",
-              "Formula": "[8]",
+              "Formula": "[8] + [9] + [10] + [11]",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"
@@ -354,6 +413,51 @@
               "Label": "15 Overpayment",
               "Level": "Filing",
               "Formula": "GREATEST(0, [13] - [12])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "16a",
+              "Label": "16a Tax liability of quarter 1",
+              "Level": "Filing",
+              "Formula": "IF([12] > 500, ROUND(FUTAWAGES(1) * COALESCE(RULE('US-FUTA', 'Rate'), VALUE('Rate')) / 100, 2), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "16b",
+              "Label": "16b Tax liability of quarter 2",
+              "Level": "Filing",
+              "Formula": "IF([12] > 500, ROUND(FUTAWAGES(2) * COALESCE(RULE('US-FUTA', 'Rate'), VALUE('Rate')) / 100, 2), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "16c",
+              "Label": "16c Tax liability of quarter 3",
+              "Level": "Filing",
+              "Formula": "IF([12] > 500, ROUND(FUTAWAGES(3) * COALESCE(RULE('US-FUTA', 'Rate'), VALUE('Rate')) / 100, 2), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "16d",
+              "Label": "16d Tax liability of quarter 4, with lines 9 to 11",
+              "Level": "Filing",
+              "Formula": "IF([12] > 500, [12] - [16a] - [16b] - [16c], 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "17",
+              "Label": "17 Total tax liability for the year",
+              "Level": "Filing",
+              "Formula": "[16a] + [16b] + [16c] + [16d]",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"
@@ -955,7 +1059,7 @@
         {
           "Name": "US-1099NEC",
           "DisplayName": "Forms 1099-NEC and 1096 (nonemployee compensation)",
-          "Description": "Form 1099-NEC of each contractor paid at least the year's reporting threshold (2,000 from 2026, 600 before) or withheld on, and the Form 1096 count and totals: box 1 the contractor's payments, box 4 the backup withholding. A contractor with no tax id on file is noted.",
+          "Description": "Form 1099-NEC of each contractor paid at least the year's reporting threshold or withheld on, and the Form 1096 count and totals: box 1a the contractor's payments, boxes 1b to 1d the tips with their occupation codes and the overtime in them (from 2026), box 4 the backup withholding. A contractor with no tax id on file is noted.",
           "Source": "Payroll",
           "Jurisdiction": "US",
           "Period": "Year",
@@ -976,16 +1080,55 @@
               "Amount": 2000
             }
           ],
-          "Checks": [],
+          "FilingInstructions": "Give each contractor their copy and file the forms with the Internal Revenue Service. An employer with 10 or more information returns of all kinds together files them electronically, and from January 1, 2027 the only way to do so is the Information Returns Intake System (IRIS), which needs a Transmitter Control Code: ask for it early, because it can take 45 business days. On paper, Form 1096 goes with the forms.",
+          "FilingUrl": "https://www.irs.gov/filing/e-file-information-returns-with-iris",
+          "Checks": [
+            {
+              "Condition": "[1b] <= 0 OR LEN(TIPPEDOCCUPATIONS()) > 0",
+              "Note": "{0}: tips are reported in box 1b, but the pay profile has no tipped occupation for box 1c.",
+              "PerRecipient": true,
+              "Field": "1c"
+            }
+          ],
           "Fields": [
             {
               "Number": "1",
-              "Label": "1 Nonemployee compensation",
+              "Label": "1a Nonemployee compensation",
               "Level": "Recipient",
               "Formula": "GROSS()",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Always"
+            },
+            {
+              "Number": "1b",
+              "Label": "1b Cash tips included in box 1a",
+              "Level": "Recipient",
+              "Formula": "IF(FILINGYEAR() >= 2026, LEAST([1], PAYKIND('Tips')), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "WhenNotZero",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "1c",
+              "Label": "1c Treasury Tipped Occupation Codes",
+              "Level": "Recipient",
+              "Formula": "IF([1b] > 0, TIPPEDOCCUPATIONS(), '')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "WhenNotZero",
+              "IsText": true
+            },
+            {
+              "Number": "1d",
+              "Label": "1d Overtime compensation included in box 1a",
+              "Level": "Recipient",
+              "Formula": null,
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": true,
+              "Print": "WhenNotZero",
+              "CanBeCorrected": true
             },
             {
               "Number": "4",

@@ -79,7 +79,7 @@ internal static class PayrollTaxFormRecipes
     /// <summary>
     /// Prepares a filing of a form from statements, without a site: the people, the boxes and the notes.
     /// </summary>
-    public static PayrollFiling Prepare(TaxForm form, IReadOnlyList<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, int year, int quarter = 0, Employer employer = null, IReadOnlyDictionary<string, EmployeePayProfile> profiles = null, IReadOnlyList<TaxDeposit> deposits = null)
+    public static PayrollFiling Prepare(TaxForm form, IReadOnlyList<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes, int year, int quarter = 0, Employer employer = null, IReadOnlyDictionary<string, EmployeePayProfile> profiles = null, IReadOnlyList<TaxDeposit> deposits = null, IReadOnlyDictionary<string, IReadOnlyList<string>> workJurisdictions = null, IList<PayrollFilingCorrection> corrections = null)
     {
         var formulas = TaxFormFormulas.Compile(form, PayrollFunctions(), new PassThroughStringLocalizer<TaxForm>(), out var errors);
 
@@ -88,7 +88,7 @@ internal static class PayrollTaxFormRecipes
         var (from, to) = quarter > 0
             ? (new DateOnly(year, ((quarter - 1) * 3) + 1, 1), new DateOnly(year, ((quarter - 1) * 3) + 1, 1).AddMonths(3).AddDays(-1))
             : (new DateOnly(year, 1, 1), new DateOnly(year, 12, 31));
-        var filing = new PayrollFiling { Form = form.Name, Year = year, Quarter = quarter };
+        var filing = new PayrollFiling { Form = form.Name, Year = year, Quarter = quarter, Corrections = corrections ?? [] };
 
         PayrollTaxFormFiling.Prepare(formulas, new PayrollFilingContext
         {
@@ -100,6 +100,7 @@ internal static class PayrollTaxFormRecipes
             Codes = codes,
             Profiles = profiles ?? new Dictionary<string, EmployeePayProfile>(),
             Deposits = deposits ?? [],
+            WorkJurisdictions = workJurisdictions ?? new Dictionary<string, IReadOnlyList<string>>(),
             Services = new ServiceCollection().BuildServiceProvider(),
         }, []);
 

@@ -5,6 +5,13 @@
 @{
     var filing = Model.Filing;
 }
+@functions {
+    // A cell of a table that goes with the form: a number with the decimals it was written with, a text as it is.
+    private static string Shown(string cell)
+        => decimal.TryParse(cell, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var amount) && cell.Contains('.', StringComparison.Ordinal)
+            ? amount.ToString("N" + (cell.Length - cell.IndexOf('.', StringComparison.Ordinal) - 1).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentCulture)
+            : cell;
+}
 
 <zone Name="Title">
     <breadcrumb name="PayrollFilingsDetails" title="@T["{0} {1}", Model.FormName, filing.Period]">
@@ -122,6 +129,54 @@
                         </tr>
                     }
                 </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@foreach (var schedule in filing.Schedules)
+{
+    <div class="card mb-3" data-schedule="@schedule.Name">
+        <div class="card-header">@schedule.Title</div>
+        <div class="card-body table-responsive">
+            @if (!string.IsNullOrEmpty(schedule.Note))
+            {
+                <p class="hint">@schedule.Note</p>
+            }
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@schedule.RowTitle</th>
+                        @foreach (var column in schedule.Columns)
+                        {
+                            <th scope="col" class="text-end">@column</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in schedule.Rows)
+                    {
+                        <tr>
+                            <th scope="row" class="fw-normal">@row.Label</th>
+                            @foreach (var amount in row.Amounts)
+                            {
+                                <td class="text-end">@Shown(amount)</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+                @if (schedule.Totals.Count > 0)
+                {
+                    <tfoot>
+                        <tr>
+                            <th scope="row">@T["Total"]</th>
+                            @foreach (var amount in schedule.Totals)
+                            {
+                                <td class="text-end fw-semibold">@Shown(amount)</td>
+                            }
+                        </tr>
+                    </tfoot>
+                }
             </table>
         </div>
     </div>

@@ -181,6 +181,9 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets the notes the form found, such as a person with no tax id.</summary>
     public IList<string> Notes { get; set; } = [];
 
+    /// <summary>Gets or sets the tables that go with the form, such as Form 940's Schedule A.</summary>
+    public IList<PayrollFilingSchedule> Schedules { get; set; } = [];
+
     /// <summary>
     /// Gets or sets the amounts a person typed on the draft in place of what the form worked out: they are kept when the
     /// draft is prepared again, and an amendment starts with them.

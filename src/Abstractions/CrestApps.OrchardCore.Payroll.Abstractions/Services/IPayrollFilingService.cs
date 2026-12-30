@@ -121,6 +121,9 @@ public sealed class PayrollFilingContext
     /// <summary>Gets the pay profiles of the people in the statements, by id.</summary>
     public required IReadOnlyDictionary<string, EmployeePayProfile> Profiles { get; init; }
 
+    /// <summary>Gets the jurisdictions of the work site of the people in the statements, by pay profile.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> WorkJurisdictions { get; init; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
     /// <summary>Gets the deposits of the period.</summary>
     public required IReadOnlyList<TaxDeposit> Deposits { get; init; }
 

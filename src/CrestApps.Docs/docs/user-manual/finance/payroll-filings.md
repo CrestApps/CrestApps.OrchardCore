@@ -94,6 +94,27 @@ Each pay run records it with the overtime line, so there's nothing to do. Three 
 - Overtime paid before the site recorded it: the filing works it out from the hours and rates of each pay period, names the person in a note and marks them *Check 12TT*. Compare it with your records and type the right amount if it differs.
 - Overtime of someone paid a salary, or entered as an amount with no hours: marked the same way, because the hours of the week aren't on the pay run.
 
+### Tips and overtime on Form 1099-NEC
+
+From 2026, a contractor's Form 1099-NEC has three more boxes. Their amounts are part of box 1a, never on top of it:
+
+- **1b** the cash tips, from pay codes of the kind Tips.
+- **1c** the tipped occupation, from the contractor's pay profile. When it's missing, the filing says so.
+- **1d** the overtime. Payroll doesn't know a contractor's hours, so enter it with a pay code whose form boxes list `US-1099NEC:1d`, or type it on the draft.
+
+An employer with 10 or more information returns files them electronically, and from January 1, 2027 only through the Internal Revenue Service's Information Returns Intake System (IRIS). The filing links to it.
+
+### Form 940 credit reduction and Schedule A
+
+A state that owes the federal unemployment fund raises the federal unemployment tax of its employers. Form 940 works it out on line 11: each person's first 7,000 of the year, in the order they were paid, counted in the state they were taxed in, times the state's rate. For 2026 the only state is California, with 1.5%: one person paid 50,000 there owes 42.00 at the regular 0.6% and 105.00 more.
+
+- When people worked in more than one state, or in one with a reduction, the filing shows **Schedule A** to attach.
+- The states and rates are yearly values of the form, such as `CreditReduction.CA`. The Department of Labor sets them each November. When a year has none, the filing says so: add them on the **Tax forms** page.
+- Pay with no state unemployment tax counts in the state of the person's work site, and the filing names the person so you can check it.
+- The reduction is owed with the fourth quarter's deposit, due January 31, and shows on **Tax liabilities**.
+- Lines 9 and 10 depend on the wages your states excluded and on when you paid them. Work them out with the form's instructions and type them on the draft.
+- Lines 16a to 17, the liability of each quarter, are filled only when line 12 is over 500.
+
 To correct a filed form, open it and choose **Amend**: a new draft that says *Corrects the filing of* the period, with a link to the filing, is prepared from the statements as they are now. File it and mark it as filed: only then is the first filing marked **Amended**, and the list tags the correction **Amendment**.
 
 Here is how a form is amended:

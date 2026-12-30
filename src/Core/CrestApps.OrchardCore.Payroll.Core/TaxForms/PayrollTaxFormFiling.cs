@@ -238,6 +238,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             Employer = context.Employer,
             To = context.To,
             Profiles = context.Profiles,
+            WorkJurisdictions = context.WorkJurisdictions,
         };
 
     // Whether a typed amount is for a field of a person's statement or, with no person, of the filing.

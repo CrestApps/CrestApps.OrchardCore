@@ -33,6 +33,9 @@ public sealed record PayrollTaxFormData
     /// <summary>Gets the pay profiles of the people in the statements, by id.</summary>
     public IReadOnlyDictionary<string, EmployeePayProfile> Profiles { get; init; } = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
 
+    /// <summary>Gets the jurisdictions of the people's work sites, by pay profile.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> WorkJurisdictions { get; init; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
     /// <summary>
     /// Gets the pay profile of the person the statements are of, for a recipient field; <see langword="null"/> for a
     /// filing field or a person whose profile is gone.
