@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Taxation;
 using Microsoft.Extensions.DependencyInjection;
@@ -135,7 +136,7 @@ public sealed class CanadaRemittanceTests
                             RemittedTo = line.CollectedBy == line.Jurisdiction ? null : line.CollectedBy,
                             Payer = line.Payer == IncomeTaxPayer.Employer ? PayLinePayer.Employer : PayLinePayer.Employee,
                             TaxableWages = line.TaxableIncome,
-                            Amount = line.Amount,
+                            Amount = Math.Round(line.Amount, 2, MidpointRounding.AwayFromZero),
                         }),
                     ],
                 });
@@ -222,6 +223,12 @@ public sealed class CanadaRemittanceTests
 
                 return await services.GetRequiredService<ITaxLiabilityService>().SuggestSchedulesAsync(setup.EmployerId, 2028);
             });
+
+        // The rule says that the CRA collects Ontario's tax.
+        await harness.RunAsync(async services =>
+        {
+            await services.GetRequiredService<IIncomeTaxRuleManager>().CreateAsync(ShippedTaxRules.Read("canada-2026").Rules.First(rule => rule.TaxCode == "CA-ON-PIT"));
+        });
 
         // The amounts aren't shipped, so nothing is suggested without them.
         Assert.Empty(await SuggestAsync(new()));

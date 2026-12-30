@@ -43,10 +43,10 @@ public sealed class CanadaLeviesTests
 
     [Theory]
     [InlineData(2, 0, null, 0, 2)]
-    [InlineData(2, 400_000, 1_000_000, 0, 1.2)]
-    [InlineData(1, 0, 1_000_000, 4_000, 0.6)]
-    [InlineData(2, 400_000, 300_000, 0, 0)]
-    [InlineData(1, 0, 1_000_000, 50_000, 0)]
+    [InlineData(2, 400_000, 1_000_000d, 0, 1.2)]
+    [InlineData(1, 0, 1_000_000d, 4_000, 0.6)]
+    [InlineData(2, 400_000, 300_000d, 0, 0)]
+    [InlineData(1, 0, 1_000_000d, 50_000, 0)]
     public void TheAccrualRate_SpreadsTheExemptionAndTheCreditOverTheEstimatedPayroll(double rate, double exemption, double? estimate, double credit, double expected)
     {
         var levy = Levy(CanadaLevies.Ontario, 2026, (decimal)rate, (decimal)exemption, (decimal?)estimate, (decimal)credit);
@@ -140,6 +140,7 @@ public sealed class CanadaLeviesTests
         {
             ItemId = "employer",
             Name = "Maple Works",
+            Currency = "CAD",
             Registrations = [new EmployerTaxRegistration { Jurisdiction = "CA" }, new EmployerTaxRegistration { Jurisdiction = "CA-ON" }, new EmployerTaxRegistration { Jurisdiction = "CA-BC" }],
         };
 
@@ -166,18 +167,23 @@ public sealed class CanadaLeviesTests
         shipped.Rules.AddRange(Rules());
 
         var step = new TaxesPayCalculationStep([shipped.Provider()], Options.Create(categories), services, new PassThroughStringLocalizer<TaxesPayCalculationStep>());
-        var code = new PayCode { ItemId = "regular", Code = "REG", Class = PayCodeClass.Earning };
+        var code = new PayCode { ItemId = "regular", Code = "REG", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Regular };
+        var settings = PayrollPayCodeSettingsExtensions.DefaultsFor(code);
+
+        settings.TaxTreatment[IncomeTaxCategories.IncomeTax] = PayCodeTaxTreatment.Taxed;
+        settings.TaxTreatment[IncomeTaxCategories.SocialInsurance] = PayCodeTaxTreatment.Taxed;
+        code.Put(settings);
+
         var context = new PayCalculationContext
         {
             Employer = employer,
             Profile = new EmployeePayProfile { StaffMemberId = "lee" },
             PayDate = payDate,
-            Currency = "CAD",
             WorkJurisdictions = ["CA", province],
             HomeJurisdictions = ["CA", province],
+            Codes = new Dictionary<string, PayCode> { [code.ItemId] = code },
         };
 
-        context.PayCodes[code.ItemId] = code;
         context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = code.ItemId, Amount = 5000m });
 
         await step.ExecuteAsync(context, TestContext.Current.CancellationToken);

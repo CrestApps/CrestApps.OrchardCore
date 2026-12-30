@@ -205,7 +205,7 @@ public sealed class CanadaRecordOfEmploymentTests
         var other = CalendarTestHarness.User("other", PayrollPermissionTemplates.For(PayrollPermissions.ExportPayrollData, "fabrikam").Name);
         var exporter = CalendarTestHarness.User("exporter", PayrollPermissionTemplates.For(PayrollPermissions.ExportPayrollData, employer.ItemId).Name);
 
-        Assert.Empty((await ExportAsync(other))["Records"]!.AsArray());
+        Assert.Null(await ExportAsync(other));
 
         var step = await ExportAsync(exporter);
         var exported = Assert.Single(step["Records"]!.AsArray())!.AsObject();
@@ -241,7 +241,7 @@ public sealed class CanadaRecordOfEmploymentTests
 
                 await source.ProcessDeploymentStepAsync(new RecordsOfEmploymentDeploymentStep(), result);
 
-                return Assert.Single(result.Steps.OfType<JsonObject>());
+                return result.Steps.OfType<JsonObject>().SingleOrDefault();
             }, commit: false);
 
         async Task<RecordOfEmployment> ImportAsync()
