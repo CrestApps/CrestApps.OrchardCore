@@ -1,0 +1,14 @@
+@model IncomeTaxUpdatesRowViewModel
+
+@if (Model.Set.New > 0)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-circle-plus text-primary me-1" aria-hidden="true"></i>@T["{0} to add", Model.Set.New]</span>
+}
+@if (Model.Set.Different > 0)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-code-compare text-warning me-1" aria-hidden="true"></i>@T["{0} different on this site", Model.Set.Different]</span>
+}
+@if (Model.Set.New == 0 && Model.Set.Different == 0)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["Up to date"]</span>
+}

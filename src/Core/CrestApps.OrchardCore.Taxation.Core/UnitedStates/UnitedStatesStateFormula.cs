@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using OrchardCore.Localization;
@@ -330,7 +331,9 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
 
             taxable = Midpoint(Math.Max(0m, taxable));
 
-            var tax = await BracketTaxAsync(taxable, cancellationToken) + (taxable * LocalRate() / 100m);
+            var tax = await BracketTaxAsync(taxable, cancellationToken)
+                + (taxable * LocalRate() / 100m)
+                + (_annual * (IncomeTaxLocalCodes.RateOf(_context.Rule, _context.Election, IncomeTaxLocalCodes.WageRate) ?? 0m) / 100m);
 
             if (Parameter(UnitedStatesStateFormulaKeys.RoundTaxTo) is { } to && to > 0)
             {
@@ -441,9 +444,11 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
                 return ofStatus;
             }
 
-            return _context.Value(UnitedStatesStateCertificates.Fields.LocalCode) is { } code && parameters?.TryGetValue($"{UnitedStatesStateFormulaKeys.LocalRate}.{code}", out var rate) == true
-                ? rate
-                : _context.Parameter(UnitedStatesStateFormulaKeys.LocalRate);
+            var home = IncomeTaxLocalCodes.RateOf(_context.Rule, _context.Election, IncomeTaxLocalCodes.Rate);
+            var work = IncomeTaxLocalCodes.RateOf(_context.Rule, _context.Election, IncomeTaxLocalCodes.WorkRate);
+
+            // Of the two places' rates, the higher.
+            return home is null && work is null ? _context.Parameter(UnitedStatesStateFormulaKeys.LocalRate) : Math.Max(home ?? 0m, work ?? 0m);
         }
 
         private decimal PercentDeduction(int allowances)

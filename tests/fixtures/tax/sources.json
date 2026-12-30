@@ -4060,6 +4060,99 @@
       "pages": 1
     },
     {
+      "id": "us-mo-stlouis-calendar",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Tax Due Dates (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/calendar.cfm",
+      "sha256": "8ac7b4201c6365b9cac71bb2913d07e2fd57e233f583c5dd6820dc8b0b317f80",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-forms-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Earnings Tax Forms and Documents (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/index.cfm",
+      "sha256": "db33d16ab65858315c1ecdeee6fdcda393205b2ae962d2d5f86cd1b485376316",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-individual-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Individual Earnings Tax Information (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/individual-earnings-tax-info.cfm",
+      "sha256": "28ca12934e8dda74c96a675556626d201c15807c4807e4ec2116c47f0dfab3ba",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-payroll-page",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Employer Withholding and Payroll Expense Tax Information (web page)",
+      "edition": "as fetched 2026-12-30, no edition date and no end date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/payroll-tax-info.cfm",
+      "sha256": "b75f42b1890513cf10b280dbbfff217ea37566474276a7d0d3edf0152f2a71ee",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-taxable-items",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Taxable and Non-Taxable Items (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/taxable-items.cfm",
+      "sha256": "8e207277258baeb89ee31b247e9617841c4a2c7f1192c8eaa6fc6598f5276e23",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-mo-stlouis-w10p10-2026",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "Form W-10, Employer's Quarterly Earnings Tax Return of Taxes Withheld, and Form P-10, Payroll Expense Tax Quarterly Return, with instructions",
+      "edition": "v.2026",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/upload/W10P10_2026.pdf",
+      "sha256": "5adf0f6488b76505b5499da8ade1c24e6385214a46125d0f8167330595bc1087",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mo-stlouis-w2-specs",
+      "jurisdictions": [
+        "US-MO"
+      ],
+      "agency": "City of St. Louis, Collector of Revenue",
+      "title": "W-2 Reporting Specifications (web page)",
+      "edition": "as fetched 2026-12-30, no edition date",
+      "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/w2-specifications.cfm",
+      "sha256": "2fa94cf7f5b45f8f4c3b8d143c9dacfca4bddb2baa397a0afc5a4cc7b19f15a3",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-mo-tables-2026",
       "jurisdictions": [
         "US-MO"
@@ -5547,6 +5640,105 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-or-metro-multnomah-opt-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Employee OPT IN/OUT Form, Metro/MultCo OPT",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://multco.us/file/metro_&_multnomah_county_opt_form_2026_-_english-2/download",
+      "sha256": "4ec5155b13c77675c1e2fe39e8765cb572165817d3bfa54b99db198af4bbde8d",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-metro-opt-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Metro (Oregon)",
+      "title": "Employee OPT IN/OUT Form, Metro SHS tax, with 2026 tax tables",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://www.oregonmetro.gov/sites/default/files/2026-09/-2026-shs-tax-metro-opt-in-out-form-english-20240104_a11y.pdf",
+      "sha256": "dcfc094fd6f075eb167c683d125f3caa99922312f8be7b83e4c6495de118af57",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-metro-shs-faq",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Metro (Oregon)",
+      "title": "Supportive Housing Services taxes frequently asked questions (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.oregonmetro.gov/what-metro-does/housing-and-homelessness/supportive-housing-services/pay-my-shs-taxes/shs-taxes-faq",
+      "sha256": "d2590f95a6afd3896e2a1565cc75b8b5bec448e3816187e6395849c4e76f4f85",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-or-metro-shs-handbook-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Metro (Oregon)",
+      "title": "Metro Supportive Housing Services Income Tax: Employer Withholding Requirements",
+      "edition": "2026, updated 12/30/25",
+      "url": "https://www.oregonmetro.gov/sites/default/files/2026-01/metro-employer-handbook-2026.pdf",
+      "sha256": "d2652373d8419f5ccb185c7e186329a45141523224518ffdccda906448b0e5bf",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-multnomah-pfa-code",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Preschool For All Personal Income Tax, Multnomah County Code chapter 11",
+      "edition": "S-1 2023",
+      "url": "https://multco.us/file/preschool_for_all_personal_income_tax_code/download",
+      "sha256": "bbd8982dc8687b0b1fe11c052d0d9c7e1496a57a40e7687129c7a6064df6bb2d",
+      "fetched": "2026-12-30",
+      "pages": 44
+    },
+    {
+      "id": "us-or-multnomah-pfa-handbook-2026",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Preschool For All Personal Income Tax: employer handbook (docx)",
+      "edition": "2026",
+      "url": "https://multco.us/file/employer_handbook_pfa_2026/download",
+      "sha256": "93d02609b482cef3dbd88af2016b3db5ccf0dd11f8f4a316aea3ab119d1a4057",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-multnomah-pfa-page",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "Multnomah County",
+      "title": "Multnomah County Preschool For All Personal Income Tax (web page)",
+      "edition": "as fetched 2026-12-30, changed in December 2026",
+      "url": "https://multco.us/info/multnomah-county-preschool-all-personal-income-tax",
+      "sha256": "a2e959e677bfda863b35807039deaae91899308365d42971cef2123cd5ff93a5",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-or-or-w-4-2026",
       "jurisdictions": [
         "US-OR"
@@ -5610,6 +5802,45 @@
       "url": "https://www.oregon.gov/dor/programs/businesses/pages/withholding-and-payroll-tax.aspx",
       "sha256": "f26c214637f455a73478ff410fddba2d38d47bcdd59642d3167c017a85d9ac88",
       "fetched": "2026-12-29",
+      "pages": 1
+    },
+    {
+      "id": "us-or-portland-personal-tax-page",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Portland, Revenue Division",
+      "title": "Personal Income Tax Filing and Payment Information (web page)",
+      "edition": "as fetched 2026-12-30, thresholds for 2026 and 2027",
+      "url": "https://www.portland.gov/revenue/shs",
+      "sha256": "9a8a91425f3ab9f2080354bec00124983eef64601f83810214f9b6a4e1cce4fa",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-or-portland-w2-specs",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Portland, Revenue Division",
+      "title": "Specifications for Filing Forms W-2 Electronically",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.portland.gov/revenue/documents/specifications-filing-forms-w-2-electronically/download",
+      "sha256": "7728257091cc94dcd61f0fb5f5d59828eb900c4ea712aaf6b16738117ed4b4c3",
+      "fetched": "2026-12-30",
+      "pages": 6
+    },
+    {
+      "id": "us-or-portland-withholding-page",
+      "jurisdictions": [
+        "US-OR"
+      ],
+      "agency": "City of Portland, Revenue Division",
+      "title": "Personal Income Tax Withholding Information for Employers/Payroll Providers (web page)",
+      "edition": "as fetched 2026-12-30, no end date",
+      "url": "https://www.portland.gov/revenue/withholding",
+      "sha256": "178c10182843fe293ad166339fecd01b07ee7c547fc29fd2321c40f89d68991b",
+      "fetched": "2026-12-30",
       "pages": 1
     },
     {
@@ -5683,6 +5914,19 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-pa-act32-manual",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Act 32 of 2008 Policy and Procedure Manual",
+      "edition": "March 2020",
+      "url": "https://dced.pa.gov/download/act-32-of-2008-procedure-manual/?wpdmdl=56767",
+      "sha256": "580309fd1e67e62e7515499f29af8f8b3306818fcb75bdb26b328d2aaa22ff87",
+      "fetched": "2026-12-30",
+      "pages": 113
+    },
+    {
       "id": "us-pa-dpo05-2026",
       "jurisdictions": [
         "US-PA"
@@ -5696,6 +5940,32 @@
       "pages": 7,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-eit-quarterly-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Employer Quarterly Return, Local Earned Income Tax Withholding (CLGS-32-5)",
+      "edition": "06-13",
+      "url": "https://dced.pa.gov/download/employer-quarterly-return-local-income-tax-pdf/?wpdmdl=57772",
+      "sha256": "310ebd0abeeaec5db0a65802f55ad64500675dd30db83aa88b6a002afae30227",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-pa-eit-w2r-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "W2-R Annual Reconciliation of Earned Income Tax Withheld",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/download/w2r-annual-reconciliation-earned-income-tax-pdf/?wpdmdl=57776",
+      "sha256": "8c9a607ac472c69605cb1926804b8dc43d09d4654126d46e2c89f326895dae4e",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-pa-highlights",
@@ -5713,6 +5983,45 @@
       "effectiveTo": "2027-12-31"
     },
     {
+      "id": "us-pa-local-withholding-faq",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Withholding Tax FAQs (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/local-government/local-income-tax-information/local-withholding-tax-faqs/",
+      "sha256": "5de9738200a95c951c332913e5749067e76d2db671b6222cfb2dcb50d82c4169",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-lst-exemption-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Services Tax Exemption Certificate",
+      "edition": "10-07",
+      "url": "https://dced.pa.gov/download/taxpayer-application-for-exemption-from-local-services-tax-lst/?wpdmdl=56757",
+      "sha256": "e20b0bb6ac18aa316bd66f60e7d6d87cf473316db4a2294781a5f8089e2096d7",
+      "fetched": "2026-12-30",
+      "pages": 2
+    },
+    {
+      "id": "us-pa-lst-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Local Services Tax (web page, Act 7 of 2007)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/local-government/local-income-tax-information/local-services-tax/",
+      "sha256": "63a8e6b0526433ac62f4e7e9c751f169af6be60aa7ec9084c4a8b8ca41b82e11",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-pa-payroll-memo-26-01",
       "jurisdictions": [
         "US-PA"
@@ -5726,6 +6035,144 @@
       "pages": 4,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-monthly-2026",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, monthly",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20251024095210/Wage-Tax-2026-monthly-due-dates.pdf",
+      "sha256": "c7c718f524cae7c703ca19fe94f35f5633552ec31b8690271e48192455e5a92f",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-semimonthly-2026",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, semi-monthly",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20251031120120/2026-Wage-Tage-semi-monthly-tax-due-dates.pdf",
+      "sha256": "a95444aa80c59b1109460f89a48f91c70d3d9ceb2a1f44e9fb3cbede46b51015",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-philadelphia-due-weekly-2026",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "2026 Wage Schedule, weekly, first and second quarter (revised)",
+      "edition": "2026",
+      "url": "https://www.phila.gov/media/20260204104728/2026-Wage-Tax-weekly-due-dates-Q1-and-Q2-revised.pdf",
+      "sha256": "5365572368baca3a4ffce5c58a6dbb813ea1fee0e93148146a001e720764a5a6",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-06-30"
+    },
+    {
+      "id": "us-pa-philadelphia-earnings-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Earnings Tax (employees) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/income-taxes/earnings-tax-employees/",
+      "sha256": "90253074a6194d11bc08fe5fa890e20ad3f5af320a8991199e834b37c3230bd2",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-philadelphia-rate-history",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Tax Rate History (web page), Wage Tax and Earnings Tax",
+      "edition": "as fetched 2026-12-30; lists the scheduled rates up to July 1, 2029",
+      "url": "https://www.phila.gov/departments/department-of-revenue/forms-documents/regulations-rulings/tax-rate-history/",
+      "sha256": "2cb3028c68faecdcadb91df024b2c7bbe2a5b8db28898ddaf04205dbad7e826b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2025-07-01"
+    },
+    {
+      "id": "us-pa-philadelphia-refund-2025",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax refund petition 2025, commission employees, form and instructions",
+      "edition": "2025",
+      "url": "https://www.phila.gov/media/20260318093206/Fillable-Philadelphia-Wage-Tax-refund-2025-form-and-instructions-for-commissioned-employees.pdf",
+      "sha256": "3d446a3305306d6359fbc172fbb29904654ae61b51fb882a23ae0548bb312c6b",
+      "fetched": "2026-12-30",
+      "pages": 3
+    },
+    {
+      "id": "us-pa-philadelphia-regulations",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Income Tax Regulations (compiled)",
+      "edition": "January 2020",
+      "url": "https://www.phila.gov/media/20200131115216/Philadelphia-Income-Tax-Regulations-compiled-2020-january.pdf",
+      "sha256": "82026b8571abbb0862255195bd9d3c1ddaeedd7e50c5e36fac6d1d4887656705",
+      "fetched": "2026-12-30",
+      "pages": 72
+    },
+    {
+      "id": "us-pa-philadelphia-remote-guidance",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax policy guidance for non-resident employees in the era of remote work",
+      "edition": "Updated October 12, 2023",
+      "url": "https://www.phila.gov/media/20231024112123/UPDATED-Wage-Tax-policy-guidance-for-non-resident-employees.pdf",
+      "sha256": "d5b3071b90521c5393470d69193ad7b23ac3ea966d6c600706e324df7ad8963b",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2023-10-12"
+    },
+    {
+      "id": "us-pa-philadelphia-w2",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "W-2 submission instructions (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/w-2-submission-instructions/",
+      "sha256": "bc9dc3a4dd0265e98ed9f737fb379ad59e1cfe93044a4dd4ef2579d450d5bc56",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-philadelphia-wage-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "City of Philadelphia, Department of Revenue",
+      "title": "Wage Tax (employers) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.phila.gov/services/payments-assistance-taxes/taxes/business-taxes/business-taxes-by-type/wage-tax-employers/",
+      "sha256": "ec09f625916e708373254fdde4b317d2b70e7432336f1c97a90fc0ecce436c46",
+      "fetched": "2026-12-30",
+      "pages": 1
     },
     {
       "id": "us-pa-pitguide-compensation",
@@ -5754,6 +6201,77 @@
       "pages": 26
     },
     {
+      "id": "us-pa-register-2026-01",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - January\"",
+      "edition": "the December 2025 official register",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O",
+      "sha256": "f02a81eb876ee9655f4e143941d302fb1172d2960ef06d7681d7ae6168e2e90b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-06-30"
+    },
+    {
+      "id": "us-pa-register-2026-07",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - July\"",
+      "edition": "the June 2026 official register",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O",
+      "sha256": "3cc37f4288e2b5ad9383e23a99902a05793d5fcf77a639e614ba5489c32f4a3f",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-pa-register-2027-01",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Tax Registers (Official), State-wide report",
+      "edition": "Official Rates as of December 15, 2026; reporting year 2027",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportToPdf.aspx?report=EitWithCollector_Dyn_Excel&paramList=O;2027",
+      "sha256": "3c85ff6416f2ea6a81805d03019fbc9086d29a7816534ede58233e57dcef315c",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-06-30"
+    },
+    {
+      "id": "us-pa-register-page",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "EIT / PIT / LST Tax Registers (Official) (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel&type=O",
+      "sha256": "88dcbfa7a8d8b1d8df9d0b5c1406edc1d447c330cd7056bde62fa075e45d9388",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
+      "id": "us-pa-residency-form",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Residency Certification Form, Local Earned Income Tax Withholding",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://dced.pa.gov/download/residency-certification-form-local-earned-income-tax-withholding-pdf/?wpdmdl=57773",
+      "sha256": "856807db02dd545194f2e98070a687a8c7d9f942038197866c11e9b4ddf08c8c",
+      "fetched": "2026-12-30",
+      "pages": 1
+    },
+    {
       "id": "us-pa-rev415",
       "jurisdictions": [
         "US-PA"
@@ -5778,6 +6296,20 @@
       "sha256": "aa9e73dee6797dcd8ab3a471471f3626281bf3f376a5794a06d5aaffad0d5327",
       "fetched": "2026-12-29",
       "pages": 3
+    },
+    {
+      "id": "us-pa-taxation-manual",
+      "jurisdictions": [
+        "US-PA"
+      ],
+      "agency": "Pennsylvania Department of Community and Economic Development",
+      "title": "Taxation Manual",
+      "edition": "November 2022",
+      "url": "https://dced.pa.gov/download/Taxation%20Manual/?wpdmdl=56385",
+      "sha256": "4d06dc2b0f6b7bd4ddd2fc16a26687f20042b7de13d15af4319646cb77f910ba",
+      "fetched": "2026-12-30",
+      "pages": 92,
+      "effectiveFrom": "2022-11-01"
     },
     {
       "id": "us-pa-uc2010",

@@ -518,6 +518,20 @@
     "url": "https://labor.mo.gov/des/employers/tax-rates"
   },
   {
+    "id": "us-mo-stlouis-payroll-page",
+    "agency": "City of St. Louis, Collector of Revenue",
+    "title": "Employer Withholding and Payroll Expense Tax Information (web page)",
+    "edition": "as fetched 2026-12-30, no edition date and no end date",
+    "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/payroll-tax-info.cfm"
+  },
+  {
+    "id": "us-mo-stlouis-w10p10-2026",
+    "agency": "City of St. Louis, Collector of Revenue",
+    "title": "Form W-10, Employer's Quarterly Earnings Tax Return of Taxes Withheld, and Form P-10, Payroll Expense Tax Quarterly Return, with instructions",
+    "edition": "v.2026",
+    "url": "https://www.stlouis-mo.gov/government/departments/collector/earnings-tax/documents/upload/W10P10_2026.pdf"
+  },
+  {
     "id": "us-ms-80100-2025",
     "agency": "Mississippi Department of Revenue",
     "title": "Form 80-100-25-1, individual income tax instructions 2025",
@@ -735,6 +749,20 @@
     "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_PercentageMethod_2026.pdf"
   },
   {
+    "id": "us-oh-school-districts-2026",
+    "agency": "Ohio Department of Taxation",
+    "title": "Updated School Districts / School Districts With an Income Tax for 2026",
+    "edition": "Rev. 3/26, effective January 1, 2026",
+    "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/School_Districts_2026.pdf"
+  },
+  {
+    "id": "us-oh-school-districts-2027",
+    "agency": "Ohio Department of Taxation",
+    "title": "Updated School Districts / School Districts With an Income Tax for 2027",
+    "edition": "Rev. 12/26, effective January 1, 2027",
+    "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026-2027%20NYP%20Updates/School_Districts_2027.pdf"
+  },
+  {
     "id": "us-ok-numbers-2026",
     "agency": "Oklahoma Employment Security Commission",
     "title": "Important numbers for employers",
@@ -784,6 +812,20 @@
     "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf"
   },
   {
+    "id": "us-or-metro-shs-handbook-2026",
+    "agency": "Metro (Oregon)",
+    "title": "Metro Supportive Housing Services Income Tax: Employer Withholding Requirements",
+    "edition": "2026, updated 12/30/25",
+    "url": "https://www.oregonmetro.gov/sites/default/files/2026-01/metro-employer-handbook-2026.pdf"
+  },
+  {
+    "id": "us-or-multnomah-pfa-handbook-2026",
+    "agency": "Multnomah County",
+    "title": "Preschool For All Personal Income Tax: employer handbook (docx)",
+    "edition": "2026",
+    "url": "https://multco.us/file/employer_handbook_pfa_2026/download"
+  },
+  {
     "id": "us-or-paid-leave",
     "agency": "Paid Leave Oregon",
     "title": "Paid Leave Oregon: employers",
@@ -824,6 +866,34 @@
     "title": "Yearly tax highlights (2026 and 2027)",
     "edition": "2026 and 2027",
     "url": "https://www.pa.gov/agencies/dli/resources/for-employers-and-educators/how-to-file/uc-tax/yearly-tax-highlights"
+  },
+  {
+    "id": "us-pa-philadelphia-rate-history",
+    "agency": "City of Philadelphia, Department of Revenue",
+    "title": "Tax Rate History (web page), Wage Tax and Earnings Tax",
+    "edition": "as fetched 2026-12-30; lists the scheduled rates up to July 1, 2029",
+    "url": "https://www.phila.gov/departments/department-of-revenue/forms-documents/regulations-rulings/tax-rate-history/"
+  },
+  {
+    "id": "us-pa-register-2026-01",
+    "agency": "Pennsylvania Department of Community and Economic Development",
+    "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - January\"",
+    "edition": "the December 2025 official register",
+    "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O"
+  },
+  {
+    "id": "us-pa-register-2026-07",
+    "agency": "Pennsylvania Department of Community and Economic Development",
+    "title": "EIT / PIT / LST Official Tax Register (Historic), period \"2026 - July\"",
+    "edition": "the June 2026 official register",
+    "url": "https://apps.dced.pa.gov/munstats-public/ReportInformation2.aspx?report=EitWithCollector_Dyn_Excel_Historic&type=O"
+  },
+  {
+    "id": "us-pa-register-2027-01",
+    "agency": "Pennsylvania Department of Community and Economic Development",
+    "title": "EIT / PIT / LST Tax Registers (Official), State-wide report",
+    "edition": "Official Rates as of December 15, 2026; reporting year 2027",
+    "url": "https://apps.dced.pa.gov/munstats-public/ReportToPdf.aspx?report=EitWithCollector_Dyn_Excel&paramList=O;2027"
   },
   {
     "id": "us-pa-rev415",

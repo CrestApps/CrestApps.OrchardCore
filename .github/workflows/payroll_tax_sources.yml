@@ -1,0 +1,44 @@
+# Looks for changes in the official documents the payroll tax figures were read from, and opens an issue for each. It never
+# changes a figure: see docs/engineering/payroll/new-tax-year.md.
+name: Payroll Tax Sources
+
+on:
+  schedule:
+    # Daily while the agencies publish the next year's figures, weekly otherwise.
+    - cron: '23 9 * 1,11,12 *'
+    - cron: '23 9 * 2-10 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: payroll-tax-sources
+
+jobs:
+  watch:
+    if: github.repository == 'CrestApps/CrestApps.OrchardCore'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pdftotext
+        run: sudo apt-get update -q && sudo apt-get install -yq poppler-utils
+      - name: Restore the documents last seen
+        uses: actions/cache/restore@v6
+        with:
+          path: .payroll-tax-sources
+          key: payroll-tax-sources-${{ github.run_id }}
+          restore-keys: payroll-tax-sources-
+      - name: Compare the documents
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create payroll-tax-source --repo "$GITHUB_REPOSITORY" --description "An official payroll tax document changed" --color FBCA04 || true
+          python3 utilities/payroll-tax/watch_sources.py --state .payroll-tax-sources --publish "$GITHUB_REPOSITORY"
+      - name: Keep the documents seen
+        uses: actions/cache/save@v6
+        with:
+          path: .payroll-tax-sources
+          key: payroll-tax-sources-${{ github.run_id }}
