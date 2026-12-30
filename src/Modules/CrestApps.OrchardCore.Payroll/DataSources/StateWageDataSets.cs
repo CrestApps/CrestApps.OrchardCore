@@ -396,7 +396,7 @@ public abstract class StateWageFileFormat
         public bool Flag(string name)
             => values.TryGetValue(name, out var value) && value is not null and not "" && Convert.ToBoolean(value, CultureInfo.InvariantCulture);
 
-        public IReadOnlyList<string> List(string name)
+        public string[] List(string name)
             => (Text(name) ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
     }
 }

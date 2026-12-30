@@ -25,7 +25,7 @@ public sealed class PayrollTaxPlacesTests
             context.Inputs = [Hours(30, null), Hours(10, "macon"), Hours(40, "mobile")];
         });
 
-        Assert.Equal([(40m, 0.5m, "US-GA"), (40m, 0.5m, "US-AL")], request.Places.Select(place => (place.Hours ?? 0, place.Share, place.Jurisdictions.Last())));
+        Assert.Equal([(40m, 0.5m, "US-GA"), (40m, 0.5m, "US-AL")], request.Places.Select(place => (place.Hours ?? 0, place.Share, place.Jurisdictions[^1])));
         Assert.Equal("US-GA", request.UnemploymentJurisdiction);
     }
 
@@ -42,7 +42,7 @@ public sealed class PayrollTaxPlacesTests
     {
         var place = Assert.Single(Request(context => context.Inputs = [Hours(80, "mobile")]).Places);
 
-        Assert.Equal((1m, "US-AL"), (place.Share, place.Jurisdictions.Last()));
+        Assert.Equal((1m, "US-AL"), (place.Share, place.Jurisdictions[^1]));
     }
 
     [Fact]
