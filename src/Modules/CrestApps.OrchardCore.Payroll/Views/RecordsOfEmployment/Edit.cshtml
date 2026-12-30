@@ -9,7 +9,10 @@
 
 <form method="post">
     @Html.ValidationSummary()
-    @await DisplayAsync(Model.Editor)
+    @* An issued record is shown as it was sent. *@
+    <fieldset disabled="@(Model.Record.Status == RecordOfEmploymentStatus.Issued)">
+        @await DisplayAsync(Model.Editor)
+    </fieldset>
 
     <div class="action-bar-bottom">
         @if (Model.Record.Status == RecordOfEmploymentStatus.Draft)

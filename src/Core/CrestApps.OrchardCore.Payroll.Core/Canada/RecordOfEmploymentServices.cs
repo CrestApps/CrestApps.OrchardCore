@@ -277,7 +277,7 @@ public sealed class RecordOfEmploymentManager : CatalogManager<RecordOfEmploymen
 }
 
 /// <summary>
-/// Stamps records of employment and checks them. An issued record is never changed or deleted.
+/// Stamps records of employment and checks them. An import never changes an issued record.
 /// </summary>
 public sealed class RecordOfEmploymentHandler : CatalogEntryHandlerBase<RecordOfEmployment>
 {
@@ -318,6 +318,12 @@ public sealed class RecordOfEmploymentHandler : CatalogEntryHandlerBase<RecordOf
     /// <inheritdoc />
     public override Task UpdatingAsync(UpdatingContext<RecordOfEmployment> context, CancellationToken cancellationToken = default)
     {
+        // An issued record is kept as it was sent; a correction is a record of its own.
+        if (context.Data is not null && context.Model.Status == RecordOfEmploymentStatus.Issued)
+        {
+            return Task.CompletedTask;
+        }
+
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         context.Model.ModifiedUtc = _clock.UtcNow;
 

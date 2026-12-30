@@ -1,11 +1,22 @@
 using System.Globalization;
+using System.Security.Claims;
+using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Deployments;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Deployment;
+using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.Tests.Payroll;
 
@@ -168,6 +179,83 @@ public sealed class CanadaRecordOfEmploymentTests
         Assert.NotEmpty(AgencyXmlSchemas.Problems([new AgencyXmlSchemaFile { Name = "broken.xsd", Content = "<xs:schema" }]));
         Assert.NotEmpty(AgencyXmlSchemas.Problems([new AgencyXmlSchemaFile { Name = "main.xsd", Content = Including("missing.xsd") }]));
         Assert.Empty(AgencyXmlSchemas.Problems([new AgencyXmlSchemaFile { Name = "main.xsd", Content = Including("part.xsd") }, new AgencyXmlSchemaFile { Name = "part.xsd", Content = schema.Content }]));
+    }
+
+    [Fact]
+    public async Task TheExportStep_WritesTheRecordsOfTheEmployersAUserMayExport_AndTheRecipeStepReadsThemBack()
+    {
+        await using var harness = await CanadaPayrollFilingsTests.CreateHarnessAsync(services => services.AddRecordsOfEmploymentCore());
+        var (_, employer) = await CanadaPayrollFilingsTests.SeedAsync(harness, quebec: false);
+
+        var id = await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IRecordOfEmploymentManager>();
+            var profile = Assert.Single(await services.GetRequiredService<IPayProfileManager>().GetAllAsync());
+            var record = await manager.NewAsync();
+
+            record.ProfileId = profile.ItemId;
+            await manager.SuggestAsync(record);
+            record.ReasonCode = "A00";
+            Assert.True((await manager.ValidateAsync(record)).Succeeded);
+            await manager.CreateAsync(record);
+
+            return record.ItemId;
+        });
+
+        var other = CalendarTestHarness.User("other", PayrollPermissionTemplates.For(PayrollPermissions.ExportPayrollData, "fabrikam").Name);
+        var exporter = CalendarTestHarness.User("exporter", PayrollPermissionTemplates.For(PayrollPermissions.ExportPayrollData, employer.ItemId).Name);
+
+        Assert.Empty((await ExportAsync(other))["Records"]!.AsArray());
+
+        var step = await ExportAsync(exporter);
+        var exported = Assert.Single(step["Records"]!.AsArray())!.AsObject();
+
+        Assert.Equal((id, "A00"), (exported["ItemId"]!.GetValue<string>(), exported["ReasonCode"]!.GetValue<string>()));
+        Assert.NotEmpty(exported["Periods"]!.AsArray());
+
+        // A draft takes what the recipe says; an issued record is kept as it was sent.
+        exported["ReasonCode"] = "E00";
+        Assert.Equal("E00", (await ImportAsync()).ReasonCode);
+
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IRecordOfEmploymentManager>();
+            var record = await manager.FindByIdAsync(id);
+
+            record.Status = RecordOfEmploymentStatus.Issued;
+            await manager.UpdateAsync(record);
+        });
+
+        exported["ReasonCode"] = "M00";
+
+        var kept = await ImportAsync();
+
+        Assert.Equal((RecordOfEmploymentStatus.Issued, "E00"), (kept.Status, kept.ReasonCode));
+
+        async Task<JsonObject> ExportAsync(ClaimsPrincipal user)
+            => await harness.RunAsync(async services =>
+            {
+                var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } };
+                var source = ActivatorUtilities.CreateInstance<RecordsOfEmploymentDeploymentSource>(services, accessor, Moq.Mock.Of<INotifier>(), new PassThroughHtmlLocalizer<RecordsOfEmploymentDeploymentSource>());
+                var result = new DeploymentPlanResult(null, new RecipeDescriptor());
+
+                await source.ProcessDeploymentStepAsync(new RecordsOfEmploymentDeploymentStep(), result);
+
+                return Assert.Single(result.Steps.OfType<JsonObject>());
+            }, commit: false);
+
+        async Task<RecordOfEmployment> ImportAsync()
+        {
+            await harness.RunAsync(async services =>
+            {
+                var context = new RecipeExecutionContext { Name = PayrollConstants.RecordsOfEmploymentRecipeStepName, Step = step.DeepClone().AsObject() };
+
+                await ActivatorUtilities.CreateInstance<RecordsOfEmploymentRecipeStep>(services).ExecuteAsync(context);
+                Assert.Empty(context.Errors);
+            });
+
+            return await harness.RunAsync(async services => await services.GetRequiredService<IRecordOfEmploymentManager>().FindByIdAsync(id), commit: false);
+        }
     }
 
     private static AgencyXmlSchemaFile Schema(string root)

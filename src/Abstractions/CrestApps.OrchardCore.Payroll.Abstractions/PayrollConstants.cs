@@ -101,6 +101,11 @@ public static class PayrollConstants
     public const string TaxDepositsRecipeStepName = "PayrollTaxDeposits";
 
     /// <summary>
+    /// The name of the recipe step of Canadian records of employment.
+    /// </summary>
+    public const string RecordsOfEmploymentRecipeStepName = "PayrollRecordsOfEmployment";
+
+    /// <summary>
     /// The notification type telling a person a tax form of theirs is ready, such as a wage statement.
     /// </summary>
     public const string TaxFormReadyNotificationType = "TaxFormReady";
