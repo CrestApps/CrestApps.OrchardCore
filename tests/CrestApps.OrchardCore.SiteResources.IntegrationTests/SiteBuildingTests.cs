@@ -789,6 +789,87 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         }
     }
 
+    [Fact]
+    public async Task WhatAChatTurnSavesAfterItRestartedTheSite_TakesNoIdOfTheNewOne()
+    {
+        // Arrange: on SQLite, each running copy of a site counts the IDs of its documents by itself.
+        var tenant = await CreateSiteAsync();
+        var cookies = await SignInAsync(tenant);
+
+        // Act: the turn goes on in the copy it started in, while others already use the one that has the new feature.
+        await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Plain", ["displayName"] = "Plain", ["parts"] = Json("""["TitlePart"]""") });
+            Assert.Contains("enabled successfully", await RunAsync(services, new EnableFeatureTool(), new() { ["featureIds"] = new HashSet<string> { "OrchardCore.Sitemaps" } }), StringComparison.Ordinal);
+            var accessor = services.GetRequiredService<IHttpContextAccessor>();
+            var turn = accessor.HttpContext;
+            await SaveInNewCopyAsync("visitor 1");
+            accessor.HttpContext = turn;
+            await CreateAsync(services, """{ "ContentType": "Plain", "TitlePart": { "Title": "turn 1" } }""");
+            await CreateAsync(services, """{ "ContentType": "Plain", "TitlePart": { "Title": "turn 2" } }""");
+            await SaveInNewCopyAsync("visitor 2");
+            accessor.HttpContext = turn;
+            await CreateAsync(services, """{ "ContentType": "Plain", "TitlePart": { "Title": "turn 3" } }""");
+
+            return true;
+        });
+        await SaveInNewCopyAsync("visitor 3");
+
+        // Assert
+        var titles = await _host.InTenantAsync(tenant.Name, async services =>
+            (await services.GetRequiredService<YSession>().Query<ContentItem, ContentItemIndex>(index => index.ContentType == "Plain" && index.Latest).ListAsync(TestContext.Current.CancellationToken)).Select(item => item.DisplayText).Order().ToArray());
+        Assert.Equal(["turn 1", "turn 2", "turn 3", "visitor 1", "visitor 2", "visitor 3"], titles);
+
+        Task SaveInNewCopyAsync(string title)
+            => _host.InTenantAsync(tenant.Name, async services =>
+            {
+                var contentManager = services.GetRequiredService<IContentManager>();
+                var item = await contentManager.NewAsync("Plain");
+                item.DisplayText = title;
+                await contentManager.CreateAsync(item, VersionOptions.Draft);
+            });
+    }
+
+    [Fact]
+    public async Task AList_GetsATypeOfItsOwn_AndIsNotPutOnEveryPage()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync();
+        var cookies = await SignInAsync(tenant);
+        const string List = """[{ "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Event"] } } }]""";
+
+        // Act
+        var (page, pagePart, story, drinks, again, meant, listed) = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await SaveAsync("Event", """["TitlePart"]""");
+            var page = await SaveAsync("Page", """["TitlePart", "AutoroutePart", "FlowPart"]""", List);
+            var pagePart = await RunAsync(services, new SaveContentTypePartTool(), new() { ["contentType"] = "Page", ["part"] = "ListPart" });
+            await SaveAsync("Story", """["TitlePart"]""");
+            await CreateAsync(services, """{ "ContentType": "Story", "TitlePart": { "Title": "How we started" } }""");
+            await CreateAsync(services, """{ "ContentType": "Story", "TitlePart": { "Title": "Our roaster" } }""");
+            var story = await SaveAsync("Story", List);
+            var drinks = await SaveAsync("EventList", """["TitlePart", "AutoroutePart"]""", List);
+            var list = await CreateAsync(services, """{ "ContentType": "EventList", "TitlePart": { "Title": "Events" } }""");
+            var again = await SaveAsync("EventList", List);
+            var meant = await SaveAsync("Story", List.Replace("\"part\"", "\"onEveryItem\": true, \"part\"", StringComparison.Ordinal));
+            var pageId = await CreateAsync(services, """{ "ContentType": "Page", "TitlePart": { "Title": "Visit" } }""");
+            var listed = await RunAsync(services, new CreateOrUpdateContentTool(), new() { ["contentItem"] = """{ "ContentType": "Event", "TitlePart": { "Title": "Tasting" } }""", ["isDraft"] = true, ["listContentItemId"] = pageId });
+
+            return (page, pagePart, story, drinks, again, meant, listed);
+
+            async Task<string> SaveAsync(string name, params string[] parts)
+                => await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = name, ["displayName"] = name, ["parts"] = new JsonArray([.. parts.SelectMany(part => JsonNode.Parse(part).AsArray().Select(node => node.DeepClone()))]) });
+        });
+
+        // Assert
+        Assert.All([page, pagePart, story], result => Assert.Contains("would put a list on every", result, StringComparison.Ordinal));
+        Assert.All([drinks, again, meant], result => Assert.DoesNotContain("problems", result, StringComparison.Ordinal));
+        Assert.Contains("a type of its own", listed, StringComparison.Ordinal);
+        var types = await _host.InTenantAsync(tenant.Name, async services =>
+            (await services.GetRequiredService<IContentDefinitionManager>().ListTypeDefinitionsAsync()).Where(type => type.Parts.Any(part => part.Name == "ListPart")).Select(type => type.Name).Order().ToArray());
+        Assert.Equal(["EventList", "Story"], types);
+    }
+
     private static async Task<bool> SearchAsync(HttpClient visitor, string word, string title)
     {
         for (var attempt = 0; attempt < 20; attempt++)

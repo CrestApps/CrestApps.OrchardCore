@@ -178,6 +178,10 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
 
         var (result, profile) = await SaveItemAsync(services, item, revision);
 
-        return Report(result, $"The {(resource.Type == SiteResourceType.Script ? "script" : "stylesheet")} '{resource.Name}' is saved in the profile '{profile?.Name}'. Visitors get it when the profile is published.");
+        var message = Report(result, $"The {(resource.Type == SiteResourceType.Script ? "script" : "stylesheet")} '{resource.Name}' is saved in the profile '{profile?.Name}'. Visitors get it when the profile is published.");
+
+        return result.Succeeded && resource.Type == SiteResourceType.Stylesheet && ThemeTemplateReview.FindSidewaysScroll(resource.Content) is { } selector
+            ? $"{message} Fix this now: {ThemeTemplateReview.DescribeSidewaysScroll(resource.Name, selector)}"
+            : message;
     }
 }

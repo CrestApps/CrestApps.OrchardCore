@@ -56,6 +56,10 @@ public sealed class SaveContentTypePartTool : AIFunction
         "settings": {
           "type": "object",
           "description": "The part's settings for this content type, as a JSON object keyed by settings class name, the shape a content definition recipe uses. Example: {\"AutoroutePartSettings\": {\"Pattern\": \"{{ ContentItem | display_text | slugify }}\", \"AllowCustomPath\": true}}. The given values are merged into the stored settings. They are not checked by the settings editor, so use setting names and values you know are valid."
+        },
+        "onEveryItem": {
+          "type": "boolean",
+          "description": "Only for ListPart on a type that has several items, such as Page: true when the user wants a list on every one of them. A page that lists things gets a type of its own instead."
         }
       },
       "required": [
@@ -170,6 +174,12 @@ public sealed class SaveContentTypePartTool : AIFunction
                 if (hasDisplayName)
                 {
                     return "Nothing was changed: displayName applies to named parts only. Give the name argument to attach a reusable part under its own name.";
+                }
+
+                if (!(arguments.TryGetFirst<bool>(ListPartReview.OnEveryItemArgument, out var onEveryItem) && onEveryItem) &&
+                    await ListPartReview.FindMistakeAsync(services, typeDefinition, partDefinition.Name, cancellationToken) is { } mistake)
+                {
+                    return $"Nothing was changed: {mistake}";
                 }
 
                 await contentDefinitionService.AddPartToTypeAsync(partDefinition.Name, typeDefinition.Name);

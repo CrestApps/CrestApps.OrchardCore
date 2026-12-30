@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Menus;
 using CrestApps.OrchardCore.AI.Agent.Search;
+using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -75,7 +76,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, empty lists, empty pages, a home page that doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
+    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, HTML tags visitors read, text the banner and the content both have, a stylesheet that makes pages scroll sideways, empty lists, empty pages, a home page that doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -117,6 +118,11 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         {
             siteProblems.AddRange(await FindMenuProblemsAsync(services, definitions));
             siteProblems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions, profile));
+            siteProblems.AddRange((profile?.Items ?? [])
+                .Where(item => item.Kind == ThemeProfileItemKinds.Stylesheet && !item.Hidden && item.Resource is { Target: not SiteResourceTarget.Admin })
+                .Select(item => (item.Name, Selector: ThemeTemplateReview.FindSidewaysScroll(item.Resource.Content)))
+                .Where(item => item.Selector is not null)
+                .Select(item => ThemeTemplateReview.DescribeSidewaysScroll(item.Name, item.Selector)));
         }
 
         var isNewTheme = await IsNewThemeAsync(services, profile);

@@ -45,6 +45,51 @@ public sealed class SitePageReviewTests
         => Assert.Empty(Review($"""<h1>Hi</h1><nav class="navbar-expand-lg">{markup}</nav>""", isNewTheme: true, scripts: ["/bootstrap.min.js"]).Problems);
 
     [Theory]
+    [InlineData("<div class=\"card\">&lt;p&gt;A &lt;strong&gt;rich&lt;/strong&gt; espresso.&lt;/p&gt;</div>", true)]
+    [InlineData("<p>First line&lt;br /&gt;second line</p>", true)]
+    [InlineData("<p>Write <code>&lt;p&gt;</code> for a paragraph.</p><pre>&lt;ul&gt;&lt;/ul&gt;</pre><textarea>&lt;p&gt;</textarea>", false)]
+    [InlineData("<p>5 &lt; 6 and a &lt;b c</p><div data-html=\"&lt;p&gt;Hi&lt;/p&gt;\"></div>", false)]
+    public void HtmlTagsVisitorsRead_AreNamed(string markup, bool isProblem)
+    {
+        // Act
+        var problems = Review("<h1>Drinks</h1>" + markup).Problems;
+
+        // Assert
+        if (isProblem)
+        {
+            Assert.Contains("| raw", Assert.Single(problems), StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.Empty(problems);
+        }
+    }
+
+    [Theory]
+    [InlineData("<h1>Bean There</h1><p>Coffee worth the walk.</p><a class=\"btn\" href=\"/shop/menu\">See the menu</a></section><main><div class=\"card\">Coffee worth the walk. <a href=\"/shop/menu\">See the menu</a></div></main>", "'Coffee worth the walk.' and the link 'See the menu'")]
+    [InlineData("<h1>Bean There</h1><p>Coffee worth the walk.</p></section><main><p>Coffee worth the walk.</p></main>", "'Coffee worth the walk.'.")]
+    [InlineData("<h1>Bean There</h1><p>Coffee worth the walk.</p><a href=\"/shop/menu\">See the menu</a></section><main><p>Open daily.</p><a href=\"/shop/menu\">See the menu</a></main>", null)]
+    [InlineData("<h1>Events</h1></section><main><h2>One</h2><p>Live music in the garden.</p><h2>Two</h2><p>Live music in the garden.</p></main>", null)]
+    [InlineData("<h1>Events</h1></section><main><ul><li><p>Saturday, January 9</p></li><li><p>Saturday, January 9</p></li></ul></main>", null)]
+    [InlineData("<h1>Events</h1></section><main><div class=\"card\"><p>Saturday, January 9</p></div><div class=\"card\"><p>Saturday, January 9</p></div></main>", null)]
+    [InlineData("<h1>Bean There</h1><p>Coffee worth the walk.</p></section><main><p>Open daily.</p></main><footer>Coffee worth the walk.</footer>", null)]
+    public void WhatTheBannerSays_IsNotSaidAgainBelowIt(string markup, string expected)
+    {
+        // Act
+        var problems = Review("<section>" + markup).Problems;
+
+        // Assert
+        if (expected is null)
+        {
+            Assert.Empty(problems);
+        }
+        else
+        {
+            Assert.Contains(expected, Assert.Single(problems), StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
     [InlineData("<main><h1>Home</h1><a href=\"/shop/menu\">See the menu</a></main>", "The large heading of the home page is only 'Home'")]
     [InlineData("<main><h1>Bean There</h1><p>Coffee.</p></main>", "leads nowhere from its content")]
     public void AHomePage_SaysWhoseSiteItIs_AndWhereToGoNext(string markup, string expected)

@@ -536,6 +536,8 @@ public sealed class FeaturesStartup : StartupBase
             .RequirePermission(OrchardCorePermissions.ManageFeatures)
             .Selectable();
 
+        services.Initialize(SharedDocumentIds.ShareAsync);
+
         services.AddCoreAITool<EnableFeatureTool>(EnableFeatureTool.TheName)
             .WithTitle(S["Enable site feature"])
             .WithDescription(S["Enable site features."])

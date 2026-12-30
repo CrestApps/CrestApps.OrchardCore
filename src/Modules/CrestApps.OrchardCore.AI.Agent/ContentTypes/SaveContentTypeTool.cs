@@ -64,7 +64,7 @@ public sealed class SaveContentTypeTool : AIFunction
         },
         "parts": {
           "type": "array",
-          "description": "The content parts to attach or change, in order. A page with an address of its own needs TitlePart and AutoroutePart. FlowPart takes widgets, HtmlBodyPart takes HTML, BagPart holds items that belong to this one, and ListPart lists items that have pages of their own.",
+          "description": "The content parts to attach or change, in order. A page with an address of its own needs TitlePart and AutoroutePart. FlowPart takes widgets, HtmlBodyPart takes HTML, BagPart holds items that belong to this one, and ListPart lists items that have pages of their own. ListPart goes on a type made for that list, such as EventList, never on Page: every item of the type gets the list.",
           "items": {
             "type": "object",
             "properties": {
@@ -83,6 +83,10 @@ public sealed class SaveContentTypeTool : AIFunction
               "settings": {
                 "type": "object",
                 "description": "The settings, keyed by settings class name, for example {\"BagPartSettings\": {\"ContainedContentTypes\": [\"Drink\"]}} or {\"ListPartSettings\": {\"ContainedContentTypes\": [\"Event\"], \"PageSize\": 10}}."
+              },
+              "onEveryItem": {
+                "type": "boolean",
+                "description": "Only for ListPart on a type that has several items, such as Page: true when the user wants a list on every one of them."
               }
             },
             "required": ["part"]
@@ -354,7 +358,12 @@ public sealed class SaveContentTypeTool : AIFunction
     }
 
     private static object ToArgument(JsonNode value)
-        => value is JsonValue text && text.TryGetValue<string>(out var content) ? (object)content : value;
+        => value switch
+        {
+            JsonValue text when text.TryGetValue<string>(out var content) => (object)content,
+            JsonValue answer when answer.TryGetValue<bool>(out var isTrue) => isTrue,
+            _ => value,
+        };
 
     private static string GetString(JsonObject item, string name)
         => item[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;

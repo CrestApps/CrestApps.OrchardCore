@@ -60,6 +60,13 @@ internal static partial class SitePageReview
 
         CheckText(text, currentYear, problems);
 
+        if (EscapedTagPattern().IsMatch(ReadText(CodePattern().Replace(markup, " "))))
+        {
+            problems.Add("Visitors read HTML tags, such as <p>, on the page: a template prints an HTML field as text. Write {{ item.Content.Drink.Description.Html | raw }} there, with the names of your type and field.");
+        }
+
+        CheckRepeatedBanner(markup, problems);
+
         if (!HeadingPattern().IsMatch(markup))
         {
             problems.Add("There is no h1 heading.");
@@ -170,8 +177,38 @@ internal static partial class SitePageReview
 
         if (text.Contains("The list is empty", StringComparison.OrdinalIgnoreCase))
         {
-            problems.Add("A list on the page is empty. Visitors see its published items, and a preview with a profile shows its drafts too. Put the items in this list with listContentItemId, or publish the ones that are in it.");
+            problems.Add("A list on the page is empty. Visitors see its published items, and a preview with a profile shows its drafts too. Put the items in this list with listContentItemId, or publish the ones that are in it. When this page isn't meant to list anything, its content type should not have a List part: take it off with removeContentTypePart, and give the page with the list a type of its own.");
         }
+    }
+
+    // The banner draws the title, the sentence and the button of a page, and the content often starts with them again.
+    private static void CheckRepeatedBanner(string markup, List<string> problems)
+    {
+        var content = AroundContentPattern().Replace(markup, string.Empty);
+
+        if (BannerTextPattern().Match(content) is not { Success: true } banner ||
+            ReadText(banner.Groups[1].Value) is not { Length: >= 15 } sentence)
+        {
+            return;
+        }
+
+        // Only the first link counts as the banner's own when it comes before the next heading.
+        var rest = content[(banner.Index + banner.Length)..];
+        var untilHeading = NextHeadingPattern().Match(rest) is { Success: true } heading ? rest[..heading.Index] : rest;
+
+        if (!ReadText(rest).Contains(sentence, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var link = LinkPattern().Match(untilHeading);
+        var label = link.Success ? ReadText(link.Groups[2].Value) : string.Empty;
+        var isLinkRepeated = label.Length > 0 && LinkPattern().Matches(rest).Count(other =>
+            ReadText(other.Groups[2].Value).Equals(label, StringComparison.OrdinalIgnoreCase) &&
+            GetAttribute(other.Groups[1].Value, "href") == GetAttribute(link.Groups[1].Value, "href")) > 1;
+
+        problems.Add($"The page says the same twice: '{(sentence.Length > 100 ? sentence[..100] : sentence)}'{(isLinkRepeated ? $" and the link '{label}'" : string.Empty)}. " +
+            "The banner already has it. Take it out of the content, such as the first widget of the Flow part. When it isn't there, the template draws the fields of the banner twice: render the parts by name in place of {{ Model.Content | shape_render }}.");
     }
 
     // What a visitor needs first: whose site it is, and where to go next.
@@ -426,6 +463,18 @@ internal static partial class SitePageReview
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhiteSpacePattern();
+
+    [GeneratedRegex(@"</?(?:p|br|strong|em|b|i|u|ul|ol|li|h[1-6]|div|span|a|blockquote)(?:\s[^<>]*)?/?>", RegexOptions.IgnoreCase)]
+    private static partial Regex EscapedTagPattern();
+
+    [GeneratedRegex(@"<(code|pre|kbd|samp|textarea|script|style)\b.*?</\1>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex CodePattern();
+
+    [GeneratedRegex(@"</h1>(?:(?!<(?:h[1-6]|ul|ol|li|dl|table|article)\b|class=""[^""]*\bcard).)*?<p\b[^>]*>(.*?)</p>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex BannerTextPattern();
+
+    [GeneratedRegex(@"<h[1-6]\b", RegexOptions.IgnoreCase)]
+    private static partial Regex NextHeadingPattern();
 
     [GeneratedRegex(@"<h1\b", RegexOptions.IgnoreCase)]
     private static partial Regex HeadingPattern();

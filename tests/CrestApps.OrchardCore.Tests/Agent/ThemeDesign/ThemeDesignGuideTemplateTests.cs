@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 using Fluid;
 
 namespace CrestApps.OrchardCore.Tests.Agent.ThemeDesign;
@@ -22,6 +24,25 @@ public sealed class ThemeDesignGuideTemplateTests
         Assert.Contains("{% resources type: \"FootScript\" %}", output);
         Assert.Contains("{% if Request.Path == \"/\" %}", output);
         Assert.DoesNotContain("{% raw %}", output);
+    }
+
+    [Fact]
+    public void Guide_FollowsTheRulesTheToolsCheck()
+    {
+        // Arrange
+        var guide = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "Modules", "CrestApps.OrchardCore.AI.Agent", "Templates", "Prompts", "theme-design-guide.md")).ReplaceLineEndings("\n");
+        var templates = Regex.Matches(guide, @"Template `(\w+)`:\n\n```liquid\n(.*?)\n```", RegexOptions.Singleline);
+        var stylesheet = Regex.Match(guide, @"```css\n(.*?)\n```", RegexOptions.Singleline).Groups[1].Value;
+
+        // Assert
+        Assert.NotEmpty(templates);
+        Assert.NotEmpty(stylesheet);
+        Assert.Null(ThemeTemplateReview.FindSidewaysScroll(stylesheet));
+        Assert.All(templates, template =>
+        {
+            Assert.Null(ThemeTemplateReview.FindEscapedHtml(template.Groups[2].Value));
+            Assert.Null(ThemeTemplateReview.FindMenuMistake(template.Groups[1].Value, template.Groups[2].Value));
+        });
     }
 
     private static string FindRepositoryRoot()

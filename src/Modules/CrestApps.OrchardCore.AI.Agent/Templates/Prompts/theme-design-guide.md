@@ -49,11 +49,11 @@ Build a new theme:
    - Write the site's name with {{ Site.SiteName }}, and the year in the footer with {{ "now" | date: "%Y" }}. Leave out social links the user gave no address for: a link to # looks finished and does nothing.
    - Load web fonts with a <link> in the head, before {% resources type: "Stylesheet" %}.
 3. Replace every content template you wrote down in step 1, under the same name, with your own markup and class names. Keep the data each one shows (title, link, subtitle, date, author, terms, the body through {{ Model.Content | shape_render }}), and fill the Header zone from the banner's template with {% zone "Header" %}...{% endzone %}. Also save a template named Content, for the page of any type that has none of its own, with the title in an h1.
-   - The top of the home page is a hero: the name of the site or what it offers as the h1, a sentence, and a button to the page most visitors come for. The page template under "Ready-made parts" draws one from the page's Title, its Subtitle text field and its Action link field. A hero that says only "Home" is not one. When the page doesn't have these fields or texts, report what is missing: they are content.
+   - The top of the home page is a hero: the name of the site or what it offers as the h1, a sentence, and a button to the page most visitors come for. The page template under "Ready-made parts" draws one from the page's Title, its Subtitle text field and its Action link field. It is in the Header zone, outside of <main class="container">, so it is as wide as the page by itself. Never make a part wider with 100vw or 50vw: they count the scrollbar, and every page then scrolls sideways. A hero that says only "Home" is not one. When the page doesn't have these fields or texts, report what is missing: they are content.
 4. Write one complete stylesheet named after the design, such as "site-theme" (placement Global, target Frontend, themes set to the active front-end theme): colors and fonts as CSS variables on :root, the base text, links and headings, the header and menu (including the collapsed menu on phones), the hero or banner, the cards of lists, the item page, buttons, forms, the pager, the footer, and @media rules for phones. Expect several kilobytes (4 to 12 KB), not a few lines.
    - The theme's stylesheets also laid out the widgets of a Flow part, so style these: section.flow holds div.widget.widget-size-100, or 75, 66, 50, 33 and 25 for the percentage of the width, with widget-align-left, -center, -right, -justify or -inherit, which follows the text around it. The stylesheet under "Ready-made parts" has these rules: take them over as they are.
-   - A list of cards, such as drinks or events, fills the same column as the text above it. Browsers indent every ul and ol, which makes the cards narrower than the text and moves them off center: set list-style: none, margin: 0 and padding: 0 on the list. Lay the cards out with display: grid and grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)) and a gap, and give a card no width or side margin of its own.
-   - Forms are Bootstrap's form-control, form-select, form-check and btn btn-primary, one widget for each field, and a form has a section.flow of its own. Its fields go under each other, never next to each other in narrow columns: give the widgets of a form space below, and .field-validation-error the color of an error.
+   - A list of cards, such as drinks or events, fills the same column as the text above it. Browsers indent every ul and ol, which makes the cards narrower than the text and moves them off center: set list-style: none, margin: 0 and padding: 0 on the list. Lay the cards out with display: grid and grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)) and a gap, and give a card no width or side margin of its own. Never set a fixed number of columns: names and prices then break or stick out of narrow cards. Keep a name and its price in .card-top, which moves the price below a long name, and don't make the h2 of a card larger than 1.25rem.
+   - Forms are Bootstrap's form-control, form-select, form-check and btn btn-primary, one widget for each field, and a form has a section.flow of its own. A form is as wide as the text around it, up to 40rem, whatever the size of its widget: never put it in a column of cards. Its fields go under each other, never next to each other in narrow columns: give the widgets of a form space below, and .field-validation-error the color of an error.
 5. Preview the same pages again. For a new theme the preview returns stillToDo: the parts the theme still draws and whether your stylesheet is too small. Do every item, then preview again, until stillToDo is gone and the menu is in the markup.
 6. Call checkSitePages, fix what it lists, and call it again. A preview has no colors, so check them in your stylesheet: for each background you set, such as a dark header or banner, set the color of the headings, text and links on it too, and make sure that a banner without an image still has a background.
 
@@ -145,7 +145,7 @@ Template `MenuItemLink__ContentMenuItem`:
 <a class="{% if Model.Level > 0 %}dropdown-item{% else %}nav-link{% endif %}{% if Model.HasItems %} dropdown-toggle{% endif %}" href="{{ linkedId | display_url }}"{% if Model.HasItems %} data-bs-toggle="dropdown" aria-expanded="false"{% endif %}>{{ Model.ContentItem.DisplayText }}</a>
 ```
 
-The page of a type with a Flow part, with the hero on top. Write the name of the type where it says Page, in the template's name too. Render the parts by their name: {{ Model.Content | shape_render }} would show the fields of the hero a second time.
+The page of a type with a Flow part, with the hero on top. Write the name of the type where it says Page, in the template's name too. Render the parts by their name: {{ Model.Content | shape_render }} would show the fields of the hero a second time. The Flow part starts with what comes after the hero: when its first widget says the hero's sentence or button again, report it, because the content has to change.
 
 Template `Content__Page`:
 
@@ -163,7 +163,7 @@ Template `Content__Page`:
 {{ Model.Content.FlowPart | shape_render }}
 ```
 
-The page of a type with a List part, such as a drink menu, with its items as cards. Write the name of the type where it says DrinkMenu, and draw one item in Content_Summary__ and the name of its type. When the type has other parts too, such as a Flow or HTML body part, render each by its name above the list, such as {{ Model.Content.FlowPart | shape_render }}.
+The page of a type with a List part, such as a drink menu, with its items as cards. Write the name of the type where it says DrinkMenu, and draw one item in Content_Summary__ and the name of its type, as in the template after it. When the type has other parts too, such as a Flow or HTML body part, render each by its name above the list, such as {{ Model.Content.FlowPart | shape_render }}.
 
 Template `Content__DrinkMenu`:
 
@@ -175,6 +175,19 @@ Template `Content__DrinkMenu`:
     <li class="card"><div class="card-body">{{ item | shape_build_display: "Summary" | shape_render }}</div></li>
     {% endfor %}
 </ul>
+```
+
+One item of that list. Write the name of its type where it says Drink, and its own fields. The text of an HTML field is {{ field.Html | raw }}: without raw, visitors read its tags. A price is a number without a currency, so write the site's own sign before it.
+
+Template `Content_Summary__Drink`:
+
+```liquid
+{% assign fields = Model.ContentItem.Content.Drink %}
+<div class="card-top">
+    <h2>{{ Model.ContentItem.DisplayText }}</h2>
+    {% if fields.Price.Value != nil %}<span class="card-price">{{ fields.Price.Value | format_number: "N2" }}</span>{% endif %}
+</div>
+{{ fields.Description.Html | raw }}
 ```
 
 Stylesheet, the start of yours. Each background has the color of its own text next to it:
@@ -222,13 +235,19 @@ header.site-header .navbar {
     .flow > .widget-size-33 { flex-basis: calc(33.333% - 1rem); }
     .flow > .widget-size-25 { flex-basis: calc(25% - 1.125rem); }
 }
-form .flow { max-width: 40rem; }
-form .flow > * { flex-basis: 100%; }
+.flow > .widget-form, .flow > :has(> .widget-body > form), .flow > :has(> form) { flex: 0 0 100%; max-width: 100%; }
+.flow form { width: 100%; max-width: 40rem; }
+form .flow > *, form .flow > [class] { flex: 0 0 100%; max-width: 100%; }
 form .flow .widget-body { margin-bottom: 0 !important; }
 .field-validation-error { color: #b02a37; }
 h1 { margin-bottom: 1rem; }
-.card h2 { font-size: 1.25rem; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.card h2 { font-size: 1.25rem; margin: 0; overflow-wrap: break-word; }
+.card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.5rem; }
+.card-price { white-space: nowrap; font-weight: 600; }
+.card p:last-child { margin-bottom: 0; }
+/* Paints a part of <main> from edge to edge, without making the page wider. */
+.full-width { background: var(--dark-bg); color: var(--dark-text); padding-block: 2rem; box-shadow: 0 0 0 100vmax var(--dark-bg); clip-path: inset(0 -100vmax); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
 ```
 
 What a Layout must keep (the tools refuse a Layout without them):
@@ -250,7 +269,7 @@ Shape template names:
 
 Liquid that works in Orchard Core:
 
-- The content item: Model.ContentItem. Its title: {{ Model.ContentItem.DisplayText }}. A field: {{ Model.ContentItem.Content.BlogPost.Subtitle.Text }} (Content.{TypeOrPart}.{Field}.Text, .Html, .Value or .Paths).
+- The content item: Model.ContentItem. Its title: {{ Model.ContentItem.DisplayText }}. A field: {{ Model.ContentItem.Content.BlogPost.Subtitle.Text }} (Content.{TypeOrPart}.{Field}.Text, .Html, .Value or .Paths). A value of HTML needs raw: {{ Model.ContentItem.Content.BlogPost.Intro.Html | raw }}.
 - Link to an item: {% a display_for: Model.ContentItem %}...{% enda %}, or {{ Model.ContentItem | display_url }}.
 - The rest of what the item's parts render: {{ Model.Content | shape_render }} (and Model.Header, Model.Meta, Model.Tags when the theme uses them).
 - The items in an item's List part: {% assign items = Model.ContentItem | list_items %}, published ones only for visitors and drafts too in a preview, and {{ item | shape_build_display: "Summary" | shape_render }} for each, which uses its Content_Summary template. The items of a Bag part are in Model.ContentItem.Content.BagPart.ContentItems (or under the name the part has on the type).

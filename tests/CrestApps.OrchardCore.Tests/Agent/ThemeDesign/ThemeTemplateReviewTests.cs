@@ -127,6 +127,31 @@ public sealed class ThemeTemplateReviewTests
         => Assert.Empty(ThemeTemplateReview.GetNewThemeAdvice([("content__blog", "template of the profile")], siteStylesheetBytes: 9000));
 
     [Theory]
+    [InlineData("<p>{{ drink.Description.Html }}</p>", "drink.Description.Html")]
+    [InlineData("{{- Model.ContentItem.Content.HtmlBodyPart.Html | default: \"\" -}}", "Model.ContentItem.Content.HtmlBodyPart.Html")]
+    [InlineData("{% assign text = Model.ContentItem.Content.Drink.Notes.Html %}<p>{{ text }}</p>", "text")]
+    [InlineData("{{ drink.Description.Html | raw }}{{ drink.Description.Html | strip_html | truncate: 80 }}{{ drink.HtmlName }}{{ drink.Name.Text }}", null)]
+    [InlineData("{% assign text = drink.Notes.Html | raw %}{{ text }}{% assign short = drink.Notes.Html %}{{ short | strip_html }}{% if drink.Notes.Html != blank %}{% endif %}", null)]
+    [InlineData("{% comment %}{{ drink.Description.Html }}{% endcomment %}", null)]
+    [InlineData("{{ Model.ContentItem.Content.Page.Intro.Html | liquid }}<textarea>{{ Model.Html }}</textarea><i title=\"{{ drink.Notes.Html }}\"></i>", null)]
+    public void AnHtmlFieldWithoutRaw_IsFound(string template, string expected)
+        => Assert.Equal(expected, ThemeTemplateReview.FindEscapedHtml(template));
+
+    [Theory]
+    [InlineData(".hero { margin: 0 calc((1160px - 100vw)/2); }", ".hero")]
+    [InlineData(".a { color: red } @media (min-width: 40rem) { .band{width:100vw} }", ".band")]
+    [InlineData(".band { left: 50%; margin-left: -50vw; }", ".band")]
+    [InlineData(".card { max-width: 100vw; width: min(100vw, 20rem); padding-inline: calc((100vw - 60rem) / 2); height: 100vh; margin-top: 5vw; }", null)]
+    [InlineData(".hero { inline-size: 100dvw }", ".hero")]
+    [InlineData(".overlay { position: fixed; left: 0; width: 100vw } .hero { width: 100vw; max-width: 100% } .menu { width: calc(100vw - 2rem) }", null)]
+    [InlineData(":root { overflow-x: hidden } .hero { width: 100vw }", null)]
+    [InlineData("/* .hero { width: 100vw } */ .hero { width: 100% }", null)]
+    [InlineData(".card { overflow: hidden } .hero { width: 100vw }", ".hero")]
+    [InlineData("html { overflow-x: clip; } .hero { width: 100vw }", null)]
+    public void AStylesheetThatMakesPagesScrollSideways_IsFound(string css, string expected)
+        => Assert.Equal(expected, ThemeTemplateReview.FindSidewaysScroll(css));
+
+    [Theory]
     [InlineData("MenuItemLink__LinkMenuItem", "<li><a href=\"/\">Home</a></li>", "MenuItem writes the <li>")]
     [InlineData("menuitem", "<li class=\"ck\"></li>{% shape_type Model \"MenuItemLink\" %}{{ Model | shape_render }}", "closes its <li> before")]
     [InlineData("MenuItem__LinkMenuItem", "<li class=\"ck\">{{ Model | shape_render }}</li>", "draws itself again without end")]

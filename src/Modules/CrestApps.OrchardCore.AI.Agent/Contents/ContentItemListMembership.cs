@@ -49,7 +49,7 @@ internal static class ContentItemListMembership
 
         if (listPart is null)
         {
-            return $"'{list.DisplayText}' is a '{list.ContentType}', which has no List part. Attach ListPart to '{list.ContentType}' with saveContentTypePart and the settings {{\"ListPartSettings\": {{\"ContainedContentTypes\": [\"{contentType}\"]}}}}, or give the ID of an item that has a list.";
+            return $"'{list.DisplayText}' is a '{list.ContentType}', which has no List part. Give the ID of an item that has a list. When there is none, make a type of its own for it, such as {contentType}List, with TitlePart, AutoroutePart and ListPart and the settings {{\"ListPartSettings\": {{\"ContainedContentTypes\": [\"{contentType}\"]}}}}, and create one item of it. A List part on '{list.ContentType}' would put a list on every item of that type.";
         }
 
         var settings = listPart.GetSettings<ListPartSettings>();

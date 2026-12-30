@@ -161,6 +161,54 @@ internal static partial class ThemeTemplateReview
             .ToArray();
 
     /// <summary>
+    /// Finds a value of HTML that a template prints as text, so visitors read its tags.
+    /// </summary>
+    /// <param name="template">The template's Liquid source.</param>
+    /// <returns>The value as the template writes it, or <see langword="null"/> when there is none.</returns>
+    public static string FindEscapedHtml(string template)
+    {
+        template = TextAreaPattern().Replace(LiquidCommentPattern().Replace(template ?? string.Empty, string.Empty), string.Empty);
+
+        var names = HtmlAssignPattern().Matches(template)
+            .Where(assign => !HtmlFilterPattern().IsMatch(assign.Groups["filters"].Value))
+            .Select(assign => assign.Groups["name"].Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return OutputPattern().Matches(template)
+            .Where(output => output.Groups["value"].Value.EndsWith(".Html", StringComparison.Ordinal) || names.Contains(output.Groups["value"].Value))
+            .FirstOrDefault(output => !HtmlFilterPattern().IsMatch(output.Groups["filters"].Value) && !IsInTag(template, output.Index))?.Groups["value"].Value;
+    }
+
+    // The value of an attribute has to be printed as text.
+    private static bool IsInTag(string template, int index)
+        => index > 0 && template.LastIndexOf('<', index - 1) > template.LastIndexOf('>', index - 1);
+
+    /// <summary>
+    /// Finds a rule that makes a part wider than the page. <c>100vw</c> counts the scrollbar, which the page doesn't have to
+    /// itself, so a part of that width makes every page scroll sideways.
+    /// </summary>
+    /// <param name="stylesheet">The stylesheet.</param>
+    /// <returns>The selector of the rule, or <see langword="null"/> when there is none.</returns>
+    public static string FindSidewaysScroll(string stylesheet)
+    {
+        stylesheet = CssCommentPattern().Replace(stylesheet ?? string.Empty, string.Empty);
+
+        return CutOverflowPattern().IsMatch(stylesheet)
+            ? null
+            : CssRulePattern().Matches(stylesheet)
+                .FirstOrDefault(rule => !StaysInPagePattern().IsMatch(rule.Groups[2].Value) && FullWidthPattern().Matches(rule.Groups[2].Value).Any(declaration => !declaration.Value.Contains("min(", StringComparison.OrdinalIgnoreCase)))
+                ?.Groups[1].Value.Trim();
+    }
+
+    /// <summary>
+    /// Says how to draw a part from edge to edge in place of a rule <see cref="FindSidewaysScroll"/> found.
+    /// </summary>
+    /// <param name="stylesheet">The name of the stylesheet.</param>
+    /// <param name="selector">The selector of the rule.</param>
+    public static string DescribeSidewaysScroll(string stylesheet, string selector)
+        => $"The rule '{selector}' of the stylesheet '{stylesheet}' makes the page scroll sideways: 100vw and 50vw count the scrollbar. Draw a hero from the Header zone, which is as wide as the page, and give any other part the class full-width of the design guide.";
+
+    /// <summary>
     /// Finds what keeps a template of the menu from working. The three of them share the markup of one item: <c>Menu</c>
     /// writes the list, <c>MenuItem</c> the list item, and <c>MenuItemLink</c> only the link in it.
     /// </summary>
@@ -211,6 +259,36 @@ internal static partial class ThemeTemplateReview
 
     [GeneratedRegex(@"\{%-?\s*comment\s*-?%\}.*?\{%-?\s*endcomment\s*-?%\}|<!--.*?-->", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
     private static partial Regex LiquidCommentPattern();
+
+    [GeneratedRegex(@"\{%-?\s*assign\s+(?<name>\w+)\s*=\s*[^|%\s]+\.Html\b(?<filters>[^%]*)%\}")]
+    private static partial Regex HtmlAssignPattern();
+
+    [GeneratedRegex(@"\{\{-?\s*(?<value>[\w.\[\]""'-]*\w)\s*(?<filters>\|[^}]*)?-?\}\}")]
+    private static partial Regex OutputPattern();
+
+    // What prints HTML as HTML, or makes text of it.
+    [GeneratedRegex(@"\|\s*(?:raw|liquid|strip_html|escape|shape_render|size)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex HtmlFilterPattern();
+
+    [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
+    private static partial Regex CssCommentPattern();
+
+    [GeneratedRegex(@"<textarea\b.*?</textarea>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex TextAreaPattern();
+
+    // A part that is fixed to the screen adds nothing to the page, and one with a width in percent at most fits its parent.
+    [GeneratedRegex(@"position\s*:\s*fixed|max-(?:width|inline-size)\s*:\s*[\d.]+%", RegexOptions.IgnoreCase)]
+    private static partial Regex StaysInPagePattern();
+
+    [GeneratedRegex(@"([^{};]+)\{([^{}]*)\}")]
+    private static partial Regex CssRulePattern();
+
+    // Only the page itself: a card often cuts what is too wide for it.
+    [GeneratedRegex(@"(?<![\w.#-])(?:html|body|:root)\s*(?:,[^{}]*)?\{[^{}]*overflow(?:-x)?\s*:\s*(?:hidden|clip)", RegexOptions.IgnoreCase)]
+    private static partial Regex CutOverflowPattern();
+
+    [GeneratedRegex(@"(?<![\w-])(?:(?:min-)?(?:width|inline-size)\s*:(?![^;]*calc\(\s*100[sdl]?vw\s*-)[^;]*100[sdl]?vw|(?:margin(?:-left|-right|-inline(?:-start|-end)?)?|left|right|inset(?:-inline(?:-start|-end)?)?)\s*:[^;]*(?:100|50)[sdl]?vw)", RegexOptions.IgnoreCase)]
+    private static partial Regex FullWidthPattern();
 
     [GeneratedRegex(@"<li\b", RegexOptions.IgnoreCase)]
     private static partial Regex ListItemPattern();

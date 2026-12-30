@@ -110,7 +110,7 @@ public sealed partial class DesignGuideJourneyTests
             Assert.Equal(pair.First[2], pair.Second[2], 1.0);
         });
         await Expect(visitor.Page.Locator("form").GetByRole(AriaRole.Button, new() { Name = "Send" })).ToBeVisibleAsync();
-        Assert.True(fields[0][2] > 280, $"The fields are {fields[0][2]} pixels wide.");
+        Assert.True(fields[0][2] > Math.Min(560, viewport.Width - 80) && fields[0][2] <= 640, $"The fields are {fields[0][2]} pixels wide.");
         await CheckAsync(visitor, $"design-guide-form-{theme}");
 
         // Assert: the cards start where the heading starts.
@@ -122,6 +122,20 @@ public sealed partial class DesignGuideJourneyTests
         Assert.Equal(heading.X, card.X, 1.0);
         Assert.Equal(heading.Width, cards.Width, 1.0);
         await CheckAsync(visitor, $"design-guide-cards-{theme}");
+
+        // Assert: the text of an HTML field has no tags, and in a narrow column too a name stays whole and its price in the card.
+        await Expect(visitor.Page.Locator(".cards > .card").Filter(new() { HasText = "Hot chocolate" }).Locator("strong")).ToHaveTextAsync("oat milk");
+        Assert.DoesNotContain("<p>", await visitor.Page.Locator("main").InnerTextAsync(), StringComparison.Ordinal);
+
+        foreach (var width in new[] { "none", "820px", "600px" })
+        {
+            await visitor.Page.AddStyleTagAsync(new() { Content = $"main {{ max-width: {width} !important; }}" });
+            Assert.Empty(await visitor.Page.Locator(".cards > .card").EvaluateAllAsync<string[]>(BrokenCardScript));
+        }
+
+        // Assert: a part that is painted from edge to edge doesn't make the page wider.
+        var added = await visitor.Page.EvaluateAsync<int[]>("() => { const part = document.createElement('section'); part.className = 'full-width'; part.textContent = 'Open daily'; document.querySelector('main').append(part); const root = document.documentElement; return [root.scrollWidth, root.clientWidth]; }");
+        Assert.Equal(added[1], added[0]);
         Assert.Empty(visitor.Problems);
     }
 
@@ -138,6 +152,16 @@ public sealed partial class DesignGuideJourneyTests
                 return (light + 0.05) / (dark + 0.05);
             });
         }
+        """;
+
+    // The cards whose name is on two lines although it fits on one, or that something sticks out of.
+    private const string BrokenCardScript =
+        """
+        cards => cards.filter(card => {
+            const name = card.querySelector('h2'), box = card.getBoundingClientRect();
+            const isBroken = name.getBoundingClientRect().height > parseFloat(getComputedStyle(name).lineHeight) * 1.5;
+            return isBroken || [...card.querySelectorAll('*')].some(part => part.getBoundingClientRect().right > box.right + 0.5);
+        }).map(card => card.innerText)
         """;
 
     // Where the text of each link starts, whatever the width of the link.
@@ -158,7 +182,7 @@ public sealed partial class DesignGuideJourneyTests
             Path.Combine(folder.FullName, "src", "Modules", "CrestApps.OrchardCore.AI.Agent", "Templates", "Prompts", "theme-design-guide.md"),
             TestContext.Current.CancellationToken)).ReplaceLineEndings("\n");
         var templates = TemplatePattern().Matches(guide).ToDictionary(part => part.Groups[1].Value, part => part.Groups[2].Value);
-        Assert.Equal(7, templates.Count);
+        Assert.Equal(8, templates.Count);
 
         return (templates, StylesheetPattern().Match(guide).Groups[1].Value);
     }
@@ -210,9 +234,12 @@ public sealed partial class DesignGuideJourneyTests
                           { "PartName": "AutoroutePart", "Name": "AutoroutePart", "Settings": {} },
                           { "PartName": "ListPart", "Name": "ListPart", "Settings": { "ListPartSettings": { "PageSize": 20, "ContainedContentTypes": ["Drink"] } } } ] },
                         { "Name": "Drink", "DisplayName": "Drink", "Settings": {}, "ContentTypePartDefinitionRecords": [
+                          { "PartName": "Drink", "Name": "Drink", "Settings": {} },
                           { "PartName": "TitlePart", "Name": "TitlePart", "Settings": {} } ] }
                       ],
-                      "ContentParts": [{ "Name": "Page", "Settings": {}, "ContentPartFieldDefinitionRecords": [
+                      "ContentParts": [{ "Name": "Drink", "Settings": {}, "ContentPartFieldDefinitionRecords": [
+                        { "FieldName": "NumericField", "Name": "Price", "Settings": { "ContentPartFieldSettings": { "DisplayName": "Price" }, "NumericFieldSettings": { "Scale": 2 } } },
+                        { "FieldName": "HtmlField", "Name": "Description", "Settings": { "ContentPartFieldSettings": { "DisplayName": "Description" } } } ] }, { "Name": "Page", "Settings": {}, "ContentPartFieldDefinitionRecords": [
                         { "FieldName": "TextField", "Name": "Subtitle", "Settings": { "ContentPartFieldSettings": { "DisplayName": "Subtitle" } } },
                         { "FieldName": "LinkField", "Name": "Action", "Settings": { "ContentPartFieldSettings": { "DisplayName": "Action" } } } ] }]
                     }
@@ -244,8 +271,8 @@ public sealed partial class DesignGuideJourneyTests
                             },
                         })),
                         drinks,
-                        Drink("Latte", drinks),
-                        Drink("Cold brew", drinks),
+                        Drink("Hot chocolate", drinks),
+                        Drink("Pour-over", drinks),
                         Drink("Chai", drinks),
                         Item("Menu", "Main menu", new()
                         {
@@ -283,11 +310,20 @@ public sealed partial class DesignGuideJourneyTests
         });
 
     private static JsonObject Drink(string name, JsonObject list)
-        => Item("Drink", name, new() { ["ContainedPart"] = new JsonObject { ["ListContentItemId"] = list["ContentItemId"].ToString(), ["ListContentType"] = "DrinkMenu", ["Order"] = 0 } });
+        => Item("Drink", name, new()
+        {
+            ["Drink"] = new JsonObject
+            {
+                ["Price"] = new JsonObject { ["Value"] = 4.5 },
+                ["Description"] = new JsonObject { ["Html"] = "<p>Made with <strong>oat milk</strong>, and as warm as the room.</p>" },
+            },
+            ["ContainedPart"] = new JsonObject { ["ListContentItemId"] = list["ContentItemId"].ToString(), ["ListContentType"] = "DrinkMenu", ["Order"] = 0 },
+        });
 
     private static JsonObject Field(string type, string label)
         => Widget(type, new()
         {
+            ["FlowMetadata"] = new JsonObject { ["Alignment"] = 3, ["Size"] = 50 },
             ["FormInputElementPart"] = new JsonObject { ["Name"] = label.Replace(" ", string.Empty, StringComparison.Ordinal) },
             ["FormElementPart"] = new JsonObject { ["Id"] = $"field-{label.Replace(" ", string.Empty, StringComparison.Ordinal)}" },
             ["FormElementLabelPart"] = new JsonObject { ["Option"] = 1, ["Label"] = label },
