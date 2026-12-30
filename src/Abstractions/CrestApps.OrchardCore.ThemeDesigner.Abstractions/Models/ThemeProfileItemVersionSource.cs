@@ -32,4 +32,9 @@ public enum ThemeProfileItemVersionSource
     /// A recipe brought it.
     /// </summary>
     Imported,
+
+    /// <summary>
+    /// A starter design made it.
+    /// </summary>
+    StarterDesign,
 }

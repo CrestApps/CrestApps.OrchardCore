@@ -1,0 +1,32 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+
+namespace CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
+
+/// <summary>
+/// Tells what of the site's content the sections of a home page can show.
+/// </summary>
+internal interface IStarterDesignSectionSource
+{
+    /// <summary>
+    /// Lists the content types a section can show, by name, with what each is called.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, string>> ListTypesAsync();
+
+    /// <summary>
+    /// Chooses sections from the lists of the site that have a page and items.
+    /// </summary>
+    /// <param name="max">The most sections.</param>
+    Task<List<ThemeStarterDesignSection>> ChooseAsync(int max);
+
+    /// <summary>
+    /// Gets which items of a type a section shows best.
+    /// </summary>
+    /// <param name="contentType">The type.</param>
+    Task<ThemeStarterDesignSectionOrder> GetOrderAsync(string contentType);
+
+    /// <summary>
+    /// Counts the widgets the site has of its own in a zone.
+    /// </summary>
+    /// <param name="zone">The zone.</param>
+    Task<int> CountWidgetsAsync(string zone);
+}

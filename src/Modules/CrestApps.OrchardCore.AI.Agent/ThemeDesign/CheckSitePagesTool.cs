@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AI.Agent.Autoroute;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Menus;
 using CrestApps.OrchardCore.AI.Agent.Search;
+using CrestApps.OrchardCore.Core.Contents;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -175,7 +176,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
 
             if (isNewTheme)
             {
-                foreach (var template in ThemeTemplateReview.GetDrawnByTheme(preview.RenderedTemplates.Where(template => !template.IsDrawnByCode).Select(template => (template.Name, template.Source))))
+                foreach (var template in ThemeTemplateReview.GetDrawnByTheme(FindTemplatesToReplace(services, profile, preview)))
                 {
                     if (!drawnByTheme.TryGetValue(template, out var contentTypes))
                     {
@@ -206,7 +207,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             siteProblems.Add($"The site links to {SetUpSiteSearchTool.SearchPath}, and its search is not set up, so nobody finds anything there. Set it up with setUpSiteSearch, which the search agent has.");
         }
 
-        await CheckLinksAsync(previewer, pages, cancellationToken);
+        await CheckLinksAsync(previewer, services.GetRequiredService<IContentManager>(), pages, cancellationToken);
 
         // The header and the footer are on every page, so what is wrong there is said once.
         var onEveryPage = pages.Count > 1
@@ -446,8 +447,10 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         {
             var leftovers = SitePageReview.FindLeftovers(ReadMarkup(widget), year);
 
-            // A design that names the widget decides about it, and the pages show how.
+            // A design that names the widget decides about it, and the pages show how. One whose layout has no such zone shows
+            // none of its widgets.
             if (leftovers.Count == 0 ||
+                !HasZone(profile, GetZone(widget)) ||
                 profile?.Items.Any(item => item.Kind == ThemeProfileItemKinds.SiteTemplate && !item.Hidden && item.Content?.Contains(widget.ContentItemId, StringComparison.Ordinal) == true) == true || !await authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, widget))
             {
                 continue;
@@ -456,9 +459,8 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             var isCorrected = !widget.Latest &&
                 await contentManager.GetAsync(widget.ContentItemId, VersionOptions.Latest) is { } draft &&
                 SitePageReview.FindLeftovers(ReadMarkup(draft), year).Count == 0;
-            var zone = ((JsonObject)widget.Content)["LayerMetadata"] is JsonObject layer ? layer["Zone"]?.ToString() : null;
 
-            found.Add((widget, leftovers, isCorrected, zone));
+            found.Add((widget, leftovers, isCorrected, GetZone(widget)));
         }
 
         foreach (var (widget, leftovers, isCorrected, zone) in found)
@@ -479,6 +481,18 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
 
         return problems;
     }
+
+    private static string GetZone(ContentItem widget)
+        => ((JsonObject)widget.Content)["LayerMetadata"] is JsonObject layer ? layer["Zone"]?.ToString() : null;
+
+    // The theme's own layout is taken to have every zone. The body of the page is the Content zone.
+    private static bool HasZone(ThemeProfile profile, string zone)
+        => string.IsNullOrEmpty(zone) ||
+            zone.Equals("Content", StringComparison.OrdinalIgnoreCase) ||
+            new ThemeProfileContent(profile?.Items).FindTemplate(ThemeDesignScope.Site, "Layout") is not { Hidden: false } layout ||
+            layout.Content.Contains($"\"{zone}\"", StringComparison.OrdinalIgnoreCase) ||
+            layout.Content.Contains($"'{zone}'", StringComparison.OrdinalIgnoreCase) ||
+            layout.Content.Contains($"Model.{zone}", StringComparison.OrdinalIgnoreCase);
 
     // The markup a widget holds, whichever of its fields it is in.
     private static string ReadMarkup(ContentItem contentItem)
@@ -534,7 +548,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     private static bool HasPages(ContentTypeDefinition definition)
         => !definition.HasStereotype() && definition.Parts.Any(part => part.PartDefinition.Name == nameof(AutoroutePart));
 
-    private static async Task CheckLinksAsync(IThemePagePreviewer previewer, List<SitePage> pages, CancellationToken cancellationToken)
+    private static async Task CheckLinksAsync(IThemePagePreviewer previewer, IContentManager contentManager, List<SitePage> pages, CancellationToken cancellationToken)
     {
         var addresses = pages
             .SelectMany(page => page.Links)
@@ -556,6 +570,17 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             .GroupBy(page => page.Route, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First().Title, StringComparer.OrdinalIgnoreCase);
 
+        // A draft without an address of its own is linked to by its ID, and that link answers once it is published too.
+        foreach (var path in pages.SelectMany(page => page.Links).Where(link => broken.ContainsKey(link.Address)).Select(link => link.Path).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!drafts.ContainsKey(path) &&
+                GetLinkedContentItemId(path) is { } contentItemId &&
+                await contentManager.GetAsync(contentItemId, VersionOptions.Latest) is { Published: false } draft)
+            {
+                drafts.Add(path, draft.DisplayText);
+            }
+        }
+
         foreach (var page in pages)
         {
             foreach (var link in page.Links.Where(link => broken.ContainsKey(link.Address)))
@@ -566,6 +591,14 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             }
         }
     }
+
+    // The content item a link such as /Contents/ContentItems/4abc or /Contents/ContentItems/4abc/Preview leads to.
+    private static string GetLinkedContentItemId(string path)
+        => path.Split('?', '#')[0].Split('/', StringSplitOptions.RemoveEmptyEntries) is [var area, var controller, var id, ..] &&
+            area.Equals("Contents", StringComparison.OrdinalIgnoreCase) &&
+            controller.Equals("ContentItems", StringComparison.OrdinalIgnoreCase)
+                ? Uri.UnescapeDataString(id)
+                : null;
 
     private sealed class SitePage
     {

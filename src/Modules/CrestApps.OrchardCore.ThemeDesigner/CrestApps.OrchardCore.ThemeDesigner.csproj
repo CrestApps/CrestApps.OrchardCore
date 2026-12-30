@@ -20,6 +20,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="CrestApps.OrchardCore.SiteResources.IntegrationTests" />
     <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -53,6 +54,7 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Core\CrestApps.OrchardCore.Core.csproj" />
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Recipes.Core\CrestApps.OrchardCore.Recipes.Core.csproj" />
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.SiteResources.Core\CrestApps.OrchardCore.SiteResources.Core.csproj" />
+    <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Theming.Core\CrestApps.OrchardCore.Theming.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

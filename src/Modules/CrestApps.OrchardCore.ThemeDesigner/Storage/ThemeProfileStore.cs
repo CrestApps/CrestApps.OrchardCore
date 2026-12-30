@@ -141,6 +141,7 @@ internal sealed class ThemeProfileStore
             ProfileId = profile.ProfileId,
             Number = (latest?.Number ?? 0) + 1,
             Items = profile.Items.Select(item => item.Clone()).ToList(),
+            StarterDesign = profile.StarterDesign,
             PublishedUtc = _clock.UtcNow,
             PublishedBy = userName,
         };

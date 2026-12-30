@@ -882,6 +882,24 @@ public sealed class ThemeDesignToolsStartup : StartupBase
             .RequirePolicy<DesignThemePolicy>()
             .Selectable();
 
+        services.AddCoreAITool<ListStarterDesignsTool>(ListStarterDesignsTool.TheName)
+            .WithTitle(S["List starter designs"])
+            .WithDescription(S["Lists the ready-made designs of a whole site, the colors, fonts and texts each takes, and the content the home page can show."])
+            .WithCategory(S["Theme design"])
+            .AsRead()
+            .RequirePolicy<DesignThemePolicy>()
+            .Selectable();
+
+        services.AddCoreAITool<ApplyStarterDesignTool>(ApplyStarterDesignTool.TheName)
+            .WithTitle(S["Apply starter design"])
+            .WithDescription(S["Makes the templates and the stylesheet of an appearance profile from a ready-made design, with the site's colors, fonts, texts and content."])
+            .WithCategory(S["Theme design"])
+
+            // It adds templates, as saving one does. The values are data, but a person decides about a new look once.
+            .AsSecurity()
+            .RequirePolicy<ApplyStarterDesignPolicy>()
+            .Selectable();
+
         services.AddCoreAITool<SelectThemeProfileTool>(SelectThemeProfileTool.TheName)
             .WithTitle(S["Work on profile"])
             .WithDescription(S["Makes an appearance profile the one the other tools change, and previews it."])

@@ -20,10 +20,35 @@ You can ask the AI chat widget to do the work for you, for example "make the sit
 
 ## Add a profile
 
-1. Open **Design > Appearance and styling** and click **Add profile**.
-2. Give it a name you will recognize, such as `Holiday`, and click **Save**.
+1. Open **Design > Appearance and styling** and click **Add profile**. A dialog shows what you can start with: an empty profile, which looks as your theme does, or a [starter design](#start-with-a-starter-design).
+2. Click **Add** on the one you want.
+3. Give it a name you will recognize, such as `Holiday`, and save it.
 
 To start from a look you already have, open the actions of its row and choose **Duplicate**.
+
+## Start with a starter design
+
+A **starter design** is a finished look for your whole site: the header with a menu that opens on phones, the footer, the home page, your pages, lists with prices, dates and pictures, forms, search, and the page for a wrong address. You fill in the details that make it yours.
+
+| Design | Looks | Suits |
+| --- | --- | --- |
+| **Hearth** | Warm, on cream paper, with lists like a printed menu | Cafes, restaurants, bakeries, inns, farm shops |
+| **Meridian** | Clear and calm, with even cards and how to reach you on top | Clinics, consultants, agencies, schools |
+| **Marquee** | Dark, with very large headlines, one bright color and what is on next | Venues, festivals, sports, magazines |
+
+1. Click **Add profile**, then **Add** on the design.
+2. Give the profile a name.
+3. Choose the colors and fonts, and fill in what you want to say: the top of the home page, your address, opening hours, phone number and e-mail address. What you leave empty is left out, or comes from your home page.
+4. Under **Sections of the home page**, choose which of your content it shows, such as your drinks and then your events. A section without items stays hidden until there are some.
+5. Click **Add**, then **Preview** to look at your site with it. Your visitors don't see it until you [publish](#publish) it.
+
+A color that would be hard to read is made darker or lighter for you, and a message says which one. The fonts are the ones people already have on their computers and phones, so nothing is loaded from another company.
+
+**To change something later**, open the profile, click **Add** and choose **Change its values** on the design. What you changed by hand in a template or stylesheet is kept, or replaced if you say so.
+
+**To put a design in a profile you already have**, open it, click **Add** and choose **Apply** on a design. When the profile has parts of its own that the design also has, the page lists them and asks whether to replace or keep them. What is replaced stays in the history of each item, so you can [go back](#go-back).
+
+The design's header has your site's name or logo and the menu. A sign-in link, a cart or a light and dark switch that your theme showed there is not in it; add those to the menu, or ask the person who looks after your theme.
 
 ## Add something to a profile
 
@@ -122,9 +147,11 @@ A recipe, or another page of the admin, can add templates, stylesheets and scrip
 
 ## Ask the AI to restyle the site
 
+For a new look, the assistant starts with a [starter design](#start-with-a-starter-design), which takes one **Allow**, and changes it to what you describe. You can also ask for something no design has, such as a menu on the left.
+
 1. Ask your administrator to give the assistant the admin widget uses the **Theme Designer Agent** on its **Capabilities** tab.
 2. Open the chat widget on any admin page and describe what you want: colors, fonts, a site you like, or the pages to change. Ask for a new profile to keep your current look next to it.
-3. The assistant asks you to **Allow** each template, stylesheet or script before it saves it to your profile, then tells you what it did. Your own pages run what is in the profile you preview, so read what it is about to save.
+3. The assistant asks you to **Allow** each design, template, stylesheet or script before it saves it to your profile, then tells you what it did. Your own pages run what is in the profile you preview, so read what it is about to save.
 4. Open the site in another tab to look at it, and ask for more changes until you like it.
 5. Publish the profile on **Design > Appearance and styling**. If your administrator lets the assistant publish too, it asks you to **Allow** first.
 

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using OrchardCore.Admin;
 
@@ -23,4 +24,9 @@ public class ThemeProfilesViewModel
     public ActiveThemes Themes { get; set; }
 
     public AdminListContext<ThemeProfileSummary> List { get; set; }
+
+    /// <summary>
+    /// Gets or sets the designs a new profile can start with.
+    /// </summary>
+    public IReadOnlyList<ThemeStarterDesign> StarterDesigns { get; set; } = [];
 }

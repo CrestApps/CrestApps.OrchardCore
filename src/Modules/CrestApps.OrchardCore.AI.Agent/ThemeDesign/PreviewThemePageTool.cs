@@ -149,7 +149,7 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
 
         return await IsNewThemeAsync(services, profile, scope)
             ? ThemeTemplateReview.GetNewThemeAdvice(
-                preview.RenderedTemplates.Where(template => !template.IsDrawnByCode).Select(template => (template.Name, template.Source)),
+                FindTemplatesToReplace(services, profile, preview),
                 preview.StylesheetSizes.Where(stylesheet => stylesheet.IsSiteResource).Sum(stylesheet => stylesheet.Bytes ?? 0))
             : [];
     }

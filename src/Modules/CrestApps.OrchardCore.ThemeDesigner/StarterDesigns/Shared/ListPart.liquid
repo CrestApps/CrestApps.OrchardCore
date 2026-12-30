@@ -1,0 +1,13 @@
+{% assign list = Model.ListPart.ContentItem | content_card %}
+{% assign items = Model.ContentItems %}
+{% if list.IsPreview %}{% assign items = Model.ListPart.ContentItem | list_items %}{% endif %}
+{% if items.size > 0 %}
+<ul class="sd-cards">
+    {% for item in items limit: 100 %}
+    <li>{{ item | shape_build_display: "Summary" | shape_render }}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="sd-empty">{{ "There is nothing here yet. Please come back soon." | t }}</p>
+{% endif %}
+{% unless list.IsPreview %}{{ Model.Pager | shape_render }}{% endunless %}

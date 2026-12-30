@@ -1,0 +1,37 @@
+@{
+    var form = (ThemeStarterDesignViewModel)Model.Form;
+}
+
+@if (form.Profile is null)
+{
+    <div class="ocat-wrapper">
+        <label for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+        <div class="ocat-end">
+            <input id="Name" name="Name" value="@form.Name" class="form-control" maxlength="100" autocomplete="off" required />
+            <span class="hint">@T["What you call this look, such as Standard or Holiday. Visitors don't see it."]</span>
+        </div>
+    </div>
+}
+else if (form.InTheWay.Count == 0)
+{
+    <p class="mb-0">@T["The design adds its templates and stylesheet to the profile '{0}'. What an earlier version of it made is replaced, and stays in the history of each item.", form.Profile.Name]</p>
+}
+else
+{
+    <p>@T["The profile has these already, and the design didn't make them or someone changed them since:"] <strong>@string.Join(", ", form.InTheWay)</strong></p>
+    <div class="ocat-wrapper" role="radiogroup" aria-labelledby="starter-design-replace">
+        <span class="ocat-label" id="starter-design-replace">@T["What happens to them"]</span>
+        <div class="ocat-end">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="ReplaceExisting" id="ReplaceExisting_true" value="true" checked="@(form.ReplaceExisting == true)" required />
+                <label class="form-check-label" for="ReplaceExisting_true">@T["Replace them"]</label>
+                <span class="hint dashed">@T["The page looks as the design intends. What they were stays in the history of each item."]</span>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="ReplaceExisting" id="ReplaceExisting_false" value="false" checked="@(form.ReplaceExisting == false)" required />
+                <label class="form-check-label" for="ReplaceExisting_false">@T["Keep them"]</label>
+                <span class="hint dashed">@T["Those parts keep how they look now, and don't get the values you enter here."]</span>
+            </div>
+        </div>
+    </div>
+}

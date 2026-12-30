@@ -1,0 +1,67 @@
+@model ThemeStarterDesignGroupViewModel
+
+@foreach (var parameter in Model.Parameters)
+{
+    var id = "Values_" + parameter.Name;
+    var name = $"Values[{parameter.Name}]";
+    var value = Model.Form.Values.TryGetValue(parameter.Name, out var given) ? given : parameter.Default;
+
+    @if (parameter.Type == ThemeStarterDesignParameterType.Boolean)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" id="@id" name="@name" value="true" checked="@(value == "true")" />
+                    <label class="form-check-label" for="@id">@parameter.Label</label>
+                    @if (!string.IsNullOrEmpty(parameter.Hint))
+                    {
+                        <span class="hint dashed">@parameter.Hint</span>
+                    }
+                </div>
+                <input type="hidden" name="@name" value="false" />
+            </div>
+        </div>
+    }
+    else if (parameter.Type == ThemeStarterDesignParameterType.Color)
+    {
+        <div class="ocat-limited-wrapper">
+            <label for="@id" class="ocat-label">@parameter.Label</label>
+            <div class="ocat-limited">
+                <input type="color" class="form-control form-control-color" id="@id" name="@name" value="@value" />
+                @if (!string.IsNullOrEmpty(parameter.Hint))
+                {
+                    <span class="hint">@parameter.Hint</span>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="ocat-wrapper">
+            <label for="@id" class="ocat-label">@parameter.Label</label>
+            <div class="ocat-end">
+                @switch (parameter.Type)
+                {
+                    case ThemeStarterDesignParameterType.Font:
+                        <select class="form-select" id="@id" name="@name">
+                            @foreach (var font in Model.Form.Fonts)
+                            {
+                                <option value="@font.Key" selected="@string.Equals(font.Key, value, StringComparison.OrdinalIgnoreCase)">@font.Value</option>
+                            }
+                        </select>
+                        break;
+                    case ThemeStarterDesignParameterType.MultilineText:
+                        <textarea class="form-control" id="@id" name="@name" rows="3" maxlength="1000">@value</textarea>
+                        break;
+                    default:
+                        <input class="form-control" id="@id" name="@name" value="@value" maxlength="300" autocomplete="off" type="@(parameter.Type switch { ThemeStarterDesignParameterType.Email => "email", ThemeStarterDesignParameterType.Phone => "tel", _ => "text" })" placeholder="@(parameter.Type switch { ThemeStarterDesignParameterType.Link => "~/contact", ThemeStarterDesignParameterType.Image => "banners/front.jpg", _ => null })" />
+                        break;
+                }
+                @if (!string.IsNullOrEmpty(parameter.Hint))
+                {
+                    <span class="hint">@parameter.Hint</span>
+                }
+            </div>
+        </div>
+    }
+}

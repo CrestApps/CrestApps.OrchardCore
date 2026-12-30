@@ -1,0 +1,30 @@
+{
+  "parameters": [
+    { "name": "background", "label": "Page", "hint": "Behind the text of the page.", "group": "Colors", "type": "Color", "default": "#ffffff" },
+    { "name": "text", "label": "Text", "hint": "Is made darker or lighter when it can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#1b1f24", "readOn": ["background"] },
+    { "name": "accent", "label": "Links and buttons", "hint": "Is made darker or lighter when a link can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#0b5c7a", "readOn": ["background"] },
+    { "name": "band", "label": "Bands", "hint": "Behind the parts that stand out, such as the footer. The text on it is black or white, whichever reads better.", "group": "Colors", "type": "Color", "default": "#0e1f33" },
+    { "name": "headingFont", "label": "Headings", "group": "Fonts", "type": "Font", "default": "system" },
+    { "name": "bodyFont", "label": "Text", "group": "Fonts", "type": "Font", "default": "system" },
+    { "name": "logo", "label": "Logo", "hint": "A picture in the media library that takes the place of the site's name in the header.", "group": "Header", "type": "Image" },
+    { "name": "headerLink", "label": "Address of the button in the header", "group": "Header", "type": "Link" },
+    { "name": "headerLinkText", "label": "Text of the button in the header", "group": "Header", "type": "Text" },
+    { "name": "heroEyebrow", "label": "Small line above the heading", "group": "Top of the home page", "type": "Text" },
+    { "name": "heroHeading", "label": "Heading", "hint": "Leave it empty to show the title of the home page.", "group": "Top of the home page", "type": "Text" },
+    { "name": "heroText", "label": "Text", "hint": "Leave it empty to show the subtitle of the home page, when it has one.", "group": "Top of the home page", "type": "MultilineText" },
+    { "name": "heroLink", "label": "Address of the button", "hint": "Leave it empty to use the link of the home page, when it has one.", "group": "Top of the home page", "type": "Link" },
+    { "name": "heroLinkText", "label": "Text of the button", "group": "Top of the home page", "type": "Text" },
+    { "name": "heroImage", "label": "Picture", "hint": "Leave it empty to show the picture of the home page, or a drawing when it has none.", "group": "Top of the home page", "type": "Image" },
+    { "name": "closingHeading", "label": "Heading of the band at the end", "hint": "Leave it empty to leave the band out.", "group": "End of the home page", "type": "Text" },
+    { "name": "closingText", "label": "Text of the band at the end", "group": "End of the home page", "type": "MultilineText" },
+    { "name": "closingLink", "label": "Address of the button at the end", "group": "End of the home page", "type": "Link" },
+    { "name": "closingLinkText", "label": "Text of the button at the end", "group": "End of the home page", "type": "Text" },
+    { "name": "address", "label": "Address", "hint": "Shown in the footer and next to forms, as are the opening hours, phone number and e-mail address.", "group": "Contact", "type": "MultilineText" },
+    { "name": "hours", "label": "Opening hours", "group": "Contact", "type": "MultilineText" },
+    { "name": "phone", "label": "Phone number", "group": "Contact", "type": "Phone" },
+    { "name": "email", "label": "E-mail address", "group": "Contact", "type": "Email" },
+    { "name": "footerText", "label": "Text in the footer", "group": "Footer", "type": "MultilineText" },
+    { "name": "footerWidgets", "label": "Show the widgets in the Footer zone", "hint": "The design has a footer of its own. A theme often comes with a sample footer in this zone.", "group": "Footer", "type": "Boolean", "default": "false" },
+    { "name": "priceSign", "label": "Sign before a price", "hint": "Such as $ or €. It is added to prices that are only a number.", "group": "Lists", "type": "Text" }
+  ]
+}

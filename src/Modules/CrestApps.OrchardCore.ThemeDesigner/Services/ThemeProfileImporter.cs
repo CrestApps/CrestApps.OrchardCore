@@ -103,6 +103,8 @@ internal sealed class ThemeProfileImporter
             return ThemeDesignResult.Failed(result.Errors.Select(error => S["The profile '{0}' isn't imported: {1}", name, error].Value));
         }
 
+        profile.StarterDesign = imported.StarterDesign;
+
         // Its name and description may be all that changed, or all there is.
         await _store.SaveAsync(profile);
 

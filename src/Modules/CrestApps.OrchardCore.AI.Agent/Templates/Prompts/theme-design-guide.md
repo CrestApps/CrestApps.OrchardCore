@@ -29,10 +29,20 @@ How to know which template to replace (never guess a name):
 6. For a part no page shows yet, search listThemeShapes, which lists what every module and theme can render.
 7. The numbers are only in what you read. They are not on the site, and they change with every preview: never write them in a template.
 
+Starter designs (a new site or a new theme starts with one):
+
+1. A starter design is a finished design of a whole site: header, a menu that opens on phones, footer, home page, item pages, lists with prices, dates and pictures, forms, empty lists, search and the page for a wrong address. It reads the fields of any content type, so it needs no template for each. It is tested on desktops and phones.
+2. Call listStarterDesigns, choose by what the site is for and the look the user described, and call applyStarterDesign with newProfile, so the design starts in a profile of its own. One approval makes all of it. Do this when the content exists: the home page then shows the site's own lists.
+3. Give the user's colors and fonts, and the texts, address, hours, phone number and e-mail address the user gave. Leave out what you don't know: the design leaves that part out. A color that can't be read is corrected, and the answer says so: tell the user.
+4. To change a value, call applyStarterDesign again with only that value. It keeps the others, and what was changed by hand.
+5. For what the values can't do, change the design's own parts: read one with getShapeTemplate or getSiteResource, and save it with your change. Its class names start with sd-, and its colors are variables such as --sd-accent, set on :root[data-bs-theme] at the start of the stylesheet "site-design". Put more CSS in a second stylesheet named "site-design-more", which loads after it. Set a variable there under the same selector, :root[data-bs-theme], or it has no effect. The first stylesheet then stays as the design made it, and later values still reach it.
+6. Don't save templates for content types a starter design draws well already. Each one is another approval, and usually looks worse.
+7. The user is free to want something no design has, such as a menu on the left, or a page that is ugly on purpose. Apply the closest design, change its Layout and add a second stylesheet, or build your own theme as described below. Do what they ask.
+
 First decide which kind of job it is:
 
 - A restyle: the user wants the current theme changed, such as other colors, fonts, a warmer feel or a tweak to one part. Follow "Restyle a theme" below.
-- A new theme: the user asks for a new, complete, fresh or different theme, a full redesign, or says it should not look like the current one. Follow "Build a new theme" below. A few lines of CSS on top of the current theme can't do this: the theme's own stylesheet is usually hundreds of kilobytes, and it keeps the old look.
+- A new theme: the user asks for a new, complete, fresh or different theme, a full redesign, or says it should not look like the current one. Apply a starter design as above, then change what the job still needs. Follow "Build a new theme" below only when no starter design is close to what the user asks for, or listStarterDesigns has none. A few lines of CSS on top of the current theme can't do this: the theme's own stylesheet is usually hundreds of kilobytes, and it keeps the old look.
 
 Restyle a theme:
 
@@ -40,215 +50,22 @@ Restyle a theme:
 2. Put your changes in one global stylesheet (a site resource, placement Global, target Frontend, themes set to the active front-end theme so it stays out of other themes), such as "site-theme". Your rules must be specific enough to win over the theme's (for example .masthead .site-heading h1 rather than h1). A theme that scopes its rules under an attribute needs the same start on yours: CrestApps Theme puts everything under [data-cs-scheme], so write [data-cs-scheme] body and [data-cs-scheme] h1, not body and h1.
 3. Replace a template only where the markup must change, starting from the theme's own source (getThemeShapeSource).
 
-Build a new theme:
+Build a new theme without a starter design:
 
 1. Call checkSitePages. Then preview the home page "/" and one page of every content type it names, such as a Page, a blog post and an event: each kind can have templates of its own, and the ones you leave out lose their styling and look broken. Write down every template in renderedTemplates that draws the content: the banner (such as Content__Blog), the list items (such as Content_Summary__BlogPost), the item page (such as Content__BlogPost and Content__Page), and the Layout.
 2. Write a new Layout with your own header, menu area, main area and footer, using your own class names (never the theme's, such as masthead, site-heading or post-preview, which its stylesheet still styles).
    - Leave out the theme's own stylesheets and scripts (such as "theblogtheme"), and load Bootstrap and the icons instead, because the menu and other modules render Bootstrap markup: {% style name: "bootstrap" %}, {% script name: "bootstrap", at: "Foot" %} and {% style name: "font-awesome", version: "7" %}. A Layout that loads Bootstrap is saved as a new theme.
-   - Start from "Ready-made parts" below: its Layout, its four templates of the menu and its stylesheet work together, on phones too. Keep their structure, IDs, Bootstrap classes and data-bs attributes, and add your own markup, classes and colors. Bootstrap opens the menu on phones: never write a script, or CSS that hides or shows the menu, for it.
+   - The menu needs Bootstrap's own markup: in the Layout, a button.navbar-toggler with data-bs-toggle="collapse" and data-bs-target="#siteMenu" before a div with the class "collapse navbar-collapse" and the ID siteMenu around the menu shape, all in a nav with the class "navbar navbar-expand-lg". The template Menu draws ul.navbar-nav, MenuItem draws li.nav-item, and MenuItemLink__LinkMenuItem and MenuItemLink__ContentMenuItem draw a.nav-link. Bootstrap opens the menu on phones: never write a script, or CSS that hides or shows the menu, for it. The templates of a starter design show how.
    - Write the site's name with {{ Site.SiteName }}, and the year in the footer with {{ "now" | date: "%Y" }}. Leave out social links the user gave no address for: a link to # looks finished and does nothing.
-   - Load web fonts with a <link> in the head, before {% resources type: "Stylesheet" %}.
+   - Use fonts that visitors' devices have, such as the ones a starter design uses. Load a web font only when the user asks for it, with a <link> in the head before {% resources type: "Stylesheet" %}, and tell the user that every visitor's browser then asks another company's server for it.
 3. Replace every content template you wrote down in step 1, under the same name, with your own markup and class names. Keep the data each one shows (title, link, subtitle, date, author, terms, the body through {{ Model.Content | shape_render }}), and fill the Header zone from the banner's template with {% zone "Header" %}...{% endzone %}. Also save a template named Content, for the page of any type that has none of its own, with the title in an h1.
-   - The top of the home page is a hero: the name of the site or what it offers as the h1, a sentence, and a button to the page most visitors come for. The page template under "Ready-made parts" draws one from the page's Title, its Subtitle text field and its Action link field. It is in the Header zone, outside of <main class="container">, so it is as wide as the page by itself. Never make a part wider with 100vw or 50vw: they count the scrollbar, and every page then scrolls sideways. A hero that says only "Home" is not one. When the page doesn't have these fields or texts, report what is missing: they are content.
+   - The top of the home page is a hero: the name of the site or what it offers as the h1, a sentence, and a button to the page most visitors come for. Draw it from the page's Title, its Subtitle text field and its Action link field. Put it in the Header zone, outside of <main class="container">, so it is as wide as the page by itself. Never make a part wider with 100vw or 50vw: they count the scrollbar, and every page then scrolls sideways. A hero that says only "Home" is not one. When the page doesn't have these fields or texts, report what is missing: they are content.
 4. Write one complete stylesheet named after the design, such as "site-theme" (placement Global, target Frontend, themes set to the active front-end theme): colors and fonts as CSS variables on :root, the base text, links and headings, the header and menu (including the collapsed menu on phones), the hero or banner, the cards of lists, the item page, buttons, forms, the pager, the footer, and @media rules for phones. Expect several kilobytes (4 to 12 KB), not a few lines.
-   - The theme's stylesheets also laid out the widgets of a Flow part, so style these: section.flow holds div.widget.widget-size-100, or 75, 66, 50, 33 and 25 for the percentage of the width, with widget-align-left, -center, -right, -justify or -inherit, which follows the text around it. The stylesheet under "Ready-made parts" has these rules: take them over as they are.
+   - The theme's stylesheets also laid out the widgets of a Flow part, so style these: section.flow holds div.widget.widget-size-100, or 75, 66, 50, 33 and 25 for the percentage of the width, with widget-align-left, -center, -right, -justify or -inherit, which follows the text around it. Make section.flow a flex box that wraps, and give each size its share of the width from 768px up, less its share of the gap.
    - A list of cards, such as drinks or events, fills the same column as the text above it. Browsers indent every ul and ol, which makes the cards narrower than the text and moves them off center: set list-style: none, margin: 0 and padding: 0 on the list. Lay the cards out with display: grid and grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)) and a gap, and give a card no width or side margin of its own. Never set a fixed number of columns: names and prices then break or stick out of narrow cards. Keep a name and its price in .card-top, which moves the price below a long name, and don't make the h2 of a card larger than 1.25rem.
    - Forms are Bootstrap's form-control, form-select, form-check and btn btn-primary, one widget for each field, and a form has a section.flow of its own. A form is as wide as the text around it, up to 40rem, whatever the size of its widget: never put it in a column of cards. Its fields go under each other, never next to each other in narrow columns: give the widgets of a form space below, and .field-validation-error the color of an error.
 5. Preview the same pages again. For a new theme the preview returns stillToDo: the parts the theme still draws and whether your stylesheet is too small. Do every item, then preview again, until stillToDo is gone and the menu is in the markup.
 6. Call checkSitePages, fix what it lists, and call it again. A preview has no colors, so check them in your stylesheet: for each background you set, such as a dark header or banner, set the color of the headings, text and links on it too, and make sure that a banner without an image still has a background.
-
-Ready-made parts (tested together; the names of the colors are yours to change):
-
-Template `Layout`:
-
-```liquid
-<!DOCTYPE html>
-<html lang="{{ Culture.Name }}" dir="{{ Culture.Dir }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ "PageTitle" | shape_new | shape_stringify }}</title>
-    {% resources type: "Meta" %}
-    {% style name: "bootstrap" %}
-    {% style name: "font-awesome", version: "7" %}
-    {% script name: "bootstrap", at: "Foot" %}
-    {% resources type: "HeadLink" %}
-    {% resources type: "Stylesheet" %}
-    {% resources type: "HeadScript" %}
-</head>
-<body>
-    <header class="site-header">
-        <nav class="navbar navbar-expand-lg" aria-label="{{ "Main" | t }}">
-            <div class="container">
-                <a class="navbar-brand" href="{{ "~/" | href }}">{{ Site.SiteName }}</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="{{ "Menu" | t }}">
-                    <i class="fa-solid fa-bars" aria-hidden="true"></i>
-                </button>
-                {% shape "menu", alias: "alias:main-menu" %}
-            </div>
-        </nav>
-    </header>
-    {% render_section "Header", required: false %}
-    <main class="container site-main">
-        {% render_section "Messages", required: false %}
-        {% render_body %}
-    </main>
-    <footer class="site-footer">
-        <div class="container">
-            {% render_section "Footer", required: false %}
-            <p>&copy; {{ "now" | date: "%Y" }} {{ Site.SiteName }}</p>
-        </div>
-    </footer>
-    {% resources type: "FootScript" %}
-</body>
-</html>
-```
-
-The menu is drawn by three templates, one inside the other: Menu writes the list, MenuItem writes the <li> and turns itself into a MenuItemLink inside it, and MenuItemLink writes only the <a>, never an <li>. A theme can have a more specific one, which wins over yours: when renderedTemplates still names one of the theme after you saved these, such as MenuItem__MainMenu, save the same template under that name too.
-
-Template `Menu`:
-
-```liquid
-<div class="collapse navbar-collapse" id="navbarResponsive">
-    <ul class="navbar-nav ms-auto">
-        {% for item in Model.Items %}{{ item | shape_render }}{% endfor %}
-    </ul>
-</div>
-```
-
-Template `MenuItem`:
-
-```liquid
-<li class="nav-item{% if Model.HasItems %} dropdown{% endif %}">
-    {% shape_clear_alternates Model %}
-    {% shape_type Model "MenuItemLink" %}
-    {{ Model | shape_render }}
-    {% if Model.HasItems %}
-    <ul class="dropdown-menu">
-        {% for item in Model.Items %}{{ item | shape_render }}{% endfor %}
-    </ul>
-    {% endif %}
-</li>
-```
-
-Template `MenuItemLink__LinkMenuItem`:
-
-```liquid
-{% assign link = Model.ContentItem.Content.LinkMenuItemPart %}
-<a class="{% if Model.Level > 0 %}dropdown-item{% else %}nav-link{% endif %}{% if Model.HasItems %} dropdown-toggle{% endif %}" href="{{ link.Url | href }}"{% if link.Target != blank %} target="{{ link.Target }}"{% endif %}{% if Model.HasItems %} data-bs-toggle="dropdown" aria-expanded="false"{% endif %}>{{ Model.ContentItem.DisplayText }}</a>
-```
-
-Template `MenuItemLink__ContentMenuItem`:
-
-```liquid
-{% assign linkedId = Model.ContentItem.Content.ContentMenuItemPart.SelectedContentItem.ContentItemIds.first %}
-<a class="{% if Model.Level > 0 %}dropdown-item{% else %}nav-link{% endif %}{% if Model.HasItems %} dropdown-toggle{% endif %}" href="{{ linkedId | display_url }}"{% if Model.HasItems %} data-bs-toggle="dropdown" aria-expanded="false"{% endif %}>{{ Model.ContentItem.DisplayText }}</a>
-```
-
-The page of a type with a Flow part, with the hero on top. Write the name of the type where it says Page, in the template's name too. Render the parts by their name: {{ Model.Content | shape_render }} would show the fields of the hero a second time. The Flow part starts with what comes after the hero: when its first widget says the hero's sentence or button again, report it, because the content has to change.
-
-Template `Content__Page`:
-
-```liquid
-{% assign fields = Model.ContentItem.Content.Page %}
-{% zone "Header" %}
-<section class="page-hero">
-    <div class="container">
-        <h1>{{ Model.ContentItem.DisplayText }}</h1>
-        {% if fields.Subtitle.Text != blank %}<p class="page-hero-text">{{ fields.Subtitle.Text }}</p>{% endif %}
-        {% if fields.Action.Url != blank %}<a class="btn btn-primary btn-lg" href="{{ fields.Action.Url | href }}">{{ fields.Action.Text | default: fields.Action.Url }}</a>{% endif %}
-    </div>
-</section>
-{% endzone %}
-{{ Model.Content.FlowPart | shape_render }}
-```
-
-The page of a type with a List part, such as a drink menu, with its items as cards. Write the name of the type where it says DrinkMenu, and draw one item in Content_Summary__ and the name of its type, as in the template after it. When the type has other parts too, such as a Flow or HTML body part, render each by its name above the list, such as {{ Model.Content.FlowPart | shape_render }}.
-
-Template `Content__DrinkMenu`:
-
-```liquid
-<h1>{{ Model.ContentItem.DisplayText }}</h1>
-{% assign items = Model.ContentItem | list_items %}
-<ul class="cards">
-    {% for item in items %}
-    <li class="card"><div class="card-body">{{ item | shape_build_display: "Summary" | shape_render }}</div></li>
-    {% endfor %}
-</ul>
-```
-
-One item of that list. Write the name of its type where it says Drink, and its own fields. The text of an HTML field is {{ field.Html | raw }}: without raw, visitors read its tags. A price is a number without a currency, so write the site's own sign before it.
-
-Template `Content_Summary__Drink`:
-
-```liquid
-{% assign fields = Model.ContentItem.Content.Drink %}
-<div class="card-top">
-    <h2>{{ Model.ContentItem.DisplayText }}</h2>
-    {% if fields.Price.Value != nil %}<span class="card-price">{{ fields.Price.Value | format_number: "N2" }}</span>{% endif %}
-</div>
-{{ fields.Description.Html | raw }}
-```
-
-Stylesheet, the start of yours. Each background has the color of its own text next to it:
-
-```css
-:root {
-    --page-bg: #fffaf3;
-    --page-text: #2f2219;
-    --accent: #8f3f28;
-    --accent-text: #ffffff;
-    --dark-bg: #2b1710;
-    --dark-text: #fff4e6;
-}
-body { background: var(--page-bg); color: var(--page-text); }
-main a:not(.btn) { color: var(--accent); }
-img { max-width: 100%; height: auto; }
-.site-main { padding-block: 2rem; }
-.btn-primary {
-    --bs-btn-bg: var(--accent); --bs-btn-border-color: var(--accent); --bs-btn-color: var(--accent-text);
-    --bs-btn-hover-bg: var(--dark-bg); --bs-btn-hover-border-color: var(--dark-bg); --bs-btn-hover-color: var(--dark-text);
-    --bs-btn-active-bg: var(--dark-bg); --bs-btn-active-border-color: var(--dark-bg); --bs-btn-active-color: var(--dark-text);
-}
-.site-header { background: var(--dark-bg); }
-header.site-header .navbar {
-    --bs-navbar-color: var(--dark-text); --bs-navbar-hover-color: var(--dark-text); --bs-navbar-active-color: var(--dark-text);
-    --bs-navbar-brand-color: var(--dark-text); --bs-navbar-brand-hover-color: var(--dark-text);
-    --bs-navbar-toggler-border-color: var(--dark-text);
-}
-.site-header .navbar-toggler { color: var(--dark-text); }
-.site-header .nav-link:hover, .site-header .nav-link:focus-visible { text-decoration: underline; }
-.page-hero { background: var(--dark-bg); color: var(--dark-text); padding-block: clamp(3rem, 10vw, 7rem); }
-.page-hero-text { font-size: 1.25rem; max-width: 40rem; }
-.page-hero .btn-primary { --bs-btn-border-color: var(--dark-text); --bs-btn-hover-bg: var(--dark-text); --bs-btn-hover-color: var(--dark-bg); }
-.site-footer { background: var(--dark-bg); color: var(--dark-text); padding-block: 2rem; }
-.site-footer a { color: inherit; }
-.flow { display: flex; flex-wrap: wrap; gap: 1.5rem; }
-.flow > * { flex: 0 0 100%; max-width: 100%; min-width: 0; }
-.flow > .widget-align-left { text-align: left; }
-.flow > .widget-align-center { text-align: center; }
-.flow > .widget-align-right { text-align: right; }
-@media (min-width: 768px) {
-    .flow > .widget-size-75 { flex-basis: calc(75% - 0.375rem); }
-    .flow > .widget-size-66 { flex-basis: calc(66.666% - 0.5rem); }
-    .flow > .widget-size-50 { flex-basis: calc(50% - 0.75rem); }
-    .flow > .widget-size-33 { flex-basis: calc(33.333% - 1rem); }
-    .flow > .widget-size-25 { flex-basis: calc(25% - 1.125rem); }
-}
-.flow > .widget-form, .flow > :has(> .widget-body > form), .flow > :has(> form) { flex: 0 0 100%; max-width: 100%; }
-.flow form { width: 100%; max-width: 40rem; }
-form .flow > *, form .flow > [class] { flex: 0 0 100%; max-width: 100%; }
-form .flow .widget-body { margin-bottom: 0 !important; }
-.field-validation-error { color: #b02a37; }
-h1 { margin-bottom: 1rem; }
-.card h2 { font-size: 1.25rem; margin: 0; overflow-wrap: break-word; }
-.card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.5rem; }
-.card-price { white-space: nowrap; font-weight: 600; }
-.card p:last-child { margin-bottom: 0; }
-/* Paints a part of <main> from edge to edge, without making the page wider. */
-.full-width { background: var(--dark-bg); color: var(--dark-text); padding-block: 2rem; box-shadow: 0 0 0 100vmax var(--dark-bg); clip-path: inset(0 -100vmax); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
-```
 
 What a Layout must keep (the tools refuse a Layout without them):
 

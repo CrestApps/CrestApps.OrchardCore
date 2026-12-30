@@ -49,7 +49,8 @@ public sealed class ThemeDesignerController : Controller
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
-        [FromServices] IThemeShapeExplorer shapeExplorer)
+        [FromServices] IThemeShapeExplorer shapeExplorer,
+        [FromServices] IThemeStarterDesignManager designManager)
     {
         if (!await _profileManager.CanDesignAsync())
         {
@@ -71,6 +72,7 @@ public sealed class ThemeDesignerController : Controller
             Published = (string.IsNullOrWhiteSpace(search) ? profiles : await _profileManager.ListAsync()).FirstOrDefault(profile => profile.IsPublished),
             SiteItemCount = await _itemManager.CountSiteItemsAsync(),
             Themes = await shapeExplorer.GetActiveThemesAsync(),
+            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.ListAsync() : [],
             List = new AdminListContext<ThemeProfileSummary>
             {
                 Source = profiles.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),

@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Navigation;
 using CrestApps.OrchardCore.ThemeDesigner.Recipes;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Builder;
@@ -99,6 +100,11 @@ public sealed class Startup : StartupBase
             options.Filters.Add<ThemeProfilePreviewFilter>();
         });
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();
+
+        services.Configure<ThemeStarterDesignOptions>(options => options.AddFolder(ThemeDesignerConstants.Features.ThemeDesigner));
+        services.AddSingleton<IThemeStarterDesignProvider, StarterDesignFolderProvider>();
+        services.AddScoped<IThemeStarterDesignManager, ThemeStarterDesignManager>();
+        services.AddDisplayDriver<ThemeStarterDesignViewModel, ThemeStarterDesignDisplayDriver>();
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
@@ -204,6 +210,22 @@ public sealed class RecipeSchemasStartup : StartupBase
 }
 
 /// <summary>
+/// Lets the templates of a starter design show the site's content, whatever its types are called.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Contents)]
+public sealed class ContentsStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ThemeWaitingListItems>();
+        services.AddScoped<ContentCardReader>();
+        services.AddScoped<IStarterDesignSectionSource, StarterDesignSectionSource>();
+        services.AddLiquidFilter<ContentCardFilter>("content_card");
+        services.AddLiquidFilter<ContentCardsFilter>("content_cards");
+    }
+}
+
+/// <summary>
 /// Shows previews with the changes that wait in the draft of a menu.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Menu)]
@@ -224,7 +246,6 @@ public sealed class ListsStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddScoped<ThemeWaitingListItems>();
         services.AddLiquidFilter<ThemeListItemsFilter>("list_items");
         services.AddLiquidFilter<ThemeListCountFilter>("list_count");
 

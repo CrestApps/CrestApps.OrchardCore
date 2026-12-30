@@ -200,6 +200,43 @@ A widget's `Properties` hold its `Layer`, `Zone`, `Position`, `ShowName` and `Co
 
 Widgets and layers need the **Theme Designer Layers** feature on the site that imports them.
 
+## Starter designs
+
+A starter design makes the templates and the stylesheet of a profile from a handful of values. **Add profile** starts a profile with one, and **Add** in a profile applies one. The AI does the same with `applyStarterDesign`. Three come with the module: **Hearth**, **Meridian** and **Marquee**.
+
+- **It draws any content type.** The designs have no template for a `Drink` or an `Event`. The `content_card` Liquid filter reads what a card shows from the fields of an item: the picture, price, date, place, text and link, by the kind of field and the words in its name. `content_cards` reads the items of a section, with drafts for the person who previews and published items only for visitors. A section with dates shows what comes next, and looks for it among the 200 items published last.
+- **An item's page loses nothing.** The top of the page takes over a field only when it can show all of it. A long introduction, one with links, or a field with several pictures stays in the content.
+- **It also replaces the templates the active theme has for its own content**, such as `Content__BlogPost`, so no page keeps the old look. Templates of a theme that becomes active later are not covered until the design is applied again.
+- **Values are data, never code.** Each has a type (color, font, text, multi-line text, link, image, phone, e-mail, boolean), is checked by it, and is encoded for the place it goes to. A value can't add HTML, CSS, script or Liquid. A text color that can't be read on its background is moved until it reaches a contrast of 4.5, and the result says so.
+- **Nothing is requested from another site.** The fonts are lists of fonts devices have. Bootstrap and Font Awesome come from Orchard Core's own resources.
+- **It keeps what it replaces.** Applying a design saves each item as any other save does, so its history has the version before. An item the design didn't make, or that someone changed since, is only replaced when the person says so. Applying again changes only what differs.
+- The profile remembers the design and its values (`ThemeProfile.StarterDesign`), which duplicating, versions, recipes and deployment carry along.
+- A design's Layout doesn't draw the `Navbar` shape of the CrestApps Theme, with its sign-in, cart and color mode buttons. Add the shape to the Layout of the profile when the site needs it.
+
+### Adding a design from another module
+
+Put the files in the module and name the folder:
+
+```csharp
+services.Configure<ThemeStarterDesignOptions>(options => options.AddFolder("My.Module"));
+```
+
+```text
+StarterDesigns/
+  Shared/              what every design next to it has, unless it has a file by the same name
+    design.json
+    Layout.liquid
+    base.css
+  Harbor/              a design
+    design.json        name, displayName, description, bestFor, previewImage, order, parameters
+    Content.liquid     one file for each template, named after its shape
+    design.css         the .css files become one stylesheet, `site-design`
+```
+
+In a file, `[[accent]]` writes a value, `[[#phone]]...[[/phone]]` keeps a part when there is one and `[[^logo]]...[[/logo]]` when there is none. A color also has `[[accent.on]]`, the text color that reads on it, and `[[background.scheme]]`, `light` or `dark`. The part between `[[#sections]]` and `[[/sections]]` is repeated for each section of the home page. A design with an unknown name or a `design.json` that can't be read is left out, and the log says why.
+
+A design that isn't made of files implements `IThemeStarterDesignProvider`. To apply one from code, inject `IThemeStarterDesignManager`: `PlanAsync` checks a request and says what it would replace, and `ApplyAsync` does it. Both check the permissions of the signed-in user.
+
 ## Adding a kind of item
 
 The **Add** dialog lists the sources registered in `ThemeProfileItemOptions`. Another module adds one:
@@ -227,11 +264,12 @@ With **Orchard Core AI Agent** on, the Theme Designer adds the **Theme design** 
 
 The tools are built to keep a model's theme working, not only valid:
 
-- `getThemeDesignOverview` returns a design guide (the `theme-design-guide` prompt template in AI Agent, which a site can override like any prompt template). It tells the model to decide first between a **restyle** (keep the theme and its stylesheets, override on top) and a **new theme** (own Layout and class names, the theme's stylesheets dropped for Bootstrap and the icons, every content template on the home and item pages replaced, and a complete stylesheet), and covers the shape names to use and the Liquid that works in Orchard Core.
+- A new design starts with a [starter design](#starter-designs): `listStarterDesigns`, then `applyStarterDesign` with the user's colors, fonts and texts, which takes one approval for all of its templates. Wrong values are refused before the user is asked. The model writes templates of its own only for what the design lacks, or when the user wants something no design comes close to.
+- `getThemeDesignOverview` returns a design guide (the `theme-design-guide` prompt template in AI Agent, which a site can override like any prompt template). It tells the model to decide first between a **restyle** (keep the theme and its stylesheets, override on top) and a **new theme** (a starter design that is then adapted, or else an own Layout and class names, every content template replaced and a complete stylesheet), and covers the shape names to use and the Liquid that works in Orchard Core.
 - `saveShapeTemplate` refuses a Layout that stops loading the stylesheets and scripts the theme's own Layout loads, and quotes the lines to add back; a Layout that loads Bootstrap itself counts as a new theme and is saved with a warning naming what it left out, and a model can also name resources in `dropThemeResources`. It warns about heavy inline styling.
 - A theme whose Layout creates a stylesheet in code can't be replaced by a Liquid Layout for a restyle: CrestApps Theme builds its color scheme stylesheet that way, so it is restyled with stylesheets and content templates.
 - `previewThemePage` lets the model check each change on the real page, and shows it [which template drew what](#which-template-drew-what), so it replaces the right one. `findPageTemplates` finds the templates around a text on the page, such as a button the user mentions. The agents look there first, and search `listThemeShapes` only for a part no page shows yet.
 - A page that isn't published is previewed by its content item, so the model sees drafts. `checkSitePages` looks at the home page and a page of every content type, drafts included, and lists what a visitor would trip over, such as a page the new theme forgot, a dead link or a form that goes nowhere. The agents call it before they report. It reads the markup and can't judge colors.
 - Nothing is left out without a word: a long page, a long template and a long list come in parts, and each result says what is left.
 
-The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". To build a whole site and not only its looks, start from the [Site builder](../ai/profile-templates.md#site-builder). An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance and styling**. The **Theme designer agent** the feature adds carries those two as well; the chat asks the user to **Allow** or **Deny** each call. `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.
+The **Theme Designer Agent** profile template gives an assistant the design tools as an agent: add it on the assistant's **Capabilities** tab, for example on the profile the admin widget uses, and ask the widget things like "make the site look like a modern bakery, warm colors and rounded cards" or "make me a holiday look next to the one we have". To build a whole site and not only its looks, start from the [Site builder](../ai/profile-templates.md#site-builder). An agent made from this template has no publish or discard tool: the user publishes from **Design > Appearance and styling**. The **Theme designer agent** the feature adds has none either. The **Site structure agent** publishes a profile, or discards its changes, when the user asks for it by name; the chat asks the user to **Allow** or **Deny** each call. `applyStarterDesign`, `saveShapeTemplate` and `saveSiteResource` are registered as `Security` tools, so the chat also asks before a design is applied and before each template, stylesheet or script is saved: the designer's own pages run what is in the profile they preview, and text on a page the model reads must not be able to save a script that then runs as the designer.

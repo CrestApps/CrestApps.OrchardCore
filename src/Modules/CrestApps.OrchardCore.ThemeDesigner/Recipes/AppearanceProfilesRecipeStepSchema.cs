@@ -42,7 +42,8 @@ internal sealed class AppearanceProfilesRecipeStepSchema : IRecipeStep
                             ("Items", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Array)
                                 .Items(GetItemSchema())
-                                .Description("Everything the profile holds. Items it had before that aren't listed are taken out of it.")))
+                                .Description("Everything the profile holds. Items it had before that aren't listed are taken out of it.")),
+                            (nameof(ThemeProfile.StarterDesign), new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).AdditionalProperties(true).Description("The starter design the profile was made from and the values it was applied with, as an export writes them. It only lets a person apply the design again with other values; the Items are what the profile looks like.")))
                         .Required("Name", "Items")
                         .AdditionalProperties(true))
                     .Description("The profiles to create or update.")))

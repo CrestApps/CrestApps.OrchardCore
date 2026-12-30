@@ -39,6 +39,7 @@
 | `answerWorkOrderChecklist` | WorkOrders | Write | Permission `ManageWorkOrders` |
 | `applyContentTypeDefinitionFromRecipe` | AI.Agent | Security | Policy `ImportContentTypeDefinitionsPolicy` |
 | `applySiteSettings` | AI.Agent | Security | Permission `Import` |
+| `applyStarterDesign` | AI.Agent | Security | Policy `ApplyStarterDesignPolicy` |
 | `applyTransactionCredit` | Transactions | External | Permission `ManageTransactions` |
 | `apply_presentation_branding` | CrestApps.Core.AI.Documents | - | Anyone |
 | `apply_presentation_template` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -542,6 +543,7 @@
 | `listSitemaps` | AI.Agent | Read | Permission `ManageSitemaps` |
 | `listSkills` | Skills | Read | Permission `ViewSkills` |
 | `listStaffCapabilities` | Staff | Read | Permission `ViewStaff` |
+| `listStarterDesigns` | AI.Agent | Read | Policy `DesignThemePolicy` |
 | `listStartupRecipes` | AI.Agent | Read | Permission `ManageTenants` |
 | `listStockItems` | Inventory | Read | Permission `ViewInventory` |
 | `listStockLocations` | Inventory | Read | Permission `ViewInventory` |

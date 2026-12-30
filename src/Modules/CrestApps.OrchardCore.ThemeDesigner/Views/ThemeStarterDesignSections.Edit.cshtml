@@ -1,0 +1,58 @@
+@{
+    var form = (ThemeStarterDesignViewModel)Model.Form;
+}
+
+<p class="hint">@T["Each section shows items of one content type, with their title, price or date and text. One without items stays hidden until there are some."]</p>
+
+@if (form.SectionTypes.Count == 0)
+{
+    <p class="mb-0">@T["The site has no content type a section can show yet. Add one, then apply the design again."]</p>
+}
+else
+{
+    for (var i = 0; i < form.Sections.Count; i++)
+    {
+        var entry = form.Sections[i];
+        var id = $"Sections_{i}__";
+        var name = $"Sections[{i}].";
+
+        <div class="ocat-wrapper" role="group" aria-labelledby="@(id)label">
+            <span class="ocat-label" id="@(id)label">@T["Section {0}", i + 1]</span>
+            <div class="ocat-end">
+                <div class="row g-2">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="@(id)ContentType">@T["Content type"]</label>
+                        <select class="form-select" id="@(id)ContentType" name="@(name)ContentType">
+                            <option value="">@T["None"]</option>
+                            @foreach (var type in form.SectionTypes)
+                            {
+                                <option value="@type.Key" selected="@string.Equals(type.Key, entry.ContentType, StringComparison.OrdinalIgnoreCase)">@type.Value</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-8 col-md-4">
+                        <label class="form-label" for="@(id)Show">@T["Items"]</label>
+                        <select class="form-select" id="@(id)Show" name="@(name)Show">
+                            <option value="">@T["What suits the type"]</option>
+                            <option value="Newest" selected="@(entry.Show == ThemeStarterDesignSectionOrder.Newest)">@T["The newest"]</option>
+                            <option value="ListOrder" selected="@(entry.Show == ThemeStarterDesignSectionOrder.ListOrder)">@T["In the order of their list"]</option>
+                            <option value="Upcoming" selected="@(entry.Show == ThemeStarterDesignSectionOrder.Upcoming)">@T["What comes next"]</option>
+                        </select>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label" for="@(id)Count">@T["At most"]</label>
+                        <input class="form-control" type="number" min="1" max="@ThemeStarterDesignSection.MaxCount" id="@(id)Count" name="@(name)Count" value="@entry.Count" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="@(id)Heading">@T["Heading"]</label>
+                        <input class="form-control" id="@(id)Heading" name="@(name)Heading" value="@entry.Heading" maxlength="300" placeholder="@T["The title of their list"]" autocomplete="off" />
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="@(id)Text">@T["Text"]</label>
+                        <input class="form-control" id="@(id)Text" name="@(name)Text" value="@entry.Text" maxlength="300" autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}

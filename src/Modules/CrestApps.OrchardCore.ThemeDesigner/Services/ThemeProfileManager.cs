@@ -96,7 +96,7 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
 
     /// <inheritdoc />
     public Task<ThemeDesignResult> CreateAsync(string name, string description)
-        => AddAsync(name, description, []);
+        => AddAsync(name, description, [], null);
 
     /// <inheritdoc />
     public async Task<ThemeDesignResult> DuplicateAsync(string profileId, string name, string description)
@@ -111,7 +111,7 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
             return NotFound();
         }
 
-        return await AddAsync(name, description, profile.Items);
+        return await AddAsync(name, description, profile.Items, profile.StarterDesign);
     }
 
     /// <inheritdoc />
@@ -255,7 +255,7 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
             ModifiedBy = profile.ModifiedBy,
         };
 
-    private async Task<ThemeDesignResult> AddAsync(string name, string description, IEnumerable<ThemeProfileItem> items)
+    private async Task<ThemeDesignResult> AddAsync(string name, string description, IEnumerable<ThemeProfileItem> items, ThemeProfileStarterDesign starterDesign)
     {
         if (await _access.GetRefusalAsync() is { } refusal)
         {
@@ -276,6 +276,7 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
             ModifiedUtc = _clock.UtcNow,
             ModifiedBy = _access.UserName,
             Revision = UniqueId.GenerateId(),
+            StarterDesign = starterDesign,
         };
 
         foreach (var item in items)
@@ -303,7 +304,8 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
             profiles.MaxBy(profile => profile.ModifiedUtc);
     }
 
-    private async Task<string> CheckNameAsync(string name, string profileId)
+    /// <inheritdoc />
+    public async Task<string> CheckNameAsync(string name, string profileId = null)
     {
         name = name?.Trim();
 
@@ -342,5 +344,6 @@ internal sealed class ThemeProfileManager : IThemeProfileManager
             LastPublishedVersionId = profile.LastPublishedVersionId,
             LastPublishedUtc = profile.LastPublishedUtc,
             LastPublishedFingerprint = profile.LastPublishedFingerprint,
+            StarterDesign = profile.StarterDesign,
         };
 }

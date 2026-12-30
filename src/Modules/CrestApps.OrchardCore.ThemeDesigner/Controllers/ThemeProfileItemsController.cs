@@ -69,6 +69,7 @@ public sealed class ThemeProfileItemsController : Controller
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
         [FromServices] IOptions<ThemeSiteWidgetsOptions> siteWidgetsOptions,
+        [FromServices] IThemeStarterDesignManager designManager,
         [FromServices] IServiceProvider serviceProvider)
     {
         if (!await _profileManager.CanDesignAsync())
@@ -133,6 +134,8 @@ public sealed class ThemeProfileItemsController : Controller
             Kind = kind,
             Show = show,
             Sources = sources,
+            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.ListAsync() : [],
+            AppliedDesignName = (await _profileManager.GetAsync(profileId))?.StarterDesign?.Name,
             List = new AdminListContext<ThemeProfileItemRow>
             {
                 Source = rows.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),

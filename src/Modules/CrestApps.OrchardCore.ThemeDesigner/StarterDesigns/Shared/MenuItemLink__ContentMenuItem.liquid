@@ -1,0 +1,2 @@
+{% assign linkedId = Model.ContentItem.Content.ContentMenuItemPart.SelectedContentItem.ContentItemIds.first %}
+<a class="{% if Model.Level > 0 %}dropdown-item{% else %}nav-link{% endif %}{% if Model.HasItems %} dropdown-toggle{% endif %}" href="{{ linkedId | display_url }}"{% if Model.HasItems %} data-bs-toggle="dropdown" aria-expanded="false"{% endif %}>{{ Model.ContentItem.DisplayText }}</a>

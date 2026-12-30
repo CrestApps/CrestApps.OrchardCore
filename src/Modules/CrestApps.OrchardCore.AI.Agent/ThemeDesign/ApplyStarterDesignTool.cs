@@ -1,0 +1,112 @@
+using System.Text.Json;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
+
+/// <summary>
+/// Makes the templates and the stylesheet of a profile from a starter design, in one step a person approves once.
+/// </summary>
+public sealed class ApplyStarterDesignTool : ThemeDesignTool
+{
+    /// <summary>
+    /// The tool's name.
+    /// </summary>
+    public const string TheName = "applyStarterDesign";
+
+    private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
+    """
+    {
+      "type": "object",
+      "properties": {
+        "design": {
+          "type": "string",
+          "description": "The name of the design, from listStarterDesigns."
+        },
+        "newProfile": {
+          "type": "string",
+          "description": "Adds a profile with this name for the design. Give it for a new site or another look. Leave it out to apply the design to the profile the user works on."
+        },
+        "values": {
+          "type": "object",
+          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the contact details, the hours and the texts the user gave, and never invent any. What you leave out keeps its value.",
+          "additionalProperties": { "type": "string" }
+        },
+        "sections": {
+          "type": "array",
+          "description": "What the home page shows below its top, in this order. Leave it out to get a section for each list the site has.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "contentType": { "type": "string", "description": "The type of the items, such as the one of the drinks and not of their list. listStarterDesigns names the types." },
+              "heading": { "type": "string" },
+              "text": { "type": "string", "description": "A sentence under the heading." },
+              "show": { "type": "string", "enum": ["Newest", "ListOrder", "Upcoming"], "description": "Upcoming shows what has a date that is not over, the next one first." },
+              "count": { "type": "integer", "minimum": 1, "maximum": 12 }
+            },
+            "additionalProperties": false,
+            "required": ["contentType"]
+          }
+        },
+        "existingItems": {
+          "type": "string",
+          "enum": ["replace", "keep"],
+          "description": "What happens to a template or stylesheet of the profile that has the same name and that the design didn't make. Leave it out first: the call then says which there are. What is replaced stays in its history."
+        }
+      },
+      "additionalProperties": false,
+      "required": ["design"]
+    }
+    """);
+
+    /// <inheritdoc />
+    public override string Name => TheName;
+
+    /// <inheritdoc />
+    public override string Description => "Makes a finished design of the whole site in an appearance profile from a starter design, with the site's colors, fonts, texts and content: all templates and the stylesheet in one step, which the user approves once. The user previews it at once; visitors see nothing until the profile is published. Call it after the content exists, so the home page can show it. Call it again to change a color or a text; what someone changed by hand since stays. Use saveShapeTemplate only for what the design lacks.";
+
+    /// <inheritdoc />
+    public override JsonElement JsonSchema => _jsonSchema;
+
+    /// <inheritdoc />
+    protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var profiles = GetProfileManager(services);
+        var (request, error) = await StarterDesignArguments.ReadAsync(arguments, profiles);
+
+        if (request is null)
+        {
+            return error;
+        }
+
+        var (result, plan) = await services.GetRequiredService<IThemeStarterDesignManager>().ApplyAsync(request);
+
+        if (!result.Succeeded)
+        {
+            return Report(result, null);
+        }
+
+        await profiles.SetPreviewAsync(result.Id);
+
+        var profile = await profiles.GetAsync(result.Id);
+        var empty = plan.Design.Parameters
+            .Where(parameter => parameter.Type is not ThemeStarterDesignParameterType.Boolean && string.IsNullOrEmpty(plan.Settings.Values.GetValueOrDefault(parameter.Name)))
+            .Select(parameter => parameter.Name)
+            .ToArray();
+
+        return Serialize(new
+        {
+            result = plan.Changes.Count == 0
+                ? $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}' with these values already."
+                : $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}', and the user sees it while browsing the site. Visitors see it once the profile is published.",
+            changed = plan.Changes.Select(change => change.Name),
+            notes = result.Warnings,
+            plan.Settings.Sections,
+            emptyValues = empty.Length == 0 ? null : empty,
+            next = "Call checkSitePages. To change a value, call applyStarterDesign again with only that value. To change more, read a template of the profile with getShapeTemplate and save it with your change.",
+            reviewUrl = GetReviewUrl(services, result.Id),
+        });
+    }
+}

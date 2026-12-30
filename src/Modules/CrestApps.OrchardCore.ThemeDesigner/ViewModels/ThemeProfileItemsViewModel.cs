@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using OrchardCore.Admin;
 
@@ -37,4 +38,14 @@ public class ThemeProfileItemsViewModel
     public string ReturnUrl { get; set; }
 
     public AdminListContext<ThemeProfileItemRow> List { get; set; }
+
+    /// <summary>
+    /// Gets or sets the designs that can be applied to the profile, or none for a user who can't add all they consist of.
+    /// </summary>
+    public IReadOnlyList<ThemeStarterDesign> StarterDesigns { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the name of the design the profile was made from.
+    /// </summary>
+    public string AppliedDesignName { get; set; }
 }

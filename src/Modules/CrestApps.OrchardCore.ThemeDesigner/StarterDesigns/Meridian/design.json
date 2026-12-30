@@ -1,0 +1,16 @@
+{
+  "name": "meridian",
+  "displayName": "Meridian",
+  "description": "Clear and composed: a deep band on top with how to get in touch, a friendly sans serif, and even cards with room around them.",
+  "bestFor": "Professional services, clinics, consultants, agencies, schools and software.",
+  "previewImage": "~/CrestApps.OrchardCore.ThemeDesigner/images/starter-designs/meridian.webp",
+  "order": 20,
+  "parameters": [
+    { "name": "background", "label": "Page", "hint": "Behind the text of the page.", "group": "Colors", "type": "Color", "default": "#ffffff" },
+    { "name": "text", "label": "Text", "hint": "Is made darker or lighter when it can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#14202e", "readOn": ["background"] },
+    { "name": "accent", "label": "Links and buttons", "hint": "Is made darker or lighter when a link can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#0b5c7a", "readOn": ["background"] },
+    { "name": "band", "label": "Bands", "hint": "Behind the parts that stand out, such as the footer. The text on it is black or white, whichever reads better.", "group": "Colors", "type": "Color", "default": "#0e1f33" },
+    { "name": "headingFont", "label": "Headings", "group": "Fonts", "type": "Font", "default": "humanist" },
+    { "name": "bodyFont", "label": "Text", "group": "Fonts", "type": "Font", "default": "system" }
+  ]
+}

@@ -63,6 +63,11 @@ public sealed class ThemeProfile
     public string LastPublishedFingerprint { get; set; }
 
     /// <summary>
+    /// Gets or sets the starter design the profile was made from, or <see langword="null"/>.
+    /// </summary>
+    public ThemeProfileStarterDesign StarterDesign { get; set; }
+
+    /// <summary>
     /// Gets a hash of the profile's items, in no particular order.
     /// </summary>
     public string GetFingerprint()

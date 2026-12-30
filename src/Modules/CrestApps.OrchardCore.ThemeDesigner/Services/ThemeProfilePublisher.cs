@@ -252,6 +252,10 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return result;
         }
 
+        // The values belong to the items, so the design can be applied again from where the version was.
+        profile.StarterDesign = version.StarterDesign;
+        await _store.SaveAsync(profile);
+
         result = result.WithWarnings(plan.Warnings);
 
         if (!publish)

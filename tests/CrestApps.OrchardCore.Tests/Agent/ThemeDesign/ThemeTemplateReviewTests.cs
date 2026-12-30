@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 
 namespace CrestApps.OrchardCore.Tests.Agent.ThemeDesign;
 
@@ -120,6 +121,30 @@ public sealed class ThemeTemplateReviewTests
         Assert.Contains("content__blog (Areas/TheBlogTheme/Views/Content-Blog.liquid)", advice[0]);
         Assert.DoesNotContain("Content_Summary__BlogPost", advice[0]);
         Assert.Contains("700 bytes", advice[1]);
+    }
+
+    [Fact]
+    public void FindTemplatesToReplace_LeavesOutWhatShowsNothing_AndWithAStarterDesignWhatModulesDraw()
+    {
+        // Arrange: a template that only sets the title, one that wraps an empty part, a banner, a form field and a picture.
+        var preview = new ThemePagePreview
+        {
+            RenderedTemplates =
+            [
+                new() { Id = 1, Name = "ContentsMetadata", Source = "Areas/OrchardCore.Contents/Views/ContentsMetadata.cshtml" },
+                new() { Id = 2, Name = "FlowPart", Source = "Areas/OrchardCore.Flows/Views/FlowPart.cshtml" },
+                new() { Id = 3, Name = "content__blog", Source = "Areas/TheBlogTheme/Views/Content-Blog.liquid" },
+                new() { Id = 4, Name = "Widget__Input", Source = "Areas/OrchardCore.Forms/Views/Widget-Input.cshtml" },
+                new() { Id = 5, Name = "Picture", Source = "Areas/TheBlogTheme/Views/Picture.liquid" },
+                new() { Id = 6, Name = "Pager", Source = "NavigationShapes.Pager", IsDrawnByCode = true },
+                new() { Id = 7, Name = "NotInTheBody", Source = "Areas/TheBlogTheme/Views/Head.liquid" },
+            ],
+            BodyMarkup = "<!--1--><!--/1--><!--2--><section class=\"flow\"> &nbsp;</section><!--/2--><!--3--><h1>News</h1><!--/3--><!--4--><input name=\"a\"><!--/4--><!--5--><!--/5--><!--5--><img src=\"a.png\" alt=\"\"><!--/5--><!--6-->1 2<!--/6-->",
+        };
+
+        // Act & Assert
+        Assert.Equal(["content__blog", "Widget__Input", "Picture"], ThemeTemplateReview.FindTemplatesToReplace(preview, null).Select(template => template.Name));
+        Assert.Equal(["content__blog", "Picture"], ThemeTemplateReview.FindTemplatesToReplace(preview, source => source.StartsWith("Areas/TheBlogTheme/", StringComparison.Ordinal)).Select(template => template.Name));
     }
 
     [Fact]

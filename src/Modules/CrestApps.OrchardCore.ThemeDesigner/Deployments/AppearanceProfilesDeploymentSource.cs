@@ -43,6 +43,7 @@ internal sealed class AppearanceProfilesDeploymentSource : DeploymentSourceBase<
                     [nameof(ThemeProfile.Description)] = entry.Profile.Description,
                     ["Publish"] = entry.Profile.ProfileId == published?.ProfileId,
                     [nameof(ThemeProfile.Items)] = new JsonArray([.. entry.Items.Select(Export)]),
+                    [nameof(ThemeProfile.StarterDesign)] = entry.Profile.StarterDesign is null ? null : CatalogDeploymentSerializer.Export(entry.Profile.StarterDesign),
                 })
                 .ToArray()),
         };

@@ -1,0 +1,37 @@
+@model ThemeStarterDesignViewModel
+
+@{
+    var title = Model.Profile is null ? T["Add profile from {0}", Model.Design.DisplayName] : T["Apply {0} to {1}", Model.Design.DisplayName, Model.Profile.Name];
+}
+
+<zone Name="Title">
+    <breadcrumb name="AppearanceAndStylingStarterDesign" title="@title">
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+        @if (Model.Profile is not null)
+        {
+            <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@Model.Profile.ProfileId">@Model.Profile.Name</breadcrumb-item>
+        }
+    </breadcrumb>
+</zone>
+
+<form method="post" class="no-multisubmit">
+    @Html.ValidationSummary()
+
+    <p class="text-body-secondary">
+        @T["The design makes the templates and the stylesheet of the profile. Change anything here now, or come back and apply it again with other values. You can edit what it made like any other item."]
+    </p>
+
+    @await DisplayAsync(Model.Editor)
+
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@(Model.Profile is null ? T["Add"] : T["Apply"])</button>
+        @if (Model.Profile is null)
+        {
+            <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="ThemeDesigner">@T["Cancel"]</a>
+        }
+        else
+        {
+            <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-controller="ThemeProfileItems" asp-route-profileId="@Model.Profile.ProfileId">@T["Cancel"]</a>
+        }
+    </div>
+</form>

@@ -60,6 +60,7 @@ internal sealed class AppearanceProfilesStep : NamedRecipeStepHandler
                     Name = profile.Name,
                     Description = profile.Description,
                     Items = profile.Items ?? [],
+                    StarterDesign = profile.StarterDesign,
                 },
                 profile.Publish);
 
@@ -88,5 +89,7 @@ internal sealed class AppearanceProfilesStep : NamedRecipeStepHandler
         public bool Publish { get; set; }
 
         public List<ThemeProfileItem> Items { get; set; }
+
+        public ThemeProfileStarterDesign StarterDesign { get; set; }
     }
 }

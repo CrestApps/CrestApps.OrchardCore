@@ -26,6 +26,11 @@ public sealed class ThemeProfileVersion
     public List<ThemeProfileItem> Items { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the starter design the profile had then, with its values, or <see langword="null"/>.
+    /// </summary>
+    public ThemeProfileStarterDesign StarterDesign { get; set; }
+
+    /// <summary>
     /// Gets or sets the UTC time the version was published.
     /// </summary>
     public DateTime PublishedUtc { get; set; }

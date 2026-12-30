@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Indexes;
 using CrestApps.OrchardCore.ThemeDesigner.Migrations;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
 using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using Microsoft.AspNetCore.Http;
@@ -35,6 +36,9 @@ using OrchardCore.ContentManagement.Records;
 using OrchardCore.Contents;
 using OrchardCore.Entities;
 using OrchardCore.Environment.Cache;
+using OrchardCore.DisplayManagement.Manifest;
+using OrchardCore.Environment.Extensions;
+using OrchardCore.Modules.Manifest;
 using OrchardCore.Extensions;
 using OrchardCore.Json;
 using OrchardCore.Layers.Models;
@@ -117,8 +121,8 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         // The resources the modules and the theme define.
         _orchardResources
-            .Setup(manager => manager.FindResource(It.Is<RequireSettings>(settings => settings.Name == "bootstrap")))
-            .Returns(new ResourceDefinition(new ResourceManifest(), "stylesheet", "bootstrap"));
+            .Setup(manager => manager.FindResource(It.Is<RequireSettings>(settings => settings.Name == "bootstrap" || settings.Name == "bootstrap-rtl" || settings.Name == "font-awesome")))
+            .Returns<RequireSettings>(settings => new ResourceDefinition(new ResourceManifest(), "stylesheet", settings.Name));
 
         _resourceManager.Setup(manager => manager.NewAsync(It.IsAny<JsonNode>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => new SiteResource { ItemId = $"resource-{++_nextResourceId}" });
@@ -284,6 +288,14 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
 
         explorer.Setup(service => service.GetActiveThemesAsync()).ReturnsAsync(new ActiveThemes { SiteThemeId = "SiteTheme", AdminThemeId = "AdminTheme" });
 
+        // What the active theme and the modules draw pages with.
+        explorer.Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
+            .ReturnsAsync(() => ((IReadOnlyList<ThemeShapeInfo>)
+            [
+                .. ThemeTemplates.Select(name => new ThemeShapeInfo { ShapeType = name, BindingSource = $"Areas/SiteTheme/Views/{name}.liquid" }),
+                .. ModuleTemplates.Select(name => new ThemeShapeInfo { ShapeType = name, BindingSource = $"Areas/SomeModule/Views/{name}.cshtml" }),
+            ], ThemeTemplates.Count + ModuleTemplates.Count));
+
         Store = new ThemeProfileStore(Session, _published, _states, clock);
 
         var handler = new ThemeTemplateAndResourceHandler(Store, siteItems, checks, siteResourceService, _orchardResources.Object, Localizer<ThemeTemplateAndResourceHandler>());
@@ -322,7 +334,64 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         Items = new ThemeProfileItemManager(access, Store, editor, siteItems, checks, explorer.Object, _orchardResources.Object, handlers, Localizer<ThemeProfileItemManager>());
         Publisher = new ThemeProfilePublisher(access, Store, editor, handlers, TagCache.Object, Localizer<ThemeProfilePublisher>());
         Importer = new ThemeProfileImporter(Store, editor, Publisher, clock, Localizer<ThemeProfileImporter>());
+
+        var extensions = new Mock<IExtensionManager>();
+        extensions.Setup(manager => manager.GetExtension(It.IsAny<string>())).Returns<string>(id => CreateExtension(id, id == "SiteTheme" ? "Theme" : "Module"));
+
+        StarterDesigns = new ThemeStarterDesignManager(
+            [DesignProvider],
+            HasContents ? [SectionSource.Object] : [],
+            Profiles,
+            explorer.Object,
+            extensions.Object,
+            siteItems,
+            access,
+            Store,
+            editor,
+            Localizer<ThemeStarterDesignManager>());
         Context = new ThemeProfileContext(_httpContextAccessor, Store, access, Monitor, TagCache.Object);
+    }
+
+    public ThemeStarterDesignManager StarterDesigns { get; private set; }
+
+    public IThemeStarterDesignProvider DesignProvider { get; set; } = ShippedDesigns.CreateProvider();
+
+    /// <summary>
+    /// The content the sections of a home page can show.
+    /// </summary>
+    public Mock<IStarterDesignSectionSource> SectionSource { get; } = CreateSectionSource();
+
+    /// <summary>
+    /// Whether the site has the feature that brings content, from the next sign-in.
+    /// </summary>
+    public bool HasContents { get; set; } = true;
+
+    public List<string> ThemeTemplates { get; } = ["Layout", "MenuItem__MainMenu", "Content_Summary__BlogPost", "Blog__ListPart", "Widget__Paragraph"];
+
+    public List<string> ModuleTemplates { get; } = ["Content", "Content_Summary__Product", "ListPart"];
+
+    private static Mock<IStarterDesignSectionSource> CreateSectionSource()
+    {
+        var source = new Mock<IStarterDesignSectionSource>();
+
+        source.Setup(service => service.ListTypesAsync()).ReturnsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Drink"] = "Drink", ["Gig"] = "Gig" });
+        source.Setup(service => service.ChooseAsync(It.IsAny<int>())).ReturnsAsync(() => [new ThemeStarterDesignSection { ContentType = "Drink" }]);
+        source.Setup(service => service.GetOrderAsync(It.IsAny<string>())).ReturnsAsync(ThemeStarterDesignSectionOrder.ListOrder);
+
+        return source;
+    }
+
+    private static IExtensionInfo CreateExtension(string id, string type)
+    {
+        var manifest = new Mock<IManifestInfo>();
+        manifest.SetupGet(info => info.Type).Returns(type);
+        manifest.SetupGet(info => info.ModuleInfo).Returns(type == "Theme" ? new ThemeAttribute() : new ModuleAttribute());
+        var extension = new Mock<IExtensionInfo>();
+        extension.SetupGet(info => info.Id).Returns(id);
+        extension.SetupGet(info => info.Exists).Returns(true);
+        extension.SetupGet(info => info.Manifest).Returns(manifest.Object);
+
+        return extension.Object;
     }
 
     /// <summary>

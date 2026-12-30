@@ -46,6 +46,14 @@ public interface IThemeProfileManager
     Task<ThemeDesignResult> CreateAsync(string name, string description);
 
     /// <summary>
+    /// Checks a name for a profile without adding one.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="profileId">The profile that gets it, or <see langword="null"/> for a new one.</param>
+    /// <returns>What is wrong with the name, or <see langword="null"/>.</returns>
+    Task<string> CheckNameAsync(string name, string profileId = null);
+
+    /// <summary>
     /// Creates a profile with a copy of the items of another one.
     /// </summary>
     /// <param name="profileId">The identifier of the profile to copy.</param>

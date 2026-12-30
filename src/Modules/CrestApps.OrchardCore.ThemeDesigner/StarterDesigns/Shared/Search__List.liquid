@@ -1,0 +1,11 @@
+{% zone "Header" %}
+<section class="sd-page-head">
+    <div class="container">
+        {% assign search = "Search" | t %}
+        <h1>{% page_title search %}</h1>
+    </div>
+</section>
+{% endzone %}
+{{ Model.SearchForm | shape_render }}
+{{ Model.SearchResults | shape_render }}
+{{ Model.Pager | shape_render }}

@@ -2,12 +2,12 @@ using Microsoft.AspNetCore.Routing;
 using OrchardCore.ContentManagement.Routing;
 using OrchardCore.Settings;
 
-namespace CrestApps.OrchardCore.AI.Agent.Autoroute;
+namespace CrestApps.OrchardCore.Core.Contents;
 
 /// <summary>
 /// Reads the home route of the site settings: the route the site shows at its root address.
 /// </summary>
-internal static class HomeRouteContent
+public static class HomeRouteContent
 {
     /// <summary>
     /// Gets the ID of the content item the home route shows.

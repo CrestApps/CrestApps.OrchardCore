@@ -1,0 +1,9 @@
+{% if Model.ContentItems.size > 0 %}
+<ul class="sd-cards sd-results">
+    {% for item in Model.ContentItems %}
+    <li>{{ item | shape_build_display: "Summary" | shape_render }}</li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="sd-empty">{{ "Nothing was found. Try other words." | t }}</p>
+{% endif %}

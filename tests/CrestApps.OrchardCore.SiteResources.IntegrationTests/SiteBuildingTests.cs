@@ -533,6 +533,144 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
     }
 
     [Fact]
+    public async Task AStarterDesign_DrawsTheWholeSiteWithOneCall_AndKeepsWhatItIsGiven()
+    {
+        // Arrange: a page, a list whose items are drafts, and a footer that came with the theme.
+        var tenant = await CreateSiteAsync("OrchardCore.Menu", "OrchardCore.Layers");
+        var cookies = await SignInAsync(tenant);
+
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "Layer",
+            ["steps"] = new JsonArray(
+                Json("""{ "name": "Layers", "Layers": [{ "Name": "Always", "LayerRule": { "Conditions": [{ "Name": "BooleanCondition", "Value": true }] } }] }"""),
+                Json("""{ "name": "Settings", "LayerSettings": { "Zones": ["Footer"] } }""")),
+        });
+
+        await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "TextBlock", ["displayName"] = "Text block", ["stereotype"] = "Widget", ["fields"] = Json("""[{ "name": "Text", "fieldType": "HtmlField" }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "LandingPage", ["displayName"] = "Landing page", ["parts"] = Json("""["TitlePart", "AutoroutePart", "FlowPart"]"""), ["fields"] = Json("""[{ "name": "Subtitle", "fieldType": "TextField" }, { "name": "Note", "fieldType": "TextField" }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Bouquet", ["displayName"] = "Bouquet", ["parts"] = Json("""["TitlePart", "AutoroutePart"]"""), ["fields"] = Json("""[{ "name": "Cost", "fieldType": "NumericField", "settings": { "NumericFieldSettings": { "Scale": 2 } } }, { "name": "Details", "fieldType": "HtmlField" }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "BouquetList", ["displayName"] = "Bouquet list", ["parts"] = Json("""["TitlePart", "AutoroutePart", { "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Bouquet"], "PageSize": 20 } } }]""") });
+
+            var home = await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Flowers for no reason" }, "LandingPage": { "Subtitle": { "Text": "Picked this morning.<script>alert(2)</script>" } } }""");
+            var list = await CreateAsync(services, """{ "ContentType": "BouquetList", "TitlePart": { "Title": "Our bouquets" }, "AutoroutePart": { "Path": "bouquets" } }""");
+            await CreateAsync(services, """{ "ContentType": "Bouquet", "TitlePart": { "Title": "Meadow" }, "Bouquet": { "Cost": { "Value": 32.5 }, "Details": { "Html": "<p>Cornflower and <em>oat</em>.</p><h2>Care</h2><p>Fresh water daily.</p>" } } }""", list);
+            await CreateAsync(services, """{ "ContentType": "TextBlock", "DisplayText": "Footer", "LayerMetadata": { "Layer": "Always", "Zone": "Footer", "Position": 1, "RenderTitle": false }, "TextBlock": { "Text": { "Html": "<p>Copyright © Your Website 2021</p>" } } }""");
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = home });
+            await RunAsync(services, new SetHomepageTool(), new() { ["contentItemId"] = home });
+
+            return true;
+        });
+
+        // Act
+        var designs = JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new ListStarterDesignsTool(), [])));
+        var refused = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Petals", ["values"] = Json("""{ "accent": "red; } body { display: none", "heroLink": "javascript:alert(1)" }""") }));
+        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new()
+        {
+            ["design"] = "hearth",
+            ["newProfile"] = "Petals",
+            ["values"] = Json("""{ "background": "#ffffff", "accent": "#ffd23f", "priceSign": "$", "phone": "555 0100", "heroEyebrow": "<script>alert(1)</script>{{ 1 | plus: 1 }}" }"""),
+            ["sections"] = Json("""[{ "contentType": "Bouquet", "heading": "This week" }]"""),
+        }));
+        var home = await PreviewAsync("/");
+        var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        var again = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Petals", ["values"] = Json("""{ "hours": "Daily, 9 to 5" }""") }));
+        var homeAgain = await PreviewAsync("/");
+        var profiles = await InRequestAsync(tenant, cookies, services => services.GetRequiredService<IThemeProfileManager>().ListAsync());
+        using var visitor = CreateVisitor(tenant, out _);
+        var live = await visitor.GetStringAsync(string.Empty, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["hearth", "marquee", "meridian"], designs.GetProperty("designs").EnumerateArray().Select(design => design.GetProperty("name").GetString()).Order(StringComparer.Ordinal));
+        Assert.True(designs.GetProperty("sectionTypes").TryGetProperty("Bouquet", out _));
+        Assert.StartsWith("The change was not made", refused, StringComparison.Ordinal);
+        Assert.Contains("#ffd23f", applied, StringComparison.OrdinalIgnoreCase);
+
+        // The page has the site's own content, drafts included, and what was typed is only text.
+        Assert.Contains("Flowers for no reason", home, StringComparison.Ordinal);
+        Assert.Contains("Picked this morning.", home, StringComparison.Ordinal);
+        Assert.Contains("This week", home, StringComparison.Ordinal);
+        Assert.Contains("Meadow", home, StringComparison.Ordinal);
+        Assert.Contains("$32.50", home, StringComparison.Ordinal);
+        Assert.Contains("Cornflower and oat.", home, StringComparison.Ordinal);
+        // The bouquet has a page for the rest of its text, so the card stops before the first heading.
+        Assert.DoesNotContain("Fresh water daily", home, StringComparison.Ordinal);
+        Assert.DoesNotContain(">Note<", home, StringComparison.Ordinal);
+        Assert.Contains("555 0100", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>alert(", home, StringComparison.Ordinal);
+        Assert.Contains("plus: 1", WebUtility.HtmlDecode(home), StringComparison.Ordinal);
+
+        // The design has a footer of its own, so nothing is said about the one it leaves out, nor about drafts it links to.
+        Assert.DoesNotContain("Your Website", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("answers 404", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("too little to style", check, StringComparison.Ordinal);
+
+        // It has no menu yet, so no button for one, and nothing sends the AI off to write templates the design doesn't need.
+        Assert.DoesNotContain("hidden on phones", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("stillDrawnByTheTheme", check, StringComparison.Ordinal);
+
+        // The second call changes the same profile and keeps the rest.
+        Assert.Single(profiles);
+        var changed = JsonElement.Parse(again).GetProperty("changed").EnumerateArray().Select(name => name.GetString()).ToArray();
+        Assert.Contains("Layout", changed);
+        Assert.DoesNotContain("site-design", changed);
+        Assert.Contains("Daily, 9 to 5", homeAgain, StringComparison.Ordinal);
+        Assert.Contains("555 0100", homeAgain, StringComparison.Ordinal);
+        Assert.Contains("This week", homeAgain, StringComparison.Ordinal);
+        Assert.DoesNotContain("sd-", live, StringComparison.Ordinal);
+
+        async Task<string> PreviewAsync(string path)
+            => JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["path"] = path }))).GetProperty("bodyMarkup").GetString();
+    }
+
+    // What the top of the page can't show in full stays where it is: nothing a page says may get lost.
+    [Fact]
+    public async Task AStarterDesign_ShowsAllOfAnItemOnItsPage_AndLeavesAProfileItDidNotMakeAlone()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync("OrchardCore.Menu", "OrchardCore.Media");
+        var cookies = await SignInAsync(tenant);
+        var words = string.Join(' ', Enumerable.Repeat("petal", 100));
+        var (story, notice) = await InRequestAsync(tenant, cookies, async services =>
+        {
+            foreach (var type in new[] { "Story", "Notice" })
+            {
+                await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = type, ["displayName"] = type, ["parts"] = Json("""["TitlePart", "AutoroutePart"]"""), ["fields"] = Json("""[{ "name": "Introduction", "fieldType": "HtmlField" }, { "name": "Venue", "fieldType": "TextField" }, { "name": "Files", "fieldType": "MediaField" }, { "name": "More", "fieldType": "LinkField" }]""") });
+            }
+
+            var story = await CreateAsync(services, $$"""{ "ContentType": "Story", "TitlePart": { "Title": "A year of flowers" }, "Story": { "Introduction": { "Html": "<p>{{words}} and the <a href=\"/about\">very last word</a>.</p>" }, "Venue": { "Text": "The barn" }, "Files": { "Paths": ["first.jpg", "second.jpg"], "MediaTexts": ["", ""] } } }""");
+            var notice = await CreateAsync(services, """{ "ContentType": "Notice", "TitlePart": { "Title": "Closed on Monday" }, "Notice": { "Introduction": { "Html": "<p>We are at the market.</p>" }, "Files": { "Paths": ["map.pdf"], "MediaTexts": [""] } } }""");
+
+            return (story, notice);
+        });
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new CreateThemeProfileTool(), new() { ["name"] = "Mine" }));
+
+        // Act
+        var taken = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "meridian", ["newProfile"] = "mine", ["existingItems"] = "replace" }));
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "meridian", ["newProfile"] = "Petals" }));
+        var storyPage = await PreviewAsync(story);
+        var noticePage = await PreviewAsync(notice);
+
+        // Assert
+        Assert.Contains("There is a profile named 'Mine' already", taken, StringComparison.Ordinal);
+        Assert.Contains("very last word</a>", storyPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("petal…", storyPage, StringComparison.Ordinal);
+        Assert.Contains("The barn", storyPage, StringComparison.Ordinal);
+        Assert.Contains("first.jpg", storyPage, StringComparison.Ordinal);
+        Assert.Contains("second.jpg", storyPage, StringComparison.Ordinal);
+
+        // A short introduction is shown once, on top, and a document is no picture.
+        Assert.Equal(1, noticePage.Split("We are at the market.").Length - 1);
+        Assert.Contains("map.pdf", noticePage, StringComparison.Ordinal);
+        Assert.DoesNotContain("sd-page-image", noticePage, StringComparison.Ordinal);
+
+        async Task<string> PreviewAsync(string contentItemId)
+            => JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["contentItemId"] = contentItemId }))).GetProperty("bodyMarkup").GetString();
+    }
+
+    [Fact]
     public async Task APreviewedList_ShowsItsDrafts_AndVisitorsGetThePublishedItems()
     {
         // Arrange: two lists on pages of their own, one drawn by Orchard Core and one by a template, with one published item each.

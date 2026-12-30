@@ -1,0 +1,371 @@
+using CrestApps.OrchardCore.SiteResources.Models;
+using CrestApps.OrchardCore.ThemeDesigner;
+using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
+using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
+using Moq;
+
+namespace CrestApps.OrchardCore.Tests.ThemeDesigner;
+
+public sealed class ThemeStarterDesignManagerTests
+{
+    [Fact]
+    public async Task Apply_ToANewProfile_MakesEverythingTheDesignHasAsDrafts()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "Hearth", NewProfileName = "Cafe", Settings = Values(("heroHeading", "Good <morning>")) });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        var profile = await harness.Profiles.GetAsync(result.Id);
+        Assert.Equal("Cafe", profile.Name);
+        Assert.Contains("Good &lt;morning&gt;", Find(profile, "Content").Content);
+        Assert.Contains("\"Drink\" | content_cards: 6, \"ListOrder\"", Find(profile, "Content").Content);
+        Assert.Equal(SiteResourcePlacement.Global, Find(profile, "site-design").Resource.Placement);
+        Assert.DoesNotContain(profile.Items, item => (item.Content ?? item.Resource.Content).Contains("[[", StringComparison.Ordinal));
+        Assert.Equal("hearth", profile.StarterDesign.Name);
+        Assert.Equal(profile.Items.Count, profile.StarterDesign.Items.Count);
+        Assert.Equal(profile.Items.Count, plan.Changes.Count);
+        Assert.Null(harness.GetLiveTemplate("Layout"));
+        Assert.Null((await harness.Store.GetPublishedAsync()).ProfileId);
+    }
+
+    // A theme's template for one kind of content wins over a general one, and would draw it without its styles.
+    [Fact]
+    public async Task Apply_WhereTheThemeHasMoreSpecificTemplates_TakesTheirPlaceToo()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.SetLiveTemplateAsync("Content__LandingPage", "<h1>Old</h1>");
+
+        // Act
+        var profile = await ApplyNewAsync(harness);
+
+        // Assert
+        Assert.Equal(Find(profile, "MenuItem").Content, Find(profile, "MenuItem__MainMenu").Content);
+        Assert.Equal(Find(profile, "Content_Summary").Content, Find(profile, "Content_Summary__BlogPost").Content);
+        Assert.Equal(Find(profile, "ListPart").Content, Find(profile, "Blog__ListPart").Content);
+        Assert.Equal(Find(profile, "Content").Content, Find(profile, "Content__LandingPage").Content);
+        Assert.Null(Find(profile, "Content_Summary__Product"));
+        Assert.Null(Find(profile, "Widget__Paragraph"));
+    }
+
+    [Fact]
+    public async Task Apply_WhereSomethingIsInTheWay_AsksFirst_AndReplacesOrKeepsIt()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.SaveTemplateAsync("Layout", ThemeDesignHarness.CompleteLayout);
+        await harness.SaveTemplateAsync("Widget__Quote", "<blockquote></blockquote>");
+        await harness.CommitAsync();
+        var request = new ThemeStarterDesignRequest { DesignName = "meridian", ProfileId = harness.ProfileId };
+
+        // Act
+        var (refused, plan) = await harness.StarterDesigns.ApplyAsync(request);
+
+        // Assert
+        Assert.Contains("Layout", Assert.Single(refused.Errors));
+        Assert.Equal(["Layout"], plan.InTheWay);
+        Assert.Equal(2, (await harness.Profiles.GetAsync(harness.ProfileId)).Items.Count);
+
+        // Act
+        request.ReplaceExisting = false;
+        var (kept, _) = await harness.StarterDesigns.ApplyAsync(request);
+
+        // Assert
+        Assert.Empty(kept.Errors);
+        Assert.Contains(kept.Warnings, note => note.Contains("Layout", StringComparison.Ordinal));
+        Assert.Contains(kept.Warnings, note => note.Contains("Widget__Quote", StringComparison.Ordinal));
+        Assert.Equal(ThemeDesignHarness.CompleteLayout, Find(await harness.Profiles.GetAsync(harness.ProfileId), "Layout").Content);
+
+        // Act
+        request.ReplaceExisting = true;
+        var (replaced, _) = await harness.StarterDesigns.ApplyAsync(request);
+        await harness.CommitAsync();
+
+        // Assert: what it was can be brought back.
+        Assert.Empty(replaced.Errors);
+        var layout = Find(await harness.Profiles.GetAsync(harness.ProfileId), "Layout");
+        Assert.Contains("sd-header", layout.Content);
+        var versions = await harness.Items.ListVersionsAsync(harness.ProfileId, layout.ItemId, 0, 10);
+        Assert.Equal(ThemeProfileItemVersionSource.StarterDesign, versions.Versions[0].Source);
+        Assert.Equal(2, versions.TotalCount);
+        Assert.NotNull(Find(await harness.Profiles.GetAsync(harness.ProfileId), "Widget__Quote"));
+    }
+
+    [Fact]
+    public async Task Apply_AgainWithOtherValues_KeepsTheEarlierOnes_AndWhatSomeoneChanged()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var profile = await ApplyNewAsync(harness, Values(("phone", "555 0100"), ("accent", "#7a1f1f")));
+        Assert.Empty((await harness.SaveTemplateAsync("HttpError__NotFound", "<h1>Lost?</h1>", profile.ProfileId)).Errors);
+        await harness.CommitAsync();
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("hours", "Daily, 8 to 5")) });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal(["HttpError__NotFound"], plan.InTheWay);
+        profile = await harness.Profiles.GetAsync(profile.ProfileId);
+        Assert.Equal("<h1>Lost?</h1>", Find(profile, "HttpError__NotFound").Content);
+        Assert.Contains("555 0100", Find(profile, "Layout").Content);
+        Assert.Contains("Daily, 8 to 5", Find(profile, "Layout").Content);
+        Assert.Contains("#7a1f1f", Find(profile, "site-design").Resource.Content);
+        Assert.Equal(["Content", "Layout"], plan.Changes.Select(change => change.Name).Order(StringComparer.Ordinal));
+
+        // Act: with nothing new, nothing changes, and the changed template is still someone's own.
+        (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId });
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Empty(plan.Changes);
+        Assert.Equal(["HttpError__NotFound"], plan.InTheWay);
+    }
+
+    [Fact]
+    public async Task Apply_AnotherDesign_TakesTheTextsAlong_AndTheColorsNot()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var profile = await ApplyNewAsync(harness, Values(("phone", "555 0100"), ("accent", "#7a1f1f")));
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "marquee", ProfileId = profile.ProfileId });
+        await harness.CommitAsync();
+
+        // Assert: what the first design made and nobody changed is in nobody's way.
+        Assert.Empty(result.Errors);
+        Assert.Empty(plan.InTheWay);
+        profile = await harness.Profiles.GetAsync(profile.ProfileId);
+        Assert.Contains("555 0100", Find(profile, "Layout").Content);
+        Assert.DoesNotContain("#7a1f1f", Find(profile, "site-design").Resource.Content);
+        Assert.Equal("marquee", profile.StarterDesign.Name);
+    }
+
+    [Fact]
+    public async Task Apply_AnotherDesign_TakesOutWhatOnlyTheFirstOneHas()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var provider = new Mock<IThemeStarterDesignProvider>();
+        provider.Setup(service => service.GetDesignsAsync()).ReturnsAsync(
+        [
+            new ThemeStarterDesign { Name = "one", DisplayName = "One", Templates = { ["Menu"] = "<ul></ul>", ["Widget__Hero"] = "<p></p>", ["Widget__Band"] = "<p></p>" } },
+            new ThemeStarterDesign { Name = "two", DisplayName = "Two", Templates = { ["Menu"] = "<ol></ol>" } },
+        ]);
+        harness.DesignProvider = provider.Object;
+        harness.SignInWith(ThemeDesignHarness.Everything);
+        var (first, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "one", NewProfileName = "New" });
+        await harness.CommitAsync();
+        await harness.SaveTemplateAsync("Widget__Band", "<p>Mine</p>", first.Id);
+        await harness.CommitAsync();
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "two", ProfileId = first.Id, ReplaceExisting = false });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Equal(["Widget__Band"], plan.InTheWay);
+        Assert.Equal(["Menu", "Widget__Band"], (await harness.Profiles.GetAsync(first.Id)).Items.Select(item => item.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Apply_WithAValueThatIsWrong_AddsNoProfile()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+
+        // Act
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("heroLink", "javascript:alert(1)")) });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Single(result.Errors);
+        Assert.Single(await harness.Profiles.ListAsync());
+    }
+
+    [Fact]
+    public async Task Apply_WhenAFileIsRefused_LeavesNoProfileBehind()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var provider = new Mock<IThemeStarterDesignProvider>();
+        provider.Setup(service => service.GetDesignsAsync()).ReturnsAsync([new ThemeStarterDesign { Name = "broken", DisplayName = "Broken", Templates = { ["Layout"] = "<html></html>" } }]);
+        harness.DesignProvider = provider.Object;
+        harness.SignInWith(ThemeDesignHarness.Everything);
+
+        // Act
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "broken", NewProfileName = "Cafe" });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.NotEmpty(result.Errors);
+        Assert.Single(await harness.Profiles.ListAsync());
+    }
+
+    [Fact]
+    public async Task Apply_WithoutThePermissionForAllOfIt_IsRefused()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        harness.SignInWith([ThemeDesignerPermissions.ManageTemplates]);
+
+        // Act
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId });
+
+        // Assert
+        Assert.NotEmpty(result.Errors);
+        Assert.False(await harness.StarterDesigns.CanApplyAsync());
+        Assert.Empty((await harness.Store.FindAsync(harness.ProfileId)).Items);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("standard")]
+    public async Task Plan_WithANameThatCannotBe_SaysSoWithEverythingElse(string name)
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        await harness.Profiles.CreateAsync("Standard", null);
+        await harness.CommitAsync();
+
+        // Act
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = name, Settings = Values(("accent", "red")) });
+
+        // Assert
+        Assert.Equal(2, plan.Errors.Count);
+        Assert.Contains("red", plan.Errors[1]);
+        Assert.NotEmpty(plan.Settings.Values);
+    }
+
+    [Fact]
+    public async Task Apply_Again_LeavesOutASectionWhoseTypeIsGone()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var profile = await ApplyNewAsync(harness);
+        Assert.NotEmpty(profile.StarterDesign.Settings.Sections);
+        harness.SectionSource.Setup(source => source.ListTypesAsync()).ReturnsAsync(new Dictionary<string, string>());
+
+        // Act
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("accent", "#7a1f1f")) });
+        var (asked, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = new() { Sections = [new() { ContentType = "Drink" }] } });
+
+        // Assert
+        Assert.Empty(result.Errors);
+        Assert.Contains(plan.Notes, note => note.Contains("Drink", StringComparison.Ordinal));
+        Assert.Empty(plan.Settings.Sections);
+        Assert.Contains("Drink", Assert.Single(asked.Errors));
+    }
+
+    [Fact]
+    public async Task Restore_BringsBackTheValuesTheVersionHad_SoTheDesignCanBeAppliedAgain()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var profile = await ApplyNewAsync(harness);
+        Assert.Empty((await harness.Publisher.PublishAsync(profile.ProfileId)).Errors);
+        await harness.CommitAsync();
+        var first = (await harness.Profiles.GetAsync(profile.ProfileId)).LastPublishedVersionId;
+        var before = profile.StarterDesign.Settings.Values["accent"];
+        await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("accent", "#123456")) });
+        await harness.CommitAsync();
+
+        // Act
+        Assert.Empty((await harness.Publisher.RestoreAsync(first, publish: false)).Errors);
+        await harness.CommitAsync();
+        var restored = await harness.Profiles.GetAsync(profile.ProfileId);
+        var (_, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("phone", "555 0100")) });
+
+        // Assert
+        Assert.Equal(before, restored.StarterDesign.Settings.Values["accent"]);
+        Assert.Empty(plan.InTheWay);
+    }
+
+    [Fact]
+    public async Task Plan_ChangesNothing_AndSaysWhatItChose()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        harness.SectionSource.Setup(service => service.CountWidgetsAsync("Footer")).ReturnsAsync(2);
+
+        // Act
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId });
+
+        // Assert
+        Assert.Empty(plan.Errors);
+        Assert.Contains(plan.Notes, note => note.Contains("Drink", StringComparison.Ordinal));
+        Assert.Contains(plan.Notes, note => note.Contains("footerWidgets", StringComparison.Ordinal));
+        Assert.NotEmpty(plan.Changes);
+        Assert.Empty((await harness.Profiles.GetAsync(harness.ProfileId)).Items);
+        Assert.Contains("marquee", Assert.Single((await harness.StarterDesigns.PlanAsync(new() { DesignName = "nothing" })).Errors));
+    }
+
+    [Fact]
+    public async Task Apply_OnASiteWithoutContent_StillWorks()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        harness.HasContents = false;
+        harness.SignInWith(ThemeDesignHarness.Everything);
+
+        // Act and assert
+        Assert.DoesNotContain("content_cards", Find(await ApplyNewAsync(harness), "Content").Content);
+    }
+
+    // A profile that is copied, exported or restored can still be changed by the design it came from.
+    [Fact]
+    public async Task Duplicate_KeepsTheDesign()
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        var profile = await ApplyNewAsync(harness);
+
+        // Act
+        var copy = await harness.Profiles.DuplicateAsync(profile.ProfileId, "Copy", null);
+        await harness.CommitAsync();
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = copy.Id, Settings = Values(("phone", "555 0100")) });
+
+        // Assert
+        Assert.Empty(plan.InTheWay);
+        Assert.NotEmpty(plan.Changes);
+    }
+
+    [Theory]
+    [InlineData("Content__Blog", "Content", true)]
+    [InlineData("Content_Summary__BlogPost", "Content_Summary", true)]
+    [InlineData("Content_Summary__BlogPost", "Content", false)]
+    [InlineData("Content_SummaryAdmin", "Content_Summary", false)]
+    [InlineData("Blog__ListPart", "ListPart", true)]
+    [InlineData("ListPart__Blog", "ListPart", false)]
+    [InlineData("MenuItem__MainMenu", "MenuItem", true)]
+    [InlineData("MenuItemLink__LinkMenuItem", "MenuItem", false)]
+    [InlineData("Layout__HomePage", "Layout", false)]
+    public void IsMoreSpecific_KnowsWhichTemplatesDrawTheSame(string other, string name, bool expected)
+        => Assert.Equal(expected, ThemeStarterDesignManager.IsMoreSpecific(other, name));
+
+    private static async Task<ThemeProfile> ApplyNewAsync(ThemeDesignHarness harness, ThemeStarterDesignSettings settings = null)
+    {
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = settings ?? new() });
+
+        Assert.Empty(result.Errors);
+        await harness.CommitAsync();
+
+        return await harness.Profiles.GetAsync(result.Id);
+    }
+
+    private static ThemeProfileItem Find(ThemeProfile profile, string name)
+        => profile.Items.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    private static ThemeStarterDesignSettings Values(params (string Name, string Value)[] values)
+        => new() { Values = values.ToDictionary(value => value.Name, value => value.Value, StringComparer.OrdinalIgnoreCase) };
+}

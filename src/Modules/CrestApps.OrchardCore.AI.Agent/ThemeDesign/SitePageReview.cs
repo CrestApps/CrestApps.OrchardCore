@@ -265,7 +265,7 @@ internal static partial class SitePageReview
         // A button can also name the menu by its class.
         if (collapsed.Any(id => !targets.Contains(id)) && !openers.Any(target => target?.StartsWith('.') == true))
         {
-            problems.Add("The menu is hidden on phones and nothing opens it. Put it in the header of the design guide, whose button has data-bs-toggle=\"collapse\" and data-bs-target with the ID of the menu.");
+            problems.Add("The menu is hidden on phones and nothing opens it. Put a button.navbar-toggler before it, with data-bs-toggle=\"collapse\" and data-bs-target with the ID of the menu, as the design guide says.");
         }
 
         if (collapsed.Length > 0 && !markup.Contains("navbar-expand", StringComparison.Ordinal))
@@ -288,7 +288,7 @@ internal static partial class SitePageReview
         }
         else if (HeaderPattern().Matches(markup).SelectMany(header => MenuButtonPattern().Matches(header.Value)).Any(button => GetAttribute(button.Groups[1].Value, "data-bs-toggle") is null && MenuWordPattern().IsMatch(button.Groups[1].Value)))
         {
-            problems.Add("The menu's button relies on a script of its own, and nothing here can see whether it works. Use the header of the design guide, which Bootstrap opens and closes, and take the script out.");
+            problems.Add("The menu's button relies on a script of its own, and nothing here can see whether it works. Use the header of a starter design, which Bootstrap opens and closes, and take the script out.");
         }
     }
 
@@ -302,7 +302,7 @@ internal static partial class SitePageReview
 
             if (string.IsNullOrWhiteSpace(action) || action.StartsWith('#'))
             {
-                problems.Add($"{name} goes nowhere: it has no address to send to. addFormToContentItem adds a form that works.");
+                problems.Add($"{name} goes nowhere: it has no address to send to. addFormToContentItem adds a form that works. When a workflow answers this form, put the address of its first activity in the Action of the form's FormPart.");
             }
 
             if (!SubmitPattern().Matches(form.Groups[2].Value).Any(IsSubmit))

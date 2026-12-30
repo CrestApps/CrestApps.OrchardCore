@@ -1,0 +1,16 @@
+{
+  "name": "marquee",
+  "displayName": "Marquee",
+  "description": "Loud and quick to scan: a dark page, tall narrow headlines, one bright color, what is next right on top, and lists as rows with large dates.",
+  "bestFor": "Venues, festivals, events, music, sports, magazines and blogs with a voice.",
+  "previewImage": "~/CrestApps.OrchardCore.ThemeDesigner/images/starter-designs/marquee.webp",
+  "order": 30,
+  "parameters": [
+    { "name": "background", "label": "Page", "hint": "Behind the text of the page.", "group": "Colors", "type": "Color", "default": "#101014" },
+    { "name": "text", "label": "Text", "hint": "Is made darker or lighter when it can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#f5f2ea", "readOn": ["background"] },
+    { "name": "accent", "label": "Links and buttons", "hint": "Is made darker or lighter when a link can't be read on the page's color.", "group": "Colors", "type": "Color", "default": "#ffd23f", "readOn": ["background"] },
+    { "name": "band", "label": "Bands", "hint": "Behind the parts that stand out, such as the footer. The text on it is black or white, whichever reads better.", "group": "Colors", "type": "Color", "default": "#1c1c24" },
+    { "name": "headingFont", "label": "Headings", "group": "Fonts", "type": "Font", "default": "condensed" },
+    { "name": "bodyFont", "label": "Text", "group": "Fonts", "type": "Font", "default": "grotesque" }
+  ]
+}

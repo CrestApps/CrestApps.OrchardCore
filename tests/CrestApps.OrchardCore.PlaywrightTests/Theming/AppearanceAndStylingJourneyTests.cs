@@ -100,7 +100,8 @@ public sealed class AppearanceAndStylingJourneyTests
         await CheckAsync(admin, "appearance-empty");
 
         // Act: add a profile, and a stylesheet from its 'Add' dialog.
-        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Add profile", Exact = true }).ClickAsync();
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add profile", Exact = true }).ClickAsync();
+        await admin.Page.Locator("#modalAddThemeProfile.show").GetByRole(AriaRole.Link, new() { Name = "Add an empty profile", Exact = true }).ClickAsync();
         await admin.Page.Locator("#Name").FillAsync("Standard");
         await CheckAsync(admin, "appearance-add-profile");
         await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
@@ -262,6 +263,82 @@ public sealed class AppearanceAndStylingJourneyTests
         await Expect(Row(admin, "Standard")).ToContainTextAsync("Not published");
         await AssertDesignerSeesAsync(admin, null);
         await AssertVisitorSeesAsync(admin, null, async () => await Expect(admin.Page.GetByText("Find your next trail")).ToBeVisibleAsync());
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Designer_StartsWithAStarterDesign_ChangesIt_AndKeepsWhatItReplaces(string viewportName)
+    {
+        // Arrange
+        var viewport = Viewport.Named(viewportName);
+
+        if (_site.SkipReason is not null || _site.Host is null)
+        {
+            Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
+        }
+
+        var tenant = await _site.Host.CreateTenantAsync(
+            OrchardTestHost.BlankRecipe,
+            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
+        await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
+        await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
+        await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+
+        // Act: choose a design for a new profile.
+        await admin.GotoAsync(Profiles);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add profile", Exact = true }).ClickAsync();
+        var dialog = admin.Page.Locator("#modalAddThemeProfile.show");
+        await Expect(dialog.Locator("[data-appearance-design]")).ToHaveCountAsync(4);
+        await Expect(dialog.Locator("img").First).ToHaveJSPropertyAsync("complete", true);
+        Assert.All(await dialog.Locator("img").EvaluateAllAsync<int[]>("images => images.map(image => image.naturalWidth)"), width => Assert.True(width > 0, "A picture of a design is missing."));
+        await WaitForDialogAsync(admin);
+        await CheckAsync(admin, "appearance-starter-dialog", isDialog: true);
+        await dialog.GetByRole(AriaRole.Link, new() { Name = "Add Meridian", Exact = true }).ClickAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await CheckAsync(admin, "appearance-starter-add");
+
+        // A value that can't be used is named, and what was typed stays.
+        await admin.Page.Locator("#Name").FillAsync("Standard");
+        await admin.Page.Locator("#Values_heroText").FillAsync("Bookkeeping for <small> shops");
+        await admin.Page.Locator("#Values_heroLink").FillAsync("javascript:alert(1)");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(admin.Page.Locator(".validation-summary-errors li")).ToHaveCountAsync(1);
+        await Expect(admin.Page.Locator(".validation-summary-errors li")).ToContainTextAsync("Address of the button (heroLink)");
+        await Expect(admin.Page.Locator("#Values_heroText")).ToHaveValueAsync("Bookkeeping for <small> shops");
+        await CheckAsync(admin, "appearance-starter-refused");
+        await admin.Page.Locator("#Values_heroLink").FillAsync("~/about");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(Row(admin, "Content")).ToBeVisibleAsync();
+        await CloseMessagesAsync(admin);
+        await CheckAsync(admin, "appearance-starter-profile", _filters);
+
+        // Act: change a template by hand, then put another design in the same profile.
+        await ActAsync(admin, "HttpError__NotFound", "Edit");
+        await TypeAsync(admin, "<h1>Lost and found</h1>");
+        await SaveAsync(admin);
+        await CloseMessagesAsync(admin);
+        await admin.Page.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+        await WaitForDialogAsync(admin);
+        await Expect(admin.Page.GetByRole(AriaRole.Link, new() { Name = "Change the values of Meridian", Exact = true })).ToBeVisibleAsync();
+        await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Apply Marquee", Exact = true }).ClickAsync();
+        await admin.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await Expect(admin.Page.Locator("form:has(.action-bar-bottom)")).ToContainTextAsync("HttpError__NotFound");
+        await Expect(admin.Page.Locator(".breadcrumb").GetByRole(AriaRole.Link, new() { Name = "Standard", Exact = true })).ToBeVisibleAsync();
+        await Expect(admin.Page.Locator("#Values_heroText")).ToHaveValueAsync("Bookkeeping for <small> shops");
+        await admin.Page.GetByLabel("Replace them").CheckAsync();
+        await CheckAsync(admin, "appearance-starter-replace");
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+
+        // Assert: what was replaced is in the history of the item, and comes back.
+        await ActAsync(admin, "HttpError__NotFound", "History");
+        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Starter design");
+        await CheckAsync(admin, "appearance-starter-history");
+        await admin.Page.Locator(".item").Nth(1).GetByRole(AriaRole.Link).First.ClickAsync();
+        await Expect(admin.Page.GetByText("Lost and found")).ToBeVisibleAsync();
+        await ClickAsync(admin, ".action-bar-bottom button.btn-primary");
+        await Expect(admin.Page.Locator(".item").First).ToContainTextAsync("Rolled back");
+        await AssertVisitorSeesAsync(admin, null);
+        Assert.Empty(admin.Problems);
     }
 
     [Theory]
@@ -744,7 +821,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
     // Bootstrap fades the dialog in, and a half transparent text fails the contrast check.
     private static Task<IJSHandle> WaitForDialogAsync(SitePage admin)
-        => admin.Page.WaitForFunctionAsync("() => getComputedStyle(document.querySelector('.modal.show')).opacity === '1' && getComputedStyle(document.querySelector('.modal-backdrop')).opacity === '0.5'");
+        => admin.Page.WaitForFunctionAsync("() => [['.modal.show', '1'], ['.modal-backdrop', '0.5']].every(([selector, opacity]) => document.querySelector(selector) && getComputedStyle(document.querySelector(selector)).opacity === opacity)");
 
     private static async Task ActOnAllAsync(SitePage admin, string action)
     {

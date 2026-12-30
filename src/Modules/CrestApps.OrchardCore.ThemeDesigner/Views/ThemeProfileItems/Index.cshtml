@@ -91,6 +91,17 @@
                         @await DisplayAsync(shape)
                     }
                 </div>
+                @if (Model.StarterDesigns.Count > 0)
+                {
+                    <h3 class="h5 mt-4">@T["Starter designs"]</h3>
+                    <p class="hint">@T["A finished design with every template and the stylesheet a site needs. You say what it may replace before it is applied."]</p>
+                    <div class="row row-cols-1 row-cols-md-2 g-2">
+                        @foreach (var design in Model.StarterDesigns)
+                        {
+                            <partial name="_StarterDesignCard" model="new ThemeStarterDesignCardViewModel(design, profile.ProfileId, string.Equals(design.Name, Model.AppliedDesignName, StringComparison.OrdinalIgnoreCase))" />
+                        }
+                    </div>
+                }
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">@T["Cancel"]</button>

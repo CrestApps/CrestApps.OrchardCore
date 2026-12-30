@@ -15,6 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement.Extensions;
+using OrchardCore.Environment.Extensions;
 using OrchardCore.Security.Permissions;
 using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
@@ -244,6 +246,24 @@ public abstract class ThemeDesignTool : AIFunction
         var themeLayout = await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, "Layout");
 
         return ThemeTemplateReview.IsNewTheme(themeLayout?.Content, layout.Content);
+    }
+
+    /// <summary>
+    /// Lists the templates of a page a new theme still has to replace. The stylesheet of a starter design styles what modules
+    /// draw, so only a theme's own templates are left then.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="profile">The profile the page was rendered with.</param>
+    /// <param name="preview">The page.</param>
+    private protected static IEnumerable<(string Name, string Source)> FindTemplatesToReplace(IServiceProvider services, ThemeProfile profile, ThemePagePreview preview)
+    {
+        var extensions = services.GetRequiredService<IExtensionManager>();
+
+        return ThemeTemplateReview.FindTemplatesToReplace(preview, profile?.StarterDesign is null ? null : IsOfTheme);
+
+        // A file's source is Areas/{id}/Views/...
+        bool IsOfTheme(string source)
+            => source.Split('/') is [_, var id, ..] && extensions.GetExtension(id) is { Exists: true } extension && extension.Manifest.IsTheme();
     }
 
     /// <summary>

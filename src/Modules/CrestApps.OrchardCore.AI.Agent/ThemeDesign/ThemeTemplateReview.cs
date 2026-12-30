@@ -10,6 +10,12 @@ namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 /// </summary>
 internal static partial class ThemeTemplateReview
 {
+    [GeneratedRegex(@"<(?:img|svg|picture|video|audio|iframe|input|button|select|textarea|canvas|hr)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex VisibleTagPattern();
+
+    [GeneratedRegex("<[^>]*>")]
+    private static partial Regex TagPattern();
+
     /// <summary>
     /// The number of inline style attributes above which a template is told to move them into the stylesheet.
     /// </summary>
@@ -146,6 +152,43 @@ internal static partial class ThemeTemplateReview
         }
 
         return advice;
+    }
+
+    /// <summary>
+    /// Leaves out the templates nobody has to replace in a new theme: the ones code draws, the ones that show nothing on the
+    /// page, such as one that only sets its title, and with a starter design the ones of modules, which its stylesheet styles.
+    /// </summary>
+    /// <param name="preview">The page.</param>
+    /// <param name="isOfTheme">Whether a source is a file of a theme, or <see langword="null"/> without a starter design.</param>
+    public static IEnumerable<(string Name, string Source)> FindTemplatesToReplace(ThemePagePreview preview, Func<string, bool> isOfTheme)
+        => preview.RenderedTemplates
+            .Where(template => !template.IsDrawnByCode && IsVisible(template, preview.BodyMarkup))
+            .Where(template => isOfTheme is null || template.Source is null || isOfTheme(template.Source))
+            .Select(template => (template.Name, template.Source));
+
+    private static bool IsVisible(ThemeRenderedTemplate template, string markup)
+    {
+        if (string.IsNullOrEmpty(markup))
+        {
+            return true;
+        }
+
+        var start = $"<!--{template.Id}-->";
+
+        // The same number marks everything a template drew.
+        for (var from = markup.IndexOf(start, StringComparison.Ordinal); from >= 0; from = markup.IndexOf(start, from, StringComparison.Ordinal))
+        {
+            from += start.Length;
+            var to = markup.IndexOf($"<!--/{template.Id}-->", from, StringComparison.Ordinal);
+            var drawn = to < 0 ? markup[from..] : markup[from..to];
+
+            if (VisibleTagPattern().IsMatch(drawn) || !string.IsNullOrWhiteSpace(TagPattern().Replace(drawn, string.Empty).Replace("&nbsp;", string.Empty, StringComparison.OrdinalIgnoreCase)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
