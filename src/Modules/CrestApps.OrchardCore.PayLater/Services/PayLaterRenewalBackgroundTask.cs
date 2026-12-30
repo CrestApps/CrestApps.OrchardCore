@@ -215,7 +215,7 @@ public sealed class PayLaterRenewalBackgroundTask : IBackgroundTask
         CancellationToken cancellationToken)
     {
         var recurrence = source.Recurrence;
-        var periodStart = recurrence.PeriodEndUtc;
+        var periodStart = recurrence.NextPeriodStartUtc ?? recurrence.PeriodEndUtc;
 
         var next = await transactionManager.NewAsync(cancellationToken: cancellationToken);
 

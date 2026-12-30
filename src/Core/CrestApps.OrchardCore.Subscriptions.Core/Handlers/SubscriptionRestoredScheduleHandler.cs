@@ -166,12 +166,13 @@ public sealed class SubscriptionRestoredScheduleHandler : SubscriptionLifecycleH
             return true;
         }
 
-        if (recurrence.PeriodEndUtc >= resumedUtc)
+        if ((recurrence.NextPeriodStartUtc ?? recurrence.PeriodEndUtc) >= resumedUtc)
         {
             return false;
         }
 
-        recurrence.PeriodEndUtc = resumedUtc;
+        // The period this balance covers stays as it was billed: its invoice prints it.
+        recurrence.NextPeriodStartUtc = resumedUtc;
 
         return true;
     }

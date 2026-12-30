@@ -219,6 +219,9 @@ public sealed class PayLaterRenewalBackgroundTaskTests
         Assert.Equal(_now, next.Recurrence.PeriodStartUtc);
         Assert.Equal(_now.AddMonths(1), next.Recurrence.PeriodEndUtc);
         Assert.Equal(2, next.Recurrence.CycleNumber);
+
+        // An invoice prints the period its balance covers, which the time off is no part of.
+        Assert.Equal(_now.AddMonths(-3), store.Transactions.Single(transaction => transaction.ItemId == "transaction-1").Recurrence.PeriodEndUtc);
     }
 
     /// <summary>
@@ -282,6 +285,7 @@ public sealed class PayLaterRenewalBackgroundTaskTests
         Assert.Equal(_now, next.Recurrence.PeriodStartUtc);
         Assert.Equal(2, next.Recurrence.CycleNumber);
         Assert.True(next.DueUtc > _now);
+        Assert.Equal(_now.AddMonths(-3), paid.Recurrence.PeriodEndUtc);
 
         var subscription = await manager.FindByIdAsync("subscription-1", TestContext.Current.CancellationToken);
         Assert.Equal(1, subscription.CyclesBilled);
@@ -318,6 +322,7 @@ public sealed class PayLaterRenewalBackgroundTaskTests
         Assert.Equal(_now.AddDays(expectedNextBillingDays), subscription.CurrentPeriodEndUtc);
         Assert.Equal(_now.AddDays(expectedNextBillingDays), subscription.NextBillingUtc);
         Assert.Equal(_now.AddDays(expectedNextBillingDays), second.Recurrence.GetNextCycleUtc());
+        Assert.Equal(invoicedEnd, second.Recurrence.PeriodEndUtc);
         Assert.Equal(expectedNextBillingDays > 0, subscription.Events[^1].Type == SubscriptionEventType.Changed);
     }
 
