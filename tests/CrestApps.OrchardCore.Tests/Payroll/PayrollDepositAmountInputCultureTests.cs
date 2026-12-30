@@ -89,10 +89,7 @@ public sealed class PayrollDepositAmountInputCultureTests
             Mock.Of<ILocalClock>(),
             notifier,
             Mock.Of<IStringLocalizerFactory>(),
-            Mock.Of<IPayrollCompanyService>(),
-            Mock.Of<IDisplayManager<PayrollEmployerFilter>>(),
-            Mock.Of<IUpdateModelAccessor>(),
-            Options.Create(new PayrollEmployerOptions()),
+            picker: null,
             new EchoHtmlLocalizer<PayrollFilingsController>(),
             new PassThroughStringLocalizer<PayrollFilingsController>());
 

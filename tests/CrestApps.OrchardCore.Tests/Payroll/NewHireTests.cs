@@ -236,7 +236,7 @@ public sealed class NewHireTests
     {
         var history = new Mock<IStaffHistoryService>();
 
-        history.Setup(service => service.ListHiredAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        history.Setup(service => service.ListAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
         return PayrollFilingsTests.CreateHarnessAsync(services => services.AddSingleton(history.Object));
     }
