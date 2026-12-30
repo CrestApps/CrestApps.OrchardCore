@@ -55,12 +55,12 @@ Provincial and territorial tax, and EI, are collected by the CRA under your CA r
 
 Some provinces tax the employer on its payroll: Ontario, British Columbia, Manitoba and Newfoundland and Labrador, and Quebec for labour standards and workforce skills. Payroll works them out from figures you enter, because the rates and exemptions depend on your payroll.
 
-1. Run **Canada Payroll: employer levies of the provinces** from **Tools** → **Recipes**. It adds a rule for each levy, turned off. Under **Commerce** → **Taxation** → **Income tax rules**, turn on the ones you owe.
-2. On the employer's card **Canada**, choose **Add levy**. Choose the levy and enter the **Year** and your **Rate**, from the province's notice or guide.
+1. Run **Canada Payroll: employer levies of the provinces** from **Tools** → **Recipes**. It adds a rule for each levy. A rule applies to an employer registered with the province, for the pay of people who work there. Under **Commerce** → **Taxation** → **Income tax rules**, turn off the ones you don't owe.
+2. On the employer, add a registration for the province, such as CA-ON. For Quebec, the CA-QC registration is enough. Then, on the card **Canada**, choose **Add levy**. Choose the levy and enter the **Year** and your **Rate**, from the province's notice or guide.
 3. If you have an exemption, or something is taken off the levy such as training spending, enter it with your **Estimated payroll of the year**. Payroll spreads it over the year's pays.
-4. Save. Do this again for each year: a pay run stops when a levy whose rule is on has no figures for its year.
+4. Save. Do this again for each year: a pay run stops when a levy that applies has no figures for its year. Enter a rate of 0 when you owe none.
 
-What each pay adds is an estimate. What you owe for the year follows the actual payroll. Quebec's two contributions are on the RL-1 Summary. For the others, add a registration for the province on the employer, then prepare the province's return under **Filings**: it has the payroll, the exemption, the levy due, what the pays added and what is left to pay.
+What each pay adds is an estimate. What you owe for the year follows the actual payroll. Quebec's two contributions are on the RL-1 Summary. For the others, prepare the province's return under **Filings**: it has the payroll, the exemption, the levy due, what the pays added and what is left to pay.
 
 ## Enter each person's claims
 
@@ -114,7 +114,7 @@ The employer's card **Canada** has the parts of the agencies' remittance rules y
 - **Move due dates off weekends and public holidays**, with the **Public holidays** the agencies recognize, one date per line. Without it, a due date stays on the weekend, which is never late.
 - **Average monthly amount of each remitter type**. With the amounts for monthly and twice a month, **Deposit schedules** on the **Liabilities** page says which remitter type your average month of two years before comes to. The agency decides the type.
 
-A province's employer levy has a row of its own. It has no due date until you add a registration for the province with the levy's agency code, such as CA-ON-EHT, and its deposit frequency.
+A province's employer levy has a row of its own. It has no due date until the province's registration has the levy's code, such as CA-ON-EHT, as its **Agency**, and a deposit frequency.
 
 Here is how a deposit is recorded:
 

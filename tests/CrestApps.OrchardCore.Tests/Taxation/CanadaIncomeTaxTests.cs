@@ -37,8 +37,9 @@ public sealed class CanadaIncomeTaxTests
         // A weekly pay: the CPP basic exemption is 3,500 ÷ 52 = 67.3077, cut to 67.30.
         { "Ontario, 1,000 weekly", "CA-ON", 52, "2026-03-13", 1000m, 0m, Expect(cpp: 55.50m, ei: 16.30m, federal: 81.61m, provincial: 45.80m, province: "CA-ON") },
 
-        // A bonus with the pay: CPP and EI on all of it, tax by the year's tax with and without the bonus.
-        { "Ontario, 2,500 and a 5,000 bonus", "CA-ON", 26, "2026-03-13", 2500m, 5000m, Expect(cpp: 438.24m, ei: 122.25m, federal: 1256.70m, provincial: 584.16m, province: "CA-ON") },
+        // A bonus with the pay: CPP and EI on all of it, tax by the year's tax with and without the bonus. The tax is the
+        // CRA calculator's (pdoc.json, on-2500-b5000): the year with the bonus has the credits for its CPP and EI too.
+        { "Ontario, 2,500 and a 5,000 bonus", "CA-ON", 26, "2026-03-13", 2500m, 5000m, Expect(cpp: 438.24m, ei: 122.25m, federal: 1213.77m, provincial: 568.66m, province: "CA-ON") },
 
         // British Columbia changes on July 1 (123rd edition): a lowest rate of 6.14% and a tax reduction of 805.
         { "British Columbia, 3,000 biweekly in March", "CA-BC", 26, "2026-03-13", 3000m, 0m, Expect(cpp: 170.49m, ei: 48.90m, federal: 341.15m, provincial: 142.88m, province: "CA-BC") },
@@ -146,7 +147,8 @@ public sealed class CanadaIncomeTaxTests
 
         var amounts = await AmountsAsync(harness, Request("CA-QC", 26, new DateOnly(2026, 3, 13), 2500m, 3000m));
 
-        Assert.Equal((338.02m, 71.50m, 23.65m, 709.23m, 817.66m), (amounts["CA-QC-QPP"], amounts["CA-EI-QC"], amounts["CA-QC-QPIP"], amounts["CA-FIT"], amounts["CA-QC-PIT"]));
+        // The federal tax is the CRA calculator's (pdoc.json, qc-2500-b3000).
+        Assert.Equal((338.02m, 71.50m, 23.65m, 685.03m, 817.66m), (amounts["CA-QC-QPP"], amounts["CA-EI-QC"], amounts["CA-QC-QPIP"], amounts["CA-FIT"], amounts["CA-QC-PIT"]));
     }
 
     [Theory]
