@@ -6,6 +6,7 @@
     { "name": "band", "label": "Bands", "hint": "Behind the parts that stand out, such as the footer. The text on it is black or white, whichever reads better.", "group": "Colors", "type": "Color", "default": "#0e1f33" },
     { "name": "headingFont", "label": "Headings", "group": "Fonts", "type": "Font", "default": "system" },
     { "name": "bodyFont", "label": "Text", "group": "Fonts", "type": "Font", "default": "system" },
+    { "name": "headerBand", "label": "Show the header in the color of the bands", "hint": "Its text and the button of the menu then get a color that can be read on it.", "group": "Header", "type": "Boolean", "default": "false" },
     { "name": "logo", "label": "Logo", "hint": "A picture in the media library that takes the place of the site's name in the header.", "group": "Header", "type": "Image" },
     { "name": "headerLink", "label": "Address of the button in the header", "group": "Header", "type": "Link" },
     { "name": "headerLinkText", "label": "Text of the button in the header", "group": "Header", "type": "Text" },

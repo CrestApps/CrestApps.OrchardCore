@@ -39,10 +39,10 @@ A **starter design** is a finished look for your whole site: the header with a m
 1. Click **Add profile**, then **Add** on the design.
 2. Give the profile a name.
 3. Choose the colors and fonts, and fill in what you want to say: the top of the home page, your address, opening hours, phone number and e-mail address. What you leave empty is left out, or comes from your home page.
-4. Under **Sections of the home page**, choose which of your content it shows, such as your drinks and then your events. A section without items stays hidden until there are some.
+4. Under **Sections of the home page**, choose which of your content it shows, such as your drinks and then your events. A section without items stays hidden until there are some. Items with a date, such as events, are shown from the next one on, and leave the page when they are over: give them a **Date Time** field, because a date written in a text field is not always understood.
 5. Click **Add**, then **Preview** to look at your site with it. Your visitors don't see it until you [publish](#publish) it.
 
-A color that would be hard to read is made darker or lighter for you, and a message says which one. The fonts are the ones people already have on their computers and phones, so nothing is loaded from another company.
+A color that would be hard to read is made darker or lighter for you, and a message says which one. Tick **Show the header in the color of the bands** for a header in the color of the footer: its text and menu button change along. The fonts are the ones people already have on their computers and phones, so nothing is loaded from another company.
 
 **To change something later**, open the profile, click **Add** and choose **Change its values** on the design. What you changed by hand in a template or stylesheet is kept, or replaced if you say so.
 

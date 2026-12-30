@@ -291,6 +291,58 @@ public sealed class ThemeStarterDesignManagerTests
         Assert.Empty(plan.InTheWay);
     }
 
+    // A section that would show less than the person expects says why.
+    [Theory]
+    [InlineData(null, false, 3, 3, 0, "no field for a date")]
+    [InlineData("DateTime", true, 3, 2, 0, "can't be read in 2 of 3 items")]
+    [InlineData("Starts", false, 3, 1, 0, "have no date in Starts")]
+    [InlineData("Starts", false, 3, 0, 3, "is over")]
+    [InlineData("Starts", false, 3, 0, 1, null)]
+    [InlineData("DateTime", true, 0, 0, 0, null)]
+    public async Task Plan_WithASectionOfWhatComesNext_SaysWhatItsDatesLack(string field, bool isText, int items, int undated, int over, string expected)
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+        harness.SectionSource.Setup(service => service.ReadDatesAsync("Gig")).ReturnsAsync(new StarterDesignDates(field, isText, items, undated, over));
+        var settings = new ThemeStarterDesignSettings { Sections = [new() { ContentType = "Gig", Show = ThemeStarterDesignSectionOrder.Upcoming }] };
+
+        // Act
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = "Club", Settings = settings });
+
+        // Assert
+        Assert.Empty(plan.Errors);
+
+        if (expected is null)
+        {
+            Assert.DoesNotContain(plan.Notes, note => note.Contains("Gig", StringComparison.Ordinal));
+        }
+        else
+        {
+            Assert.Contains(expected, Assert.Single(plan.Notes, note => note.Contains("Gig", StringComparison.Ordinal)), StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("hearth", null, "var(--sd-page)", "var(--sd-text)")]
+    [InlineData("hearth", "true", "var(--sd-band)", "var(--sd-on-band)")]
+    [InlineData("meridian", null, "var(--sd-band)", "var(--sd-on-band)")]
+    [InlineData("meridian", "false", "var(--sd-page)", "var(--sd-text)")]
+    public async Task Apply_GivesTheHeaderAColor_AndTheOneThatIsReadOnIt(string design, string headerBand, string background, string text)
+    {
+        // Arrange
+        await using var harness = await ThemeDesignHarness.CreateAsync();
+
+        // Act
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = design, NewProfileName = "Cafe", Settings = headerBand is null ? new() : Values(("headerBand", headerBand)) });
+        await harness.CommitAsync();
+
+        // Assert
+        Assert.Empty(result.Errors);
+        var stylesheet = Find(await harness.Profiles.GetAsync(result.Id), "site-design").Resource.Content;
+        Assert.Contains($"--sd-header: {background};", stylesheet, StringComparison.Ordinal);
+        Assert.Contains($"--sd-on-header: {text};", stylesheet, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Plan_ChangesNothing_AndSaysWhatItChose()
     {

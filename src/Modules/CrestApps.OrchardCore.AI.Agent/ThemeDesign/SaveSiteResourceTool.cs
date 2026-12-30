@@ -80,6 +80,10 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
         "enabled": {
           "type": "boolean",
           "description": "Whether it is offered to pages. True by default."
+        },
+        "changesDesign": {
+          "type": "boolean",
+          "description": "Only for a stylesheet in a profile with a starter design: true when the user asked for something the values of applyStarterDesign can't do, such as a menu on the left, and so the stylesheet hides or recolors parts of the design. Never set it to change colors the design has values for."
         }
       },
       "additionalProperties": false,
@@ -102,6 +106,11 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
         if (!arguments.TryGetFirstString("name", out var name))
         {
             return "The name argument is required.";
+        }
+
+        if (await StarterDesignReview.FindProblemAsync(arguments, GetProfileManager(services), services.GetRequiredService<IThemeStarterDesignManager>()) is { } problem)
+        {
+            return problem;
         }
 
         // One the site has of its own is copied into the profile with the changes.
@@ -180,8 +189,21 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
 
         var message = Report(result, $"The {(resource.Type == SiteResourceType.Script ? "script" : "stylesheet")} '{resource.Name}' is saved in the profile '{profile?.Name}'. Visitors get it when the profile is published.");
 
-        return result.Succeeded && resource.Type == SiteResourceType.Stylesheet && ThemeTemplateReview.FindSidewaysScroll(resource.Content) is { } selector
-            ? $"{message} Fix this now: {ThemeTemplateReview.DescribeSidewaysScroll(resource.Name, selector)}"
-            : message;
+        if (!result.Succeeded || resource.Type != SiteResourceType.Stylesheet)
+        {
+            return message;
+        }
+
+        if (ThemeTemplateReview.FindSidewaysScroll(resource.Content) is { } selector)
+        {
+            message += $" Fix this now: {ThemeTemplateReview.DescribeSidewaysScroll(resource.Name, selector)}";
+        }
+
+        if (StarterDesignReview.FindUnreadable(resource.Content, profile) is { Length: > 0 } unreadable)
+        {
+            message += $" Fix this now: {string.Join(", ", unreadable)} got a background and no text color in the same rule, so the text and icons there can disappear. Set color with every background.";
+        }
+
+        return message;
     }
 }

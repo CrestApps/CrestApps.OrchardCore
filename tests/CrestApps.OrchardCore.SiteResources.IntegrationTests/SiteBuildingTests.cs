@@ -625,6 +625,64 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
             => JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["path"] = path }))).GetProperty("bodyMarkup").GetString();
     }
 
+    // What a real model did: dates as text, a stylesheet that paints over the design, and a sentence about a form to come.
+    [Fact]
+    public async Task AStarterDesign_ShowsDatesWrittenAsText_AndIsNotPaintedOver_AndAPageAwaitingItsFormIsNamed()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync("OrchardCore.Menu", "OrchardCore.Html");
+        var cookies = await SignInAsync(tenant);
+        var (home, dated) = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "LandingPage", ["displayName"] = "Landing page", ["parts"] = Json("""["TitlePart", "AutoroutePart", "HtmlBodyPart"]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Event", ["displayName"] = "Event", ["parts"] = Json("""["TitlePart", "AutoroutePart"]"""), ["fields"] = Json("""[{ "name": "DateTime", "displayName": "Date/time", "fieldType": "TextField", "keepAsText": true }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "EventList", ["displayName"] = "Event list", ["parts"] = Json("""["TitlePart", "AutoroutePart", { "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Event"], "PageSize": 20 } } }]""") });
+
+            var home = await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Bean There" } }""");
+            await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Contact" }, "HtmlBodyPart": { "Html": "<p>Say hello.</p><p>The contact form will be added here.</p>" } }""");
+            var list = await CreateAsync(services, """{ "ContentType": "EventList", "TitlePart": { "Title": "What's on" } }""");
+            var dated = await CreateAsync(services, """{ "ContentType": "Event", "TitlePart": { "Title": "Latte art" }, "Event": { "DateTime": { "Text": "January 15 2199 at 6pm" } } }""", list);
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Special", ["displayName"] = "Special", ["parts"] = Json("""["TitlePart", "AutoroutePart"]"""), ["fields"] = Json("""[{ "name": "Day", "fieldType": "TextField" }, { "name": "Price", "fieldType": "NumericField" }]""") });
+            await CreateAsync(services, """{ "ContentType": "Special", "TitlePart": { "Title": "Soup" }, "Special": { "Day": { "Text": "Mondays" }, "Price": { "Value": 7.5 } } }""");
+            await CreateAsync(services, """{ "ContentType": "Event", "TitlePart": { "Title": "Open mic" }, "Event": { "DateTime": { "Text": "Every last Friday" } } }""", list);
+            await CreateAsync(services, """{ "ContentType": "Event", "TitlePart": { "Title": "Long gone" }, "Event": { "DateTime": { "Text": "January 15 2001 at 6pm" } } }""", list);
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = home });
+            await RunAsync(services, new SetHomepageTool(), new() { ["contentItemId"] = home });
+
+            return (home, dated);
+        });
+
+        // Act
+        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Beans", ["sections"] = Json("""[{ "contentType": "Event" }, { "contentType": "Special" }]""") }));
+        var homePage = await PreviewAsync(home);
+        var datedPage = await PreviewAsync(dated);
+        var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        var painted = await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveSiteResourceTool(), new()
+        {
+            ["name"] = "site-design-more",
+            ["type"] = "Stylesheet",
+            ["content"] = ".sd-header { background: #4a2b20; } .sd-footer-about p:not(.sd-footer-name) { display: none; }",
+        }));
+
+        // Assert: the next one first, then the one nobody can put in order, and none that is over.
+        Assert.Contains("What's on", WebUtility.HtmlDecode(homePage), StringComparison.Ordinal);
+        Assert.InRange(homePage.IndexOf("Latte art", StringComparison.Ordinal), 0, homePage.IndexOf("Open mic", StringComparison.Ordinal));
+        Assert.Contains("Every last Friday", homePage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Long gone", homePage, StringComparison.Ordinal);
+        Assert.Contains("2199-01-15T18:00", homePage, StringComparison.Ordinal);
+        Assert.Contains("2199-01-15T18:00", datedPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("Date/time", datedPage, StringComparison.Ordinal);
+        Assert.Contains("the text field DateTime", applied, StringComparison.Ordinal);
+        Assert.DoesNotContain("the text field Day", applied, StringComparison.Ordinal);
+        Assert.Contains("Mondays", homePage, StringComparison.Ordinal);
+        Assert.Contains("The contact form will be added here.", check, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved", painted, StringComparison.Ordinal);
+        Assert.Contains("headerBand", painted, StringComparison.Ordinal);
+
+        async Task<string> PreviewAsync(string contentItemId)
+            => JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["contentItemId"] = contentItemId }))).GetProperty("bodyMarkup").GetString();
+    }
+
     // What the top of the page can't show in full stays where it is: nothing a page says may get lost.
     [Fact]
     public async Task AStarterDesign_ShowsAllOfAnItemOnItsPage_AndLeavesAProfileItDidNotMakeAlone()

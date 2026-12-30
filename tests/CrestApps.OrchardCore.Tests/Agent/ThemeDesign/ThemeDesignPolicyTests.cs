@@ -5,10 +5,8 @@ using CrestApps.OrchardCore.AI.Agent.ThemeDesign.Access;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.Tests.DataConnectors;
 using CrestApps.OrchardCore.ThemeDesigner;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using OrchardCore.Security.Permissions;
 using LiquidPermissions = OrchardCore.Liquid.Permissions;
 
@@ -37,38 +35,29 @@ public sealed class ThemeDesignPolicyTests
         Assert.True(await new DesignThemePolicy(authorizationService).CanOfferAsync(resourcesOnly));
     }
 
+    // Whatever a policy refuses, the model reads that the person has no access. A value that is wrong is for the tool to
+    // explain, or the model gives up on the design.
     [Fact]
-    public async Task ApplyStarterDesign_WithAValueThatIsWrong_IsRefusedBeforeAPersonIsAsked()
+    public async Task ApplyStarterDesign_NeedsBothPermissions_AndLeavesAWrongValueToTheTool()
     {
         // Arrange
-        var profiles = new Mock<IThemeProfileManager>();
-        profiles.Setup(manager => manager.ListAsync()).ReturnsAsync([]);
-        var designs = new Mock<IThemeStarterDesignManager>();
-        designs.Setup(manager => manager.PlanAsync(It.IsAny<ThemeStarterDesignRequest>()))
-            .ReturnsAsync((ThemeStarterDesignRequest request) => new ThemeStarterDesignPlan { Errors = request.Settings.Values.ContainsValue("red") ? ["accent takes a color."] : [] });
-        var policy = new ApplyStarterDesignPolicy(new PermissionClaimsAuthorizationService(), profiles.Object, designs.Object);
+        var policy = new ApplyStarterDesignPolicy(new PermissionClaimsAuthorizationService());
         var everything = User(ThemeDesignerPermissions.ManageTemplates, LiquidPermissions.ManageLiquidTemplates, SiteResourcesPermissions.ManageSiteResources);
 
         // Act
-        var good = await DecideAsync(everything, new() { ["design"] = "hearth", ["newProfile"] = "Cafe", ["values"] = """{ "accent": "#7a1f1f" }""" });
-        var wrongValue = await DecideAsync(everything, new() { ["design"] = "hearth", ["newProfile"] = "Cafe", ["values"] = """{ "accent": "red" }""" });
-        var wrongSections = await DecideAsync(everything, new() { ["design"] = "hearth", ["newProfile"] = "Cafe", ["sections"] = """[{ "heading": "No type" }]""" });
-        var noStylesheets = await DecideAsync(User(ThemeDesignerPermissions.ManageTemplates, LiquidPermissions.ManageLiquidTemplates), new() { ["design"] = "hearth", ["newProfile"] = "Cafe" });
+        var wrongValue = await DecideAsync(everything);
+        var noStylesheets = await DecideAsync(User(ThemeDesignerPermissions.ManageTemplates, LiquidPermissions.ManageLiquidTemplates));
 
         // Assert
-        Assert.True(good.IsAllowed);
-        Assert.False(wrongValue.IsAllowed);
-        Assert.Contains("accent takes a color.", wrongValue.Reason);
-        Assert.False(wrongSections.IsAllowed);
-        Assert.Contains("contentType", wrongSections.Reason);
+        Assert.True(wrongValue.IsAllowed);
         Assert.False(noStylesheets.IsAllowed);
-        designs.Verify(manager => manager.ApplyAsync(It.IsAny<ThemeStarterDesignRequest>()), Times.Never);
 
-        async Task<AIToolAccessDecision> DecideAsync(ClaimsPrincipal user, Dictionary<string, object> arguments)
+        async Task<AIToolAccessDecision> DecideAsync(ClaimsPrincipal user)
         {
             var subject = AIToolAccessSubject.Create(AIToolAccessSubjectType.CodeTool, ApplyStarterDesignTool.TheName, null, null, AIToolKind.Security, false);
+            var arguments = new AIFunctionArguments { ["design"] = "hearth", ["newProfile"] = "Cafe", ["values"] = """{ "accent": "red" }""" };
 
-            return await policy.AuthorizeAsync(new AIToolAccessContext(subject, AIToolCaller.FromPrincipal(user), new AIFunctionArguments(arguments), new ServiceCollection().BuildServiceProvider()), TestContext.Current.CancellationToken);
+            return await policy.AuthorizeAsync(new AIToolAccessContext(subject, AIToolCaller.FromPrincipal(user), arguments, new ServiceCollection().BuildServiceProvider()), TestContext.Current.CancellationToken);
         }
     }
 

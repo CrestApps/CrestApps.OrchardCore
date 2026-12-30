@@ -10,6 +10,8 @@
     --sd-band: [[band]];
     --sd-on-band: [[band.on]];
     --sd-band-muted: [[band.muted]];
+    --sd-header: [[#headerBand]]var(--sd-band)[[/headerBand]][[^headerBand]]var(--sd-page)[[/headerBand]];
+    --sd-on-header: [[#headerBand]]var(--sd-on-band)[[/headerBand]][[^headerBand]]var(--sd-text)[[/headerBand]];
     --sd-line: color-mix(in srgb, var(--sd-text) 18%, var(--sd-page));
     --sd-heading-font: [[headingFont]];
     --sd-body-font: [[bodyFont]];
@@ -60,15 +62,23 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px soli
     --bs-btn-active-bg: transparent; --bs-btn-active-border-color: var(--sd-on-band); --bs-btn-active-color: var(--sd-on-band);
 }
 
-/* Header and menu */
-.sd-header .navbar { --bs-navbar-padding-y: 1rem; --bs-navbar-color: inherit; --bs-navbar-hover-color: inherit; --bs-navbar-active-color: inherit; --bs-navbar-brand-color: inherit; --bs-navbar-brand-hover-color: inherit; }
+/* Header and menu. The bar and the menu button bring their own background, so they can be read whatever color another stylesheet gives the header. */
+.sd-header { background: var(--sd-header); color: var(--sd-on-header); }
+.sd-header .navbar { background: var(--sd-header); color: var(--sd-on-header); --bs-navbar-padding-y: 1rem; --bs-navbar-color: inherit; --bs-navbar-hover-color: inherit; --bs-navbar-active-color: inherit; --bs-navbar-brand-color: inherit; --bs-navbar-brand-hover-color: inherit; }
 .sd-header .navbar-brand { font-family: var(--sd-heading-font); font-size: 1.5rem; font-weight: 700; white-space: normal; max-width: calc(100% - 4.5rem); }
 .sd-header .navbar-brand img { max-height: 3rem; width: auto; }
-.sd-header .navbar-toggler { color: inherit; border-color: currentColor; min-width: 3rem; min-height: 2.75rem; }
+.sd-header .navbar-toggler { background: var(--sd-header); color: var(--sd-on-header); border-color: currentColor; min-width: 3rem; min-height: 2.75rem; }
 .sd-header .navbar-nav { margin-inline-start: auto; gap: 0 0.5rem; }
 .sd-header .nav-link { color: inherit; padding: 0.6rem 0.75rem; }
 .sd-header .nav-link:hover, .sd-header .nav-link:focus-visible { text-decoration: underline; text-underline-offset: 0.35em; text-decoration-thickness: 2px; }
 .sd-header .dropdown-menu { --bs-dropdown-bg: var(--sd-page); --bs-dropdown-color: var(--sd-text); --bs-dropdown-link-color: var(--sd-text); --bs-dropdown-link-hover-color: var(--sd-on-accent); --bs-dropdown-link-hover-bg: var(--sd-accent); --bs-dropdown-link-active-bg: var(--sd-accent); --bs-dropdown-link-active-color: var(--sd-on-accent); --bs-dropdown-border-color: var(--sd-line); --bs-dropdown-item-padding-y: 0.6rem; }
+[[#headerBand]]
+.sd-header .btn.btn-primary {
+    --bs-btn-bg: var(--sd-on-header); --bs-btn-border-color: var(--sd-on-header); --bs-btn-color: var(--sd-header);
+    --bs-btn-hover-bg: transparent; --bs-btn-hover-border-color: var(--sd-on-header); --bs-btn-hover-color: var(--sd-on-header);
+    --bs-btn-active-bg: transparent; --bs-btn-active-border-color: var(--sd-on-header); --bs-btn-active-color: var(--sd-on-header);
+}
+[[/headerBand]]
 @media (min-width: 992px) { .sd-header-button { margin-inline-start: 1rem; } }
 @media (max-width: 991.98px) {
     .sd-header .navbar-nav { padding-block: 0.75rem; }

@@ -63,7 +63,7 @@ public sealed class StarterDesignJourneyTests
         foreach (var design in _designs)
         {
             // Act
-            await ApplyAsync(admin, design);
+            await ApplyAsync(admin, design, changesHeader: theme != ThemingConstants.CrestAppsThemeId);
 
             // Assert
             var name = $"{design}-{(theme == ThemingConstants.CrestAppsThemeId ? "default-theme" : "blog-theme")}";
@@ -84,9 +84,17 @@ public sealed class StarterDesignJourneyTests
 
     private static readonly string[] _designs = ["hearth", "meridian", "marquee"];
 
-    private static async Task ApplyAsync(SitePage admin, string design)
+    private static async Task ApplyAsync(SitePage admin, string design, bool changesHeader)
     {
         await admin.GotoAsync($"Admin/appearance-and-styling/add-profile/{design}");
+
+        // With one theme the header has the colors the design gives it, with the other the opposite ones.
+        if (changesHeader)
+        {
+            var isBand = admin.Page.Locator("#Values_headerBand");
+            await isBand.SetCheckedAsync(!await isBand.IsCheckedAsync());
+        }
+
         await FillAsync("heroEyebrow", "Roasted on Main Street since 1998");
         await FillAsync("address", "12 Main Street\nSpringfield");
         await FillAsync("hours", "Monday to Friday, 7 to 6\nSaturday, 8 to 4");
@@ -127,6 +135,10 @@ public sealed class StarterDesignJourneyTests
         await Expect(visitor.Page.Locator(".sd-footer")).ToContainTextAsync("Small batches, fair prices & no {{ rush }}.");
         await CheckAsync(visitor, $"starter-{name}-home");
 
+        // The header has a color of its own or that of the page, and its button and links can be read on either.
+        var isDark = name.StartsWith("meridian", StringComparison.Ordinal) != name.EndsWith("blog-theme", StringComparison.Ordinal);
+        Assert.Equal(isDark, await visitor.Page.EvaluateAsync<bool>("() => getComputedStyle(document.querySelector('.sd-header')).backgroundColor === getComputedStyle(document.querySelector('.sd-footer')).backgroundColor"));
+
         // The menu is closed on a phone until its button is pressed.
         var toggler = visitor.Page.GetByRole(AriaRole.Button, new() { Name = "Menu", Exact = true });
         var navigation = visitor.Page.GetByRole(AriaRole.Navigation, new() { Name = "Main" });
@@ -139,6 +151,11 @@ public sealed class StarterDesignJourneyTests
             await Expect(visitor.Page.Locator("#siteMenu.collapse.show")).ToBeVisibleAsync();
             Assert.Single((await visitor.Page.Locator("#siteMenu > ul > li > a").EvaluateAllAsync<double[]>(TextStartScript)).Distinct());
             await CheckAsync(visitor, $"starter-{name}-menu-open");
+
+            // Whatever another stylesheet makes of the header, the button and the links in it can be seen.
+            var style = await visitor.Page.AddStyleTagAsync(new() { Content = ".sd-header { background: #4a2b20; } .sd-header { color: #3b2418; }" });
+            Assert.All(await visitor.Page.Locator(".navbar-toggler, #siteMenu > ul > li > a, .navbar-brand").EvaluateAllAsync<double[]>(ContrastScript), contrast => Assert.True(contrast >= 4.5, $"A part of the menu has a contrast of {contrast:0.00} on a header with another color."));
+            await style.EvaluateAsync("style => style.remove()");
         }
         else
         {

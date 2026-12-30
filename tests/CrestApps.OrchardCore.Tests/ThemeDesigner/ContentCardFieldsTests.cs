@@ -13,6 +13,8 @@ public sealed class ContentCardFieldsTests
     [InlineData("TextField", "TicketPrice", "Price")]
     [InlineData("DateTimeField", "Starts", "Date")]
     [InlineData("DateField", "Day", "Date")]
+    [InlineData("TextField", "DateTime", "Date")]
+    [InlineData("TextField", "EventDate", "Date")]
     [InlineData("TextField", "Venue", "Place")]
     [InlineData("TextField", "Location", "Place")]
     [InlineData("TextField", "Subtitle", "Lead")]

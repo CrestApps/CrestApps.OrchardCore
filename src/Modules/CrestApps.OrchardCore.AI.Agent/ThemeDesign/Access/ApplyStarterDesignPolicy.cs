@@ -4,35 +4,25 @@ using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.ThemeDesigner;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
-using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.AspNetCore.Authorization;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign.Access;
 
 /// <summary>
-/// Checks that the caller may add both what a starter design consists of, front-end templates and a stylesheet, and that
-/// its values can be used. A call that would change nothing is refused before a person is asked to approve it.
+/// Checks that the caller may add both what a starter design consists of: front-end templates and a stylesheet. Values that
+/// can't be used are for the tool to explain. A refusal here would tell the model that the person has no access: the check
+/// made before a person is asked to approve a call answers every refusal with the same sentence.
 /// </summary>
 internal sealed class ApplyStarterDesignPolicy : AIToolPermissionPolicy
 {
-    private readonly IThemeProfileManager _profileManager;
-    private readonly IThemeStarterDesignManager _designManager;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="ApplyStarterDesignPolicy"/> class.
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="profileManager">The service that manages the profiles.</param>
-    /// <param name="designManager">The service that applies starter designs.</param>
-    public ApplyStarterDesignPolicy(
-        IAuthorizationService authorizationService,
-        IThemeProfileManager profileManager,
-        IThemeStarterDesignManager designManager)
+    public ApplyStarterDesignPolicy(IAuthorizationService authorizationService)
         : base(authorizationService)
     {
-        _profileManager = profileManager;
-        _designManager = designManager;
     }
 
     /// <inheritdoc/>
@@ -48,27 +38,8 @@ internal sealed class ApplyStarterDesignPolicy : AIToolPermissionPolicy
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        if (!await CanOfferAsync(context.User))
-        {
-            return AIToolAccessDecision.Refuse("The current user may not change both the front-end templates and the stylesheets.");
-        }
-
-        if (context.Arguments is null)
-        {
-            return AIToolAccessDecision.Allow();
-        }
-
-        var (request, error) = await StarterDesignArguments.ReadAsync(context.Arguments, _profileManager);
-
-        if (request is null)
-        {
-            return AIToolAccessDecision.Refuse(error);
-        }
-
-        var plan = await _designManager.PlanAsync(request);
-
-        return plan.Errors.Count == 0
+        return await CanOfferAsync(context.User)
             ? AIToolAccessDecision.Allow()
-            : AIToolAccessDecision.Refuse(string.Join(" ", plan.Errors));
+            : AIToolAccessDecision.Refuse("The current user may not change both the front-end templates and the stylesheets.");
     }
 }

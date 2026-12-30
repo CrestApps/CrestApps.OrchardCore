@@ -377,6 +377,7 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         source.Setup(service => service.ListTypesAsync()).ReturnsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Drink"] = "Drink", ["Gig"] = "Gig" });
         source.Setup(service => service.ChooseAsync(It.IsAny<int>())).ReturnsAsync(() => [new ThemeStarterDesignSection { ContentType = "Drink" }]);
         source.Setup(service => service.GetOrderAsync(It.IsAny<string>())).ReturnsAsync(ThemeStarterDesignSectionOrder.ListOrder);
+        source.Setup(service => service.ReadDatesAsync(It.IsAny<string>())).ReturnsAsync(new StarterDesignDates("Starts", false, 3, 0, 1));
 
         return source;
     }

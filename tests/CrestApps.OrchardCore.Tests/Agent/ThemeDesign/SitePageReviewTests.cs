@@ -45,6 +45,14 @@ public sealed class SitePageReviewTests
         => Assert.Empty(Review($"""<h1>Hi</h1><nav class="navbar-expand-lg">{markup}</nav>""", isNewTheme: true, scripts: ["/bootstrap.min.js"]).Problems);
 
     [Theory]
+    [InlineData("New drinks are coming soon.")]
+    [InlineData("You will be right at home here. Everyone goes here for the text of the day.")]
+    [InlineData("Milk will be added to your coffee. Here is the menu.")]
+    [InlineData("This is a sample of our coffee.")]
+    public void AnOrdinarySentence_IsNoPlaceholder(string text)
+        => Assert.DoesNotContain(Review($"<h1>Hi</h1><p>{text}</p>").Problems, problem => problem.Contains("Placeholder", StringComparison.Ordinal));
+
+    [Theory]
     [InlineData("<div class=\"card\">&lt;p&gt;A &lt;strong&gt;rich&lt;/strong&gt; espresso.&lt;/p&gt;</div>", true)]
     [InlineData("<p>First line&lt;br /&gt;second line</p>", true)]
     [InlineData("<p>Write <code>&lt;p&gt;</code> for a paragraph.</p><pre>&lt;ul&gt;&lt;/ul&gt;</pre><textarea>&lt;p&gt;</textarea>", false)]
@@ -116,6 +124,11 @@ public sealed class SitePageReviewTests
 
     [Theory]
     [InlineData("<h1>Hi</h1><p>Copyright &copy; Your Website</p>", "'Your Website'")]
+    [InlineData("<h1>Contact</h1><p>Say hello.</p><p>The contact form will be added here.</p>", "'The contact form will be added here.'")]
+    [InlineData("<h1>Hi</h1><p>A map of the shop is to be placed here</p>", "is to be placed here'")]
+    [InlineData("<h1>Hi</h1><p>Text goes here.</p>", "goes here.'")]
+    [InlineData("<h1>Hi</h1><p>This is a placeholder text for the story.</p>", "'This is a placeholder text for the story.'")]
+    [InlineData("<h1>Hi</h1><p>Call [your phone number].</p>", "'[your phone number]'")]
     [InlineData("<h1>Hi</h1><p>Copyright &copy; Beans 2021</p>", "The copyright line says 2021")]
     [InlineData("<h1>Hi</h1><p>{{ Model.Price }}</p>", "Visitors read Liquid code")]
     [InlineData("<h1>Hi</h1><p>The list is empty</p>", "A list on the page is empty")]

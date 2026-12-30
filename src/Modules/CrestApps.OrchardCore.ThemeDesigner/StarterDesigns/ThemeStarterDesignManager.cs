@@ -189,7 +189,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         plan.Settings = values.Settings;
         notes.InsertRange(0, values.Notes);
 
-        // All of it is checked at once, before anyone is asked to approve it.
+        // All of it is checked at once, so one answer names everything that is wrong.
         var errors = values.Errors.ToList();
 
         if (plan.Profile is null && await _profileManager.CheckNameAsync(request.NewProfileName) is { } nameError)
@@ -272,9 +272,41 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         foreach (var section in _sectionSource is null ? [] : sections)
         {
             section.Show ??= await _sectionSource.GetOrderAsync(section.ContentType);
+
+            if (section.Show == ThemeStarterDesignSectionOrder.Upcoming)
+            {
+                AddDateNotes(section.ContentType, await _sectionSource.ReadDatesAsync(section.ContentType), notes);
+            }
         }
 
         return sections;
+    }
+
+    // A section that shows what comes next needs dates. What it does without them is said, so it can be put right.
+    private void AddDateNotes(string contentType, StarterDesignDates dates, List<string> notes)
+    {
+        if (dates.Items == 0)
+        {
+            return;
+        }
+
+        if (dates.Field is null)
+        {
+            notes.Add(S["'{0}' has no field for a date, so nobody knows which item comes next. Its section shows the newest ones. A Date Time field puts them in order.", contentType]);
+        }
+        else if (dates.Undated > 0 && dates.IsText)
+        {
+            notes.Add(S["The date of '{0}' is in the text field {1}, and it can't be read in {2} of {3} items. Those come last and show the text as it is. A date written such as January 15, 2027, 6 PM can be read; a Date Time field always can.", contentType, dates.Field, dates.Undated, dates.Items]);
+        }
+        else if (dates.Undated > 0)
+        {
+            notes.Add(S["{0} of the {1} items of '{2}' have no date in {3}. Those come last.", dates.Undated, dates.Items, contentType, dates.Field]);
+        }
+
+        if (dates.Over == dates.Items)
+        {
+            notes.Add(S["Every item of '{0}' is over, so its section isn't on the home page until there is a new one.", contentType]);
+        }
     }
 
     private async Task<IReadOnlyList<ThemeProfileItem>> CreateItemsAsync(ThemeStarterDesign design, StarterDesignValues values)

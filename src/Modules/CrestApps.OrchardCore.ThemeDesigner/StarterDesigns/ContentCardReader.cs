@@ -137,7 +137,9 @@ internal sealed partial class ContentCardReader
             PublishedText = hasBody && date is null && price is null && content["ContainedPart"] is not null && (item.PublishedUtc ?? item.CreatedUtc) is { } published
                 ? (await _localClock.ConvertToLocalAsync(ToUtc(published))).ToString("D", culture)
                 : null,
-            Details = ReadDetails(content, fields.Details),
+
+            // A date nobody can read as one is shown as it was written.
+            Details = ReadDetails(content, date is null && fields.Date is { Type: "TextField" } ? [fields.Date, .. fields.Details] : fields.Details),
             List = list,
             Shapes = shapes,
         };
@@ -196,16 +198,22 @@ internal sealed partial class ContentCardReader
             // What happens today is still to come.
             var today = (await _localClock.GetLocalNowAsync()).Date;
             var dated = new List<(ContentItem Item, DateTime Date)>();
+            var undated = new List<ContentItem>();
 
             foreach (var item in items)
             {
-                if (await ReadDateAsync((JsonObject)item.Content, fields.Date) is { Date: { } date } && date >= today)
+                if (await ReadDateAsync((JsonObject)item.Content, fields.Date) is not { Date: { } date })
+                {
+                    undated.Add(item);
+                }
+                else if (date >= today)
                 {
                     dated.Add((item, date));
                 }
             }
 
-            items = dated.OrderBy(entry => entry.Date).Select(entry => entry.Item);
+            // Nothing says that an item without a date is over, so it is shown after the ones that have one.
+            items = dated.OrderBy(entry => entry.Date).Select(entry => entry.Item).Concat(undated);
         }
 
         var cards = new List<ContentCard>();
@@ -242,9 +250,44 @@ internal sealed partial class ContentCardReader
     {
         var (_, fields) = await GetTypeAsync(contentType);
 
-        return fields.Date is not null
+        // A text such as "Mondays" puts nothing in order, so a list of prices stays one.
+        var hasDates = fields.Date is not null && (fields.Date.Type != "TextField" || await ReadDatesAsync(contentType) is var dates && dates.Undated < dates.Items);
+
+        return hasDates
             ? ThemeStarterDesignSectionOrder.Upcoming
             : fields.Price is not null ? ThemeStarterDesignSectionOrder.ListOrder : ThemeStarterDesignSectionOrder.Newest;
+    }
+
+    /// <summary>
+    /// Reads what a section that shows what comes next finds, drafts included, to tell the person who makes it.
+    /// </summary>
+    /// <param name="contentType">The type.</param>
+    public async Task<StarterDesignDates> ReadDatesAsync(string contentType)
+    {
+        var (_, fields) = await GetTypeAsync(contentType);
+        var items = (await _session
+            .Query<ContentItem, ContentItemIndex>(index => index.ContentType == contentType && index.Latest)
+            .OrderByDescending(index => index.PublishedUtc)
+            .ThenByDescending(index => index.Id)
+            .Take(MaxSorted)
+            .ListAsync(_contentManager)).ToArray();
+        var today = (await _localClock.GetLocalNowAsync()).Date;
+        var over = 0;
+        var undated = 0;
+
+        foreach (var item in items)
+        {
+            if (await ReadDateAsync((JsonObject)item.Content, fields.Date) is not { Date: { } date })
+            {
+                undated++;
+            }
+            else if (date < today)
+            {
+                over++;
+            }
+        }
+
+        return new StarterDesignDates(fields.Date?.Name, fields.Date?.Type == "TextField", items.Length, undated, over);
     }
 
     private async Task<(ContentTypeDefinition Definition, ContentCardFields Fields)> GetTypeAsync(string contentType)
@@ -298,6 +341,11 @@ internal sealed partial class ContentCardReader
 
     private async Task<(DateTime? Date, bool HasTime)> ReadDateAsync(JsonObject content, ContentCardField field)
     {
+        if (field?.Type == "TextField")
+        {
+            return ContentCardDate.Read(GetValue(content, field, "Text")?.ToString(), CultureInfo.CurrentUICulture) is { } written ? written : (null, false);
+        }
+
         if (field is null || !DateTime.TryParse(GetValue(content, field, "Value")?.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var date))
         {
             return (null, false);

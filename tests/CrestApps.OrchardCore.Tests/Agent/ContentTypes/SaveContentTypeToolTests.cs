@@ -46,6 +46,49 @@ public sealed class SaveContentTypeToolTests
         Assert.Contains("Price", Assert.Single(json.GetProperty("notes").EnumerateArray()).GetString(), StringComparison.Ordinal);
     }
 
+    // What a text field can't do, sort and tell what is over, is only noticed when the content is there.
+    [Theory]
+    [InlineData("""[{ "name": "DateTime", "fieldType": "TextField" }]""", "DateTimeField")]
+    [InlineData("""[{ "name": "When", "displayName": "Date/time", "fieldType": "TextField" }]""", "DateTimeField")]
+    [InlineData("""[{ "name": "StartDate", "fieldType": "textfield" }, { "name": "Name", "fieldType": "TextField" }]""", "Make StartDate a")]
+    [InlineData("""[{ "name": "Price", "fieldType": "TextField" }]""", "NumericField with Scale 2")]
+    [InlineData("""[{ "name": "Prices", "fieldType": "TextField", "keepAsText": false }]""", "NumericField")]
+    [InlineData("""[{ "name": "Price", "fieldType": "TextField", "keepAsText": true }]""", null)]
+    [InlineData("""[{ "name": "PriceNote", "fieldType": "TextField" }, { "name": "DateNote", "fieldType": "TextField" }, { "name": "Update", "fieldType": "TextField" }]""", null)]
+    [InlineData("""[{ "name": "Date", "fieldType": "DateField" }, { "name": "Price", "fieldType": "NumericField" }]""", null)]
+    public async Task ADateOrAPriceAsText_IsRefusedBeforeAnythingIsSaved(string fields, string expected)
+    {
+        // Act
+        var result = await RunAsync(new() { ["name"] = "Event", ["displayName"] = "Event", ["fields"] = JsonNode.Parse(fields) });
+
+        // Assert
+        if (expected is null)
+        {
+            Assert.DoesNotContain("keepAsText", result, StringComparison.Ordinal);
+
+            return;
+        }
+
+        Assert.StartsWith("Nothing was changed", result, StringComparison.Ordinal);
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+        Assert.Contains("keepAsText", result, StringComparison.Ordinal);
+        _store.Service.Verify(service => service.AddTypeAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ATextFieldTheTypeHasAlready_CanStillBeChanged()
+    {
+        // Arrange
+        _store.AddPart("Event", part => part.WithField("Date", field => field.OfType("TextField").WithDisplayName("Date")));
+        _store.AddType("Event", type => type.WithPart("Event", _store.PartNamed("Event"), _ => { }));
+
+        // Act
+        var result = await RunAsync(new() { ["name"] = "Event", ["fields"] = JsonNode.Parse("""[{ "name": "Date", "fieldType": "TextField", "settings": { "TextFieldSettings": { "Hint": "Such as Every Friday." } } }]""") });
+
+        // Assert
+        Assert.DoesNotContain("Nothing was changed", result, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("Drink", null, """["TitlePart"]""", "Give a displayName")]
     [InlineData("Drink", "Drink", """["FlowPart"]""", "no content part named FlowPart")]

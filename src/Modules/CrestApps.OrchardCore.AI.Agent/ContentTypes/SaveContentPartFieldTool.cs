@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Agent.Services;
 using Microsoft.Extensions.AI;
@@ -20,6 +21,26 @@ public sealed class SaveContentPartFieldTool : AIFunction
     /// </summary>
     public const string TheName = "saveContentPartField";
 
+    private static JsonObject ReadField(AIFunctionArguments arguments)
+    {
+        var field = new JsonObject();
+
+        foreach (var name in new[] { "name", "displayName", "fieldType" })
+        {
+            if (arguments.TryGetFirstString(name, out var value))
+            {
+                field[name] = value;
+            }
+        }
+
+        if (arguments.TryGetFirst<bool>(TextFieldReview.KeepAsTextArgument, out var keepAsText))
+        {
+            field[TextFieldReview.KeepAsTextArgument] = keepAsText;
+        }
+
+        return field;
+    }
+
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
     {
@@ -39,7 +60,7 @@ public sealed class SaveContentPartFieldTool : AIFunction
         },
         "fieldType": {
           "type": "string",
-          "description": "The type of a new field, for example TextField. Use listContentFieldDefinitions to see the field types. It cannot be changed after creation."
+          "description": "The type of a new field, for example TextField. Use listContentFieldDefinitions to see the field types. It cannot be changed after creation, so make a date a DateTimeField, or a DateField without a time, and a price a NumericField."
         },
         "editor": {
           "type": "string",
@@ -52,6 +73,10 @@ public sealed class SaveContentPartFieldTool : AIFunction
         "settings": {
           "type": "object",
           "description": "The field's settings, as a JSON object keyed by settings class name, the shape a content definition recipe uses. Example: {\"TextFieldSettings\": {\"Required\": true, \"Hint\": \"Shown under the title.\"}}. The given values are merged into the stored settings. They are not checked by the settings editor, so use setting names and values you know are valid. For a NumericField, give NumericFieldSettings.Scale, the number of decimals it accepts: 0 for whole numbers and 2 for prices."
+        },
+        "keepAsText": {
+          "type": "boolean",
+          "description": "Only for a TextField named like a date or a price: true when its values aren't always one, such as Every Friday or Market price."
         }
       },
       "required": [
@@ -95,6 +120,12 @@ public sealed class SaveContentPartFieldTool : AIFunction
         }
 
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
+
+        if (await TextFieldReview.FindProblemAsync(contentDefinitionManager, part, [ReadField(arguments)]) is { } fieldProblem)
+        {
+            return fieldProblem;
+        }
+
         var contentDefinitionService = services.GetRequiredService<IContentDefinitionService>();
         var partDefinition = await contentDefinitionManager.LoadPartDefinitionAsync(part.Trim());
         string partName;

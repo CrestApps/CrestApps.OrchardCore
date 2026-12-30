@@ -25,6 +25,12 @@ internal interface IStarterDesignSectionSource
     Task<ThemeStarterDesignSectionOrder> GetOrderAsync(string contentType);
 
     /// <summary>
+    /// Reads the dates of the items of a type, drafts included.
+    /// </summary>
+    /// <param name="contentType">The type.</param>
+    Task<StarterDesignDates> ReadDatesAsync(string contentType);
+
+    /// <summary>
     /// Counts the widgets the site has of its own in a zone.
     /// </summary>
     /// <param name="zone">The zone.</param>

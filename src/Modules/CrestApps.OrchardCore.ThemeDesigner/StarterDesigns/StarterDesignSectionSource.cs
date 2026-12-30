@@ -94,6 +94,10 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
         => _reader.GetOrderAsync(contentType);
 
     /// <inheritdoc />
+    public Task<StarterDesignDates> ReadDatesAsync(string contentType)
+        => _reader.ReadDatesAsync(contentType);
+
+    /// <inheritdoc />
     public async Task<int> CountWidgetsAsync(string zone)
         => _layerService is null
             ? 0

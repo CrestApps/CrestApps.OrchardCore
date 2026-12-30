@@ -137,7 +137,9 @@ internal static partial class SitePageReview
     private static string[] FindPlaceholders(string text)
         => _placeholders
             .Where(placeholder => text.Contains(placeholder, StringComparison.OrdinalIgnoreCase))
+            .Concat(PromisePattern().Matches(text).Select(match => match.Value.Trim()))
             .Select(placeholder => $"'{placeholder}'")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
     private static int? FindOldCopyrightYear(string text, int currentYear)
@@ -162,7 +164,7 @@ internal static partial class SitePageReview
     {
         if (FindPlaceholders(text) is { Length: > 0 } placeholders)
         {
-            problems.Add($"Placeholder text is left: {string.Join(", ", placeholders)}.");
+            problems.Add($"Placeholder text is left: {string.Join(", ", placeholders)}. Write the real text there, or take the sentence out when what it announces is on the page or isn't coming.");
         }
 
         if (FindOldCopyrightYear(text, currentYear) is { } lastYear)
@@ -463,6 +465,10 @@ internal static partial class SitePageReview
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex WhiteSpacePattern();
+
+    // A sentence about a part of the page that is still to be made, such as "The contact form will be added here."
+    [GeneratedRegex(@"(?<![^.!?\s])(?:[^.!?]{0,120}?\b(?:will|to)\s+(?:be\s+(?:added|placed|inserted|embedded|shown|displayed)|appear|go)\s+(?:right\s+)?here\b[^.!?]{0,60}[.!?]?|[^.!?]{0,60}?\b(?:text|form|image|photo|picture|map|video|content|copy|description|menu|logo)\s+goes\s+here\b[^.!?]{0,60}[.!?]?|(?:this|here)\s+is\s+(?:a\s+|some\s+)?(?:placeholder|sample|dummy|filler)\s+(?:text|content|copy)\b[^.!?]{0,60}[.!?]?)|\[(?:your|insert|add)\s[^\]]{1,60}\]", RegexOptions.IgnoreCase)]
+    private static partial Regex PromisePattern();
 
     [GeneratedRegex(@"</?(?:p|br|strong|em|b|i|u|ul|ol|li|h[1-6]|div|span|a|blockquote)(?:\s[^<>]*)?/?>", RegexOptions.IgnoreCase)]
     private static partial Regex EscapedTagPattern();

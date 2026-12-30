@@ -11,6 +11,8 @@ internal sealed class ContentCardFields
 {
     private static readonly string[] _priceWords = ["price", "cost", "fee", "rate", "fare"];
 
+    private static readonly string[] _dateWords = ["date", "when", "starts", "start", "day"];
+
     private static readonly string[] _placeWords = ["location", "venue", "place", "where", "city", "room", "address"];
 
     private static readonly string[] _leadWords = ["subtitle", "tagline", "lead", "intro", "introduction", "summary", "excerpt", "teaser", "subheading", "kicker"];
@@ -24,7 +26,9 @@ internal sealed class ContentCardFields
     {
         All = all;
         Price = Find(all, ["NumericField", "TextField"], _priceWords);
-        Date = Find(all, ["DateTimeField", "DateField"], []);
+
+        // A date that was made a text is still the date of the item, when it can be read.
+        Date = Find(all, ["DateTimeField", "DateField"], []) ?? Find(all, ["TextField"], _dateWords);
         Place = Find(all, ["TextField"], _placeWords);
         Lead = Find(all, ["TextField", "HtmlField", "MarkdownField"], _leadWords);
         Description = Find(all, ["TextField", "HtmlField", "MarkdownField"], _descriptionWords) ??

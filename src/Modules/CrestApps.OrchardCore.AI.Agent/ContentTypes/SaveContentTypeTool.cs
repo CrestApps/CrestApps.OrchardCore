@@ -108,7 +108,7 @@ public sealed class SaveContentTypeTool : AIFunction
               },
               "fieldType": {
                 "type": "string",
-                "description": "The field type of a new field, for example TextField, HtmlField, NumericField, DateTimeField, MediaField, LinkField or BooleanField."
+                "description": "The field type of a new field, for example TextField, HtmlField, NumericField, DateTimeField, DateField, MediaField, LinkField or BooleanField. A date is a DateTimeField, or a DateField without a time, and a price is a NumericField: never a TextField."
               },
               "editor": {
                 "type": "string",
@@ -117,6 +117,10 @@ public sealed class SaveContentTypeTool : AIFunction
               "settings": {
                 "type": "object",
                 "description": "The settings, keyed by settings class name. A NumericField takes {\"NumericFieldSettings\": {\"Scale\": 2}} for prices and Scale 0 for whole numbers."
+              },
+              "keepAsText": {
+                "type": "boolean",
+                "description": "Only for a TextField named like a date or a price: true when its values aren't always one, such as Every Friday or Market price."
               }
             },
             "required": ["name"]
@@ -189,6 +193,11 @@ public sealed class SaveContentTypeTool : AIFunction
             {
                 return $"Nothing was changed: a content part is already named '{name}'. Give the content type another name.";
             }
+        }
+
+        if (await TextFieldReview.FindProblemAsync(contentDefinitionManager, name, fields) is { } fieldProblem)
+        {
+            return fieldProblem;
         }
 
         var missingParts = new List<string>();
