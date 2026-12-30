@@ -5,6 +5,7 @@ using CrestApps.Core.Data.YesSql.Indexes;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
@@ -375,203 +376,6 @@ public sealed class PayrollFilingHandler : CatalogEntryHandlerBase<PayrollFiling
         context.Model.ModifiedUtc = _clock.UtcNow;
 
         return Task.CompletedTask;
-    }
-}
-
-/// <summary>
-/// Works out the tax liabilities of an employer: the tax lines (both sides) of its final statements, grouped by
-/// jurisdiction and group (withholding, unemployment) into the periods of the registration's deposit schedule
-/// (unemployment by quarter), with the deposits recorded and the due date of each. Reversals count with their pay date.
-/// </summary>
-public sealed class TaxLiabilityService : ITaxLiabilityService
-{
-    private readonly IEnumerable<ITaxLiabilityContributor> _contributors;
-    private readonly IPayProfileManager _profiles;
-    private readonly PayStatementStore _statements;
-    private readonly IEmployerManager _employers;
-    private readonly ITaxDepositManager _deposits;
-
-    /// <summary>Initializes a new instance of the <see cref="TaxLiabilityService"/> class.</summary>
-    /// <param name="statements">The statements.</param>
-    /// <param name="employers">The employers.</param>
-    /// <param name="deposits">The deposits.</param>
-    /// <param name="profiles">The pay profiles.</param>
-    /// <param name="contributors">What adds taxes no pay statement has a line for.</param>
-    public TaxLiabilityService(PayStatementStore statements, IEmployerManager employers, ITaxDepositManager deposits, IPayProfileManager profiles, IEnumerable<ITaxLiabilityContributor> contributors)
-    {
-        _profiles = profiles;
-        _contributors = contributors;
-        _statements = statements;
-        _employers = employers;
-        _deposits = deposits;
-    }
-
-    /// <inheritdoc />
-    public async Task<IReadOnlyList<TaxLiabilityPeriod>> ListAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
-    {
-        var employer = await _employers.FindByIdAsync(employerId, cancellationToken);
-
-        if (employer is null)
-        {
-            return [];
-        }
-
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft);
-        var periods = new Dictionary<string, TaxLiabilityPeriod>(StringComparer.Ordinal);
-        var farmWorkers = (await _profiles.ListByEmployersAsync([employerId], cancellationToken)).Where(profile => profile.FarmWorker).Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
-
-        foreach (var statement in statements)
-        {
-            foreach (var line in statement.Lines.Where(line => line.Type == PayLineType.Tax && !string.IsNullOrEmpty(line.Jurisdiction)))
-            {
-                // A tax another jurisdiction's agency collects is owed to that agency, with its own taxes.
-                var jurisdiction = string.IsNullOrEmpty(line.RemittedTo) ? line.Jurisdiction : line.RemittedTo;
-                var group = line.TaxCategory switch
-                {
-                    IncomeTaxCategories.Unemployment => TaxLiabilityGroups.Unemployment,
-
-                    // Withheld from a contractor's payments: not a payroll tax, deposited and filed on its own.
-                    IncomeTaxCategories.ContractorWithholding => TaxLiabilityGroups.NonPayrollWithholding,
-
-                    // Form 943 has its own deposits, for the federal taxes only.
-                    _ when string.Equals(jurisdiction, UnitedStatesTaxForms.Jurisdiction, StringComparison.OrdinalIgnoreCase) && farmWorkers.Contains(statement.ProfileId ?? string.Empty) => TaxLiabilityGroups.FarmWithholding,
-                    _ => TaxLiabilityGroups.Withholding,
-                };
-                var existing = PeriodFor(jurisdiction, group, statement.PayDate, statement.Currency);
-
-                if (line.Payer == PayLinePayer.Employer)
-                {
-                    existing.EmployerTaxes += line.Amount;
-                }
-                else
-                {
-                    existing.EmployeeTaxes += line.Amount;
-                }
-            }
-        }
-
-        foreach (var contributor in _contributors)
-        {
-            foreach (var added in await contributor.ListAsync(employer, from, to, cancellationToken))
-            {
-                PeriodFor(added.Jurisdiction, added.Group, added.Day, employer.Currency).EmployerTaxes += added.Amount;
-            }
-        }
-
-        foreach (var deposit in await _deposits.ListAsync(employerId, from, to.AddYears(1), cancellationToken))
-        {
-            var match = periods.Values.FirstOrDefault(period => string.Equals(period.Jurisdiction, deposit.Jurisdiction, StringComparison.OrdinalIgnoreCase) && period.Group == deposit.Group && period.PeriodStart == deposit.PeriodStart);
-
-            if (match is not null)
-            {
-                match.Deposited += deposit.Amount;
-            }
-        }
-
-        return [.. periods.Values.OrderBy(period => period.DueDate).ThenBy(period => period.Jurisdiction, StringComparer.Ordinal)];
-
-        // The deposit period of a day, added the first time a tax is owed for it.
-        TaxLiabilityPeriod PeriodFor(string jurisdiction, string group, DateOnly day, string currency)
-        {
-            var schedule = group == TaxLiabilityGroups.Unemployment
-                ? DepositSchedules.Quarterly
-                : employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(registration.DepositFrequency))?.DepositFrequency ?? DepositSchedules.Monthly;
-            var (start, end, due) = Period(schedule, day);
-            var period = new TaxLiabilityPeriod { EmployerId = employerId, Jurisdiction = jurisdiction, Group = group, Schedule = schedule, PeriodStart = start, PeriodEnd = end, DueDate = due, Currency = currency };
-
-            if (!periods.TryGetValue(period.Key, out var existing))
-            {
-                periods[period.Key] = existing = period;
-            }
-
-            return existing;
-        }
-    }
-
-    /// <summary>
-    /// Gets the liability period of a pay date under a deposit schedule, and its due date: monthly by the 15th of the
-    /// next month; semi-weekly, Wednesday to Friday by the next Wednesday and Saturday to Tuesday by the next Friday;
-    /// quarterly by the last day of the month after the quarter, or by its 15th (Canada); twice a month by the 25th and
-    /// the next 10th; four times a month by the third working day after each part; yearly by the last day of January.
-    /// Due dates are not moved off weekends and holidays, but the working days of the four-times schedule skip weekends.
-    /// </summary>
-    /// <param name="schedule">The schedule.</param>
-    /// <param name="payDate">The pay date.</param>
-    /// <returns>The period and its due date.</returns>
-    public static (DateOnly Start, DateOnly End, DateOnly Due) Period(string schedule, DateOnly payDate)
-    {
-        switch (schedule)
-        {
-            case DepositSchedules.SemiWeekly:
-                {
-                    // Wednesday to Friday, or Saturday to Tuesday.
-                    var offset = ((int)payDate.DayOfWeek - (int)DayOfWeek.Wednesday + 7) % 7;
-                    var midweek = offset <= 2;
-                    var start = midweek ? payDate.AddDays(-offset) : payDate.AddDays(-(offset - 3));
-                    var end = midweek ? start.AddDays(2) : start.AddDays(3);
-                    var due = midweek ? end.AddDays(5) : end.AddDays(3);
-
-                    return (start, end, due);
-                }
-
-            case DepositSchedules.Quarterly:
-                {
-                    var first = new DateOnly(payDate.Year, (((payDate.Month - 1) / 3) * 3) + 1, 1);
-                    var last = first.AddMonths(3).AddDays(-1);
-
-                    return (first, last, first.AddMonths(4).AddDays(-1));
-                }
-
-            case DepositSchedules.QuarterlyMidMonth:
-                {
-                    var first = new DateOnly(payDate.Year, (((payDate.Month - 1) / 3) * 3) + 1, 1);
-
-                    return (first, first.AddMonths(3).AddDays(-1), first.AddMonths(3).AddDays(14));
-                }
-
-            case DepositSchedules.TwiceMonthly:
-                {
-                    var first = new DateOnly(payDate.Year, payDate.Month, 1);
-
-                    return payDate.Day <= 15
-                        ? (first, first.AddDays(14), first.AddDays(24))
-                        : (first.AddDays(15), first.AddMonths(1).AddDays(-1), first.AddMonths(1).AddDays(9));
-                }
-
-            case DepositSchedules.FourTimesMonthly:
-                {
-                    var first = new DateOnly(payDate.Year, payDate.Month, 1);
-                    var part = Math.Min(3, (payDate.Day - 1) / 7);
-                    var start = first.AddDays(part * 7);
-                    var end = part == 3 ? first.AddMonths(1).AddDays(-1) : start.AddDays(6);
-                    var due = end;
-
-                    for (var days = 0; days < 3;)
-                    {
-                        due = due.AddDays(1);
-
-                        if (due.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
-                        {
-                            days++;
-                        }
-                    }
-
-                    return (start, end, due);
-                }
-
-            case DepositSchedules.Annual:
-                return (new DateOnly(payDate.Year, 1, 1), new DateOnly(payDate.Year, 12, 31), new DateOnly(payDate.Year + 1, 1, 31));
-
-            default:
-                {
-                    var first = new DateOnly(payDate.Year, payDate.Month, 1);
-
-                    return (first, first.AddMonths(1).AddDays(-1), first.AddMonths(1).AddDays(14));
-                }
-        }
     }
 }
 
@@ -1079,8 +883,14 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<TaxDeposit>>(serviceProvider => serviceProvider.GetRequiredService<ITaxDepositManager>());
         services.TryAddScoped<ICatalogManager<PayrollFiling>>(serviceProvider => serviceProvider.GetRequiredService<IPayrollFilingManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFiling>, PayrollFilingHandler>());
+        services.TryAddSingleton<IBankingCalendar, FederalReserveBankingCalendar>();
+        services.TryAddSingleton<TaxDepositCalendar>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaxAgencyProvider, UnitedStatesTaxAgencies>());
         services.TryAddScoped<ITaxLiabilityService, TaxLiabilityService>();
         services.TryAddScoped<IPayrollFilingService, PayrollFilingService>();
+        services.TryAddScoped<IPayrollTaxDueService, PayrollTaxDueService>();
+        services.TryAddScoped<PayTaxReviewStore>();
+        services.TryAddScoped<IMissingTaxService, MissingTaxService>();
         services.AddTaxFormsCore();
         services.AddTaxFormSource(
             PayrollConstants.TaxFormSource,

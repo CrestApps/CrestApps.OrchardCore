@@ -264,11 +264,15 @@ public sealed partial class DefaultPayRunService
             return result;
         }
 
-        if (await YearClosedAsync(statement.EmployerId, statement.PayDate, cancellationToken))
+        // Its own year, and the year of any tax it corrects.
+        foreach (var day in statement.Lines.Where(line => line.CorrectsPayDate is not null).Select(line => line.CorrectsPayDate.Value).Append(statement.PayDate).DistinctBy(day => day.Year))
         {
-            result.Errors.Add(S["The employer's year {0} is closed: its wage statements are prepared. Correct the pay in a new run and amend the wage statement instead.", statement.PayDate.Year]);
+            if (await YearClosedAsync(statement.EmployerId, day, cancellationToken))
+            {
+                result.Errors.Add(S["The employer's year {0} is closed: its wage statements are prepared. Correct the pay in a new run and amend the wage statement instead.", day.Year]);
 
-            return result;
+                return result;
+            }
         }
 
         var (locker, locked) = await _locks.TryAcquireLockAsync("Payroll:PayRun:" + statement.RunId, _lockTimeout, _lockExpiration);
@@ -692,6 +696,8 @@ public sealed partial class DefaultPayRunService
             LocalCode = line.LocalCode,
             FlatWages = -line.FlatWages,
             QualifiedOvertime = -line.QualifiedOvertime,
+            CorrectsStatementId = line.CorrectsStatementId,
+            CorrectsPayDate = line.CorrectsPayDate,
             PayItemId = line.PayItemId,
             Allocation = line.Allocation,
         };

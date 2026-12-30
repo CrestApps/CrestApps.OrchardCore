@@ -104,6 +104,10 @@ public sealed class PayrollAdminMenu : AdminNavigationProvider
                             .Id("payrollLiabilities")
                             .Action("Liabilities", "PayrollFilings", PayrollConstants.Features.Payroll)
                             .LocalNav())
+                        .Add(S["Missing taxes"], S["Missing taxes"].PrefixPosition("15"), item => item
+                            .Id("payrollMissingTaxes")
+                            .Action("Index", "MissingTaxes", PayrollConstants.Features.Payroll)
+                            .LocalNav())
                         .Add(S["Filings"], S["Filings"].PrefixPosition("20"), item => item
                             .Id("payrollFilingsList")
                             .Action("Index", "PayrollFilings", PayrollConstants.Features.Payroll)

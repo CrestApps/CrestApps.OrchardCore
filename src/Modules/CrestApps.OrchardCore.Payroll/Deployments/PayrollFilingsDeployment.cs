@@ -261,6 +261,7 @@ internal sealed class TaxDepositsRecipeStepSchema : IRecipeStep
                             ("EmployerId", Text("The employer.")),
                             ("Jurisdiction", Text("The jurisdiction deposited to, such as US.")),
                             ("Group", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Withholding", "FarmWithholding", "Unemployment", "NonPayrollWithholding")),
+                            ("Agency", Text("The code of the agency when its taxes are a liability of their own, such as US-CO-FAMLI.")),
                             ("PeriodStart", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("The first day of the period paid.")),
                             ("PeriodEnd", new JsonSchemaBuilder().Type(SchemaValueType.String).Format(Formats.Date).Description("The last day of the period paid.")),
                             ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The amount deposited.")),

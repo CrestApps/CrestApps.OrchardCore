@@ -289,7 +289,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
     {
         var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job), PayStatementLine>();
 
-        foreach (var input in context.Inputs)
+        foreach (var input in context.Inputs.Where(input => input.TaxAdjustment is null))
         {
             var code = context.Code(input.PayCodeId);
 

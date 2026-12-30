@@ -57,6 +57,11 @@ public sealed class PayInput
     public string PayCodeId { get; set; }
 
     /// <summary>
+    /// Gets or sets the tax the input records for pay that went out without it, or <see langword="null"/>.
+    /// </summary>
+    public PayTaxAdjustment TaxAdjustment { get; set; }
+
+    /// <summary>
     /// Gets or sets the day the input is for, when it is for one day.
     /// </summary>
     public DateOnly? Date { get; set; }

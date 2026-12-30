@@ -248,6 +248,13 @@ public sealed class EmployerTaxRegistration
     public IList<string> Categories { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the id of the sales tax registration (<c>MerchantTaxRegistration</c>) whose return also reports the
+    /// income tax withheld in the jurisdiction, such as Michigan's combined sales, use and withholding return, or
+    /// <see langword="null"/> when the withholding has a return of its own.
+    /// </summary>
+    public string CombinedReturnRegistrationId { get; set; }
+
+    /// <summary>
     /// Gets or sets the rates a registration carried before rates moved to <see cref="Employer.TaxValues"/>, by tax code.
     /// Kept only so employers saved, exported or written in recipes before then still read; Payroll moves them to the
     /// taxes whose rules read them and clears this. Never written.

@@ -1827,6 +1827,7 @@ public static class IncomeTaxCoreServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<IncomeTaxRule>>(serviceProvider => serviceProvider.GetRequiredService<IIncomeTaxRuleManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxProvider, IncomeTaxRulesProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITaxTableUsage, IncomeTaxRuleTableUsage>());
+        services.TryAddScoped<IIncomeTaxRulesEndingService, IncomeTaxRulesEndingService>();
 
         // Any jurisdiction gets the usual withholding fields until a country pack gives its own form.
         services.AddElectionFieldSet(GenericElectionFields.Create());

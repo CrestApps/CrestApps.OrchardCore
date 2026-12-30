@@ -23,12 +23,9 @@ internal static class PayrollFilingContexts
     public static async Task<PayrollFilingContext> ForPeriodAsync(IServiceProvider services, Employer employer, PayrollFiling filing, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var employerId = employer.ItemId;
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await services.GetRequiredService<PayStatementStore>().ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft)
-            .OrderBy(statement => statement.PayDate)
-            .ToList();
+
+        // A line that corrects an earlier pay is reported with that pay.
+        var statements = await services.GetRequiredService<PayStatementStore>().ListByTaxDayAsync(employerId, from, to, cancellationToken);
         var manager = services.GetRequiredService<IPayProfileManager>();
         var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
         var workJurisdictions = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);

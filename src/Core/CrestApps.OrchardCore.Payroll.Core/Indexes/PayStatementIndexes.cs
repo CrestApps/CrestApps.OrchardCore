@@ -145,23 +145,29 @@ public sealed class PayStatementLineIndexProvider : IndexProvider<PayStatement>
             .ExclusiveToDocumentType()
             .Map(statement => statement.Status == PayStatementStatus.Draft
                 ? []
-                : statement.Lines.Select(line => new PayrollPayStatementLineIndex
-                {
-                    StatementId = statement.ItemId,
-                    StaffMemberId = statement.StaffMemberId,
-                    EmployerId = statement.EmployerId,
-                    PayDay = PayrollPayStatementLineIndex.DayNumber(statement.PayDate),
-                    PeriodStartDay = PayrollPayStatementLineIndex.DayNumber(statement.PeriodStart),
-                    PeriodEndDay = PayrollPayStatementLineIndex.DayNumber(statement.PeriodEnd),
-                    LineKey = line.Type == PayLineType.Tax ? PayAccumulators.TaxKey(line.TaxCode) : PayAccumulators.CodeKey(line.PayCodeId),
-                    LineType = line.Type.ToString(),
-                    Jurisdiction = line.Jurisdiction,
-                    AmountMinor = Minor(line.Amount, statement.Currency),
-                    HoursHundredths = (long)Math.Round((line.Hours ?? 0) * 100, MidpointRounding.AwayFromZero),
-                    TaxableWagesMinor = Minor(line.TaxableWages ?? 0, statement.Currency),
-                    FlatWagesMinor = Minor(line.FlatWages ?? 0, statement.Currency),
-                }));
+                : Rows(statement, statement.Lines));
     }
+
+    // The rows of some of a statement's lines.
+    internal static IEnumerable<PayrollPayStatementLineIndex> Rows(PayStatement statement, IEnumerable<PayStatementLine> lines)
+        => lines.Select(line => new PayrollPayStatementLineIndex
+        {
+            StatementId = statement.ItemId,
+            StaffMemberId = statement.StaffMemberId,
+            EmployerId = statement.EmployerId,
+
+            // A tax that corrects an earlier pay counts for that pay's day, and in no period's running totals.
+            PayDay = PayrollPayStatementLineIndex.DayNumber(line.CorrectsPayDate ?? statement.PayDate),
+            PeriodStartDay = PayrollPayStatementLineIndex.DayNumber(line.CorrectsPayDate ?? statement.PeriodStart),
+            PeriodEndDay = PayrollPayStatementLineIndex.DayNumber(line.CorrectsPayDate ?? statement.PeriodEnd),
+            LineKey = line.Type == PayLineType.Tax ? PayAccumulators.TaxKey(line.TaxCode) : PayAccumulators.CodeKey(line.PayCodeId),
+            LineType = line.Type.ToString(),
+            Jurisdiction = line.Jurisdiction,
+            AmountMinor = Minor(line.Amount, statement.Currency),
+            HoursHundredths = (long)Math.Round((line.Hours ?? 0) * 100, MidpointRounding.AwayFromZero),
+            TaxableWagesMinor = Minor(line.TaxableWages ?? 0, statement.Currency),
+            FlatWagesMinor = Minor(line.FlatWages ?? 0, statement.Currency),
+        });
 
     private static long Minor(decimal amount, string currency)
         => string.IsNullOrEmpty(currency) ? (long)Math.Round(amount * 100, MidpointRounding.AwayFromZero) : CurrencyScale.ToMinorUnits(amount, currency);

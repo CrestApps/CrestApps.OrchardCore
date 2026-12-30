@@ -107,6 +107,11 @@ public static class TaxationConstants
     public const string IncomeTaxRulesRecipeStepName = "IncomeTaxRules";
 
     /// <summary>
+    /// The notification type that tells who manages the income tax rules that some of them end soon.
+    /// </summary>
+    public const string TaxRulesEndingNotificationType = "TaxRulesEnding";
+
+    /// <summary>
     /// Contains the content part names used by the taxation framework.
     /// </summary>
     public static class Parts

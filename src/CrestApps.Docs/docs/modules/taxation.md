@@ -549,6 +549,14 @@ Contributions and flat taxes are worked out first, then withholding methods that
 
 The **Income tax rules** list shows a **Verified** or **Not verified** badge on each rule, and **Verify** in a row's actions marks it checked by the signed-in user now (`IncomeTaxRulesController.Verify`, with an optional `source`). Verifying needs **Verify income tax rules** (`TaxationPermissions.VerifyIncomeTaxRules`, security critical, Administrator by default). Any change to a rule clears the mark: `IncomeTaxRuleHandler` keeps `VerifiedBy`, `VerifiedUtc` and `VerificationSource` only when the values handed to the manager carry `VerifiedUtc` (the Verify action, or a recipe or deployment plan of a rule verified where it was exported); an edit on the page or an import without it clears them. The mark is informational only and never blocks a calculation.
 
+### Rules that end
+
+`IIncomeTaxRulesEndingService.ListAsync` finds the tax codes whose last version ends within 45 days (`IncomeTaxRulesEndingService.NoticeDays`), or ended already, with no version for the next day, when somebody needs the tax the day after. A rule with **Ends for good** (`EndsForGood`) is left out. Who needs a tax comes from `IIncomeTaxPayerSource`: a module that pays income registers one (`NeedsAsync(rule, payDate)`), as Payroll does for its employers' registrations; without one nothing is ever said to end.
+
+- `IIncomeTaxRuleRecipeFinder` looks through the site's recipes for an `IncomeTaxRules` step with a version of the tax for the next day, so the page can name the recipe to run. It never runs one.
+- **Income tax rules that end** (`IncomeTaxRulesEndingBackgroundTask`, once a day) sends the notification type `TaxRulesEnding` (`TaxationConstants.TaxRulesEndingNotificationType`, with Notifications on) to everyone with **Manage income tax rules**, once for each tax and last day.
+- The `IncomeTaxRulesEnding` view component shows the same as a banner, and nothing when no rule ends. The **Income tax rules** and Payroll's **Pay runs** pages show it; another module invokes it by name.
+
 ### Rule sources
 
 **Add income tax rule** opens a dialog of the kinds of rule (`IncomeTaxRuleSourceOptions`, each card the `IncomeTaxRuleSource_Link` shape with a `IncomeTaxRuleSource_Link__{Name}` alternate). The editor then shows the fields every rule has (`IncomeTaxRuleDisplayDriver`: the tax, where it applies, who pays, when) and the card of the rule's source, from a display driver whose `CanHandleModel` accepts only that source:
@@ -899,7 +907,7 @@ The **Tax E-Filing** feature (`CrestApps.OrchardCore.Taxation.EFiling`) files do
 
 | Interface | Registration | Responsibility |
 | --- | --- | --- |
-| `IEFileTargetProvider` (`TargetType`, `FindAsync`, `CanFileAsync`, `AcceptedAsync`) | `services.AddEFileTargetProvider<T>()` | Describes a kind of document as an `EFileTarget` (with `NotFileableReason` when it can't be filed now), checks who may file it, and marks it filed once accepted. Tax returns (`TaxReturn`) are built in: a return must be `Ready` and its period over (in the site's time zone), and needs `FileTaxReturns` |
+| `IEFileTargetProvider` (`TargetType`, `FindAsync`, `CanFileAsync`, `AcceptedAsync`) | `services.AddEFileTargetProvider<T>()` | Describes a kind of document as an `EFileTarget` (with `NotFileableReason` when it can't be filed now), checks who may file it, and marks it filed once accepted. Tax returns (`TaxReturn`) are built in: a return must be `Ready` and its period over (in the site's time zone), and needs `FileTaxReturns`. `EFileTarget.Url` is the page people work on the document, where filing it brings them back. The page of another kind of document shows the card by invoking the `EFiling` view component with `targetType` and `targetId`; payroll filings do (see [Payroll](payroll.md#electronic-filing-and-combined-returns)) |
 | `IEFileFormat` (`Name`, `DisplayName`, `CanWrite`, `WriteAsync(target, submission)`) | `services.AddEFileFormat<T>()` | Writes a target into an `EFilePayload`; its `Problems` stop the submission. The submission, not saved yet, carries the `Options` chosen and `IsTest`. `TaxReturnJson` writes any return as JSON and needs the registration number |
 | `IEFileTransport` (`Name`, `DisplayName`, `IsManual`, `SupportsTestSubmissions`, `CanSend`, `SendAsync`, `CheckAsync`) | `services.AddEFileTransport<T>()` | Sends the file and asks for the agency's answer. A channel with `SupportsTestSubmissions` sends a submission marked `IsTest` to the agency's test system. `Manual` hands over the file to download; the person records the answer |
 

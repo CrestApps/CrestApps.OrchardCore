@@ -1,11 +1,13 @@
 using CrestApps.OrchardCore.Banking;
 using CrestApps.OrchardCore.Banking.Checks;
 using CrestApps.OrchardCore.Banking.Disbursements;
+using CrestApps.OrchardCore.Payroll.BackgroundTasks;
 using CrestApps.OrchardCore.Payroll.Core;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.BackgroundTasks;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 
@@ -104,5 +106,10 @@ public sealed class PayrollNotificationsStartup : StartupBase
             LocalizationSource.Create<PayrollNotificationsStartup>("Pay questioned"),
             type => type.Description = LocalizationSource.Create<PayrollNotificationsStartup>("When an employee asks about their pay in a run you prepared."));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayRunObserver, PayReviewNotificationObserver>());
+        services.AddNotificationType(
+            PayrollConstants.PayrollTaxDueNotificationType,
+            LocalizationSource.Create<PayrollNotificationsStartup>("Payroll taxes due"),
+            type => type.Description = LocalizationSource.Create<PayrollNotificationsStartup>("When a payroll tax deposit or form of an employer whose filings you manage is due within 5 days."));
+        services.AddSingleton<IBackgroundTask, PayrollTaxDueBackgroundTask>();
     }
 }
