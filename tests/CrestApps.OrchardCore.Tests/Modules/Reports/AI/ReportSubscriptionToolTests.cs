@@ -81,9 +81,10 @@ public sealed class ReportSubscriptionToolTests
     [Fact]
     public async Task SendReportSubscription_RunsForACallerWhoIsNotSignedIn_WithTheAccessOfThePersonWhoSavedIt()
     {
-        // Arrange: the fake authorization service grants the person who saved the subscription the report's permission.
+        // Arrange: the fake authorization service grants the person who saved the subscription the report's permission and
+        // the one to manage subscriptions, which that person must both still hold.
         AddSubscription();
-        var services = Build(signedIn: false, _viewSales);
+        var services = Build(signedIn: false, _viewSales, _manage);
 
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(SendReportSubscriptionTool.TheName, services, new() { ["id"] = "s1" }));

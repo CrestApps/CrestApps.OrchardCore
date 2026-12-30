@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
+using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Title.Models;
 using OrchardCore.Users;
 using YesSql;
 
@@ -81,6 +83,32 @@ public sealed class CourseSettingsGuardTests
     }
 
     [Fact]
+    public async Task ARestoreInAScopeOfItsOwn_StillHasItsCaller_AndIsStored()
+    {
+        // Arrange: a course that had another instructor, who was taken off it.
+        string oldVersionId = null;
+        var courseId = await SaveCourseAsync(null, "Before", _fixture.SpareLearnerId, versionId => oldVersionId = versionId);
+        await SaveCourseAsync(courseId, "After", _fixture.InstructorId);
+
+        // Act: as the assistant's restoreContentItemVersion does, so a refused restore can't cancel the chat's own session.
+        await AsUserAsync("learner2", _ => ShellScope.UsingChildScopeAsync(async scope =>
+        {
+            var contentManager = scope.ServiceProvider.GetRequiredService<IContentManager>();
+            var version = await contentManager.GetVersionAsync(oldVersionId);
+            var result = await contentManager.RestoreAsync(await contentManager.LoadAsync(version.Clone()));
+
+            Assert.True(result.Succeeded);
+        }));
+
+        // Assert: the restored content is stored, and the scope still knew that learner2 may not bring the instructor back.
+        var draft = await _fixture.InTenantAsync(services => services.GetRequiredService<IContentManager>().GetAsync(courseId, VersionOptions.Latest));
+
+        Assert.False(draft.Published);
+        Assert.Equal("Before", draft.DisplayText);
+        Assert.Equal(_fixture.InstructorId, Assert.Single(draft.Get<CoursePart>(nameof(CoursePart)).Staff).UserId);
+    }
+
+    [Fact]
     public async Task ACourseManager_ChangesStaffAndTheEnrollmentMode()
     {
         // Act
@@ -103,6 +131,36 @@ public sealed class CourseSettingsGuardTests
         var stored = await _fixture.InTenantAsync(async services => (await services.GetRequiredService<IContentManager>().GetAsync(_fixture.OtherCourseId, VersionOptions.Published)).Get<CoursePart>(nameof(CoursePart)));
         Assert.Equal(EnrollmentMode.Approval, stored.EnrollmentMode);
         Assert.Contains(stored.Staff, member => member.UserId == _fixture.SpareLearnerId);
+    }
+
+    private async Task<string> SaveCourseAsync(string courseId, string title, string instructorId, Action<string> saved = null)
+    {
+        await AsUserAsync("admin", async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var course = courseId is null
+                ? await contentManager.NewAsync(LearningConstants.ContentTypes.Course)
+                : await contentManager.GetAsync(courseId, VersionOptions.DraftRequired);
+
+            course.DisplayText = title;
+            course.Alter<TitlePart>(part => part.Title = title);
+            course.Alter<CoursePart>(part => part.Staff = [new CourseStaffMember { UserId = instructorId, Role = LearningConstants.CourseStaffRoles.Instructor }]);
+
+            if (courseId is null)
+            {
+                await contentManager.CreateAsync(course, VersionOptions.Published);
+            }
+            else
+            {
+                await contentManager.UpdateAsync(course);
+                await contentManager.PublishAsync(course);
+            }
+
+            courseId = course.ContentItemId;
+            saved?.Invoke(course.ContentItemVersionId);
+        });
+
+        return courseId;
     }
 
     private Task<bool> AsUserAsync(string userName, Func<IServiceProvider, Task> work)

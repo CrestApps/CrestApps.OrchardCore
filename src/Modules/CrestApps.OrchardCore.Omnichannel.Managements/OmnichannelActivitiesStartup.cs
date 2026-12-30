@@ -68,13 +68,7 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services.AddScoped<IActivityBatchLoadCoordinator, DefaultActivityBatchLoadCoordinator>();
         services.AddScoped<DefaultContactActivityBatchLoader>();
         services.AddSingleton<ActivityBatchLoadRegistry>();
-        services.AddJob<ActivityBatchLoadWatchdogJob>(ActivityBatchLoadWatchdogJob.Name, ActivityBatchLoadWatchdogJob.Describe)
-            .ReplaceBackgroundTask(ActivityBatchLoadWatchdogJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ActivityBatchLoadWatchdogBackgroundTask");
-
-        services.AddJob<AutomatedActivitiesProcessorJob>(AutomatedActivitiesProcessorJob.Name, AutomatedActivitiesProcessorJob.Describe)
-            .ReplaceBackgroundTask(AutomatedActivitiesProcessorJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.AutomatedActivitiesProcessorBackgroundTask");
-        services.AddJob<ActivityDialerProfileIndexBackfillJob>(ActivityDialerProfileIndexBackfillJob.Name, ActivityDialerProfileIndexBackfillJob.Describe)
-            .ReplaceBackgroundTask(ActivityDialerProfileIndexBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ActivityDialerProfileIndexBackfillBackgroundTask");
+        AddJobs(services);
 
         // The one registration of the opt-out resolver. It lives in this feature, beside the contact phone index it
         // reads, and every consumer (the loader, the dialer and manual screener, SMS automation, the messaging
@@ -278,8 +272,6 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
 
         // Every lookup by phone number goes through this, so it finds a record by any of its numbers.
         services.AddScoped<IOmnichannelContactPhoneLookup, OmnichannelContactPhoneLookup>();
-        services.AddJob<ContactPhoneNumberIndexBackfillJob>(ContactPhoneNumberIndexBackfillJob.Name, ContactPhoneNumberIndexBackfillJob.Describe)
-            .ReplaceBackgroundTask(ContactPhoneNumberIndexBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ContactPhoneNumberIndexBackfillBackgroundTask");
 
         services.AddDataMigration<ContactMethodMigrations>();
 
@@ -290,6 +282,21 @@ public sealed class OmnichannelActivitiesStartup : StartupBase
         services
             .AddIndexProvider<OmnichannelActivityIndexProvider>()
             .AddDataMigration<OmnichannelActivityIndexMigrations>();
+    }
+
+    // The work that runs once per site.
+    private static void AddJobs(IServiceCollection services)
+    {
+        services.AddJob<ActivityBatchLoadWatchdogJob>(ActivityBatchLoadWatchdogJob.Name, ActivityBatchLoadWatchdogJob.Describe)
+            .ReplaceBackgroundTask(ActivityBatchLoadWatchdogJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ActivityBatchLoadWatchdogBackgroundTask");
+
+        services.AddJob<AutomatedActivitiesProcessorJob>(AutomatedActivitiesProcessorJob.Name, AutomatedActivitiesProcessorJob.Describe)
+            .ReplaceBackgroundTask(AutomatedActivitiesProcessorJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.AutomatedActivitiesProcessorBackgroundTask");
+        services.AddJob<ActivityDialerProfileIndexBackfillJob>(ActivityDialerProfileIndexBackfillJob.Name, ActivityDialerProfileIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(ActivityDialerProfileIndexBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ActivityDialerProfileIndexBackfillBackgroundTask");
+
+        services.AddJob<ContactPhoneNumberIndexBackfillJob>(ContactPhoneNumberIndexBackfillJob.Name, ContactPhoneNumberIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(ContactPhoneNumberIndexBackfillJob.Name, "CrestApps.OrchardCore.Omnichannel.Managements.BackgroundTasks.ContactPhoneNumberIndexBackfillBackgroundTask");
     }
 
     /// <inheritdoc/>

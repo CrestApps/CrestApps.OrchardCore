@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Staff.Models;
@@ -262,6 +263,11 @@ internal static class WorkforceAdminTools
 
         return (worker, null);
     }
+
+    /// <summary>
+    /// What a tool says when the record it would decide or change is the user's own.
+    /// </summary>
+    public const string OwnRecord = "This is the user's own record. Someone else has to decide or change it, unless the user may approve their own records.";
 
     /// <summary>
     /// Gets the path of a Workforce admin page, or <see langword="null"/> when there is no request to build it from.

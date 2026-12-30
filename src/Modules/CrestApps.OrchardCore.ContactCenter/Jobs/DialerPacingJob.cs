@@ -75,8 +75,7 @@ public sealed class DialerPacingJob : ExclusiveJob
     /// <inheritdoc/>
     protected override async Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        var workManager = serviceProvider.GetRequiredService<IContactCenterFeatureWorkManager>();
-        using var workLease = workManager.TryEnter(ContactCenterConstants.Feature.DialerPaced);
+        using var workLease = serviceProvider.GetRequiredService<IContactCenterFeatureWorkManager>().TryEnter(ContactCenterConstants.Feature.DialerPaced);
 
         if (workLease is null)
         {

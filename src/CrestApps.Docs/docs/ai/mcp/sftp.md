@@ -46,6 +46,7 @@ When creating an SFTP resource in the admin UI, you can configure:
 | **Port** | The SSH port (default: 22) |
 | **Host key fingerprint** | Required. The fingerprint the server's host key must have, such as `SHA256:...` (see [Host key fingerprint](#host-key-fingerprint)) |
 | **Username** | SSH authentication username |
+| **Host key fingerprint** | Required. The server's host key fingerprint as `ssh-keygen -lf` prints it: `SHA256:...` (the prefix and the padding are optional), or the older MD5 form (`MD5:16:27:...`, or 32 hexadecimal digits). Separate several with commas, semicolons or spaces, such as while a key is being replaced. The editor accepts exactly the forms the connection matches. The connection is refused when it is missing or the server shows another key. |
 | **Password** | SSH authentication password (encrypted in storage) |
 | **Private key** | SSH private key for key-based authentication (encrypted in storage) |
 
@@ -88,6 +89,7 @@ The stored credentials are only sent to the server they were entered for. When y
               "Port": 22,
               "HostKeyFingerprint": "SHA256:...",
               "Username": "user",
+              "HostKeyFingerprint": "SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU",
               "Password": "",
               "PrivateKey": ""
             }
@@ -117,6 +119,8 @@ ssh-keyscan -p 22 ssh.example.com | ssh-keygen -lf -
 
 Compare it with the fingerprint the server's owner gives you. When you change the host or port, enter the fingerprint of the new server. When you add or change the fingerprint or the proxy of a saved connection, enter its password or private key again. To accept more than one key, such as during a key change, separate the fingerprints with commas. The older MD5 form is accepted too.
 
+A stored password, private key or passphrase is kept when the field is left blank only while the resource signs in to the same account on the same server: changing the host, the port, the user name or the host key fingerprint, in the editor or in a recipe, drops them, and they must be entered again. The proxy password is kept while the proxy's type, host, port and user name are the same.
+
 ## Authentication Methods
 
 ### Password Authentication
@@ -145,6 +149,7 @@ The **Folder** field on the **Server** card (`RootPath` in `SftpConnectionMetada
 - **Export Safety**: Sensitive credentials are automatically removed during deployment/recipe export
 - **Key-Based Auth**: Prefer private key authentication over passwords when possible
 - **Key Protection**: Keep private keys secure and consider using passphrase-protected keys
+- **Host key**: The connection trusts the server only when it shows the configured host key fingerprint, so a DNS change or someone on the network path can't stand in for it. A resource saved before the fingerprint existed fails until one is added.
 - **Firewall**: Ensure your server can reach the SFTP host on the configured port (typically 22)
 
 ## Extending

@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Sftp;
 using CrestApps.Core.AI.Sftp.Models;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.ViewModels;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Sftp.Drivers;
@@ -13,6 +14,7 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Options;
 using OrchardCore.Secrets;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.FileTransfer;
@@ -162,7 +164,7 @@ public sealed class FileTransferDestinationTests
         // Arrange
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "deploy", Password = "stored", EncryptionMode = "Explicit" });
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_protection), new PassThroughStringLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_protection), new PassThroughStringLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
         var context = PostedFormUpdateModel.CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Username = username, EncryptionMode = mode, ValidateAnyCertificate = anyCertificate });
 
         // Act
@@ -185,7 +187,7 @@ public sealed class FileTransferDestinationTests
         // Arrange
         var resource = new McpResource { Source = FtpResourceConstants.Type };
         resource.Put(new FtpConnectionMetadata { Host = "ftp.example.com", Username = "deploy", Password = "stored", EncryptionMode = "Auto", ValidateAnyCertificate = true });
-        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_protection), new PassThroughStringLocalizer<FtpResourceDisplayDriver>());
+        var driver = new FtpResourceDisplayDriver(SecretServices.Create(_protection), new PassThroughStringLocalizer<FtpResourceDisplayDriver>(), Options.Create(new FileTransferHostOptions()));
         var context = PostedFormUpdateModel.CreateContext(new FtpConnectionFieldsViewModel { Host = "ftp.example.com", Username = "deploy", EncryptionMode = "Explicit" });
 
         // Act

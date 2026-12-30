@@ -9,6 +9,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Recipes;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -159,7 +160,7 @@ public sealed class RejectedAIDeploymentUpdateTests
             Step = new JsonObject { ["name"] = AIDeploymentStep.StepKey, ["Deployments"] = new JsonArray(entry) },
         };
 
-        await new AIDeploymentStep(manager, handlers, Options.Create(options), NullLogger<AIDeploymentStep>.Instance, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(context);
+        await new AIDeploymentStep(manager, handlers, Options.Create(options), NullLogger<AIDeploymentStep>.Instance, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIDeploymentStep>()).ExecuteAsync(context);
 
         return context.Errors;
     }

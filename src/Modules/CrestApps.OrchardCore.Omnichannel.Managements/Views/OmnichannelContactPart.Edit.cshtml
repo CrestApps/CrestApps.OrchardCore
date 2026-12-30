@@ -45,7 +45,7 @@
                         @T["Do not call"]
                         @if (Model.DoNotCallUtc.HasValue)
                         {
-                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotCallUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
+                            <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotCallUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
                                 <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
                                 @await DisplayAsync(await New.Timespan(Utc: Model.DoNotCallUtc.Value))
                             </span>
@@ -62,7 +62,7 @@
                         @T["Do not SMS"]
                         @if (Model.DoNotSmsUtc.HasValue)
                         {
-                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotSmsUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
+                            <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotSmsUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
                                 <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
                                 @await DisplayAsync(await New.Timespan(Utc: Model.DoNotSmsUtc.Value))
                             </span>
@@ -79,7 +79,7 @@
                         @T["Do not email"]
                         @if (Model.DoNotEmailUtc.HasValue)
                         {
-                            <span class="badge ta-badge font-weight-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotEmailUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
+                            <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@((await LocalClock.ConvertToLocalAsync(Model.DoNotEmailUtc.Value)).ToString("g", CultureInfo.CurrentUICulture))">
                                 <i class="fa-solid fa-calendar text-secondary" aria-hidden="true"></i>
                                 @await DisplayAsync(await New.Timespan(Utc: Model.DoNotEmailUtc.Value))
                             </span>

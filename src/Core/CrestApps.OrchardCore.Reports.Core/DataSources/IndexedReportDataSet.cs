@@ -31,6 +31,8 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     where TIndex : MapIndex
     where TRow : class
 {
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, bool> _restrictsRows = new();
+
     // Bounds are widened by this much before they reach the store, so a date the store keeps with less precision
     // than the record never falls outside a bound the record itself is inside. The consumer filters every row again.
     private static readonly TimeSpan _boundSlack = TimeSpan.FromSeconds(1);
@@ -90,16 +92,16 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
 
     /// <summary>
     /// Gets a value indicating whether the data set can group and aggregate itself in the database. By default, only a
-    /// data set whose rows are its documents can, since the index holds one row per document. Data sets that restrict
-    /// which documents a principal reads (<see cref="RestrictAsync"/>) must not, since the grouping statement reads
-    /// the whole index.
+    /// data set whose rows are its documents can, since the index holds one row per document. A data set that restricts
+    /// which documents a principal reads (<see cref="RestrictAsync"/>) never does, whatever this returns, since the
+    /// grouping statement reads the whole index: its rows are read, restricted, and grouped afterwards.
     /// </summary>
     protected virtual bool CanAggregate => typeof(TRow) == typeof(TDocument);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<object[]>> AggregateAsync(DataAggregateQuery query, CancellationToken cancellationToken = default)
     {
-        if (!CanAggregate)
+        if (!CanAggregate || RestrictsRows)
         {
             return Task.FromResult<IReadOnlyList<object[]>>(null);
         }
@@ -160,6 +162,12 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     protected override async IAsyncEnumerable<TRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var restrict = await RestrictAsync(query.Context, cancellationToken);
+
+        if (RestrictsRows)
+        {
+            // The rows depend on the reader, so a stored result of this read belongs to this reader only.
+            ReportRowScope.MarkRestricted(query.Context);
+        }
 
         if (restrict is null)
         {
@@ -251,8 +259,15 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     }
 
     /// <summary>
+    /// Gets a value indicating whether the data set returns only the rows its reader may see, which it does when it
+    /// overrides <see cref="RestrictAsync"/>.
+    /// </summary>
+    protected bool RestrictsRows => _restrictsRows.GetOrAdd(GetType(), static type => ReportRowScope.Overrides(type, nameof(RestrictAsync)));
+
+    /// <summary>
     /// Decides which documents the principal may read, when the data set's permissions alone do not decide it. The
-    /// default reads every document.
+    /// default reads every document. A data set that overrides it is treated as returning rows that depend on the
+    /// reader: a scheduled report view keeps a stored result of it for its owner only.
     /// </summary>
     /// <param name="context">The context of the run.</param>
     /// <param name="cancellationToken">The cancellation token.</param>

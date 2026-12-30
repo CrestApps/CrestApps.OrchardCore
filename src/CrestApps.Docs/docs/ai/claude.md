@@ -85,7 +85,7 @@ From there you can configure:
 - base URL
 - default model
 
-When API key authentication is enabled, the stored API key is encrypted at rest. The editor also uses the configured Claude connection to populate the available model list from Anthropic so Orchard users can pick a model instead of typing one manually. A stored key is used only for the server it was entered for: changing the base URL to another server asks for the key again. The `Settings` recipe step replaces the saved Claude settings as a whole and doesn't check this. When you change `BaseUrl` in such a recipe, don't leave the old server's `ProtectedApiKey` in it: remove it, then enter the new server's key on the settings page.
+When API key authentication is enabled, the stored API key is encrypted at rest. The editor also uses the configured Claude connection to populate the available model list from Anthropic so Orchard users can pick a model instead of typing one manually. A stored key is used only for the server it was entered for: changing the base URL to another server asks for the key again (a blank base URL is `https://api.anthropic.com`). The `Settings` recipe step replaces the saved Claude settings as a whole and doesn't check this. When you change `BaseUrl` in such a recipe, don't leave the old server's `ProtectedApiKey` in it: remove it, then enter the new server's key on the settings page.
 
 Tenant site settings override the shell configuration for values such as the base URL and default model. When API-key authentication is used, the key is stored encrypted.
 

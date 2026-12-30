@@ -30,6 +30,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Notifications;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Memberships;
 
@@ -59,19 +60,25 @@ public sealed class Startup : StartupBase
         services.AddJob<MembershipsJob>(MembershipsJob.Name, MembershipsJob.Describe)
             .ReplaceBackgroundTask(MembershipsJob.Name, "CrestApps.OrchardCore.Memberships.BackgroundTasks.MembershipsBackgroundTask");
 
+        // The editor keeps the roles for whoever may not choose them; the handler refuses them on every other save.
         services.AddContentPart<MembershipPart>()
             .UseDisplayDriver<MembershipPartDisplayDriver>();
+        services.AddProtectedPartHandler<MembershipPartRolesHandler>();
         services.AddDisplayDriver<Membership, MembershipDisplayDriver>();
 
         services.AddPermissionProvider<MembershipsPermissionProvider>();
         services.AddNavigationProvider<MembershipsAdminMenu>();
         services.AddNavigationProvider<MembershipsAccountMenu>();
+        services.AddSiteDisplayDriver<MembershipSettingsDisplayDriver>();
+        services.AddNavigationProvider<MembershipSettingsAdminMenu>();
+        services.AddSiteSettingsPermission(MembershipsConstants.SettingsGroupId, MembershipsPermissions.ManageMemberships);
 
         services.AddRecipeExecutionStep<MembershipsStep>();
         services.AddScoped<IRecipeStep, MembershipsRecipeStepSchema>();
         services.AddDeployment<MembershipsDeploymentSource, MembershipsDeploymentStep, SummaryDeploymentStepDisplayDriver<MembershipsDeploymentStep>>();
         services.AddDeploymentStepSchema<MembershipsDeploymentStepSchema>();
         services.AddScoped<IContentSchemaDefinition, MembershipPartSchemaDefinition>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, MembershipSettingsSchema>();
     }
 }
 

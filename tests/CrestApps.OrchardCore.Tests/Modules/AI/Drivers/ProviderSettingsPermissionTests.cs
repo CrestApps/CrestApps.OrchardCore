@@ -38,6 +38,7 @@ public sealed class ProviderSettingsPermissionTests
             _httpContextAccessor,
             isAllowed ? TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings) : TestSecurity.Granting(AIPermissions.ManageAIProfiles),
             SecretServices.Create(new EphemeralDataProtectionProvider()),
+            AIEndpointPolicies.PublicHosts,
             null,
             new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
 
@@ -62,6 +63,7 @@ public sealed class ProviderSettingsPermissionTests
             _httpContextAccessor,
             isAllowed ? TestSecurity.Granting(CopilotPermissionProvider.ManageCopilotSettings) : TestSecurity.Granting(AIPermissions.ManageAIProfiles),
             SecretServices.Create(new EphemeralDataProtectionProvider()),
+            AIEndpointPolicies.PublicHosts,
             null,
             Mock.Of<IOptionsUpdateNotifier>(),
             new PassThroughHtmlLocalizer<CopilotSettingsDisplayDriver>(),

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core;
 using A2A;
 using A2A.AspNetCore;
 using CrestApps.Core.AI.A2A;
@@ -13,7 +14,6 @@ using CrestApps.OrchardCore.AI.A2A.Handlers;
 using CrestApps.OrchardCore.AI.A2A.Migrations;
 using CrestApps.OrchardCore.AI.A2A.Recipes;
 using CrestApps.OrchardCore.AI.A2A.Services;
-using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -21,6 +21,7 @@ using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Handlers;
+using CrestApps.OrchardCore.Core.Throttling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -52,6 +53,7 @@ public sealed class Startup : StartupBase
             => options.DataProtectionPurposes[nameof(A2AConnectionMetadata)] = A2AConstants.DataProtectionPurpose);
 
         services.AddCoreAIA2AClient()
+            .AddAIEgressGuards()
             .AddCoreAIA2AClientStoresYesSql()
             .AddDataMigration<A2AConnectionMigrations>();
 
@@ -180,12 +182,9 @@ public sealed class A2AHostRateLimitsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+        services.Configure<RateLimitsOptions>(options => options.AddClientGroupRateLimit(
             AIConstants.RateLimitGroups.A2AHost,
-            RateLimitPartitionHelpers.CreateFixedWindowPolicy(
-                policyName: AIConstants.RateLimitGroups.A2AHost,
-                permitLimit: AIConstants.RateLimitGroups.RequestsPerMinute,
-                window: TimeSpan.FromMinutes(1),
-                partitionKeySelector: RateLimitPartitionHelpers.GetClientPartitionKey)));
+            AIConstants.RateLimitGroups.RequestsPerMinute,
+            TimeSpan.FromMinutes(1)));
     }
 }

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -311,10 +312,28 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
         Assert.Null(exception);
     }
 
+    /// <summary>
+    /// The plan's roles are checked again when the checkout activates, so a role made security critical after the buyer
+    /// opened the page bills nothing, and a checkout that bills nothing can't be completed.
+    /// </summary>
+    [Fact]
+    public async Task ActivatingAsync_ForAPlanWhoseOnlyRoleAPurchaseMayNotGive_BillsNothing()
+    {
+        // Arrange
+        var session = CreateSession(new CheckoutPriceSelection { PriceId = "p" });
+
+        // Act
+        await Activate(session, Price("p", 10m, BillingInterval.Month), roleName: SubscriptionRoleGrantPolicies.SecurityCriticalRole);
+
+        // Assert
+        Assert.Empty(session.Steps);
+    }
+
     private static SubscriptionPlanCheckoutHandler CreateHandler()
         => new(
             Mock.Of<IContentManager>(),
             Mock.Of<IPriceResolver>(),
+            SubscriptionRoleGrantPolicies.Create(),
             NullLogger<SubscriptionPlanCheckoutHandler>.Instance,
             new PassThroughStringLocalizer<SubscriptionPlanCheckoutHandler>());
 
@@ -327,7 +346,8 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
         decimal? unitPrice = null,
         int quantity = 1,
         bool refuse = false,
-        bool taxable = true)
+        bool taxable = true,
+        string roleName = null)
     {
         var contentItem = new ContentItem
         {
@@ -345,6 +365,11 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
 
         contentItem.Apply(nameof(TaxationPart), new TaxationPart { Taxable = taxable, TaxCategoryCode = "general" });
 
+        if (roleName is not null)
+        {
+            contentItem.Apply(nameof(SubscriptionEntitlementPart), new SubscriptionEntitlementPart { RoleNames = [roleName] });
+        }
+
         var contentManager = new Mock<IContentManager>();
         contentManager.Setup(m => m.GetAsync("plan-1", It.IsAny<VersionOptions>())).ReturnsAsync(contentItem);
         contentManager.Setup(m => m.GetAsync("plan-1")).ReturnsAsync(contentItem);
@@ -359,6 +384,7 @@ public sealed class SubscriptionPlanCheckoutHandlerTests
         var handler = new SubscriptionPlanCheckoutHandler(
             contentManager.Object,
             resolver.Object,
+            SubscriptionRoleGrantPolicies.Create(),
             NullLogger<SubscriptionPlanCheckoutHandler>.Instance,
             new PassThroughStringLocalizer<SubscriptionPlanCheckoutHandler>());
 

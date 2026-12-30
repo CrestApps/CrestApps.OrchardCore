@@ -215,13 +215,7 @@ public sealed class VoiceStartup : StartupBase
             .AddScoped<ICallQualityObserver, ContactCenterCallQualityObserver>()
             .AddScoped<ICallQualityAlertService, CallQualityAlertService>();
 
-        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
-        services.AddFastJobRecovery();
-        services.AddJob<ProviderCommandRecoveryJob>(ProviderCommandRecoveryJob.Name, ProviderCommandRecoveryJob.Describe)
-            .ReplaceBackgroundTask(ProviderCommandRecoveryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderCommandRecoveryBackgroundTask");
-
-        services.AddJob<ProviderCallStateReconciliationJob>(ProviderCallStateReconciliationJob.Name, ProviderCallStateReconciliationJob.Describe)
-            .ReplaceBackgroundTask(ProviderCallStateReconciliationJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderCallStateReconciliationBackgroundTask");
+        AddJobs(services);
 
         // The approved external transfer destinations tab of the Contact Center settings. Voice owns it: only Voice
         // and the features built on it transfer to the catalog, and the dial destination policy that validates each
@@ -231,6 +225,18 @@ public sealed class VoiceStartup : StartupBase
             .AddSiteDisplayDriver<ContactCenterExternalTransferSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(ContactCenterConstants.Settings.GroupId, ContactCenterPermissions.ManageContactCenter);
         services.AddNavigationProvider<ContactCenterSettingsAdminMenu>();
+    }
+
+    // The work that runs once per site.
+    private static void AddJobs(IServiceCollection services)
+    {
+        // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
+        services.AddFastJobRecovery();
+        services.AddJob<ProviderCommandRecoveryJob>(ProviderCommandRecoveryJob.Name, ProviderCommandRecoveryJob.Describe)
+            .ReplaceBackgroundTask(ProviderCommandRecoveryJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderCommandRecoveryBackgroundTask");
+
+        services.AddJob<ProviderCallStateReconciliationJob>(ProviderCallStateReconciliationJob.Name, ProviderCallStateReconciliationJob.Describe)
+            .ReplaceBackgroundTask(ProviderCallStateReconciliationJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ProviderCallStateReconciliationBackgroundTask");
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)

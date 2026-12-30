@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
@@ -27,6 +28,7 @@ public sealed class CheckoutController : Controller
 {
     private readonly ICheckoutSessionStore _sessionStore;
     private readonly ICheckoutEngine _engine;
+    private readonly ICheckoutPaymentReleaseService _paymentReleaser;
     private readonly IDisplayManager<CheckoutFlow> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly IShapeFactory _shapeFactory;
@@ -53,6 +55,7 @@ public sealed class CheckoutController : Controller
     public CheckoutController(
         ICheckoutSessionStore sessionStore,
         ICheckoutEngine engine,
+        ICheckoutPaymentReleaseService paymentReleaser,
         IDisplayManager<CheckoutFlow> displayManager,
         IUpdateModelAccessor updateModelAccessor,
         IShapeFactory shapeFactory,
@@ -64,6 +67,7 @@ public sealed class CheckoutController : Controller
     {
         _sessionStore = sessionStore;
         _engine = engine;
+        _paymentReleaser = paymentReleaser;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
         _shapeFactory = shapeFactory;
@@ -126,18 +130,39 @@ public sealed class CheckoutController : Controller
     [RateLimitGroup(CheckoutConstants.RateLimitGroups.Checkout)]
     public async Task<IActionResult> DisplayPost(CheckoutViewModel model)
     {
-        var session = await GetLiveSessionAsync(model?.SessionId);
-
-        if (session is null)
+        if (string.IsNullOrEmpty(model?.SessionId))
         {
             return await ShowEndedAsync(model?.SessionId);
         }
 
-        var flow = new CheckoutFlow(session);
+        // The checkout's lock, the one a payment is begun under, is held from the release until the edit is committed: a
+        // payment begun between setting the old one aside and saving the edit would be for the old total. A checkout that
+        // isn't the caller's, or is over, is refused from a read without the lock, so it is never taken for a stranger; the
+        // caller's is read again under it.
+        await using var edit = await _paymentReleaser.BeginOwnedEditAsync(model.SessionId, _ => GetLiveSessionAsync(model.SessionId), HttpContext.RequestAborted);
 
-        if (await IsOnePageAsync())
+        if (edit?.Session is not { } session)
         {
-            return await OnePagePostAsync(flow, model);
+            return await ShowEndedAsync(model.SessionId);
+        }
+
+        var flow = new CheckoutFlow(session);
+        var onePage = await IsOnePageAsync();
+        var mayOnlyConfirmPayment = MayOnlyConfirmPayment(session, onePage, model.Step, Request.Form[CheckoutConstants.FormActions.FieldName].ToString());
+
+        // An edit can change what the checkout costs, so a payment begun for the old total is canceled and set aside
+        // first: its client secret then can't settle the old amount, and the buyer pays the new total. A payment the
+        // provider has already taken, or won't cancel, stops the edit. A post that may only confirm the payment is checked
+        // once its step is applied instead.
+        if (edit.Result == CheckoutPaymentReleaseResult.PaymentInProgress ||
+            (!mayOnlyConfirmPayment && await edit.ReleaseAsync(HttpContext.RequestAborted) == CheckoutPaymentReleaseResult.PaymentInProgress))
+        {
+            return await RefuseEditAsync(session.SessionId);
+        }
+
+        if (onePage)
+        {
+            return await OnePagePostAsync(flow, model, edit);
         }
 
         if (!string.IsNullOrEmpty(model.Step) && session.SavedSteps.ContainsKey(model.Step))
@@ -145,16 +170,29 @@ public sealed class CheckoutController : Controller
             flow.SetCurrentStep(model.Step);
         }
 
+        var invoice = GetInvoiceSnapshot(session);
         var content = await _displayManager.UpdateEditorAsync(flow, _updateModelAccessor.ModelUpdater, isNew: false);
 
         if (!_updateModelAccessor.ModelUpdater.ModelState.IsValid)
         {
+            // The payment set aside is saved before the lock is let go, as an edit would be.
+            await edit.CommitAsync(HttpContext.RequestAborted);
+
             return View(nameof(Display), new CheckoutViewModel
             {
                 SessionId = session.SessionId,
                 Step = flow.GetCurrentStep()?.Key,
                 Content = content,
             });
+        }
+
+        // The payment step's own sections update on its submit, such as the order bump a buyer without scripts ticked: a
+        // submit that changed what the checkout costs is an edit too, and nothing of it is saved while the payment stands.
+        if (mayOnlyConfirmPayment &&
+            !string.Equals(invoice, GetInvoiceSnapshot(session), StringComparison.Ordinal) &&
+            await edit.ReleaseAsync(HttpContext.RequestAborted) == CheckoutPaymentReleaseResult.PaymentInProgress)
+        {
+            return await RefuseEditAsync(session.SessionId);
         }
 
         session.ModifiedUtc = _clock.UtcNow;
@@ -170,6 +208,7 @@ public sealed class CheckoutController : Controller
              action.ToString().StartsWith(CheckoutConstants.FormActions.RemoveTenderPrefix, StringComparison.Ordinal)))
         {
             await _sessionStore.SaveAsync(session);
+            await edit.CommitAsync(HttpContext.RequestAborted);
 
             return View(nameof(Display), new CheckoutViewModel
             {
@@ -186,6 +225,7 @@ public sealed class CheckoutController : Controller
             flow.SetCurrentStep(nextStep.Key);
 
             await _sessionStore.SaveAsync(session);
+            await edit.CommitAsync(HttpContext.RequestAborted);
 
             return RedirectToRoute(CheckoutConstants.RouteNames.Step, new
             {
@@ -194,9 +234,48 @@ public sealed class CheckoutController : Controller
             });
         }
 
+        // Committed, and the lock let go, before the engine takes it to complete the checkout.
         await _sessionStore.SaveAsync(session);
+        await edit.CommitAsync(HttpContext.RequestAborted);
 
         return await CompleteAsync(session.SessionId);
+    }
+
+    /// <summary>
+    /// Returns whether a post may only confirm the payment rather than change the checkout: a submit of the stepped
+    /// layout's payment step, with no button that changes the step (a code, a balance, Update Total). The step is the one
+    /// the post saves, from what is persisted: a post naming a step the buyer hasn't saved saves the current step. A
+    /// one-page post saves every section whatever step it names, so it is always an edit.
+    /// </summary>
+    /// <param name="session">The checkout, as stored.</param>
+    /// <param name="onePage">Whether the checkout is laid out on one page.</param>
+    /// <param name="postedStep">The step the post names.</param>
+    /// <param name="postedAction">The button the post carries, if any.</param>
+    internal static bool MayOnlyConfirmPayment(CheckoutSession session, bool onePage, string postedStep, string postedAction)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        if (onePage || !string.IsNullOrEmpty(postedAction))
+        {
+            return false;
+        }
+
+        var savedStep = !string.IsNullOrEmpty(postedStep) && session.SavedSteps.ContainsKey(postedStep)
+            ? postedStep
+            : new CheckoutFlow(session).GetCurrentStep()?.Key;
+
+        return string.Equals(savedStep, CheckoutConstants.PaymentStepKey, StringComparison.Ordinal);
+    }
+
+    // What the checkout costs, as it was priced last, to tell whether a post changed it.
+    private static string GetInvoiceSnapshot(CheckoutSession session)
+        => session.Properties?[nameof(CheckoutInvoice)]?.ToJsonString();
+
+    private async Task<IActionResult> RefuseEditAsync(string sessionId)
+    {
+        await _notifier.WarningAsync(H["A payment for this checkout is in progress. Wait for it to finish before changing the checkout."]);
+
+        return RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId });
     }
 
     /// <summary>
@@ -242,7 +321,7 @@ public sealed class CheckoutController : Controller
     // A one-page checkout saves every section it showed at once. Payment itself is taken by the payment script, so a
     // post here either saves the details and shows the page again, or, with payment already showing and nothing to
     // pay with a gateway, completes the checkout as the last step of the stepped layout does.
-    private async Task<IActionResult> OnePagePostAsync(CheckoutFlow flow, CheckoutViewModel model)
+    private async Task<IActionResult> OnePagePostAsync(CheckoutFlow flow, CheckoutViewModel model, ICheckoutPaymentEdit edit)
     {
         var session = (CheckoutSession)flow.Session;
         var paymentShown = string.Equals(model.Step, CheckoutConstants.PaymentStepKey, StringComparison.Ordinal);
@@ -250,6 +329,8 @@ public sealed class CheckoutController : Controller
 
         if (!_updateModelAccessor.ModelUpdater.ModelState.IsValid)
         {
+            // The payment set aside is saved before the lock is let go, as an edit would be.
+            await edit.CommitAsync(HttpContext.RequestAborted);
             page.NeedsUpdate = page.ShowsPayment;
 
             return View("OnePage", page);
@@ -265,7 +346,9 @@ public sealed class CheckoutController : Controller
             flow.SetCurrentStep(CheckoutConstants.PaymentStepKey);
         }
 
+        // Committed, and the lock let go, before the engine takes it to complete the checkout.
         await _sessionStore.SaveAsync(session);
+        await edit.CommitAsync(HttpContext.RequestAborted);
 
         if (completes)
         {

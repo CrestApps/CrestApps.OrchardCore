@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps OSRM configuration",
+  "description": "The settings of the OSRM routing provider read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "Geo": {
+              "type": "object",
+              "properties": {
+                "Osrm": {
+                  "type": "object",
+                  "description": "Whether the OSRM client may reach a server on the site's own network. Only the host sets it.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "AllowPrivateNetwork": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether a self-hosted OSRM server on a private or loopback address may be called. Link-local addresses, the cloud metadata service among them, are refused even then."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.Core.AI.Tooling;
 using OrchardCore.Localization;
 using OrchardCore.Security.Permissions;
@@ -158,8 +159,8 @@ public static class AIToolAccessPermissions
         // The description is the template's text with a name filled in at run time, so it cannot be extracted.
 #pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
         return new Permission(
-            string.Format(template.Name, id),
-            LocalizationSource.Create(string.Format(template.Description?.Value, string.IsNullOrWhiteSpace(displayText) ? id : displayText), typeof(AIToolAccessPermissions)),
+            string.Format(CultureInfo.InvariantCulture, template.Name, id),
+            LocalizationSource.Create(string.Format(CultureInfo.CurrentCulture, template.Description?.Value, string.IsNullOrWhiteSpace(displayText) ? id : displayText), typeof(AIToolAccessPermissions)),
             template.ImpliedBy ?? []);
 #pragma warning restore OCLOC103
     }

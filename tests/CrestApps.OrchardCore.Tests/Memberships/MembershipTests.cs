@@ -4,7 +4,10 @@ using CrestApps.OrchardCore.Memberships.Handlers;
 using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tests.Memberships;
@@ -40,7 +43,11 @@ public sealed class MembershipTests
         item.Weld(new MembershipPart { RoleNames = ["Member"], DurationDays = 365 });
 
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
-        var handler = new MembershipCartLineHandler(accessor, new PassThroughStringLocalizer<MembershipCartLineHandler>());
+        var handler = new MembershipCartLineHandler(
+            accessor,
+            MembershipRoleGrantTests.CreateService(new Mock<IRoleGrantService>()),
+            new PassThroughStringLocalizer<MembershipCartLineHandler>(),
+            NullLogger<MembershipCartLineHandler>.Instance);
         var guest = new CartLinePrepareContext { ContentItem = item, Title = item.DisplayText };
 
         await handler.PrepareAsync(guest, TestContext.Current.CancellationToken);

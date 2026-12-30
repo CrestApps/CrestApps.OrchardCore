@@ -27,7 +27,7 @@ public static class JobRecoveryServiceCollectionExtensions
         services.AddOptions<JobExecutionOptions>()
             .PostConfigure<IShellConfiguration>((options, configuration) =>
             {
-                if (string.IsNullOrEmpty(configuration.GetSection("Jobs")[nameof(JobExecutionOptions.AbandonedAfterMinutes)]))
+                if (string.IsNullOrEmpty(configuration[$"Jobs:{nameof(JobExecutionOptions.AbandonedAfterMinutes)}"]))
                 {
                     options.AbandonedAfterMinutes = AbandonedAfterMinutes;
                 }

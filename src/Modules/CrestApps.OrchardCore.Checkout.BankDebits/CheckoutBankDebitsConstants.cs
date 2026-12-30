@@ -26,6 +26,22 @@ public static class CheckoutBankDebitsConstants
     public const string AuthorizationMismatchIssueKind = "BankAuthorizationMismatch";
 
     /// <summary>
+    /// The names of the attempt policies.
+    /// </summary>
+    public static class AttemptPolicies
+    {
+        /// <summary>
+        /// Bank accounts added for one party: 20 per 5 minutes.
+        /// </summary>
+        public const string AddBankAccount = "bank-account-add";
+
+        /// <summary>
+        /// Checks with small deposits asked for by one party: 20 per 5 minutes.
+        /// </summary>
+        public const string CheckBankAccount = "bank-account-check";
+    }
+
+    /// <summary>
     /// The feature IDs.
     /// </summary>
     public static class Features

@@ -21,7 +21,7 @@ internal sealed class JobRunLimitConfiguration : IPostConfigureOptions<JobExecut
     {
         // Zero means no limit, so only the configuration tells whether a site asked for it.
         if (options.MaxConcurrentRunsPerServer == 0 &&
-            string.IsNullOrEmpty(_configuration.GetSection("Jobs")[nameof(JobExecutionOptions.MaxConcurrentRunsPerServer)]))
+            string.IsNullOrEmpty(_configuration[$"Jobs:{nameof(JobExecutionOptions.MaxConcurrentRunsPerServer)}"]))
         {
             options.MaxConcurrentRunsPerServer = JobRunLimitServiceCollectionExtensions.MaxConcurrentRunsPerServer;
         }

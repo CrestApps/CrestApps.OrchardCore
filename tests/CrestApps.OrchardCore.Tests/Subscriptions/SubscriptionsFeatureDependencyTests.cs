@@ -5,10 +5,16 @@ using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Controllers;
 using CrestApps.OrchardCore.Subscriptions.Drivers;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions;
+using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules.Manifest;
 using Xunit;
 using ModuleFeatureAttribute = OrchardCore.Modules.FeatureAttribute;
+using SubscriptionsCheckoutStartup = CrestApps.OrchardCore.Subscriptions.CheckoutStartup;
+using SubscriptionsStartup = CrestApps.OrchardCore.Subscriptions.Startup;
+using TenantProvisioningStartup = CrestApps.OrchardCore.Subscriptions.TenantProvisioningStartup;
 
 namespace CrestApps.OrchardCore.Tests.Subscriptions;
 
@@ -120,6 +126,25 @@ public class SubscriptionsFeatureDependencyTests
     }
 
     [Fact]
+    public void SubscriptionLifecycleHandlers_DoNotRequireTransactions_WhenThatFeatureIsOff()
+    {
+        // The subscription manager creates every lifecycle handler, so one that needs the ledger broke each screen that
+        // loads a subscription on a site that sells plans without the Transactions feature.
+        var services = new ServiceCollection();
+        new SubscriptionsStartup().ConfigureServices(services);
+        new SubscriptionsCheckoutStartup().ConfigureServices(services);
+        new TenantProvisioningStartup().ConfigureServices(services);
+
+        var handlers = services
+            .Where(descriptor => descriptor.ServiceType == typeof(ISubscriptionLifecycleHandler))
+            .Select(descriptor => descriptor.ImplementationType)
+            .ToArray();
+
+        Assert.NotEmpty(handlers);
+        Assert.All(handlers, handler => Assert.DoesNotContain(GetRequiredServices(handler), type => type == typeof(ITransactionManager) || type == typeof(ITransactionStore)));
+    }
+
+    [Fact]
     public void InstallmentPlansController_BelongsToTheInstallmentsFeature()
     {
         var feature = typeof(InstallmentPlansController).GetCustomAttribute<ModuleFeatureAttribute>();
@@ -127,6 +152,13 @@ public class SubscriptionsFeatureDependencyTests
         Assert.NotNull(feature);
         Assert.Equal(SubscriptionConstants.Features.Installments, feature.FeatureName);
     }
+
+    // The services a class can't be created without, those of the concrete classes it takes included.
+    private static IEnumerable<Type> GetRequiredServices(Type type)
+        => type.GetConstructors()
+            .SelectMany(constructor => constructor.GetParameters())
+            .Select(parameter => parameter.ParameterType)
+            .SelectMany(parameter => parameter is { IsClass: true, IsAbstract: false } ? GetRequiredServices(parameter).Prepend(parameter) : [parameter]);
 
     private static FeatureAttribute GetSubscriptionsAreaFeature()
     {

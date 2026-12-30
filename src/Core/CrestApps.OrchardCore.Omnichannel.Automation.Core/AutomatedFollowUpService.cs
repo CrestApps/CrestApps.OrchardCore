@@ -333,9 +333,7 @@ public sealed class AutomatedFollowUpService
             // pass already followed up, which changes the step to send.
             var attempts = activity.ReEngagementAttempts;
 
-            _session.Detach(activity, OmnichannelConstants.CollectionName);
-
-            var current = await _activityStore.FindByIdAsync(activity.ItemId, cancellationToken);
+            var current = await ReadAgainAsync(activity, cancellationToken);
             var conversation = await GetConversationAsync(chatSession);
 
             if (current is null ||
@@ -359,8 +357,7 @@ public sealed class AutomatedFollowUpService
             }
 
             // Composing takes a while, and the no-response timeout doesn't take this lock: it may have closed the conversation.
-            _session.Detach(current, OmnichannelConstants.CollectionName);
-            current = await _activityStore.FindByIdAsync(activity.ItemId, cancellationToken);
+            current = await ReadAgainAsync(current, cancellationToken);
 
             if (current?.Status != ActivityStatus.AwaitingCustomerAnswer)
             {
@@ -406,16 +403,7 @@ public sealed class AutomatedFollowUpService
             current.ReEngagementAttempts++;
             current.LastReEngagementUtc = now;
 
-            // The contact gets the full no-response window to answer the follow-up before the conversation is failed.
-            var flowSettings = string.IsNullOrWhiteSpace(current.SubjectContentType)
-                ? null
-                : await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(current.SubjectContentType, cancellationToken);
-
-            if (flowSettings is not null && OmnichannelAutomationHelper.HasNoResponseTimeout(flowSettings))
-            {
-                current.ScheduledUtc = OmnichannelAutomationHelper.ResolveNoResponseDeadline(flowSettings, now);
-            }
-
+            await RestartNoResponseWindowAsync(current, now, cancellationToken);
             await _activityStore.UpdateAsync(current, cancellationToken);
 
             // Committed while the lock is held, one follow-up at a time.
@@ -427,6 +415,27 @@ public sealed class AutomatedFollowUpService
             }
 
             return true;
+        }
+    }
+
+    // Fresh from the database: YesSql would hand back the copy this session already has.
+    private async Task<OmnichannelActivity> ReadAgainAsync(OmnichannelActivity activity, CancellationToken cancellationToken)
+    {
+        _session.Detach(activity, OmnichannelConstants.CollectionName);
+
+        return await _activityStore.FindByIdAsync(activity.ItemId, cancellationToken);
+    }
+
+    // The contact gets the full no-response window to answer the follow-up before the conversation is failed.
+    private async Task RestartNoResponseWindowAsync(OmnichannelActivity activity, DateTime now, CancellationToken cancellationToken)
+    {
+        var flowSettings = string.IsNullOrWhiteSpace(activity.SubjectContentType)
+            ? null
+            : await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(activity.SubjectContentType, cancellationToken);
+
+        if (flowSettings is not null && OmnichannelAutomationHelper.HasNoResponseTimeout(flowSettings))
+        {
+            activity.ScheduledUtc = OmnichannelAutomationHelper.ResolveNoResponseDeadline(flowSettings, now);
         }
     }
 

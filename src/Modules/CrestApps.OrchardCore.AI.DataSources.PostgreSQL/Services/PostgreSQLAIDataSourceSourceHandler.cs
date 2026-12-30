@@ -22,6 +22,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     private readonly IServiceProvider _serviceProvider;
     private readonly PostgreSQLDataSourceOptions _options;
     private readonly ILogger<PostgreSQLAIDataSourceSourceHandler> _logger;
+    private readonly PostgreSQLConnectionGuard _connectionGuard;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PostgreSQLAIDataSourceSourceHandler"/> class.
@@ -29,19 +30,23 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global PostgreSQL data source options.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="connectionGuard">The rules a connection is held to; <see langword="null"/> refuses the global
+    /// connection string and holds a data source's own one to the strictest rules.</param>
     public PostgreSQLAIDataSourceSourceHandler(
         IServiceProvider serviceProvider,
         IOptions<PostgreSQLDataSourceOptions> options,
-        ILogger<PostgreSQLAIDataSourceSourceHandler> logger)
+        ILogger<PostgreSQLAIDataSourceSourceHandler> logger,
+        PostgreSQLConnectionGuard connectionGuard = null)
     {
         _serviceProvider = serviceProvider;
         _options = options.Value;
         _logger = logger;
+        _connectionGuard = connectionGuard ?? new PostgreSQLConnectionGuard(shellSettings: null, options: null);
     }
 
     public string SourceType => AIDataSourceSourceTypes.PostgreSQL;
 
-    public ValueTask ValidateAsync(
+    public async ValueTask ValidateAsync(
         AIDataSource dataSource,
         ValidationResultDetails result,
         CancellationToken cancellationToken = default)
@@ -53,11 +58,12 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         {
             result.Fail(new ValidationResult("PostgreSQL source settings are required.", [nameof(PostgreSQLSourceMetadata)]));
 
-            return ValueTask.CompletedTask;
+            return;
         }
 
-        if (!dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString).IsSet &&
-            string.IsNullOrWhiteSpace(_options.ConnectionString))
+        var hasConnectionString = dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString).IsSet;
+
+        if (!hasConnectionString && string.IsNullOrWhiteSpace(_options.ConnectionString))
         {
             result.Fail(new ValidationResult($"PostgreSQL connection string is required. Provide one for this data source or configure '{PostgreSQLDataSourceOptionsConfiguration.SharedConfigurationSectionName}:{nameof(PostgreSQLDataSourceOptions.ConnectionString)}'.", [nameof(PostgreSQLSourceMetadata.ConnectionString)]));
         }
@@ -66,8 +72,21 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         {
             result.Fail(new ValidationResult("PostgreSQL table name is required.", [nameof(PostgreSQLSourceMetadata.TableName)]));
         }
+        else if (!hasConnectionString &&
+            !string.IsNullOrWhiteSpace(_options.ConnectionString) &&
+            !_connectionGuard.IsApprovedTable(metadata.TableName))
+        {
+            result.Fail(new ValidationResult(PostgreSQLConnectionGuard.NotApprovedError, [nameof(PostgreSQLSourceMetadata.TableName)]));
+        }
 
-        return ValueTask.CompletedTask;
+        // The editor, the recipe step and the API all validate here, and each stores the connection string protected or
+        // names the secret that holds it.
+        if (hasConnectionString &&
+            await ReadConnectionStringAsync(dataSource, metadata) is { } connectionString &&
+            await _connectionGuard.GetErrorAsync(connectionString, cancellationToken) is { } error)
+        {
+            result.Fail(new ValidationResult(error, [nameof(PostgreSQLSourceMetadata.ConnectionString)]));
+        }
     }
 
     public ValueTask<string> GetReferenceTypeAsync(
@@ -80,15 +99,14 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var metadata = GetMetadata(dataSource);
-        var connectionString = await GetConnectionStringAsync(dataSource, metadata);
+        await using var source = await CreateDataSourceAsync(dataSource, metadata, cancellationToken);
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var sortColumn = ResolveSortColumn(dataSource);
         var offset = 0;
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            await using var connection = new NpgsqlConnection(connectionString);
-            await connection.OpenAsync(cancellationToken);
+            await using var connection = await source.OpenConnectionAsync(cancellationToken);
             await using var command = connection.CreateCommand();
             command.CommandText = $"""SELECT * FROM {quotedTableName} ORDER BY {sortColumn} LIMIT @limit OFFSET @offset""";
             command.Parameters.AddWithValue("limit", BatchSize);
@@ -130,12 +148,11 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         }
 
         var metadata = GetMetadata(dataSource);
-        var connectionString = await GetConnectionStringAsync(dataSource, metadata);
+        await using var source = await CreateDataSourceAsync(dataSource, metadata, cancellationToken);
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var keyColumn = ResolveKeyColumn(dataSource);
 
-        await using var connection = new NpgsqlConnection(connectionString);
-        await connection.OpenAsync(cancellationToken);
+        await using var connection = await source.OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         var parameterNames = new List<string>();
 
@@ -173,9 +190,12 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         return metadata;
     }
 
-    private async Task<string> GetConnectionStringAsync(
+    // The data source a read connects through: the host's global connection string as it is, for an approved table, or
+    // the data source's own one held to the connection rules and pinned to the checked address (review 3).
+    private async Task<NpgsqlDataSource> CreateDataSourceAsync(
         AIDataSource dataSource,
-        PostgreSQLSourceMetadata metadata)
+        PostgreSQLSourceMetadata metadata,
+        CancellationToken cancellationToken)
     {
         // Data sources without their own connection string use the globally configured one.
         var stored = dataSource.GetStoredSecret(nameof(metadata.ConnectionString), metadata.ConnectionString);
@@ -187,11 +207,21 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
                 throw new InvalidOperationException($"No PostgreSQL connection string is available for data source '{dataSource.ItemId}'. Provide one for this data source or configure '{PostgreSQLDataSourceOptionsConfiguration.SharedConfigurationSectionName}:{nameof(PostgreSQLDataSourceOptions.ConnectionString)}'.");
             }
 
-            return _options.ConnectionString;
+            // Checked before every sync too: the host's approval may have changed since the save.
+            if (!_connectionGuard.IsApprovedTable(metadata.TableName))
+            {
+                throw new InvalidOperationException(PostgreSQLConnectionGuard.NotApprovedError);
+            }
+
+            return NpgsqlDataSource.Create(_options.ConnectionString);
         }
 
-        return await dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ConnectionString), metadata.ConnectionString, _logger);
+        return await _connectionGuard.CreateDataSourceAsync(await ReadConnectionStringAsync(dataSource, metadata), cancellationToken);
     }
+
+    // The data source's own connection string, protected on the record or held by the secret it names.
+    private Task<string> ReadConnectionStringAsync(AIDataSource dataSource, PostgreSQLSourceMetadata metadata)
+        => dataSource.ReadCredentialAsync(_serviceProvider, nameof(metadata.ConnectionString), metadata.ConnectionString, _logger);
 
     private static Dictionary<string, object> ReadRow(NpgsqlDataReader reader)
     {

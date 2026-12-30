@@ -64,6 +64,7 @@ public sealed class JobTurnTests : IClassFixture<LatePaymentsFixture>
     // A run of this job is deleted when it succeeds.
     private async Task<JobRun> WaitUntilEndedAsync(string runId)
     {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
         var elapsed = Stopwatch.StartNew();
 
         while (true)
@@ -76,7 +77,7 @@ public sealed class JobTurnTests : IClassFixture<LatePaymentsFixture>
             }
 
             Assert.True(elapsed.Elapsed < TimeSpan.FromMinutes(2), $"The run is still {run.Status}.");
-            await Task.Delay(250, TestContext.Current.CancellationToken);
+            await timer.WaitForNextTickAsync(TestContext.Current.CancellationToken);
         }
     }
 }

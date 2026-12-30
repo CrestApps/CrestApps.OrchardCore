@@ -277,7 +277,9 @@ internal sealed class AsteriskSettingsDisplayDriver : SiteDisplayDriver<Asterisk
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.PjsipContactExpirationSeconds), S["Enter a contact expiration greater than zero."]);
             }
 
-            var password = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPassword, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}");
+            // The stored password was given for the ARI address; another scheme, host or port drops it, so it is entered again.
+            var storedPassword = CredentialDestination.IsAnotherServer(previousBaseUrl, settings.BaseUrl) ? default : settings.StoredPassword;
+            var password = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, storedPassword, model.Password, context.Updater.ModelState, $"{Prefix}.{nameof(model.Password)}");
             var turnSharedSecret = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredTurnSharedSecret, model.TurnSharedSecret, context.Updater.ModelState, $"{Prefix}.{nameof(model.TurnSharedSecret)}", model.RemoveTurnSharedSecret);
             var connectionString = await _serviceProvider.ApplySecretAsync(AsteriskConstants.ProtectorName, settings.StoredPjsipRealtimeConnectionString, model.PjsipRealtimeConnectionString, context.Updater.ModelState, $"{Prefix}.{nameof(model.PjsipRealtimeConnectionString)}", model.RemovePjsipRealtimeConnectionString);
 

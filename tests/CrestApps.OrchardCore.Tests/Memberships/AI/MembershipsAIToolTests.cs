@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Memberships.AI;
 using CrestApps.OrchardCore.Memberships.Models;
 using CrestApps.OrchardCore.Memberships.Services;
 using CrestApps.OrchardCore.Tests.Agent;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -148,7 +149,7 @@ public sealed class MembershipsAIToolTests
 
         services.AddSingleton(_store.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
-        services.AddSingleton(new MembershipService(_store.Object, Mock.Of<IUserService>(), _roleGrants.Object, clock.Object));
+        services.AddSingleton(new MembershipService(_store.Object, Mock.Of<IUserService>(), _roleGrants.Object, MembershipDoubles.RoleGrantPolicy(), SiteServiceFactory.Create(new MembershipSettings()), clock.Object));
 
         return services.BuildServiceProvider();
     }

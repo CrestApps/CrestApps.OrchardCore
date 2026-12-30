@@ -20,7 +20,9 @@ public sealed class BackfillStateTests
             .BuildServiceProvider();
 
         // Act
-        await Task.WhenAll(Enumerable.Range(1, 5).Select(index => services.UpdateBackfillStateAsync<BackfillState>(state => state.Cursors[$"backfill-{index}"] = index)));
+        var updates = Enumerable.Range(1, 5).Select(index => services.UpdateBackfillStateAsync<BackfillState>(state => state.Cursors[$"backfill-{index}"] = index)).ToArray();
+        documents.LetReadersGoOn();
+        await Task.WhenAll(updates);
 
         // Assert
         var saved = await documents.GetOrCreateImmutableAsync();
@@ -32,15 +34,19 @@ public sealed class BackfillStateTests
         public Dictionary<string, long> Cursors { get; init; } = [];
     }
 
-    // Gives the other backfills the time to read the document before it is saved.
+    // A backfill that read the document saves it only after all the others had the chance to read it as well.
     private sealed class SlowDocumentManager : IDocumentManager<BackfillState>
     {
         private readonly InMemoryDocumentManager<BackfillState> _documents = new();
+        private readonly TaskCompletionSource _allStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void LetReadersGoOn()
+            => _allStarted.SetResult();
 
         public async Task<BackfillState> GetOrCreateMutableAsync(Func<Task<BackfillState>> factoryAsync = null)
         {
             var state = await _documents.GetOrCreateMutableAsync(factoryAsync);
-            await Task.Delay(20);
+            await _allStarted.Task;
 
             return state;
         }

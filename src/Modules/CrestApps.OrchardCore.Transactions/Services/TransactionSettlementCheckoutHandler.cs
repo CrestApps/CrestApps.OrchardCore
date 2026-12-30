@@ -518,7 +518,30 @@ public sealed class TransactionSettlementCheckoutHandler : CheckoutHandlerBase
         if (unapplied > 0m)
         {
             _logger.LogWarning("Checkout session '{SessionId}' collected {Amount} more than its transactions still owed; it is not applied to any transaction and may need to be refunded.", session.SessionId, unapplied);
+
+            await RecordUnappliedAsync(session, attempts.FirstOrDefault(attempt => left.TryGetValue(attempt.ItemId, out var amount) && amount > 0m), unapplied, session.Currency);
         }
+    }
+
+    // Money collected that no transaction owed is put in front of the store, to refund or apply by hand.
+    private async Task RecordUnappliedAsync(CheckoutSession session, PaymentAttempt attempt, decimal amount, string currency)
+    {
+        if (_serviceProvider.GetService<IPaymentIssueRecorder>() is not { } issues)
+        {
+            return;
+        }
+
+        await issues.RecordAsync(new PaymentIssue
+        {
+            Kind = PaymentIssueKinds.PaymentNotApplied,
+            Message = "Refund this payment, or apply it by hand: it was collected for a balance that was already paid or had changed, so it was not applied to any transaction.",
+            ReferenceType = "CheckoutSession",
+            ReferenceId = session.SessionId,
+            ProviderKey = attempt?.ProviderKey,
+            ProviderReference = attempt?.TransactionId,
+            Amount = amount,
+            Currency = currency,
+        });
     }
 
     // The attempts that may settle a transaction: a promise to pay later collects nothing, so counting it would mark the

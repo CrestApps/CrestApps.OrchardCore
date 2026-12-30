@@ -119,8 +119,10 @@ public sealed class GatewayBillingSubscriptionLifecycleHandler : SubscriptionLif
                 ProviderSubscriptionId = subscription.ProviderSubscriptionId,
 
                 // Honor the period the customer already paid for: at-period-end here means the same at the
-                // gateway, which keeps access and billing telling the same story.
-                AtPeriodEnd = subscription.CancelAtPeriodEnd,
+                // gateway, which keeps access and billing telling the same story. A past-due agreement has not paid for
+                // its period: here it runs only to its grace end, so the gateway stops now, rather than retrying the
+                // unpaid cycle and reporting that cycle's end back.
+                AtPeriodEnd = subscription.CancelAtPeriodEnd && context.PreviousStatus != SubscriptionStatus.PastDue,
                 Reason = subscription.CancellationReason,
             });
 

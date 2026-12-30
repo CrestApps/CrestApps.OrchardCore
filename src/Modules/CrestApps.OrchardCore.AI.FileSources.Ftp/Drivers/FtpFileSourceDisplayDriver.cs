@@ -4,8 +4,10 @@ using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.ViewModels;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.OrchardCore.AI.FileTransfer.Core.Drivers;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
@@ -31,10 +33,14 @@ internal sealed class FtpFileSourceDisplayDriver : FtpConnectionDisplayDriverBas
     /// </summary>
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="hostOptions">What the host's operator allows.</param>
+    /// <param name="egressPolicy">Keeps the server off the site's own network.</param>
     public FtpFileSourceDisplayDriver(
         IServiceProvider serviceProvider,
-        IStringLocalizer<FtpFileSourceDisplayDriver> stringLocalizer)
-        : base(serviceProvider, stringLocalizer)
+        IStringLocalizer<FtpFileSourceDisplayDriver> stringLocalizer,
+        IOptions<FileTransferHostOptions> hostOptions,
+        FileTransferEgressPolicy egressPolicy = null)
+        : base(serviceProvider, stringLocalizer, hostOptions, egressPolicy)
     {
     }
 

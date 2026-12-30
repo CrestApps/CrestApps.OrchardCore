@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -86,6 +87,21 @@ internal sealed class TeamTimesheetsPolicy : ManagedTeamsPolicy
         };
     }
 
+    /// <inheritdoc/>
+    protected override async ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        return context.ToolName switch
+        {
+            SaveTimesheetPunchTool.ToolName or RemoveTimesheetPunchTool.ToolName or AddTimesheetLineTool.ToolName or RemoveTimesheetLineTool.ToolName => await GetOwnRecordRefusalAsync(context, [await GetTimesheetWorkerIdAsync(context, cancellationToken)], cancellationToken),
+            DecideTimesheetTool.ToolName => await GetOwnRecordsRefusalAsync(context, "timesheetIds",
+                async id => (await context.Services.GetRequiredService<ITimesheetService>().FindAsync(id, cancellationToken))?.WorkerId, cancellationToken),
+            DecideAttendanceExceptionTool.ToolName => await GetOwnRecordsRefusalAsync(context, "exceptionIds",
+                async id => (await context.Services.GetRequiredService<IAttendanceService>().FindByIdAsync(id, cancellationToken))?.WorkerId, cancellationToken),
+            DecidePunchCorrectionTool.ToolName => await GetOwnRecordRefusalAsync(context, [(await FindPunchCorrectionAsync(context, cancellationToken))?.WorkerId], cancellationToken),
+            _ => null,
+        };
+    }
+
     private static async Task<bool> NamesOwnTimesheetAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken)
     {
         var (timesheet, _) = await TimeClockAdminTools.FindTimesheetAsync(context.Services, WorkforceAdminTools.Read(context.Arguments, "timesheetId"), cancellationToken);
@@ -113,13 +129,25 @@ internal sealed class TeamTimesheetsPolicy : ManagedTeamsPolicy
 
     private static async Task<bool> NamesOwnPunchCorrectionAsync(AIToolAccessContext context, WorkforceScope scope, CancellationToken cancellationToken)
     {
+        return scope.Covers((await FindPunchCorrectionAsync(context, cancellationToken))?.TeamId);
+    }
+
+    private static async Task<PunchCorrection> FindPunchCorrectionAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
         if (WorkforceAdminTools.Read(context.Arguments, "correctionId") is not { } correctionId)
         {
-            return false;
+            return null;
         }
 
         var waiting = await context.Services.GetRequiredService<IAttendanceService>().ListPendingCorrectionsAsync(null, null, cancellationToken);
 
-        return scope.Covers(waiting.FirstOrDefault(correction => correction.ItemId == correctionId)?.TeamId);
+        return waiting.FirstOrDefault(correction => correction.ItemId == correctionId);
+    }
+
+    private static async Task<string> GetTimesheetWorkerIdAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        var (timesheet, _) = await TimeClockAdminTools.FindTimesheetAsync(context.Services, WorkforceAdminTools.Read(context.Arguments, "timesheetId"), cancellationToken);
+
+        return timesheet?.WorkerId;
     }
 }

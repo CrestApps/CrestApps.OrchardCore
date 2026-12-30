@@ -261,14 +261,11 @@ public sealed class Startup : StartupBase
 
         // The dialer decision log: routing decisions and dial suppressions indexed by queue, campaign, record, agent,
         // outcome and reason as they are written, with the decisions written before the log existed indexed once by a
-        // background task.
+        // job.
         services
             .AddScoped<IDialerDecisionLog, DialerDecisionLog>()
             .AddIndexProvider<DialerDecisionIndexProvider>()
             .AddDataMigration<DialerDecisionIndexMigrations>();
-
-        services.AddJob<DialerDecisionIndexBackfillJob>(DialerDecisionIndexBackfillJob.Name, DialerDecisionIndexBackfillJob.Describe)
-            .ReplaceBackgroundTask(DialerDecisionIndexBackfillJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.DialerDecisionIndexBackfillBackgroundTask");
 
         services
             .AddIndexProvider<ContactCenterOutboxMessageIndexProvider>()
@@ -305,6 +302,17 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<CallQualityRecordIndexProvider>()
             .AddDataMigration<CallQualityRecordIndexMigrations>();
 
+        AddJobs(services);
+        services.AddPermissionProvider<ContactCenterPermissionProvider>();
+
+        // The base feature adds no tab to the Contact Center settings screen. Each startup that adds one registers
+        // the settings menu with it, so the menu never leads to an empty screen. AddNavigationProvider registers the
+        // menu once however many startups add it.
+    }
+
+    // The work that runs once per site.
+    private static void AddJobs(IServiceCollection services)
+    {
         // Callers wait on these jobs, so they go on two minutes after the server of a run stopped.
         services.AddFastJobRecovery();
         services.AddJob<OutboxDispatchJob>(OutboxDispatchJob.Name, OutboxDispatchJob.Describe)
@@ -313,11 +321,9 @@ public sealed class Startup : StartupBase
             .ReplaceBackgroundTask(ContactCenterRetentionJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ContactCenterRetentionBackgroundTask");
         services.AddJob<ContactCenterMetricRollupJob>(ContactCenterMetricRollupJob.Name, ContactCenterMetricRollupJob.Describe)
             .ReplaceBackgroundTask(ContactCenterMetricRollupJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.ContactCenterMetricRollupBackgroundTask");
-        services.AddPermissionProvider<ContactCenterPermissionProvider>();
 
-        // The base feature adds no tab to the Contact Center settings screen. Each startup that adds one registers
-        // the settings menu with it, so the menu never leads to an empty screen. AddNavigationProvider registers the
-        // menu once however many startups add it.
+        services.AddJob<DialerDecisionIndexBackfillJob>(DialerDecisionIndexBackfillJob.Name, DialerDecisionIndexBackfillJob.Describe)
+            .ReplaceBackgroundTask(DialerDecisionIndexBackfillJob.Name, "CrestApps.OrchardCore.ContactCenter.BackgroundTasks.DialerDecisionIndexBackfillBackgroundTask");
     }
 }
 

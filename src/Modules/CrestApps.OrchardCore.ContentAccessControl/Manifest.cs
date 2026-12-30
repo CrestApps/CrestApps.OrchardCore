@@ -12,5 +12,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ContentAccessControlConstants.RolesFeature,
+        OrchardCoreFeatureIds.Jobs,
     ]
 )]

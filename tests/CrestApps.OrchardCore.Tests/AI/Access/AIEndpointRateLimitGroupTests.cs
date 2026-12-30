@@ -12,7 +12,7 @@ public sealed class AIEndpointRateLimitGroupTests
     [InlineData("src/Modules/CrestApps.OrchardCore.AI.Mcp/Startup.cs", "AIConstants.RateLimitGroups.McpServer", "src/Modules/CrestApps.OrchardCore.AI.Mcp/Startup.cs")]
     [InlineData("src/Modules/CrestApps.OrchardCore.AI.A2A/Startup.cs", "AIConstants.RateLimitGroups.A2AHost", "src/Modules/CrestApps.OrchardCore.AI.A2A/Startup.cs")]
     [InlineData("src/Modules/CrestApps.OrchardCore.AI/Endpoints/Api/ApiAICompletionEndpoint.cs", "AIConstants.RateLimitGroups.ChatApi", "src/Modules/CrestApps.OrchardCore.AI/Startup.cs")]
-    [InlineData("src/Modules/CrestApps.OrchardCore.AI.Chat/Startup.cs", "AIConstants.RateLimitGroups.ChatApi", "src/Modules/CrestApps.OrchardCore.AI/Startup.cs")]
+    [InlineData("src/Modules/CrestApps.OrchardCore.AI.Chat/AGUIEndpointStartup.cs", "AIConstants.RateLimitGroups.ChatApi", "src/Modules/CrestApps.OrchardCore.AI/Startup.cs")]
     public void TheEndpoint_CarriesItsGroup_AndTheGroupHasABuiltInLimitWhenRateLimitsIsOn(string endpointFile, string group, string startupFile)
     {
         // Arrange
@@ -23,6 +23,6 @@ public sealed class AIEndpointRateLimitGroupTests
         // Assert
         Assert.Contains($".WithRateLimitGroup({group})", endpoint, StringComparison.Ordinal);
         Assert.Contains("[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]", startup, StringComparison.Ordinal);
-        Assert.Contains($"options.AddGroupRateLimit(\n            {group},", startup.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains($"options.AddClientGroupRateLimit(\n            {group},", startup.ReplaceLineEndings("\n"), StringComparison.Ordinal);
     }
 }

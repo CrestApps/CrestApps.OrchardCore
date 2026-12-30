@@ -45,6 +45,7 @@ services.AddScoped<IStoreSetupStep, MyIntegrationSetupStep>();
 | 35 | `offline-payments` (optional) | PayLater | Bank transfer or cash on delivery is on, with instructions | Turns bank transfers on with the instructions |
 | 40 | `shipping` | Shipping | A zone has an enabled method | Adds an "Everywhere" zone (rest of world) with a flat rate |
 | 50 | `taxes` | Taxation | A tax rule exists | |
+| 55 | `business-tax-numbers` (optional) | Customers, with Taxation on | No tax rule tells businesses from consumers, or every business customer has a verified tax number | |
 | 60 | `products` | Products | A product type has a published item | Adds a `Product` type when there's no product type |
 | 80 | `test-order` | Orders | A paid order exists | |
 | 90 | `staff-roles` (optional) | Commerce, with Roles on | The four staff roles exist | Adds them |

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
 using CrestApps.OrchardCore.KnowledgeBase.AI;
 using static CrestApps.OrchardCore.Tests.KnowledgeBase.AI.KnowledgeBaseAIToolHarness;
 
@@ -30,6 +31,20 @@ public sealed class SearchKnowledgeBaseToolTests
             // Assert: a visitor is answered from a1 only, not from the article for signed-in people (a2) or for staff (a3).
             Assert.Equal(["a1"], visitor);
         }
+    }
+
+    [Fact]
+    public async Task Search_FindsOnlyTheArticlesForEveryone_ForACallerWithAKeyThatStandsForNoOne()
+    {
+        // Arrange: a browser key is authenticated, so without the rule its callers would get the Authenticated role's articles.
+        await using var harness = await SeedAsync();
+        harness.Caller = new ClaimsPrincipal(AIServiceIdentityPrincipals.CreateVisitorIdentity("browser-key"));
+
+        // Act
+        var found = Ids(await harness.InvokeAsync(new SearchKnowledgeBaseTool(), new() { ["query"] = "password" }));
+
+        // Assert
+        Assert.Equal(["a1"], found);
     }
 
     [Fact]

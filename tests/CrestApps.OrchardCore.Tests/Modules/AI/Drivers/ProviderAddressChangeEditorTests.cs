@@ -314,7 +314,7 @@ public sealed class ProviderAddressChangeEditorTests
         var connection = new AIProviderConnection { Source = OpenAIConstants.ClientName };
         connection.Put(new OpenAIConnectionMetadata { Endpoint = new Uri(currentAddress), ApiKey = StoredValue() });
         connection.SetSecretName(KeyField, _storedSecretName);
-        var driver = new OpenAIProviderConnectionDisplayDriver(Services, new PassThroughStringLocalizer<OpenAIProviderConnectionDisplayDriver>());
+        var driver = new OpenAIProviderConnectionDisplayDriver(Services, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<OpenAIProviderConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new OpenAIConnectionViewModel { Endpoint = address, ApiKey = Post(apiKey) });
 
         await driver.UpdateAsync(connection, context);
@@ -329,7 +329,7 @@ public sealed class ProviderAddressChangeEditorTests
         var connection = new AIProviderConnection { Source = AzureOpenAIConstants.ClientName };
         connection.Put(new AzureConnectionMetadata { Endpoint = new Uri(currentAddress), AuthenticationType = AzureAuthenticationType.ApiKey, ApiKey = StoredValue() });
         connection.SetSecretName(KeyField, _storedSecretName);
-        var driver = new AzureOpenAIConnectionDisplayDriver(Services, new PassThroughStringLocalizer<AzureOpenAIConnectionDisplayDriver>());
+        var driver = new AzureOpenAIConnectionDisplayDriver(Services, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AzureOpenAIConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new AzureOpenAIConnectionViewModel { Endpoint = address, ApiKey = Post(apiKey), AuthenticationType = GetAuthenticationType(usesApiKey) });
 
         await driver.UpdateAsync(connection, context);
@@ -344,7 +344,7 @@ public sealed class ProviderAddressChangeEditorTests
         var connection = new AIProviderConnection { Source = AzureAIInferenceConstants.ClientName };
         connection.Put(new AzureAIInferenceConnectionMetadata { Endpoint = new Uri(currentAddress), AuthenticationType = AzureAuthenticationType.ApiKey, ApiKey = StoredValue() });
         connection.SetSecretName(KeyField, _storedSecretName);
-        var driver = new AzureAIInferenceConnectionDisplayDriver(Services, new PassThroughStringLocalizer<AzureAIInferenceConnectionDisplayDriver>());
+        var driver = new AzureAIInferenceConnectionDisplayDriver(Services, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AzureAIInferenceConnectionDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new AzureAIInferenceConnectionViewModel { Endpoint = address, ApiKey = Post(apiKey), AuthenticationType = GetAuthenticationType(usesApiKey) });
 
         await driver.UpdateAsync(connection, context);
@@ -357,7 +357,7 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveSpeechAsync(string currentAddress, string address, string apiKey, bool usesApiKey)
     {
         var deployment = CreateDeployment(AzureOpenAIConstants.AzureSpeechClientName, currentAddress);
-        var driver = new AzureSpeechDeploymentDisplayDriver(Services, new PassThroughStringLocalizer<AzureSpeechDeploymentDisplayDriver>());
+        var driver = new AzureSpeechDeploymentDisplayDriver(Services, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AzureSpeechDeploymentDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new AzureSpeechDeploymentViewModel { Endpoint = address, ApiKey = Post(apiKey), AuthenticationType = GetAuthenticationType(usesApiKey) });
 
         await driver.UpdateAsync(deployment, context);
@@ -368,7 +368,7 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveCartesiaAsync(string currentAddress, string address, string apiKey)
     {
         var deployment = CreateDeployment(CartesiaConstants.ClientName, currentAddress);
-        var driver = new CartesiaDeploymentDisplayDriver(Services, new PassThroughStringLocalizer<CartesiaDeploymentDisplayDriver>());
+        var driver = new CartesiaDeploymentDisplayDriver(Services, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<CartesiaDeploymentDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new CartesiaDeploymentViewModel { Endpoint = address, ApiKey = Post(apiKey) });
 
         await driver.UpdateAsync(deployment, context);
@@ -379,7 +379,7 @@ public sealed class ProviderAddressChangeEditorTests
     private async Task<SavedConnection> SaveElevenLabsAsync(string currentAddress, string address, string apiKey)
     {
         var deployment = CreateDeployment(ElevenLabsConstants.ClientName, currentAddress);
-        var driver = new ElevenLabsDeploymentDisplayDriver(Services, new PassThroughStringLocalizer<ElevenLabsDeploymentDisplayDriver>());
+        var driver = new ElevenLabsDeploymentDisplayDriver(Services, AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<ElevenLabsDeploymentDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new ElevenLabsDeploymentViewModel { Endpoint = address, ApiKey = Post(apiKey) });
 
         await driver.UpdateAsync(deployment, context);
@@ -396,7 +396,7 @@ public sealed class ProviderAddressChangeEditorTests
         site.Put(new ClaudeSecretSettings { ApiKeySecretName = _storedSecretName });
 
         // The client only lists the models when the editor renders.
-        var driver = new ClaudeSettingsDisplayDriver(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } }, TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings), Services, null, new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
+        var driver = new ClaudeSettingsDisplayDriver(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } }, TestSecurity.Granting(ClaudePermissionProvider.ManageClaudeSettings), Services, AIEndpointPolicies.PublicHosts, null, new PassThroughStringLocalizer<ClaudeSettingsDisplayDriver>());
         var context = PostedFormUpdateModel.CreateContext(new ClaudeSettingsViewModel
         {
             AuthenticationType = usesApiKey ? ClaudeAuthenticationType.ApiKey : ClaudeAuthenticationType.NotConfigured,
@@ -422,6 +422,7 @@ public sealed class ProviderAddressChangeEditorTests
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("ana") } },
             TestSecurity.Granting(CopilotPermissionProvider.ManageCopilotSettings),
             Services,
+            AIEndpointPolicies.PublicHosts,
             null,
             Mock.Of<IOptionsUpdateNotifier>(),
             new PassThroughHtmlLocalizer<CopilotSettingsDisplayDriver>(),

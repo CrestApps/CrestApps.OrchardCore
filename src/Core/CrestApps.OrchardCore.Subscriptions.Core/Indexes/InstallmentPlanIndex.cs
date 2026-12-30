@@ -68,6 +68,12 @@ public sealed class InstallmentPlanIndex : CatalogItemIndex
     /// Gets or sets the outstanding transaction the plan replaces.
     /// </summary>
     public string SourceTransactionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the plan is complete and what it pays for has not been told yet, so the
+    /// schedule sweep (<c>IInstallmentPlanStore.GetOpenAsync</c>) still picks it up.
+    /// </summary>
+    public bool CompletionAnnouncementPending { get; set; }
 }
 
 /// <summary>
@@ -109,6 +115,7 @@ public sealed class InstallmentPlanIndexProvider : IndexProvider<InstallmentPlan
                 ReferenceType = Truncate(plan.ReferenceType, ReferenceMaxLength),
                 ReferenceId = Truncate(plan.ReferenceId, ReferenceMaxLength),
                 SourceTransactionId = plan.SourceTransactionId,
+                CompletionAnnouncementPending = plan.CompletionAnnouncementPending,
             });
     }
 

@@ -114,6 +114,13 @@ public sealed class CarrierLabel
 {
     public string Error { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether, with an <see cref="Error"/>, the label may have been bought all the same: the
+    /// purchase was sent and the carrier account didn't answer whether it went through. Nobody should buy again before
+    /// looking there.
+    /// </summary>
+    public bool IsUnconfirmed { get; init; }
+
     public bool Succeeded
         => string.IsNullOrEmpty(Error);
 

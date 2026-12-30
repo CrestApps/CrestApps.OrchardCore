@@ -104,10 +104,30 @@ Both connectors share the remote folder fields:
 | **Files per listing** | host default | The most files one listing will take on. |
 
 **FTP** adds the host, port (21 when empty), username, password, encryption mode, data connection type, an
-*accept any certificate* switch, connect and read timeouts in seconds, and a retry count.
+*accept any certificate* switch, connect and read timeouts in seconds, and a retry count. Accepting any
+certificate, and a user name sent without TLS (an encryption mode other than Explicit or Implicit), are refused unless
+the host allows them with `CrestApps_AI:FileTransfer:AllowAnyFtpCertificate` and
+`CrestApps_AI:FileTransfer:AllowUnencryptedFtp` in the tenant's configuration; the FTP client checks the same settings
+when it connects.
 
-**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private key with an optional passphrase,
-plus optional proxy settings, a connection timeout, and a keep-alive interval.
+**SFTP** adds the host, port, the [fingerprint of the server's host key](./mcp/sftp.md#host-key-fingerprint), username, and either a password or a private
+key with an optional passphrase, plus optional proxy settings, a connection timeout, and a keep-alive interval. The
+fingerprint is the server's host key fingerprint as `ssh-keygen -lf` prints it (`SHA256:...`, or the older `MD5:...`
+form), and several can be given separated by commas, such as while a key is being replaced; the connection
+trusts the server only when it shows that key, and a connection without one is refused. An SFTP source saved before
+the fingerprint existed fails to connect until one is added.
+
+An FTP or SFTP server, and an SFTP proxy, can't be on the site's own network: a private, loopback, link-local or
+shared address, `localhost`, or a name that resolves to one is refused when the source is saved (in the editor, through
+the API or a recipe) and again before every connection. A name that doesn't resolve is refused too. A host whose file
+servers are internal on purpose sets `CrestApps_AI:FileTransfer:AllowPrivateNetwork` to `true` in the tenant's
+configuration; link-local addresses and the cloud metadata services are refused even then. The same rules apply to the
+FTP and SFTP MCP resources.
+
+The connection goes to the addresses that were checked, not to whatever the name resolves to a moment later, so a name
+that answers with a public address first and an internal one second can't reach an internal server. An FTP server's
+certificate is still checked against its name. Every passive FTP data connection goes to the server the connection was
+made to, whatever address the server's answer names, so any **Data connection type** is safe to use.
 
 A stored password, private key, or passphrase is never sent back to the editor. Leaving the field blank on
 save keeps the stored value; type a new one to replace it. A stored secret is used only for the server it was

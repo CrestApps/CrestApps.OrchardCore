@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -36,12 +37,15 @@ public sealed class DefaultAIToolInstanceAccessor : IAIToolInstanceAccessor
     }
 
     /// <inheritdoc/>
-    public async Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
+    public Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(CancellationToken cancellationToken = default)
+        => GetAccessibleInstancesAsync(_httpContextAccessor.HttpContext?.User, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<IList<AIToolInstance>> GetAccessibleInstancesAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         var accessible = new List<AIToolInstance>();
         // The last registration wins when the container resolves a single catalog, so the same one is used here.
         var catalog = _instanceCatalogs.LastOrDefault();
-        var user = _httpContextAccessor.HttpContext?.User;
 
         if (catalog is null || user is null)
         {

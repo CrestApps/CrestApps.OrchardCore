@@ -1,15 +1,14 @@
-using CrestApps.OrchardCore.AI.Access;
+using System.Security.Claims;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using Microsoft.AspNetCore.Authorization;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.ContactCenter.AI.Access;
 
 /// <summary>
-/// Checks what a note into a live AI call needs: the permission to intervene in calls and the one to monitor the
-/// contact center.
+/// Checks what a note into a live AI call needs: everything reading the call needs (<see cref="LiveAIVoiceCallPolicy"/>)
+/// and the permission to intervene in calls.
 /// </summary>
-internal sealed class SendNoteToLiveAIVoiceCallPolicy : AllPermissionsPolicy
+internal sealed class SendNoteToLiveAIVoiceCallPolicy : LiveAIVoiceCallPolicy
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="SendNoteToLiveAIVoiceCallPolicy"/> class.
@@ -21,8 +20,9 @@ internal sealed class SendNoteToLiveAIVoiceCallPolicy : AllPermissionsPolicy
     }
 
     /// <inheritdoc/>
-    public override Permission Permission => ContactCenterPermissions.InterveneInCalls;
-
-    /// <inheritdoc/>
-    protected override IEnumerable<Permission> OtherPermissions => [ContactCenterPermissions.MonitorContactCenter];
+    public override async Task<bool> CanOfferAsync(ClaimsPrincipal user)
+    {
+        return await base.CanOfferAsync(user) &&
+            await AuthorizationService.AuthorizeAsync(user, ContactCenterPermissions.InterveneInCalls);
+    }
 }

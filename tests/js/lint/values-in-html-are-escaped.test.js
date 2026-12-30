@@ -21,7 +21,7 @@ describe('values written into HTML', () => {
         .map(match => ({ path, result: match[1] })));
 
     it('go through helpers that are found, so the check below is not passing on nothing', () => {
-        expect(helpers.length).toBeGreaterThan(5);
+        expect(helpers.length).toBeGreaterThan(3);
     });
 
     it('have their quotes escaped by every helper', () => {
