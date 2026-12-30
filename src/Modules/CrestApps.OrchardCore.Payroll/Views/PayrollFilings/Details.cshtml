@@ -90,6 +90,11 @@
     </div>
 }
 
+@if (Model.EFiling)
+{
+    @await Component.InvokeAsync("EFiling", new { targetType = PayrollConstants.FilingEFileTargetType, targetId = filing.ItemId })
+}
+
 @if (filing.Status == PayrollFilingStatus.Draft)
 {
     <form asp-action="MarkFiled" asp-route-id="@filing.ItemId" method="post" class="no-multisubmit">

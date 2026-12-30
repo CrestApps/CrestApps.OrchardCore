@@ -462,7 +462,7 @@ public sealed class PayrollFilingsTests
     }
 
     // Lee's two statements of 2026 at Contoso, registered in US.
-    private static async Task<(PayRunTests.Setup Setup, Employer Employer)> SeedAsync(CalendarTestHarness harness)
+    internal static async Task<(PayRunTests.Setup Setup, Employer Employer)> SeedAsync(CalendarTestHarness harness)
     {
         var setup = await PayRunTests.SetUpAsync(harness);
 
@@ -551,7 +551,7 @@ public sealed class PayrollFilingsTests
         return (setup, employer);
     }
 
-    private static async Task<CalendarTestHarness> CreateHarnessAsync()
+    internal static async Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null)
     {
         var harness = await PayRunTests.CreateHarnessAsync(services =>
         {
@@ -559,6 +559,7 @@ public sealed class PayrollFilingsTests
 
             // Within the quarter of the statements: once it is over, its small taxes may be paid with the return.
             services.AddSingleton<global::OrchardCore.Modules.ILocalClock>(new CrestApps.OrchardCore.Tests.Doubles.FixedOffsetLocalClock(() => new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc), TimeSpan.Zero));
+            configure?.Invoke(services);
         });
 
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.FormW2);

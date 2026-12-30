@@ -107,6 +107,11 @@ public class PayrollFilingsIndexViewModel
 /// </summary>
 public class PayrollFilingDetailsViewModel
 {
+    /// <summary>
+    /// Gets or sets a value indicating whether the site files documents electronically, so the page shows the e-filing card.
+    /// </summary>
+    public bool EFiling { get; set; }
+
     [BindNever]
     public PayrollFiling Filing { get; set; }
 

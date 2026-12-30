@@ -64,6 +64,7 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                 ("Agency", Text("The tax agency.")),
                 ("AccountId", Text("The employer's account id with the agency.")),
                 ("DepositFrequency", Text("How often taxes are deposited: Monthly, SemiWeekly, Quarterly, QuarterlyMidMonth, TwiceMonthly, FourTimesMonthly, EighthMonthly, Weekly, EarlyMonthly, WithinThreeDays, WithinFiveDays, Federal (with each federal deposit) or Annual.")),
+                ("CombinedReturnRegistrationId", Text("The id of the sales tax registration whose return also reports the withholding of this jurisdiction; empty when the withholding has its own return.")),
                 ("Categories", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax categories the registration covers when the employer has several in one jurisdiction, such as IncomeTax or Unemployment; empty for any.")),
                 ("Rates", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(rate).Description("Obsolete: rates are kept by tax code in TaxValues. A registration's rates move to the taxes whose rules take each payer's rate from that registration.")))
             .Required("Jurisdiction");

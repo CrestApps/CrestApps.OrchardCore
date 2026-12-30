@@ -64,6 +64,13 @@ public class EmployerViewModel
     public IList<SelectListItem> CategoryOptions { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the site's sales tax registrations, whose return can report the withholding too; empty when the site
+    /// files no sales tax.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> CombinedReturnOptions { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the rows of the assigned rates: one dated value of one tax each.
     /// </summary>
     public IList<EmployerTaxValueRow> TaxValueRows { get; set; } = [];
@@ -189,6 +196,8 @@ public class EmployerRegistrationRow
     public string DepositFrequency { get; set; }
 
     public string Categories { get; set; }
+
+    public string CombinedReturnRegistrationId { get; set; }
 }
 
 /// <summary>

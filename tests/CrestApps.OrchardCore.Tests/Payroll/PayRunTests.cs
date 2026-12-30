@@ -727,8 +727,10 @@ public sealed class PayRunTests
                 await PayrollFilingIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexSchema.CreateAsync(schemaBuilder);
                 await CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexSchema.CreateAsync(schemaBuilder);
+                await CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexSchema.CreateAsync(schemaBuilder);
             },
-            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider()]);
+            [.. PayrollIndexSchema.Providers(), new IncomeTaxRuleIndexProvider(), new GarnishmentOrderIndexProvider(), new PayrollFilingIndexProvider(), new PayrollFilingRecordIndexProvider(), new CrestApps.OrchardCore.Payroll.Core.Indexes.PayTaxReviewIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.TaxForms.TaxFormIndexProvider(), new CrestApps.OrchardCore.Taxation.Core.Services.EFileSubmissionIndexProvider()],
+            collections: [CrestApps.OrchardCore.Taxation.TaxationConstants.TaxReturnsCollectionName]);
 
     /// <summary>
     /// Names approvers by the permission a rule gives, through the harness's claim authorization.

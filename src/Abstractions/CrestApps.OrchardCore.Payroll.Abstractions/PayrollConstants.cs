@@ -106,6 +106,11 @@ public static class PayrollConstants
     public const string TaxFormReadyNotificationType = "TaxFormReady";
 
     /// <summary>
+    /// The kind of document a payroll filing is to e-filing (<c>EFileTarget.Type</c>).
+    /// </summary>
+    public const string FilingEFileTargetType = "PayrollFiling";
+
+    /// <summary>
     /// The notification type of the reminder that payroll taxes or forms are due.
     /// </summary>
     public const string PayrollTaxDueNotificationType = "PayrollTaxDue";

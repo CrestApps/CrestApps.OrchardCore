@@ -54,6 +54,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private IReadOnlyList<IncomeTaxRule> _rules;
 
     private readonly DepositScheduleNames _scheduleNames;
+    private readonly IEnumerable<IMerchantTaxRegistrationStore> _salesTaxRegistrations;
 
     internal readonly IStringLocalizer S;
 
@@ -70,6 +71,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IOptions<IncomeTaxCoverageOptions> coverage,
         ILocalClock localClock,
         DepositScheduleNames scheduleNames,
+        IEnumerable<IMerchantTaxRegistrationStore> salesTaxRegistrations,
         IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
         _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
@@ -84,6 +86,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         _localizerFactory = localizerFactory;
         _clock = clock;
         _scheduleNames = scheduleNames;
+        _salesTaxRegistrations = salesTaxRegistrations;
         S = stringLocalizer;
     }
 
@@ -218,6 +221,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                     AccountId = row.AccountId?.Trim(),
                     DepositFrequency = string.IsNullOrWhiteSpace(row.DepositFrequency) ? null : row.DepositFrequency.Trim(),
                     Categories = [.. (row.Categories ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)],
+                    CombinedReturnRegistrationId = string.IsNullOrWhiteSpace(row.CombinedReturnRegistrationId) ? null : row.CombinedReturnRegistrationId.Trim(),
                 };
                 registrations.Add(registration);
             }
@@ -302,12 +306,14 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                         AccountId = registration.AccountId,
                         DepositFrequency = registration.DepositFrequency,
                         Categories = string.Join(", ", registration.Categories ?? []),
+                        CombinedReturnRegistrationId = registration.CombinedReturnRegistrationId,
                     });
                 }
 
                 model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
                 model.DepositOptions = DepositOptions(employer);
                 model.CategoryOptions = CategoryOptions(employer);
+                model.CombinedReturnOptions = await CombinedReturnOptionsAsync(employer);
             }).Location(l => l.Zone("Content", "1").Card(_taxRegistrationsSource, "30")),
             Initialize<EmployerViewModel>("EmployerTaxValues_Edit", async model =>
             {
@@ -535,6 +541,23 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             {
                 options.Add(new SelectListItem(frequency, frequency));
             }
+        }
+
+        return options;
+    }
+
+    // The registrations below a country: a combined return is a state's.
+    private async Task<List<SelectListItem>> CombinedReturnOptionsAsync(Employer employer)
+    {
+        var used = employer.Registrations.Select(registration => registration.CombinedReturnRegistrationId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+        var options = new List<SelectListItem>();
+
+        foreach (var store in _salesTaxRegistrations ?? [])
+        {
+            options.AddRange((await store.GetAllAsync())
+                .Where(registration => used.Contains(registration.ItemId) || (registration.IsActive && registration.JurisdictionId?.Contains('-', StringComparison.Ordinal) == true))
+                .OrderBy(registration => registration.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(registration => new SelectListItem(string.IsNullOrEmpty(registration.Name) ? registration.JurisdictionId : registration.Name, registration.ItemId)));
         }
 
         return options;
