@@ -89,7 +89,7 @@ internal static class PayrollJourney
                 foreach (var statement in statements(codes))
                 {
                     number++;
-                    statement.ItemId = global::OrchardCore.Entities.IdGenerator.GenerateId();
+                    statement.ItemId = CrestApps.Core.UniqueId.GenerateId();
                     statement.RunId = "journeyrun" + key;
                     statement.Number = $"{key}-{number}";
                     statement.EmployerId = employer.ItemId;

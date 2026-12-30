@@ -124,7 +124,7 @@ public sealed class FederalReturnsJourneyTests
             var regular = (await services.GetRequiredService<IPayCodeManager>().GetAllAsync()).First(code => code.Code == "REG");
             var statement = PayrollJourney.Statement(new DateOnly(2026, 3, 13), PayrollJourney.Earn(regular, 1000), IncomeTax(1000, 150));
 
-            statement.ItemId = global::OrchardCore.Entities.IdGenerator.GenerateId();
+            statement.ItemId = CrestApps.Core.UniqueId.GenerateId();
             statement.RunId = "journeyrun2" + viewportName;
             statement.Number = "amend-late-" + viewportName;
             statement.EmployerId = ids.EmployerId;
