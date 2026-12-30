@@ -316,7 +316,9 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-VT",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DueMonths": 1,
+              "DueDay": 25
             }
           }
         },

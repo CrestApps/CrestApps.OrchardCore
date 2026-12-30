@@ -78,7 +78,9 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-NJ",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DueMonths": 2,
+              "DueDay": 15
             }
           }
         }

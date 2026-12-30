@@ -121,7 +121,7 @@
               "Number": "7",
               "Label": "7 Payments",
               "Level": "Filing",
-              "Formula": "DEPOSITS('US-NM', 'Unemployment')",
+              "Formula": "DEPOSITS('US-NM-WCFEE')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
@@ -184,7 +184,9 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-NM",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DueMonths": 1,
+              "DueDay": 25
             }
           }
         }
