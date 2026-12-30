@@ -101,7 +101,7 @@ public sealed class FutaWages
 
                 foreach (var line in stateLines)
                 {
-                    taxedByState[(line.Jurisdiction, line.TaxCode)] = taxedByState.GetValueOrDefault((line.Jurisdiction, line.TaxCode)) + (line.TaxableWages ?? 0);
+                    taxedByState[(line.Jurisdiction, line.TaxCode)] = taxedByState.GetValueOrDefault((line.Jurisdiction, line.TaxCode)) + (line.SubjectWages ?? line.TaxableWages ?? 0);
                 }
 
                 if (taxable == 0)
@@ -119,7 +119,8 @@ public sealed class FutaWages
 
             foreach (var (state, wages) in federal)
             {
-                // Every state's wage base is at least the federal one, so state wages below the federal ones are what the
+                // The wages subject to the state's tax before its base, or for an older statement the taxed ones, whose
+                // base is at least the federal one in every state: so state wages below the federal ones are what the
                 // state's tax left out. With no state tax on the statements there is nothing to compare with.
                 var taxed = taxedByState.Where(pair => string.Equals(pair.Key.State, state, StringComparison.OrdinalIgnoreCase)).Select(pair => (decimal?)pair.Value).Max();
 
@@ -152,7 +153,7 @@ public sealed class FutaWages
     {
         var states = stateLines
             .GroupBy(line => line.Jurisdiction, StringComparer.OrdinalIgnoreCase)
-            .Select(group => (State: group.Key, Wages: group.Max(line => Math.Abs(line.TaxableWages ?? 0))))
+            .Select(group => (State: group.Key, Wages: group.Max(line => Math.Abs(line.SubjectWages ?? line.TaxableWages ?? 0))))
             .ToList();
 
         if (states.Count == 0)
