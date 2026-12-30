@@ -17,8 +17,9 @@ namespace CrestApps.OrchardCore.Payroll;
 
 /// <summary>
 /// Canada Payroll Filings: adds the T4 and RL-1 tax forms as tax form records from the Canada tax forms recipe the first
-/// time the feature is on, the DENTALCODE() formula function and the employer's Canada card. The source deductions are
-/// Taxation's Canada Income Tax, remitted on the schedule of the employer's CA and CA-QC registrations.
+/// time the feature is on, the DENTALCODE(), LEVY() and LEVYDUE() formula functions, the employer's Canada card
+/// and the rates of the employer levies entered on it. The source deductions are Taxation's Canada Income Tax, remitted
+/// on the schedule of the employer's CA and CA-QC registrations.
 /// </summary>
 [Feature(PayrollConstants.Features.Canada)]
 public sealed class CanadaStartup : StartupBase
@@ -29,6 +30,7 @@ public sealed class CanadaStartup : StartupBase
         services.AddTaxFormFunctions<CanadaTaxFormFunctions>();
         services.AddDataMigration<CanadaTaxFormsMigrations>();
         services.AddDisplayDriver<Employer, EmployerCanadaDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxValueProvider, CanadaLevyValues>());
     }
 }
 

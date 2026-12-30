@@ -721,7 +721,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
                     AccountId = registration.AccountId,
                     Categories = [.. registration.Categories ?? []],
                 })],
-            PayerValues = EmployerTaxValues.On(context.Employer, context.PayDate),
+            PayerValues = PayerValuesOf(context),
             EarnerId = context.Profile?.StaffMemberId,
             IncomeKind = context.Profile?.WorkerType == PayWorkerType.Contractor ? IncomeKind.Contractor : IncomeKind.Employment,
             ContractorWithholding = context.Profile is { WorkerType: PayWorkerType.Contractor } profile && WithholdsOnContractor(profile),
@@ -882,6 +882,27 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Sum(line => line.Hours.Value);
 
         return hours > 0 ? hours : null;
+    }
+
+    // The rates under Assigned rates, then what a country pack works out for a tax without one.
+    private List<IncomeTaxPayerValue> PayerValuesOf(PayCalculationContext context)
+    {
+        var values = EmployerTaxValues.On(context.Employer, context.PayDate);
+
+        if (context.Employer is null)
+        {
+            return values;
+        }
+
+        foreach (var value in _services.GetServices<IEmployerTaxValueProvider>().SelectMany(provider => provider.List(context.Employer, context.PayDate)))
+        {
+            if (!values.Exists(existing => string.Equals(existing.TaxCode, value.TaxCode, StringComparison.OrdinalIgnoreCase)))
+            {
+                values.Add(value);
+            }
+        }
+
+        return values;
     }
 
     private static IncomeTaxPayerFacts FactsOf(Employer employer, DateOnly payDate)

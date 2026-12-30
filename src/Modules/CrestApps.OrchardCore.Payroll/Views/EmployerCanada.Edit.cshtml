@@ -1,4 +1,9 @@
 @model EmployerCanadaViewModel
+@using System.Globalization
+
+@{
+    var prefix = Html.NameFor(m => m.Levies).ToString();
+}
 
 <div class="ocat-wrapper" asp-validation-class-for="DentalBenefitsCode">
     <label asp-for="DentalBenefitsCode" class="ocat-label">@T["Dental benefits (T4 box 45)"]</label>
@@ -15,3 +20,27 @@
         <span class="hint">@T["The dental care the employer offered that the employees could have had on December 31. Every T4 slip reports it, and the T4 XML file is refused without it."]</span>
     </div>
 </div>
+
+<h6>@T["Employer levies of the provinces"]</h6>
+<p class="hint">@T["The health taxes of Ontario, British Columbia, Manitoba and Newfoundland and Labrador, and Quebec's contributions for labour standards and workforce skills. Enter each year's figures from the province's notice or guide. Pay runs need them for each levy whose rule is on."]</p>
+<span asp-validation-for="Levies" class="text-danger"></span>
+
+<div data-repeater data-canada-levies>
+    <table class="table table-sm mb-2" data-repeater-table @(Model.Levies.Count == 0 ? "hidden" : null)>
+        <caption class="visually-hidden">@T["Employer levies of the provinces"]</caption>
+        <tbody data-repeater-rows>
+            @for (var i = 0; i < Model.Levies.Count; i++)
+            {
+                <partial name="_CanadaLevyRow" model="new CanadaLevyRowEditor(prefix, i.ToString(CultureInfo.InvariantCulture), Model.Levies[i], Model.LevyTaxes)" />
+            }
+        </tbody>
+    </table>
+
+    <template data-repeater-template>
+        <partial name="_CanadaLevyRow" model="new CanadaLevyRowEditor(prefix, "__KEY__", new CanadaLevyRow(), Model.LevyTaxes)" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add levy"]</button>
+</div>
+
+<partial name="_PayrollRowRepeater" />

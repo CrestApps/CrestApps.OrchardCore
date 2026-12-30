@@ -50,6 +50,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private readonly ILocalClock _localClock;
     private readonly IncomeTaxCoverageOptions _coverage;
     private readonly bool _multipleEmployers;
+    private readonly IEnumerable<IEmployerTaxValueProvider> _taxValueProviders;
     private IReadOnlyList<IncomeTaxRule> _rules;
 
     internal readonly IStringLocalizer S;
@@ -66,8 +67,10 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IOptions<PayrollEmployerOptions> employerOptions,
         IOptions<IncomeTaxCoverageOptions> coverage,
         ILocalClock localClock,
-        IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
+        IStringLocalizer<EmployerDisplayDriver> stringLocalizer,
+        IEnumerable<IEmployerTaxValueProvider> taxValueProviders = null)
     {
+        _taxValueProviders = taxValueProviders ?? [];
         _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
         _localClock = localClock;
         _multipleEmployers = employerOptions?.Value.MultipleEmployers ?? false;
@@ -442,6 +445,12 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             .Distinct(StringComparer.Ordinal);
         var editors = new List<EmployerTaxValueEditor>();
 
+        // What a country pack works out for a tax without a rate here, such as a levy entered on the Canada card.
+        var worked = _taxValueProviders
+            .SelectMany(provider => provider.List(employer, today))
+            .GroupBy(value => value.TaxCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => (decimal?)group.First().Value, StringComparer.OrdinalIgnoreCase);
+
         foreach (var code in codes)
         {
             var rule = rules.GetValueOrDefault(code)?.FirstOrDefault();
@@ -457,7 +466,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                     IncomeTaxPayerValueKinds.Multiplier => rule.ShareMultiplier,
                     IncomeTaxPayerValueKinds.HourlyAmount => rule.HourlyAmount,
                     IncomeTaxPayerValueKinds.PaidShare => 0m,
-                    _ => rule?.Rate,
+                    _ => worked.GetValueOrDefault(code) ?? rule?.Rate,
                 },
                 [.. rows.Select(rate => new EmployerTaxValueRow
                 {

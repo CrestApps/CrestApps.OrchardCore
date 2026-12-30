@@ -1,17 +1,20 @@
+using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
 /// <summary>
 /// The employer's answers for the Canadian slips that no pay statement holds, with Canada Payroll Filings on: the
-/// dental benefits code of the T4's box 45.
+/// dental benefits code of the T4's box 45, and the year's figures of the provinces' employer levies.
 /// </summary>
 internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
 {
@@ -27,7 +30,27 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
     public override IDisplayResult Edit(Employer employer, BuildEditorContext context)
         => Initialize<EmployerCanadaViewModel>("EmployerCanada_Edit", model =>
         {
-            model.DentalBenefitsCode = employer.GetCanadaSettings().DentalBenefitsCode;
+            var settings = employer.GetCanadaSettings();
+
+            model.DentalBenefitsCode = settings.DentalBenefitsCode;
+            model.Levies = [.. (settings.Levies ?? []).OrderByDescending(levy => levy.Year).ThenBy(levy => levy.TaxCode, StringComparer.Ordinal).Select(levy => new CanadaLevyRow
+            {
+                TaxCode = levy.TaxCode,
+                Year = levy.Year == 0 ? null : levy.Year,
+                Rate = Text(levy.Rate),
+                Exemption = levy.Exemption == 0 ? null : Text(levy.Exemption),
+                EstimatedPayroll = levy.EstimatedPayroll is { } estimate ? Text(estimate) : null,
+                Credit = levy.Credit == 0 ? null : Text(levy.Credit),
+            })];
+            model.LevyTaxes =
+            [
+                new SelectListItem(S["Ontario Employer Health Tax"], CanadaLevies.Ontario),
+                new SelectListItem(S["British Columbia Employer Health Tax"], CanadaLevies.BritishColumbia),
+                new SelectListItem(S["Manitoba Health and Post Secondary Education Tax Levy"], CanadaLevies.Manitoba),
+                new SelectListItem(S["Newfoundland and Labrador Health and Post Secondary Education Tax"], CanadaLevies.NewfoundlandAndLabrador),
+                new SelectListItem(S["Quebec contribution related to labour standards"], CanadaLevies.LabourStandards),
+                new SelectListItem(S["Quebec workforce skills development fund"], CanadaLevies.WorkforceSkills),
+            ];
         }).Location(l => l.Zone("Content", "6").Card(_canadaSource, "60"));
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)
@@ -40,8 +63,71 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
         var settings = employer.GetCanadaSettings();
 
         settings.DentalBenefitsCode = model.DentalBenefitsCode;
+        settings.Levies = ReadLevies(model.Levies, context);
         employer.Put(settings);
 
         return Edit(employer, context);
     }
+
+    /// <summary>
+    /// Reads the levy rows; a row with nothing typed is left out.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="context">The editor context, for errors; or <see langword="null"/>.</param>
+    /// <returns>The levies.</returns>
+    internal IList<CanadaLevy> ReadLevies(IEnumerable<CanadaLevyRow> rows, UpdateEditorContext context)
+    {
+        var levies = new List<CanadaLevy>();
+
+        foreach (var row in rows ?? [])
+        {
+            if (row is null || (string.IsNullOrEmpty(row.TaxCode) && string.IsNullOrWhiteSpace(row.Rate) && row.Year is null))
+            {
+                continue;
+            }
+
+            if (!TryRead(row.Rate, required: true, out var rate) || !TryRead(row.Exemption, required: false, out var exemption)
+                || !TryRead(row.EstimatedPayroll, required: false, out var estimate) || !TryRead(row.Credit, required: false, out var credit))
+            {
+                context?.Updater.ModelState.AddModelError(Prefix, nameof(EmployerCanadaViewModel.Levies), S["Enter the rate and the amounts of each employer levy as numbers with a dot for decimals, such as 1.95, or remove the row."]);
+
+                continue;
+            }
+
+            // Which taxes, years and amounts are allowed is EmployerHandler's rule, as for a recipe.
+            levies.Add(new CanadaLevy
+            {
+                TaxCode = row.TaxCode?.Trim(),
+                Year = row.Year ?? 0,
+                Rate = rate ?? 0,
+                Exemption = exemption ?? 0,
+                EstimatedPayroll = estimate,
+                Credit = credit ?? 0,
+            });
+        }
+
+        return levies;
+    }
+
+    private static bool TryRead(string text, bool required, out decimal? value)
+    {
+        value = null;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return !required;
+        }
+
+        if (!decimal.TryParse(text.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number))
+        {
+            return false;
+        }
+
+        value = number;
+
+        return true;
+    }
+
+    private static string Text(decimal value)
+        => value.ToString("0.######", CultureInfo.InvariantCulture);
 }

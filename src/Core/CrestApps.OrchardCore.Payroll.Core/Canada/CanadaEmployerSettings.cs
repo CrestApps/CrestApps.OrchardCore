@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.Payroll.Models;
 namespace CrestApps.OrchardCore.Payroll.Core.Canada;
 
 /// <summary>
-/// An employer's answers the Canadian slips need that no pay statement holds, stored on the employer.
+/// An employer's answers the Canadian slips and employer levies need that no pay statement holds, stored on the employer.
 /// </summary>
 public sealed class CanadaEmployerSettings
 {
@@ -20,6 +20,11 @@ public sealed class CanadaEmployerSettings
     /// employee and dependent children. Required on every T4 slip.
     /// </summary>
     public int? DentalBenefitsCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the employer's figures for the provinces' employer levies, one for each levy and year.
+    /// </summary>
+    public IList<CanadaLevy> Levies { get; set; } = [];
 
     /// <summary>
     /// Gets whether a code is one of the CRA's.

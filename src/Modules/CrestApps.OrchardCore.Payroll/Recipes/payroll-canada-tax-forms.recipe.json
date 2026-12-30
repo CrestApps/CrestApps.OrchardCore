@@ -277,7 +277,7 @@
         {
           "Name": "CA-RL1",
           "DisplayName": "RL-1 slips and RL-1 Summary (Revenu Québec)",
-          "Description": "The RL-1 slip of each employee paid Quebec source deductions in a year, and the RL-1 Summary: the slips' totals, the employer's QPP, QPP2 and QPIP and its health services fund contribution, what is owed, the remittances to Revenu Québec and the balance.",
+          "Description": "The RL-1 slip of each employee paid Quebec source deductions in a year, and the RL-1 Summary: the slips' totals, the employer's QPP, QPP2 and QPIP and its contributions to the health services fund, for labour standards and for workforce skills, what is owed, the remittances to Revenu Québec and the balance.",
           "Source": "Payroll",
           "Jurisdiction": "CA-QC",
           "Period": "Year",
@@ -403,10 +403,28 @@
               "Print": "Never"
             },
             {
+              "Number": "LabourStandards",
+              "Label": "Contribution related to labour standards",
+              "Level": "Filing",
+              "Formula": "LEVYDUE('CA-QC-LS')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "WorkforceSkills",
+              "Label": "Contribution to the workforce skills development fund",
+              "Level": "Filing",
+              "Formula": "LEVYDUE('CA-QC-WSDRF')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
               "Number": "Owed",
               "Label": "Total owed",
               "Level": "Filing",
-              "Formula": "[B.A] + [B.B] + [E] + [H] + [QPP.Employer] + [QPP2.Employer] + [QPIP.Employer] + [HSF]",
+              "Formula": "[B.A] + [B.B] + [E] + [H] + [QPP.Employer] + [QPP2.Employer] + [QPIP.Employer] + [HSF] + [LabourStandards] + [WorkforceSkills]",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"

@@ -286,7 +286,39 @@ public class EmployerFundingViewModel
 public class EmployerCanadaViewModel
 {
     public int? DentalBenefitsCode { get; set; }
+
+    public IList<CanadaLevyRow> Levies { get; set; } = [];
+
+    [BindNever]
+    public IList<SelectListItem> LevyTaxes { get; set; } = [];
 }
+
+/// <summary>
+/// An employer's figures for a levy in a year, as typed on its Canada card.
+/// </summary>
+public class CanadaLevyRow
+{
+    public string TaxCode { get; set; }
+
+    public int? Year { get; set; }
+
+    public string Rate { get; set; }
+
+    public string Exemption { get; set; }
+
+    public string EstimatedPayroll { get; set; }
+
+    public string Credit { get; set; }
+}
+
+/// <summary>
+/// One row of the levies on the Canada card: what its fields are named and what it shows.
+/// </summary>
+/// <param name="Prefix">The name of the list.</param>
+/// <param name="Key">The key of the row.</param>
+/// <param name="Row">The figures.</param>
+/// <param name="Taxes">The levies to choose from.</param>
+public sealed record CanadaLevyRowEditor(string Prefix, string Key, CanadaLevyRow Row, IList<SelectListItem> Taxes);
 
 /// <summary>
 /// Payroll's card on a team.
