@@ -6923,6 +6923,7 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services
     public sealed class UnconfiguredSecureCaptureTokenSink : CrestApps.OrchardCore.ContactCenter.ISecureCaptureTokenSink
     {
         public UnconfiguredSecureCaptureTokenSink() { }
+        public bool IsConfigured { get; }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.ContactCenter.Models.SecureCaptureTokenResult> TokenizeAsync(CrestApps.OrchardCore.ContactCenter.Models.SecureCaptureField field, string rawValue, string idempotencyKey, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class VoiceMediaAvailabilityCache : CrestApps.OrchardCore.ContactCenter.Core.Services.IVoiceMediaAvailabilityCache

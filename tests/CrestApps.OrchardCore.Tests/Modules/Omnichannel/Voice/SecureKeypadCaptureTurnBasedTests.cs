@@ -158,7 +158,7 @@ public sealed class SecureKeypadCaptureTurnBasedTests
         var services = new ServiceCollection()
             .AddSingleton(activities.Object)
             .AddSingleton(captures.Object)
-            .AddSingleton(Mock.Of<ISecureCaptureTokenSink>())
+            .AddSingleton(Mock.Of<ISecureCaptureTokenSink>(sink => sink.IsConfigured))
             .BuildServiceProvider();
         var arguments = new AIFunctionArguments(new Dictionary<string, object> { ["field"] = "CardExpiry" }) { Services = services };
 

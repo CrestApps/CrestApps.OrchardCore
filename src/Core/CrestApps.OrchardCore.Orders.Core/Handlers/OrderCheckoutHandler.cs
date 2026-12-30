@@ -137,24 +137,8 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         var order = await _orderStore.FindByIdAsync(session.ReferenceId)
             ?? throw new InvalidOperationException($"Checkout '{session.SessionId}' pays for order '{session.ReferenceId}', which does not exist.");
 
-        if (order.Status == OrderStatus.Paid)
+        if (await TakesNoPaymentAsync(session, order))
         {
-            // Paid through another checkout of the same order, such as a second tab of its pay link that got past the
-            // payment hold: this money paid for nothing the order still owed, so it is put in front of the store to refund.
-            if (!string.Equals(order.CheckoutSessionId, session.SessionId, StringComparison.Ordinal))
-            {
-                await RecordNotAppliedAsync(session, order, "had already been paid through another checkout");
-            }
-
-            return;
-        }
-
-        // The store canceled the order while this payment was on its way. The order stays canceled, since what it sold was
-        // let go, and the money is put in front of the store to refund.
-        if (OrderPayability.IsClosed(order))
-        {
-            await RecordNotAppliedAsync(session, order, "had been canceled");
-
             return;
         }
 
@@ -389,6 +373,33 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         cart.ModifiedUtc = _clock.UtcNow;
 
         await _cartStore.UpdateAsync(cart);
+    }
+
+    // Whether the order takes no payment any more. Money this checkout collected for it is then recorded for a refund.
+    private async Task<bool> TakesNoPaymentAsync(CheckoutSession session, Order order)
+    {
+        if (order.Status == OrderStatus.Paid)
+        {
+            // Paid through another checkout of the same order, such as a second tab of its pay link that got past the
+            // payment hold: this money paid for nothing the order still owed, so it is put in front of the store to refund.
+            if (!string.Equals(order.CheckoutSessionId, session.SessionId, StringComparison.Ordinal))
+            {
+                await RecordNotAppliedAsync(session, order, "had already been paid through another checkout");
+            }
+
+            return true;
+        }
+
+        // The store canceled the order while this payment was on its way. The order stays canceled, since what it sold was
+        // let go, and the money is put in front of the store to refund.
+        if (OrderPayability.IsClosed(order))
+        {
+            await RecordNotAppliedAsync(session, order, "had been canceled");
+
+            return true;
+        }
+
+        return false;
     }
 
     // Money a checkout collected for an order that takes none, already paid through another one or canceled: never kept

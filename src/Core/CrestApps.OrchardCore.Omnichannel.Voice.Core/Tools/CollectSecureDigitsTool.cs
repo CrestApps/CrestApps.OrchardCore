@@ -82,7 +82,7 @@ public sealed class CollectSecureDigitsTool : AIFunction
             return "Secure keypad entry works only on a phone call.";
         }
 
-        if (services.GetService<ISecureCaptureTokenSink>() is null)
+        if (services.GetService<ISecureCaptureTokenSink>() is not { IsConfigured: true })
         {
             return "Secure keypad entry is not available. Do not ask for the number; offer another way to pay or to verify.";
         }

@@ -96,6 +96,51 @@ public sealed class SecureKeypadCaptureRealtimeTests
     }
 
     [Fact]
+    public async Task AnEntryReopenedByTheKeypadEventThatFinishedIt_IsPrivateOnEveryNode()
+    {
+        // Arrange
+        var databasePath = OmnichannelActivityStoreTests.DatabasePath("secure-keypad-reopen");
+        var connectionString = $"Data Source={databasePath};Pooling=False";
+        var store = await OmnichannelActivityStoreTests.CreateStoreAsync(connectionString);
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        try
+        {
+            var activityId = await SeedAsync(store);
+            await MarkRealtimeCallAsync(store, connectionString, activityId);
+
+            var cache = NewCache();
+
+            await using (var callSession = store.CreateSession())
+            {
+                await CreateNode(store, connectionString, cache, callSession, OmnichannelActivityStoreTests.CreateActivityStore(callSession, store, connectionString)).StartAsync(activityId, SecureCaptureField.CreditCardNumber, cancellationToken);
+            }
+
+            // Act: the event that finished the entry opens it again in the same request, which then commits.
+            await using (var requestSession = store.CreateSession())
+            {
+                var node = CreateNode(store, connectionString, cache, requestSession, OmnichannelActivityStoreTests.CreateActivityStore(requestSession, store, connectionString));
+                var finished = await node.OfferAsync(activityId, "1234#", cancellationToken);
+
+                Assert.Equal(SecureKeypadEntryState.Completed, finished.State);
+                await node.ReopenAsync(activityId, finished.Field, cancellationToken);
+                await requestSession.SaveChangesAsync(cancellationToken);
+            }
+
+            var elsewhere = await OfferInARequestAsync(store, connectionString, NewCache(), activityId, "4");
+            var again = await OfferInARequestAsync(store, connectionString, cache, activityId, "4111111111111111#");
+
+            // Assert
+            Assert.True(elsewhere.Captured, "A key typed while the keypad is private must never be handed to the AI.");
+            Assert.Equal((SecureKeypadEntryState.Completed, "4111111111111111"), (again.State, again.Value));
+        }
+        finally
+        {
+            TemporarySqliteDatabase.DisposeAndDelete(store, databasePath);
+        }
+    }
+
+    [Fact]
     public async Task KeysTypedBeforeTheCallCommits_AreDroppedOnANodeWithoutTheEntry()
     {
         // Arrange

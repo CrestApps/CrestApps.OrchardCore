@@ -416,10 +416,13 @@ public sealed class SecureKeypadCaptureTests
     public async Task CompleteAsync_AsksAgainWhenTheEntryIsNotValid()
     {
         // Arrange
+        var store = CreateNode();
         var services = new ServiceCollection()
             .AddSingleton<ISecureCaptureTokenSink, MaskingSecureCaptureTokenSink>()
+            .AddSingleton<ISecureKeypadCaptureStore>(store)
             .BuildServiceProvider();
-        var entry = new SecureKeypadEntry(SecureKeypadEntryState.Completed, SecureCaptureField.CreditCardNumber, "1234");
+        await store.StartAsync("act-1", SecureCaptureField.CreditCardNumber, TestContext.Current.CancellationToken);
+        var entry = await store.OfferAsync("act-1", "1234#", TestContext.Current.CancellationToken);
 
         // Act
         var turn = await SecureKeypadEntries.CompleteAsync(services, "act-1", entry, TestContext.Current.CancellationToken);
@@ -427,6 +430,67 @@ public sealed class SecureKeypadCaptureTests
         // Assert
         Assert.Contains("type it again", turn, StringComparison.Ordinal);
         Assert.DoesNotContain("1234", turn, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The AI asked the caller to type a number again once it couldn't be saved, but the keypad was theirs again by then, so
+    /// the second number reached the AI. The keypad is private before the caller is asked, on every node.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ANumberTypedAgainAfterItCouldNotBeSaved_StaysPrivate(bool sinkFails)
+    {
+        // Arrange
+        var store = CreateNode();
+        var keys = new List<string>();
+        var sink = new Mock<ISecureCaptureTokenSink>();
+        sink.SetupGet(value => value.IsConfigured).Returns(true);
+        sink.Setup(value => value.TokenizeAsync(It.IsAny<SecureCaptureField>(), It.IsAny<string>(), Moq.Capture.In(keys), It.IsAny<CancellationToken>()))
+            .Returns(() => (keys.Count, sinkFails) switch
+            {
+                (1, true) => throw new HttpRequestException("The vault timed out."),
+                (1, false) => Task.FromResult(SecureCaptureTokenResult.Failure("The card number is not valid.")),
+                _ => Task.FromResult(SecureCaptureTokenResult.Success("token", "••••1111")),
+            });
+        var services = new ServiceCollection().AddSingleton(sink.Object).AddSingleton<ISecureKeypadCaptureStore>(store).BuildServiceProvider();
+
+        await store.StartAsync("act-1", SecureCaptureField.CreditCardNumber, TestContext.Current.CancellationToken);
+        var first = await store.OfferAsync("act-1", CardDigits + "#", TestContext.Current.CancellationToken);
+
+        // Act
+        var asked = await SecureKeypadEntries.CompleteAsync(services, "act-1", first, TestContext.Current.CancellationToken);
+        var onAnotherNode = await CreateNode(cache: NewCache()).OfferAsync("act-1", "4", TestContext.Current.CancellationToken);
+        var second = await store.OfferAsync("act-1", CardDigits + "#", TestContext.Current.CancellationToken);
+        var saved = await SecureKeypadEntries.CompleteAsync(services, "act-1", second, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("type it again", asked, StringComparison.Ordinal);
+        Assert.True(onAnotherNode.Captured);
+        Assert.Equal((SecureKeypadEntryState.Completed, SecureCaptureField.CreditCardNumber), (second.State, second.Field));
+        Assert.Contains("saved securely", saved, StringComparison.Ordinal);
+        Assert.False((await store.OfferAsync("act-1", "1", TestContext.Current.CancellationToken)).Captured);
+
+        // A sink refuses another value under a key it has seen.
+        Assert.Equal(2, keys.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task WhenTheKeypadCantBeMadePrivateAgain_TheCallerIsNotAskedToTypeAgain()
+    {
+        // Arrange
+        var captures = new Mock<ISecureKeypadCaptureStore>();
+        captures.Setup(value => value.ReopenAsync(It.IsAny<string>(), It.IsAny<SecureCaptureField>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TimeoutException());
+        var services = new ServiceCollection()
+            .AddSingleton<ISecureCaptureTokenSink, MaskingSecureCaptureTokenSink>()
+            .AddSingleton(captures.Object)
+            .BuildServiceProvider();
+
+        // Act
+        var turn = await SecureKeypadEntries.CompleteAsync(services, "act-1", new SecureKeypadEntry(SecureKeypadEntryState.Completed, SecureCaptureField.CreditCardNumber, "1234"), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("Do not ask them to type it again", turn, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -448,8 +512,10 @@ public sealed class SecureKeypadCaptureTests
         // Arrange
         var withSink = new ServiceCollection().AddSingleton<ISecureCaptureTokenSink, MaskingSecureCaptureTokenSink>().BuildServiceProvider();
         var withoutSink = new ServiceCollection().BuildServiceProvider();
+        var withoutVault = new ServiceCollection().AddSingleton<ISecureCaptureTokenSink, UnconfiguredSecureCaptureTokenSink>().BuildServiceProvider();
 
         // Assert
+        Assert.False(VoiceAgentConversationLoop.OffersSecureKeypad(withoutVault));
         Assert.True(VoiceAgentConversationLoop.OffersSecureKeypad(withSink));
         Assert.False(VoiceAgentConversationLoop.OffersSecureKeypad(withoutSink));
         Assert.False(VoiceAgentConversationLoop.OffersSecureKeypad(null));

@@ -193,6 +193,23 @@ public sealed class ShippingToolTests
         _carrier.Verify(carrier => carrier.BuyLabelAsync("quote-1", "rate-1", It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Fact]
+    public async Task BuyShipmentLabel_UsesUpTheKey_WhenTheCarrierDoesntConfirmThePurchase()
+    {
+        // Arrange: EasyPost's provider answers a timeout with an error rather than an exception.
+        var services = await BuildWithQuoteAsync();
+        _carrier.Setup(carrier => carrier.BuyLabelAsync("quote-1", "rate-1", It.IsAny<CancellationToken>())).ReturnsAsync(new CarrierLabel { Error = "EasyPost didn't confirm the purchase.", IsUnconfirmed = true });
+
+        // Act
+        var result = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
+        var retried = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
+
+        // Assert
+        Assert.StartsWith("Buying the label stopped with an error, and whether it was bought is unknown.", result, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was bought again", retried, StringComparison.Ordinal);
+        _carrier.Verify(carrier => carrier.BuyLabelAsync("quote-1", "rate-1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Theory]
     [InlineData("shipment")]
     [InlineData("address")]

@@ -181,6 +181,13 @@ public sealed class ShipmentLabelsAdminController : Controller
         // a shipment that didn't record it would be sold a second one.
         var label = await carrier.BuyLabelAsync(model.QuoteId, model.RateId, CancellationToken.None);
 
+        if (label.IsUnconfirmed)
+        {
+            await _notifier.WarningAsync(H["{0} The label may have been bought: check the carrier account before you buy another for this shipment.", label.Error]);
+
+            return RedirectToAction(nameof(Label), new { shipmentId });
+        }
+
         if (!label.Succeeded)
         {
             await _notifier.ErrorAsync(H["The label couldn't be bought: {0}", label.Error]);

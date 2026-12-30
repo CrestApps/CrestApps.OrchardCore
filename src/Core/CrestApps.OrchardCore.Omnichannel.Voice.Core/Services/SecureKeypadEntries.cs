@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore;
 
 namespace CrestApps.OrchardCore.Omnichannel.Voice.Services;
 
@@ -42,7 +43,7 @@ internal static class SecureKeypadEntries
         var sink = services?.GetService<ISecureCaptureTokenSink>();
         var logger = services?.GetService<ILoggerFactory>()?.CreateLogger(typeof(SecureKeypadEntries));
 
-        if (sink is null)
+        if (sink is not { IsConfigured: true })
         {
             return $"[The caller typed the {label}, but secure data capture is not available, so it was not saved. Do not ask them to read it aloud; offer another way.]";
         }
@@ -51,18 +52,20 @@ internal static class SecureKeypadEntries
 
         try
         {
-            result = await sink.TokenizeAsync(entry.Field, entry.Value, $"ai-{activityId}-{entry.Field}", cancellationToken);
+            // Each entry has a key of its own: a number typed again is a new value, which a sink must refuse under a key
+            // it has seen with another.
+            result = await sink.TokenizeAsync(entry.Field, entry.Value, $"ai-{activityId}-{entry.Field}-{IdGenerator.GenerateId()}", cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger?.LogWarning(ex, "A secure keypad entry on AI call activity '{ActivityId}' could not be tokenized.", activityId.SanitizeLogValue());
 
-            return $"[The {label} the caller typed could not be saved. Ask them to try typing it again, followed by the pound key.]";
+            return await AskAgainAsync(services, activityId, entry.Field, "could not be saved", logger, cancellationToken);
         }
 
         if (result is null || !result.Succeeded)
         {
-            return $"[The {label} the caller typed was not accepted: {result?.ErrorMessage ?? "it is not valid"}. Ask them to type it again, followed by the pound key.]";
+            return await AskAgainAsync(services, activityId, entry.Field, $"was not accepted: {(result?.ErrorMessage ?? "it is not valid").TrimEnd('.')}", logger, cancellationToken);
         }
 
         await SaveVariablesAsync(services, activityId, entry.Field, result, cancellationToken);
@@ -109,6 +112,29 @@ internal static class SecureKeypadEntries
             SecureCaptureField.NationalId => "identity number",
             _ => "number",
         };
+
+    // A finished entry gives the keypad back to the conversation, so it is made private again before the AI has the caller
+    // type a second time: the digits would otherwise reach the AI, the transcript and the log as the caller's turn.
+    private static async Task<string> AskAgainAsync(IServiceProvider services, string activityId, SecureCaptureField field, string problem, ILogger logger, CancellationToken cancellationToken)
+    {
+        var label = Describe(field);
+
+        try
+        {
+            if (services.GetService<ISecureKeypadCaptureStore>() is { } captures)
+            {
+                await captures.ReopenAsync(activityId, field, cancellationToken);
+
+                return $"[The {label} the caller typed {problem}. The keypad is still private: ask them to type it again, followed by the pound key, or to press the star key to stop. Do not ask them to read it aloud.]";
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger?.LogWarning(ex, "The keypad on AI call activity '{ActivityId}' could not be made private again.", activityId.SanitizeLogValue());
+        }
+
+        return $"[The {label} the caller typed {problem}. Do not ask them to type it again or to read it aloud; offer another way.]";
+    }
 
     private static async Task SaveVariablesAsync(IServiceProvider services, string activityId, SecureCaptureField field, SecureCaptureTokenResult result, CancellationToken cancellationToken)
     {

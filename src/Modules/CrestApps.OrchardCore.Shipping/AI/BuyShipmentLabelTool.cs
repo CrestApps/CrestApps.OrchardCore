@@ -205,6 +205,9 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
         return ShipmentLabelQuotes.IsFor(services.GetRequiredService<SignedTokenService>(), quote.Token, shipment, carrier, quote.QuoteId, rateId, shipFrom, order?.ShippingAddress);
     }
 
+    private static IdempotentOperationAnswer UnknownOutcome()
+        => new("Buying the label stopped with an error, and whether it was bought is unknown. Do not retry with this or another key; check the carrier account and the shipment's label page.", Keep: true);
+
     // As the label page: from the purchase to the commit, nothing stops for a canceled call. A label the carrier sold is paid
     // for, and a shipment that didn't record it would be sold a second one.
     private static async Task<IdempotentOperationAnswer> BuyAsync(IServiceProvider services, ICarrierProvider carrier, Shipment shipment, string quoteId, string rateId)
@@ -221,7 +224,14 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
 
             // The carrier may have bought the label before the error, a timeout included; the key is used up so a retry
             // can't buy twice.
-            return new IdempotentOperationAnswer("Buying the label stopped with an error, and whether it was bought is unknown. Do not retry with this or another key; check the carrier account and the shipment's label page.", Keep: true);
+            return UnknownOutcome();
+        }
+
+        if (label.IsUnconfirmed)
+        {
+            GetLogger(services).LogWarning("The carrier provider didn't confirm whether it sold the label for shipment {ShipmentId}: {Error}", shipment.ItemId, label.Error);
+
+            return UnknownOutcome();
         }
 
         if (!label.Succeeded)

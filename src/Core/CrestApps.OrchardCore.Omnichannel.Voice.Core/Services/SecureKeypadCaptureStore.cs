@@ -32,6 +32,15 @@ public interface ISecureKeypadCaptureStore
     Task StartAsync(string activityId, SecureCaptureField field, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes the keypad private again for the entry the caller just finished, when what they typed wasn't saved and they are
+    /// asked to type it again. Called from the keypad event that finished the entry.
+    /// </summary>
+    /// <param name="activityId">The call's activity.</param>
+    /// <param name="field">What the caller is asked to type.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    Task ReopenAsync(string activityId, SecureCaptureField field, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Offers keys the caller pressed to the capture on their call.
     /// </summary>
     /// <param name="activityId">The call's activity.</param>
@@ -142,6 +151,19 @@ internal sealed class DistributedSecureKeypadCaptureStore : ISecureKeypadCapture
         // The window goes on the activity first, committed: once it is there no node hands the keys on, whatever its
         // cache holds.
         await OpenWindowAsync(activityId, new SecureCaptureWindow { Field = field, UntilUtc = now + SecureKeypadCaptures.Expiry }, cancellationToken);
+        await WriteAsync(activityId, new Capture { Field = field, StartedUtc = now }, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task ReopenAsync(string activityId, SecureCaptureField field, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(activityId);
+
+        var now = _clock.UtcNow;
+
+        // Written through the keypad event's own request, which closed the window and hasn't committed that yet, so both go
+        // in together and no node ever reads the window as closed. A write in a scope of its own would wait on this one.
+        await SetWindowAsync(activityId, new SecureCaptureWindow { Field = field, UntilUtc = now + SecureKeypadCaptures.Expiry }, cancellationToken);
         await WriteAsync(activityId, new Capture { Field = field, StartedUtc = now }, cancellationToken);
     }
 

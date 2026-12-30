@@ -12,6 +12,9 @@ namespace CrestApps.OrchardCore.ContactCenter.Core.Services;
 public sealed class UnconfiguredSecureCaptureTokenSink : ISecureCaptureTokenSink
 {
     /// <inheritdoc/>
+    public bool IsConfigured => false;
+
+    /// <inheritdoc/>
     public Task<SecureCaptureTokenResult> TokenizeAsync(
         SecureCaptureField field,
         string rawValue,
