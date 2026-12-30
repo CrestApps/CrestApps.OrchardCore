@@ -30,7 +30,6 @@ using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core;
-using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -270,7 +269,6 @@ public sealed class TenantProvisioningStartup : StartupBase
         services.AddScoped<ITenantProvisioningJobStore, TenantProvisioningJobStore>();
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
         services.AddScoped<TenantProvisioningFollowUp>();
-        services.AddResumableStep<SuspendedSitesUpgradeStep>();
         services.AddScoped<ITenantPurchaseRulesProvider, TenantPurchaseRulesProvider>();
         services.AddScoped<StoreRouteSegments>();
 

@@ -57,6 +57,26 @@ public sealed class TenantEntitlementOwnershipTests
         Assert.Equal(TenantState.Disabled, site.State);
     }
 
+    /// <summary>
+    /// A site disabled before the upgrade doesn't say who disabled it, so paying for its subscription, recorded with only the
+    /// site's name, doesn't switch it on. The operator may have taken it down for good.
+    /// </summary>
+    [Fact]
+    public async Task ApplyAsync_ASiteDisabledBeforeTheUpgrade_StaysDisabled()
+    {
+        // Arrange
+        var host = await Host.CreateAsync(TenantState.Disabled,
+            new TenantProvisioningJob { ItemId = "job-1", TenantName = "Shop1", SubscriptionId = "sub-1", Status = TenantProvisioningStatus.Succeeded, CreatedUtc = _now });
+
+        // Act
+        await host.Applier.ApplyAsync(Context("sub-1", jobId: null, tenantId: null));
+
+        // Assert
+        Assert.True(host.Shells.TryGetSettings("Shop1", out var site));
+        Assert.Equal(TenantState.Disabled, site.State);
+        Assert.Null(site[SubscriptionConstants.SuspendedBySubscriptionSetting]);
+    }
+
     [Fact]
     public async Task ApplyAsync_ASiteBillingDisabled_RunsAgain()
     {

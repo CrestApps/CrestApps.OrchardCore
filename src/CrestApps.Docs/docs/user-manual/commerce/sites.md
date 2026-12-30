@@ -136,6 +136,8 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 
 A sold site runs for as long as its subscription is current, including the period the customer already paid for after cancelling and the grace period after a failed payment. When the subscription is no longer current, the site is **disabled**: it stops serving visitors, but nothing is deleted. If the subscription becomes current again, for example when the customer pays a late renewal, the site is enabled again exactly as it was.
 
+A site you disabled yourself under **Tenants** stays off whatever the customer pays, until you enable it. The same goes for every site that was disabled before the upgrade to 3.0.0, including those disabled for a lapsed subscription: when such a customer pays, enable their site under **Tenants**.
+
 ## Tips and troubleshooting
 
 - **Site provisioning or My Sites is missing.** **Subscriptions - Sites** can only be enabled on the main site. Ask your administrator to enable it there.

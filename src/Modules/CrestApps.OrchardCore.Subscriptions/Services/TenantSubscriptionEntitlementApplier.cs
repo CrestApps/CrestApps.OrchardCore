@@ -139,12 +139,13 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
         // stays disabled, whatever the subscriber does: canceling at period end makes the agreement current, and that used to
         // switch the site back on. Orchard Core gives the settings a new version on every change, so an operator who switched
         // the site on by hand while the subscription was not current, and disabled it again later, leaves another version
-        // than the one billing recorded.
+        // than the one billing recorded. An earlier version kept no record of what it disabled, so nothing tells a site it took
+        // down from one an operator did, and both wait for the operator.
         if (state == TenantState.Running &&
             (!suspendedByBilling || !string.Equals(job.SuspendedTenantVersionId, settings.VersionId, StringComparison.Ordinal)))
         {
             _logger.LogWarning(
-                "Tenant '{TenantName}' stays disabled although subscription '{SubscriptionId}' is current: a person disabled it, or changed it after billing did. Enable it under Tenants if it should run.",
+                "Tenant '{TenantName}' stays disabled although subscription '{SubscriptionId}' is current: a person disabled it or changed it after billing did, or it was disabled before billing recorded what it disables. Enable it under Tenants if it should run.",
                 settings.Name,
                 context.Subscription?.ItemId);
 
