@@ -1506,7 +1506,10 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         if (election?.Value("Exempt") == "true")
         {
-            return subject > 0 ? Line(rule, subject, excessTax, excess, subject) : null;
+            // Opted out of a local tax's formula, with an amount of their own for it on the state's certificate.
+            var named = rule.ElectionsFrom is not null && toDate.PeriodTax == 0 && decimal.TryParse(election.Value(ExtraWithholdingFieldName), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) ? amount : 0m;
+
+            return subject > 0 ? Line(rule, subject, excessTax + named, excess, subject) : null;
         }
 
         var ownSupplemental = withholding?.HandlesSupplementalIncome == true;
@@ -1884,6 +1887,7 @@ public static class IncomeTaxCoreServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<IncomeTaxRule>>(serviceProvider => serviceProvider.GetRequiredService<IIncomeTaxRuleManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxProvider, IncomeTaxRulesProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITaxTableUsage, IncomeTaxRuleTableUsage>());
+        services.TryAddScoped<IIncomeTaxRulesEndingService, IncomeTaxRulesEndingService>();
 
         // Any jurisdiction gets the usual withholding fields until a country pack gives its own form.
         services.AddElectionFieldSet(GenericElectionFields.Create());

@@ -29,6 +29,17 @@ public sealed class PayrollTaxFormSettings
     /// name and a colon.
     /// </summary>
     public string PayCodeFieldPrefix { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many months after its quarter or year the form is due, or <see langword="null"/> when it isn't
+    /// said: a United States form is then due by the end of the next month, and another form has no date.
+    /// </summary>
+    public int? DueMonths { get; set; }
+
+    /// <summary>
+    /// Gets or sets the day of that month the form is due, or <see langword="null"/> for its last day.
+    /// </summary>
+    public int? DueDay { get; set; }
 }
 
 /// <summary>
@@ -44,6 +55,12 @@ public enum PayrollTaxFormWorkers
 
     /// <summary>Employees and contractors.</summary>
     Everyone,
+
+    /// <summary>Employees who don't do farm work.</summary>
+    NonfarmEmployees,
+
+    /// <summary>Employees who do farm work.</summary>
+    FarmEmployees,
 }
 
 /// <summary>

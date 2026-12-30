@@ -63,7 +63,8 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                 ("Jurisdiction", Text("The jurisdiction, such as US or US-CA.")),
                 ("Agency", Text("The tax agency.")),
                 ("AccountId", Text("The employer's account id with the agency.")),
-                ("DepositFrequency", Text("How often taxes are deposited, such as Monthly or SemiWeekly.")),
+                ("DepositFrequency", Text("How often taxes are deposited: Monthly, SemiWeekly, Quarterly, QuarterlyMidMonth, TwiceMonthly, FourTimesMonthly, EighthMonthly, Weekly, EarlyMonthly, WithinThreeDays, WithinFiveDays, Federal (with each federal deposit) or Annual.")),
+                ("CombinedReturnRegistrationId", Text("The id of the sales tax registration whose return also reports the withholding of this jurisdiction; empty when the withholding has its own return.")),
                 ("Categories", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax categories the registration covers when the employer has several in one jurisdiction, such as IncomeTax or Unemployment; empty for any.")),
                 ("Rates", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(rate).Description("Obsolete: rates are kept by tax code in TaxValues. A registration's rates move to the taxes whose rules take each payer's rate from that registration.")))
             .Required("Jurisdiction");
@@ -98,7 +99,8 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                             ("Headcounts", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(headcount).Description("How many people the employer has in a jurisdiction, for contributions that go by its size.")),
                             ("PrivatePlans", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(plan).Description("The approved private plans that replace a state's program.")),
                             ("WorkJurisdictions", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax jurisdictions where the employer's people work when their pay profile names no work site team (or the team has none), such as US-MI and US-MI-DETROIT.")),
-                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "Inactive").Description("Whether the employer runs payroll.")))
+                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "Inactive").Description("Whether the employer runs payroll.")),
+                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Module settings, such as UnitedStatesEmployerSettings with Form944Years, the years the Internal Revenue Service told the employer to file Form 944.")))
                         .Required("Name")
                         .AdditionalProperties(true))
                     .Description("The employers to create, or update by id or name.")))

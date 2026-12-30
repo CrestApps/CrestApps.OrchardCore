@@ -61,6 +61,27 @@ public interface ITaxLiabilityService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The periods, by due date.</returns>
     Task<IReadOnlyList<TaxLiabilityPeriod>> ListAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the deposits still to make of an employer that are due in a span, for a calendar or a reminder. Read from the
+    /// index, so it costs little; the amounts are the ones of <see cref="ListAsync"/>, all as the employer's taxes.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="from">The first due date.</param>
+    /// <param name="to">The last due date.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The periods with an amount left and a due date, by due date.</returns>
+    Task<IReadOnlyList<TaxLiabilityPeriod>> ListDueAsync(string employerId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Works out the deposit schedule an employer's earlier taxes come to for a year, for each agency it is registered with
+    /// that has a lookback rule. Nothing is changed: the employer's registration decides.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="year">The year the schedule is for.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The suggestions.</returns>
+    Task<IReadOnlyList<TaxLookbackSuggestion>> SuggestSchedulesAsync(string employerId, int year, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -85,6 +106,18 @@ public interface IPayrollFilingForm
 
     /// <summary>Gets whether the form has a statement per person, sent to each person.</summary>
     bool HasPersonStatements { get; }
+
+    /// <summary>
+    /// Gets how many months after its quarter or year the form is due, or <see langword="null"/> when it has no date.
+    /// </summary>
+    int? DueMonths
+        => null;
+
+    /// <summary>
+    /// Gets the day of that month the form is due, or <see langword="null"/> for its last day.
+    /// </summary>
+    int? DueDay
+        => null;
 
     /// <summary>
     /// Prepares the form's boxes (and each person's) from the period's statements.
@@ -120,6 +153,9 @@ public sealed class PayrollFilingContext
 
     /// <summary>Gets the pay profiles of the people in the statements, by id.</summary>
     public required IReadOnlyDictionary<string, EmployeePayProfile> Profiles { get; init; }
+
+    /// <summary>Gets the jurisdictions of the work site of the people in the statements, by pay profile.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> WorkJurisdictions { get; init; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
     /// <summary>Gets the deposits of the period.</summary>
     public required IReadOnlyList<TaxDeposit> Deposits { get; init; }
@@ -163,15 +199,28 @@ public interface IPayrollFilingService
     Task<PayrollFilingResult> PrepareAsync(Employer employer, string form, int year, int quarter, ClaimsPrincipal user, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Types an amount on a draft in place of what the form works out, or takes a typed amount back, and prepares the
+    /// draft again. Only the fields the form lets a person type take one.
+    /// </summary>
+    /// <param name="filing">The draft.</param>
+    /// <param name="correction">The person, the box and the reason; the amount when one is typed.</param>
+    /// <param name="remove">Whether the amount typed before for the person and the box is taken back.</param>
+    /// <param name="user">Who types it.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The filing, or the errors.</returns>
+    Task<PayrollFilingResult> CorrectAsync(PayrollFiling filing, PayrollFilingCorrection correction, bool remove, ClaimsPrincipal user, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Marks a draft as filed: it never changes again, and people with a statement in it are told it is ready.
     /// </summary>
     /// <param name="filing">The filing.</param>
     /// <param name="filedOn">The day it was filed.</param>
     /// <param name="reference">The agency's confirmation number.</param>
     /// <param name="user">Who filed it.</param>
+    /// <param name="oldValuesConfirmed">Whether a person confirmed the values taken from an earlier year; without it a filing that has some is refused.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The result.</returns>
-    Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default);
+    Task<PayrollFilingResult> MarkFiledAsync(PayrollFiling filing, DateOnly filedOn, string reference, ClaimsPrincipal user, bool oldValuesConfirmed = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts the correction of a filed form: a new draft, prepared again from the statements, that names it.

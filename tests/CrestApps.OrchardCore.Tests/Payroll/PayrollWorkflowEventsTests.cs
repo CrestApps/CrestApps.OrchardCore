@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
@@ -66,7 +67,7 @@ public sealed class PayrollWorkflowEventsTests
 
         await using var harness = await PayRunTests.CreateHarnessAsync(services =>
         {
-            services.AddPayrollFilingsCore();
+            services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>();
             services.AddSingleton<IPayrollFilingObserver>(observer);
         });
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.FormW2);

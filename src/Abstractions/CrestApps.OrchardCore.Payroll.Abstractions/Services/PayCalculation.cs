@@ -253,6 +253,11 @@ public static class PayCalculationOrder
     /// <summary>Cuts deductions when net pay is too small.</summary>
     public const int NetCheck = 800;
 
+    /// <summary>
+    /// The taxes recorded for earlier pay, taken from the net pay that is left.
+    /// </summary>
+    public const int TaxAdjustments = 850;
+
     /// <summary>Retro pay: the difference earlier statements owe since a rate went up.</summary>
     public const int RetroPay = 110;
 
@@ -261,6 +266,9 @@ public static class PayCalculationOrder
 
     /// <summary>The overtime of earlier weeks re-priced by a bonus earned in them.</summary>
     public const int EarnedRegularRate = 210;
+
+    /// <summary>The part of overtime pay federal law requires, for the wage statement.</summary>
+    public const int QualifiedOvertime = 220;
 
     /// <summary>
     /// Employer contributions and reimbursements, after the deductions taken before tax and before the taxes, so the

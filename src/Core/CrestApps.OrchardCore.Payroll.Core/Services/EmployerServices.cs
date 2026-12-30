@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -277,6 +278,11 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         await ValidateTaxValuesAsync(context, item);
         ValidateTaxExceptions(context, item);
         ValidateSizeAndPlans(context, item);
+
+        if (item.GetUnitedStatesSettings().Form944Years.Any(year => year is < 2006 or > 2999))
+        {
+            context.Result.Fail(new ValidationResult(S["A year of Form 944 has four digits, from 2006 on."], [nameof(UnitedStatesEmployerSettings.Form944Years)]));
+        }
 
         // The T4's box 45 takes one of the CRA's five dental benefits codes.
         if (item.GetCanadaSettings().DentalBenefitsCode is { } dental && !CanadaEmployerSettings.IsDentalBenefitsCode(dental))

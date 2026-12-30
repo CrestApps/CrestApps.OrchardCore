@@ -188,6 +188,12 @@ public sealed class EFileTarget
     public string NotFileableReason { get; set; }
 
     /// <summary>
+    /// Gets or sets the page people work on it, such as <c>~/Admin/payroll/filings/{id}</c>, or <see langword="null"/> for
+    /// a tax return.
+    /// </summary>
+    public string Url { get; set; }
+
+    /// <summary>
     /// Gets or sets the document itself, such as the <see cref="TaxReturn"/>.
     /// </summary>
     public object Document { get; set; }

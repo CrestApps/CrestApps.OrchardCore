@@ -37,11 +37,20 @@ public static class UnitedStatesTaxCodes
 /// </summary>
 public static class UnitedStatesTaxForms
 {
+    /// <summary>The federal jurisdiction, whose forms these are.</summary>
+    public const string Jurisdiction = "US";
+
     /// <summary>Form 941, the employer's quarterly federal tax return.</summary>
     public const string Form941 = "US-941";
 
     /// <summary>Form 940, the employer's annual federal unemployment return.</summary>
     public const string Form940 = "US-940";
+
+    /// <summary>Form 943, the employer's annual federal tax return for agricultural employees.</summary>
+    public const string Form943 = "US-943";
+
+    /// <summary>Form 944, the annual return of an employer told to file it in place of Form 941.</summary>
+    public const string Form944 = "US-944";
 
     /// <summary>Form 945, the annual return of withheld federal income tax.</summary>
     public const string Form945 = "US-945";
@@ -63,7 +72,9 @@ public static class UnitedStatesTaxForms
 /// Writes the Social Security Administration's EFW2 file of wage statements: a submitter record (RA), then for each
 /// employer its record (RE), a record per person (RW) and a total record (RT), and a final record (RF); every record
 /// 512 characters, amounts in cents right-aligned with zeros, text upper-cased and left-aligned with spaces. Fields
-/// this writer does not fill are left as the specification's blanks or zero amounts.
+/// this writer does not fill are left as the specification's blanks or zero amounts. The positions are not checked
+/// against the specification for tax year 2026 (SSA Publication 42-007), so what the file can't carry is refused with
+/// <see cref="Unwritten"/> and never guessed.
 /// </summary>
 public static class UnitedStatesEfw2
 {
@@ -92,19 +103,27 @@ public static class UnitedStatesEfw2
     public static readonly IReadOnlyList<string> RetirementPlanCodes = ["12D", "12E", "12F", "12G", "12H", "12S"];
 
     /// <summary>
-    /// Gets the boxes of a person with an amount the file doesn't write: box 12 codes other than D to H, and boxes 8
-    /// and 11. A file with one of them is refused, rather than written without it.
+    /// Gets the boxes of a person with an amount the file doesn't write: box 12 codes other than D to H, such as TA, TP
+    /// and TT, boxes 8 and 11, box 14b's occupation codes, and an amount below zero, which the file has no sign for. A
+    /// file with one of them is refused, rather than written without it.
     /// </summary>
     /// <param name="boxes">The person's boxes.</param>
+    /// <param name="codes">The person's boxes that hold a text, or <see langword="null"/>.</param>
     /// <returns>The boxes and their amounts, such as 12W 1200.00, or an empty text.</returns>
-    public static string Unwritten(IReadOnlyDictionary<string, decimal> boxes)
+    public static string Unwritten(IReadOnlyDictionary<string, decimal> boxes, IReadOnlyDictionary<string, string> codes = null)
     {
         ArgumentNullException.ThrowIfNull(boxes);
 
         return string.Join(", ", boxes
-            .Where(pair => pair.Value != 0 && (pair.Key is "8" or "11" || (pair.Key.StartsWith("12", StringComparison.Ordinal) && pair.Key.Length > 2 && !MoneyFields.Any(field => field.Box == pair.Key))))
+            .Where(pair => MoneyFields.Any(field => field.Box == pair.Key)
+                ? pair.Value < 0
+                : pair.Value != 0 && (pair.Key is "8" or "11" || (pair.Key.StartsWith("12", StringComparison.Ordinal) && pair.Key.Length > 2)))
             .OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => $"{pair.Key} {pair.Value.ToString("0.00", CultureInfo.InvariantCulture)}"));
+            .Select(pair => $"{pair.Key} {pair.Value.ToString("0.00", CultureInfo.InvariantCulture)}")
+            .Concat((codes ?? new Dictionary<string, string>())
+                .Where(pair => !string.IsNullOrEmpty(pair.Value))
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => $"{pair.Key} {pair.Value}")));
     }
 
     /// <summary>

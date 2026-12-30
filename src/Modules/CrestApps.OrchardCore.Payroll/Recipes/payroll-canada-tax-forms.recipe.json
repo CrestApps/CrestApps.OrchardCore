@@ -44,32 +44,38 @@
             {
               "Name": "MaximumInsurableEarnings",
               "Year": 2024,
-              "Amount": 63200
+              "Amount": 63200,
+              "Yearly": true
             },
             {
               "Name": "MaximumInsurableEarnings",
               "Year": 2025,
-              "Amount": 65700
+              "Amount": 65700,
+              "Yearly": true
             },
             {
               "Name": "MaximumInsurableEarnings",
               "Year": 2026,
-              "Amount": 68900
+              "Amount": 68900,
+              "Yearly": true
             },
             {
               "Name": "MaximumPensionableEarnings",
               "Year": 2024,
-              "Amount": 73200
+              "Amount": 73200,
+              "Yearly": true
             },
             {
               "Name": "MaximumPensionableEarnings",
               "Year": 2025,
-              "Amount": 81200
+              "Amount": 81200,
+              "Yearly": true
             },
             {
               "Name": "MaximumPensionableEarnings",
               "Year": 2026,
-              "Amount": 85000
+              "Amount": 85000,
+              "Yearly": true
             }
           ],
           "Checks": [

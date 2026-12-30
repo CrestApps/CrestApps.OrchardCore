@@ -164,7 +164,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
                     <thead>
                         <tr>
                             <th scope="col">@T["Person"]</th>
-                            <th scope="col">@T["Pay code"]</th>
+                            <th scope="col">@T["Pay code or tax"]</th>
                             <th scope="col" class="text-end">@T["Hours"]</th>
                             <th scope="col" class="text-end">@T["Amount"]</th>
                             <th scope="col">@T["Note"]</th>
@@ -176,9 +176,9 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
                         {
                             <tr>
                                 <td>@staffName</td>
-                                <td class="font-monospace">@code</td>
+                                <td class="font-monospace">@(input.TaxAdjustment?.TaxCode ?? code)</td>
                                 <td class="text-end">@input.Hours?.ToString("0.##", CultureInfo.CurrentCulture)</td>
-                                <td class="text-end">@(input.Amount is { } amount ? Money(amount) : null)</td>
+                                <td class="text-end">@((input.TaxAdjustment is { } tax ? tax.EmployeeAmount + tax.EmployerAmount : input.Amount) is { } amount ? Money(amount) : null)</td>
                                 <td class="small">@input.Note <span class="text-muted">@input.Origin</span></td>
                                 <td class="text-end">
                                     @if (Model.CanPrepare && run.IsOpen)

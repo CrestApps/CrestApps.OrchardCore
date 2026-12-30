@@ -155,6 +155,26 @@ public sealed class StateLocalTaxTests
     }
 
     [Theory]
+    [InlineData(null, null, 942)]
+    [InlineData("true", null, 0)]
+    [InlineData("true", "50", 50)]
+    [InlineData(null, "50", 992)]
+    public async Task TheMetroTax_FollowsTheOptForm_WithoutChangingTheCountys(string optedOut, string amount, decimal expected)
+    {
+        var request = Request("US-OR", null, ("Exempt:US-OR-METRO", optedOut), ("ExtraWithholding:US-OR-METRO", amount));
+
+        request.PayDate = new DateOnly(2026, 6, 15);
+        request.PeriodsPerYear = 1;
+        request.WorkJurisdictions = ["US", "US-OR", "US-OR-METRO", "US-OR-MULTNOMAH"];
+        request.Income[IncomeTaxCategories.IncomeTax] = 300000m;
+
+        var result = await ShippedTaxRules.Read("us-or-2026").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, Math.Round(result.Lines.Where(line => line.Jurisdiction == "US-OR-METRO").Sum(line => line.Amount), 0));
+        Assert.Equal(1413m, Math.Round(result.Lines.Where(line => line.Jurisdiction == "US-OR-MULTNOMAH").Sum(line => line.Amount), 0));
+    }
+
+    [Theory]
     [InlineData("US-MO-STLOUIS", "US-MO-CLAYTON", true, true)]
     [InlineData("US-MO-CLAYTON", "US-MO-STLOUIS", true, false)]
     [InlineData("US-MO-CLAYTON", "US-MO-CLAYTON", false, false)]

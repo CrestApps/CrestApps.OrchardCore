@@ -19,6 +19,12 @@ public sealed class TaxDeposit : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets the group of taxes (<see cref="TaxLiabilityGroups"/>).</summary>
     public string Group { get; set; } = TaxLiabilityGroups.Withholding;
 
+    /// <summary>
+    /// Gets or sets the code of the agency (<see cref="TaxAgency.Code"/>) when its taxes are a liability of their own, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public string Agency { get; set; }
+
     /// <summary>Gets or sets the first day of the liability period paid.</summary>
     public DateOnly PeriodStart { get; set; }
 
@@ -61,6 +67,12 @@ public static class TaxLiabilityGroups
     /// and filed apart from the payroll taxes (Form 945 in the United States).
     /// </summary>
     public const string NonPayrollWithholding = "NonPayrollWithholding";
+
+    /// <summary>
+    /// The country's income tax and social insurance of farm workers, deposited and filed apart from those of other
+    /// employees (Form 943 in the United States).
+    /// </summary>
+    public const string FarmWithholding = "FarmWithholding";
 }
 
 /// <summary>
@@ -96,6 +108,36 @@ public static class DepositSchedules
     /// end, each by the third working day after it (a Canadian accelerated remitter, threshold 2).
     /// </summary>
     public const string FourTimesMonthly = "FourTimesMonthly";
+
+    /// <summary>
+    /// Every week, by the Wednesday after it (such as Connecticut's weekly remitters).
+    /// </summary>
+    public const string Weekly = "Weekly";
+
+    /// <summary>
+    /// Every month, by the 20th day after it (such as Indiana's early monthly filers).
+    /// </summary>
+    public const string EarlyMonthly = "EarlyMonthly";
+
+    /// <summary>
+    /// Eight times a month, within three working days (Delaware).
+    /// </summary>
+    public const string EighthMonthly = "EighthMonthly";
+
+    /// <summary>
+    /// Within three working days after the payroll that brings the taxes to the agency's amount.
+    /// </summary>
+    public const string WithinThreeDays = "WithinThreeDays";
+
+    /// <summary>
+    /// Within five working days after the payroll that brings the taxes to the agency's amount.
+    /// </summary>
+    public const string WithinFiveDays = "WithinFiveDays";
+
+    /// <summary>
+    /// With each federal deposit of the employer.
+    /// </summary>
+    public const string Federal = "Federal";
 }
 
 /// <summary>
@@ -113,6 +155,15 @@ public sealed class TaxLiabilityPeriod
     /// <summary>Gets or sets the group of taxes.</summary>
     public string Group { get; set; }
 
+    /// <summary>
+    /// Gets or sets the code of the agency (<see cref="TaxAgency.Code"/>) when its taxes are a liability of their own, or
+    /// <see langword="null"/> for the jurisdiction's own agency.
+    /// </summary>
+    public string Agency { get; set; }
+
+    /// <summary>Gets or sets the agency's name, or <see langword="null"/> when none is known.</summary>
+    public string AgencyName { get; set; }
+
     /// <summary>Gets or sets the deposit schedule the period follows.</summary>
     public string Schedule { get; set; }
 
@@ -122,8 +173,14 @@ public sealed class TaxLiabilityPeriod
     /// <summary>Gets or sets the last day.</summary>
     public DateOnly PeriodEnd { get; set; }
 
-    /// <summary>Gets or sets the day the deposit is due.</summary>
+    /// <summary>
+    /// Gets or sets the day the deposit is due. Meaningless when <see cref="Reason"/> is
+    /// <see cref="TaxDueReason.NoDueDate"/>.
+    /// </summary>
     public DateOnly DueDate { get; set; }
+
+    /// <summary>Gets or sets why the deposit is due that day when it isn't the schedule's ordinary day.</summary>
+    public TaxDueReason Reason { get; set; }
 
     /// <summary>Gets or sets the currency.</summary>
     public string Currency { get; set; }
@@ -147,7 +204,40 @@ public sealed class TaxLiabilityPeriod
 
     /// <summary>Gets a stable key of the period.</summary>
     public string Key
-        => $"{EmployerId}:{Jurisdiction}:{Group}:{PeriodStart:yyyyMMdd}";
+        => string.IsNullOrEmpty(Agency)
+            ? $"{EmployerId}:{Jurisdiction}:{Group}:{PeriodStart:yyyyMMdd}"
+            : $"{EmployerId}:{Jurisdiction}:{Group}:{Agency}:{PeriodStart:yyyyMMdd}";
+}
+
+/// <summary>
+/// Why a deposit is due on its day.
+/// </summary>
+public enum TaxDueReason
+{
+    /// <summary>
+    /// The deposit schedule says so.
+    /// </summary>
+    Schedule,
+
+    /// <summary>
+    /// The taxes of the period came to the agency's next-day amount.
+    /// </summary>
+    NextDay,
+
+    /// <summary>
+    /// The taxes are small enough to be paid with the return.
+    /// </summary>
+    WithReturn,
+
+    /// <summary>
+    /// The taxes are small enough to be carried to a later quarter.
+    /// </summary>
+    Carried,
+
+    /// <summary>
+    /// No date is known: the payee bills them, or says when.
+    /// </summary>
+    NoDueDate,
 }
 
 /// <summary>
@@ -181,6 +271,21 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets the notes the form found, such as a person with no tax id.</summary>
     public IList<string> Notes { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the form's values that are set anew each year and had none for the filing's year, so an earlier
+    /// year's was used: the filing is marked as filed only once a person confirms them.
+    /// </summary>
+    public IList<PayrollFilingOldValue> OldValues { get; set; } = [];
+
+    /// <summary>Gets or sets the tables that go with the form, such as Form 940's Schedule A.</summary>
+    public IList<PayrollFilingSchedule> Schedules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the amounts a person typed on the draft in place of what the form worked out: they are kept when the
+    /// draft is prepared again, and an amendment starts with them.
+    /// </summary>
+    public IList<PayrollFilingCorrection> Corrections { get; set; } = [];
+
     /// <summary>Gets or sets who prepared it last.</summary>
     public string PreparedBy { get; set; }
 
@@ -205,6 +310,41 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets the period's name, such as 2026 Q4 or 2026.</summary>
     public string Period
         => Quarter > 0 ? $"{Year} Q{Quarter}" : $"{Year}";
+}
+
+/// <summary>
+/// A yearly value of a form that a filing took from an earlier year.
+/// </summary>
+/// <param name="Name">The value's name, such as MaximumPensionableEarnings.</param>
+/// <param name="Year">The year it was set for.</param>
+/// <param name="Amount">The value.</param>
+public sealed record PayrollFilingOldValue(string Name, int Year, decimal Amount);
+
+/// <summary>
+/// An amount a person typed on a draft filing in place of what the form worked out, with who did and why.
+/// </summary>
+public sealed class PayrollFilingCorrection
+{
+    /// <summary>Gets or sets the pay profile of the person whose statement it is on, or <see langword="null"/> for the filing.</summary>
+    public string ProfileId { get; set; }
+
+    /// <summary>Gets or sets the jurisdiction of the statement, for a form with a statement per jurisdiction.</summary>
+    public string Jurisdiction { get; set; }
+
+    /// <summary>Gets or sets the box or line.</summary>
+    public string Box { get; set; }
+
+    /// <summary>Gets or sets the amount.</summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>Gets or sets why it was typed.</summary>
+    public string Reason { get; set; }
+
+    /// <summary>Gets or sets who typed it.</summary>
+    public string EnteredBy { get; set; }
+
+    /// <summary>Gets or sets when it was typed.</summary>
+    public DateTime EnteredUtc { get; set; }
 }
 
 /// <summary>
@@ -251,6 +391,14 @@ public sealed class PayrollFilingPerson
 
     /// <summary>Gets or sets the boxes.</summary>
     public Dictionary<string, decimal> Boxes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the boxes that hold a text, such as the occupation codes of a W-2's box 14b, by number.
+    /// </summary>
+    public Dictionary<string, string> Codes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the numbers of the boxes a person should look at, because a check of the form failed.</summary>
+    public IList<string> ToCheck { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the amounts of each jurisdiction below the country on the statement, such as a W-2's state and local

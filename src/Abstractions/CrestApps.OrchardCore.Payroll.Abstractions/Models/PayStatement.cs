@@ -350,6 +350,23 @@ public sealed class PayStatementLine
     public decimal? FlatWages { get; set; }
 
     /// <summary>
+    /// Gets or sets the part of an overtime line that is the premium federal law requires (qualified overtime, box 12
+    /// code TT of Form W-2), or <see langword="null"/> when it wasn't worked out.
+    /// </summary>
+    public decimal? QualifiedOvertime { get; set; }
+
+    /// <summary>
+    /// Gets or sets the statement whose tax this line corrects, or <see langword="null"/> for the statement's own pay.
+    /// </summary>
+    public string CorrectsStatementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pay date of the statement this line corrects: the tax counts in that day's year, deposit period
+    /// and return.
+    /// </summary>
+    public DateOnly? CorrectsPayDate { get; set; }
+
+    /// <summary>
     /// Gets or sets where the cost goes.
     /// </summary>
     public PayInputAllocation Allocation { get; set; }

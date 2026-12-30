@@ -289,7 +289,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
     {
         var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job), PayStatementLine>();
 
-        foreach (var input in context.Inputs)
+        foreach (var input in context.Inputs.Where(input => input.TaxAdjustment is null))
         {
             var code = context.Code(input.PayCodeId);
 
@@ -409,68 +409,13 @@ public sealed class RegularRatePayCalculationStep : IPayCalculationStep
             return Task.CompletedTask;
         }
 
-        var worked = context.Inputs
-            .Select(input => (Input: input, Code: context.Code(input.PayCodeId)))
-            .Where(pair => pair.Code is { Class: PayCodeClass.Earning } && pair.Input.Hours is > 0 && pair.Input.Amount is null && pair.Code.GetPayrollSettings().CountsAsHoursWorked)
-            .Select(pair => (pair.Input, pair.Code, Week: context.Schedule.WeekOf(pair.Input.Date ?? context.PeriodEnd), Rate: pair.Input.Rate ?? context.Pay.RateOn(pair.Input.Date ?? context.PeriodEnd) ?? 0))
-            .ToList();
-
-        if (!worked.Any(entry => entry.Code.Multiplier > 1))
-        {
-            return Task.CompletedTask;
-        }
-
-        var weeks = worked.GroupBy(entry => entry.Week).ToDictionary(group => group.Key, group => group.ToList());
-        var totalHours = worked.Sum(entry => entry.Input.Hours.Value);
-
-        // Other pay that counts: dated inputs go to their week; undated ones and pay items are spread by hours.
-        var dated = new Dictionary<DateOnly, decimal>();
-        var spread = 0m;
-
-        foreach (var input in context.Inputs)
-        {
-            var code = context.Code(input.PayCodeId);
-
-            if (code is not { Class: PayCodeClass.Earning } || !code.GetPayrollSettings().CountsInRegularRate || (code.GetPayrollSettings().CountsAsHoursWorked && input.Amount is null))
-            {
-                continue;
-            }
-
-            var amount = PayInputAmount.Of(input, code) ?? 0;
-
-            if (input.Date is { } date && weeks.ContainsKey(context.Schedule.WeekOf(date)))
-            {
-                dated[context.Schedule.WeekOf(date)] = dated.GetValueOrDefault(context.Schedule.WeekOf(date)) + amount;
-            }
-            else
-            {
-                spread += amount;
-            }
-        }
-
-        spread += context.Lines
-            .Where(line => line.PayItemId is not null && line.Type == PayLineType.Earning && context.Code(line.PayCodeId)?.GetPayrollSettings().CountsInRegularRate == true)
-            .Sum(line => line.Amount);
-
         var premiums = new Dictionary<string, decimal>();
 
-        foreach (var (week, entries) in weeks)
+        foreach (var week in RegularRateWeeks.Of(context))
         {
-            var hours = entries.Sum(entry => entry.Input.Hours.Value);
-
-            if (hours <= 0)
+            foreach (var entry in week.Entries.Where(entry => entry.Code.Multiplier > 1 && week.RegularRate > entry.Rate))
             {
-                continue;
-            }
-
-            var straight = entries.Sum(entry => entry.Input.Hours.Value * entry.Rate)
-                + dated.GetValueOrDefault(week)
-                + (totalHours > 0 ? spread * hours / totalHours : 0);
-            var regularRate = straight / hours;
-
-            foreach (var entry in entries.Where(entry => entry.Code.Multiplier > 1 && regularRate > entry.Rate))
-            {
-                premiums[entry.Code.ItemId] = premiums.GetValueOrDefault(entry.Code.ItemId) + ((entry.Code.Multiplier - 1) * (regularRate - entry.Rate) * entry.Input.Hours.Value);
+                premiums[entry.Code.ItemId] = premiums.GetValueOrDefault(entry.Code.ItemId) + ((entry.Code.Multiplier - 1) * (week.RegularRate - entry.Rate) * entry.Hours);
             }
         }
 

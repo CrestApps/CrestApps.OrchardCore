@@ -23,6 +23,8 @@
                 <input type="hidden" name="@(name).AddToFiling" value="@(field.AddToFiling ? "true" : "false")" data-field-value="AddToFiling" />
                 <input type="hidden" name="@(name).AcceptsReportedAmounts" value="@(field.AcceptsReportedAmounts ? "true" : "false")" data-field-value="AcceptsReportedAmounts" />
                 <input type="hidden" name="@(name).Print" value="@(field.Print ?? "Never")" data-field-value="Print" />
+                <input type="hidden" name="@(name).IsText" value="@(field.IsText ? "true" : "false")" data-field-value="IsText" />
+                <input type="hidden" name="@(name).CanBeCorrected" value="@(field.CanBeCorrected ? "true" : "false")" data-field-value="CanBeCorrected" />
                 <button type="button" class="btn btn-sm btn-primary" data-field-edit>@T["Edit"]</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up" title="@T["Move up"]" aria-label="@T["Move up"]"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-move="down" title="@T["Move down"]" aria-label="@T["Move down"]"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
@@ -158,6 +160,20 @@
                         <input type="checkbox" hidden data-field-input="AcceptsReportedAmounts" />
                     }
                     <div class="col-sm-6" data-recipient-only>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" class="form-check-input" id="taxFormFieldIsText" data-field-input="IsText" />
+                            <label class="form-check-label" for="taxFormFieldIsText">@T["Holds a text"]</label>
+                            <span class="hint dashed">@T["Such as an occupation code. No other formula reads it."]</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-amount-only>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" class="form-check-input" id="taxFormFieldCorrected" data-field-input="CanBeCorrected" />
+                            <label class="form-check-label" for="taxFormFieldCorrected">@T["Can be typed on a draft"]</label>
+                            <span class="hint dashed">@T["A person can type the amount in place of the formula's; the filing keeps who and why."]</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-recipient-only>
                         <label for="taxFormFieldPrint" class="form-label">@T["On the printed statement"]</label>
                         <select id="taxFormFieldPrint" class="form-select" data-field-input="Print">
                             <option value="Never">@T["Not printed"]</option>
@@ -196,6 +212,8 @@
             addedUp: @Json.Serialize(T["Added up"].Value),
             reported: @Json.Serialize((Model.ReportedAmountsLabel ?? T["Reported"].Value)),
             printed: @Json.Serialize(T["Printed"].Value),
+            text: @Json.Serialize(T["Text"].Value),
+            corrected: @Json.Serialize(T["Can be typed"].Value),
             printedNotZero: @Json.Serialize(T["Printed when not zero"].Value),
             noFormula: @Json.Serialize(Model.ReportedAmountsLabel is null ? T["(reported amounts)"].Value : "(" + Model.ReportedAmountsLabel.ToLowerInvariant() + ")"),
             checking: @Json.Serialize(T["Checking the formula..."].Value),
@@ -241,6 +259,12 @@
             } else if (level === 'Recipient' && value(row, 'Print').value === 'WhenNotZero') {
                 options.append(badge(texts.printedNotZero));
             }
+
+            if (level === 'Recipient' && value(row, 'IsText').value === 'true') {
+                options.append(badge(texts.text));
+            } else if (value(row, 'CanBeCorrected').value === 'true') {
+                options.append(badge(texts.corrected));
+            }
         };
 
         const refreshEmpty = () => {
@@ -253,6 +277,7 @@
         const toggleRecipientOnly = () => {
             const recipient = input('Level').value === 'Recipient';
             modalElement.querySelectorAll('[data-recipient-only]').forEach(element => element.hidden = !recipient);
+            modalElement.querySelectorAll('[data-amount-only]').forEach(element => element.hidden = recipient && input('IsText').checked);
         };
 
         // Checks the formula on the server against the numbers the page has now.
@@ -265,9 +290,11 @@
                 data.append('Number', input('Number').value);
                 data.append('Level', input('Level').value);
                 data.append('Formula', input('Formula').value);
+                data.append('IsText', input('Level').value === 'Recipient' && input('IsText').checked);
 
                 card.querySelectorAll('[data-field-row]').forEach(row => {
-                    if (row === editing) {
+                    // No formula reads a text.
+                    if (row === editing || (value(row, 'Level').value !== 'Filing' && value(row, 'IsText').value === 'true')) {
                         return;
                     }
 
@@ -304,7 +331,7 @@
             isNew = created;
 
             ['Number', 'Label', 'Level', 'Formula', 'Print'].forEach(name => input(name).value = value(row, name).value);
-            ['AddToFiling', 'AcceptsReportedAmounts'].forEach(name => input(name).checked = value(row, name).value === 'true');
+            ['AddToFiling', 'AcceptsReportedAmounts', 'IsText', 'CanBeCorrected'].forEach(name => input(name).checked = value(row, name).value === 'true');
 
             toggleRecipientOnly();
             check();
@@ -330,7 +357,7 @@
             }
 
             ['Number', 'Label', 'Level', 'Formula', 'Print'].forEach(name => value(editing, name).value = input(name).value.trim());
-            ['AddToFiling', 'AcceptsReportedAmounts'].forEach(name => value(editing, name).value = input(name).checked ? 'true' : 'false');
+            ['AddToFiling', 'AcceptsReportedAmounts', 'IsText', 'CanBeCorrected'].forEach(name => value(editing, name).value = input(name).checked ? 'true' : 'false');
 
             // A field moved to the other level moves to its list.
             const level = value(editing, 'Level').value;
@@ -362,6 +389,10 @@
         });
         ['Number', 'Formula'].forEach(name => input(name).addEventListener('input', check));
         input('AddToFiling').addEventListener('change', check);
+        input('IsText').addEventListener('change', () => {
+            toggleRecipientOnly();
+            check();
+        });
 
         modalElement.querySelectorAll('[data-insert-function]').forEach(button => button.addEventListener('click', () => {
             const formula = input('Formula');

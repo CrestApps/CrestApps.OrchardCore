@@ -1,0 +1,97 @@
+@model MissingTaxDetailsViewModel
+@using System.Globalization
+@using CrestApps.OrchardCore.Currencies
+@inject CrestApps.OrchardCore.Payroll.Services.PayrollNames Names
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@{
+    var check = Model.Check;
+    var name = check.EmployeeName ?? await Names.StaffAsync(check.StaffMemberId);
+    string Money(decimal value) => string.IsNullOrEmpty(check.Currency) ? value.ToString("N2", CultureInfo.CurrentCulture) : CurrencyScale.FormatForDisplay(value, check.Currency);
+}
+
+<zone Name="Title">
+    <breadcrumb name="PayrollMissingTaxesDetails" title="@T["{0}, paid {1}", name, check.PayDate.ToString("d", CultureInfo.CurrentCulture)]">
+        <breadcrumb-item id="PayrollMissingTaxes" action="Index" controller="MissingTaxes" area="CrestApps.OrchardCore.Payroll">@T["Missing taxes"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<partial name="_MissingTaxNotes" model="check" />
+
+<div class="card mb-3">
+    <div class="card-header">@T["Taxes of pay statement {0}", check.Number]</div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@T["Tax"]</th>
+                        <th scope="col">@T["Paid by"]</th>
+                        <th scope="col" class="text-end">@T["By the rules now"]</th>
+                        <th scope="col" class="text-end">@T["Recorded"]</th>
+                        <th scope="col" class="text-end">@T["In open pay runs"]</th>
+                        <th scope="col" class="text-end">@T["Missing"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tax in check.Taxes)
+                    {
+                        <tr>
+                            <td>
+                                @tax.Name <span class="text-muted small font-monospace">@tax.TaxCode</span>
+                                @if (!tax.CanCorrect)
+                                {
+                                    <div class="small text-muted">@T["The year of this pay is over, so it can no longer be taken from pay: correct the wage statement instead."]</div>
+                                }
+                            </td>
+                            <td>@(tax.Payer == PayLinePayer.Employer ? T["Employer"] : T["Employee"])</td>
+                            <td class="text-end">@Money(tax.Expected)</td>
+                            <td class="text-end">@Money(tax.Recorded)</td>
+                            <td class="text-end">@Money(tax.Planned)</td>
+                            <td class="text-end fw-bold">@Money(tax.Open)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (Model.Decisions.Count > 0)
+{
+    <div class="card mb-3">
+        <div class="card-header">@T["Decisions"]</div>
+        <div class="card-body">
+            <ul class="mb-0">
+                @foreach (var decision in Model.Decisions)
+                {
+                    <li>
+                        @((await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(decision.Utc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture)) · @decision.By:
+                        @(decision.Choice switch
+                        {
+                            PayTaxChoice.TakeFromPay => T["taken from pay in run {0}", decision.RunNumber],
+                            PayTaxChoice.EmployerPays => T["paid by the employer in run {0}", decision.RunNumber],
+                            PayTaxChoice.CorrectionRun => T["paid by the employer in the correction run {0}", decision.RunNumber],
+                            _ => T["left as it is"],
+                        })
+                        @if (!string.IsNullOrEmpty(decision.Note))
+                        {
+                            <span class="text-muted">“@decision.Note”</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@if (Model.Choice is not null)
+{
+    <partial name="_MissingTaxChoice" model="Model.Choice" />
+}
+else
+{
+    <div class="action-bar-bottom">
+        <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-employerId="@check.EmployerId">@T["Back"]</a>
+    </div>
+}

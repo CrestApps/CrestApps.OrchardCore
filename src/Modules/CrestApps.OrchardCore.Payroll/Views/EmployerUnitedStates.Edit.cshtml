@@ -1,0 +1,10 @@
+@model EmployerUnitedStatesViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Form944Years">
+    <label asp-for="Form944Years" class="ocat-label">@T["Years filing Form 944"]</label>
+    <div class="ocat-end">
+        <input asp-for="Form944Years" class="form-control" maxlength="200" placeholder="2026, 2027" />
+        <span asp-validation-for="Form944Years" class="text-danger"></span>
+        <span class="hint">@T["Only years the Internal Revenue Service told the employer in writing to file Form 944 once a year, separated by commas. In every other year it files Form 941 each quarter."]</span>
+    </div>
+</div>
