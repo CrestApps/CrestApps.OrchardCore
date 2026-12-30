@@ -31,7 +31,8 @@ internal sealed class TaxLiabilityPeriodDisplayDriver : DisplayDriver<TaxLiabili
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),
             View("TaxLiabilityPeriod_Tags_SummaryAdmin", period)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
-                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Details:5"));
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Details:5"),
+            View("TaxLiabilityPeriod_Buttons_SummaryAdmin", period).Location("Actions:5"));
     }
 }
 

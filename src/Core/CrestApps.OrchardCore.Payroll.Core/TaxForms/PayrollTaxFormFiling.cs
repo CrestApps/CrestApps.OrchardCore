@@ -64,6 +64,15 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
     public bool HasPersonStatements => Form.HasRecipientStatements;
 
     /// <inheritdoc />
+    [JsonIgnore]
+    public int? DueMonths
+        => Form.GetPayrollSettings().DueMonths ?? (Form.Jurisdiction == "US" || Form.Jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true ? 1 : null);
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    public int? DueDay => Form.GetPayrollSettings().DueDay;
+
+    /// <inheritdoc />
     public async Task PrepareAsync(PayrollFilingContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

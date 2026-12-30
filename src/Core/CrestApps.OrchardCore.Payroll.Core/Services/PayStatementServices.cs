@@ -78,6 +78,30 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
     }
 
     /// <summary>
+    /// Lists what the tax lines of an employer's final statements come to on each day of a span, a line that corrects an
+    /// earlier pay on that pay's day. Read from the index, so no statement is loaded.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="withCorrections">Whether to count the lines that correct an earlier pay, or only the taxes as the pay was first taxed.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The day, the tax's key (<see cref="PayAccumulators.TaxKey"/>), its jurisdiction and the amount in minor units.</returns>
+    public async Task<IReadOnlyList<(DateOnly Day, string Key, string Jurisdiction, long AmountMinor)>> ListTaxAmountsAsync(string employerId, DateOnly from, DateOnly to, bool withCorrections, CancellationToken cancellationToken = default)
+    {
+        var fromDay = PayrollPayStatementLineIndex.DayNumber(from);
+        var toDay = PayrollPayStatementLineIndex.DayNumber(to);
+        var paid = (await Session.QueryIndex<PayrollPayStatementIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, collection: CollectionName).ListAsync(cancellationToken))
+            .ToDictionary(index => index.ItemId, index => index.PayDay, StringComparer.Ordinal);
+        var lines = await Session.QueryIndex<PayrollPayStatementLineIndex>(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay && index.LineType == nameof(PayLineType.Tax), collection: CollectionName).ListAsync(cancellationToken);
+
+        return [.. lines
+            .Where(line => withCorrections || (paid.TryGetValue(line.StatementId, out var payDay) && payDay == line.PayDay))
+            .GroupBy(line => (line.PayDay, line.LineKey, line.Jurisdiction))
+            .Select(group => (new DateOnly(group.Key.PayDay / 10000, group.Key.PayDay / 100 % 100, group.Key.PayDay % 100), group.Key.LineKey, group.Key.Jurisdiction, group.Sum(line => line.AmountMinor)))];
+    }
+
+    /// <summary>
     /// Finds the first pay date of an employer's final statements from one day to another.
     /// </summary>
     /// <param name="employerId">The employer.</param>

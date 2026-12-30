@@ -1,0 +1,6 @@
+@model ShapeViewModel<TaxLiabilityPeriod>
+
+@if (Model.Value.Balance > 0)
+{
+    <a asp-action="Liabilities" asp-controller="PayrollFilings" asp-route-employerId="@Model.Value.EmployerId" asp-route-year="@Model.Value.PeriodStart.Year" asp-route-period="@Model.Value.Key" asp-fragment="record-deposit" class="btn btn-secondary btn-sm">@T["Record a deposit"]</a>
+}

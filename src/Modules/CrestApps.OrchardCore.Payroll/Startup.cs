@@ -179,6 +179,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddDisplayDriver<TaxForm, PayrollTaxFormSettingsDisplayDriver>();
         services.AddTaxFormUsage<PayrollTaxFormUsage>();
         services.AddScoped<PayrollReportReader>();
+        services.AddScoped<DepositScheduleNames>();
         CrestApps.OrchardCore.PersonalData.Core.PersonalDataServiceCollectionExtensions.AddPersonalDataContributor<PayrollPersonalDataContributor>(services);
         services.AddScoped<PayRunApprovalPolicySeeder>();
         services.AddScoped<PayProfileEditTracker>();

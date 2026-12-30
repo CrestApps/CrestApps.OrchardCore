@@ -77,14 +77,14 @@ public sealed class PayrollFilingsTests
         Assert.Equal((7500m, 1m), (w2.Boxes["1"], w2.Boxes["c"]));
 
         // Liabilities: November 400 + 620 + 145 = 1165 with 1000 deposited; December 200 + 372 + 87 = 659; FUTA for the
-        // quarter 30 + 12 = 42, due 31 January.
+        // quarter 30 + 12 = 42, due 31 January, a Sunday.
         var november = liabilities.Single(period => period.Group == TaxLiabilityGroups.Withholding && period.PeriodStart.Month == 11);
         var december = liabilities.Single(period => period.Group == TaxLiabilityGroups.Withholding && period.PeriodStart.Month == 12);
         var unemployment = liabilities.Single(period => period.Group == TaxLiabilityGroups.Unemployment);
 
         Assert.Equal((1165m, 1000m, 165m, new DateOnly(2026, 12, 15)), (november.Owed, november.Deposited, november.Balance, november.DueDate));
         Assert.Equal(659m, december.Owed);
-        Assert.Equal((42m, new DateOnly(2027, 1, 31)), (unemployment.Owed, unemployment.DueDate));
+        Assert.Equal((42m, new DateOnly(2027, 2, 1)), (unemployment.Owed, unemployment.DueDate));
     }
 
     [Fact]
@@ -553,7 +553,13 @@ public sealed class PayrollFilingsTests
 
     private static async Task<CalendarTestHarness> CreateHarnessAsync()
     {
-        var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        var harness = await PayRunTests.CreateHarnessAsync(services =>
+        {
+            services.AddPayrollFilingsCore();
+
+            // Within the quarter of the statements: once it is over, its small taxes may be paid with the return.
+            services.AddSingleton<global::OrchardCore.Modules.ILocalClock>(new CrestApps.OrchardCore.Tests.Doubles.FixedOffsetLocalClock(() => new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc), TimeSpan.Zero));
+        });
 
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941, UnitedStatesTaxForms.Form940, UnitedStatesTaxForms.FormW2);
 

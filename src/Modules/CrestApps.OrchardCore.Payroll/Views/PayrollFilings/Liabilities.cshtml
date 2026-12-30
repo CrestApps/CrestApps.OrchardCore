@@ -1,6 +1,7 @@
 @model PayrollLiabilitiesViewModel
 @using System.Globalization
 @inject Microsoft.Extensions.Options.IOptions<PayrollEmployerOptions> EmployerOptions
+@inject CrestApps.OrchardCore.Payroll.Services.DepositScheduleNames ScheduleNames
 
 <zone Name="Title">
     <breadcrumb name="PayrollLiabilities" title="@T["Liabilities"]" />
@@ -31,6 +32,30 @@ else
 {
     <p class="hint">@T["The payroll taxes the final statements owe, both sides, by deposit period: withholding by the deposit schedule of the employer's registration, unemployment by quarter. Payroll never moves the money: record each deposit you make."]</p>
 
+    @if (Model.Suggestions.Count > 0)
+    {
+        <div class="card mb-3" data-deposit-schedules>
+            <div class="card-header">@T["Deposit schedules for {0}", Model.Year]</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var suggestion in Model.Suggestions)
+                {
+                    <li class="list-group-item">
+                        <div class="fw-semibold">@suggestion.Agency.Name (@suggestion.Agency.Jurisdiction)</div>
+                        <div>@T["The taxes of the pay from {0} to {1} come to {2}: {3}.", suggestion.From.ToString("d", CultureInfo.CurrentCulture), suggestion.To.ToString("d", CultureInfo.CurrentCulture), suggestion.Taxes.ToString("N2", CultureInfo.CurrentCulture), ScheduleNames.Get(suggestion.Schedule)]</div>
+                        @if (suggestion.Differs)
+                        {
+                            <div class="text-warning-emphasis">@T["The deposits here follow another schedule: {0}. Check it with the agency, and change it on the employer's registration if it is wrong.", ScheduleNames.Get(suggestion.Current)]</div>
+                        }
+                        @if (suggestion.MayBeIncomplete)
+                        {
+                            <div class="text-muted small">@T["Pay from before this site ran the payroll isn't counted."]</div>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+
     <form method="post" class="no-multisubmit" data-list-management>
         <admin-list name="PayrollLiabilityPeriods" context="Model.PeriodList"
                     show-select-all="false"
@@ -39,52 +64,65 @@ else
             <admin-list-grid>
                 <admin-list-column name="Name" position="20" title="@T["Period"]" />
                 <admin-list-column name="Details" position="30" title="@T["Owed"]" width="auto" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
             </admin-list-grid>
         </admin-list>
     </form>
 
-    <div class="card my-3">
+    <div class="card my-3" id="record-deposit">
         <div class="card-header">@T["Record a deposit"]</div>
         <div class="card-body">
+            <p class="hint">@T["Make the deposit first, for example in EFTPS or on the state's site. Then keep its date, amount and confirmation number here."]</p>
             <form asp-action="RecordDeposit" method="post" class="row g-2 align-items-end">
                 <input type="hidden" name="NewDeposit.EmployerId" value="@Model.EmployerId" />
-                <div class="col-6 col-md-2">
-                    <label for="NewDeposit_Jurisdiction" class="form-label">@T["Jurisdiction"]</label>
-                    <input id="NewDeposit_Jurisdiction" name="NewDeposit.Jurisdiction" class="form-control text-uppercase" placeholder="US" />
-                </div>
-                <div class="col-6 col-md-2">
-                    <label for="NewDeposit_Group" class="form-label">@T["Taxes"]</label>
-                    <select id="NewDeposit_Group" name="NewDeposit.Group" class="form-select">
-                        <option value="Withholding">@T["Withholding"]</option>
-                        <option value="Unemployment">@T["Unemployment"]</option>
-                        <option value="NonPayrollWithholding">@T["Withholding from other payments"]</option>
+                <input type="hidden" name="NewDeposit.Year" value="@Model.Year" />
+                <div class="col-12 col-lg-6">
+                    <label for="NewDeposit_Period" class="form-label">@T["Deposit for"]</label>
+                    <select id="NewDeposit_Period" name="NewDeposit.Period" asp-items="Model.OpenPeriods" class="form-select">
+                        <option value="">@T["A period entered below"]</option>
                     </select>
                 </div>
-                <div class="col-6 col-md-2">
-                    <label for="NewDeposit_PeriodStart" class="form-label">@T["Period from"]</label>
-                    <input id="NewDeposit_PeriodStart" name="NewDeposit.PeriodStart" type="date" class="form-control" />
-                </div>
-                <div class="col-6 col-md-2">
-                    <label for="NewDeposit_PeriodEnd" class="form-label">@T["Period to"]</label>
-                    <input id="NewDeposit_PeriodEnd" name="NewDeposit.PeriodEnd" type="date" class="form-control" />
-                </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-lg-3">
                     <label for="NewDeposit_Amount" class="form-label">@T["Amount"]</label>
-                    <input id="NewDeposit_Amount" name="NewDeposit.Amount" class="form-control" inputmode="decimal" />
+                    <input id="NewDeposit_Amount" name="NewDeposit.Amount" value="@Model.NewDeposit.Amount" class="form-control" inputmode="decimal" />
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-6 col-lg-3">
                     <label for="NewDeposit_PaidOn" class="form-label">@T["Paid on"]</label>
-                    <input id="NewDeposit_PaidOn" name="NewDeposit.PaidOn" type="date" class="form-control" />
+                    <input id="NewDeposit_PaidOn" name="NewDeposit.PaidOn" type="date" value="@Model.NewDeposit.PaidOn?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" />
                 </div>
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md-6">
                     <label for="NewDeposit_Reference" class="form-label">@T["Confirmation number"]</label>
                     <input id="NewDeposit_Reference" name="NewDeposit.Reference" class="form-control" />
                 </div>
-                <div class="col-12 col-md-2">
-                    <button type="submit" class="btn btn-secondary w-100">@T["Record"]</button>
+                <div class="col-12">
+                    <details>
+                        <summary>@T["Enter another period"]</summary>
+                        <div class="row g-2 mt-1">
+                            <div class="col-6 col-md-3">
+                                <label for="NewDeposit_Jurisdiction" class="form-label">@T["Jurisdiction"]</label>
+                                <input id="NewDeposit_Jurisdiction" name="NewDeposit.Jurisdiction" class="form-control text-uppercase" placeholder="US" />
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label for="NewDeposit_Group" class="form-label">@T["Taxes"]</label>
+                                <select id="NewDeposit_Group" name="NewDeposit.Group" class="form-select">
+                                    <option value="Withholding">@T["Withholding"]</option>
+                                    <option value="Unemployment">@T["Unemployment"]</option>
+                                    <option value="NonPayrollWithholding">@T["Withholding from other payments"]</option>
+                                </select>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label for="NewDeposit_PeriodStart" class="form-label">@T["Period from"]</label>
+                                <input id="NewDeposit_PeriodStart" name="NewDeposit.PeriodStart" type="date" class="form-control" />
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label for="NewDeposit_PeriodEnd" class="form-label">@T["Period to"]</label>
+                                <input id="NewDeposit_PeriodEnd" name="NewDeposit.PeriodEnd" type="date" class="form-control" />
+                            </div>
+                        </div>
+                    </details>
                 </div>
                 <div class="col-12">
-                    <span class="hint">@T["The period's first and last days are the ones shown in the list above."]</span>
+                    <button type="submit" class="btn btn-secondary">@T["Record"]</button>
                 </div>
             </form>
         </div>

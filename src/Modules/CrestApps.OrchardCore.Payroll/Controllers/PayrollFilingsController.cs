@@ -67,7 +67,7 @@ public sealed class PayrollFilingsController : Controller
     }
 
     [Admin("payroll/liabilities", "PayrollLiabilities")]
-    public async Task<IActionResult> Liabilities(string employerId, int? year)
+    public async Task<IActionResult> Liabilities(string employerId, int? year, string period = null)
     {
         var (employers, employer) = await _picker.PickAsync(User, PayrollPermissions.ManagePayrollFilings, employerId, HttpContext.RequestAborted);
 
@@ -80,10 +80,23 @@ public sealed class PayrollFilingsController : Controller
         var periods = employer is null ? [] : await _liabilities.ListAsync(employer.ItemId, new DateOnly(chosenYear, 1, 1), new DateOnly(chosenYear, 12, 31), HttpContext.RequestAborted);
         var deposits = employer is null ? [] : await _deposits.ListAsync(employer.ItemId, new DateOnly(chosenYear, 1, 1), new DateOnly(chosenYear + 1, 1, 31), HttpContext.RequestAborted);
 
+        var chosen = periods.FirstOrDefault(candidate => candidate.Key == period);
+
         return View(new PayrollLiabilitiesViewModel
         {
             EmployerId = employer?.ItemId,
             Year = chosenYear,
+            NewDeposit = new TaxDepositViewModel
+            {
+                Period = chosen?.Key,
+                Amount = chosen?.Balance.ToString("0.00", CultureInfo.InvariantCulture),
+                PaidOn = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
+            },
+            OpenPeriods = [.. periods.Where(candidate => candidate.Balance > 0).Select(candidate => new SelectListItem(
+                S["{0}, {1} to {2}: {3} left", candidate.AgencyName ?? candidate.Jurisdiction, candidate.PeriodStart.ToString("d", CultureInfo.CurrentCulture), candidate.PeriodEnd.ToString("d", CultureInfo.CurrentCulture), candidate.Balance.ToString("N2", CultureInfo.CurrentCulture)],
+                candidate.Key,
+                candidate == chosen))],
+            Suggestions = employer is null ? [] : await _liabilities.SuggestSchedulesAsync(employer.ItemId, chosenYear, HttpContext.RequestAborted),
             Employers = PayrollEmployerPicker.Options(employers, employer?.ItemId),
             EmployerFilter = await _picker.BuildAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Field),
             Periods = periods,
@@ -97,7 +110,7 @@ public sealed class PayrollFilingsController : Controller
     [Admin("payroll/liabilities/deposits", "PayrollLiabilitiesDeposit")]
     public async Task<IActionResult> RecordDeposit([Bind(Prefix = nameof(PayrollLiabilitiesViewModel.NewDeposit))] TaxDepositViewModel model)
     {
-        if (string.IsNullOrEmpty(model?.EmployerId) || await _employers.FindByIdAsync(model.EmployerId) is not { } employer)
+        if (string.IsNullOrEmpty(model?.EmployerId) || model.Year is < 0 or > 9999 || await _employers.FindByIdAsync(model.EmployerId) is not { } employer)
         {
             return NotFound();
         }
@@ -110,10 +123,27 @@ public sealed class PayrollFilingsController : Controller
         var deposit = await _deposits.NewAsync();
 
         deposit.EmployerId = employer.ItemId;
-        deposit.Jurisdiction = model.Jurisdiction?.Trim().ToUpperInvariant();
-        deposit.Group = model.Group is TaxLiabilityGroups.Unemployment or TaxLiabilityGroups.NonPayrollWithholding ? model.Group : TaxLiabilityGroups.Withholding;
-        deposit.PeriodStart = model.PeriodStart ?? default;
-        deposit.PeriodEnd = model.PeriodEnd ?? default;
+
+        if (!string.IsNullOrEmpty(model.Period) && model.Year > 0)
+        {
+            // One of the periods listed, so its agency, group and days are the ones shown.
+            var period = (await _liabilities.ListAsync(employer.ItemId, new DateOnly(model.Year, 1, 1), new DateOnly(model.Year, 12, 31), HttpContext.RequestAborted))
+                .FirstOrDefault(candidate => candidate.Key == model.Period);
+
+            deposit.Jurisdiction = period?.Jurisdiction;
+            deposit.Group = period?.Group ?? TaxLiabilityGroups.Withholding;
+            deposit.Agency = period?.Agency;
+            deposit.PeriodStart = period?.PeriodStart ?? default;
+            deposit.PeriodEnd = period?.PeriodEnd ?? default;
+        }
+        else
+        {
+            deposit.Jurisdiction = model.Jurisdiction?.Trim().ToUpperInvariant();
+            deposit.Group = model.Group is TaxLiabilityGroups.Unemployment or TaxLiabilityGroups.NonPayrollWithholding ? model.Group : TaxLiabilityGroups.Withholding;
+            deposit.PeriodStart = model.PeriodStart ?? default;
+            deposit.PeriodEnd = model.PeriodEnd ?? default;
+        }
+
         deposit.Amount = decimal.TryParse(model.Amount?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) ? amount : 0;
         deposit.PaidOn = model.PaidOn ?? default;
         deposit.Reference = string.IsNullOrWhiteSpace(model.Reference) ? null : model.Reference.Trim();

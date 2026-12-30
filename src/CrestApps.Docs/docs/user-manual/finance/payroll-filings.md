@@ -25,14 +25,28 @@ The video prepares a quarterly form, marks it as filed, amends it and prepares t
 <YouTube video="payroll-liabilities-and-deposits" title="Video overview of tax liabilities and deposits" />
 
 1. Open **Payroll** → **Liabilities and filings** → **Liabilities**, choose the year (with Multiple Employers on, the employer first), and choose **Show**.
-2. Each row is a deposit period of the agency the taxes are paid to: what the employees' and the employer's taxes owe, what you deposited, and what is left with its due date. A tax another agency collects is in that agency's row, such as a province's tax in the CRA's (CA). Withholding follows the **Deposits** schedule of the employer's registration: monthly, semi-weekly, quarterly or yearly, or for a Canadian remitter quarterly by the 15th, twice a month or four times a month. US unemployment taxes are by quarter. Backup withholding from contractors' payments is its own row, **Withholding from other payments**: record its deposits with that choice under **Taxes**.
+2. Each row is a deposit period of the agency the taxes are paid to: what the employees' and the employer's taxes owe, what you deposited, and what is left with its due date. A tax another agency collects is in that agency's row, such as a province's tax in the CRA's (CA). Withholding follows the **Deposits** schedule of the employer's registration: monthly, semi-weekly, quarterly or yearly, one a state has of its own, or for a Canadian remitter quarterly by the 15th, twice a month or four times a month. US unemployment taxes are by quarter. Backup withholding from contractors' payments is its own row, **Withholding from other payments**: record its deposits with that choice under **Taxes**.
 
 <YouTube video="payroll-liabilities-and-deposits" title="Video of deposit schedules" start={92} end={136} />
-3. After you make a deposit, enter it under **Record a deposit**: the jurisdiction, the taxes, the period's first and last days as shown in the list, the amount, the day you paid and the confirmation number. The row shows it as paid once the deposits cover it. A deposit counts toward a row only when its **Period from** is the row's first day. The deposits are listed under the form: choose **Delete** in a deposit's menu to remove a wrong one.
+3. After you make a deposit, choose **Record a deposit** on its row. The form below the list opens with the period and the amount left filled in: enter the day you paid and the confirmation number, then choose **Record**. The row shows it as paid once the deposits cover it. For a period that isn't in the list, open **Enter another period** and give the jurisdiction, the taxes and the period's first and last days. The deposits are listed under the form: choose **Delete** in a deposit's menu to remove a wrong one.
 
 <YouTube video="payroll-liabilities-and-deposits" title="Video of recording a deposit" start={188} end={252} />
 
 A deposit counted in a filed return can't be deleted; amend the return instead.
+
+The due date follows the agency's rules, and a mark on the row says when one of them changed it:
+
+- **Next working day**: the taxes of a deposit period came to 100,000 or more. From then on, a monthly depositor is a semi-weekly one for the rest of the year and the next.
+- **With the return**: the taxes are small enough to be paid with the quarter's return.
+- **Carried over**: federal unemployment tax of 500 or less waits for a later quarter, or for the year's return.
+
+A state's paid leave or other agency with its own bill has its own row. A few of them show an amount with no due date: follow their bill.
+
+**Deposit schedules** at the top adds up the taxes an agency looks back to and says which schedule they come to for the year. When your deposits follow another one, check it with the agency, then change **Deposits** on the employer's registration. Pay from before this site ran the payroll isn't counted, and the card says so.
+
+### See what is due
+
+With Calendars on, the deposits left to make and the forms left to file are on your calendar on the day they are due. A deposit leaves it once it is recorded, and a form once it is marked as filed. You also get a notification 5 days before; choose how you get it in your profile under **Payroll taxes due**.
 
 The forms are tax forms you can change or add to under **Commerce** → **Taxation** → **Tax forms**: see [Tax forms](tax-forms.md).
 

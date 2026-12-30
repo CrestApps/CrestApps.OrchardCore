@@ -3,6 +3,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
@@ -52,6 +53,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private readonly bool _multipleEmployers;
     private IReadOnlyList<IncomeTaxRule> _rules;
 
+    private readonly DepositScheduleNames _scheduleNames;
+
     internal readonly IStringLocalizer S;
 
     public EmployerDisplayDriver(
@@ -66,6 +69,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IOptions<PayrollEmployerOptions> employerOptions,
         IOptions<IncomeTaxCoverageOptions> coverage,
         ILocalClock localClock,
+        DepositScheduleNames scheduleNames,
         IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
         _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
@@ -79,6 +83,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         _categories = categories?.Value ?? new IncomeTaxCategoryOptions();
         _localizerFactory = localizerFactory;
         _clock = clock;
+        _scheduleNames = scheduleNames;
         S = stringLocalizer;
     }
 
@@ -521,16 +526,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 
     private List<SelectListItem> DepositOptions(Employer employer)
     {
-        List<SelectListItem> options =
-        [
-            new(S["Monthly"], DepositSchedules.Monthly),
-            new(S["Semi-weekly (US)"], DepositSchedules.SemiWeekly),
-            new(S["Quarterly"], DepositSchedules.Quarterly),
-            new(S["Quarterly, by the 15th (Canada)"], DepositSchedules.QuarterlyMidMonth),
-            new(S["Twice a month (Canada)"], DepositSchedules.TwiceMonthly),
-            new(S["Four times a month (Canada)"], DepositSchedules.FourTimesMonthly),
-            new(S["Once a year"], DepositSchedules.Annual),
-        ];
+        var options = _scheduleNames.Options();
 
         // A schedule saved by a recipe that isn't one of these stays choosable.
         foreach (var frequency in employer.Registrations.Select(registration => registration.DepositFrequency))

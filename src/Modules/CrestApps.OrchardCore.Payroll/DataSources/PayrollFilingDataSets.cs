@@ -43,6 +43,7 @@ public sealed class TaxLiabilitiesDataSet : RecordDataSet<TaxLiabilityRow>, IPay
         AddField("EmployerName", S["Employer"], DataFieldType.Text, row => row.EmployerName, group);
         AddField("Jurisdiction", S["Jurisdiction"], DataFieldType.Text, row => row.Period.Jurisdiction, group);
         AddField("Group", S["Taxes"], DataFieldType.Text, row => row.Period.Group, group);
+        AddField("Agency", S["Paid to"], DataFieldType.Text, row => row.Period.AgencyName, group);
         AddField("Schedule", S["Deposit schedule"], DataFieldType.Text, row => row.Period.Schedule, group);
         AddField("PeriodStart", S["Period start"], DataFieldType.Date, row => row.Period.PeriodStart.ToDateTime(TimeOnly.MinValue), group);
         AddField("PeriodEnd", S["Period end"], DataFieldType.Date, row => row.Period.PeriodEnd.ToDateTime(TimeOnly.MinValue), group);
