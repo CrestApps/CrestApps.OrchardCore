@@ -170,7 +170,7 @@ public sealed class MissingTaxesController : Controller
 
         // Recording taxes prepares a pay run; leaving them doesn't.
         if (!await _scope.AuthorizeAsync(User, PayrollPermissions.ManagePayrollFilings, employer.ItemId)
-            || (model.Choice != PayTaxChoice.Leave && !await _scope.AuthorizeAsync(User, PayrollPermissions.PreparePayRuns, employer.ItemId)))
+            || !await _scope.AuthorizeAsync(User, model.Choice == PayTaxChoice.Leave ? PayrollPermissions.ManagePayrollFilings : PayrollPermissions.PreparePayRuns, employer.ItemId))
         {
             return Forbid();
         }

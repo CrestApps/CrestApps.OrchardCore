@@ -133,44 +133,44 @@ public static class UnitedStatesStateFormulaKeys
 /// </remarks>
 public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithholdingMethod
 {
-    private static readonly LocalizationSource _displayName = Text("United States state formula");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("United States state formula");
 
     private static readonly IReadOnlyList<IncomeTaxWithholdingInput> _tables =
     [
-        new(UnitedStatesStateFormulaKeys.Brackets, Text("Brackets of a year's taxable wages"), Required: false),
+        new(UnitedStatesStateFormulaKeys.Brackets, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Brackets of a year's taxable wages"), Required: false),
     ];
 
     private static readonly IReadOnlyList<IncomeTaxWithholdingInput> _parameters =
     [
-        new(UnitedStatesStateFormulaKeys.Rate, Text("Rate (percent), when there are no brackets"), Required: false),
-        new(UnitedStatesStateFormulaKeys.NoCertificateRate, Text("Rate (percent) with no certificate on file"), Required: false),
-        new(UnitedStatesStateFormulaKeys.DefaultChosenRate, Text("Rate (percent) when the person chose none"), Required: false),
-        new(UnitedStatesStateFormulaKeys.NoTaxThreshold, Text("Yearly wages at or under which nothing is withheld"), Required: false),
-        new(UnitedStatesStateFormulaKeys.NoTaxBelow, Text("Yearly wages under which nothing is withheld"), Required: false),
-        new(UnitedStatesStateFormulaKeys.StandardDeduction, Text("Standard deduction"), Required: false),
-        new(UnitedStatesStateFormulaKeys.PersonalExemption, Text("Personal exemption"), Required: false),
-        new(UnitedStatesStateFormulaKeys.PercentDeduction, Text("Deduction as a percent of wages"), Required: false),
-        new(UnitedStatesStateFormulaKeys.PercentDeductionMinimum, Text("Least percent deduction"), Required: false),
-        new(UnitedStatesStateFormulaKeys.PercentDeductionMaximum, Text("Most percent deduction"), Required: false),
-        new(UnitedStatesStateFormulaKeys.PercentDeductionFromAllowances, Text("Allowances needed for the percent deduction"), Required: false),
-        new(UnitedStatesStateFormulaKeys.DeductedTaxesLimit, Text("Most of the deducted taxes a year"), Required: false),
-        new(UnitedStatesStateFormulaKeys.Allowance, Text("Each allowance lowers the wages by"), Required: false),
-        new(UnitedStatesStateFormulaKeys.FirstAllowance, Text("Each first allowance lowers the wages by"), Required: false),
-        new(UnitedStatesStateFormulaKeys.FirstAllowances, Text("Number of first allowances"), Required: false),
-        new(UnitedStatesStateFormulaKeys.MidpointRange, Text("Range whose middle replaces the taxable wages"), Required: false),
-        new(UnitedStatesStateFormulaKeys.MidpointBelow, Text("Taxable wages from which the exact amount is used"), Required: false),
-        new(UnitedStatesStateFormulaKeys.RoundTaxTo, Text("The year's tax is rounded to"), Required: false),
-        new(UnitedStatesStateFormulaKeys.AddedTax, Text("Added to the year's tax"), Required: false),
-        new(UnitedStatesStateFormulaKeys.Recapture, Text("Recaptured from high wages"), Required: false),
-        new(UnitedStatesStateFormulaKeys.CreditShare, Text("Part of the year's tax credited (a fraction)"), Required: false),
-        new(UnitedStatesStateFormulaKeys.Credit, Text("Credit against the year's tax"), Required: false),
-        new(UnitedStatesStateFormulaKeys.AllowanceCredit, Text("Each allowance lowers the tax by"), Required: false),
-        new(UnitedStatesStateFormulaKeys.MinimumCheckRate, Text("Percent of wages under which a least amount is checked"), Required: false),
-        new(UnitedStatesStateFormulaKeys.MinimumShare, Text("Least amount, as a percent of the tax with the allowances below"), Required: false),
-        new(UnitedStatesStateFormulaKeys.MinimumAllowances, Text("Allowances of the least amount"), Required: false),
-        new(UnitedStatesStateFormulaKeys.RoundTo, Text("The pay's tax is rounded to"), Required: false),
-        new(UnitedStatesStateFormulaKeys.RoundDown, Text("Cut off instead of rounded (1 for yes)"), Required: false),
-        new(UnitedStatesStateFormulaKeys.ReadsFederalForm, Text("Reads the federal Form W-4 (1 for yes)"), Required: false),
+        new(UnitedStatesStateFormulaKeys.Rate, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Rate (percent), when there are no brackets"), Required: false),
+        new(UnitedStatesStateFormulaKeys.NoCertificateRate, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Rate (percent) with no certificate on file"), Required: false),
+        new(UnitedStatesStateFormulaKeys.DefaultChosenRate, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Rate (percent) when the person chose none"), Required: false),
+        new(UnitedStatesStateFormulaKeys.NoTaxThreshold, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Yearly wages at or under which nothing is withheld"), Required: false),
+        new(UnitedStatesStateFormulaKeys.NoTaxBelow, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Yearly wages under which nothing is withheld"), Required: false),
+        new(UnitedStatesStateFormulaKeys.StandardDeduction, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Standard deduction"), Required: false),
+        new(UnitedStatesStateFormulaKeys.PersonalExemption, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Personal exemption"), Required: false),
+        new(UnitedStatesStateFormulaKeys.PercentDeduction, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Deduction as a percent of wages"), Required: false),
+        new(UnitedStatesStateFormulaKeys.PercentDeductionMinimum, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Least percent deduction"), Required: false),
+        new(UnitedStatesStateFormulaKeys.PercentDeductionMaximum, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Most percent deduction"), Required: false),
+        new(UnitedStatesStateFormulaKeys.PercentDeductionFromAllowances, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Allowances needed for the percent deduction"), Required: false),
+        new(UnitedStatesStateFormulaKeys.DeductedTaxesLimit, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Most of the deducted taxes a year"), Required: false),
+        new(UnitedStatesStateFormulaKeys.Allowance, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Each allowance lowers the wages by"), Required: false),
+        new(UnitedStatesStateFormulaKeys.FirstAllowance, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Each first allowance lowers the wages by"), Required: false),
+        new(UnitedStatesStateFormulaKeys.FirstAllowances, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Number of first allowances"), Required: false),
+        new(UnitedStatesStateFormulaKeys.MidpointRange, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Range whose middle replaces the taxable wages"), Required: false),
+        new(UnitedStatesStateFormulaKeys.MidpointBelow, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Taxable wages from which the exact amount is used"), Required: false),
+        new(UnitedStatesStateFormulaKeys.RoundTaxTo, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("The year's tax is rounded to"), Required: false),
+        new(UnitedStatesStateFormulaKeys.AddedTax, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Added to the year's tax"), Required: false),
+        new(UnitedStatesStateFormulaKeys.Recapture, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Recaptured from high wages"), Required: false),
+        new(UnitedStatesStateFormulaKeys.CreditShare, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Part of the year's tax credited (a fraction)"), Required: false),
+        new(UnitedStatesStateFormulaKeys.Credit, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Credit against the year's tax"), Required: false),
+        new(UnitedStatesStateFormulaKeys.AllowanceCredit, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Each allowance lowers the tax by"), Required: false),
+        new(UnitedStatesStateFormulaKeys.MinimumCheckRate, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Percent of wages under which a least amount is checked"), Required: false),
+        new(UnitedStatesStateFormulaKeys.MinimumShare, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Least amount, as a percent of the tax with the allowances below"), Required: false),
+        new(UnitedStatesStateFormulaKeys.MinimumAllowances, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Allowances of the least amount"), Required: false),
+        new(UnitedStatesStateFormulaKeys.RoundTo, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("The pay's tax is rounded to"), Required: false),
+        new(UnitedStatesStateFormulaKeys.RoundDown, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Cut off instead of rounded (1 for yes)"), Required: false),
+        new(UnitedStatesStateFormulaKeys.ReadsFederalForm, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Reads the federal Form W-4 (1 for yes)"), Required: false),
     ];
 
     /// <inheritdoc />
@@ -240,15 +240,14 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
         return Math.Max(0m, formula.Round(tax) - Math.Max(0m, context.Amount(UnitedStatesStateCertificates.Fields.ReducedWithholding)));
     }
 
-    private static LocalizationSource Text(string text)
-        => LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>(text);
-
     // The inputs of the method, then each narrowed name the rule gives a value for (one status, one count).
+#pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
     private static List<IncomeTaxWithholdingInput> WithNarrowed(IReadOnlyList<IncomeTaxWithholdingInput> inputs, IEnumerable<string> keys)
         => [.. inputs, .. (keys ?? [])
             .Where(key => inputs.All(input => !string.Equals(input.Key, key, StringComparison.Ordinal)))
             .Order(StringComparer.Ordinal)
-            .Select(key => new IncomeTaxWithholdingInput(key, Text(key), Required: false))];
+            .Select(key => new IncomeTaxWithholdingInput(key, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>(key), Required: false))];
+#pragma warning restore OCLOC103
 
     // One calculation: the certificate read once, and the most specific amount for it.
     private sealed class Formula
