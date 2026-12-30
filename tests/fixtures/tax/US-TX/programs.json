@@ -1,0 +1,86 @@
+{
+  "jurisdiction": "US-TX",
+  "sources": [
+    {
+      "id": "us-tx-rates",
+      "agency": "Texas Workforce Commission",
+      "title": "Unemployment insurance tax rates",
+      "edition": "2026",
+      "url": "https://www.twc.texas.gov/programs/unemployment-tax/tax-rates",
+      "sha256": "dfe68d6c60ee6bc61792166a6f7f98976f43d893edc0a1f513d023f8bd9b9078",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-tx-your-rates-2026",
+      "agency": "Texas Workforce Commission",
+      "title": "Your 2026 tax rates",
+      "edition": "2026",
+      "url": "https://www.twc.texas.gov/programs/unemployment-tax/your-tax-rates",
+      "sha256": "9836779061414463c6d7aa49c38e308ec503d1a4f0bdc87774d2b3041d9ea739",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-tx-txus",
+      "agency": "Texas Workforce Commission",
+      "title": "Texas Unemployment System (TxUS) announcement",
+      "edition": "undated web page",
+      "url": "https://www.twc.texas.gov/programs/unemployment-tax/texas-unemployment-system-txus-announcement",
+      "sha256": "af5969131a9025f2b1e079be13751fa1cfa48b4e6df652b22e23a3137a7a4ad9",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "2027 rates are not published yet: checked again on December 30, 2026, the agency's rate pages still show 2026 only. The page says the $9,000 base is set by statute, without naming 2027."
+  ],
+  "unemployment": {
+    "agency": "Texas Workforce Commission",
+    "years": {
+      "2026": {
+        "wageBase": 9000,
+        "source": "us-tx-rates",
+        "page": 1,
+        "newEmployerRate": 0.027,
+        "rateNote": "Entry-level rate for all industry groups in 2026. Range 0.32% to 6.32%."
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Employment and Training Investment Assessment",
+        "code": "ETIA",
+        "rate": 0.001,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-tx-your-rates-2026",
+        "includedInNewEmployerRate": true,
+        "note": "One of the five parts of the effective rate; the replenishment rate is reduced by the same amount."
+      },
+      {
+        "name": "Obligation Assessment, interest tax rate",
+        "code": "OA",
+        "rate": 0.0001,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-tx-your-rates-2026",
+        "includedInNewEmployerRate": null,
+        "note": "2026: bond part 0.00%, interest part 0.01%."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "ICESA, CSV, XML or EFW2 in the new TxUS system.",
+    "source": "us-tx-txus"
+  }
+}

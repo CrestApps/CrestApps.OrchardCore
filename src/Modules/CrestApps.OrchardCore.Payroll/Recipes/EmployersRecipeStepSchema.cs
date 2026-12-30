@@ -40,6 +40,23 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                 ("RecordedUtc", Text("When it was recorded; omit it for now.")))
             .Required("Jurisdiction", "Reason", "LastDay");
 
+        var headcount = new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("Jurisdiction", Text("The jurisdiction, such as US-WA, or a country for the whole business.")),
+                ("EffectiveFrom", Text("The first pay date the number applies to, yyyy-MM-dd.")),
+                ("Employees", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The number of people, counted the way the agency counts them.")))
+            .Required("Jurisdiction", "EffectiveFrom", "Employees");
+
+        var plan = new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("Program", Text("The program it replaces, as the income tax rule names it, such as US-CT-PFML, or a tax code.")),
+                ("Approval", Text("The approval, such as its number, or the insurer.")),
+                ("EffectiveFrom", Text("The first pay date it covers, yyyy-MM-dd.")),
+                ("EffectiveTo", Text("The last pay date it covers, yyyy-MM-dd, or null.")))
+            .Required("Program", "Approval", "EffectiveFrom");
+
         var registration = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
@@ -78,6 +95,8 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                             ("Registrations", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(registration).Description("The employer's tax registrations.")),
                             ("TaxValues", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(taxValue).Description("The values the agencies assigned the employer for taxes whose rule takes each payer's own value, by tax code: an unemployment insurance rate or a reduced EI multiplier.")),
                             ("TaxExceptions", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(exception).Description("The taxes calculated outside this site until a day: a pay run that misses one shows a warning instead of stopping.")),
+                            ("Headcounts", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(headcount).Description("How many people the employer has in a jurisdiction, for contributions that go by its size.")),
+                            ("PrivatePlans", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(plan).Description("The approved private plans that replace a state's program.")),
                             ("WorkJurisdictions", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax jurisdictions where the employer's people work when their pay profile names no work site team (or the team has none), such as US-MI and US-MI-DETROIT.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "Inactive").Description("Whether the employer runs payroll.")))
                         .Required("Name")

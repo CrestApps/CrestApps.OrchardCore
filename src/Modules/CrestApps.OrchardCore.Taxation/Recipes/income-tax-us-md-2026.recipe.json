@@ -1,0 +1,237 @@
+{
+  "name": "IncomeTaxUnitedStatesMaryland2026",
+  "displayName": "United States Income Tax: Maryland for 2026",
+  "description": "Adds Maryland's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MD. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "maryland"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "48g3jzdjkk66tdcs42rvbkkgg9",
+          "Name": "Maryland income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 100000,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 125000,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": 150000,
+              "Rate": 0.0525,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 250000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 500000,
+              "Rate": 0.0575,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.0625,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4raqydyddne1b0306vkant4x4c",
+          "Name": "Maryland income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 150000,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 175000,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 175000,
+              "Maximum": 225000,
+              "Rate": 0.0525,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 225000,
+              "Maximum": 300000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 300000,
+              "Maximum": 600000,
+              "Rate": 0.0575,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 600000,
+              "Maximum": 1200000,
+              "Rate": 0.0625,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1200000,
+              "Maximum": null,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "45rpp9hrhq6v1ddfx5ar1sy7xa",
+          "Name": "Maryland income tax 2026-01-01 Brackets.NonreciprocalState",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": null,
+              "Rate": 0.033,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4g9yavzah8z4q451z117y4ja5g",
+          "TaxCode": "US-MD-SIT",
+          "Name": "Maryland income tax",
+          "Jurisdiction": "US-MD",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets.Single": "48g3jzdjkk66tdcs42rvbkkgg9",
+            "Brackets.Married": "4raqydyddne1b0306vkant4x4c",
+            "Brackets.NonreciprocalState": "45rpp9hrhq6v1ddfx5ar1sy7xa"
+          },
+          "Parameters": {
+            "LocalRate.NonreciprocalState": 0,
+            "StandardDeduction/52": 65.38,
+            "Allowance:Exemptions/52": 61.54,
+            "NoTaxBelow/52": 96,
+            "StandardDeduction/26": 130.76,
+            "Allowance:Exemptions/26": 123.08,
+            "NoTaxBelow/26": 192,
+            "StandardDeduction/24": 141.66,
+            "Allowance:Exemptions/24": 133.33,
+            "NoTaxBelow/24": 208,
+            "StandardDeduction/12": 283.33,
+            "Allowance:Exemptions/12": 266.67,
+            "NoTaxBelow/12": 417,
+            "StandardDeduction/1": 3400,
+            "Allowance:Exemptions/1": 3200,
+            "NoTaxBelow/1": 5000,
+            "StandardDeduction": 3400,
+            "NoTaxBelow": 5000,
+            "RoundDown": 1,
+            "LocalRate": 2.25,
+            "Allowance:Exemptions": 3200,
+            "LocalRate.NONRESIDENT": 2.25,
+            "LocalRate.Allegany County": 3.2,
+            "LocalRate.Anne Arundel County": 3.2,
+            "LocalRate.Baltimore County": 3.2,
+            "LocalRate.Baltimore City": 3.2,
+            "LocalRate.Calvert County": 3.2,
+            "LocalRate.Caroline County": 3.2,
+            "LocalRate.Carroll County": 3.03,
+            "LocalRate.Cecil County": 2.74,
+            "LocalRate.Charles County": 3.03,
+            "LocalRate.Dorchester County": 3.3,
+            "LocalRate.Frederick County": 3.2,
+            "LocalRate.Garrett County": 2.65,
+            "LocalRate.Harford County": 3.06,
+            "LocalRate.Howard County": 3.2,
+            "LocalRate.Kent County": 3.3,
+            "LocalRate.Montgomery County": 3.2,
+            "LocalRate.Prince George’s County": 3.2,
+            "LocalRate.Queen Anne’s County": 3.2,
+            "LocalRate.St. Mary’s County": 3.2,
+            "LocalRate.Somerset County": 3.2,
+            "LocalRate.Talbot County": 2.4,
+            "LocalRate.Washington County": 2.95,
+            "LocalRate.Wicomico County": 3.2,
+            "LocalRate.Worcester County": 2.25
+          },
+          "SourceId": "us-md-guide-2026",
+          "SourcePage": "6, 8, 10-42",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

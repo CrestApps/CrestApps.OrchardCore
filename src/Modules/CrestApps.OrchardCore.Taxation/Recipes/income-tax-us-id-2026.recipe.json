@@ -1,0 +1,57 @@
+{
+  "name": "IncomeTaxUnitedStatesIdaho2026",
+  "displayName": "United States Income Tax: Idaho for 2026",
+  "description": "Adds Idaho's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-ID. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "idaho"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "462pxpm8q0zac674ghx1b7q0ac",
+          "TaxCode": "US-ID-SIT",
+          "Name": "Idaho income tax",
+          "Jurisdiction": "US-ID",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5.3,
+          "Parameters": {
+            "Rate": 5.3,
+            "StandardDeduction": 16100,
+            "StandardDeduction.Married": 32200,
+            "RoundTo": 1
+          },
+          "SourceId": "us-id-epb00744-2026",
+          "SourcePage": "1-3",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

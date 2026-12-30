@@ -1,0 +1,24 @@
+[
+  {
+    "page": 8,
+    "text": "Employee claims M-2 on Form A-4, weekly wages 850.00, federal withholding 35.19 a week",
+    "period": "weekly",
+    "wages": 850,
+    "federalTaxWithheld": 35.19,
+    "certificate": {
+      "WithholdingStatus": "M",
+      "Dependents": 2
+    },
+    "expected": 29.59,
+    "intermediate": {
+      "grossIncome": 44200,
+      "standardDeduction": 5000,
+      "annualFederalTax": 1830,
+      "personalExemption": 3000,
+      "dependents": 2000,
+      "totalDeductions": 11830,
+      "taxableAmount": 32370,
+      "annualTax": 1538.5
+    }
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "source": "us-de-employers-guide",
+  "sources": {
+    "daily": "us-de-table-daily",
+    "weekly": "us-de-table-weekly",
+    "biweekly": "us-de-table-biweekly",
+    "semimonthly": "us-de-table-semimonthly",
+    "monthly": "us-de-table-monthly"
+  },
+  "cells": 4680,
+  "wageInBracket": "middle",
+  "rounding": "Not stated; amounts are to the cent",
+  "page": 1,
+  "notes": "One document per payroll period, pages are those of that document. The tables have no filing status: they hold the 3,250 standard deduction of single and of married filing separately (guide, section 17); married filing jointly (6,500) needs the formula. 'middle' is not stated: every cell equals the guide's formula at the middle of the bracket, daily with 300 periods. 'at least' / 'but less than'; the tables stop (weekly at 2,425, biweekly 5,050, semimonthly 5,300, monthly 10,200, daily 410) without a rule for higher wages. The same tables serve 2027 until the guide changes."
+}

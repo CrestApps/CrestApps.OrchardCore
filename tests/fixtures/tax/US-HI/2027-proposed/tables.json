@@ -1,0 +1,131 @@
+{
+  "source": "us-hi-proposed-2027",
+  "cells": 119240,
+  "wageInBracket": "not stated; every cell equals the alternative method (Part 2) at the middle of the bracket",
+  "rounding": "not stated; every cell equals the formula rounded to the nearest dollar, half up",
+  "page": "14-492",
+  "notes": "PROPOSED, NOT IN FORCE on 2026-12-30. Same layout as 2026. page = page of the PDF file; the printed number is H-(page - 1). Semimonthly and daily tables were checked too but are not written, because of their size.",
+  "openTop": [
+    {
+      "period": "weekly",
+      "status": "single",
+      "over": 10000,
+      "rateOnExcess": 0.13,
+      "page": 37
+    },
+    {
+      "period": "weekly",
+      "status": "married",
+      "over": 20000,
+      "rateOnExcess": 0.13,
+      "page": 70
+    },
+    {
+      "period": "biweekly",
+      "status": "single",
+      "over": 20000,
+      "rateOnExcess": 0.13,
+      "page": 105
+    },
+    {
+      "period": "biweekly",
+      "status": "married",
+      "over": 40000,
+      "rateOnExcess": 0.13,
+      "page": 170
+    },
+    {
+      "period": "semimonthly",
+      "status": "single",
+      "over": 22000,
+      "rateOnExcess": 0.13,
+      "page": 239
+    },
+    {
+      "period": "semimonthly",
+      "status": "married",
+      "over": 43000,
+      "rateOnExcess": 0.13,
+      "page": 306
+    },
+    {
+      "period": "monthly",
+      "status": "single",
+      "over": 43000,
+      "rateOnExcess": 0.13,
+      "page": 363
+    },
+    {
+      "period": "monthly",
+      "status": "married",
+      "over": 85000,
+      "rateOnExcess": 0.13,
+      "page": 475
+    },
+    {
+      "period": "daily",
+      "status": "single",
+      "over": 1500,
+      "rateOnExcess": 0.13,
+      "page": 481
+    },
+    {
+      "period": "daily",
+      "status": "married",
+      "over": 3000,
+      "rateOnExcess": 0.13,
+      "page": 492
+    }
+  ],
+  "tables": [
+    {
+      "file": "weekly-single.csv",
+      "cells": 5456,
+      "pages": [
+        14,
+        37
+      ]
+    },
+    {
+      "file": "weekly-married.csv",
+      "cells": 10956,
+      "pages": [
+        38,
+        70
+      ]
+    },
+    {
+      "file": "biweekly-single.csv",
+      "cells": 10912,
+      "pages": [
+        71,
+        105
+      ]
+    },
+    {
+      "file": "biweekly-married.csv",
+      "cells": 21912,
+      "pages": [
+        106,
+        170
+      ]
+    },
+    {
+      "file": "monthly-single.csv",
+      "cells": 23452,
+      "pages": [
+        307,
+        363
+      ]
+    },
+    {
+      "file": "monthly-married.csv",
+      "cells": 46552,
+      "pages": [
+        364,
+        475
+      ]
+    }
+  ],
+  "inForce": false
+}

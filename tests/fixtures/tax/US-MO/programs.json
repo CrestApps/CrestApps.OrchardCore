@@ -1,0 +1,70 @@
+{
+  "jurisdiction": "US-MO",
+  "sources": [
+    {
+      "id": "us-mo-rates",
+      "agency": "Missouri Department of Labor and Industrial Relations, Division of Employment Security",
+      "title": "Tax rates (new employer rates 2023 to 2027 and taxable wage base)",
+      "edition": "2026 and 2027",
+      "url": "https://labor.mo.gov/des/employers/tax-rates",
+      "sha256": "aa3bcfa4bf8ac386ca668cc064ab634e295c9988dfeed82a74cb8374c7e557af",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-mo-report",
+      "agency": "Missouri Department of Labor and Industrial Relations, Division of Employment Security",
+      "title": "Quarterly reports",
+      "edition": "undated web page",
+      "url": "https://labor.mo.gov/des/employers/quarterly-reports",
+      "sha256": "19ff2c4d480022180f7c84cded12da2d0be5528f1b7735a69d684fe3833e1308",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The maximum rate surcharge (one-quarter percent a year, at most 1.5%) only touches employers at the maximum experience rate, so it is not listed as a general surcharge."
+  ],
+  "unemployment": {
+    "agency": "Missouri Department of Labor and Industrial Relations",
+    "years": {
+      "2026": {
+        "wageBase": 9000,
+        "source": "us-mo-rates",
+        "page": 1,
+        "newEmployerRate": 0.02376,
+        "rateNote": "Mining, construction and all other employers alike, contribution rate adjustment included. Nonprofit 501(c)(3) and governmental employers: 1.0%."
+      },
+      "2027": {
+        "wageBase": 8500,
+        "source": "us-mo-rates",
+        "page": 1,
+        "newEmployerRate": 0.02376,
+        "rateNote": "Mining, construction and all other employers alike, contribution rate adjustment included. Nonprofit 501(c)(3) and governmental employers: 1.0%."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Unemployment Automation Fund redirect",
+        "code": "UAF",
+        "rate": 0.0002,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-mo-rates",
+        "includedInNewEmployerRate": true,
+        "note": "A part of the first quarter's contributions that goes to the fund, at most 0.020% of the taxable wages of the 12 months that ended June 30. \"No additional tax amounts are due.\""
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "ICESA. The Missouri, Excel spreadsheet and Social Security (MMREF) formats are also accepted.",
+    "source": "us-mo-report"
+  }
+}

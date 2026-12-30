@@ -1,0 +1,511 @@
+{
+  "name": "IncomeTaxUnitedStatesMontana2027",
+  "displayName": "United States Income Tax: Montana for 2027",
+  "description": "Adds Montana's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "montana"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4hz0f372bx9dc09yfg0tev0ykp",
+          "Name": "Montana income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16600,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16600,
+              "Maximum": 81600,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 81600,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 3055
+            }
+          ]
+        },
+        {
+          "ItemId": "4kkxpxxfnc3az05536ndt98ykv",
+          "Name": "Montana income tax 2027-01-01 Brackets.Single/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 319,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 319,
+              "Maximum": 1569,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1569,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 59
+            }
+          ]
+        },
+        {
+          "ItemId": "4fy0eeg3nsnpfzw6dh2f4pja6m",
+          "Name": "Montana income tax 2027-01-01 Brackets.Single/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 638,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 638,
+              "Maximum": 3138,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3138,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 118
+            }
+          ]
+        },
+        {
+          "ItemId": "48tzanje75fygm234j3pwvm4pb",
+          "Name": "Montana income tax 2027-01-01 Brackets.Single/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 692,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 692,
+              "Maximum": 3400,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3400,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 128
+            }
+          ]
+        },
+        {
+          "ItemId": "4fff7pqkvg7h3vk6xzm03d94v6",
+          "Name": "Montana income tax 2027-01-01 Brackets.Single/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1383,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1383,
+              "Maximum": 6800,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6800,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 255
+            }
+          ]
+        },
+        {
+          "ItemId": "4rfce367grxmrkzth24ntm3fzd",
+          "Name": "Montana income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 33200,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 33200,
+              "Maximum": 163200,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 163200,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 6110
+            }
+          ]
+        },
+        {
+          "ItemId": "4pgjwby6hbf5gvg48ewsxkt3pr",
+          "Name": "Montana income tax 2027-01-01 Brackets.Married/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 638,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 638,
+              "Maximum": 3138,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3138,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 118
+            }
+          ]
+        },
+        {
+          "ItemId": "42f7s968d5vpxc7ew6fcx4s27b",
+          "Name": "Montana income tax 2027-01-01 Brackets.Married/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1277,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1277,
+              "Maximum": 6277,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6277,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 235
+            }
+          ]
+        },
+        {
+          "ItemId": "4p020dqbx3fv0c82cte3w8mdt1",
+          "Name": "Montana income tax 2027-01-01 Brackets.Married/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1383,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1383,
+              "Maximum": 6800,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6800,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 255
+            }
+          ]
+        },
+        {
+          "ItemId": "42rf83et3fx857m5gctkmf1s4b",
+          "Name": "Montana income tax 2027-01-01 Brackets.Married/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 2767,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2767,
+              "Maximum": 13600,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 13600,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 509
+            }
+          ]
+        },
+        {
+          "ItemId": "4r6qjf73kp0fcxqv5jzet3jmwf",
+          "Name": "Montana income tax 2027-01-01 Brackets.HeadOfHousehold",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 24925,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 24925,
+              "Maximum": 122425,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 122425,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 4583
+            }
+          ]
+        },
+        {
+          "ItemId": "4z6tyyczg2bk9bynwmvc821b3q",
+          "Name": "Montana income tax 2027-01-01 Brackets.HeadOfHousehold/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 479,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 479,
+              "Maximum": 2354,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2354,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 89
+            }
+          ]
+        },
+        {
+          "ItemId": "4smrj4nyvvqq7rp329zmc3cb8g",
+          "Name": "Montana income tax 2027-01-01 Brackets.HeadOfHousehold/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 959,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 959,
+              "Maximum": 4709,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4709,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 177
+            }
+          ]
+        },
+        {
+          "ItemId": "4skfnws457raynjzqzd3bjebxt",
+          "Name": "Montana income tax 2027-01-01 Brackets.HeadOfHousehold/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1039,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1039,
+              "Maximum": 5101,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 5101,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 191
+            }
+          ]
+        },
+        {
+          "ItemId": "4ccx12tq5vp3a62fcvraz6hqtr",
+          "Name": "Montana income tax 2027-01-01 Brackets.HeadOfHousehold/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 2077,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2077,
+              "Maximum": 10202,
+              "Rate": 0.047,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10202,
+              "Maximum": null,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 382
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "41q9kzd96gdaqb2gs58x8925bh",
+          "TaxCode": "US-MT-SIT",
+          "Name": "Montana income tax",
+          "Jurisdiction": "US-MT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5,
+          "Tables": {
+            "Brackets.Single": "4hz0f372bx9dc09yfg0tev0ykp",
+            "Brackets.Single/52": "4kkxpxxfnc3az05536ndt98ykv",
+            "Brackets.Single/26": "4fy0eeg3nsnpfzw6dh2f4pja6m",
+            "Brackets.Single/24": "48tzanje75fygm234j3pwvm4pb",
+            "Brackets.Single/12": "4fff7pqkvg7h3vk6xzm03d94v6",
+            "Brackets.Married": "4rfce367grxmrkzth24ntm3fzd",
+            "Brackets.Married/52": "4pgjwby6hbf5gvg48ewsxkt3pr",
+            "Brackets.Married/26": "42f7s968d5vpxc7ew6fcx4s27b",
+            "Brackets.Married/24": "4p020dqbx3fv0c82cte3w8mdt1",
+            "Brackets.Married/12": "42rf83et3fx857m5gctkmf1s4b",
+            "Brackets.HeadOfHousehold": "4r6qjf73kp0fcxqv5jzet3jmwf",
+            "Brackets.HeadOfHousehold/52": "4z6tyyczg2bk9bynwmvc821b3q",
+            "Brackets.HeadOfHousehold/26": "4smrj4nyvvqq7rp329zmc3cb8g",
+            "Brackets.HeadOfHousehold/24": "4skfnws457raynjzqzd3bjebxt",
+            "Brackets.HeadOfHousehold/12": "4ccx12tq5vp3a62fcvraz6hqtr"
+          },
+          "Parameters": {
+            "RoundTo": 1
+          },
+          "SourceId": "us-mt-guide-2027",
+          "SourcePage": "5, 19-21",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

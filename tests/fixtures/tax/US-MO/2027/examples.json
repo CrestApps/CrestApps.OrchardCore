@@ -1,0 +1,46 @@
+[
+  {
+    "page": 2,
+    "text": "Employee is married (spouse works), annual gross taxable income $35,000, paid monthly",
+    "period": "monthly",
+    "wages": 2916.67,
+    "certificate": {
+      "FilingStatus": "Single or Married Spouse Works or Married Filing Separate"
+    },
+    "expected": 57,
+    "intermediate": {
+      "annualWages": 35000,
+      "standardDeduction": 16600,
+      "taxableIncome": 18400,
+      "lowerBracketsTax": 273,
+      "annualTax": 679.83
+    },
+    "notes": "The document gives only the annual wage; the monthly wage here is 35,000 / 12."
+  },
+  {
+    "page": 4,
+    "source": "us-mo-4282-2027",
+    "text": "Nonresident with $20,000 of wages, $12,000 from Missouri: 60% of the full withholding of $100",
+    "period": "monthly",
+    "wages": null,
+    "certificate": {},
+    "expected": 60,
+    "intermediate": {
+      "fullWithholding": 100,
+      "missouriShare": 0.6
+    }
+  },
+  {
+    "page": 4,
+    "source": "us-mo-4282-2027",
+    "text": "Missouri resident with W-4C who does 60% of the services in Missouri: 60% of the full withholding of $40",
+    "period": "monthly",
+    "wages": null,
+    "certificate": {},
+    "expected": 24,
+    "intermediate": {
+      "fullWithholding": 40,
+      "missouriShare": 0.6
+    }
+  }
+]

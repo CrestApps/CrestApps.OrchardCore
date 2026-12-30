@@ -1,0 +1,112 @@
+{
+ "source": "IRS Publication 15-T (2025), Percentage Method Tables for Automated Payroll Systems, standard withholding rate schedules (the box of step 2 not checked)",
+ "use": "The edition Alabama's booklet of January 2026 worked its tables out with. No rule ships for 2025.",
+ "adjustment": {
+  "MarriedFilingJointly": 12900,
+  "other": 8600
+ },
+ "schedules": {
+  "MarriedFilingJointly": [
+   {
+    "from": 0,
+    "rate": 0
+   },
+   {
+    "from": 17100,
+    "rate": 10
+   },
+   {
+    "from": 40950,
+    "rate": 12
+   },
+   {
+    "from": 114050,
+    "rate": 22
+   },
+   {
+    "from": 223800,
+    "rate": 24
+   },
+   {
+    "from": 411700,
+    "rate": 32
+   },
+   {
+    "from": 518150,
+    "rate": 35
+   },
+   {
+    "from": 768700,
+    "rate": 37
+   }
+  ],
+  "Single": [
+   {
+    "from": 0,
+    "rate": 0
+   },
+   {
+    "from": 6400,
+    "rate": 10
+   },
+   {
+    "from": 18325,
+    "rate": 12
+   },
+   {
+    "from": 54875,
+    "rate": 22
+   },
+   {
+    "from": 109750,
+    "rate": 24
+   },
+   {
+    "from": 203700,
+    "rate": 32
+   },
+   {
+    "from": 256925,
+    "rate": 35
+   },
+   {
+    "from": 632750,
+    "rate": 37
+   }
+  ],
+  "HeadOfHousehold": [
+   {
+    "from": 0,
+    "rate": 0
+   },
+   {
+    "from": 13900,
+    "rate": 10
+   },
+   {
+    "from": 30900,
+    "rate": 12
+   },
+   {
+    "from": 78750,
+    "rate": 22
+   },
+   {
+    "from": 117250,
+    "rate": 24
+   },
+   {
+    "from": 211200,
+    "rate": 32
+   },
+   {
+    "from": 264400,
+    "rate": 35
+   },
+   {
+    "from": 640250,
+    "rate": 37
+   }
+  ]
+ }
+}

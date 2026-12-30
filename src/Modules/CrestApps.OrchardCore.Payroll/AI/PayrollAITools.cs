@@ -161,7 +161,7 @@ public sealed class MyPayStatementTool : PayrollAIToolBase
             currency = statement.Currency,
             gross = statement.Gross,
             net = statement.Net,
-            lines = statement.Lines.Select(line => new
+            lines = statement.Lines.Where(line => !line.IsRecordOnly).Select(line => new
             {
                 code = line.PayCodeId is not null && codes.TryGetValue(line.PayCodeId, out var code) ? code.Code : line.TaxCode,
                 description = line.Description,

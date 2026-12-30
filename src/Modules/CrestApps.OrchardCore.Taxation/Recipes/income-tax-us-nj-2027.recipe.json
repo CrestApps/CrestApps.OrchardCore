@@ -1,0 +1,625 @@
+{
+  "name": "IncomeTaxUnitedStatesNewJersey2027",
+  "displayName": "United States Income Tax: New Jersey for 2027",
+  "description": "Adds New Jersey's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NJ. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "new jersey"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4c3qb298y7h3c2xxhzfz226k82",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.A",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 35000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 40000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 75000,
+              "Rate": 0.061,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 75000,
+              "Maximum": 500000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "42k6zte8445cbthez9jxhvy7e1",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.B",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 50000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 70000,
+              "Rate": 0.027,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 70000,
+              "Maximum": 80000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 80000,
+              "Maximum": 150000,
+              "Rate": 0.061,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 500000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "44b6hptsytq4p1mdxfbremr49q",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.C",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 40000,
+              "Rate": 0.023,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 50000,
+              "Rate": 0.028,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 60000,
+              "Rate": 0.035,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": 150000,
+              "Rate": 0.056,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 500000,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "444es5256q91y0m3qqftkr4bqc",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.D",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 40000,
+              "Rate": 0.027,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 50000,
+              "Rate": 0.034,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 60000,
+              "Rate": 0.043,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": 150000,
+              "Rate": 0.056,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 500000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4t5fqdecev26bkhdxp33dyg462",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.E",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 35000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 100000,
+              "Rate": 0.058,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 500000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4ecta966jchp2xjspw9p59k44q",
+          "Name": "New Jersey income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 35000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 40000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 75000,
+              "Rate": 0.061,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 75000,
+              "Maximum": 500000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4k7rcw589933e1bjjh819vg2ff",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 50000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 70000,
+              "Rate": 0.027,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 70000,
+              "Maximum": 80000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 80000,
+              "Maximum": 150000,
+              "Rate": 0.061,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 500000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4wz0mrz34s5s33edn4m15wcb02",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.HeadOfHousehold",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 50000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 70000,
+              "Rate": 0.027,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 70000,
+              "Maximum": 80000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 80000,
+              "Maximum": 150000,
+              "Rate": 0.061,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 500000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4cbfxdgp8g1zkk61gr7brybk7e",
+          "Name": "New Jersey income tax 2027-01-01 Brackets.SurvivingSpouse",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.015,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 50000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 70000,
+              "Rate": 0.027,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 70000,
+              "Maximum": 80000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 80000,
+              "Maximum": 150000,
+              "Rate": 0.061,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 500000,
+              "Rate": 0.07,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.118,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "42e3xhvs44pekzqr2brmwn7wx2",
+          "TaxCode": "US-NJ-SIT",
+          "Name": "New Jersey income tax",
+          "Jurisdiction": "US-NJ",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalBasis": "Alone",
+          "Tables": {
+            "Brackets.A": "4c3qb298y7h3c2xxhzfz226k82",
+            "Brackets.B": "42k6zte8445cbthez9jxhvy7e1",
+            "Brackets.C": "44b6hptsytq4p1mdxfbremr49q",
+            "Brackets.D": "444es5256q91y0m3qqftkr4bqc",
+            "Brackets.E": "4t5fqdecev26bkhdxp33dyg462",
+            "Brackets": "4ecta966jchp2xjspw9p59k44q",
+            "Brackets.Married": "4k7rcw589933e1bjjh819vg2ff",
+            "Brackets.HeadOfHousehold": "4wz0mrz34s5s33edn4m15wcb02",
+            "Brackets.SurvivingSpouse": "4cbfxdgp8g1zkk61gr7brybk7e"
+          },
+          "Parameters": {
+            "Allowance": 1000,
+            "Allowance/52": 19.2,
+            "Allowance/26": 38.4,
+            "Allowance/24": 41.6,
+            "Allowance/12": 83.3,
+            "Allowance/4": 250,
+            "Allowance/2": 500
+          },
+          "SourceId": "us-nj-ratetables-2020",
+          "SourcePage": "1-4, 24",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

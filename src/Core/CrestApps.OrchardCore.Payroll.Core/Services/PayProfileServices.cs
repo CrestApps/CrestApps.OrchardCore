@@ -268,6 +268,18 @@ public sealed class PayProfileHandler : CatalogEntryHandlerBase<EmployeePayProfi
             context.Result.Fail(new ValidationResult(S["The pay schedule no longer exists."], [nameof(EmployeePayProfile.PayScheduleId)]));
         }
 
+        item.UnemploymentJurisdiction = string.IsNullOrWhiteSpace(item.UnemploymentJurisdiction) ? null : item.UnemploymentJurisdiction.Trim().ToUpperInvariant();
+        item.ExemptPrograms = [.. (item.ExemptPrograms ?? [])
+            .Where(program => !string.IsNullOrWhiteSpace(program))
+            .Select(program => program.Trim().ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)];
+        item.Residences = [.. (item.Residences ?? []).Where(residence => residence?.Address is not null).OrderBy(residence => residence.FirstDay)];
+
+        if (item.UnemploymentJurisdiction is { } state && state.Split('-').Length != 2)
+        {
+            context.Result.Fail(new ValidationResult(S["The state of unemployment insurance is a state's code, such as US-NV."], [nameof(EmployeePayProfile.UnemploymentJurisdiction)]));
+        }
+
         foreach (var election in item.Elections)
         {
             election.Jurisdiction = election.Jurisdiction?.Trim().ToUpperInvariant();

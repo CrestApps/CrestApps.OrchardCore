@@ -1,0 +1,83 @@
+@model EmployerViewModel
+@using System.Globalization
+
+@{
+    var sizePrefix = Html.NameFor(m => m.Headcounts).ToString();
+    var planPrefix = Html.NameFor(m => m.PrivatePlans).ToString();
+    var sizeTemplate = new EmployerHeadcountRowEditor(sizePrefix, "__KEY__", new EmployerHeadcountRow(), Model);
+    var planTemplate = new EmployerPrivatePlanRowEditor(planPrefix, "__KEY__", new EmployerPrivatePlanRow(), Model);
+}
+
+<div class="mb-4" data-repeater>
+    <h6>@T["Employer size"]</h6>
+    <p class="hint">@T["Some states' contributions depend on how many people you employ, such as paid leave. Enter the number the way the state counts it. A pay run stops when it needs a number that isn't here."]</p>
+    <span asp-validation-for="Headcounts" class="text-danger"></span>
+
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Headcounts.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" style="min-width: 11rem">@T["Jurisdiction"]</th>
+                    <th scope="col" style="min-width: 8rem">@T["Employees"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["First pay date"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Headcounts.Count; i++)
+                {
+                    <partial name="_EmployerHeadcountRow" model="new EmployerHeadcountRowEditor(sizePrefix, i.ToString(CultureInfo.InvariantCulture), Model.Headcounts[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Headcounts.Count == 0 ? null : "hidden")>@T["No employer size yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_EmployerHeadcountRow" model="sizeTemplate" />
+    </template>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add employer size"]</button>
+</div>
+
+<div data-repeater>
+    <h6>@T["Private plans"]</h6>
+    <p class="hint">@T["An approved private plan replaces a state's program, such as paid leave or disability insurance: the state's contributions aren't taken while it lasts."]</p>
+    <span asp-validation-for="PrivatePlans" class="text-danger"></span>
+
+    <div class="table-responsive position-relative" data-repeater-table @(Model.PrivatePlans.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
+                <tr>
+                    <th scope="col" style="min-width: 11rem">@T["Program"]</th>
+                    <th scope="col" style="min-width: 12rem">@T["Approval or insurer"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["First pay date"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["Last pay date"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.PrivatePlans.Count; i++)
+                {
+                    <partial name="_EmployerPrivatePlanRow" model="new EmployerPrivatePlanRowEditor(planPrefix, i.ToString(CultureInfo.InvariantCulture), Model.PrivatePlans[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.PrivatePlans.Count == 0 ? null : "hidden")>@T["No private plan."]</p>
+
+    <template data-repeater-template>
+        <partial name="_EmployerPrivatePlanRow" model="planTemplate" />
+    </template>
+
+    <datalist id="@Html.IdFor(m => m.ProgramOptions)">
+        @foreach (var program in Model.ProgramOptions)
+        {
+            <option value="@program.Value">@program.Text</option>
+        }
+    </datalist>
+
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add private plan"]</button>
+</div>
+
+<partial name="_PayrollRowRepeater" />

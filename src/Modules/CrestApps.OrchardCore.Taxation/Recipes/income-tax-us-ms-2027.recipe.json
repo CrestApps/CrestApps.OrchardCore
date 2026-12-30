@@ -1,0 +1,89 @@
+{
+  "name": "IncomeTaxUnitedStatesMississippi2027",
+  "displayName": "United States Income Tax: Mississippi for 2027",
+  "description": "Adds Mississippi's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "mississippi"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4xqmrqjz4bvx7yrs4jc13379zp",
+          "Name": "Mississippi income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": null,
+              "Rate": 0.0375,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4rm13yczyqdtm2rtahf2z0b5hb",
+          "TaxCode": "US-MS-SIT",
+          "Name": "Mississippi income tax",
+          "Jurisdiction": "US-MS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Tables": {
+            "Brackets": "4xqmrqjz4bvx7yrs4jc13379zp"
+          },
+          "Parameters": {
+            "StandardDeduction": 2300,
+            "StandardDeduction.HeadOfHousehold": 3400,
+            "StandardDeduction.MarriedSpouseNotEmployed": 4600,
+            "StandardDeduction.MarriedSpouseEmployed": 2300,
+            "RoundTaxTo": 1,
+            "RoundTo": 1
+          },
+          "SourceId": "us-ms-80100-2025",
+          "SourcePage": "2-3, 5",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

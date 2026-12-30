@@ -1,0 +1,87 @@
+{
+  "name": "IncomeTaxUnitedStatesSouthCarolina2027",
+  "displayName": "United States Income Tax: South Carolina for 2027",
+  "description": "Adds South Carolina's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-SC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "south carolina"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4smbwrj4vxrykwktw26v78bxev",
+          "Name": "South Carolina income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 19000,
+              "Rate": 0.0199,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 19000,
+              "Maximum": null,
+              "Rate": 0.0521,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "46xrdkqx6ygn630ymsykvj93r6",
+          "TaxCode": "US-SC-SIT",
+          "Name": "South Carolina income tax",
+          "Jurisdiction": "US-SC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Tables": {
+            "Brackets": "4smbwrj4vxrykwktw26v78bxev"
+          },
+          "Parameters": {
+            "Allowance": 2250,
+            "PercentDeduction": 10,
+            "PercentDeductionMaximum": 3750,
+            "PercentDeductionFromAllowances": 1
+          },
+          "SourceId": "us-sc-wh1603f-2027",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

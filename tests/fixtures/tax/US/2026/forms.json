@@ -1,0 +1,4620 @@
+{
+  "taxYear": 2026,
+  "note": "Reference of the federal payroll forms, read from the documents of ../sources.json. label = the text printed on the form (labelSource, labelPage) or in the instructions; rule = a short restatement of the instructions; text = the instructions word for word. page = PDF page. The document governs where rule is shorter than it.",
+  "form941For2027": {
+    "source": "f941-2027-draft",
+    "status": "draft",
+    "note": "On 2026-12-29 the IRS had only an early release draft (Rev. March 2027, created 5/4/26, \"not for filing\"). It has the same lines 1 to 18, rates and order as the March 2026 revision; only capital letters, form dates and the year differ. The 2027 wage base ($192,300) is in Publication 15 (2027). Check the final form before it is used.",
+    "linesWithOtherWording": []
+  },
+  "entries": [
+    {
+      "form": "W-2",
+      "box": "a",
+      "label": "Employee’s social security number",
+      "rule": "The number of the social security card. Card applied for but not received: \"Applied For\" on paper, zeros when e-filing (000000000 in an uploaded file), then a Form W-2c. Never an ITIN. A wrong name or number can cost a penalty.",
+      "source": "iw2w3-2026",
+      "page": 17,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "b",
+      "label": "Employer identification number (EIN)",
+      "rule": "Format 00-0000000, not truncated, the same as on the employment tax returns. No EIN yet: \"Applied For\". Never the EIN of a prior owner.",
+      "source": "iw2w3-2026",
+      "page": 17,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "c",
+      "label": "Employer’s name, address, and ZIP code",
+      "rule": "The same as on Forms 941, 943, 944, CT-1 or Schedule H.",
+      "source": "iw2w3-2026",
+      "page": 17,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "d",
+      "label": "Control number",
+      "rule": "Optional; identifies the individual form.",
+      "source": "iw2w3-2026",
+      "page": 17,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "e",
+      "label": "Employee’s first name and initial",
+      "rule": "As on the social security card. Compound last names are joined by a hyphen or a space, never into one word. No titles or degrees; a suffix only if it is on the card.",
+      "source": "iw2w3-2026",
+      "page": 17,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "f",
+      "label": "Employee’s address and ZIP code",
+      "rule": "Number, street, apartment. Foreign address: city, province or state, country; the country name is not abbreviated.",
+      "source": "iw2w3-2026",
+      "page": 17,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "1",
+      "label": "Wages, tips, other compensation",
+      "rule": "Total taxable wages, tips and other compensation of the year (24 listed kinds, pages 17 and 18), including reported tips but not allocated tips. Elective deferrals are left out, except section 501(c)(18) contributions; designated Roth contributions are included.",
+      "source": "iw2w3-2026",
+      "page": [
+        17,
+        18
+      ],
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "2",
+      "label": "Federal income tax withheld",
+      "rule": "Total federal income tax withheld in the year, including the 20% excise tax withheld on excess parachute payments.",
+      "source": "iw2w3-2026",
+      "page": 18,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "3",
+      "label": "Social security wages",
+      "rule": "Wages before deductions subject to employee social security tax, without social security tips and allocated tips. Boxes 3 and 7 together cannot exceed $184,500 (2026). Includes elective deferrals (box 12 codes D, E, F, G, S) and designated Roth contributions (AA, BB, EE).",
+      "source": "iw2w3-2026",
+      "page": 18,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "4",
+      "label": "Social security tax withheld",
+      "rule": "Employee social security tax withheld, tips included, never the employer share. 2026: not more than $11,439 ($184,500 × 6.2%).",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "5",
+      "label": "Medicare wages and tips",
+      "rule": "The same wages and tips as boxes 3 and 7 without the wage base limit; includes reported tips even when the tax on them could not be collected. Box 5 must equal or exceed boxes 3 plus 7.",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "6",
+      "label": "Medicare tax withheld",
+      "rule": "Employee Medicare tax withheld, including Additional Medicare Tax; not the employer share.",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "7",
+      "label": "Social security tips",
+      "rule": "Tips the employee reported, even if the social security tax on them could not be collected. Boxes 3 plus 7 at most $184,500. Also in boxes 1 and 5.",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "8",
+      "label": "Allocated tips",
+      "rule": "Only for large food or beverage establishments. Not included in box 1, 3, 5 or 7.",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "10",
+      "label": "Dependent care benefits",
+      "rule": "All dependent care benefits paid or incurred (section 129 and section 125 plans), including those over the $5,000 exclusion. The part over the plan’s exclusion also goes in boxes 1, 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2,
+      "note": "The 2026 General Instructions print $5,000 here, while the Instructions for Form 940 (2026), page 9, line 4, print $7,500 per employee ($3,750 if married filing separately) for dependent care that the employee can exclude under section 129. The two IRS documents differ."
+    },
+    {
+      "form": "W-2",
+      "box": "11",
+      "label": "Nonqualified plans",
+      "rule": "Distributions from a nonqualified plan or a nongovernmental section 457(b) plan; also reported in box 1. One entry only.",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "12a-12d",
+      "label": "See instructions for box 12",
+      "rule": "Code to the left of the line, amount to the right. Capital letters; decimal point, no dollar sign, no commas (D 5300.00). At most four items on Copy A; more items need another Form W-2 that repeats boxes a to f. The box letter (12a to 12d) has no relation to the code. Prior-year USERRA contributions carry the year (D 24 2250.00).",
+      "source": "iw2w3-2026",
+      "page": 20,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "13 Statutory employee",
+      "label": "Statutory employee",
+      "rule": "Employees whose earnings are subject to social security and Medicare taxes but not to federal income tax withholding (four kinds listed on pages 23 and 24). Not for common-law employees.",
+      "source": "iw2w3-2026",
+      "page": [
+        23,
+        24
+      ],
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "13 Retirement plan",
+      "label": "Retirement plan",
+      "rule": "Checked if the employee was an active participant for any part of the year in one of the seven listed plans. Not for contributions to a nonqualified or section 457(b) plan.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "13 Third-party sick pay",
+      "label": "Third-party sick pay",
+      "rule": "Only for a third-party payer filing for an insured’s employee, or an employer reporting sick pay paid by a third party.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "14a",
+      "label": "Other",
+      "rule": "Vehicle lease value included in income at 100% (or a separate statement); otherwise free information with a label for each item: state disability insurance taxes, union dues, uniforms, health premiums, nonelective, after-tax, required and matching pension contributions. Railroad employers report compensation and RRTA taxes here.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "14b",
+      "label": "Treasury Tipped Occupation Code(s)",
+      "rule": "Required when box 12 has code TP. At most two codes. Tips in more than two occupations: any two of them. Any tips received in a nonqualifying occupation: \"000\" must be one of the codes.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "15",
+      "label": "Employer’s state ID number",
+      "rule": "Two-letter state abbreviation and the number assigned by the state. Two states and two localities fit; more need another Form W-2.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "16",
+      "label": "State wages, tips, etc.",
+      "rule": "As the state or locality requires; kept apart for each state and locality.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "17",
+      "label": "State income tax",
+      "rule": "As the state or locality requires; kept apart for each state and locality.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "18",
+      "label": "Local wages, tips, etc.",
+      "rule": "As the state or locality requires; kept apart for each state and locality.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "19",
+      "label": "Local income tax",
+      "rule": "As the state or locality requires; kept apart for each state and locality.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "20",
+      "label": "Locality name",
+      "rule": "As the state or locality requires; kept apart for each state and locality.",
+      "source": "iw2w3-2026",
+      "page": 24,
+      "labelSource": "fw2-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2",
+      "box": "12 A",
+      "label": "Uncollected social security or RRTA tax on tips",
+      "rule": "Not in box 4.",
+      "source": "iw2w3-2026",
+      "page": 20,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code A—Uncollected social security or RRTA tax on tips. Show the employee social security or Railroad Retirement Tax Act (RRTA) tax on all of the employee’s tips that you could not collect because the employee did not have enough funds from which to deduct it. Do not include this amount in box 4.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 B",
+      "label": "Uncollected Medicare tax on tips (but not Additional Medicare Tax)",
+      "rule": "Not in box 6; never uncollected Additional Medicare Tax.",
+      "source": "iw2w3-2026",
+      "page": 20,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code B—Uncollected Medicare tax on tips. Show the employee Medicare tax or RRTA Medicare tax on tips that you could not collect because the employee did not have enough funds from which to deduct it. Do not show any uncollected Additional Medicare Tax. Do not include this amount in box 6.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 C",
+      "label": "Taxable cost of group-term life insurance over $50,000",
+      "rule": "Also in box 1, box 3 (up to the wage base) and box 5; railroad employers also box 14a.",
+      "source": "iw2w3-2026",
+      "page": 20,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code C—Taxable cost of group-term life insurance over $50,000. Show the taxable cost of group-term life insurance coverage over $50,000 provided to your employee (including a former employee). See Group-term life insurance. Also include this amount in boxes 1, 3 (up to the social security wage base), and 5. Include the amount in box 14a if you are a railroad employer.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 D",
+      "label": "Elective deferrals under a section 401(k) cash or deferred arrangement plan (including a SIMPLE 401(k) arrangement)",
+      "rule": "Includes SIMPLE deferrals of a section 401(k) arrangement. Age 50 catch-up amounts are added to the same sum. An excess over the yearly limit is still reported in full.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code D—Elective deferrals under a section 401(k) cash or deferred arrangement (plan). Also show deferrals under a SIMPLE retirement account that is part of a section 401(k) arrangement. Example of reporting excess elective deferrals and designated Roth contributions under a section 401(k) plan. For 2026, Alex (age 45) elected to defer $26,500 under a section 401(k) plan. Alex also made a designated Roth contribution to the plan of $1,000, and made a voluntary (non-Roth) after-tax contribution of $600. In addition, the employer, on Alex’s behalf, made a qualified nonelective contribution of $2,000 to the plan and a nonelective profit-sharing employer contribution of $3,000. Even though the 2026 limit for elective deferrals and designated Roth contributions is $24,500, Alex’s total elective deferral amount of $26,500 is reported in box 12 with code D (D 26500.00). The designated Roth contribution is reported in box 12 with code AA (AA 1000.00). The employer must separately report the actual amounts of $26,500 and $1,000 in box 12 with the appropriate codes. The amount deferred in excess of the limit is not reported in box 1. The return of excess elective deferrals and excess designated Roth contributions, including earnings on both, is reported on Form 1099-R. The $600 voluntary after-tax contribution may be reported in box 14a (this is optional) but not in box 12. The $2,000 qualified nonelective contribution and the $3,000 nonelective profit-sharing employer contribution are not required to be reported on Form W-2, but may be reported in box 14a. Check the “Retirement plan” box in box 13.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 E",
+      "label": "Elective deferrals under a section 403(b) salary reduction agreement",
+      "rule": "Not in box 1; in boxes 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code E—Elective deferrals under a section 403(b) salary reduction agreement.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 F",
+      "label": "Elective deferrals under a section 408(k)(6) salary reduction SEP (this includes elective deferrals made to a Roth SEP IRA)",
+      "rule": "Not in box 1; in boxes 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code F—Elective deferrals under a section 408(k) (6) salary reduction SEP (this includes elective deferrals made to a Roth SEP IRA).",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 G",
+      "label": "Elective deferrals and employer contributions (including nonelective deferrals) to a section 457(b) deferred compensation plan",
+      "rule": "Elective and nonelective deferrals. Not amounts with a substantial risk of forfeiture.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code G—Elective deferrals and employer contributions (including nonelective deferrals) to any governmental or nongovernmental section 457(b) deferred compensation plan. Do not report either section 457(b) or section 457(f) amounts that are subject to a substantial risk of forfeiture.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 H",
+      "label": "Elective deferrals to a section 501(c)(18)(D) tax-exempt organization plan",
+      "rule": "Included in box 1 as wages; the employee deducts it.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code H—Elective deferrals under section 501(c) (18)(D) tax-exempt organization plan. Be sure to include this amount in box 1 as wages. The employee will deduct the amount on their Form 1040 or 1040-SR.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 J",
+      "label": "Nontaxable sick pay",
+      "rule": "Third-party sick pay not in income because the employee paid into the plan; not in boxes 1, 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code J—Nontaxable sick pay. Show any sick pay that was paid by a third party and was not includible in income (and not shown in boxes 1, 3, and 5) because the employee contributed to the sick pay plan. Do not include nontaxable disability payments made directly by a state.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 K",
+      "label": "20% excise tax on excess golden parachute payments",
+      "rule": "20% excise tax; if the excess payments are wages, the tax withheld is also in box 2.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code K—20% excise tax on excess golden parachute payments (not applicable to Forms W-2AS, W-2CM, W-2GU, or W-2VI). If you made excess golden parachute payments to certain key corporate employees, report the 20% excise tax on these payments. If the excess payments are considered to be wages, report the 20% excise tax withheld as income tax withheld in box 2.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 L",
+      "label": "Substantiated employee business expense reimbursements",
+      "rule": "Only the substantiated (nontaxable) part of a per diem or mileage allowance, and only when the reimbursement exceeds it. The rest is in boxes 1, 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code L—Substantiated employee business expense reimbursements. Use this code only if you reimbursed your employee for employee business expenses using a per diem or mileage allowance and the amount that you reimbursed exceeds the amount treated as substantiated under IRS rules. See Employee business expense reimbursements. Report in box 12 only the amount treated as substantiated (such as the nontaxable part). Include in boxes 1, 3 (up to the social security wage base), and 5 the part of the reimbursement that is more than the amount treated as substantiated. Report the unsubstantiated amounts in box 14a if you are a railroad employer.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 M",
+      "label": "Uncollected social security or RRTA tax on taxable cost of group-term life insurance over $50,000 (former employees only)",
+      "rule": "Former employees only; not in box 4.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code M—Uncollected social security or RRTA tax on taxable cost of group-term life insurance over $50,000 (for former employees). If you provided your former employees (including retirees) more than $50,000 of group-term life insurance coverage for periods during which an employment relationship no longer exists, enter the amount of uncollected social security or RRTA tax on the coverage in box 12. Do not include this amount in box 4. Also see Group-term life insurance.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 N",
+      "label": "Uncollected Medicare tax on taxable cost of group-term life insurance over $50,000 (but not Additional Medicare Tax) (former employees only)",
+      "rule": "Former employees only; not in box 6; no Additional Medicare Tax.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code N—Uncollected Medicare tax on taxable cost of group-term life insurance over $50,000 (for former employees). If you provided your former employees (including retirees) more than $50,000 of group-term life insurance coverage for periods during which an employment relationship no longer exists, enter the amount of uncollected Medicare tax or RRTA Medicare tax on the coverage in box 12. Do not show any uncollected Additional Medicare Tax. Do not include this amount in box 6. Also see Group-term life insurance.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 P",
+      "label": "Excludable moving expense reimbursements paid directly to a member of the U.S. Armed Forces or intelligence community",
+      "rule": "Qualified moving expenses paid to the employee; Armed Forces or intelligence community only.",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code P—Excludable moving expense reimbursements paid directly to a member of the U.S. Armed Forces or intelligence community. The exclusion for qualified moving expense reimbursements applies only to members of the U.S. Armed Forces on active duty who move pursuant to a military order and incident to a permanent change of station, or an employee or new appointee of the intelligence community. Show the total moving expense reimbursements that you paid directly to your employee for qualified (deductible) moving expenses. See Moving expenses.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 Q",
+      "label": "Nontaxable combat pay",
+      "rule": "Military employers.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code Q—Nontaxable combat pay. If you are a military employer, report any nontaxable combat pay in box 12.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 R",
+      "label": "Employer contributions to an Archer MSA",
+      "rule": "All employer contributions to an Archer MSA.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code R—Employer contributions to an Archer MSA. Show any employer contributions to an Archer MSA. See Archer MSA.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 S",
+      "label": "Employee salary reduction contributions under a section 408(p) SIMPLE plan (this includes salary reduction contributions made to a Roth SIMPLE IRA)",
+      "rule": "If the SIMPLE plan is part of a section 401(k) arrangement, code D is used.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code S—Employee salary reduction contributions under a section 408(p) SIMPLE plan (this includes salary reduction contributions made to a Roth SIMPLE IRA). Show deferrals under a section 408(p) salary reduction SIMPLE retirement account. However, if the SIMPLE plan is part of a section 401(k) arrangement, use code D. If you are reporting prior-year contributions under USERRA, see the TIP above Code D under Box 12—Codes.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 T",
+      "label": "Adoption benefits",
+      "rule": "All amounts, including those over the $17,670 exclusion and those paid through a cafeteria plan.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code T—Adoption benefits. Show the total that you paid or reimbursed for qualified adoption expenses furnished to your employee under an adoption assistance program. Also include adoption benefits paid or reimbursed from the pretax contributions made by the employee under a section 125 (cafeteria) plan. However, do not include adoption benefits forfeited from a section 125 (cafeteria) plan. Report all amounts including those in excess of the $17,670 exclusion. For more information, see Adoption benefits.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 V",
+      "label": "Income from exercise of nonstatutory stock option(s)",
+      "rule": "Fair market value less exercise price; also in box 1, box 3 (up to the wage base) and box 5.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code V—Income from the exercise of nonstatutory stock option(s). Show the spread (that is, the fair market value (FMV) of stock over the exercise price of option(s) granted to your employee with respect to that stock) from your employee’s (or former employee’s) exercise of nonstatutory stock option(s). Include this amount in boxes 1, 3 (up to the social security wage base), and 5. If you are a railroad employer, do not include this amount in box 14a for railroad employees covered by RRTA. For more information, see For employees covered by RRTA tax above. This reporting requirement does not apply to the exercise of a statutory stock option, or the sale or disposition of stock acquired pursuant to the exercise of a statutory stock option. For more information about the taxability of employee stock options, see Pub. 15-B.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 W",
+      "label": "Employer contributions (including employee contributions through a cafeteria plan) to an employee’s health savings account (HSA)",
+      "rule": "Employer contributions, including those the employee elected through a cafeteria plan.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code W—Employer contributions to a health savings account (HSA). Show any employer contributions (including amounts the employee elected to contribute using a section 125 (cafeteria) plan) to an HSA. See Health savings account (HSA).",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 Y",
+      "label": "Deferrals under a section 409A nonqualified deferred compensation plan",
+      "rule": "Optional. If reported: current-year deferrals and the year’s earnings on current and prior-year deferrals.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "text": "Code Y—Deferrals under a section 409A nonqualified deferred compensation plan. It is not necessary to show deferrals in box 12 with code Y. For more information, see Notice 2008-115, 2008-52 I.R.B. 1367, available at IRS.gov/irb/ 2008-52_IRB#NOT-2008-115. However, if you report these deferrals, show current-year deferrals, including earnings during the year on current-year and prior-year deferrals. See Nonqualified deferred compensation plans under Special Reporting Situations for Form W-2.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 Z",
+      "label": "Income under a nonqualified deferred compensation plan that fails to satisfy section 409A",
+      "rule": "Also in box 1; subject to an additional tax on the employee’s return.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "text": "Code Z—Income under a nonqualified deferred compensation plan that fails to satisfy section 409A. Enter all amounts deferred (including earnings on amounts deferred) that are includible in income under section 409A because the NQDC plan fails to satisfy the requirements of section 409A. Do not include amounts properly reported on a Form 1099-MISC, corrected Form 1099-MISC, Form W-2, or Form W-2c for a prior year. Also do not include amounts that are considered to be subject to a substantial risk of forfeiture for purposes of section 409A. For more information, see Regulations sections 1.409A-1, -2, -3, and -6; and Notice 2008-115. The amount reported in box 12 using code Z is also reported in box 1 and is subject to an additional tax reported on the employee’s Form 1040 or 1040-SR. See Nonqualified deferred compensation plans under Special Reporting Situations for Form W-2. For information regarding correcting section 409A errors and related reporting, see Notice 2008-113, Notice 2010-6, and Notice 2010-80.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 AA",
+      "label": "Designated Roth contributions under a section 401(k) plan",
+      "rule": "Not code D. Included in boxes 1, 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code AA—Designated Roth contributions under a section 401(k) plan. Use this code to report designated Roth contributions under a section 401(k) plan. Do not use this code to report elective deferrals under code D. See Designated Roth contributions.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 BB",
+      "label": "Designated Roth contributions under a section 403(b) plan",
+      "rule": "Not code E. Included in boxes 1, 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code BB—Designated Roth contributions under a section 403(b) plan. Use this code to report designated Roth contributions under a section 403(b) plan. Do not use this code to report elective deferrals under code E. See Designated Roth contributions.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 DD",
+      "label": "Cost of employer-sponsored health coverage",
+      "rule": "Not taxable.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code DD—Cost of employer-sponsored health coverage. Use this code to report the cost of employer-sponsored health coverage. The amount reported with code DD is not taxable. Additional reporting guidance, including information about the transitional reporting rules that apply, is available on IRS.gov at Affordable Care Act (ACA) Tax Provisions.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 EE",
+      "label": "Designated Roth contributions under a governmental section 457(b) plan",
+      "rule": "Not code G. Included in boxes 1, 3 and 5.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code EE—Designated Roth contributions under a governmental section 457(b) plan. Use this code to report designated Roth contributions under a governmental section 457(b) plan. Do not use this code to report elective deferrals under code G. See Designated Roth contributions.",
+      "inW3Box12a": true
+    },
+    {
+      "form": "W-2",
+      "box": "12 FF",
+      "label": "Permitted benefits under a qualified small employer health reimbursement arrangement",
+      "rule": "The amount the employee is entitled to in the calendar year, not the amount paid; prorated by month. 2026 maximum $6,450 ($13,100 with family). No carryovers.",
+      "source": "iw2w3-2026",
+      "page": 22,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code FF—Permitted benefits under a qualified small employer health reimbursement arrangement. Use this code to report the total amount of permitted benefits under a QSEHRA. The maximum reimbursement for an eligible employee under a QSEHRA for 2026 is $6,450 ($13,100 if it also provides reimbursements for family members). Report the amount of payments and reimbursements the employee is entitled to receive under the QSEHRA for the calendar year, not the amount the employee actually receives. For example, a QSEHRA provides a permitted benefit of $3,000. If the employee receives reimbursements of $2,000, report a permitted benefit of $3,000 in box 12 with code FF. If your QSEHRA provides benefits that vary based on the number of family members covered under the arrangement or their ages and an eligible employee receives no payments or reimbursements and provides no proof of minimum essential coverage (MEC), report the highest value permitted benefits that the QSEHRA provides. If the employee later provides proof of MEC establishing eligibility for a lesser value permitted benefit, report this lesser value permitted benefit on Form W-2. Do not include carryover amounts from prior years in the permitted benefit. You may need to calculate a prorated permitted benefit under some circumstances. • If your QSEHRA provides a permitted benefit prorated by month for employees not eligible for the full year, report the prorated permitted benefit. For example, a QSEHRA provides a permitted benefit of $3,000 prorated by the number of months the employee is eligible. If an employee becomes eligible on May 1, the employee’s permitted benefit is $2,000 ($3,000 x 8/12) for the calendar year. The employer reports the permitted benefit of $2,000 for that employee in box 12 using code FF. • If your QSEHRA is not based on a calendar year, prorate the permitted benefit for each part of the QSEHRA’s plan year that falls within the calendar year. Report the sum of the prorated permitted benefits for the two portions of the calendar year. For example, a non-calendar-year QSEHRA has a plan year that begins on April 1 and ends on March 31 of the following year. From April 1, 2025, through March 31, 2026, the QSEHRA provides a permitted benefit of $2,000. From April 1, 2026, through March 31, 2027, the QSEHRA provides a permitted benefit of $3,000. The employer reports a permitted benefit of $2,750 (($2,000 x 3/12) + ($3,000 x 9/12)) for calendar year 2026. You may also have to follow special reporting rules for certain taxable reimbursements. • If an employee who failed to have MEC for 1 or more months during the year mistakenly received reimbursements for expenses incurred in 1 of those months, those reimbursements are taxable to the employee. Report the taxable reimbursement as other compensation in box 1, but not in box 3 or 5. The taxable reimbursements are not wages for income, social security, or Medicare tax, so do not withhold these taxes. Report the permitted benefit that you would have reported for the employee as though there was no failure to have MEC. If you discover the lapse in MEC after filing with the SSA, furnish the employee a correction on Form W-2c and file the Form W-2c with the SSA. • If your QSEHRA provides for taxable reimbursements of either (a) over-the-counter drugs bought without a prescription, or (b) premiums paid on a pretax basis for coverage under a group health plan sponsored by the employer of the employee’s spouse, include the amount of the taxable reimbursements in boxes 1, 3, and 5 and treat as wages for purposes of income, social security, and Medicare taxes. Report the permitted benefit the employee is entitled to receive under the QSEHRA for the calendar year in box 12 using code FF. Although a part of the permitted benefit is a taxable reimbursement, that does not change the amount you report in box 12 with code FF. For more details on reporting the total amount of QSEHRA permitted benefits, see Notice 2017-67, Q&A 57 through 63, 2017-47 I.R.B. 517 at IRS.gov/irb/ 2017-47_IRB#NOT-2017-67.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 GG",
+      "label": "Income from qualified equity grants under section 83(i)",
+      "rule": "Amount includible in gross income for the calendar year.",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code GG—Income from qualified equity grants under section 83(i). Report the amount includible in gross income from qualified equity grants under section 83(i)(1)(A) for the calendar year. See Qualified equity grants under section 83(i) for more information.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 HH",
+      "label": "Aggregate deferrals under section 83(i) elections as of the close of the calendar year",
+      "rule": "Aggregate amount deferred as of the close of the calendar year.",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code HH—Aggregate deferrals under section 83(i) elections as of the close of the calendar year. Report the aggregate amount of income deferred under section 83(i) elections as of the close of the calendar year.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 II",
+      "label": "Medicaid waiver payments excluded from gross income under Notice 2014-7",
+      "rule": "Payments not reported in box 1.",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "labelSource": "iw2w3-2026",
+      "labelPage": 32,
+      "text": "Code II—Medicaid waiver payments excluded from gross income under Notice 2014-7. Report the amount of Medicaid waiver payments not reported in box 1. See Medicaid waiver payments for more information.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 TA",
+      "label": "Employer contributions under a section 128 Trump account contribution program paid to a Trump account of an employee or a dependent of an employee",
+      "rule": "From July 4, 2026: up to $2,500 a year toward the $5,000 contribution limit; excluded from income when paid under a contribution program.",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "text": "Code TA—Employer contributions under a section 128 Trump account contribution program paid to a Trump account of an employee or a dependent of an employee. (Forms W-2AS, W-2CM, W-2GU, or W-2VI should check with the respective territory for applicability.) Beginning July 4, 2026, employers may contribute up to $2,500 a year, toward the $5,000 contribution limit to the Trump account of an employee or of a dependent of an employee, and the amount will be excluded from the gross income of the employee if paid pursuant to a Trump account contribution program. For more information about employer contributions to Trump accounts, see Pub. 15-A.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 TP",
+      "label": "Total amount of cash tips reported to the employer",
+      "rule": "Total cash tips reported to the employer; box 14b must carry the occupation code. The tips stay subject to income tax withholding, social security and Medicare taxes when $20 or more a month.",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "text": "Code TP—Total amount of cash tips reported to the employer. (Forms W-2AS, W-2CM, W-2GU, or W-2VI should check with the respective territory for applicability.) Report the total amount of cash tips reported to the employer. Tips are still generally subject to federal income tax withholding and both the employer share and employee share of social security tax and Medicare tax if the tips received are $20 or more per month. You must also list an occupation code in box 14b—Treasury Tipped Occupation Code(s).",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-2",
+      "box": "12 TT",
+      "label": "Total amount of qualified overtime compensation",
+      "rule": "Only the part above the regular rate that section 7 of the FLSA requires (the \"half\" of time-and-a-half). Still subject to withholding and taxes.",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "text": "Code TT—Total amount of qualified overtime compensation. (Forms W-2AS, W-2CM, W-2GU, or W-2VI should check with the respective territory for applicability.) Qualified overtime is compensation that is paid to an individual required under section 7 of the Fair Labor Standards Act (FLSA) of 1938 that is more than the regular rate at which the individual is employed. For example, only the “half” portion of “time-and-a-half” compensation would be reported using code TT. Overtime compensation is still generally subject to federal income tax withholding and both the employer share and employee share of social security tax and Medicare tax. For more information about overtime compensation, go to dol.gov/agencies/whd/overtime.",
+      "inW3Box12a": false
+    },
+    {
+      "form": "W-3",
+      "box": "a",
+      "label": "Control number",
+      "rule": "Optional number of the transmittal.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "b Kind of Payer",
+      "label": "Kind of Payer",
+      "rule": "One of 941, Military, 943, 944, CT-1, Hshld. emp., Medicare govt. emp. Each type needs its own Form W-3.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "b Kind of Employer",
+      "label": "Kind of Employer",
+      "rule": "One of None apply, 501c non-govt., State/local non-501c, State/local 501c, Federal govt.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "b Third-party sick pay",
+      "label": "Third-party sick pay",
+      "rule": "A second checkbox; not a separate kind of payer.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "c",
+      "label": "Total number of Forms W-2",
+      "rule": "Completed forms sent with this Form W-3; VOID forms are not counted.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "d",
+      "label": "Establishment number",
+      "rule": "Optional.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "e",
+      "label": "Employer identification number (EIN)",
+      "rule": "Format 00-0000000, not truncated.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "f",
+      "label": "Employer’s name",
+      "rule": "As on the employment tax returns.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "g",
+      "label": "Employer’s address and ZIP code",
+      "rule": "The address.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "h",
+      "label": "Other EIN used this year",
+      "rule": "An EIN (a prior owner’s included) used on Forms 941, 943, 944 or CT-1 of the year that differs from box e.",
+      "source": "iw2w3-2026",
+      "page": 25,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "1",
+      "label": "Wages, tips, other compensation",
+      "rule": "Total of box 1 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "2",
+      "label": "Federal income tax withheld",
+      "rule": "Total of box 2 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "3",
+      "label": "Social security wages",
+      "rule": "Total of box 3 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "4",
+      "label": "Social security tax withheld",
+      "rule": "Total of box 4 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "5",
+      "label": "Medicare wages and tips",
+      "rule": "Total of box 5 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "6",
+      "label": "Medicare tax withheld",
+      "rule": "Total of box 6 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "7",
+      "label": "Social security tips",
+      "rule": "Total of box 7 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "8",
+      "label": "Allocated tips",
+      "rule": "Total of box 8 of the Forms W-2 sent, without VOID forms.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "9",
+      "label": "Do not enter an amount in box 9",
+      "rule": "No amount.",
+      "source": "iw2w3-2026",
+      "page": 26
+    },
+    {
+      "form": "W-3",
+      "box": "10",
+      "label": "Dependent care benefits",
+      "rule": "Total of box 10.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "11",
+      "label": "Nonqualified plans",
+      "rule": "Total of box 11.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "12a",
+      "label": "Deferred compensation",
+      "rule": "Total of the amounts with codes D through H, S, Y, AA, BB and EE; no code is entered. Codes A through C, J through R, T through W, Z, DD, FF through II, TA, TP and TT are not reported on Form W-3.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "12b",
+      "label": "12b",
+      "rule": "Exists on the form without a label; the instructions give no entry for it.",
+      "source": "fw3-2026",
+      "page": 2
+    },
+    {
+      "form": "W-3",
+      "box": "13",
+      "label": "For third-party sick pay use only",
+      "rule": "Left blank (see Form 8922).",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "14",
+      "label": "Income tax withheld by payer of third-party sick pay",
+      "rule": "Only by the employer: income tax withheld by third-party payers of sick pay; also part of box 2.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "15",
+      "label": "Employer’s state ID number",
+      "rule": "State and number. Forms W-2 of more than one state: \"X\" under State and no number.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "16",
+      "label": "State wages, tips, etc.",
+      "rule": "Total of the same box; several states or localities are added into one sum.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "17",
+      "label": "State income tax",
+      "rule": "Total of the same box; several states or localities are added into one sum.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "18",
+      "label": "Local wages, tips, etc.",
+      "rule": "Total of the same box; several states or localities are added into one sum.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3",
+      "box": "19",
+      "label": "Local income tax",
+      "rule": "Total of the same box; several states or localities are added into one sum.",
+      "source": "iw2w3-2026",
+      "page": 26,
+      "labelSource": "fw3-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "a",
+      "label": "Employer’s name, address, and ZIP code",
+      "rule": "As on the employment tax returns.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "b",
+      "label": "Employer identification number (EIN)",
+      "rule": "The correct EIN, format 00-0000000.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "c",
+      "label": "Tax year/Form corrected",
+      "rule": "Four-digit year; plus AS, CM, GU, VI or c when the form is not a Form W-2.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "d",
+      "label": "Employee’s correct SSN",
+      "rule": "Always entered, even when it was right.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "e",
+      "label": "Corrected SSN and/or name",
+      "rule": "Checked only to correct the number, the name or both; then boxes d and f through i are completed.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "f",
+      "label": "Employee’s previously reported SSN",
+      "rule": "When number or name is corrected; all zeros if it was blank or not available.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "g",
+      "label": "Employee’s previously reported name",
+      "rule": "Exactly as reported; blank if it was blank. If both number and name were blank, Form W-2c is not used: contact the SSA.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "h",
+      "label": "Employee’s first name and initial",
+      "rule": "Always the correct name.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "i",
+      "label": "Employee’s address and ZIP code",
+      "rule": "Always the correct address.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "1-20",
+      "label": "Previously reported",
+      "rule": "For each changed item only: the amount of the original (or last Form W-2c) under \"Previously reported\" and the right amount under \"Correct information\". Copy A has no entry for unchanged boxes. A total that was or becomes zero is entered as \"-0-\" (page 27).",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "2",
+      "label": "Federal income tax withheld",
+      "rule": "Only an administrative error: the box did not show the amount actually withheld.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "5-6",
+      "label": "Medicare wages and tips",
+      "rule": "Additional Medicare Tax only for an administrative error. Box 5 must equal or exceed boxes 3 plus 7. Government employers (MQGE) complete box 5 also when only box 3 or 7 changes.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "8, 10, 11",
+      "label": "Allocated tips",
+      "rule": "Correct allocated tips, dependent care benefits, and nonqualified plan amounts.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "12a-12d",
+      "label": "See instructions for box 12",
+      "rule": "Code and amount in both columns. More items: another Form W-2c.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "13",
+      "label": "Retirement",
+      "rule": "Previously reported as it was checked; correct information as it should have been.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "14a",
+      "label": "Other (see instructions)",
+      "rule": "If possible on Copies B, C, 1 and 2 only, not on Copy A.",
+      "source": "iw2w3-2026",
+      "page": 29,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "14b",
+      "label": "Treasury Tipped Occupation Code(s)",
+      "rule": "As box 14b of Form W-2: at most two codes, \"000\" for a nonqualifying occupation.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-2c",
+      "box": "15-20",
+      "label": "Locality name",
+      "rule": "Only state or local changes: Copy A is not sent to the SSA.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw2c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "a",
+      "label": "Tax year/Form corrected",
+      "rule": "Year and one of 2, 2AS, 2CM, 2GU, 2VI, 2c, 3, 3SS, 3c.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "b",
+      "label": "Employer’s name, address, and ZIP code",
+      "rule": "As on the employment tax returns.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "c Kind of Payer",
+      "label": "Kind of Payer",
+      "rule": "One of 941/941-SS, Military, 943, 944, CT-1, Hshld. emp., Medicare govt. emp. A wrong earlier choice is explained in \"Explain decreases here\".",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "c Kind of Employer",
+      "label": "Kind of Employer",
+      "rule": "One of None apply, 501c non-govt., State/local non-501c, State/local 501c, Federal govt.; plus Third-party sick pay.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "d",
+      "label": "Total number of Forms W-2c",
+      "rule": "Number of forms, or \"-0-\" when only a Form W-3 or W-3SS is corrected.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "e",
+      "label": "Employer identification number (EIN)",
+      "rule": "The correct EIN.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "f",
+      "label": "Establishment number",
+      "rule": "Optional.",
+      "source": "iw2w3-2026",
+      "page": 30,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "g",
+      "label": "Employer’s state ID number",
+      "rule": "Optional.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "h",
+      "label": "Employer’s originally reported EIN",
+      "rule": "Only if the EIN was wrong.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "i",
+      "label": "Incorrect establishment number",
+      "rule": "Optional.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "j",
+      "label": "Employer’s incorrect state ID number",
+      "rule": "To correct the state number.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "1-8, 10, 11",
+      "label": "Total of corrected amounts as shown on enclosed Forms W-2c",
+      "rule": "Totals of both columns of the Forms W-2c sent.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "12a",
+      "label": "Deferred compensation",
+      "rule": "Totals of codes D through H, S, Y, AA, BB and EE in both columns; the other codes are not reported.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "14",
+      "label": "Inc. tax w/h by third-party sick pay payer",
+      "rule": "Previous and corrected amount; also part of box 2.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "16-19",
+      "label": "State wages, tips, etc.",
+      "rule": "Only state or local changes: nothing is sent to the SSA.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "Explain decreases here",
+      "label": "Explain decreases here",
+      "rule": "Any decrease, and any wrong earlier kind of payer or employer.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "W-3c",
+      "box": "Adjustment question",
+      "label": "Has an adjustment been made on an employment tax return filed with the Internal Revenue Service?",
+      "rule": "Yes or No; if Yes, the date the return was filed.",
+      "source": "iw2w3-2026",
+      "page": 31,
+      "labelSource": "fw3c",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "1a",
+      "label": "Nonemployee compensation",
+      "rule": "$2,000 or more for services in the course of the trade or business by someone who is not an employee. Threshold for payments made in 2027: see backupWithholding.",
+      "source": "i1099mec-2026-12",
+      "page": 10,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "1b",
+      "label": "Cash tips",
+      "rule": "Total designated as cash tips included in box 1a; tips paid in cash or charged.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "1c",
+      "label": "TTOC",
+      "rule": "Treasury Tipped Occupation Code(s): at most two; more than two occupations: any two; \"000\" for a nonqualifying occupation.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "1d",
+      "label": "Overtime compensation",
+      "rule": "Qualified overtime compensation included in box 1a: only the part above the regular rate that section 7 of the FLSA requires.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "2",
+      "label": "Payer made direct sales totaling $5,000 or more of consumer products to recipient for resale",
+      "rule": "An X, no amount. Either here or in box 7 of Form 1099-MISC, never both.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "3",
+      "label": "Excess golden parachute payments",
+      "rule": "The amount over the base amount (average annual compensation of the most recent 5 tax years).",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "4",
+      "label": "Federal income tax withheld",
+      "rule": "Backup withholding.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "5",
+      "label": "State tax withheld",
+      "rule": "Optional; two states.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "6",
+      "label": "State/Payer’s state no.",
+      "rule": "State abbreviation and payer’s state number.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-NEC",
+      "box": "7",
+      "label": "State income",
+      "rule": "Amount of the state payment.",
+      "source": "i1099mec-2026-12",
+      "page": 11,
+      "labelSource": "f1099nec",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "1",
+      "label": "Rents",
+      "rule": "$2,000 or more.",
+      "source": "i1099mec-2026-12",
+      "page": 5,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "2",
+      "label": "Royalties",
+      "rule": "$10 or more, gross.",
+      "source": "i1099mec-2026-12",
+      "page": 5,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "3",
+      "label": "Other income",
+      "rule": "$2,000 or more not reportable elsewhere, including wages of a deceased employee paid in a later year (page 3).",
+      "source": "i1099mec-2026-12",
+      "page": 5,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "4",
+      "label": "Federal income tax withheld",
+      "rule": "Backup withholding; also tax withheld on Indian gaming payments.",
+      "source": "i1099mec-2026-12",
+      "page": 6,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "5",
+      "label": "Fishing boat proceeds",
+      "rule": "Share of the catch, and cash of up to $100 a trip for additional duties.",
+      "source": "i1099mec-2026-12",
+      "page": 6,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "6",
+      "label": "Medical and health care payments",
+      "rule": "$2,000 or more, also to corporations.",
+      "source": "i1099mec-2026-12",
+      "page": 6,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "7",
+      "label": "Payer made direct sales totaling $5,000 or more of consumer products to recipient for resale",
+      "rule": "An X, no amount.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "8",
+      "label": "Substitute payments in lieu of dividends or interest",
+      "rule": "At least $10.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "9",
+      "label": "Crop insurance proceeds",
+      "rule": "$2,000 or more.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "10",
+      "label": "Gross proceeds paid to an attorney",
+      "rule": "$600 or more: this threshold did not change.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "11",
+      "label": "Fish purchased for resale",
+      "rule": "$600 or more in cash: this threshold did not change.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "12",
+      "label": "Section 409A deferrals",
+      "rule": "Optional; at least $2,000.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "13a",
+      "label": "Cash tips",
+      "rule": "Total designated as cash tips included in box 3.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "13b",
+      "label": "TTOC",
+      "rule": "As box 1c of Form 1099-NEC.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "14",
+      "label": "Overtime compensation",
+      "rule": "Qualified overtime compensation included in box 3.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "15",
+      "label": "Nonqualified deferred compensation",
+      "rule": "At least $2,000 includible in income under section 409A.",
+      "source": "i1099mec-2026-12",
+      "page": 7,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "16",
+      "label": "State tax withheld",
+      "rule": "Optional.",
+      "source": "i1099mec-2026-12",
+      "page": 8,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "17",
+      "label": "State/Payer’s state no.",
+      "rule": "State abbreviation and payer’s state number.",
+      "source": "i1099mec-2026-12",
+      "page": 8,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "1099-MISC",
+      "box": "18",
+      "label": "State income",
+      "rule": "Amount of the state payment.",
+      "source": "i1099mec-2026-12",
+      "page": 8,
+      "labelSource": "f1099msc",
+      "labelPage": 2
+    },
+    {
+      "form": "940",
+      "line": "1a",
+      "label": "If you had to pay state unemployment tax in one state only, enter the state abbreviation",
+      "rule": "One state. Completed even when the assigned rate is zero. Lines 1a and 1b both blank only if all wages were excluded from state unemployment tax; then line 9 is required.",
+      "source": "i940-2026",
+      "page": 8,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "1b",
+      "label": "If you had to pay state unemployment tax in more than one state, you are a multi-state employer",
+      "rule": "Checked; Schedule A is required.",
+      "source": "i940-2026",
+      "page": 9,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "2",
+      "label": "If you paid wages in a state that is subject to CREDIT REDUCTION",
+      "rule": "2026: California only. Checked; Schedule A is required.",
+      "source": "i940-2026",
+      "page": 9,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "3",
+      "label": "Total payments to all employees",
+      "rule": "All payments of the year, taxable or not, including tips of $20 or more a month and those of a predecessor.",
+      "source": "i940-2026",
+      "page": 9,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "4",
+      "label": "Payments exempt from FUTA tax",
+      "rule": "Only payments also in line 3; 4a Fringe benefits, 4b Group-term life insurance, 4c Retirement/Pension, 4d Dependent care, 4e Other. Dependent care up to $7,500 per employee ($3,750 if married filing separately).",
+      "source": "i940-2026",
+      "page": 9,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "5",
+      "label": "Total of payments made to each employee in excess of $7,000",
+      "rule": "Per employee: payments less exempt payments less $7,000, never below zero. A successor adds what the predecessor paid if the predecessor had to file Form 940.",
+      "source": "i940-2026",
+      "page": 10,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "6",
+      "label": "Subtotal (line 4 + line 5 = line 6)",
+      "rule": "4 + 5.",
+      "source": "i940-2026",
+      "page": 10,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "7",
+      "label": "Total taxable FUTA wages (line 3 – line 6 = line 7)",
+      "rule": "3 − 6.",
+      "source": "i940-2026",
+      "page": 10,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "8",
+      "label": "FUTA tax before adjustments (line 7 x 0.006 = line 8)",
+      "rule": "7 × 0.006.",
+      "source": "i940-2026",
+      "page": 10,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "9",
+      "label": "If ALL of the taxable FUTA wages you paid were excluded from state unemployment tax, multiply line 7 by 0.054",
+      "rule": "7 × 0.054. Not for wages untaxed only because the assigned rate is 0%. If completed, lines 10 and 11 stay blank.",
+      "source": "i940-2026",
+      "page": 11,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "10",
+      "label": "If SOME of the taxable FUTA wages you paid were excluded from state unemployment tax, OR you paid ANY state unemployment tax late",
+      "rule": "Line 7 of the worksheet (see form940Line10Worksheet).",
+      "source": "i940-2026",
+      "page": [
+        11,
+        12
+      ],
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "11",
+      "label": "If credit reduction applies, enter the total from Schedule A (Form 940)",
+      "rule": "Total credit reduction of Schedule A; skipped when line 9 is completed.",
+      "source": "i940-2026",
+      "page": 13,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "12",
+      "label": "Total FUTA tax after adjustments (lines 8 + 9 + 10 + 11 = line 12)",
+      "rule": "8 + 9 + 10 + 11.",
+      "source": "i940-2026",
+      "page": 13,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "13",
+      "label": "FUTA tax deposited for the year, including any overpayment applied from a prior year",
+      "rule": "Deposits of the year.",
+      "source": "i940-2026",
+      "page": 13,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "14",
+      "label": "Balance due. If line 12 is more than line 13, enter the excess on line 14.",
+      "rule": "12 − 13. Over $500 must be deposited. Under $1: nothing to pay.",
+      "source": "i940-2026",
+      "page": 13,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "15a",
+      "label": "Overpayment. If line 13 is more than line 12, enter the difference",
+      "rule": "13 − 12. Under $1 only on written request.",
+      "source": "i940-2026",
+      "page": 14,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "15b",
+      "label": "Check one:",
+      "rule": "Apply to next return, or send a refund.",
+      "source": "i940-2026",
+      "page": 14,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "15c",
+      "label": "Routing number",
+      "rule": "9 digits; the first two 01 through 12 or 21 through 32.",
+      "source": "i940-2026",
+      "page": 14,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "15d",
+      "label": "Type:",
+      "rule": "Checking or Savings.",
+      "source": "i940-2026",
+      "page": 14,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "15e",
+      "label": "Account number",
+      "rule": "Up to 17 characters.",
+      "source": "i940-2026",
+      "page": 14,
+      "labelSource": "f940-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "940",
+      "line": "16",
+      "label": "Report the amount of your FUTA tax liability for each quarter",
+      "rule": "Only if line 12 is more than $500. Liability, not deposits. 16a January 1–March 31, 16b April 1–June 30, 16c July 1–September 30, 16d October 1–December 31 = line 17 − (16a + 16b + 16c), so lines 9 to 11 fall in the fourth quarter.",
+      "source": "i940-2026",
+      "page": [
+        14,
+        15
+      ],
+      "labelSource": "f940-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "940",
+      "line": "17",
+      "label": "Total tax liability for the year (lines 16a + 16b + 16c + 16d = line 17)",
+      "rule": "Equals line 12.",
+      "source": "i940-2026",
+      "page": 15,
+      "labelSource": "f940-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "Schedule A (Form 940)",
+      "line": "State row",
+      "label": "FUTA taxable wages",
+      "rule": "An X for every state in which state unemployment tax was due, even if its credit reduction rate is zero. For a credit reduction state: FUTA taxable wages (at most $7,000 per employee over all states, without wages excluded from state unemployment tax).",
+      "source": "f940sa-2026",
+      "page": 2
+    },
+    {
+      "form": "Schedule A (Form 940)",
+      "line": "Reduction rate",
+      "label": "reduction rate",
+      "rule": "California 0.015; none for other states.",
+      "source": "f940sa-2026",
+      "page": 2
+    },
+    {
+      "form": "Schedule A (Form 940)",
+      "line": "Credit reduction",
+      "label": "credit reduction",
+      "rule": "FUTA taxable wages × reduction rate.",
+      "source": "f940sa-2026",
+      "page": 2
+    },
+    {
+      "form": "Schedule A (Form 940)",
+      "line": "Total Credit Reduction",
+      "label": "Total Credit Reduction",
+      "rule": "Sum of all states; to Form 940, line 11.",
+      "source": "f940sa-2026",
+      "page": 1
+    },
+    {
+      "form": "941",
+      "line": "1",
+      "label": "Number of employees who received wages, tips, or other compensation for the pay period",
+      "rule": "Employees on the payroll of the pay period with March 12, June 12, September 12 or December 12. Not household, farm or nonpay-status employees, pensioners, active Armed Forces.",
+      "source": "i941-2026-03",
+      "page": 9,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "2",
+      "label": "Wages, tips, and other compensation",
+      "rule": "What goes in box 1 of the Forms W-2.",
+      "source": "i941-2026-03",
+      "page": 9,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "3",
+      "label": "Federal income tax withheld from wages, tips, and other compensation",
+      "rule": "Withheld or required to be withheld in the quarter; not tax withheld by a third-party payer of sick pay.",
+      "source": "i941-2026-03",
+      "page": 9,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "4",
+      "label": "If no wages, tips, and other compensation are subject to social security or Medicare tax",
+      "rule": "Checkbox; then line 6.",
+      "source": "i941-2026-03",
+      "page": 10,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "5a",
+      "label": "Taxable social security wages",
+      "rule": "Column 2 = column 1 × 0.124. Before deductions, without tips; stops per employee when wages plus tips reach $184,500 (2026).",
+      "source": "i941-2026-03",
+      "page": 10,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "5b",
+      "label": "Taxable social security tips",
+      "rule": "Column 2 = column 1 × 0.124. All reported tips up to the same wage base, also when the employee tax could not be withheld; no service charges, no allocated tips.",
+      "source": "i941-2026-03",
+      "page": 10,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "5c",
+      "label": "Taxable Medicare wages & tips",
+      "rule": "Column 2 = column 1 × 0.029. No limit.",
+      "source": "i941-2026-03",
+      "page": 10,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "5d",
+      "label": "Taxable wages & tips subject to Additional Medicare Tax withholding",
+      "rule": "Column 2 = column 1 × 0.009. Wages over $200,000 paid to an employee in the year.",
+      "source": "i941-2026-03",
+      "page": 10,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "5e",
+      "label": "Total social security and Medicare taxes. Add Column 2 from lines 5a, 5b, 5c, and 5d",
+      "rule": "5a + 5b + 5c + 5d of column 2.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "5f",
+      "label": "Section 3121(q) Notice and Demand—Tax due on unreported tips",
+      "rule": "From the notice; treated as a liability of the date of the notice and demand.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "6",
+      "label": "Total taxes before adjustments. Add lines 3, 5e, and 5f",
+      "rule": "3 + 5e + 5f.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "7",
+      "label": "Current quarter’s adjustment for fractions of cents",
+      "rule": "Employee tax actually withheld less the employee share of column 2; plus or minus.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "8",
+      "label": "Current quarter’s adjustment for sick pay",
+      "rule": "Negative: employee share withheld and deposited by a third-party payer that transferred the liability (or, for that payer, the employer share).",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "9",
+      "label": "Current quarter’s adjustments for tips and group-term life insurance",
+      "rule": "Negative: uncollected employee share on tips, and on group-term life insurance of former employees.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "10",
+      "label": "Total taxes after adjustments. Combine lines 6 through 9",
+      "rule": "6 + 7 + 8 + 9.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "11",
+      "label": "Qualified small business payroll tax credit for increasing research activities. Attach Form 8974",
+      "rule": "Form 8974, line 12 or line 17.",
+      "source": "i941-2026-03",
+      "page": 11,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "12",
+      "label": "Total taxes after adjustments and nonrefundable credits. Subtract line 11 from line 10",
+      "rule": "10 − 11, never below zero. Equals the total liability of line 16 or Schedule B.",
+      "source": "i941-2026-03",
+      "page": 12,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "13",
+      "label": "Total deposits for this quarter, including overpayment applied from a prior quarter",
+      "rule": "Deposits of the quarter, applied overpayments, and those of Forms 941-X and 944-X filed in the quarter.",
+      "source": "i941-2026-03",
+      "page": 12,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "14",
+      "label": "Balance due. If line 12 is more than line 13, enter the difference",
+      "rule": "12 − 13. Never together with line 15a. Under $1: nothing to pay.",
+      "source": "i941-2026-03",
+      "page": 12,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "15a",
+      "label": "Overpayment. If line 13 is more than line 12, enter the difference",
+      "rule": "13 − 12. Under $1 only on written request.",
+      "source": "i941-2026-03",
+      "page": 12,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "15b",
+      "label": "Check one:",
+      "rule": "One box: apply to next return, or refund. None or both: applied to the next return.",
+      "source": "i941-2026-03",
+      "page": 12,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "15c",
+      "label": "Routing number",
+      "rule": "9 digits.",
+      "source": "i941-2026-03",
+      "page": 13,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "15d",
+      "label": "Type:",
+      "rule": "Checking or Savings.",
+      "source": "i941-2026-03",
+      "page": 13,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "15e",
+      "label": "Account number",
+      "rule": "Up to 17 characters.",
+      "source": "i941-2026-03",
+      "page": 13,
+      "labelSource": "f941-2026-03",
+      "labelPage": 1
+    },
+    {
+      "form": "941",
+      "line": "16",
+      "label": "Check one:",
+      "rule": "Box 1: line 12 of this or the prior quarter under $2,500 and no $100,000 next-day obligation (with $100,000 or more on line 12 the liability record is still given). Box 2: monthly depositor for the entire quarter: liability of months 1, 2, 3 by date paid; total = line 12; a negative month is entered as -0- and carried to the next. Box 3: semiweekly depositor for any part of the quarter: Schedule B.",
+      "source": "i941-2026-03",
+      "page": 13,
+      "labelSource": "f941-2026-03",
+      "labelPage": 2
+    },
+    {
+      "form": "941",
+      "line": "17",
+      "label": "If your business has closed or you stopped paying wages",
+      "rule": "Checkbox and the final date wages were paid; a statement is attached.",
+      "source": "i941-2026-03",
+      "page": 14,
+      "labelSource": "f941-2026-03",
+      "labelPage": 2
+    },
+    {
+      "form": "941",
+      "line": "18",
+      "label": "If you’re a seasonal employer and you don’t have to file a return for every quarter of the year",
+      "rule": "Checkbox on every Form 941 filed.",
+      "source": "i941-2026-03",
+      "page": 14,
+      "labelSource": "f941-2026-03",
+      "labelPage": 2
+    },
+    {
+      "form": "Schedule B (Form 941)",
+      "line": "1-31 of Month 1, 2, 3",
+      "label": "Month 1",
+      "rule": "Liability of the day wages were paid (the space number is the day of the month), not deposits. Withheld income tax plus both shares of social security and Medicare taxes, less the line 11 credit; never below zero.",
+      "source": "i941sb",
+      "page": [
+        2,
+        3
+      ],
+      "labelSource": "f941sb",
+      "labelPage": 1
+    },
+    {
+      "form": "Schedule B (Form 941)",
+      "line": "Tax liability for Month 1, 2, 3",
+      "label": "Tax liability for Month 1",
+      "rule": "Sum of the month.",
+      "source": "i941sb",
+      "page": 3,
+      "labelSource": "f941sb",
+      "labelPage": 1
+    },
+    {
+      "form": "Schedule B (Form 941)",
+      "line": "Total liability for the quarter",
+      "label": "Total liability for the quarter",
+      "rule": "Sum of the three months; equals line 12 of Form 941. The schedule covers the entire quarter when the filer became a semiweekly depositor during it. Not completed when line 12 is under $2,500.",
+      "source": "i941sb",
+      "page": [
+        2,
+        3
+      ],
+      "labelSource": "f941sb",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "1",
+      "label": "Number of agricultural employees employed in the pay period that includes March 12, 2026",
+      "rule": "Employees of the pay period with March 12, 2026.",
+      "source": "i943-2026",
+      "page": 8,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "2",
+      "label": "Wages subject to social security tax",
+      "rule": "Cash wages for farmwork (no noncash items), per employee up to $184,500.",
+      "source": "i943-2026",
+      "page": 8,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "3",
+      "label": "Social security tax (multiply line 2 by 12.4% (0.124))",
+      "rule": "2 × 0.124.",
+      "source": "i943-2026",
+      "page": 8,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "4",
+      "label": "Wages subject to Medicare tax",
+      "rule": "Cash wages, no limit.",
+      "source": "i943-2026",
+      "page": 8,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "5",
+      "label": "Medicare tax (multiply line 4 by 2.9% (0.029))",
+      "rule": "4 × 0.029.",
+      "source": "i943-2026",
+      "page": 8,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "6",
+      "label": "Wages subject to Additional Medicare Tax withholding",
+      "rule": "Wages over $200,000 per employee.",
+      "source": "i943-2026",
+      "page": 8,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "7",
+      "label": "Additional Medicare Tax withholding (multiply line 6 by 0.9% (0.009))",
+      "rule": "6 × 0.009.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "8",
+      "label": "Federal income tax withheld",
+      "rule": "Withheld in the year.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "9",
+      "label": "Total taxes before adjustments. Add lines 3, 5, 7, and 8",
+      "rule": "3 + 5 + 7 + 8.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "10",
+      "label": "Current year’s adjustments",
+      "rule": "Fractions of cents (alone: \"Fractions Only\"), sick pay, group-term life insurance of former employees.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "11",
+      "label": "Total taxes after adjustments (line 9 as adjusted by line 10)",
+      "rule": "9 + 10.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "12",
+      "label": "Qualified small business payroll tax credit for increasing research activities. Attach Form 8974",
+      "rule": "Form 8974, line 12 or line 17.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "13",
+      "label": "Total taxes after adjustments and nonrefundable credits. Subtract line 12 from line 11",
+      "rule": "11 − 12, never below zero.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "14",
+      "label": "Total deposits for 2026, including overpayment applied from a prior year and Form 943-X",
+      "rule": "Deposits of the year.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "15",
+      "label": "Balance due. If line 13 is more than line 14, enter the difference",
+      "rule": "13 − 14.",
+      "source": "i943-2026",
+      "page": 9,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "16a",
+      "label": "Overpayment. If line 14 is more than line 13, enter the difference",
+      "rule": "14 − 13; 16b to 16e as lines 15b to 15e of Form 941.",
+      "source": "i943-2026",
+      "page": 10,
+      "labelSource": "f943-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "943",
+      "line": "17",
+      "label": "Monthly Summary of Federal Tax Liability",
+      "rule": "Monthly depositors, only if line 13 is $2,500 or more: 17a January to 17l December, 17m total = line 13. Semiweekly depositors use Form 943-A.",
+      "source": "i943-2026",
+      "page": 10,
+      "labelSource": "f943-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "944",
+      "line": "1",
+      "label": "Wages, tips, and other compensation",
+      "rule": "What goes in box 1 of the Forms W-2.",
+      "source": "i944-2026",
+      "page": 8,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "2",
+      "label": "Federal income tax withheld from wages, tips, and other compensation",
+      "rule": "Withheld or required to be withheld in the year.",
+      "source": "i944-2026",
+      "page": 8,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "3",
+      "label": "If no wages, tips, and other compensation are subject to social security or Medicare tax",
+      "rule": "Checkbox; then line 5.",
+      "source": "i944-2026",
+      "page": 8,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "4a",
+      "label": "Taxable social security wages",
+      "rule": "Column 2 = column 1 × 0.124; up to $184,500 per employee.",
+      "source": "i944-2026",
+      "page": 8,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "4b",
+      "label": "Taxable social security tips",
+      "rule": "Column 2 = column 1 × 0.124.",
+      "source": "i944-2026",
+      "page": [
+        8,
+        9
+      ],
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "4c",
+      "label": "Taxable Medicare wages & tips",
+      "rule": "Column 2 = column 1 × 0.029.",
+      "source": "i944-2026",
+      "page": 9,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "4d",
+      "label": "Taxable wages & tips subject to Additional Medicare Tax withholding",
+      "rule": "Column 2 = column 1 × 0.009; wages over $200,000.",
+      "source": "i944-2026",
+      "page": 9,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "4e",
+      "label": "Total social security and Medicare taxes. Add Column 2 from lines 4a, 4b, 4c, and 4d",
+      "rule": "Sum of column 2.",
+      "source": "i944-2026",
+      "page": 9,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "5",
+      "label": "Total taxes before adjustments. Add lines 2 and 4e",
+      "rule": "2 + 4e.",
+      "source": "i944-2026",
+      "page": 9,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "6",
+      "label": "Current year’s adjustments",
+      "rule": "Fractions of cents, sick pay, tips and group-term life insurance in one line.",
+      "source": "i944-2026",
+      "page": 9,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "7",
+      "label": "Total taxes after adjustments. Combine lines 5 and 6",
+      "rule": "5 + 6.",
+      "source": "i944-2026",
+      "page": 10,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "8",
+      "label": "Qualified small business payroll tax credit for increasing research activities. Attach Form 8974",
+      "rule": "Form 8974, line 12 or line 17.",
+      "source": "i944-2026",
+      "page": 10,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "9",
+      "label": "Total taxes after adjustments and nonrefundable credits. Subtract line 8 from line 7",
+      "rule": "7 − 8, never below zero.",
+      "source": "i944-2026",
+      "page": 10,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "10",
+      "label": "Total deposits for this year, including overpayment applied from a prior year",
+      "rule": "Deposits of the year and overpayments applied from Forms 944-X and 941-X.",
+      "source": "i944-2026",
+      "page": 10,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "11",
+      "label": "Balance due. If line 9 is more than line 10, enter the difference",
+      "rule": "9 − 10.",
+      "source": "i944-2026",
+      "page": 10,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "12a",
+      "label": "Overpayment. If line 10 is more than line 9, enter the difference",
+      "rule": "10 − 9; 12b to 12e as lines 15b to 15e of Form 941.",
+      "source": "i944-2026",
+      "page": 10,
+      "labelSource": "f944-2026",
+      "labelPage": 1
+    },
+    {
+      "form": "944",
+      "line": "13",
+      "label": "Check one:",
+      "rule": "Line 9 under $2,500: first box. Otherwise the liability of each month 13a to 13l, 13m = line 9; a semiweekly depositor uses Form 945-A instead.",
+      "source": "i944-2026",
+      "page": 11,
+      "labelSource": "f944-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "944",
+      "line": "14",
+      "label": "If your business has closed or you stopped paying wages",
+      "rule": "Checkbox and final date.",
+      "source": "i944-2026",
+      "page": 11,
+      "labelSource": "f944-2026",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "Date",
+      "label": "Enter the date you discovered errors.",
+      "rule": "Decides the due date of a correction of underreported tax.",
+      "source": "i941x",
+      "page": 7,
+      "labelSource": "f941x",
+      "labelPage": 1
+    },
+    {
+      "form": "941-X",
+      "line": "1",
+      "label": "Adjusted employment tax return.",
+      "rule": "Underreported tax, or overreported tax to be applied as a credit to the return of the period in which the form is filed. Not in the last 90 days of the period of limitations.",
+      "source": "i941x",
+      "page": [
+        7,
+        9
+      ],
+      "labelSource": "f941x",
+      "labelPage": 1
+    },
+    {
+      "form": "941-X",
+      "line": "2",
+      "label": "Claim.",
+      "rule": "Overreported tax only: refund or abatement. The only choice in the last 90 days of the period of limitations.",
+      "source": "i941x",
+      "page": [
+        7,
+        9
+      ],
+      "labelSource": "f941x",
+      "labelPage": 1
+    },
+    {
+      "form": "941-X",
+      "line": "3",
+      "label": "I certify that I’ve filed or will file Forms W-2",
+      "rule": "Always.",
+      "source": "i941x",
+      "page": 10,
+      "labelSource": "f941x",
+      "labelPage": 1
+    },
+    {
+      "form": "941-X",
+      "line": "4",
+      "label": "If you checked line 1 because you’re adjusting overreported federal income tax",
+      "rule": "At least one of 4a (repaid or reimbursed the employees), 4b (employer share only), 4c (not withheld from employees).",
+      "source": "i941x",
+      "page": [
+        10,
+        11
+      ],
+      "labelSource": "f941x",
+      "labelPage": 1
+    },
+    {
+      "form": "941-X",
+      "line": "5",
+      "label": "If you checked line 2 because you’re claiming a refund or abatement",
+      "rule": "At least one of 5a (repaid), 5b (written consent of the employees), 5c (employer share only), 5d (not withheld).",
+      "source": "i941x",
+      "page": 11,
+      "labelSource": "f941x",
+      "labelPage": 1
+    },
+    {
+      "form": "941-X",
+      "line": "6",
+      "label": "Wages, tips, and other compensation (Form 941, line 2)",
+      "rule": "Column 1 corrected amount for all employees, column 2 amount as reported or previously corrected, column 3 = 1 − 2. No column 4.",
+      "source": "i941x",
+      "page": 12,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "7",
+      "label": "Federal income tax withheld from wages, tips, and other compensation (Form 941, line 3)",
+      "rule": "Column 4 = column 3. Prior years only for administrative errors (or section 3509 rates).",
+      "source": "i941x",
+      "page": [
+        12,
+        13
+      ],
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "8",
+      "label": "Taxable social security wages",
+      "rule": "Column 4 = column 3 × 0.124 (0.062 for the employer share only).",
+      "source": "i941x",
+      "page": 13,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "9",
+      "label": "Qualified sick leave wages*",
+      "rule": "× 0.062; only leave taken before April 1, 2021. Closed periods.",
+      "source": "i941x",
+      "page": [
+        13,
+        14
+      ],
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "10",
+      "label": "Qualified family leave wages*",
+      "rule": "× 0.062; only leave taken before April 1, 2021. Closed periods.",
+      "source": "i941x",
+      "page": [
+        14,
+        15
+      ],
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "11",
+      "label": "Taxable social security tips",
+      "rule": "Column 4 = column 3 × 0.124 (0.062 for the employer share only).",
+      "source": "i941x",
+      "page": 15,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "12",
+      "label": "Taxable Medicare wages & tips",
+      "rule": "Column 4 = column 3 × 0.029 (0.0145 for the employer share only).",
+      "source": "i941x",
+      "page": 15,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "13",
+      "label": "Taxable wages & tips subject to Additional Medicare Tax withholding",
+      "rule": "Column 4 = column 3 × 0.009; blank for a nonadministrative error of a prior year.",
+      "source": "i941x",
+      "page": 16,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "14",
+      "label": "Section 3121(q) Notice and Demand—Tax due on unreported tips",
+      "rule": "Column 4 = column 3.",
+      "source": "i941x",
+      "page": 17,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "15",
+      "label": "Tax adjustments (Form 941 or 941-SS, lines 7 through 9)",
+      "rule": "Column 4 = column 3, with its sign.",
+      "source": "i941x",
+      "page": 17,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "16",
+      "label": "Qualified small business payroll tax credit for increasing research activities",
+      "rule": "Column 4 = column 3 with the opposite sign; corrected Form 8974 attached.",
+      "source": "i941x",
+      "page": 18,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "17",
+      "label": "Nonrefundable portion of credit for qualified sick and family leave wages for leave taken before April 1, 2021",
+      "rule": "Credits of 2020 and 2021; opposite sign.",
+      "source": "i941x",
+      "page": 18,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "18b",
+      "label": "Nonrefundable portion of credit for qualified sick and family leave wages for leave taken after March 31, 2021",
+      "rule": "Credits of 2021; opposite sign.",
+      "source": "i941x",
+      "page": 19,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "18c",
+      "label": "Nonrefundable portion of COBRA premium assistance credit",
+      "rule": "Credits of 2021.",
+      "source": "i941x",
+      "page": 19,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "18d",
+      "label": "Number of individuals provided COBRA premium assistance",
+      "rule": "Count.",
+      "source": "i941x",
+      "page": 20,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "19",
+      "label": "Special addition to wages for federal income tax",
+      "rule": "Reclassified workers with section 3509 rates only (see section3509Rates).",
+      "source": "i941x",
+      "page": 20,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "20",
+      "label": "Special addition to wages for social security taxes",
+      "rule": "Reclassified workers with section 3509 rates only (see section3509Rates).",
+      "source": "i941x",
+      "page": 20,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "21",
+      "label": "Special addition to wages for Medicare taxes",
+      "rule": "Reclassified workers with section 3509 rates only (see section3509Rates).",
+      "source": "i941x",
+      "page": 20,
+      "labelSource": "f941x",
+      "labelPage": 2
+    },
+    {
+      "form": "941-X",
+      "line": "22",
+      "label": "Special addition to wages for Additional Medicare Tax",
+      "rule": "Reclassified workers with section 3509 rates only (see section3509Rates).",
+      "source": "i941x",
+      "page": 20,
+      "labelSource": "f941x",
+      "labelPage": 3
+    },
+    {
+      "form": "941-X",
+      "line": "23",
+      "label": "Combine the amounts on lines 7 through 22 of Column 4",
+      "rule": "Sum of column 4, lines 7 to 22.",
+      "source": "i941x",
+      "page": 20,
+      "labelSource": "f941x",
+      "labelPage": 3
+    },
+    {
+      "form": "941-X",
+      "line": "25",
+      "label": "Refundable portion of credit for qualified sick and family leave wages",
+      "rule": "Credits of 2020 and 2021.",
+      "source": "i941x",
+      "page": [
+        20,
+        21
+      ],
+      "labelSource": "f941x",
+      "labelPage": 3
+    },
+    {
+      "form": "941-X",
+      "line": "26b",
+      "label": "Refundable portion of credit for qualified sick and family leave wages",
+      "rule": "Credits of 2021.",
+      "source": "i941x",
+      "page": 21,
+      "labelSource": "f941x",
+      "labelPage": 3
+    },
+    {
+      "form": "941-X",
+      "line": "26c",
+      "label": "Refundable portion of COBRA premium assistance credit",
+      "rule": "Credits of 2021.",
+      "source": "i941x",
+      "page": 21,
+      "labelSource": "f941x",
+      "labelPage": 3
+    },
+    {
+      "form": "941-X",
+      "line": "27",
+      "label": "Total. Combine the amounts on lines 23 through 26c of Column 4",
+      "rule": "Below zero: credit on \"Total deposits\" of the return of the filing period (line 1) or refund (line 2). Above zero: paid by the time of filing. Under $1 nothing is due.",
+      "source": "i941x",
+      "page": [
+        21,
+        22
+      ],
+      "labelSource": "f941x",
+      "labelPage": 3
+    },
+    {
+      "form": "941-X",
+      "line": "28-29, 35-40",
+      "label": "Qualified health plan expenses allocable to qualified sick leave wages",
+      "rule": "Leave wages and health plan expenses of 2020 and 2021.",
+      "source": "i941x",
+      "page": [
+        22,
+        23
+      ],
+      "labelSource": "f941x",
+      "labelPage": [
+        3,
+        4
+      ]
+    },
+    {
+      "form": "941-X",
+      "line": "18a, 24, 26a, 30-34",
+      "label": "Reserved for future use",
+      "rule": "Not used.",
+      "source": "i941x",
+      "page": 2,
+      "labelSource": "f941x",
+      "labelPage": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "form": "941-X",
+      "line": "41",
+      "label": "Check here if any corrections you entered on a line include both underreported and overreported amounts",
+      "rule": "A net line is explained on line 43 with both amounts.",
+      "source": "i941x",
+      "page": 23,
+      "labelSource": "f941x",
+      "labelPage": 5
+    },
+    {
+      "form": "941-X",
+      "line": "42",
+      "label": "Check here if any corrections involve reclassified workers",
+      "rule": "Explained on line 43.",
+      "source": "i941x",
+      "page": 23,
+      "labelSource": "f941x",
+      "labelPage": 5
+    },
+    {
+      "form": "941-X",
+      "line": "43",
+      "label": "You must give us a detailed explanation of how you determined your corrections",
+      "rule": "Line numbers, date the error was discovered, amount of the error and its cause.",
+      "source": "i941x",
+      "page": 24,
+      "labelSource": "f941x",
+      "labelPage": 5
+    }
+  ],
+  "form940Line10Worksheet": {
+    "source": "i940-2026",
+    "page": 12,
+    "rounding": "The figures of the worksheet are not rounded.",
+    "lines": [
+      {
+        "line": "1",
+        "rule": "line 7 of Form 940 × 0.054"
+      },
+      {
+        "line": "2",
+        "rule": "state unemployment tax paid by the due date of Form 940; if 2 ≥ 1 stop, line 10 is blank"
+      },
+      {
+        "line": "3",
+        "rule": "for every experience rate below 0.054: taxable state wages at that rate × (0.054 − rate); zero if all rates are 0.054 or more"
+      },
+      {
+        "line": "4",
+        "rule": "2 + 3; if 4 ≥ 1 stop"
+      },
+      {
+        "line": "5a",
+        "rule": "1 − 4"
+      },
+      {
+        "line": "5b",
+        "rule": "state unemployment tax paid late"
+      },
+      {
+        "line": "5c",
+        "rule": "the smaller of 5a and 5b"
+      },
+      {
+        "line": "5d",
+        "rule": "5c × 0.900"
+      },
+      {
+        "line": "6",
+        "rule": "4 + 5d; if 6 ≥ 1 stop"
+      },
+      {
+        "line": "7",
+        "rule": "1 − 6; to line 10 of Form 940"
+      }
+    ]
+  },
+  "creditReduction": {
+    "taxYear": 2026,
+    "source": "f940sa-2026",
+    "page": 2,
+    "confirmedBy": {
+      "source": "i940-2026",
+      "page": 9
+    },
+    "states": [
+      {
+        "state": "CA",
+        "rate": "0.015"
+      }
+    ],
+    "note": "California is the only credit reduction state of 2026; every other state, the District of Columbia, Puerto Rico and the U.S. Virgin Islands have none. The liability is recorded in the fourth quarter."
+  },
+  "section3509Rates": {
+    "source": "i941x",
+    "page": 20,
+    "informationReturnsFiled": {
+      "socialSecurity": "0.0744",
+      "medicare": "0.0174",
+      "additionalMedicare": "0.0018",
+      "incomeTax": "0.015"
+    },
+    "informationReturnsNotFiled": {
+      "socialSecurity": "0.0868",
+      "medicare": "0.0203",
+      "additionalMedicare": "0.0036",
+      "incomeTax": "0.030"
+    }
+  },
+  "dueDates": {
+    "note": "A date on a Saturday, Sunday or legal holiday moves to the next business day. Dates without a year are MM-DD.",
+    "dates": [
+      {
+        "form": "W-2, W-3",
+        "what": "Copy A to the SSA, paper or electronic",
+        "due": "2027-02-01",
+        "source": "iw2w3-2026",
+        "page": 7
+      },
+      {
+        "form": "W-2",
+        "what": "Copies B, C and 2 to the employee",
+        "due": "2027-02-01",
+        "source": "iw2w3-2026",
+        "page": 7
+      },
+      {
+        "form": "1099-NEC",
+        "what": "IRS, paper or electronic",
+        "due": "01-31",
+        "source": "i1099mec-2026-12",
+        "page": 1
+      },
+      {
+        "form": "1099-MISC",
+        "what": "IRS on paper",
+        "due": "02-28",
+        "source": "i1099mec-2026-12",
+        "page": 1
+      },
+      {
+        "form": "1099-MISC",
+        "what": "IRS electronically",
+        "due": "03-31",
+        "source": "i1099mec-2026-12",
+        "page": 1
+      },
+      {
+        "form": "941",
+        "what": "First, second, third, fourth quarter",
+        "due": [
+          "04-30",
+          "07-31",
+          "10-31",
+          "01-31"
+        ],
+        "dueIfAllDeposited": [
+          "05-10",
+          "08-10",
+          "11-10",
+          "02-10"
+        ],
+        "source": "p15-2027",
+        "page": 12
+      },
+      {
+        "form": "943",
+        "what": "Tax year 2026",
+        "due": "2027-02-01",
+        "dueIfAllDeposited": "2027-02-10",
+        "source": "i943-2026",
+        "page": 5
+      },
+      {
+        "form": "944",
+        "what": "Tax year 2026",
+        "due": "2027-02-01",
+        "dueIfAllDeposited": "2027-02-10",
+        "source": "i944-2026",
+        "page": 5
+      },
+      {
+        "form": "940",
+        "what": "Tax year 2026",
+        "due": "2027-02-01",
+        "dueIfAllDeposited": "2027-02-10",
+        "source": "i940-2026",
+        "page": 4
+      },
+      {
+        "form": "941-X",
+        "what": "Underreported tax, by quarter of discovery",
+        "due": [
+          "04-30",
+          "07-31",
+          "10-31",
+          "01-31"
+        ],
+        "source": "i941x",
+        "page": 7
+      },
+      {
+        "form": "W-2c, W-3c",
+        "what": "As soon as possible after the error is discovered",
+        "due": null,
+        "source": "fw3c",
+        "page": 2
+      }
+    ]
+  },
+  "depositRules": {
+    "source": [
+      "p15-2027",
+      "p15-2026"
+    ],
+    "workedExamples": "../2026/examples.json and ../2027/examples.json (ids p15-s11-*)",
+    "form941Payment": {
+      "page": 31,
+      "rule": "Paid with the return instead of deposited if line 12 of the current or the prior quarter is less than $2,500 and no $100,000 next-day obligation arose in the quarter."
+    },
+    "annualPayment": {
+      "page": [
+        31,
+        32
+      ],
+      "rule": "Form 943 line 13, Form 944 line 9 or Form 945 line 3 less than $2,500 for the year: paid with the return. Form 944 of $2,500 or more: the fourth quarter may be paid with the return if its net tax is less than $2,500 and the first three quarters were deposited."
+    },
+    "lookback": {
+      "page": 32,
+      "rule": "Form 941: July 1 of the second preceding year through June 30 of the preceding year. Filers of Form 944 in either of the 2 preceding years, and Forms 943, 944 and 945: the second preceding calendar year. $50,000 or less: monthly; more than $50,000: semiweekly. Corrections (X forms) do not change the lookback total. A new employer’s total is zero."
+    },
+    "monthly": {
+      "page": 33,
+      "rule": "By the 15th day of the month after the month of payment."
+    },
+    "semiweekly": {
+      "page": 33,
+      "rule": "Paid Wednesday, Thursday or Friday: by the following Wednesday. Paid Saturday to Tuesday: by the following Friday. At least 3 business days; one more day for each legal holiday among the 3 weekdays after the period. Pay dates of two quarters (or return periods) in one period need two deposits."
+    },
+    "nextDay": {
+      "page": [
+        34,
+        35
+      ],
+      "rule": "$100,000 or more accumulated on any day of a deposit period: by the next business day, before nonrefundable credits. Accumulation does not cross a deposit period and starts again the next day. A monthly depositor becomes semiweekly on the next day, for the rest of the year and the following year."
+    },
+    "businessDays": {
+      "page": 34,
+      "rule": "Due on a Saturday, Sunday or legal holiday of the District of Columbia: the next business day. Other statewide holidays do not count."
+    },
+    "accuracy": {
+      "page": 35,
+      "rule": "No penalty when the shortfall is at most the greater of $100 or 2% and is made up: monthly by the due date of the return; semiweekly by the earlier of the first Wednesday or Friday on or after the 15th of the next month, or the due date of the return."
+    },
+    "penalties": {
+      "page": 36,
+      "rates": [
+        {
+          "rate": "0.02",
+          "when": "1 to 5 days late"
+        },
+        {
+          "rate": "0.05",
+          "when": "6 to 15 days late"
+        },
+        {
+          "rate": "0.10",
+          "when": "16 or more days late"
+        },
+        {
+          "rate": "0.10",
+          "when": "paid directly to the IRS or with the return instead of deposited"
+        },
+        {
+          "rate": "0.15",
+          "when": "unpaid more than 10 days after the first notice"
+        }
+      ],
+      "note": "Publication 15 (2027), What’s New: from July 2026 an Automatic Exemption from Penalty replaces First Time Abate for a history of timely filing and paying."
+    },
+    "futa": {
+      "page": 44,
+      "rule": "0.6% of the first $7,000 of each employee. Deposit when the liability, carried amounts included, is more than $500: by the last day of the month after the quarter. $500 or less is carried to the next quarter; at year end it may be paid with Form 940."
+    }
+  },
+  "backupWithholding": {
+    "rate": {
+      "value": "0.24",
+      "source": [
+        "p15-2027",
+        "p1099-2026"
+      ],
+      "page": [
+        3,
+        20
+      ]
+    },
+    "threshold": [
+      {
+        "year": 2026,
+        "amount": 2000,
+        "source": "p15-2026",
+        "page": 2,
+        "note": "P.L. 119-21 raised the aggregate threshold of section 6041(a) and 6041A(a) payments from $600; it is also the reporting threshold."
+      },
+      {
+        "year": 2027,
+        "amount": 2100,
+        "source": "p15-2027",
+        "page": 2,
+        "note": "\"For 2027, the threshold for the items discussed above is $2,100.\""
+      }
+    ],
+    "publication1099": "The current Publication 1099 is the 2026 edition: $2,000, to be adjusted for inflation beginning in calendar year 2027 (page 2). Its 2027 edition was not published on 2026-12-29, so the $2,100 comes from Publication 15 (2027) only.",
+    "w2": "The same $2,000 (2026) and $2,100 (2027) apply to a Form W-2 when no income, social security or Medicare tax was withheld (Publication 15 (2027), page 2; General Instructions for Forms W-2 and W-3, page 6).",
+    "unchanged": "Boxes 10 and 11 of Form 1099-MISC keep $600; royalties and substitute payments keep $10."
+  },
+  "filing": {
+    "eFileThreshold": {
+      "returns": 10,
+      "note": "All information returns together.",
+      "source": [
+        "iw2w3-2026",
+        "i1099mec-2026-12"
+      ],
+      "page": [
+        4,
+        1
+      ]
+    },
+    "iris": "IRIS is the IRS online portal (and application-to-application channel) for e-filing information returns such as Forms 1099; Forms W-2 go to the SSA.",
+    "irisSource": "i1099mec-2026-12",
+    "irisPage": 2
+  },
+  "tippedOccupations": {
+    "source": "tipped-occupations",
+    "nonqualifyingCode": "000",
+    "nonqualifyingSource": {
+      "source": "iw2w3-2026",
+      "page": 24
+    },
+    "codes": [
+      {
+        "code": "101",
+        "title": "Bartenders",
+        "description": "Mix and serve drinks or other refreshments to patrons, directly or through waitstaff.",
+        "examples": "Barkeep, mixologist, taproom attendant, sommelier",
+        "soc": "35-3011"
+      },
+      {
+        "code": "102",
+        "title": "Wait staff",
+        "description": "Take orders and serve food and beverages to patrons at tables in dining establishments or at catered events.",
+        "examples": "Cocktail waitress, dining car server, banquet staff",
+        "soc": "35-3031"
+      },
+      {
+        "code": "103",
+        "title": "Food or beverage servers, non-restaurant",
+        "description": "Serve food or beverages to individuals outside of a restaurant environment, such as in hotel rooms, residential care facilities, or cars.",
+        "examples": "Room service food server, boat hop, beer cart server",
+        "soc": "35-3041"
+      },
+      {
+        "code": "104",
+        "title": "Dining room and cafeteria attendants and bartender helpers",
+        "description": "Facilitate food service; clean tables; remove dirty dishes; set tables; replenish supply of clean linens, silverware, glassware, and dishes; supply service bar with food; and serve items such as water, condiments, and coffee to patrons.",
+        "examples": "Bar back, bar helper, busser",
+        "soc": "35-9011"
+      },
+      {
+        "code": "105",
+        "title": "Chefs and cooks",
+        "description": "Direct and may participate in the preparation, seasoning, and cooking of salads, soups, fish, meats, vegetables, desserts, or other foods.",
+        "examples": "Executive chef, pastry chef, sous chef, fast food cook, private chef, restaurant cook, saucier, food truck cook, banquet cook, caterer, chocolatier, confectioner",
+        "soc": "35-1011, 35-2011, 35-2013, 35-2014, 35-2019."
+      },
+      {
+        "code": "106",
+        "title": "Food preparation workers",
+        "description": "Perform a variety of food preparation duties other than cooking, such as preparing cold foods and shellfish, slicing meat, and brewing coffee or tea.",
+        "examples": "Salad maker, sandwich maker, fruit and vegetable parer, kitchen steward",
+        "soc": "35-1012, 35-2021, 35-9099."
+      },
+      {
+        "code": "107",
+        "title": "Fast food and counter workers",
+        "description": "Serve customers at counter or from a steam table; take orders and serve food and beverages; may prepare food and beverages.",
+        "examples": "Barista, ice cream server, cafeteria server",
+        "soc": "35-3023"
+      },
+      {
+        "code": "108",
+        "title": "Dishwashers",
+        "description": "Clean dishes, kitchen, food preparation equipment, or utensils.",
+        "examples": "Dish room worker, silverware cleaner",
+        "soc": "35-9021"
+      },
+      {
+        "code": "109",
+        "title": "Host staff, restaurant, lounge, and coffee shop",
+        "description": "Welcome patrons, seat them, and help ensure quality of facilities and service.",
+        "examples": "Maître d’hôtel, dining room host.",
+        "soc": "35-9031"
+      },
+      {
+        "code": "110",
+        "title": "Bakers",
+        "description": "Mix and bake ingredients to produce breads, rolls, cookies, cakes, pies, pastries, or other baked goods.",
+        "examples": "Bread baker, cake baker, bagel baker, pastry finisher",
+        "soc": "51-3011"
+      },
+      {
+        "code": "201",
+        "title": "Gambling dealers",
+        "description": "Operate table games at casinos or gaming establishments.",
+        "examples": "Blackjack dealer, craps dealer, poker dealer, roulette dealer, pit clerk",
+        "soc": "39-3011, 39-1013"
+      },
+      {
+        "code": "202",
+        "title": "Gambling change persons and booth cashiers",
+        "description": "Exchange coins, tokens, and chips for patrons’ money; operate booths.",
+        "examples": "Slot attendant, mutuel teller",
+        "soc": "41-2012"
+      },
+      {
+        "code": "203",
+        "title": "Gambling cage workers",
+        "description": "Conduct financial transactions for patrons in gambling establishments.",
+        "examples": "Casino cashier, cage cashier",
+        "soc": "43-3041"
+      },
+      {
+        "code": "204",
+        "title": "Gambling and sports book writers and runners",
+        "description": "Post information enabling patrons to wager, assist in operation of games, receive and record wagers, pay out winnings.",
+        "examples": "Betting runner, bingo worker, keno runner, race book writer",
+        "soc": "39-3012"
+      },
+      {
+        "code": "205",
+        "title": "Dancers",
+        "description": "Perform dances.",
+        "examples": "Club dancer, dance artist",
+        "soc": "27-2031"
+      },
+      {
+        "code": "206",
+        "title": "Musicians and singers",
+        "description": "Play one or more musical instruments or sing.",
+        "examples": "Instrumentalist, accompanist, lounge singer",
+        "soc": "27-2042"
+      },
+      {
+        "code": "207",
+        "title": "Disc jockeys, except radio",
+        "description": "Play prerecorded music for live audiences; may emcee.",
+        "examples": "Deejay, club DJ",
+        "soc": "27-2091"
+      },
+      {
+        "code": "208",
+        "title": "Entertainers and performers",
+        "description": "Entertain audiences with artistic expression.",
+        "examples": "Comedian, clown, magician, street performer",
+        "soc": "27-2099"
+      },
+      {
+        "code": "209",
+        "title": "Digital content creators",
+        "description": "Produce and publish entertainment and personality-driven content on digital platforms.",
+        "examples": "Streamer, online video creator, social media influencer, podcaster",
+        "soc": "27-2099"
+      },
+      {
+        "code": "210",
+        "title": "Ushers, lobby attendants, and ticket takers",
+        "description": "Assist patrons at entertainment events: collect tickets, assist seating, locate facilities.",
+        "examples": "Ticket collector, theater usher",
+        "soc": "39-3031"
+      },
+      {
+        "code": "211",
+        "title": "Locker room, coatroom, and dressing room attendants",
+        "description": "Provide personal items to patrons in locker rooms, dressing rooms, or coatrooms.",
+        "examples": "Coat checker, washroom attendant, bathhouse attendant",
+        "soc": "39-3093"
+      },
+      {
+        "code": "301",
+        "title": "Baggage porters and bellhops",
+        "description": "Handle baggage for travelers or guests.",
+        "examples": "Hotel baggage handler, curbside airport check-in assistant, doorman",
+        "soc": "39-6011"
+      },
+      {
+        "code": "302",
+        "title": "Concierges",
+        "description": "Assist patrons at hotels or apartment buildings with personal services and arrangements.",
+        "examples": "Hotel guest service agent, activities concierge",
+        "soc": "39-6012"
+      },
+      {
+        "code": "303",
+        "title": "Hotel, motel, and resort desk clerks",
+        "description": "Register and assign rooms, issue keys, manage records and reservations.",
+        "examples": "Front desk clerk, registration clerk",
+        "soc": "43-4081"
+      },
+      {
+        "code": "304",
+        "title": "Maids and housekeeping cleaners",
+        "description": "Perform any combination of light cleaning duties to maintain commercial establishments, such as hotels, in a clean and orderly manner. Duties may include making beds, replenishing linens, cleaning rooms and halls, and vacuuming.",
+        "examples": "Hotel maid, housekeeping staff.",
+        "soc": "37-2012"
+      },
+      {
+        "code": "401",
+        "title": "Home maintenance and repair workers",
+        "description": "Perform work to keep machines, mechanical equipment, or building structure in repair; may maintain furniture or antiques.",
+        "examples": "Handyman, roofer, window repairer, house painter, flooring installer, piano tuner, furniture restorer, antique repairer",
+        "soc": "49-9071, 49-9098, 49-9099, 49-9063, 49-2097, 51-7021"
+      },
+      {
+        "code": "402",
+        "title": "Home landscaping and groundskeeping workers",
+        "description": "Landscape or maintain grounds using hand or power tools.",
+        "examples": "Lawn mower, gardener, tree trimmer, weed sprayer",
+        "soc": "37-3011"
+      },
+      {
+        "code": "403",
+        "title": "Home electricians",
+        "description": "Install, maintain, and repair electrical wiring, equipment, and fixtures.",
+        "examples": "Electrician",
+        "soc": "47-2111"
+      },
+      {
+        "code": "404",
+        "title": "Home plumbers",
+        "description": "Assemble, install, alter, and repair pipelines or pipe systems.",
+        "examples": "Plumber, pipefitter, steamfitter, sprinkler installer",
+        "soc": "47-2152"
+      },
+      {
+        "code": "405",
+        "title": "Home heating and air conditioning mechanics and installers",
+        "description": "Install or repair heating, central air conditioning, HVAC, or refrigeration systems.",
+        "examples": "Air conditioning repairer, heating system installer, chimney sweep",
+        "soc": "49-9021"
+      },
+      {
+        "code": "406",
+        "title": "Home appliance installers and repairers",
+        "description": "Repair, adjust, or install household appliances.",
+        "examples": "Washing machine installer, dishwasher repairer",
+        "soc": "49-9031"
+      },
+      {
+        "code": "407",
+        "title": "Home cleaning service workers",
+        "description": "Perform cleaning duties in private households.",
+        "examples": "House cleaner, pool cleaner, carpet cleaner, window washer",
+        "soc": "37-2012"
+      },
+      {
+        "code": "408",
+        "title": "Locksmiths",
+        "description": "Repair and open locks; make keys; install and repair safes.",
+        "examples": "Safe installer, key maker",
+        "soc": "49-9094"
+      },
+      {
+        "code": "409",
+        "title": "Roadside assistance workers",
+        "description": "Provide on-road assistance to drivers whose vehicles have broken down.",
+        "examples": "Tow truck driver, car battery technician, tire repairer, tire changer, car fuel deliverer",
+        "soc": "49-3023, 53-3032"
+      },
+      {
+        "code": "501",
+        "title": "Personal care and service workers",
+        "description": "Provide personalized assistance to individuals with disabilities or illness with daily living tasks.",
+        "examples": "Elderly companion, personal care aide, butler, house sitter, personal valet",
+        "soc": "31-1122, 39-9099"
+      },
+      {
+        "code": "502",
+        "title": "Private event planners",
+        "description": "Coordinate activities and arrangements for private events; may provide decor and creative design.",
+        "examples": "Wedding planner, party planner",
+        "soc": "13-1121"
+      },
+      {
+        "code": "503",
+        "title": "Private event and portrait photographers",
+        "description": "Photograph people, landscapes, or other subjects; may use lighting and editing.",
+        "examples": "Wedding photographer, headshot photographer",
+        "soc": "27-4021"
+      },
+      {
+        "code": "504",
+        "title": "Private event videographers",
+        "description": "Operate video or film camera to record images or scenes of private events.",
+        "examples": "Wedding videographer",
+        "soc": "27-4031"
+      },
+      {
+        "code": "505",
+        "title": "Event officiants",
+        "description": "Lead and facilitate ceremonies for life events like weddings or funerals.",
+        "examples": "Wedding officiant, funeral celebrant, clergy, vow renewal officiant",
+        "soc": "21-2011"
+      },
+      {
+        "code": "506",
+        "title": "Pet and show animal caretakers",
+        "description": "Feed, groom, bathe, exercise, and care for pets or show animals.",
+        "examples": "Pet groomer, pet sitter, pet walker, kennel worker, pet trainer, horse groomer",
+        "soc": "39-2021"
+      },
+      {
+        "code": "507",
+        "title": "Tutors",
+        "description": "Instruct students in academic subjects in person or remotely.",
+        "examples": "Reading tutor, math tutor, language tutor",
+        "soc": "25-3041"
+      },
+      {
+        "code": "508",
+        "title": "Nannies and babysitters",
+        "description": "Attend to children in businesses or private households; perform tasks like dressing, feeding, bathing.",
+        "examples": "Au pair, child sitter at hotels and gyms",
+        "soc": "39-9011"
+      },
+      {
+        "code": "509",
+        "title": "Visual artists",
+        "description": "Create original visual artwork using any of a wide variety of media and techniques.",
+        "examples": "Ice sculptor, caricature sketch artist",
+        "soc": "27-1013"
+      },
+      {
+        "code": "510",
+        "title": "Floral designers",
+        "description": "Design, cut, and arrange live, dried, or artificial flowers and foliage.",
+        "examples": "Corsage maker, florist, flower arranger, event florist",
+        "soc": "27-1023"
+      },
+      {
+        "code": "601",
+        "title": "Skincare specialists",
+        "description": "Provide skincare treatments to face and body to enhance appearance.",
+        "examples": "Facialist, electrologist, spa esthetician",
+        "soc": "39-5094"
+      },
+      {
+        "code": "602",
+        "title": "Massage therapists",
+        "description": "Perform therapeutic massages of soft tissues and joints; may assist in assessment and therapy plans.",
+        "examples": "Masseuse, deep tissue massage therapist, sports massage therapist",
+        "soc": "31-9011"
+      },
+      {
+        "code": "603",
+        "title": "Barbers, hairdressers, hairstylists, and cosmetologists",
+        "description": "Provide beauty or barbering services like cutting, coloring, styling hair, scalp treatments, shaving.",
+        "examples": "Wig stylist, beautician, hair colorist, hair cutter",
+        "soc": "39-5012, 39-5011"
+      },
+      {
+        "code": "604",
+        "title": "Shampooers",
+        "description": "Shampoo and rinse customer’s hair.",
+        "examples": "Scalp treatment specialist, shampoo assistant",
+        "soc": "39-5093"
+      },
+      {
+        "code": "605",
+        "title": "Manicurists and pedicurists",
+        "description": "Clean and shape customers' fingernails and toenails; may polish or decorate nails.",
+        "examples": "Nail technician, fingernail sculptor, nail painter",
+        "soc": "39-5092"
+      },
+      {
+        "code": "606",
+        "title": "Eyebrow and eyelash technicians",
+        "description": "Enhance and maintain clients' eyebrows using threading, waxing, or tweezing. Enhance clients' eyelashes using tinting or applying extensions.",
+        "examples": "Eyebrow waxer",
+        "soc": "39-5012"
+      },
+      {
+        "code": "607",
+        "title": "Makeup artists",
+        "description": "Design and apply makeup looks.",
+        "examples": "Wedding makeup artist, party makeup artist",
+        "soc": "39-5091"
+      },
+      {
+        "code": "608",
+        "title": "Exercise trainers and group fitness instructors",
+        "description": "Instruct or coach groups or individuals in exercise activities for personal fitness.",
+        "examples": "Aerobics trainer, yoga instructor, personal trainer",
+        "soc": "39-9031"
+      },
+      {
+        "code": "609",
+        "title": "Tattoo artists and piercers",
+        "description": "Design and execute tattoos; create openings for jewelry and advise on aftercare.",
+        "examples": "Tattoo artist, ear piercer, nose piercer",
+        "soc": "27-1019"
+      },
+      {
+        "code": "610",
+        "title": "Tailors",
+        "description": "Design, make, alter, repair, or fit garments.",
+        "examples": "Tailor, seamstress, clothing alterations worker",
+        "soc": "51-6052"
+      },
+      {
+        "code": "611",
+        "title": "Shoe and leather workers and repairers",
+        "description": "Construct, decorate, or repair leather products such as luggage and shoes.",
+        "examples": "Cobbler, shoe shiner",
+        "soc": "51-6041"
+      },
+      {
+        "code": "701",
+        "title": "Golf caddies",
+        "description": "Assist a golfer during a round by carrying bag, advising on play.",
+        "examples": "Golf caddie, golf cart attendant",
+        "soc": "39-3091"
+      },
+      {
+        "code": "702",
+        "title": "Self-enrichment teachers",
+        "description": "Teach individuals/groups for self-enrichment (non-occupational).",
+        "examples": "Knitting instructor, piano teacher, art instructor, dance teacher",
+        "soc": "25-3021"
+      },
+      {
+        "code": "703",
+        "title": "Recreational and tour pilots",
+        "description": "Pilot aircraft for recreational or touring purposes (excludes commercial airline pilots).",
+        "examples": "Helicopter tour pilot, hot air balloon aeronaut, skydiving pilot",
+        "soc": "53-2012"
+      },
+      {
+        "code": "704",
+        "title": "Tour guides",
+        "description": "Guide individuals or groups on sightseeing tours.",
+        "examples": "Museum guide, sightseeing guide",
+        "soc": "39-7011"
+      },
+      {
+        "code": "705",
+        "title": "Travel guides",
+        "description": "Plan and conduct long-distance travel, tours, and expeditions.",
+        "examples": "Cruise director, river expedition guide",
+        "soc": "39-7012"
+      },
+      {
+        "code": "706",
+        "title": "Sports and recreation instructors",
+        "description": "Teach sports or recreational skills for leisure.",
+        "examples": "Diving instructor, ski instructor, tennis teacher, surfing instructor",
+        "soc": "25-3021"
+      },
+      {
+        "code": "801",
+        "title": "Parking and valet attendants",
+        "description": "Park vehicles or issue tickets for customers in a parking lot or garage; may collect fee.",
+        "examples": "Parking garage attendant, valet parker",
+        "soc": "53-6021"
+      },
+      {
+        "code": "802",
+        "title": "Taxi and rideshare drivers and chauffeurs",
+        "description": "Drive a motor vehicle to transport passengers on a planned or unplanned basis.",
+        "examples": "Cab driver, personal driver, platform/app-based rideshare driver",
+        "soc": "53-3054"
+      },
+      {
+        "code": "803",
+        "title": "Shuttle drivers",
+        "description": "Drive a motor vehicle to transport passengers on a planned route and scheduled basis. Excludes municipal bus and school bus drivers.",
+        "examples": "Airport shuttle driver, hotel shuttle driver, rental car shuttle driver",
+        "soc": "53-3053"
+      },
+      {
+        "code": "804",
+        "title": "Goods delivery people",
+        "description": "Drive truck or other vehicle to deliver goods, such as food products, appliances, or furniture, or pick up or deliver packages. May also take orders or collect payment at point of delivery.",
+        "examples": "Pizza delivery driver, grocery delivery driver, floral delivery, bicycle courier, package delivery person, appliance delivery driver, furniture delivery person, app/platform-based delivery person",
+        "soc": "53-3031"
+      },
+      {
+        "code": "805",
+        "title": "Personal vehicle and equipment cleaners",
+        "description": "Wash or otherwise clean personal vehicles and equipment.",
+        "examples": "Car wash attendant, auto detailer, boat waxer",
+        "soc": "53-7061"
+      },
+      {
+        "code": "806",
+        "title": "Private and charter bus drivers",
+        "description": "Drive bus or motor coach for charters or private carriage; may assist with baggage.",
+        "examples": "Motor coach bus driver, tour bus driver",
+        "soc": "53-3052"
+      },
+      {
+        "code": "807",
+        "title": "Water taxi operators and charter boat workers",
+        "description": "Operate water taxi boats or provide services to passengers on private charter boats.",
+        "examples": "Water taxi captain, air boat operator, charter boat deckhand, charter boat steward",
+        "soc": "53-5022"
+      },
+      {
+        "code": "808",
+        "title": "Rickshaw, pedicab, and carriage drivers",
+        "description": "Operate rickshaw, pedicab, or carriage to transport passengers.",
+        "examples": "Horse drawn carriage driver, bike taxi driver",
+        "soc": "53-6099"
+      },
+      {
+        "code": "809",
+        "title": "Home movers",
+        "description": "Manually move furniture, instruments, art, boxes, luggage to/from homes.",
+        "examples": "Furniture mover, packer, piano mover, art mover",
+        "soc": "53-7062"
+      },
+      {
+        "code": "810",
+        "title": "Gas pump Attendant",
+        "description": "Pump gas for customers at a gas station. May also clean the windshield, check the oil level, or check the tire pressure of the customer's car during refueling.",
+        "examples": "Gas pumper",
+        "soc": "53-6031"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "id": "w2-box3-box5",
+      "form": "W-2",
+      "source": "iw2w3-2026",
+      "page": 19,
+      "title": "Wages over the social security wage base",
+      "input": {
+        "wages": 199750
+      },
+      "expected": {
+        "box3": "184500.00",
+        "box5": "199750.00"
+      },
+      "evidence": [
+        "paid your employee $199,750 in wages",
+        "184500.00",
+        "199750.00"
+      ]
+    },
+    {
+      "id": "w2-box12-format",
+      "form": "W-2",
+      "source": "iw2w3-2026",
+      "page": 20,
+      "title": "Format of a box 12 entry",
+      "input": {
+        "code": "D",
+        "amount": 5300
+      },
+      "expected": {
+        "box12": "D 5300.00"
+      },
+      "evidence": [
+        "D 5300.00 (not A 5300.00"
+      ]
+    },
+    {
+      "id": "w2-box12-userra",
+      "form": "W-2",
+      "source": "iw2w3-2026",
+      "page": [
+        20,
+        21
+      ],
+      "title": "Prior-year USERRA contributions carry the year",
+      "input": {
+        "deferrals": [
+          {
+            "year": 2024,
+            "amount": 2250
+          },
+          {
+            "year": 2025,
+            "amount": 1250
+          },
+          {
+            "year": 2026,
+            "amount": 7000
+          }
+        ]
+      },
+      "expected": {
+        "box12": [
+          "D 24 2250.00",
+          "D 25 1250.00",
+          "D 7000.00"
+        ]
+      },
+      "evidence": [
+        "D 24 2250.00, D 25 1250.00",
+        "D 7000.00"
+      ]
+    },
+    {
+      "id": "w2-box12-excess-deferral",
+      "form": "W-2",
+      "source": "iw2w3-2026",
+      "page": 21,
+      "title": "Excess elective deferrals are reported in full",
+      "input": {
+        "preTaxDeferral": 26500,
+        "designatedRoth": 1000,
+        "afterTax": 600,
+        "qualifiedNonelective": 2000,
+        "profitSharing": 3000,
+        "limit2026": 24500
+      },
+      "expected": {
+        "box12": [
+          "D 26500.00",
+          "AA 1000.00"
+        ],
+        "box14aOptional": [
+          600,
+          2000,
+          3000
+        ],
+        "box13": "Retirement plan"
+      },
+      "evidence": [
+        "D 26500.00",
+        "AA 1000.00",
+        "$24,500"
+      ]
+    },
+    {
+      "id": "w2-ff-prorated",
+      "form": "W-2",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "title": "QSEHRA permitted benefit, prorated from May 1",
+      "input": {
+        "permittedBenefit": 3000,
+        "months": 8
+      },
+      "expected": {
+        "boxFF": 2000
+      },
+      "evidence": [
+        "$2,000 ($3,000 x 8/12)"
+      ]
+    },
+    {
+      "id": "w2-ff-two-plan-years",
+      "form": "W-2",
+      "source": "iw2w3-2026",
+      "page": 23,
+      "title": "QSEHRA plan year April to March",
+      "input": {
+        "planYears": [
+          {
+            "benefit": 2000,
+            "months": 3
+          },
+          {
+            "benefit": 3000,
+            "months": 9
+          }
+        ]
+      },
+      "expected": {
+        "boxFF": 2750
+      },
+      "evidence": [
+        "$2,750 (($2,000 x 3/12) + ($3,000 x 9/12))"
+      ]
+    },
+    {
+      "id": "940-q1-carry",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 6,
+      "title": "First-quarter liability of $500 or less is carried over",
+      "input": {
+        "wages": {
+          "Mary": 11000,
+          "George": 2000,
+          "Jane": 4000
+        }
+      },
+      "expected": {
+        "taxable": 13000,
+        "liability": 78,
+        "deposit": false
+      },
+      "evidence": [
+        "$13,000",
+        "$78 Your liability for the first quarter"
+      ]
+    },
+    {
+      "id": "940-q1-excluded",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 6,
+      "title": "Wages excluded from state unemployment tax are taxed at 6.0%",
+      "input": {
+        "excludedFromState": {
+          "Mary": 11000,
+          "George": 2000
+        },
+        "subjectToState": {
+          "Jane": 4000
+        }
+      },
+      "expected": {
+        "excludedTaxable": 9000,
+        "excludedTax": 540,
+        "subjectTax": 24,
+        "liability": 564,
+        "depositDue": "04-30"
+      },
+      "evidence": [
+        "$540",
+        "$24",
+        "deposit $564 by April 30"
+      ]
+    },
+    {
+      "id": "940-line3",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 9,
+      "title": "Line 3",
+      "input": {
+        "Joan": 44000,
+        "Sara": 8000,
+        "John": 16000
+      },
+      "expected": {
+        "line3": 68000
+      },
+      "evidence": [
+        "$68,000 Total payments to employees"
+      ]
+    },
+    {
+      "id": "940-line4",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 10,
+      "title": "Line 4",
+      "input": {
+        "exempt": {
+          "Joan": 2000,
+          "Sara": 500,
+          "John": 2000
+        }
+      },
+      "expected": {
+        "line4": 4500,
+        "boxes": [
+          "4a",
+          "4c"
+        ]
+      },
+      "evidence": [
+        "$4,500 Total payments exempt from FUTA tax",
+        "check boxes 4a and 4c"
+      ]
+    },
+    {
+      "id": "940-line5",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 10,
+      "title": "Line 5",
+      "input": {
+        "payments": {
+          "Joan": 44000,
+          "Sara": 8000,
+          "John": 16000
+        },
+        "exempt": {
+          "Joan": 2000,
+          "Sara": 500,
+          "John": 2000
+        }
+      },
+      "expected": {
+        "excess": {
+          "Joan": 35000,
+          "Sara": 500,
+          "John": 7000
+        },
+        "line5": 42500
+      },
+      "evidence": [
+        "$42,500",
+        "$35,000"
+      ]
+    },
+    {
+      "id": "940-successor",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 10,
+      "title": "Successor employer",
+      "input": {
+        "employee": "Susan",
+        "paidByPredecessor": 5000,
+        "paidByYou": 3000
+      },
+      "expected": {
+        "line3": 8000,
+        "line5": 6000
+      },
+      "evidence": [
+        "$8,000 Total payments to Susan",
+        "$6,000 You would include this amount on line 5"
+      ]
+    },
+    {
+      "id": "940-worksheet-line10",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 13,
+      "title": "Worksheet for line 10",
+      "input": {
+        "line7": "21000.00",
+        "taxableStateWages": "8000.00",
+        "experienceRate": "0.041",
+        "paidOnTime": "100.00",
+        "paidLate": "78.00",
+        "notPaid": "150.00"
+      },
+      "expected": {
+        "line1": "1134.00",
+        "line2": "100.00",
+        "line3": "104.00",
+        "line4": "204.00",
+        "line5a": "930.00",
+        "line5b": "78.00",
+        "line5c": "78.00",
+        "line5d": "70.20",
+        "line6": "274.20",
+        "line7": "859.80"
+      },
+      "evidence": [
+        "$1,134.00",
+        "$104.00",
+        "$204.00",
+        "$930.00",
+        "$70.20",
+        "$274.20",
+        "$859.80"
+      ]
+    },
+    {
+      "id": "940-line16",
+      "form": "940",
+      "source": "i940-2026",
+      "page": 15,
+      "title": "Quarterly liability and deposit",
+      "input": {
+        "q1": 200,
+        "q2": 400
+      },
+      "expected": {
+        "line16a": 200,
+        "line16b": 400,
+        "deposit": {
+          "amount": 600,
+          "due": "07-31"
+        }
+      },
+      "evidence": [
+        "deposit of $600 by July 31",
+        "enter $200 on line 16a",
+        "enter $400 on line 16b"
+      ]
+    },
+    {
+      "id": "940a-example1",
+      "form": "Schedule A (Form 940)",
+      "source": "f940sa-2026",
+      "page": 2,
+      "title": "Three employees in a credit reduction state",
+      "input": {
+        "employees": 3,
+        "wagesEach": 20000,
+        "rate": "0.015"
+      },
+      "expected": {
+        "total": 60000,
+        "excess": 39000,
+        "taxable": 21000,
+        "creditReduction": "315.00"
+      },
+      "evidence": [
+        "$315.00",
+        "$39,000",
+        "$21,000"
+      ]
+    },
+    {
+      "id": "940a-example2",
+      "form": "Schedule A (Form 940)",
+      "source": "f940sa-2026",
+      "page": 2,
+      "title": "One employee who moved between two states",
+      "input": {
+        "stateB": 4000,
+        "stateC": 44000,
+        "stateCIsCreditReduction": true
+      },
+      "expected": {
+        "taxableB": 4000,
+        "taxableC": 3000
+      },
+      "evidence": [
+        "$3,000 ($7,000",
+        "$44,000"
+      ]
+    },
+    {
+      "id": "940a-excluded-wages",
+      "form": "Schedule A (Form 940)",
+      "source": "f940sa-2026",
+      "page": 2,
+      "title": "Wages excluded from state unemployment tax",
+      "input": {
+        "futaTaxable": 5000,
+        "excludedFromState": 1000
+      },
+      "expected": {
+        "taxableWagesBox": 4000
+      },
+      "evidence": [
+        "report $4,000 in"
+      ]
+    },
+    {
+      "id": "941-tax-credit-carry",
+      "form": "941",
+      "source": "i941-2026-03",
+      "page": 14,
+      "title": "Research credit taken from the first quarter after the income tax return",
+      "input": {
+        "incomeTaxReturnFiled": "2026-04-15"
+      },
+      "expected": {
+        "firstQuarter": "2026-Q3"
+      },
+      "evidence": [
+        "third quarter of 2026 is the first quarter that begins after Rose Co. filed"
+      ]
+    },
+    {
+      "id": "941b-pay-date",
+      "form": "Schedule B (Form 941)",
+      "source": "i941sb",
+      "page": 2,
+      "title": "The liability belongs to the pay date",
+      "input": {
+        "periodEnd": "2025-12-31",
+        "payDate": "2026-01-06"
+      },
+      "expected": {
+        "month": 1,
+        "line": 6
+      },
+      "evidence": [
+        "paid the wages for that period on January 6, 2026",
+        "line 6"
+      ]
+    },
+    {
+      "id": "941b-cedar",
+      "form": "Schedule B (Form 941)",
+      "source": "i941sb",
+      "page": 2,
+      "title": "Monthly pay and a year-end bonus",
+      "input": {
+        "payDates": [
+          "2025-10-31",
+          "2025-11-30",
+          "2025-12-24",
+          "2025-12-31"
+        ]
+      },
+      "expected": {
+        "lines": [
+          [
+            1,
+            31
+          ],
+          [
+            2,
+            30
+          ],
+          [
+            3,
+            24
+          ],
+          [
+            3,
+            31
+          ]
+        ]
+      },
+      "evidence": [
+        "line 24 (bonus paid December 24, 2025)"
+      ]
+    },
+    {
+      "id": "941b-fir",
+      "form": "Schedule B (Form 941)",
+      "source": "i941sb",
+      "page": 2,
+      "title": "Every other Friday, $20,000 each",
+      "input": {
+        "payDates": [
+          "2025-04-04",
+          "2025-04-18",
+          "2025-05-02",
+          "2025-05-16",
+          "2025-05-30",
+          "2025-06-13",
+          "2025-06-27"
+        ],
+        "liability": 20000
+      },
+      "expected": {
+        "lines": {
+          "1": [
+            4,
+            18
+          ],
+          "2": [
+            2,
+            16,
+            30
+          ],
+          "3": [
+            13,
+            27
+          ]
+        }
+      },
+      "evidence": [
+        "lines 2, 16, and 30",
+        "lines 13 and 27"
+      ]
+    },
+    {
+      "id": "941b-elm",
+      "form": "Schedule B (Form 941)",
+      "source": "i941sb",
+      "page": 3,
+      "title": "New monthly depositor who reaches $100,000: the schedule covers the whole quarter",
+      "input": {
+        "liabilities": [
+          {
+            "date": "2025-04-18",
+            "amount": 2000
+          }
+        ],
+        "everyFridayFrom": "2025-04-25",
+        "amount": 110000
+      },
+      "expected": {
+        "semiweeklyFrom": "2025-04-26",
+        "accumulatedOnApril25": 112000,
+        "lines": {
+          "1": {
+            "18": 2000,
+            "25": 110000
+          },
+          "2": {
+            "2": 110000,
+            "9": 110000,
+            "16": 110000,
+            "23": 110000,
+            "30": 110000
+          },
+          "3": {
+            "6": 110000,
+            "13": 110000,
+            "20": 110000,
+            "27": 110000
+          }
+        },
+        "form941Line16": "third box"
+      },
+      "evidence": [
+        "$112,000 on April 25",
+        "lines 2, 9, 16, 23, and 30",
+        "lines 6, 13, 20, and 27"
+      ]
+    },
+    {
+      "id": "941x-due",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 7,
+      "title": "Underreported tax: due date by the quarter of discovery",
+      "input": {
+        "corrected": "2026-Q1",
+        "discovered": "2026-05-15"
+      },
+      "expected": {
+        "due": "2026-07-31"
+      },
+      "evidence": [
+        "On May 15, 2026",
+        "by July 31, 2026"
+      ]
+    },
+    {
+      "id": "941x-due-2",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 9,
+      "title": "Underreported tax of a prior year",
+      "input": {
+        "corrected": "2025-Q2",
+        "discovered": "2026-04-10"
+      },
+      "expected": {
+        "due": "2026-07-31"
+      },
+      "evidence": [
+        "On April 10, 2026",
+        "by July 31, 2026"
+      ]
+    },
+    {
+      "id": "941x-credit",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 9,
+      "title": "Overreported tax applied as a credit",
+      "input": {
+        "corrected": "2025-Q4",
+        "discovered": "2026-09-14",
+        "filed": "2026-10-05"
+      },
+      "expected": {
+        "creditOn": "2026-Q4"
+      },
+      "evidence": [
+        "October 5, 2026",
+        "fourth quarter 2026 Form 941"
+      ]
+    },
+    {
+      "id": "941x-limitations",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 7,
+      "title": "Period of limitations",
+      "input": {
+        "form941": "2023-Q4",
+        "filed": "2024-01-25",
+        "discovered": "2027-01-29"
+      },
+      "expected": {
+        "treatedAsFiled": "2024-04-15",
+        "lastDay": "2027-04-15",
+        "process": "claim"
+      },
+      "evidence": [
+        "April 15, 2024",
+        "by April 15, 2027",
+        "use the claim process"
+      ]
+    },
+    {
+      "id": "941x-line6-up",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 12,
+      "title": "Line 6 increased",
+      "input": {
+        "column1": "10000.00",
+        "column2": "9000.00"
+      },
+      "expected": {
+        "column3": "1000.00"
+      },
+      "evidence": [
+        "10,000.00",
+        "1,000.00"
+      ]
+    },
+    {
+      "id": "941x-line6-down",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 12,
+      "title": "Line 6 decreased",
+      "input": {
+        "column1": "7000.00",
+        "column2": "9000.00"
+      },
+      "expected": {
+        "column3": "-2000.00"
+      },
+      "evidence": [
+        "-2,000.00"
+      ]
+    },
+    {
+      "id": "941x-line7",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 13,
+      "title": "Line 7, prior-year administrative error",
+      "input": {
+        "withheld": [
+          1000,
+          2000,
+          6000
+        ],
+        "reported": 6000
+      },
+      "expected": {
+        "column3": "3000.00",
+        "column4": "3000.00"
+      },
+      "evidence": [
+        "Report the $3,000 as a tax correction in column 4"
+      ]
+    },
+    {
+      "id": "941x-line8",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 13,
+      "title": "Line 8 decreased",
+      "input": {
+        "column1": "7000.00",
+        "column2": "9000.00"
+      },
+      "expected": {
+        "column3": "-2000.00",
+        "column4": "-248.00"
+      },
+      "evidence": [
+        "-248.00"
+      ]
+    },
+    {
+      "id": "941x-line11",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 15,
+      "title": "Line 11 increased",
+      "input": {
+        "column1": "10000.00",
+        "column2": "9000.00"
+      },
+      "expected": {
+        "column3": "1000.00",
+        "column4": "124.00"
+      },
+      "evidence": [
+        "124.00"
+      ]
+    },
+    {
+      "id": "941x-line12",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 16,
+      "title": "Line 12 decreased",
+      "input": {
+        "column1": "7000.00",
+        "column2": "9000.00"
+      },
+      "expected": {
+        "column3": "-2000.00",
+        "column4": "-58.00"
+      },
+      "evidence": [
+        "-58.00"
+      ]
+    },
+    {
+      "id": "941x-line13-admin",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 16,
+      "title": "Line 13, prior-year administrative error",
+      "input": {
+        "column1": "30000.00",
+        "column2": "3000.00"
+      },
+      "expected": {
+        "column3": "27000.00",
+        "column4": "243.00"
+      },
+      "evidence": [
+        "27,000.00",
+        "243.00"
+      ]
+    },
+    {
+      "id": "941x-line13-mixed",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 17,
+      "title": "Line 13, administrative and nonadministrative errors",
+      "input": {
+        "column1": "50000.00",
+        "column2": "3000.00",
+        "nonadministrative": "20000.00"
+      },
+      "expected": {
+        "column3": "47000.00",
+        "column4": "243.00"
+      },
+      "evidence": [
+        "47,000.00",
+        "243.00"
+      ]
+    },
+    {
+      "id": "941x-line15",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 18,
+      "title": "Line 15, sick pay adjustment underreported",
+      "input": {
+        "column1": "-9600.00",
+        "column2": "-6900.00"
+      },
+      "expected": {
+        "column3": "-2700.00",
+        "column4": "-2700.00"
+      },
+      "evidence": [
+        "-2,700.00"
+      ]
+    },
+    {
+      "id": "941x-line23",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 20,
+      "title": "Line 23",
+      "input": {
+        "line7": "1400.00",
+        "line8": "-500.00",
+        "line12": "-100.00"
+      },
+      "expected": {
+        "line23": "800.00"
+      },
+      "evidence": [
+        "800.00"
+      ]
+    },
+    {
+      "id": "941x-line41",
+      "form": "941-X",
+      "source": "i941x",
+      "page": 23,
+      "title": "Net of an increase and a decrease",
+      "input": {
+        "increase": 15000,
+        "decrease": 5000
+      },
+      "expected": {
+        "line8Column3": 10000,
+        "line41": true
+      },
+      "evidence": [
+        "enter $10,000 on line 8, column 3"
+      ]
+    },
+    {
+      "id": "1099-deceased-employee",
+      "form": "W-2 and 1099-MISC",
+      "source": "i1099mec-2026-12",
+      "page": 3,
+      "title": "Wages of a deceased employee",
+      "input": {
+        "died": "2026-06-15",
+        "wagesBeforeDeath": 10000,
+        "incomeTaxWithheld": 1500,
+        "accruedWages": 2000,
+        "accruedVacation": 1000,
+        "paidToEstate": "2026-07-20"
+      },
+      "expected": {
+        "w2": {
+          "box1": "10000.00",
+          "box2": "1500.00",
+          "box3": "13000.00",
+          "box4": "806.00",
+          "box5": "13000.00",
+          "box6": "188.50"
+        },
+        "form1099Misc": {
+          "box3": "3000.00"
+        }
+      },
+      "evidence": [
+        "806.00",
+        "188.50",
+        "3,000"
+      ]
+    }
+  ]
+}

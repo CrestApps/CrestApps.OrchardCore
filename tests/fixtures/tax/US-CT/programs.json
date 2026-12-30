@@ -1,0 +1,244 @@
+{
+  "jurisdiction": "US-CT",
+  "sources": [
+    {
+      "id": "us-ct-rates",
+      "agency": "Connecticut Department of Labor",
+      "title": "Tax rates and taxable wage base",
+      "edition": "2026 and 2027",
+      "url": "https://portal.ct.gov/dol/knowledge-base/articles/unemployment-taxes/tax-rates-and-taxable-wage-base",
+      "sha256": "ea9b15d9f84c3fb8b38a7035ce32af9b7a1aea046d3120185f66142d42eb3c71",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ct-2027",
+      "agency": "Connecticut Department of Labor",
+      "title": "Important information regarding unemployment insurance tax and benefits for 2027",
+      "edition": "2027",
+      "url": "https://portal.ct.gov/dol/divisions/unemployment-insurance-tax/important-information-regarding-unemployment-insurance-tax-and-benefits-for-2027",
+      "sha256": "2317d05f24e898b99ab26fdb4f6b61873f87340f98f17a7d45874bd41d8318de",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ct-2026",
+      "agency": "Connecticut Department of Labor",
+      "title": "Unemployment tax rates for previous calendar years",
+      "edition": "2026 and earlier",
+      "url": "https://portal.ct.gov/dol/divisions/unemployment-insurance-tax/information-on-unemployment-tax-rates-for-previous-calendar-years",
+      "sha256": "553a94a813feab7bd53bfdf04f6e2e2e66834cb6e74d2bcc2a5f2ff780afd693",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-agents",
+      "agency": "Connecticut Department of Labor",
+      "title": "Information for third-party agents",
+      "edition": "undated web page",
+      "url": "https://portal.ct.gov/dol/divisions/unemployment-insurance-tax/information-for-third-party-agents",
+      "sha256": "653c590ebf553843b47176c444f070e10e9806fa19d8b52be8f82f8dcceeb752",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-pl-contributions",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "Contributions",
+      "edition": "web page read on 2026-12-30",
+      "url": "https://www.ctpaidleave.org/how-ct-paid-leave-works/contributions",
+      "sha256": "607b9e4cdd8398c6c493951e322a806b18595d720eb450cf4d59c30144639c22",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ct-pl-report-2026",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "2026 Annual Report",
+      "edition": "2026",
+      "url": "https://www.ctpaidleave.org/-/media/ctpl/english-pdfs-and-docs/2026-annual-report-final.pdf?rev=9626d90b555f48cebf82ea9a6d276770",
+      "sha256": "954f0d941a1902d549a60db0160fe20915900f1e87006a578bed079e105be76b",
+      "fetched": "2026-12-30",
+      "pages": 101,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-pl-guide",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "Guide for Employers",
+      "edition": "Updated October 2024",
+      "url": "https://www.ctpaidleave.org/-/media/ctpl/english-pdfs-and-docs/employer-resource-pdfs/employer-fact-sheet-english.pdf?rev=c548ae182cbf4e03877f41196e54e886",
+      "sha256": "1db68c5b340928a72e316d6e0045b58ea207faf6a741c5c79cb69602e229a89d",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-pl-file",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "File Specification Toolkit",
+      "edition": "10/5/26",
+      "url": "https://www.ctpaidleave.org/-/media/ctpl/english-pdfs-and-docs/remit/file-specification-toolkit/file-specification-toolkit.pdf?rev=8e87a797079a4a69b0f49837a9e7f1bd&hash=051C2328E994ED4FA3E868E109C12697",
+      "sha256": "7ff98b5379efe4ff874a5650393f5f3422645c172a8fa4dbb468a7e2aed2af88",
+      "fetched": "2026-12-30",
+      "pages": 41,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-pl-coverage",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "Coverage and Eligibility",
+      "edition": "web page read on 2026-12-30",
+      "url": "https://www.ctpaidleave.org/how-ct-paid-leave-works/coverage-and-eligibility",
+      "sha256": "b759362dfe98b7a343e3a445a6702ac6a14b0166d63285758f5e45357352dd81",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-pl-private",
+      "agency": "Connecticut Paid Leave Authority",
+      "title": "Private Plans",
+      "edition": "web page read on 2026-12-30",
+      "url": "https://www.ctpaidleave.org/for-businesses-and-employers/private-plans",
+      "sha256": "388553efc2b29be32892545aff844df097d17159ca4d251698a0840b436e6ef9",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ct-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "CT Paid Leave: the Authority's guide for employers is the October 2024 edition; no later one was found. The Authority gives no dollar amount for the wage cap and no rounding rule for the deduction."
+  ],
+  "unemployment": {
+    "agency": "Connecticut Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 27000,
+        "source": "us-ct-rates",
+        "page": 1,
+        "newEmployerRate": 0.019,
+        "rateNote": "Maximum contribution rate 9.9%."
+      },
+      "2027": {
+        "wageBase": 27900,
+        "source": "us-ct-2027",
+        "page": 1,
+        "newEmployerRate": 0.019,
+        "rateNote": "Rates run from 1.1% to 10.5%."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Fund solvency tax",
+        "code": "FST",
+        "rate": 0.01,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ct-2027",
+        "includedInNewEmployerRate": null,
+        "years": {
+          "2026": 0.01,
+          "2027": 0.01
+        },
+        "source2026": "us-ct-2026",
+        "note": "Included in an experience-rated employer's contribution rate."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "CT Paid Leave",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.005,
+          "employerRate": 0,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 922.5,
+          "yearlyMaximumEmployer": 0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ct-pl-report-2026",
+          "page": 77,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "wageBaseSource": "us-ct-irs-p15-2026",
+          "wageBasePage": 2,
+          "wageBaseNote": "The Authority names the Social Security contribution and benefit base without an amount; the amount is from the IRS.",
+          "rateNote": "\"currently 0.5% of total wages, up to the Social Security contribution and benefit base\"; the Board has kept 0.5% each year (p. 25), and it is the highest rate the law allows (p. 24)."
+        },
+        "2027": {
+          "employeeRate": 0.005,
+          "employerRate": 0,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 961.5,
+          "yearlyMaximumEmployer": 0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ct-pl-contributions",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "wageBaseSource": "us-ct-irs-p15-2027",
+          "wageBasePage": 2,
+          "wageBaseNote": "The Authority names the Social Security contribution and benefit base without an amount; the amount is from the IRS.",
+          "rateNote": "\"The CT Paid Leave Board of Directors has voted to maintain the contribution rate at 0.5% for 2027.\""
+        }
+      },
+      "sizeRules": "Covered from one employee working in Connecticut; no other size limit.",
+      "splitRules": "Employees pay all of it by payroll deduction; there is no employer share. The base applies per employer: each one deducts until the employee reaches it there, and the employee asks the Authority for a refund of an overpayment (us-ct-pl-contributions). Employees can't opt out. Sole proprietors and self-employed persons may join.",
+      "privatePlan": "The Authority may approve a private plan with the same or better benefits that costs employees no more than the public plan and that a majority of the employees working in Connecticut voted for. Approval lasts up to three years. Applications must be approved at least 30 calendar days before the end of the quarter before the one in which the plan starts; contributions are owed to the Authority until then (us-ct-pl-private).",
+      "exemptions": "Not covered: the federal government; municipalities, unless their unionized employees bargain to take part; certified employees of public school operators, unless they bargain to take part; railroads; governments of other states or countries; sovereign nations, including tribes, without an agreement with the Governor. State employees in a bargaining unit are covered only when it bargains for it. Non-certified employees of public and nonpublic schools are covered since October 1, 2025. Employers outside unemployment insurance are still covered (us-ct-pl-coverage).",
+      "taxableWages": "Salary or hourly wages, vacation and holiday pay, tips, commissions, severance pay and the cash value of payments in kind, without benefits that are excluded from FICA wages; capped at the Social Security base, also for employees who are not subject to FICA (us-ct-pl-file, p. 15).",
+      "workState": "Employees who work in Connecticut; an employer paying Connecticut unemployment insurance for the employee is evidence of it (us-ct-pl-coverage).",
+      "remittance": "Quarterly, due on the last day of the quarter, with one month of grace before interest and penalties (us-ct-pl-guide, p. 1; us-ct-pl-report-2026, p. 77). Withholding began on January 1, 2021."
+    }
+  ],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "New ICESA format or MMREF format.",
+    "source": "us-ct-agents"
+  }
+}

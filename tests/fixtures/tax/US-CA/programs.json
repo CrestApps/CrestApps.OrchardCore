@@ -1,0 +1,170 @@
+{
+  "jurisdiction": "US-CA",
+  "sources": [
+    {
+      "id": "us-ca-de44-2026",
+      "agency": "California Employment Development Department",
+      "title": "DE 44, California Employer's Guide",
+      "edition": "2026",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44-26.pdf",
+      "sha256": "1513c603f5e400d9baf661f554132bc62103fe8331ad225af1efef05af94bd92",
+      "fetched": "2026-12-29",
+      "pages": 132,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ca-de44-2027",
+      "agency": "California Employment Development Department",
+      "title": "DE 44, California Employer's Guide",
+      "edition": "2027 (Rev. 53, 1-27)",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44.pdf",
+      "sha256": "40c0b9c7526fd732bec3c2cef5d6451533bc8489ceb4191e7a4ebc561cbb4bf0",
+      "fetched": "2026-12-29",
+      "pages": 132,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ca-rates",
+      "agency": "California Employment Development Department",
+      "title": "Rates and withholding (UI rate schedules for 2026 and 2027)",
+      "edition": "2026 and 2027",
+      "url": "https://edd.ca.gov/en/payroll_taxes/rates_and_withholding/",
+      "sha256": "0c6f6ef5e21f03cf3f37cc77a005c4e0a8744ba13c8db72de2a842448fe9cd30",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ca-de2040",
+      "agency": "California Employment Development Department",
+      "title": "DE 2040, Voluntary Plan guide",
+      "edition": "see document",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de2040.pdf",
+      "sha256": "0a4dc9ac14bb4217f845307df38ec6d43748f6b193ea5caa70d87e657998a092",
+      "fetched": "2026-12-29",
+      "pages": 53,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ca-de8300",
+      "agency": "California Employment Development Department",
+      "title": "DE 8300, Electronic Filing Guide",
+      "edition": "Rev. 12 (7-24)",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de8300.pdf",
+      "sha256": "11cc5e4cb8f04c3a09262f0720b5ee4f94dac1ede7ef1b0cc198970dedf1a0a0",
+      "fetched": "2026-12-29",
+      "pages": 35,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The DE 202 (Rev. 1-26) mentions a FUTA credit reduction for California; it is a federal item and is not recorded here."
+  ],
+  "unemployment": {
+    "agency": "California Employment Development Department",
+    "years": {
+      "2026": {
+        "wageBase": 7000,
+        "source": "us-ca-de44-2026",
+        "page": 2,
+        "newEmployerRate": 0.034,
+        "rateNote": "New employers pay 3.4 percent for a period of two to three years. Schedule F+ applies."
+      },
+      "2027": {
+        "wageBase": 7000,
+        "source": "us-ca-de44-2027",
+        "page": 2,
+        "newEmployerRate": 0.034,
+        "rateNote": "New employers pay 3.4% for a period of two to three years. Schedule F+ applies."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [
+    {
+      "code": "ETT",
+      "name": "Employment Training Tax",
+      "kind": "training",
+      "years": {
+        "2026": {
+          "employeeRate": 0,
+          "employerRate": 0.001,
+          "wageBase": 7000,
+          "yearlyMaximumEmployee": 0.0,
+          "yearlyMaximumEmployer": 7.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ca-de44-2026",
+          "page": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base."
+        },
+        "2027": {
+          "employeeRate": 0,
+          "employerRate": 0.001,
+          "wageBase": 7000,
+          "yearlyMaximumEmployee": 0.0,
+          "yearlyMaximumEmployer": 7.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ca-de44-2027",
+          "page": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Employer-paid tax. It is not withheld from wages.",
+      "privatePlan": "",
+      "exemptions": "The rate is set by statute for employers with positive UI reserve account balances and subject to section 977(c) of the California Unemployment Insurance Code (2027 guide, p. 18).",
+      "taxableWages": "First $7,000 in wages paid to each employee in a calendar year (UI taxable wages)."
+    },
+    {
+      "code": "SDI",
+      "name": "State Disability Insurance (includes Paid Family Leave)",
+      "kind": "disability",
+      "years": {
+        "2026": {
+          "employeeRate": 0.013,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-ca-de44-2026",
+          "page": 2
+        },
+        "2027": {
+          "employeeRate": 0.014,
+          "employerRate": 0,
+          "wageBase": null,
+          "yearlyMaximumEmployee": null,
+          "yearlyMaximumEmployer": null,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-ca-de44-2027",
+          "page": 2
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Withheld from employees' wages. An employer may pay it without withholding it; the guide then says how to show it on Form W-2 (2027 guide, p. 79).",
+      "privatePlan": "An employer may run an approved Voluntary Plan in place of SDI. The employee deduction may not exceed what SDI would have taken (DE 2040, p. 15).",
+      "exemptions": "",
+      "taxableWages": "All subject wages. There is no taxable wage limit since January 1, 2024."
+    }
+  ],
+  "wageFile": {
+    "format": "ICESA",
+    "note": "The DE 9C wage report may be filed as an XML file or in the ICESA format (appendix C).",
+    "source": "us-ca-de8300"
+  }
+}

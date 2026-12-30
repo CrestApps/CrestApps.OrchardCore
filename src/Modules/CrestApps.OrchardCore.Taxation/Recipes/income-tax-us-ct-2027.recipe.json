@@ -1,0 +1,3987 @@
+{
+  "name": "IncomeTaxUnitedStatesConnecticut2027",
+  "displayName": "United States Income Tax: Connecticut for 2027",
+  "description": "Adds Connecticut's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-CT. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "connecticut"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "43f1w5mz76h5p5kwzccxw9pjhy",
+          "Name": "Connecticut income tax 2027-01-01 Brackets.A",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 50000,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 100000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 200000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 4750
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 250000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 10750
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 500000,
+              "Rate": 0.069,
+              "FixedAmount": 0,
+              "BaseAmount": 14000
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": null,
+              "Rate": 0.0699,
+              "FixedAmount": 0,
+              "BaseAmount": 31250
+            }
+          ]
+        },
+        {
+          "ItemId": "4cew3czn3wd4xmgh0pwtb1zah9",
+          "Name": "Connecticut income tax 2027-01-01 StandardDeduction.A",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 24000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12000
+            },
+            {
+              "Minimum": 24000.01,
+              "Maximum": 25000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 11000
+            },
+            {
+              "Minimum": 25000.01,
+              "Maximum": 26000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 10000
+            },
+            {
+              "Minimum": 26000.01,
+              "Maximum": 27000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 9000
+            },
+            {
+              "Minimum": 27000.01,
+              "Maximum": 28000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8000
+            },
+            {
+              "Minimum": 28000.01,
+              "Maximum": 29000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7000
+            },
+            {
+              "Minimum": 29000.01,
+              "Maximum": 30000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6000
+            },
+            {
+              "Minimum": 30000.01,
+              "Maximum": 31000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            },
+            {
+              "Minimum": 31000.01,
+              "Maximum": 32000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4000
+            },
+            {
+              "Minimum": 32000.01,
+              "Maximum": 33000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 33000.01,
+              "Maximum": 34000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 34000.01,
+              "Maximum": 35000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 35000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "44p5pz8grynkras693ggf8wznb",
+          "Name": "Connecticut income tax 2027-01-01 AddedTax.A",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 50250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50250,
+              "Maximum": 52750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 25
+            },
+            {
+              "Minimum": 52750,
+              "Maximum": 55250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 55250,
+              "Maximum": 57750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 75
+            },
+            {
+              "Minimum": 57750,
+              "Maximum": 60250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 60250,
+              "Maximum": 62750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 125
+            },
+            {
+              "Minimum": 62750,
+              "Maximum": 65250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 65250,
+              "Maximum": 67750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 175
+            },
+            {
+              "Minimum": 67750,
+              "Maximum": 70250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 70250,
+              "Maximum": 72750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 225
+            },
+            {
+              "Minimum": 72750,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            }
+          ]
+        },
+        {
+          "ItemId": "4t2zsw1rrf5b5d8h4v559w2f1e",
+          "Name": "Connecticut income tax 2027-01-01 Recapture.A",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 105000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 105000,
+              "Maximum": 110000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 25
+            },
+            {
+              "Minimum": 110000,
+              "Maximum": 115000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 115000,
+              "Maximum": 120000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 75
+            },
+            {
+              "Minimum": 120000,
+              "Maximum": 125000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": 130000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 125
+            },
+            {
+              "Minimum": 130000,
+              "Maximum": 135000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 135000,
+              "Maximum": 140000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 175
+            },
+            {
+              "Minimum": 140000,
+              "Maximum": 145000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 145000,
+              "Maximum": 150000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 225
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 205000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 340
+            },
+            {
+              "Minimum": 205000,
+              "Maximum": 210000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 430
+            },
+            {
+              "Minimum": 210000,
+              "Maximum": 215000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 520
+            },
+            {
+              "Minimum": 215000,
+              "Maximum": 220000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 610
+            },
+            {
+              "Minimum": 220000,
+              "Maximum": 225000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 700
+            },
+            {
+              "Minimum": 225000,
+              "Maximum": 230000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 790
+            },
+            {
+              "Minimum": 230000,
+              "Maximum": 235000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 880
+            },
+            {
+              "Minimum": 235000,
+              "Maximum": 240000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 970
+            },
+            {
+              "Minimum": 240000,
+              "Maximum": 245000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1060
+            },
+            {
+              "Minimum": 245000,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1150
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 255000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1240
+            },
+            {
+              "Minimum": 255000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1330
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 265000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1420
+            },
+            {
+              "Minimum": 265000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1510
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 275000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1600
+            },
+            {
+              "Minimum": 275000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1690
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 285000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1780
+            },
+            {
+              "Minimum": 285000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1870
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": 295000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1960
+            },
+            {
+              "Minimum": 295000,
+              "Maximum": 300000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2050
+            },
+            {
+              "Minimum": 300000,
+              "Maximum": 305000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2140
+            },
+            {
+              "Minimum": 305000,
+              "Maximum": 310000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2230
+            },
+            {
+              "Minimum": 310000,
+              "Maximum": 315000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2320
+            },
+            {
+              "Minimum": 315000,
+              "Maximum": 320000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2410
+            },
+            {
+              "Minimum": 320000,
+              "Maximum": 325000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            },
+            {
+              "Minimum": 325000,
+              "Maximum": 330000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2590
+            },
+            {
+              "Minimum": 330000,
+              "Maximum": 335000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2680
+            },
+            {
+              "Minimum": 335000,
+              "Maximum": 340000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2770
+            },
+            {
+              "Minimum": 340000,
+              "Maximum": 345000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2860
+            },
+            {
+              "Minimum": 345000,
+              "Maximum": 500000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2950
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 505000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 505000,
+              "Maximum": 510000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3050
+            },
+            {
+              "Minimum": 510000,
+              "Maximum": 515000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3100
+            },
+            {
+              "Minimum": 515000,
+              "Maximum": 520000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3150
+            },
+            {
+              "Minimum": 520000,
+              "Maximum": 525000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3200
+            },
+            {
+              "Minimum": 525000,
+              "Maximum": 530000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3250
+            },
+            {
+              "Minimum": 530000,
+              "Maximum": 535000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3300
+            },
+            {
+              "Minimum": 535000,
+              "Maximum": 540000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3350
+            },
+            {
+              "Minimum": 540000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3400
+            }
+          ]
+        },
+        {
+          "ItemId": "4stgjax5edbhpskqsfbjj8r9rm",
+          "Name": "Connecticut income tax 2027-01-01 CreditShare.A",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 15000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.75
+            },
+            {
+              "Minimum": 15000,
+              "Maximum": 15500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.7
+            },
+            {
+              "Minimum": 15500,
+              "Maximum": 16000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.65
+            },
+            {
+              "Minimum": 16000,
+              "Maximum": 16500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.6
+            },
+            {
+              "Minimum": 16500,
+              "Maximum": 17000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.55
+            },
+            {
+              "Minimum": 17000,
+              "Maximum": 17500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.5
+            },
+            {
+              "Minimum": 17500,
+              "Maximum": 18000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.45
+            },
+            {
+              "Minimum": 18000,
+              "Maximum": 18500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.4
+            },
+            {
+              "Minimum": 18500,
+              "Maximum": 20000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.35
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 20500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.3
+            },
+            {
+              "Minimum": 20500,
+              "Maximum": 21000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.25
+            },
+            {
+              "Minimum": 21000,
+              "Maximum": 21500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.2
+            },
+            {
+              "Minimum": 21500,
+              "Maximum": 25000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.15
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 25500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.14
+            },
+            {
+              "Minimum": 25500,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.13
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.12
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 27000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.11
+            },
+            {
+              "Minimum": 27000,
+              "Maximum": 48000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.1
+            },
+            {
+              "Minimum": 48000,
+              "Maximum": 48500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.09
+            },
+            {
+              "Minimum": 48500,
+              "Maximum": 49000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.08
+            },
+            {
+              "Minimum": 49000,
+              "Maximum": 49500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.07
+            },
+            {
+              "Minimum": 49500,
+              "Maximum": 50000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.06
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 50500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.05
+            },
+            {
+              "Minimum": 50500,
+              "Maximum": 51000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.04
+            },
+            {
+              "Minimum": 51000,
+              "Maximum": 51500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.03
+            },
+            {
+              "Minimum": 51500,
+              "Maximum": 52000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.02
+            },
+            {
+              "Minimum": 52000,
+              "Maximum": 52500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.01
+            },
+            {
+              "Minimum": 52500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "42nhsxj4ygn2vcajd60mnqden0",
+          "Name": "Connecticut income tax 2027-01-01 Brackets.B",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 16000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 16000,
+              "Maximum": 80000,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 320
+            },
+            {
+              "Minimum": 80000,
+              "Maximum": 160000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 3200
+            },
+            {
+              "Minimum": 160000,
+              "Maximum": 320000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 7600
+            },
+            {
+              "Minimum": 320000,
+              "Maximum": 400000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 17200
+            },
+            {
+              "Minimum": 400000,
+              "Maximum": 800000,
+              "Rate": 0.069,
+              "FixedAmount": 0,
+              "BaseAmount": 22400
+            },
+            {
+              "Minimum": 800000,
+              "Maximum": null,
+              "Rate": 0.0699,
+              "FixedAmount": 0,
+              "BaseAmount": 50000
+            }
+          ]
+        },
+        {
+          "ItemId": "4y8tfgqbh4k64d0f4n836s8ehz",
+          "Name": "Connecticut income tax 2027-01-01 StandardDeduction.B",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 38000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 19000
+            },
+            {
+              "Minimum": 38000.01,
+              "Maximum": 39000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 18000
+            },
+            {
+              "Minimum": 39000.01,
+              "Maximum": 40000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 17000
+            },
+            {
+              "Minimum": 40000.01,
+              "Maximum": 41000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 16000
+            },
+            {
+              "Minimum": 41000.01,
+              "Maximum": 42000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 15000
+            },
+            {
+              "Minimum": 42000.01,
+              "Maximum": 43000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 14000
+            },
+            {
+              "Minimum": 43000.01,
+              "Maximum": 44000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 13000
+            },
+            {
+              "Minimum": 44000.01,
+              "Maximum": 45000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12000
+            },
+            {
+              "Minimum": 45000.01,
+              "Maximum": 46000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 11000
+            },
+            {
+              "Minimum": 46000.01,
+              "Maximum": 47000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 10000
+            },
+            {
+              "Minimum": 47000.01,
+              "Maximum": 48000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 9000
+            },
+            {
+              "Minimum": 48000.01,
+              "Maximum": 49000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8000
+            },
+            {
+              "Minimum": 49000.01,
+              "Maximum": 50000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7000
+            },
+            {
+              "Minimum": 50000.01,
+              "Maximum": 51000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6000
+            },
+            {
+              "Minimum": 51000.01,
+              "Maximum": 52000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            },
+            {
+              "Minimum": 52000.01,
+              "Maximum": 53000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4000
+            },
+            {
+              "Minimum": 53000.01,
+              "Maximum": 54000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 54000.01,
+              "Maximum": 55000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 55000.01,
+              "Maximum": 56000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 56000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4f57ftq3p76hdjg3eh1csybxa0",
+          "Name": "Connecticut income tax 2027-01-01 AddedTax.B",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 78500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 78500,
+              "Maximum": 82500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 40
+            },
+            {
+              "Minimum": 82500,
+              "Maximum": 86500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 80
+            },
+            {
+              "Minimum": 86500,
+              "Maximum": 90500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 120
+            },
+            {
+              "Minimum": 90500,
+              "Maximum": 94500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 160
+            },
+            {
+              "Minimum": 94500,
+              "Maximum": 98500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 98500,
+              "Maximum": 102500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 240
+            },
+            {
+              "Minimum": 102500,
+              "Maximum": 106500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 280
+            },
+            {
+              "Minimum": 106500,
+              "Maximum": 110500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 320
+            },
+            {
+              "Minimum": 110500,
+              "Maximum": 114500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 360
+            },
+            {
+              "Minimum": 114500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 400
+            }
+          ]
+        },
+        {
+          "ItemId": "4wbt2sh4bpv4x8bq8hhgyagwmd",
+          "Name": "Connecticut income tax 2027-01-01 Recapture.B",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 168000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 168000,
+              "Maximum": 176000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 40
+            },
+            {
+              "Minimum": 176000,
+              "Maximum": 184000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 80
+            },
+            {
+              "Minimum": 184000,
+              "Maximum": 192000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 120
+            },
+            {
+              "Minimum": 192000,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 160
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 208000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 208000,
+              "Maximum": 216000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 240
+            },
+            {
+              "Minimum": 216000,
+              "Maximum": 224000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 280
+            },
+            {
+              "Minimum": 224000,
+              "Maximum": 232000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 320
+            },
+            {
+              "Minimum": 232000,
+              "Maximum": 240000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 360
+            },
+            {
+              "Minimum": 240000,
+              "Maximum": 320000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 400
+            },
+            {
+              "Minimum": 320000,
+              "Maximum": 328000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 540
+            },
+            {
+              "Minimum": 328000,
+              "Maximum": 336000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 680
+            },
+            {
+              "Minimum": 336000,
+              "Maximum": 344000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 820
+            },
+            {
+              "Minimum": 344000,
+              "Maximum": 352000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 960
+            },
+            {
+              "Minimum": 352000,
+              "Maximum": 360000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1100
+            },
+            {
+              "Minimum": 360000,
+              "Maximum": 368000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1240
+            },
+            {
+              "Minimum": 368000,
+              "Maximum": 376000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1380
+            },
+            {
+              "Minimum": 376000,
+              "Maximum": 384000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1520
+            },
+            {
+              "Minimum": 384000,
+              "Maximum": 392000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1660
+            },
+            {
+              "Minimum": 392000,
+              "Maximum": 400000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1800
+            },
+            {
+              "Minimum": 400000,
+              "Maximum": 408000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1940
+            },
+            {
+              "Minimum": 408000,
+              "Maximum": 416000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2080
+            },
+            {
+              "Minimum": 416000,
+              "Maximum": 424000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2220
+            },
+            {
+              "Minimum": 424000,
+              "Maximum": 432000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2360
+            },
+            {
+              "Minimum": 432000,
+              "Maximum": 440000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            },
+            {
+              "Minimum": 440000,
+              "Maximum": 448000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2640
+            },
+            {
+              "Minimum": 448000,
+              "Maximum": 456000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2780
+            },
+            {
+              "Minimum": 456000,
+              "Maximum": 464000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2920
+            },
+            {
+              "Minimum": 464000,
+              "Maximum": 472000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3060
+            },
+            {
+              "Minimum": 472000,
+              "Maximum": 480000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3200
+            },
+            {
+              "Minimum": 480000,
+              "Maximum": 488000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3340
+            },
+            {
+              "Minimum": 488000,
+              "Maximum": 496000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3480
+            },
+            {
+              "Minimum": 496000,
+              "Maximum": 504000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3620
+            },
+            {
+              "Minimum": 504000,
+              "Maximum": 512000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3760
+            },
+            {
+              "Minimum": 512000,
+              "Maximum": 520000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3900
+            },
+            {
+              "Minimum": 520000,
+              "Maximum": 528000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4040
+            },
+            {
+              "Minimum": 528000,
+              "Maximum": 536000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4180
+            },
+            {
+              "Minimum": 536000,
+              "Maximum": 544000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4320
+            },
+            {
+              "Minimum": 544000,
+              "Maximum": 552000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4460
+            },
+            {
+              "Minimum": 552000,
+              "Maximum": 800000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4600
+            },
+            {
+              "Minimum": 800000,
+              "Maximum": 808000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4680
+            },
+            {
+              "Minimum": 808000,
+              "Maximum": 816000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4760
+            },
+            {
+              "Minimum": 816000,
+              "Maximum": 824000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4840
+            },
+            {
+              "Minimum": 824000,
+              "Maximum": 832000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4920
+            },
+            {
+              "Minimum": 832000,
+              "Maximum": 840000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            },
+            {
+              "Minimum": 840000,
+              "Maximum": 848000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5080
+            },
+            {
+              "Minimum": 848000,
+              "Maximum": 856000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5160
+            },
+            {
+              "Minimum": 856000,
+              "Maximum": 864000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5240
+            },
+            {
+              "Minimum": 864000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5320
+            }
+          ]
+        },
+        {
+          "ItemId": "4ebc54x3rc5kpx8afrt3e5mgmn",
+          "Name": "Connecticut income tax 2027-01-01 CreditShare.B",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 24000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.75
+            },
+            {
+              "Minimum": 24000,
+              "Maximum": 24500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.7
+            },
+            {
+              "Minimum": 24500,
+              "Maximum": 25000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.65
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 25500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.6
+            },
+            {
+              "Minimum": 25500,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.55
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.5
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 27000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.45
+            },
+            {
+              "Minimum": 27000,
+              "Maximum": 27500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.4
+            },
+            {
+              "Minimum": 27500,
+              "Maximum": 34000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.35
+            },
+            {
+              "Minimum": 34000,
+              "Maximum": 34500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.3
+            },
+            {
+              "Minimum": 34500,
+              "Maximum": 35000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.25
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 35500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.2
+            },
+            {
+              "Minimum": 35500,
+              "Maximum": 44000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.15
+            },
+            {
+              "Minimum": 44000,
+              "Maximum": 44500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.14
+            },
+            {
+              "Minimum": 44500,
+              "Maximum": 45000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.13
+            },
+            {
+              "Minimum": 45000,
+              "Maximum": 45500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.12
+            },
+            {
+              "Minimum": 45500,
+              "Maximum": 46000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.11
+            },
+            {
+              "Minimum": 46000,
+              "Maximum": 74000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.1
+            },
+            {
+              "Minimum": 74000,
+              "Maximum": 74500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.09
+            },
+            {
+              "Minimum": 74500,
+              "Maximum": 75000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.08
+            },
+            {
+              "Minimum": 75000,
+              "Maximum": 75500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.07
+            },
+            {
+              "Minimum": 75500,
+              "Maximum": 76000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.06
+            },
+            {
+              "Minimum": 76000,
+              "Maximum": 76500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.05
+            },
+            {
+              "Minimum": 76500,
+              "Maximum": 77000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.04
+            },
+            {
+              "Minimum": 77000,
+              "Maximum": 77500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.03
+            },
+            {
+              "Minimum": 77500,
+              "Maximum": 78000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.02
+            },
+            {
+              "Minimum": 78000,
+              "Maximum": 78500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.01
+            },
+            {
+              "Minimum": 78500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "49qb8aq3k4sfxf7nvpn3f771am",
+          "Name": "Connecticut income tax 2027-01-01 Brackets.C",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 100000,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 400
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 200000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 4000
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 400000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 9500
+            },
+            {
+              "Minimum": 400000,
+              "Maximum": 500000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 21500
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 1000000,
+              "Rate": 0.069,
+              "FixedAmount": 0,
+              "BaseAmount": 28000
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.0699,
+              "FixedAmount": 0,
+              "BaseAmount": 62500
+            }
+          ]
+        },
+        {
+          "ItemId": "4w830bp01gcrw57svbspnq4nef",
+          "Name": "Connecticut income tax 2027-01-01 StandardDeduction.C",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 48000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 24000
+            },
+            {
+              "Minimum": 48000.01,
+              "Maximum": 49000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 23000
+            },
+            {
+              "Minimum": 49000.01,
+              "Maximum": 50000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 22000
+            },
+            {
+              "Minimum": 50000.01,
+              "Maximum": 51000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 21000
+            },
+            {
+              "Minimum": 51000.01,
+              "Maximum": 52000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 20000
+            },
+            {
+              "Minimum": 52000.01,
+              "Maximum": 53000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 19000
+            },
+            {
+              "Minimum": 53000.01,
+              "Maximum": 54000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 18000
+            },
+            {
+              "Minimum": 54000.01,
+              "Maximum": 55000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 17000
+            },
+            {
+              "Minimum": 55000.01,
+              "Maximum": 56000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 16000
+            },
+            {
+              "Minimum": 56000.01,
+              "Maximum": 57000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 15000
+            },
+            {
+              "Minimum": 57000.01,
+              "Maximum": 58000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 14000
+            },
+            {
+              "Minimum": 58000.01,
+              "Maximum": 59000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 13000
+            },
+            {
+              "Minimum": 59000.01,
+              "Maximum": 60000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12000
+            },
+            {
+              "Minimum": 60000.01,
+              "Maximum": 61000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 11000
+            },
+            {
+              "Minimum": 61000.01,
+              "Maximum": 62000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 10000
+            },
+            {
+              "Minimum": 62000.01,
+              "Maximum": 63000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 9000
+            },
+            {
+              "Minimum": 63000.01,
+              "Maximum": 64000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8000
+            },
+            {
+              "Minimum": 64000.01,
+              "Maximum": 65000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7000
+            },
+            {
+              "Minimum": 65000.01,
+              "Maximum": 66000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6000
+            },
+            {
+              "Minimum": 66000.01,
+              "Maximum": 67000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            },
+            {
+              "Minimum": 67000.01,
+              "Maximum": 68000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4000
+            },
+            {
+              "Minimum": 68000.01,
+              "Maximum": 69000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 69000.01,
+              "Maximum": 70000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 70000.01,
+              "Maximum": 71000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 71000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4atke1fv45732sf3pqye34ezy2",
+          "Name": "Connecticut income tax 2027-01-01 AddedTax.C",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 100500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 100500,
+              "Maximum": 105500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 105500,
+              "Maximum": 110500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 110500,
+              "Maximum": 115500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 115500,
+              "Maximum": 120500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 120500,
+              "Maximum": 125500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            },
+            {
+              "Minimum": 125500,
+              "Maximum": 130500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 300
+            },
+            {
+              "Minimum": 130500,
+              "Maximum": 135500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 350
+            },
+            {
+              "Minimum": 135500,
+              "Maximum": 140500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 400
+            },
+            {
+              "Minimum": 140500,
+              "Maximum": 145500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 450
+            },
+            {
+              "Minimum": 145500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 500
+            }
+          ]
+        },
+        {
+          "ItemId": "4gjva2ccxgnvdtghabk4wz1afx",
+          "Name": "Connecticut income tax 2027-01-01 Recapture.C",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 210000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 210000,
+              "Maximum": 220000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 220000,
+              "Maximum": 230000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 230000,
+              "Maximum": 240000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 240000,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 300
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 350
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 400
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": 300000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 450
+            },
+            {
+              "Minimum": 300000,
+              "Maximum": 400000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 500
+            },
+            {
+              "Minimum": 400000,
+              "Maximum": 410000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 680
+            },
+            {
+              "Minimum": 410000,
+              "Maximum": 420000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 860
+            },
+            {
+              "Minimum": 420000,
+              "Maximum": 430000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1040
+            },
+            {
+              "Minimum": 430000,
+              "Maximum": 440000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1220
+            },
+            {
+              "Minimum": 440000,
+              "Maximum": 450000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1400
+            },
+            {
+              "Minimum": 450000,
+              "Maximum": 460000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1580
+            },
+            {
+              "Minimum": 460000,
+              "Maximum": 470000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1760
+            },
+            {
+              "Minimum": 470000,
+              "Maximum": 480000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1940
+            },
+            {
+              "Minimum": 480000,
+              "Maximum": 490000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2120
+            },
+            {
+              "Minimum": 490000,
+              "Maximum": 500000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2300
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 510000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2480
+            },
+            {
+              "Minimum": 510000,
+              "Maximum": 520000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2660
+            },
+            {
+              "Minimum": 520000,
+              "Maximum": 530000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2840
+            },
+            {
+              "Minimum": 530000,
+              "Maximum": 540000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3020
+            },
+            {
+              "Minimum": 540000,
+              "Maximum": 550000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3200
+            },
+            {
+              "Minimum": 550000,
+              "Maximum": 560000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3380
+            },
+            {
+              "Minimum": 560000,
+              "Maximum": 570000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3560
+            },
+            {
+              "Minimum": 570000,
+              "Maximum": 580000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3740
+            },
+            {
+              "Minimum": 580000,
+              "Maximum": 590000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3920
+            },
+            {
+              "Minimum": 590000,
+              "Maximum": 600000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4100
+            },
+            {
+              "Minimum": 600000,
+              "Maximum": 610000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4280
+            },
+            {
+              "Minimum": 610000,
+              "Maximum": 620000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4460
+            },
+            {
+              "Minimum": 620000,
+              "Maximum": 630000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4640
+            },
+            {
+              "Minimum": 630000,
+              "Maximum": 640000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4820
+            },
+            {
+              "Minimum": 640000,
+              "Maximum": 650000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            },
+            {
+              "Minimum": 650000,
+              "Maximum": 660000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5180
+            },
+            {
+              "Minimum": 660000,
+              "Maximum": 670000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5360
+            },
+            {
+              "Minimum": 670000,
+              "Maximum": 680000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5540
+            },
+            {
+              "Minimum": 680000,
+              "Maximum": 690000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5720
+            },
+            {
+              "Minimum": 690000,
+              "Maximum": 1000000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5900
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": 1010000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6000
+            },
+            {
+              "Minimum": 1010000,
+              "Maximum": 1020000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6100
+            },
+            {
+              "Minimum": 1020000,
+              "Maximum": 1030000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6200
+            },
+            {
+              "Minimum": 1030000,
+              "Maximum": 1040000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6300
+            },
+            {
+              "Minimum": 1040000,
+              "Maximum": 1050000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6400
+            },
+            {
+              "Minimum": 1050000,
+              "Maximum": 1060000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6500
+            },
+            {
+              "Minimum": 1060000,
+              "Maximum": 1070000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6600
+            },
+            {
+              "Minimum": 1070000,
+              "Maximum": 1080000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6700
+            },
+            {
+              "Minimum": 1080000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6800
+            }
+          ]
+        },
+        {
+          "ItemId": "4h0my0x4k3rdww4wy8hpm1h6g6",
+          "Name": "Connecticut income tax 2027-01-01 CreditShare.C",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 30000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.75
+            },
+            {
+              "Minimum": 30000,
+              "Maximum": 30500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.7
+            },
+            {
+              "Minimum": 30500,
+              "Maximum": 31000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.65
+            },
+            {
+              "Minimum": 31000,
+              "Maximum": 31500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.6
+            },
+            {
+              "Minimum": 31500,
+              "Maximum": 32000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.55
+            },
+            {
+              "Minimum": 32000,
+              "Maximum": 32500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.5
+            },
+            {
+              "Minimum": 32500,
+              "Maximum": 33000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.45
+            },
+            {
+              "Minimum": 33000,
+              "Maximum": 33500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.4
+            },
+            {
+              "Minimum": 33500,
+              "Maximum": 40000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.35
+            },
+            {
+              "Minimum": 40000,
+              "Maximum": 40500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.3
+            },
+            {
+              "Minimum": 40500,
+              "Maximum": 41000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.25
+            },
+            {
+              "Minimum": 41000,
+              "Maximum": 41500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.2
+            },
+            {
+              "Minimum": 41500,
+              "Maximum": 50000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.15
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 50500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.14
+            },
+            {
+              "Minimum": 50500,
+              "Maximum": 51000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.13
+            },
+            {
+              "Minimum": 51000,
+              "Maximum": 51500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.12
+            },
+            {
+              "Minimum": 51500,
+              "Maximum": 52000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.11
+            },
+            {
+              "Minimum": 52000,
+              "Maximum": 96000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.1
+            },
+            {
+              "Minimum": 96000,
+              "Maximum": 96500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.09
+            },
+            {
+              "Minimum": 96500,
+              "Maximum": 97000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.08
+            },
+            {
+              "Minimum": 97000,
+              "Maximum": 97500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.07
+            },
+            {
+              "Minimum": 97500,
+              "Maximum": 98000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.06
+            },
+            {
+              "Minimum": 98000,
+              "Maximum": 98500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.05
+            },
+            {
+              "Minimum": 98500,
+              "Maximum": 99000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.04
+            },
+            {
+              "Minimum": 99000,
+              "Maximum": 99500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.03
+            },
+            {
+              "Minimum": 99500,
+              "Maximum": 100000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.02
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 100500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.01
+            },
+            {
+              "Minimum": 100500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4163qtvfe8mmmev06eaestjqk0",
+          "Name": "Connecticut income tax 2027-01-01 Brackets.D",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 50000,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 100000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 200000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 4750
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 250000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 10750
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 500000,
+              "Rate": 0.069,
+              "FixedAmount": 0,
+              "BaseAmount": 14000
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": null,
+              "Rate": 0.0699,
+              "FixedAmount": 0,
+              "BaseAmount": 31250
+            }
+          ]
+        },
+        {
+          "ItemId": "42as6vas47gzbphssbt9v8dkth",
+          "Name": "Connecticut income tax 2027-01-01 StandardDeduction.D",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4jcgdgv0qc72bjh400xr1x7qx1",
+          "Name": "Connecticut income tax 2027-01-01 AddedTax.D",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 50250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 50250,
+              "Maximum": 52750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 25
+            },
+            {
+              "Minimum": 52750,
+              "Maximum": 55250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 55250,
+              "Maximum": 57750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 75
+            },
+            {
+              "Minimum": 57750,
+              "Maximum": 60250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 60250,
+              "Maximum": 62750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 125
+            },
+            {
+              "Minimum": 62750,
+              "Maximum": 65250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 65250,
+              "Maximum": 67750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 175
+            },
+            {
+              "Minimum": 67750,
+              "Maximum": 70250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 70250,
+              "Maximum": 72750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 225
+            },
+            {
+              "Minimum": 72750,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            }
+          ]
+        },
+        {
+          "ItemId": "4h7q1hja1d1xwa3hn0dp8tck9z",
+          "Name": "Connecticut income tax 2027-01-01 Recapture.D",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 105000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 105000,
+              "Maximum": 110000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 25
+            },
+            {
+              "Minimum": 110000,
+              "Maximum": 115000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 115000,
+              "Maximum": 120000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 75
+            },
+            {
+              "Minimum": 120000,
+              "Maximum": 125000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": 130000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 125
+            },
+            {
+              "Minimum": 130000,
+              "Maximum": 135000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 135000,
+              "Maximum": 140000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 175
+            },
+            {
+              "Minimum": 140000,
+              "Maximum": 145000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 145000,
+              "Maximum": 150000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 225
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 205000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 340
+            },
+            {
+              "Minimum": 205000,
+              "Maximum": 210000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 430
+            },
+            {
+              "Minimum": 210000,
+              "Maximum": 215000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 520
+            },
+            {
+              "Minimum": 215000,
+              "Maximum": 220000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 610
+            },
+            {
+              "Minimum": 220000,
+              "Maximum": 225000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 700
+            },
+            {
+              "Minimum": 225000,
+              "Maximum": 230000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 790
+            },
+            {
+              "Minimum": 230000,
+              "Maximum": 235000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 880
+            },
+            {
+              "Minimum": 235000,
+              "Maximum": 240000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 970
+            },
+            {
+              "Minimum": 240000,
+              "Maximum": 245000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1060
+            },
+            {
+              "Minimum": 245000,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1150
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 255000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1240
+            },
+            {
+              "Minimum": 255000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1330
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 265000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1420
+            },
+            {
+              "Minimum": 265000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1510
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 275000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1600
+            },
+            {
+              "Minimum": 275000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1690
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 285000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1780
+            },
+            {
+              "Minimum": 285000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1870
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": 295000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1960
+            },
+            {
+              "Minimum": 295000,
+              "Maximum": 300000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2050
+            },
+            {
+              "Minimum": 300000,
+              "Maximum": 305000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2140
+            },
+            {
+              "Minimum": 305000,
+              "Maximum": 310000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2230
+            },
+            {
+              "Minimum": 310000,
+              "Maximum": 315000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2320
+            },
+            {
+              "Minimum": 315000,
+              "Maximum": 320000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2410
+            },
+            {
+              "Minimum": 320000,
+              "Maximum": 325000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            },
+            {
+              "Minimum": 325000,
+              "Maximum": 330000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2590
+            },
+            {
+              "Minimum": 330000,
+              "Maximum": 335000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2680
+            },
+            {
+              "Minimum": 335000,
+              "Maximum": 340000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2770
+            },
+            {
+              "Minimum": 340000,
+              "Maximum": 345000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2860
+            },
+            {
+              "Minimum": 345000,
+              "Maximum": 500000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2950
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 505000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 505000,
+              "Maximum": 510000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3050
+            },
+            {
+              "Minimum": 510000,
+              "Maximum": 515000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3100
+            },
+            {
+              "Minimum": 515000,
+              "Maximum": 520000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3150
+            },
+            {
+              "Minimum": 520000,
+              "Maximum": 525000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3200
+            },
+            {
+              "Minimum": 525000,
+              "Maximum": 530000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3250
+            },
+            {
+              "Minimum": 530000,
+              "Maximum": 535000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3300
+            },
+            {
+              "Minimum": 535000,
+              "Maximum": 540000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3350
+            },
+            {
+              "Minimum": 540000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3400
+            }
+          ]
+        },
+        {
+          "ItemId": "4572ay09atyfqmjwkn61zb15x5",
+          "Name": "Connecticut income tax 2027-01-01 CreditShare.D",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4t3h6qrfbvzvr2mxc8edseqnz8",
+          "Name": "Connecticut income tax 2027-01-01 Brackets.F",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 50000,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": 100000,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 200000,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 4750
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 250000,
+              "Rate": 0.065,
+              "FixedAmount": 0,
+              "BaseAmount": 10750
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 500000,
+              "Rate": 0.069,
+              "FixedAmount": 0,
+              "BaseAmount": 14000
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": null,
+              "Rate": 0.0699,
+              "FixedAmount": 0,
+              "BaseAmount": 31250
+            }
+          ]
+        },
+        {
+          "ItemId": "4k9wv5nnhnh8h355pdbq5213ex",
+          "Name": "Connecticut income tax 2027-01-01 StandardDeduction.F",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 30000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 15000
+            },
+            {
+              "Minimum": 30000.01,
+              "Maximum": 31000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 14000
+            },
+            {
+              "Minimum": 31000.01,
+              "Maximum": 32000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 13000
+            },
+            {
+              "Minimum": 32000.01,
+              "Maximum": 33000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 12000
+            },
+            {
+              "Minimum": 33000.01,
+              "Maximum": 34000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 11000
+            },
+            {
+              "Minimum": 34000.01,
+              "Maximum": 35000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 10000
+            },
+            {
+              "Minimum": 35000.01,
+              "Maximum": 36000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 9000
+            },
+            {
+              "Minimum": 36000.01,
+              "Maximum": 37000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8000
+            },
+            {
+              "Minimum": 37000.01,
+              "Maximum": 38000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7000
+            },
+            {
+              "Minimum": 38000.01,
+              "Maximum": 39000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6000
+            },
+            {
+              "Minimum": 39000.01,
+              "Maximum": 40000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            },
+            {
+              "Minimum": 40000.01,
+              "Maximum": 41000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4000
+            },
+            {
+              "Minimum": 41000.01,
+              "Maximum": 42000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 42000.01,
+              "Maximum": 43000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 43000.01,
+              "Maximum": 44000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 44000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4xxnk1mh6aq9vymf9191cm5d1e",
+          "Name": "Connecticut income tax 2027-01-01 AddedTax.F",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 56500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 56500,
+              "Maximum": 61500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 25
+            },
+            {
+              "Minimum": 61500,
+              "Maximum": 66500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 66500,
+              "Maximum": 71500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 75
+            },
+            {
+              "Minimum": 71500,
+              "Maximum": 76500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 76500,
+              "Maximum": 81500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 125
+            },
+            {
+              "Minimum": 81500,
+              "Maximum": 86500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 86500,
+              "Maximum": 91500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 175
+            },
+            {
+              "Minimum": 91500,
+              "Maximum": 96500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 96500,
+              "Maximum": 101500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 225
+            },
+            {
+              "Minimum": 101500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            }
+          ]
+        },
+        {
+          "ItemId": "4yd5a7y21w2ycbneh0ps4j7tpn",
+          "Name": "Connecticut income tax 2027-01-01 Recapture.F",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 105000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 105000,
+              "Maximum": 110000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 25
+            },
+            {
+              "Minimum": 110000,
+              "Maximum": 115000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 50
+            },
+            {
+              "Minimum": 115000,
+              "Maximum": 120000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 75
+            },
+            {
+              "Minimum": 120000,
+              "Maximum": 125000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 100
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": 130000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 125
+            },
+            {
+              "Minimum": 130000,
+              "Maximum": 135000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 150
+            },
+            {
+              "Minimum": 135000,
+              "Maximum": 140000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 175
+            },
+            {
+              "Minimum": 140000,
+              "Maximum": 145000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 200
+            },
+            {
+              "Minimum": 145000,
+              "Maximum": 150000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 225
+            },
+            {
+              "Minimum": 150000,
+              "Maximum": 200000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 250
+            },
+            {
+              "Minimum": 200000,
+              "Maximum": 205000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 340
+            },
+            {
+              "Minimum": 205000,
+              "Maximum": 210000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 430
+            },
+            {
+              "Minimum": 210000,
+              "Maximum": 215000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 520
+            },
+            {
+              "Minimum": 215000,
+              "Maximum": 220000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 610
+            },
+            {
+              "Minimum": 220000,
+              "Maximum": 225000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 700
+            },
+            {
+              "Minimum": 225000,
+              "Maximum": 230000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 790
+            },
+            {
+              "Minimum": 230000,
+              "Maximum": 235000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 880
+            },
+            {
+              "Minimum": 235000,
+              "Maximum": 240000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 970
+            },
+            {
+              "Minimum": 240000,
+              "Maximum": 245000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1060
+            },
+            {
+              "Minimum": 245000,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1150
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 255000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1240
+            },
+            {
+              "Minimum": 255000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1330
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 265000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1420
+            },
+            {
+              "Minimum": 265000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1510
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 275000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1600
+            },
+            {
+              "Minimum": 275000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1690
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 285000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1780
+            },
+            {
+              "Minimum": 285000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1870
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": 295000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1960
+            },
+            {
+              "Minimum": 295000,
+              "Maximum": 300000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2050
+            },
+            {
+              "Minimum": 300000,
+              "Maximum": 305000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2140
+            },
+            {
+              "Minimum": 305000,
+              "Maximum": 310000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2230
+            },
+            {
+              "Minimum": 310000,
+              "Maximum": 315000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2320
+            },
+            {
+              "Minimum": 315000,
+              "Maximum": 320000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2410
+            },
+            {
+              "Minimum": 320000,
+              "Maximum": 325000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            },
+            {
+              "Minimum": 325000,
+              "Maximum": 330000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2590
+            },
+            {
+              "Minimum": 330000,
+              "Maximum": 335000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2680
+            },
+            {
+              "Minimum": 335000,
+              "Maximum": 340000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2770
+            },
+            {
+              "Minimum": 340000,
+              "Maximum": 345000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2860
+            },
+            {
+              "Minimum": 345000,
+              "Maximum": 500000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2950
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 505000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 505000,
+              "Maximum": 510000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3050
+            },
+            {
+              "Minimum": 510000,
+              "Maximum": 515000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3100
+            },
+            {
+              "Minimum": 515000,
+              "Maximum": 520000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3150
+            },
+            {
+              "Minimum": 520000,
+              "Maximum": 525000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3200
+            },
+            {
+              "Minimum": 525000,
+              "Maximum": 530000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3250
+            },
+            {
+              "Minimum": 530000,
+              "Maximum": 535000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3300
+            },
+            {
+              "Minimum": 535000,
+              "Maximum": 540000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3350
+            },
+            {
+              "Minimum": 540000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3400
+            }
+          ]
+        },
+        {
+          "ItemId": "4rxr7jhdqtd1vx7zcawg58r5g8",
+          "Name": "Connecticut income tax 2027-01-01 CreditShare.F",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 18800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.75
+            },
+            {
+              "Minimum": 18800,
+              "Maximum": 19300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.7
+            },
+            {
+              "Minimum": 19300,
+              "Maximum": 19800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.65
+            },
+            {
+              "Minimum": 19800,
+              "Maximum": 20300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.6
+            },
+            {
+              "Minimum": 20300,
+              "Maximum": 20800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.55
+            },
+            {
+              "Minimum": 20800,
+              "Maximum": 21300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.5
+            },
+            {
+              "Minimum": 21300,
+              "Maximum": 21800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.45
+            },
+            {
+              "Minimum": 21800,
+              "Maximum": 22300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.4
+            },
+            {
+              "Minimum": 22300,
+              "Maximum": 25000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.35
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 25500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.3
+            },
+            {
+              "Minimum": 25500,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.25
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.2
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 31300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.15
+            },
+            {
+              "Minimum": 31300,
+              "Maximum": 31800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.14
+            },
+            {
+              "Minimum": 31800,
+              "Maximum": 32300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.13
+            },
+            {
+              "Minimum": 32300,
+              "Maximum": 32800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.12
+            },
+            {
+              "Minimum": 32800,
+              "Maximum": 33300,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.11
+            },
+            {
+              "Minimum": 33300,
+              "Maximum": 60000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.1
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": 60500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.09
+            },
+            {
+              "Minimum": 60500,
+              "Maximum": 61000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.08
+            },
+            {
+              "Minimum": 61000,
+              "Maximum": 61500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.07
+            },
+            {
+              "Minimum": 61500,
+              "Maximum": 62000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.06
+            },
+            {
+              "Minimum": 62000,
+              "Maximum": 62500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.05
+            },
+            {
+              "Minimum": 62500,
+              "Maximum": 63000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.04
+            },
+            {
+              "Minimum": 63000,
+              "Maximum": 63500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.03
+            },
+            {
+              "Minimum": 63500,
+              "Maximum": 64000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.02
+            },
+            {
+              "Minimum": 64000,
+              "Maximum": 64500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0.01
+            },
+            {
+              "Minimum": 64500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4fnaqeq6bzqbjzpzrnvednz0j5",
+          "TaxCode": "US-CT-SIT",
+          "Name": "Connecticut income tax",
+          "Jurisdiction": "US-CT",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "Tables": {
+            "Brackets.A": "43f1w5mz76h5p5kwzccxw9pjhy",
+            "StandardDeduction.A": "4cew3czn3wd4xmgh0pwtb1zah9",
+            "AddedTax.A": "44p5pz8grynkras693ggf8wznb",
+            "Recapture.A": "4t2zsw1rrf5b5d8h4v559w2f1e",
+            "CreditShare.A": "4stgjax5edbhpskqsfbjj8r9rm",
+            "Brackets.B": "42nhsxj4ygn2vcajd60mnqden0",
+            "StandardDeduction.B": "4y8tfgqbh4k64d0f4n836s8ehz",
+            "AddedTax.B": "4f57ftq3p76hdjg3eh1csybxa0",
+            "Recapture.B": "4wbt2sh4bpv4x8bq8hhgyagwmd",
+            "CreditShare.B": "4ebc54x3rc5kpx8afrt3e5mgmn",
+            "Brackets.C": "49qb8aq3k4sfxf7nvpn3f771am",
+            "StandardDeduction.C": "4w830bp01gcrw57svbspnq4nef",
+            "AddedTax.C": "4atke1fv45732sf3pqye34ezy2",
+            "Recapture.C": "4gjva2ccxgnvdtghabk4wz1afx",
+            "CreditShare.C": "4h0my0x4k3rdww4wy8hpm1h6g6",
+            "Brackets.D": "4163qtvfe8mmmev06eaestjqk0",
+            "StandardDeduction.D": "42as6vas47gzbphssbt9v8dkth",
+            "AddedTax.D": "4jcgdgv0qc72bjh400xr1x7qx1",
+            "Recapture.D": "4h7q1hja1d1xwa3hn0dp8tck9z",
+            "CreditShare.D": "4572ay09atyfqmjwkn61zb15x5",
+            "Brackets.F": "4t3h6qrfbvzvr2mxc8edseqnz8",
+            "StandardDeduction.F": "4k9wv5nnhnh8h355pdbq5213ex",
+            "AddedTax.F": "4xxnk1mh6aq9vymf9191cm5d1e",
+            "Recapture.F": "4yd5a7y21w2ycbneh0ps4j7tpn",
+            "CreditShare.F": "4rxr7jhdqtd1vx7zcawg58r5g8"
+          },
+          "Parameters": {
+            "NoTaxThreshold.A": 12000,
+            "NoTaxThreshold.B": 19000,
+            "NoTaxThreshold.C": 24000,
+            "NoTaxThreshold.D": 0,
+            "NoTaxThreshold.F": 15000,
+            "NoCertificateRate": 6.99
+          },
+          "SourceId": "us-ct-tpg-211-2027",
+          "SourcePage": "1-6",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

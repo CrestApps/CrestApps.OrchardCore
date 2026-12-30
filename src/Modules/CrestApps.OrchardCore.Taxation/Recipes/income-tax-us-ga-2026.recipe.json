@@ -1,0 +1,83 @@
+{
+  "name": "IncomeTaxUnitedStatesGeorgia2026",
+  "displayName": "United States Income Tax: Georgia for 2026",
+  "description": "Adds Georgia's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-GA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "georgia"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4cabews7xy9n8e6aeryqeentdp",
+          "TaxCode": "US-GA-SIT",
+          "Name": "Georgia income tax",
+          "Jurisdiction": "US-GA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-05-10",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "SupplementalRate": 5.19,
+          "Parameters": {
+            "Rate": 5.19,
+            "StandardDeduction": 15000,
+            "StandardDeduction.C": 30000,
+            "Allowance": 5000
+          },
+          "SourceId": "us-ga-employers-guide-2026-09",
+          "SourcePage": "3, 51",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4t8gnxp106bev54yknaj80tdyj",
+          "TaxCode": "US-GA-SIT",
+          "Name": "Georgia income tax",
+          "Jurisdiction": "US-GA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-05-11",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "SupplementalRate": 4.99,
+          "Parameters": {
+            "Rate": 4.99,
+            "StandardDeduction": 15000,
+            "StandardDeduction.C": 30000,
+            "Allowance": 5000
+          },
+          "SourceId": "us-ga-employers-guide-2026-09",
+          "SourcePage": "3, 51",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

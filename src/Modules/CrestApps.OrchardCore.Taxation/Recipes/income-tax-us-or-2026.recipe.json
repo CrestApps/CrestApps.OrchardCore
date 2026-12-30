@@ -1,0 +1,349 @@
+{
+  "name": "IncomeTaxUnitedStatesOregon2026",
+  "displayName": "United States Income Tax: Oregon for 2026",
+  "description": "Adds Oregon's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-OR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "oregon"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "47m44trde0r6sd50b7jy6byce5",
+          "Name": "Oregon income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4550,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4550,
+              "Maximum": 11400,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 11400,
+              "Maximum": 125000,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": null,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4s8db6ydd7nfnc9znxap37dnhh",
+          "Name": "Oregon income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 9100,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 9100,
+              "Maximum": 22800,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 22800,
+              "Maximum": 250000,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": null,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "44k84t32gcb8tqm7sdfj5m131n",
+          "Name": "Oregon income tax 2026-01-01 Brackets.Single.3+",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 9100,
+              "Rate": 0.0475,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 9100,
+              "Maximum": 22800,
+              "Rate": 0.0675,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 22800,
+              "Maximum": 250000,
+              "Rate": 0.0875,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": null,
+              "Rate": 0.099,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4wr76j63px3hp9v51c9bw9rbxe",
+          "Name": "Oregon income tax 2026-01-01 AddedTax",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 50000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 263
+            },
+            {
+              "Minimum": 50000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4w2ap39k9rc89xnjfsxa4e0p1t",
+          "Name": "Oregon income tax 2026-01-01 AllowanceCredit.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 100000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 263
+            },
+            {
+              "Minimum": 100000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4rk1bmrrvqvm9raa9vx4z5yk8c",
+          "Name": "Oregon income tax 2026-01-01 DeductedTaxesLimit.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 125000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8750
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": 130000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7000
+            },
+            {
+              "Minimum": 130000,
+              "Maximum": 135000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5250
+            },
+            {
+              "Minimum": 135000,
+              "Maximum": 140000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3500
+            },
+            {
+              "Minimum": 140000,
+              "Maximum": 145000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1750
+            },
+            {
+              "Minimum": 145000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4xnf7np4hweesv4vd4rrh35fjw",
+          "Name": "Oregon income tax 2026-01-01 AllowanceCredit.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 200000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 263
+            },
+            {
+              "Minimum": 200000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "41t5c87r9qa8hb9rj6n6gpqzmq",
+          "Name": "Oregon income tax 2026-01-01 DeductedTaxesLimit.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 250000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8750
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": 260000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7000
+            },
+            {
+              "Minimum": 260000,
+              "Maximum": 270000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5250
+            },
+            {
+              "Minimum": 270000,
+              "Maximum": 280000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3500
+            },
+            {
+              "Minimum": 280000,
+              "Maximum": 290000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1750
+            },
+            {
+              "Minimum": 290000,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4mpykkf7c4fy4qj804vy59sf3b",
+          "TaxCode": "US-OR-SIT",
+          "Name": "Oregon income tax",
+          "Jurisdiction": "US-OR",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "DeductedTaxCodes": [
+            "US-FIT"
+          ],
+          "SupplementalRate": 8,
+          "Tables": {
+            "Brackets.Single": "47m44trde0r6sd50b7jy6byce5",
+            "Brackets.Married": "4s8db6ydd7nfnc9znxap37dnhh",
+            "Brackets.Single.3+": "44k84t32gcb8tqm7sdfj5m131n",
+            "AddedTax": "4wr76j63px3hp9v51c9bw9rbxe",
+            "AllowanceCredit.Single": "4w2ap39k9rc89xnjfsxa4e0p1t",
+            "DeductedTaxesLimit.Single": "4rk1bmrrvqvm9raa9vx4z5yk8c",
+            "AllowanceCredit.Married": "4xnf7np4hweesv4vd4rrh35fjw",
+            "DeductedTaxesLimit.Married": "41t5c87r9qa8hb9rj6n6gpqzmq"
+          },
+          "Parameters": {
+            "StandardDeduction.Single": 2910,
+            "StandardDeduction.Married": 5820,
+            "StandardDeduction.Single.3+": 5820,
+            "NoCertificateRate": 8
+          },
+          "SourceId": "us-or-206-436-2026",
+          "SourcePage": "6-8",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

@@ -90,6 +90,10 @@ internal sealed class PayProfilesRecipeStep : NamedRecipeStepHandler
             profile.OvertimeStatus = incoming.OvertimeStatus;
             profile.Tipped = incoming.Tipped;
             profile.BackupWithholding = incoming.BackupWithholding;
+            profile.WithholdFromFirstPayment = incoming.WithholdFromFirstPayment;
+            profile.Residences = incoming.Residences ?? [];
+            profile.UnemploymentJurisdiction = incoming.UnemploymentJurisdiction;
+            profile.ExemptPrograms = incoming.ExemptPrograms ?? [];
             profile.Status = incoming.Status;
             profile.LegalName = incoming.LegalName;
             profile.HomeAddress = incoming.HomeAddress;

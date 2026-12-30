@@ -1,0 +1,151 @@
+{
+  "name": "IncomeTaxUnitedStatesMinnesota2027",
+  "displayName": "United States Income Tax: Minnesota for 2027",
+  "description": "Adds Minnesota's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MN. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "minnesota"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4x35kz60qnkqbsp4fvk8shpsxp",
+          "Name": "Minnesota income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4800,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4800,
+              "Maximum": 39190,
+              "Rate": 0.0535,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 39190,
+              "Maximum": 117780,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 1839.87
+            },
+            {
+              "Minimum": 117780,
+              "Maximum": 214540,
+              "Rate": 0.0785,
+              "FixedAmount": 0,
+              "BaseAmount": 7183.99
+            },
+            {
+              "Minimum": 214540,
+              "Maximum": null,
+              "Rate": 0.0985,
+              "FixedAmount": 0,
+              "BaseAmount": 14779.65
+            }
+          ]
+        },
+        {
+          "ItemId": "4d70e348nq7hfzdd33qd3f3gms",
+          "Name": "Minnesota income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 15100,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 15100,
+              "Maximum": 65380,
+              "Rate": 0.0535,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 65380,
+              "Maximum": 214850,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 2689.98
+            },
+            {
+              "Minimum": 214850,
+              "Maximum": 363990,
+              "Rate": 0.0785,
+              "FixedAmount": 0,
+              "BaseAmount": 12853.94
+            },
+            {
+              "Minimum": 363990,
+              "Maximum": null,
+              "Rate": 0.0985,
+              "FixedAmount": 0,
+              "BaseAmount": 24561.43
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "45prh4szzb8h3zr948wm4cp8cc",
+          "TaxCode": "US-MN-SIT",
+          "Name": "Minnesota income tax",
+          "Jurisdiction": "US-MN",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 6.25,
+          "Tables": {
+            "Brackets.Single": "4x35kz60qnkqbsp4fvk8shpsxp",
+            "Brackets.Married": "4d70e348nq7hfzdd33qd3f3gms"
+          },
+          "Parameters": {
+            "Allowance": 5500,
+            "RoundTo": 1
+          },
+          "SourceId": "us-mn-whinst-2027",
+          "SourcePage": "4, 6-7, 34",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

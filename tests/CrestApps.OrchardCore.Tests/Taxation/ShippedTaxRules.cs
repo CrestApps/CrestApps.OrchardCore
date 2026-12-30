@@ -111,6 +111,7 @@ internal sealed class ShippedTaxRules
         services.AddElectionFieldSet(UnitedStatesStateCertificateFields.Create());
         services.AddIncomeTaxWithholdingMethod<UnitedStatesFormW4WithholdingMethod>();
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();
+        services.AddUnitedStatesStateIncomeTax();
         services.AddUnitedStatesIncomeTaxCoverage();
         services.AddCanadaIncomeTax();
         services.AddScoped(_ => manager.Object);

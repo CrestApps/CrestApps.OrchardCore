@@ -1,0 +1,55 @@
+{
+  "name": "IncomeTaxUnitedStatesPennsylvania2026",
+  "displayName": "United States Income Tax: Pennsylvania for 2026",
+  "description": "Adds Pennsylvania's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-PA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "pennsylvania"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4x7papwer7smhzmq161s74ny7h",
+          "TaxCode": "US-PA-SIT",
+          "Name": "Pennsylvania income tax",
+          "Jurisdiction": "US-PA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "SupplementalRate": 3.07,
+          "Parameters": {
+            "Rate": 3.07
+          },
+          "SourceId": "us-pa-rev415",
+          "SourcePage": "13",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

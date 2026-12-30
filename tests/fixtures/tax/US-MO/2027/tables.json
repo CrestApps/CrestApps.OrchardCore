@@ -1,0 +1,75 @@
+{
+  "source": "us-mo-tables-2027",
+  "cells": 1755,
+  "wageInBracket": "middle",
+  "rounding": "Nearest whole dollar [formula p. 1]",
+  "page": 1,
+  "percentRows": [
+    {
+      "page": 2,
+      "period": "daily",
+      "from": 429,
+      "to": null,
+      "rate": 0.047,
+      "headingExcessOver": 429,
+      "base": {
+        "single": 16,
+        "headOfHousehold": 15,
+        "marriedSpouseDoesNotWork": 13
+      }
+    },
+    {
+      "page": 4,
+      "period": "weekly",
+      "from": 1510,
+      "to": null,
+      "rate": 0.047,
+      "headingExcessOver": 1510,
+      "base": {
+        "single": 52,
+        "headOfHousehold": 45,
+        "marriedSpouseDoesNotWork": 37
+      }
+    },
+    {
+      "page": 6,
+      "period": "biweekly",
+      "from": 2500,
+      "to": null,
+      "rate": 0.047,
+      "headingExcessOver": 2500,
+      "base": {
+        "single": 80,
+        "headOfHousehold": 65,
+        "marriedSpouseDoesNotWork": 50
+      }
+    },
+    {
+      "page": 8,
+      "period": "semimonthly",
+      "from": 2560,
+      "to": null,
+      "rate": 0.047,
+      "headingExcessOver": 2560,
+      "base": {
+        "single": 80,
+        "headOfHousehold": 64,
+        "marriedSpouseDoesNotWork": 48
+      }
+    },
+    {
+      "page": 10,
+      "period": "monthly",
+      "from": 4950,
+      "to": null,
+      "rate": 0.047,
+      "headingExcessOver": 4950,
+      "base": {
+        "single": 152,
+        "headOfHousehold": 120,
+        "marriedSpouseDoesNotWork": 87
+      }
+    }
+  ],
+  "notes": "Pages 1 to 10. The document does not state the wage used in each row; the middle was found by the check. Missouri tables have no allowances, so that column is 0. status single = Single, Married Filing Combined - Spouse Works, or Married Filing Separate. \"from\" inclusive, \"to\" exclusive. percentRows hold the last row of each period: base plus 4.7% of the excess over the limit; they are not in the CSV files. The same tables are on pages 16 to 25 of Form 4282."
+}

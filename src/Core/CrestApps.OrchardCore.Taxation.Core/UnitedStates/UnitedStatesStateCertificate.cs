@@ -49,6 +49,7 @@ public static class UnitedStatesStateCertificateFields
         set.Fields.Add(new ElectionField(SpecialExemptions, LocalizationSource.Create("Exemptions for age or blindness", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Integer));
         set.Fields.Add(new ElectionField(HeadOfHousehold, LocalizationSource.Create("Head of household", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Boolean));
         set.Fields.Add(new ElectionField(Allowances, LocalizationSource.Create("Allowances (states that count allowances)", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Integer));
+        set.Fields.Add(new ElectionField(IncomeTaxReciprocityOptions.CertificateFieldName, LocalizationSource.Create("Certificate of nonresidence on file (lives in a state with an agreement)", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Boolean));
         set.Fields.Add(new ElectionField(ExtraWithholding, LocalizationSource.Create("Extra withholding each pay period", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Amount));
         set.Fields.Add(new ElectionField(Exempt, LocalizationSource.Create("Exempt from withholding", typeof(UnitedStatesStateCertificateFields)), ElectionFieldKind.Boolean));
 

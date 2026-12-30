@@ -1,0 +1,353 @@
+[
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, single, 1 allowance(s), amount for the annual period",
+    "period": "annual",
+    "annualWages": 25000,
+    "wages": 25000,
+    "certificate": {
+      "FilingStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 722,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 110,
+      "annualTax": 722
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, single, 1 allowance(s), amount for the weekly period",
+    "period": "weekly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 13.88,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 110,
+      "annualTax": 722
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, single, 1 allowance(s), amount for the biweekly period",
+    "period": "biweekly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 27.77,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 110,
+      "annualTax": 722
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, single, 1 allowance(s), amount for the semimonthly period",
+    "period": "semimonthly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 30.08,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 110,
+      "annualTax": 722
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, single, 1 allowance(s), amount for the monthly period",
+    "period": "monthly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 60.17,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 110,
+      "annualTax": 722
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-jointly, 3 allowance(s), amount for the annual period",
+    "period": "annual",
+    "annualWages": 25000,
+    "wages": 25000,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly",
+      "Allowances": 3
+    },
+    "expected": 339,
+    "intermediate": {
+      "standardDeduction": 6500,
+      "taxableIncome": 18500,
+      "tax": 669,
+      "credits": 330,
+      "annualTax": 339
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-jointly, 3 allowance(s), amount for the weekly period",
+    "period": "weekly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly",
+      "Allowances": 3
+    },
+    "expected": 6.52,
+    "intermediate": {
+      "standardDeduction": 6500,
+      "taxableIncome": 18500,
+      "tax": 669,
+      "credits": 330,
+      "annualTax": 339
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-jointly, 3 allowance(s), amount for the biweekly period",
+    "period": "biweekly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly",
+      "Allowances": 3
+    },
+    "expected": 13.04,
+    "intermediate": {
+      "standardDeduction": 6500,
+      "taxableIncome": 18500,
+      "tax": 669,
+      "credits": 330,
+      "annualTax": 339
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-jointly, 3 allowance(s), amount for the semimonthly period",
+    "period": "semimonthly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly",
+      "Allowances": 3
+    },
+    "expected": 14.13,
+    "intermediate": {
+      "standardDeduction": 6500,
+      "taxableIncome": 18500,
+      "tax": 669,
+      "credits": 330,
+      "annualTax": 339
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-jointly, 3 allowance(s), amount for the monthly period",
+    "period": "monthly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly",
+      "Allowances": 3
+    },
+    "expected": 28.25,
+    "intermediate": {
+      "standardDeduction": 6500,
+      "taxableIncome": 18500,
+      "tax": 669,
+      "credits": 330,
+      "annualTax": 339
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-separately, 2 allowance(s), amount for the annual period",
+    "period": "annual",
+    "annualWages": 25000,
+    "wages": 25000,
+    "certificate": {
+      "FilingStatus": "married-filing-separately",
+      "Allowances": 2
+    },
+    "expected": 612,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 220,
+      "annualTax": 612
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-separately, 2 allowance(s), amount for the weekly period",
+    "period": "weekly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-separately",
+      "Allowances": 2
+    },
+    "expected": 11.77,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 220,
+      "annualTax": 612
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-separately, 2 allowance(s), amount for the biweekly period",
+    "period": "biweekly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-separately",
+      "Allowances": 2
+    },
+    "expected": 23.54,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 220,
+      "annualTax": 612
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-separately, 2 allowance(s), amount for the semimonthly period",
+    "period": "semimonthly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-separately",
+      "Allowances": 2
+    },
+    "expected": 25.5,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 220,
+      "annualTax": 612
+    }
+  },
+  {
+    "page": 1,
+    "section": "17",
+    "text": "Annual gross 25,000, married-filing-separately, 2 allowance(s), amount for the monthly period",
+    "period": "monthly",
+    "annualWages": 25000,
+    "wages": null,
+    "certificate": {
+      "FilingStatus": "married-filing-separately",
+      "Allowances": 2
+    },
+    "expected": 51.0,
+    "intermediate": {
+      "standardDeduction": 3250,
+      "taxableIncome": 21750,
+      "tax": 832,
+      "credits": 220,
+      "annualTax": 612
+    }
+  },
+  {
+    "page": 1,
+    "section": "14",
+    "text": "5,000 bonus paid apart, regular 500 a week, single, 1 allowance(s)",
+    "period": "weekly",
+    "wages": 500,
+    "supplemental": 5000,
+    "certificate": {
+      "FilingStatus": "single",
+      "Allowances": 1
+    },
+    "expected": 269.63,
+    "intermediate": {
+      "annualTaxWithoutBonus": 774,
+      "annualTaxWithBonus": 1043.63
+    }
+  },
+  {
+    "page": 1,
+    "section": "14",
+    "text": "5,000 bonus paid apart, regular 500 a week, married-filing-jointly, 3 allowance(s)",
+    "period": "weekly",
+    "wages": 500,
+    "supplemental": 5000,
+    "certificate": {
+      "FilingStatus": "married-filing-jointly",
+      "Allowances": 3
+    },
+    "expected": 258,
+    "intermediate": {
+      "annualTaxWithoutBonus": 387,
+      "annualTaxWithBonus": 645
+    }
+  },
+  {
+    "page": 1,
+    "section": "14",
+    "text": "5,000 bonus paid apart, regular 500 a week, married-filing-separately, 2 allowance(s)",
+    "period": "weekly",
+    "wages": 500,
+    "supplemental": 5000,
+    "certificate": {
+      "FilingStatus": "married-filing-separately",
+      "Allowances": 2
+    },
+    "expected": 269.63,
+    "intermediate": {
+      "annualTaxWithoutBonus": 664,
+      "annualTaxWithBonus": 933.63
+    }
+  }
+]

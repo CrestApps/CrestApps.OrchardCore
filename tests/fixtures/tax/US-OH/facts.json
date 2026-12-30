@@ -1,0 +1,807 @@
+{
+  "jurisdiction": "US-OH",
+  "status": "partial",
+  "gaps": [
+    "No withholding tables with a 2027 edition were found on 2026-12-30 (the 2027 folder name answers 404); the tables effective August 1, 2026 have no end date and are taken to continue. Check again in January 2027",
+    "The flat rate for bonuses and other supplemental pay was not found in any document that could be read: tax.ohio.gov answers automated requests with its 'Forbidden Error' page, and codes.ohio.gov (rule 5703-7-10) is blocked by the network settings. A search summary of a tax.ohio.gov page names a rate; it is not recorded as a figure",
+    "The Department's separate school district withholding tables were not found; the rates and the method of the guidelines are recorded",
+    "Municipal income tax: the Department's only list that could be read gives rates as of March 7, 2025 (no 2026 or 2027 edition found), and it is the municipal net profit list, which says nothing about withholding, credits or residents. The current rates are in The Finder (thefinder.tax.ohio.gov), not opened. Do not use it for 2026 or 2027 pay without confirming each city",
+    "School district tax when the employee gives no IT 4: the guidelines say the employer must withhold for any employee living in a taxing district, the IT 4 instructions (p. 2) say the employer 'will not withhold school district income tax'. Decision needed",
+    "2027 filing guidelines and due dates not found; the 2026 ones are recorded"
+  ],
+  "sources": [
+    {
+      "id": "us-oh-percentage-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Employer Withholding Taxes - Percentage Method",
+      "edition": "Effective October 1, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_PercentageMethod_2025.pdf",
+      "sha256": "b726a7db435a59f5f9239059840b478d32ea8666b9e7813bb7b342b44099e2e1",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-formula-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Employer Withholding Taxes: Optional Computer Formula",
+      "edition": "Effective October 1, 2025 (Rev. 09/25)",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_OptionalComputerFormula_2025.pdf",
+      "sha256": "25fbf2b0905f52025f3306a1a4dcad3d2bf515a33afa110368533ed05910d405",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-weekly-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, weekly payroll period",
+      "edition": "Effective October 1, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_WeeklyRate_2025.pdf",
+      "sha256": "0b21a60dc47ba9f49cfe0d86d2d635de67370ba7b25a8313afad82004ca9fe95",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-biweekly-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, biweekly payroll period",
+      "edition": "Effective October 1, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_BiweeklyRate_2025.pdf",
+      "sha256": "db2dfa7040625b9b35efc8b2643dee4275d31c95071abb862f8022449468a67c",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-semimonthly-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, semimonthly payroll period",
+      "edition": "Effective October 1, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_Semi-MonthlyRate_2025.pdf",
+      "sha256": "cc5f2705214a20b9dc201ef939b1d4257c05377e6bafb4dd19fce8138c22ed5f",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-monthly-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, monthly payroll period",
+      "edition": "Effective October 1, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_MonthlyRate_2025.pdf",
+      "sha256": "b282990b87272cde0dea4327a91c34a4acd11e44fca093ecb9526a0eaa23bd0d",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-daily-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, daily payroll period",
+      "edition": "Effective October 1, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025%20Withholding%20Tables/WHT_DailyRate_2025.pdf",
+      "sha256": "fc4dd424abb8122298c09ea542f26a1d401f72d1f2192c6de32614fa1d93d46e",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31"
+    },
+    {
+      "id": "us-oh-percentage-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Employer Withholding Taxes - Percentage Method",
+      "edition": "Effective August 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_PercentageMethod_2026.pdf",
+      "sha256": "e258bb3a32c8f41ce71b03fe1ae652a34a43347918c7fd37b640d8c149d447c2",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-formula-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Employer Withholding Taxes: Optional Computer Formula",
+      "edition": "Effective August 1, 2026 (Rev. 07/26)",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_OptionalComputerFormula_2026.pdf",
+      "sha256": "c958b7cce47094d2f9e1a349ac2c070b0d3ef9eeba6d18f7f90654d42505c946",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-weekly-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, weekly payroll period",
+      "edition": "Effective August 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_WeeklyRate_2026.pdf",
+      "sha256": "95af5b4d401f1195e9d2656303c781f0c531ff9d9bec7860889f2f2950d38824",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-biweekly-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, biweekly payroll period",
+      "edition": "Effective August 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_BiweeklyRate_2026.pdf",
+      "sha256": "2f434505ec9adadd93a4a5b60d37faeebd8a80528cb94873304b092aa7e41fc1",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-semimonthly-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, semimonthly payroll period",
+      "edition": "Effective August 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_Semi-MonthlyRate_2026.pdf",
+      "sha256": "00d49b78c3c8fec78c7f662c00f1ca33059dbc60fae3403fb31b220ccc3bd34c",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-monthly-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, monthly payroll period",
+      "edition": "Effective August 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_MonthlyRate_2026.pdf",
+      "sha256": "d522880180681daa6a364e5b6bc56c92c3cb11f40bee6cdd664129b1c9f03a12",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-daily-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Withholding Tables, daily payroll period",
+      "edition": "Effective August 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026%20Withholding%20Tables/WHT_DailyRate_2026.pdf",
+      "sha256": "27daaa86f5fc0fb0f617218bd1885dba371a51c9f271e6b93caba7e497e39f12",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-guidelines-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "2026 Ohio Employer and School District Withholding Tax Filing Guidelines",
+      "edition": "Rev. 11/25",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/2026_OH_Employer_School_District_Withholding_Tax_Filing_Guidelines.pdf",
+      "sha256": "d9d0bfd7ca19115cfc69a52382b9ac88ee1a244cecf3ae872dc3c995796c8f4a",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-school-districts-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Updated School Districts / School Districts With an Income Tax for 2026",
+      "edition": "Rev. 3/26, effective January 1, 2026",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/School_Districts_2026.pdf",
+      "sha256": "b720f19995e4ada1f9e1aaea589277d124a5a2387303d2bf1c38127d16ebedcb",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-oh-school-districts-2027",
+      "agency": "Ohio Department of Taxation",
+      "title": "Updated School Districts / School Districts With an Income Tax for 2027",
+      "edition": "Rev. 12/26, effective January 1, 2027",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026-2027%20NYP%20Updates/School_Districts_2027.pdf",
+      "sha256": "00ff2f9ec3af3d948ceecdb9d0913f346c1de100badaa6846642c8f954763cde",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-sdit-list-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "School Districts With an Income Tax as of January 2026 (Tax Analysis list, used as a second source)",
+      "edition": "December 30, 2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/tax_analysis/tax_data_series/school_district_data/sdit_list.pdf",
+      "sha256": "241f558af06c8309de16f5e64e882aa0dbc954de189acbec006de6d61a546ef2",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-oh-it4",
+      "agency": "Ohio Department of Taxation",
+      "title": "IT 4, Employee's Withholding Exemption Certificate",
+      "edition": "Rev. 01/24",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/forms/employer_withholding/generic/wth-it4-combined.pdf",
+      "sha256": "ee5f1e91d5bcb28a51a9e1a7ee38aa5ae49e29ff2ece97c7806b0313b70d4726",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-due-dates-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio and School District Employer Withholding Tax Due Dates, 2025-2026",
+      "edition": "Rev. 3/26",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/Due_Dates_2025-2026.pdf",
+      "sha256": "8a38860359aa53804d0e67032c240967abd23fb86ce8f29272ecd2da7bac4ca2",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-oh-w2-specs-2026",
+      "agency": "Ohio Department of Taxation",
+      "title": "W-2 Upload Specifications",
+      "edition": "2026 V1",
+      "url": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2026-2027%20NYP%20Updates/2026_W2_Specs_V1.pdf",
+      "sha256": "a1c3611cd8240b5105066180d68cd716d973d7806d9d96e6592d050fdd183275",
+      "fetched": "2026-12-30",
+      "pages": 78,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-oh-municipal-rates-2025",
+      "agency": "Ohio Department of Taxation",
+      "title": "Municipality Rate Table (municipal net profit tax pages)",
+      "edition": "Rates as of 3/7/2025",
+      "url": "https://dam.assets.ohio.gov/image/upload/v1741618460/tax.ohio.gov/muni-net-profit/municipal.tax.rate-3.7.25.pdf",
+      "sha256": "919040e2926045f512279927c3d18bb1ef897f9ab590d39dbe4e2d56139d431d",
+      "fetched": "2026-12-30",
+      "pages": 21,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-oh-percentage-2025",
+      "alternativeSource": "us-oh-formula-2025",
+      "effectiveFrom": "2025-10-01",
+      "effectiveTo": "2026-07-31",
+      "steps": [
+        "Percentage method: taxable wage = gross wage of the period minus the amount for each exemption claimed (weekly 12.50, biweekly 25.00, semimonthly 27.08, monthly 54.17, daily 2.50) [percentage p. 1]",
+        "Withhold the fixed amount of the line plus its rate times the excess over the line's lower limit ('more than' / 'not more than') [percentage p. 1]",
+        "Optional computer formula instead: TW = (pay per period x PP) - (650 x exemptions); WD = TW x 0.01775 / PP up to 26,050; ((TW - 26,050) x 0.02990 + 462.39) / PP up to 100,000; ((TW - 100,000) x 0.03640 + 2,673.50) / PP above [formula p. 1]",
+        "Add the additional amount of Form IT 4 line 5 [IT 4 p. 1]"
+      ],
+      "statuses": [
+        "all (no filing status is used)"
+      ],
+      "figures": {
+        "annualExemption": {
+          "value": 650,
+          "page": 1,
+          "source": "us-oh-formula-2025"
+        },
+        "exemptionPerPeriod": {
+          "value": {
+            "weekly": 12.5,
+            "biweekly": 25,
+            "semimonthly": 27.08,
+            "monthly": 54.17,
+            "daily": 2.5
+          },
+          "page": 1
+        },
+        "periodTables": {
+          "value": {
+            "weekly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 500.96,
+                  "base": 0,
+                  "rate": 0.01775
+                },
+                {
+                  "over": 500.96,
+                  "to": 1923.08,
+                  "base": 8.89,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 1923.08,
+                  "to": null,
+                  "base": 51.41,
+                  "rate": 0.0364
+                }
+              ]
+            },
+            "biweekly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 1001.92,
+                  "base": 0,
+                  "rate": 0.01775
+                },
+                {
+                  "over": 1001.92,
+                  "to": 3846.15,
+                  "base": 17.78,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 3846.15,
+                  "to": null,
+                  "base": 102.82,
+                  "rate": 0.0364
+                }
+              ]
+            },
+            "semimonthly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 1085.42,
+                  "base": 0,
+                  "rate": 0.01775
+                },
+                {
+                  "over": 1085.42,
+                  "to": 4166.67,
+                  "base": 19.27,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 4166.67,
+                  "to": null,
+                  "base": 111.4,
+                  "rate": 0.0364
+                }
+              ]
+            },
+            "monthly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 2170.83,
+                  "base": 0,
+                  "rate": 0.01775
+                },
+                {
+                  "over": 2170.83,
+                  "to": 8333.33,
+                  "base": 38.53,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 8333.33,
+                  "to": null,
+                  "base": 222.79,
+                  "rate": 0.0364
+                }
+              ]
+            },
+            "daily": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 100.19,
+                  "base": 0,
+                  "rate": 0.01775
+                },
+                {
+                  "over": 100.19,
+                  "to": 384.62,
+                  "base": 1.78,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 384.62,
+                  "to": null,
+                  "base": 10.28,
+                  "rate": 0.0364
+                }
+              ]
+            }
+          },
+          "page": 1
+        },
+        "annualBase": {
+          "value": {
+            "0": 0.0,
+            "26050": 462.39,
+            "100000": 2673.5
+          },
+          "page": 1,
+          "source": "us-oh-formula-2025"
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.01775,
+            "base": 0.0
+          },
+          {
+            "over": 26050,
+            "rate": 0.0299,
+            "base": 462.39
+          },
+          {
+            "over": 100000,
+            "rate": 0.0364,
+            "base": 2673.5
+          }
+        ],
+        "_page": 1,
+        "_source": "us-oh-formula-2025"
+      },
+      "noCertificate": "Withhold with zero exemptions [guidelines p. 1; IT 4 p. 2]",
+      "supplemental": null,
+      "rounding": "No rule stated; the tables are to the cent",
+      "extraNotes": [
+        "The number of pay periods for daily payroll is not stated in the formula; the daily amounts of the percentage method are the yearly ones divided by 260"
+      ]
+    },
+    {
+      "source": "us-oh-percentage-2026",
+      "alternativeSource": "us-oh-formula-2026",
+      "effectiveFrom": "2026-08-01",
+      "effectiveTo": null,
+      "steps": [
+        "Percentage method: taxable wage = gross wage of the period minus the amount for each exemption claimed (weekly 12.50, biweekly 25.00, semimonthly 27.08, monthly 54.17, daily 2.50) [percentage p. 1]",
+        "Withhold the fixed amount of the line plus its rate times the excess over the line's lower limit ('more than' / 'not more than') [percentage p. 1]",
+        "Optional computer formula instead: TW = (pay per period x PP) - (650 x exemptions); WD = TW x 0.01600 / PP up to 26,050; ((TW - 26,050) x 0.02990 + 416.80) / PP up to 100,000; ((TW - 100,000) x 0.03400 + 2,627.91) / PP above [formula p. 1]",
+        "Add the additional amount of Form IT 4 line 5 [IT 4 p. 1]"
+      ],
+      "statuses": [
+        "all (no filing status is used)"
+      ],
+      "figures": {
+        "annualExemption": {
+          "value": 650,
+          "page": 1,
+          "source": "us-oh-formula-2026"
+        },
+        "exemptionPerPeriod": {
+          "value": {
+            "weekly": 12.5,
+            "biweekly": 25,
+            "semimonthly": 27.08,
+            "monthly": 54.17,
+            "daily": 2.5
+          },
+          "page": 1
+        },
+        "periodTables": {
+          "value": {
+            "weekly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 500.96,
+                  "base": 0,
+                  "rate": 0.016
+                },
+                {
+                  "over": 500.96,
+                  "to": 1923.08,
+                  "base": 8.02,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 1923.08,
+                  "to": null,
+                  "base": 50.54,
+                  "rate": 0.034
+                }
+              ]
+            },
+            "biweekly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 1001.92,
+                  "base": 0,
+                  "rate": 0.016
+                },
+                {
+                  "over": 1001.92,
+                  "to": 3846.15,
+                  "base": 16.03,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 3846.15,
+                  "to": null,
+                  "base": 101.07,
+                  "rate": 0.034
+                }
+              ]
+            },
+            "semimonthly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 1085.42,
+                  "base": 0,
+                  "rate": 0.016
+                },
+                {
+                  "over": 1085.42,
+                  "to": 4166.67,
+                  "base": 17.37,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 4166.67,
+                  "to": null,
+                  "base": 109.5,
+                  "rate": 0.034
+                }
+              ]
+            },
+            "monthly": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 2170.83,
+                  "base": 0,
+                  "rate": 0.016
+                },
+                {
+                  "over": 2170.83,
+                  "to": 8333.33,
+                  "base": 34.73,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 8333.33,
+                  "to": null,
+                  "base": 218.99,
+                  "rate": 0.034
+                }
+              ]
+            },
+            "daily": {
+              "all": [
+                {
+                  "over": 0,
+                  "to": 100.19,
+                  "base": 0,
+                  "rate": 0.016
+                },
+                {
+                  "over": 100.19,
+                  "to": 384.62,
+                  "base": 1.6,
+                  "rate": 0.0299
+                },
+                {
+                  "over": 384.62,
+                  "to": null,
+                  "base": 10.1,
+                  "rate": 0.034
+                }
+              ]
+            }
+          },
+          "page": 1
+        },
+        "annualBase": {
+          "value": {
+            "0": 0.0,
+            "26050": 416.8,
+            "100000": 2627.91
+          },
+          "page": 1,
+          "source": "us-oh-formula-2026"
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.016,
+            "base": 0.0
+          },
+          {
+            "over": 26050,
+            "rate": 0.0299,
+            "base": 416.8
+          },
+          {
+            "over": 100000,
+            "rate": 0.034,
+            "base": 2627.91
+          }
+        ],
+        "_page": 1,
+        "_source": "us-oh-formula-2026"
+      },
+      "noCertificate": "Withhold with zero exemptions [guidelines p. 1; IT 4 p. 2]",
+      "supplemental": null,
+      "rounding": "No rule stated; the tables are to the cent",
+      "extraNotes": [
+        "The number of pay periods for daily payroll is not stated in the formula; the daily amounts of the percentage method are the yearly ones divided by 260"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "IT 4",
+    "edition": "Rev. 01/24",
+    "source": "us-oh-it4",
+    "fields": [
+      {
+        "name": "SchoolDistrictNumber",
+        "label": "School district of residence; School district number (####)",
+        "kind": "choice",
+        "values": [
+          "4-digit number, see school-districts.csv"
+        ]
+      },
+      {
+        "name": "SelfExemption",
+        "label": "1. Enter 0 if you are a dependent on another individual's Ohio return; otherwise enter 1",
+        "kind": "count",
+        "values": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "name": "SpouseExemption",
+        "label": "2. Enter 0 if single or if your spouse files a separate Ohio return; otherwise enter 1",
+        "kind": "count",
+        "values": [
+          "0",
+          "1"
+        ]
+      },
+      {
+        "name": "Dependents",
+        "label": "3. Number of dependents",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "TotalExemptions",
+        "label": "4. Total withholding exemptions (sum of line 1, 2, and 3)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "ExtraWithholding",
+        "label": "5. Additional Ohio income tax withholding per pay period (optional), whole dollars",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "WithholdingWaiver",
+        "label": "Section III: Withholding Waiver (not subject to Ohio or school district income tax withholding)",
+        "kind": "choice",
+        "values": [
+          "full-year resident of Indiana, Kentucky, Michigan, Pennsylvania or West Virginia",
+          "resident servicemember stationed outside Ohio",
+          "nonresident servicemember stationed in Ohio",
+          "nonresident civilian spouse of a servicemember",
+          "exempt under R.C. 5747.06(A)(1) through (6)"
+        ]
+      }
+    ],
+    "exemptRule": "No end date stated; a new IT 4 is due when any information changes"
+  },
+  "residency": {
+    "nonresidents": "Withhold on compensation of residents and nonresidents for work in Ohio, except residents of the reciprocity states [guidelines p. 1]",
+    "reciprocity": [
+      {
+        "state": "US-IN",
+        "certificate": "IT 4, Section III",
+        "page": 1
+      },
+      {
+        "state": "US-KY",
+        "certificate": "IT 4, Section III",
+        "page": 1
+      },
+      {
+        "state": "US-MI",
+        "certificate": "IT 4, Section III",
+        "page": 1
+      },
+      {
+        "state": "US-PA",
+        "certificate": "IT 4, Section III",
+        "page": 1
+      },
+      {
+        "state": "US-WV",
+        "certificate": "IT 4, Section III",
+        "page": 1
+      }
+    ],
+    "residentCredit": null,
+    "convenience": null
+  },
+  "pretax": null,
+  "returns": {
+    "forms": [
+      "IT 501, payment return. By Ohio and school district tax withheld in the look-back period (12 months to June 30 of the year before): 2,000 or less quarterly, last day of the next month; over 2,000 and under 84,000 monthly, within 15 days after the month; 84,000 or more partial-weekly, within three banking days, by EFT; 100,000 or more in one pay period, next banking day [guidelines p. 2]",
+      "IT 941, annual reconciliation: January 31 (February 2, 2026 for 2025; February 1, 2027 for 2026) [guidelines p. 2; due dates p. 1; W-2 specifications]",
+      "SD 101, school district payment return, same frequency as the state, partial-weekly filers monthly; SD 141, annual reconciliation by district, January 31 [guidelines p. 4]",
+      "Returns and payments are electronic [guidelines p. 1]"
+    ],
+    "w2": "Forms W-2 and 1099 are uploaded through OH|TAX eServices by January 31, whatever the number; no paper IT 3 is needed then. The W-2 names the school district by its four-digit number [guidelines p. 2; school districts p. 1]"
+  },
+  "check": {
+    "cells": 12386,
+    "matched": 12386,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": [
+      "None: every cell of both editions equals the percentage method at the upper limit of the bracket, rounded to the cent",
+      "The optional computer formula at the same wage differs by 0.01 in 850 cells (2025 edition) and 917 cells (2026 edition), because the percentage method uses rounded period amounts. Pick one method and test with it",
+      "The documents have no worked examples"
+    ]
+  },
+  "localTaxes": [
+    {
+      "name": "School district income tax",
+      "sources": [
+        "us-oh-school-districts-2026",
+        "us-oh-school-districts-2027",
+        "us-oh-sdit-list-2026",
+        "us-oh-guidelines-2026"
+      ],
+      "files": {
+        "2026": "2026/school-districts.csv",
+        "2027": "2027/school-districts.csv"
+      },
+      "counts": {
+        "2026": {
+          "districts": 214,
+          "earnedIncome": 68,
+          "traditional": 146
+        },
+        "2027": {
+          "districts": 222,
+          "earnedIncome": 77,
+          "traditional": 145
+        }
+      },
+      "method": {
+        "traditional": "Same wage base and number of exemptions as the state withholding, times the district rate [guidelines p. 3]",
+        "earned-income": "Flat rate on compensation, no reduction for exemptions [guidelines p. 3]"
+      },
+      "who": "Every employee who lives in a taxing district, even when the employer does no business there [guidelines p. 3]. Residents of reciprocity states and the others of IT 4 Section III are not withheld",
+      "changes2027": "8 new districts (3111, 4001, 4305, 4308, 4806, 7715, 8606, 8704), 3 rate changes (3206, 8707, and 2605 which also moves from the traditional to the earned income base), 9 renewals [2027 list p. 1]",
+      "notes": [
+        "2026: all 214 numbers, rates and bases equal the Tax Analysis list",
+        "The 2027 list prints 2607 Wauseon EVSD without its county and leaves the counties of 5403 without a closing bracket"
+      ]
+    },
+    {
+      "name": "Municipal income tax rates",
+      "source": "us-oh-municipal-rates-2025",
+      "file": "2025/municipal-rates.csv",
+      "count": 813,
+      "status": "as of 2025-03-07 only; municipal net profit list, not a withholding guide"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "jurisdiction": "US-VI",
+  "status": "unavailable",
+  "gaps": [
+    "No document of the territory's own tax agency (Bureau of Internal Revenue of the U.S. Virgin Islands) could be read: none of its sites is among the sites this work was allowed to open. The income tax withholding tables, the certificate, supplemental rules, nonresident rules and returns of USVI are therefore not recorded.",
+    "The Internal Revenue Service's publications say who sets the rules but do not say which tables or certificate the territory uses. That federal tables apply is NOT stated in them and is not assumed here."
+  ],
+  "sources": [
+    {
+      "id": "us-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15 (Circular E), Employer's Tax Guide",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15 (Circular E), Employer's Tax Guide",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-irs-p570",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 570 Tax Guide for Individuals With Income From U.S. Territories",
+      "edition": "2025 returns",
+      "url": "https://www.irs.gov/pub/irs-pdf/p570.pdf",
+      "sha256": "062cf0a2fbe713396661a82dbbdc4c3a2933a8714d29eec39ee44c73c29f75bd",
+      "fetched": "2026-12-29",
+      "pages": 44,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-irs-iw2w3-2026",
+      "agency": "Internal Revenue Service",
+      "title": "General Instructions for Forms W-2 and W-3",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-pdf/iw2w3.pdf",
+      "sha256": "d16b9f506f039f5af24f01fad699b0b60d392ac7920fcff528c7d97740c792b6",
+      "fetched": "2026-12-29",
+      "pages": 36,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "incomeTax": [],
+  "statements": [
+    {
+      "source": "us-irs-p15-2026",
+      "page": 7,
+      "text": "References to federal income tax withholding don’t apply to employers in American Samoa, Guam, the CNMI, the USVI, and Puerto Rico, unless you have employees who are subject to U.S. income tax withholding. Contact your local tax department for information about income tax withholding."
+    },
+    {
+      "source": "us-irs-p15-2027",
+      "page": 7,
+      "text": "References to federal income tax withholding don’t apply to employers in American Samoa, Guam, the CNMI, the USVI, and Puerto Rico, unless you have employees who are subject to U.S. income tax withholding. Contact your local tax department for information about income tax withholding."
+    },
+    {
+      "source": "us-irs-p570",
+      "page": 26,
+      "text": "The USVI has its own tax system based on the same tax laws and tax rates that apply in the United States."
+    }
+  ],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": {
+    "forms": [],
+    "w2": "Form W-2VI, with Form W-3SS; Copy 1 goes to the local tax department [Publication 15 (2026) p. 11]. Copy A to the Social Security Administration by February 1, 2027 for 2026 [General Instructions for Forms W-2 and W-3 (2026) p. 2]. Electronic filing with 10 or more information returns [p. 4]."
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

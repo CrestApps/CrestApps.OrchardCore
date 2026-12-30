@@ -1,0 +1,56 @@
+{
+  "name": "IncomeTaxUnitedStatesLouisiana2027",
+  "displayName": "United States Income Tax: Louisiana for 2027",
+  "description": "Adds Louisiana's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-LA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "louisiana"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "42ksd9yk2s0v84d7r5f0chnprj",
+          "TaxCode": "US-LA-SIT",
+          "Name": "Louisiana income tax",
+          "Jurisdiction": "US-LA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-06-29",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Parameters": {
+            "Rate": 3.09,
+            "StandardDeduction.SingleOrSeparate": 13313,
+            "StandardDeduction.MarriedOrHeadOfHousehold": 26626
+          },
+          "SourceId": "us-la-er-2027",
+          "SourcePage": "1-2, 7",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

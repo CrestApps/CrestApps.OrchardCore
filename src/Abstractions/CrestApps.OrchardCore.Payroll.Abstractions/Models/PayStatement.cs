@@ -289,6 +289,25 @@ public sealed class PayStatementLine
     public decimal? TaxableWages { get; set; }
 
     /// <summary>
+    /// Gets or sets the wages a tax line's tax is on before its wage base, threshold or exemption, or
+    /// <see langword="null"/> on a statement made before they were kept (<see cref="TaxableWages"/> stands for them).
+    /// </summary>
+    public decimal? SubjectWages { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the local place whose rate a tax line used, such as a county's, or <see langword="null"/>.
+    /// </summary>
+    public string LocalCode { get; set; }
+
+    /// <summary>
+    /// Gets a value indicating whether the line is kept for forms and yearly totals only: a tax that applied and came to
+    /// nothing. Statements, checks and the ledger leave it out.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsRecordOnly
+        => Type == PayLineType.Tax && Amount == 0;
+
+    /// <summary>
     /// Gets or sets what a limit or net pay cut off this line, or zero.
     /// </summary>
     public decimal Cut { get; set; }

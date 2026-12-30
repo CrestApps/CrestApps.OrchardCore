@@ -1,0 +1,938 @@
+{
+  "name": "IncomeTaxUnitedStatesAlabama2026",
+  "displayName": "United States Income Tax: Alabama for 2026",
+  "description": "Adds Alabama's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-AL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "alabama"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "44pp5wzs3ah7rr80rwwmcgnzty",
+          "Name": "Alabama income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 500,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 500,
+              "Maximum": 3000,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3000,
+              "Maximum": null,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "4kwwj8vvhv44rs9rwfs8ceh971",
+          "Name": "Alabama income tax 2026-01-01 Brackets.M",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1000,
+              "Maximum": 6000,
+              "Rate": 0.04,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6000,
+              "Maximum": null,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        },
+        {
+          "ItemId": "48766kp77aq9z616gyf47yrxv7",
+          "Name": "Alabama income tax 2026-01-01 StandardDeduction",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2975
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 27000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2950
+            },
+            {
+              "Minimum": 27000,
+              "Maximum": 27500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2925
+            },
+            {
+              "Minimum": 27500,
+              "Maximum": 28000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2900
+            },
+            {
+              "Minimum": 28000,
+              "Maximum": 28500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2875
+            },
+            {
+              "Minimum": 28500,
+              "Maximum": 29000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2850
+            },
+            {
+              "Minimum": 29000,
+              "Maximum": 29500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2825
+            },
+            {
+              "Minimum": 29500,
+              "Maximum": 30000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2800
+            },
+            {
+              "Minimum": 30000,
+              "Maximum": 30500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2775
+            },
+            {
+              "Minimum": 30500,
+              "Maximum": 31000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2750
+            },
+            {
+              "Minimum": 31000,
+              "Maximum": 31500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2725
+            },
+            {
+              "Minimum": 31500,
+              "Maximum": 32000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2700
+            },
+            {
+              "Minimum": 32000,
+              "Maximum": 32500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2675
+            },
+            {
+              "Minimum": 32500,
+              "Maximum": 33000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2650
+            },
+            {
+              "Minimum": 33000,
+              "Maximum": 33500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2625
+            },
+            {
+              "Minimum": 33500,
+              "Maximum": 34000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2600
+            },
+            {
+              "Minimum": 34000,
+              "Maximum": 34500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2575
+            },
+            {
+              "Minimum": 34500,
+              "Maximum": 35000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2550
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 35500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2525
+            },
+            {
+              "Minimum": 35500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            }
+          ]
+        },
+        {
+          "ItemId": "4p6dw30dxf6023ak9nx4jt7nq4",
+          "Name": "Alabama income tax 2026-01-01 StandardDeduction.S",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2975
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 27000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2950
+            },
+            {
+              "Minimum": 27000,
+              "Maximum": 27500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2925
+            },
+            {
+              "Minimum": 27500,
+              "Maximum": 28000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2900
+            },
+            {
+              "Minimum": 28000,
+              "Maximum": 28500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2875
+            },
+            {
+              "Minimum": 28500,
+              "Maximum": 29000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2850
+            },
+            {
+              "Minimum": 29000,
+              "Maximum": 29500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2825
+            },
+            {
+              "Minimum": 29500,
+              "Maximum": 30000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2800
+            },
+            {
+              "Minimum": 30000,
+              "Maximum": 30500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2775
+            },
+            {
+              "Minimum": 30500,
+              "Maximum": 31000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2750
+            },
+            {
+              "Minimum": 31000,
+              "Maximum": 31500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2725
+            },
+            {
+              "Minimum": 31500,
+              "Maximum": 32000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2700
+            },
+            {
+              "Minimum": 32000,
+              "Maximum": 32500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2675
+            },
+            {
+              "Minimum": 32500,
+              "Maximum": 33000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2650
+            },
+            {
+              "Minimum": 33000,
+              "Maximum": 33500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2625
+            },
+            {
+              "Minimum": 33500,
+              "Maximum": 34000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2600
+            },
+            {
+              "Minimum": 34000,
+              "Maximum": 34500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2575
+            },
+            {
+              "Minimum": 34500,
+              "Maximum": 35000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2550
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 35500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2525
+            },
+            {
+              "Minimum": 35500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            }
+          ]
+        },
+        {
+          "ItemId": "4cpash03dm13syhc69a8f7e0ef",
+          "Name": "Alabama income tax 2026-01-01 StandardDeduction.MS",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 13000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4250
+            },
+            {
+              "Minimum": 13000,
+              "Maximum": 13250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4162
+            },
+            {
+              "Minimum": 13250,
+              "Maximum": 13500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4074
+            },
+            {
+              "Minimum": 13500,
+              "Maximum": 13750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3986
+            },
+            {
+              "Minimum": 13750,
+              "Maximum": 14000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3898
+            },
+            {
+              "Minimum": 14000,
+              "Maximum": 14250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3810
+            },
+            {
+              "Minimum": 14250,
+              "Maximum": 14500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3722
+            },
+            {
+              "Minimum": 14500,
+              "Maximum": 14750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3634
+            },
+            {
+              "Minimum": 14750,
+              "Maximum": 15000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3546
+            },
+            {
+              "Minimum": 15000,
+              "Maximum": 15250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3458
+            },
+            {
+              "Minimum": 15250,
+              "Maximum": 15500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3370
+            },
+            {
+              "Minimum": 15500,
+              "Maximum": 15750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3282
+            },
+            {
+              "Minimum": 15750,
+              "Maximum": 16000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3194
+            },
+            {
+              "Minimum": 16000,
+              "Maximum": 16250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3106
+            },
+            {
+              "Minimum": 16250,
+              "Maximum": 16500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3018
+            },
+            {
+              "Minimum": 16500,
+              "Maximum": 16750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2930
+            },
+            {
+              "Minimum": 16750,
+              "Maximum": 17000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2842
+            },
+            {
+              "Minimum": 17000,
+              "Maximum": 17250,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2754
+            },
+            {
+              "Minimum": 17250,
+              "Maximum": 17500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2666
+            },
+            {
+              "Minimum": 17500,
+              "Maximum": 17750,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2578
+            },
+            {
+              "Minimum": 17750,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            }
+          ]
+        },
+        {
+          "ItemId": "4w8fzvcgeyq5svtdzbbeznnnzf",
+          "Name": "Alabama income tax 2026-01-01 StandardDeduction.M",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8500
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8325
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 27000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 8150
+            },
+            {
+              "Minimum": 27000,
+              "Maximum": 27500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7975
+            },
+            {
+              "Minimum": 27500,
+              "Maximum": 28000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7800
+            },
+            {
+              "Minimum": 28000,
+              "Maximum": 28500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7625
+            },
+            {
+              "Minimum": 28500,
+              "Maximum": 29000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7450
+            },
+            {
+              "Minimum": 29000,
+              "Maximum": 29500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7275
+            },
+            {
+              "Minimum": 29500,
+              "Maximum": 30000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 7100
+            },
+            {
+              "Minimum": 30000,
+              "Maximum": 30500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6925
+            },
+            {
+              "Minimum": 30500,
+              "Maximum": 31000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6750
+            },
+            {
+              "Minimum": 31000,
+              "Maximum": 31500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6575
+            },
+            {
+              "Minimum": 31500,
+              "Maximum": 32000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6400
+            },
+            {
+              "Minimum": 32000,
+              "Maximum": 32500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6225
+            },
+            {
+              "Minimum": 32500,
+              "Maximum": 33000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 6050
+            },
+            {
+              "Minimum": 33000,
+              "Maximum": 33500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5875
+            },
+            {
+              "Minimum": 33500,
+              "Maximum": 34000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5700
+            },
+            {
+              "Minimum": 34000,
+              "Maximum": 34500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5525
+            },
+            {
+              "Minimum": 34500,
+              "Maximum": 35000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5350
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 35500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5175
+            },
+            {
+              "Minimum": 35500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5000
+            }
+          ]
+        },
+        {
+          "ItemId": "40kesj5ca4ek10v0vtya382qzb",
+          "Name": "Alabama income tax 2026-01-01 StandardDeduction.H",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 26000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5200
+            },
+            {
+              "Minimum": 26000,
+              "Maximum": 26500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 5065
+            },
+            {
+              "Minimum": 26500,
+              "Maximum": 27000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4930
+            },
+            {
+              "Minimum": 27000,
+              "Maximum": 27500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4795
+            },
+            {
+              "Minimum": 27500,
+              "Maximum": 28000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4660
+            },
+            {
+              "Minimum": 28000,
+              "Maximum": 28500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4525
+            },
+            {
+              "Minimum": 28500,
+              "Maximum": 29000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4390
+            },
+            {
+              "Minimum": 29000,
+              "Maximum": 29500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4255
+            },
+            {
+              "Minimum": 29500,
+              "Maximum": 30000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 4120
+            },
+            {
+              "Minimum": 30000,
+              "Maximum": 30500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3985
+            },
+            {
+              "Minimum": 30500,
+              "Maximum": 31000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3850
+            },
+            {
+              "Minimum": 31000,
+              "Maximum": 31500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3715
+            },
+            {
+              "Minimum": 31500,
+              "Maximum": 32000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3580
+            },
+            {
+              "Minimum": 32000,
+              "Maximum": 32500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3445
+            },
+            {
+              "Minimum": 32500,
+              "Maximum": 33000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3310
+            },
+            {
+              "Minimum": 33000,
+              "Maximum": 33500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3175
+            },
+            {
+              "Minimum": 33500,
+              "Maximum": 34000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3040
+            },
+            {
+              "Minimum": 34000,
+              "Maximum": 34500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2905
+            },
+            {
+              "Minimum": 34500,
+              "Maximum": 35000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2770
+            },
+            {
+              "Minimum": 35000,
+              "Maximum": 35500,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2635
+            },
+            {
+              "Minimum": 35500,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2500
+            }
+          ]
+        },
+        {
+          "ItemId": "49gpfsdm89mk5hcznsmtxcbdas",
+          "Name": "Alabama income tax 2026-01-01 Allowance:Dependents",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 50000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 50000.01,
+              "Maximum": 100000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 500
+            },
+            {
+              "Minimum": 100000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "409vyv6r54ayhgtx8bczah7nsp",
+          "TaxCode": "US-AL-SIT",
+          "Name": "Alabama income tax",
+          "Jurisdiction": "US-AL",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "DeductedTaxCodes": [
+            "US-FIT"
+          ],
+          "SupplementalRate": 5,
+          "Tables": {
+            "Brackets": "44pp5wzs3ah7rr80rwwmcgnzty",
+            "Brackets.M": "4kwwj8vvhv44rs9rwfs8ceh971",
+            "StandardDeduction": "48766kp77aq9z616gyf47yrxv7",
+            "StandardDeduction.S": "4p6dw30dxf6023ak9nx4jt7nq4",
+            "StandardDeduction.MS": "4cpash03dm13syhc69a8f7e0ef",
+            "StandardDeduction.M": "4w8fzvcgeyq5svtdzbbeznnnzf",
+            "StandardDeduction.H": "40kesj5ca4ek10v0vtya382qzb",
+            "Allowance:Dependents": "49gpfsdm89mk5hcznsmtxcbdas"
+          },
+          "Parameters": {
+            "PersonalExemption.S": 1500,
+            "PersonalExemption.MS": 1500,
+            "PersonalExemption.M": 3000,
+            "PersonalExemption.H": 3000
+          },
+          "SourceId": "us-al-booklet-2026",
+          "SourcePage": "8-9",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

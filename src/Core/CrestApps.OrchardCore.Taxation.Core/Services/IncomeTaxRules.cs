@@ -190,6 +190,13 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         Normalize(context.Model);
         EnsureSource(context.Model);
         KeepVerificationOnlyFrom(context.Model, context.Data);
+
+        // The shipped evidence is about the shipped figures: a page's change, which hands no values in, ends it.
+        if (context.Data is null)
+        {
+            context.Model.Evidence = IncomeTaxEvidence.None;
+        }
+
         context.Model.ModifiedUtc = _clock.UtcNow;
 
         return Task.CompletedTask;
@@ -343,12 +350,13 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
 
         ValidatePayerValue(context, rule);
 
-        if (rule.Rate is < 0 or > 100 || rule.SupplementalRate is < 0 or > 100 || rule.SupplementalExcessRate is < 0 or > 100)
+        if (rule.Rate is < 0 or > 100 || rule.SupplementalRate is < 0 or > 100 || rule.SupplementalExcessRate is < 0 or > 100 || (rule.SupplementalRates ?? []).Values.Any(rate => rate is < 0 or > 100))
         {
             context.Result.Fail(new ValidationResult(S["A rate is a percent from 0 to 100."], [nameof(IncomeTaxRule.Rate)]));
         }
 
-        if (rule.FixedAmount is < 0 || rule.WageBase is < 0 || rule.AllowanceAmount is < 0 || rule.ExemptionAllowance is < 0 || rule.WageThreshold is < 0 || rule.SupplementalExcessThreshold is < 0 || rule.YearlyExemption is < 0 || rule.YearlyMaximum is < 0)
+        if (rule.FixedAmount is < 0 || rule.WageBase is < 0 || rule.AllowanceAmount is < 0 || rule.ExemptionAllowance is < 0 || rule.WageThreshold is < 0 || rule.SupplementalExcessThreshold is < 0 || rule.YearlyExemption is < 0 || rule.YearlyMaximum is < 0
+            || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
         {
             context.Result.Fail(new ValidationResult(S["An amount is zero or more."], [nameof(IncomeTaxRule.WageBase)]));
         }
@@ -365,7 +373,14 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
 
         if (!string.IsNullOrEmpty(rule.TaxCode) && _services.GetService<IncomeTaxRuleStore>() is { } store)
         {
-            var overlapping = (await store.GetAllAsync(cancellationToken)).FirstOrDefault(other => other.ItemId != rule.ItemId
+            var stored = await store.GetAllAsync(cancellationToken);
+
+            if (FindCircle(rule, stored) is { } circle)
+            {
+                context.Result.Fail(new ValidationResult(S["{0} and {1} are each worked out from the other. Remove one of the two.", rule.TaxCode, circle], [nameof(IncomeTaxRule.DeductedTaxCodes)]));
+            }
+
+            var overlapping = stored.FirstOrDefault(other => other.ItemId != rule.ItemId
                 && other.TaxCode == rule.TaxCode
                 && other.Enabled && rule.Enabled
                 && other.EffectiveFrom <= (rule.EffectiveTo ?? DateOnly.MaxValue)
@@ -376,6 +391,39 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
                 context.Result.Fail(new ValidationResult(S["Another version of {0} is in effect on some of the same days ({1}). Give it a last day first.", rule.TaxCode, overlapping.Name], [nameof(IncomeTaxRule.EffectiveFrom)]));
             }
         }
+    }
+
+    // The tax that reads this one while this one reads it, through any number of taxes in effect on the same days.
+    private static string FindCircle(IncomeTaxRule rule, IEnumerable<IncomeTaxRule> stored)
+    {
+        static IEnumerable<string> Reads(IncomeTaxRule rule)
+            => (rule.DeductedTaxCodes ?? []).Append(rule.ShareOfTaxCode).Where(code => !string.IsNullOrEmpty(code));
+
+        var others = stored.Where(other => other.ItemId != rule.ItemId && other.Enabled
+            && other.EffectiveFrom <= (rule.EffectiveTo ?? DateOnly.MaxValue)
+            && rule.EffectiveFrom <= (other.EffectiveTo ?? DateOnly.MaxValue)).ToLookup(other => other.TaxCode ?? string.Empty, StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pending = new Stack<string>(Reads(rule));
+
+        while (pending.TryPop(out var code))
+        {
+            if (!visited.Add(code))
+            {
+                continue;
+            }
+
+            foreach (var read in others[code].SelectMany(Reads))
+            {
+                if (string.Equals(read, rule.TaxCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    return code;
+                }
+
+                pending.Push(read);
+            }
+        }
+
+        return null;
     }
 
     // Each payer's own value replaces one amount: the rate of a percentage rule or the multiplier of a share.
@@ -430,7 +478,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             context.Result.Fail(new ValidationResult(S["Enter the rate, or use the payer's own rate."], [nameof(IncomeTaxRule.Rate)]));
         }
 
-        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null)
+        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null)
         {
             context.Result.Fail(new ValidationResult(S["Enter the amount each pay."], [nameof(IncomeTaxRule.FixedAmount)]));
         }
@@ -466,12 +514,15 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
     // The election fields a rule's exemption allowance reads.
     private const string ExemptionsFieldName = "Exemptions";
     private const string ExemptFieldName = "Exempt";
+    private const string ExtraWithholdingFieldName = "ExtraWithholding";
 
     private readonly IIncomeTaxRuleManager _rules;
     private readonly ITaxCalculationMethodProvider _methods;
     private readonly INamedCatalog<TaxTable> _tables;
     private readonly IEnumerable<IIncomeTaxWithholdingMethod> _withholdingMethods;
     private readonly IncomeTaxCoverageOptions _coverage;
+    private readonly IncomeTaxElectionOptions _elections;
+    private readonly IncomeTaxReciprocityOptions _reciprocity;
 
     internal readonly IStringLocalizer S;
 
@@ -484,19 +535,25 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
     /// <param name="withholdingMethods">The withholding methods country packs add.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     /// <param name="coverage">The taxes the country packs that are on ship rules for, or <see langword="null"/>.</param>
+    /// <param name="elections">The election forms, for claims that end by themselves, or <see langword="null"/>.</param>
+    /// <param name="reciprocity">The agreements between states not to tax each other's residents, or <see langword="null"/>.</param>
     public IncomeTaxRulesProvider(
         IIncomeTaxRuleManager rules,
         ITaxCalculationMethodProvider methods,
         INamedCatalog<TaxTable> tables,
         IEnumerable<IIncomeTaxWithholdingMethod> withholdingMethods,
         IStringLocalizer<IncomeTaxRulesProvider> stringLocalizer,
-        IOptions<IncomeTaxCoverageOptions> coverage = null)
+        IOptions<IncomeTaxCoverageOptions> coverage = null,
+        IOptions<IncomeTaxElectionOptions> elections = null,
+        IOptions<IncomeTaxReciprocityOptions> reciprocity = null)
     {
         _rules = rules;
         _methods = methods;
         _tables = tables;
         _withholdingMethods = withholdingMethods;
         _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
+        _elections = elections?.Value ?? new IncomeTaxElectionOptions();
+        _reciprocity = reciprocity?.Value ?? new IncomeTaxReciprocityOptions();
         S = stringLocalizer;
     }
 
@@ -539,31 +596,26 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         ArgumentNullException.ThrowIfNull(request);
 
         var result = new IncomeTaxResult();
-        var rules = await SelectAsync(request, result, cancellationToken);
+
+        request = EndExemptions(request, result);
+
+        var all = await _rules.ListAsync(cancellationToken);
+        var rules = await SelectAsync(all, request, result, cancellationToken);
         var lines = new List<(int Order, IncomeTaxLine Line)>();
 
-        // Contributions and flat taxes, then the methods that give credits for them, then shares of other taxes.
-        foreach (var phase in new[] { 0, 1, 2 })
+        // Each tax after the ones it reads: contributions and flat taxes, the methods that give credits for them or deduct
+        // them, the state a person lives in after the one they work in, then shares of other taxes.
+        foreach (var index in InOrder(rules, request))
         {
-            for (var index = 0; index < rules.Count; index++)
+            var rule = rules[index];
+            var others = lines.ConvertAll(pair => pair.Line);
+            var line = rule.ShareOfTaxCode is not null
+                ? Share(rule, request, others)
+                : await CalculateRuleAsync(rule, WithholdingMethod(rule), request, others, OtherStatesWages(rule, all, request), cancellationToken);
+
+            if (line is not null)
             {
-                var rule = rules[index];
-                var withholding = WithholdingMethod(rule);
-                var rulePhase = rule.ShareOfTaxCode is not null ? 2 : withholding?.UsesOtherTaxes == true ? 1 : 0;
-
-                if (rulePhase != phase)
-                {
-                    continue;
-                }
-
-                var line = rule.ShareOfTaxCode is not null
-                    ? Share(rule, request, lines.Select(pair => pair.Line))
-                    : await CalculateRuleAsync(rule, withholding, request, [.. lines.Select(pair => pair.Line)], cancellationToken);
-
-                if (line is not null)
-                {
-                    lines.Add((index, line));
-                }
+                lines.Add((index, line));
             }
         }
 
@@ -582,13 +634,13 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         var result = new IncomeTaxResult();
 
-        await SelectAsync(request, result, cancellationToken);
+        await SelectAsync(await _rules.ListAsync(cancellationToken), request, result, cancellationToken);
 
         return [.. result.Problems];
     }
 
     // The rules a payment is worked out with, in order, and what keeps a tax that may be owed from being worked out.
-    private async Task<List<IncomeTaxRule>> SelectAsync(IncomeTaxRequest request, IncomeTaxResult result, CancellationToken cancellationToken)
+    private async Task<List<IncomeTaxRule>> SelectAsync(IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request, IncomeTaxResult result, CancellationToken cancellationToken)
     {
         // A contractor has only contractor withholding, and only when it applies.
         if (request.IncomeKind == IncomeKind.Contractor && !request.ContractorWithholding)
@@ -600,7 +652,6 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             .Concat((request.Registrations ?? []).Select(registration => registration?.Jurisdiction))
             .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var all = await _rules.ListAsync(cancellationToken);
         var unplaced = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Whom each rule is for, whatever its dates: a rule that ended must leave a trace.
@@ -639,9 +690,20 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
     // Whether a rule is for the payer, the kind of income and the person, whatever its dates. A rule that would apply
     // but for not knowing where the person is adds its place to the unplaced ones.
-    private static bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced)
+    private bool IsFor(IncomeTaxRule rule, IncomeTaxRequest request, HashSet<string> registered, SortedSet<string> unplaced)
     {
-        if (!registered.Contains(rule.CollectedBy ?? rule.Jurisdiction) || !rule.AppliesTo(request.IncomeKind))
+        if (!registered.Contains(rule.CollectedBy ?? rule.Jurisdiction) || !rule.AppliesTo(request.IncomeKind) || !IsForPayer(rule, request))
+        {
+            return false;
+        }
+
+        // One state insures a person's work, whatever other states they live or work in.
+        if (GoesByUnemploymentState(rule, request))
+        {
+            return string.Equals(StateOf(rule.Jurisdiction), StateOf(request.UnemploymentJurisdiction), StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (IsReciprocal(rule, request))
         {
             return false;
         }
@@ -673,7 +735,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         }
         else
         {
-            place = (request.HomeJurisdictions ?? []).Concat(request.WorkJurisdictions ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            place = (request.HomeJurisdictions ?? []).Concat(WorkedIn(request)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             // With neither a home nor a place of work, every state the payer is registered in would match.
             if (place.Count == 0 && belowCountry)
@@ -688,6 +750,207 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             && !(rule.ExceptJurisdictions ?? []).Any(place.Contains)
             && AppliesToResidency(rule, request);
     }
+
+    // Everywhere the person works: their place of work, and the others the period's work was done in.
+    private static IEnumerable<string> WorkedIn(IncomeTaxRequest request)
+        => (request.WorkJurisdictions ?? []).Concat((request.Places ?? []).SelectMany(place => place?.Jurisdictions ?? []));
+
+    // Whether a rule is for a payer of this size, without a private plan in its place, and a person not exempt from it. An
+    // unknown size keeps the rule, for the calculation to say what is missing.
+    private static bool IsForPayer(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        var program = string.IsNullOrEmpty(rule.Program) ? rule.TaxCode : rule.Program;
+
+        if ((request.PayerFacts?.PrivatePlans ?? []).Contains(program, StringComparer.OrdinalIgnoreCase)
+            || (request.ExemptPrograms ?? []).Any(exempt => string.Equals(exempt, program, StringComparison.OrdinalIgnoreCase) || string.Equals(exempt, rule.TaxCode, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return request.PayerFacts?.EmployeesIn(rule.Jurisdiction) is not { } employees
+            || (employees >= (rule.MinimumEmployees ?? 0) && employees <= (rule.MaximumEmployees ?? int.MaxValue));
+    }
+
+    // A state's unemployment insurance and the programs that follow its rules go by the state that insures the work, when
+    // the caller knows it. Income tax and rules by place of work don't.
+    private static bool GoesByUnemploymentState(IncomeTaxRule rule, IncomeTaxRequest request)
+        => !string.IsNullOrEmpty(request.UnemploymentJurisdiction)
+            && !rule.ByPlaceOfWork
+            && rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
+            && string.Equals(rule.Jurisdiction.Split('-')[0], request.UnemploymentJurisdiction.Split('-')[0], StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(rule.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase);
+
+    // Whether the state a person works in leaves the tax to the state they live in: the two have an agreement and the
+    // person's certificate of nonresidence is on file.
+    private bool IsReciprocal(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        if (!string.Equals(rule.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
+            || rule.Jurisdiction.Split('-').Length != 2
+            || (request.HomeJurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return (request.HomeJurisdictions ?? []).Any(home => _reciprocity.Find(home, rule.Jurisdiction, request.PayDate) is not null)
+            && ElectionFor(rule.Jurisdiction, request)?.Value(IncomeTaxReciprocityOptions.CertificateFieldName) == "true";
+    }
+
+    private static IncomeTaxElection ElectionFor(string jurisdiction, IncomeTaxRequest request)
+        => (request.Elections ?? []).FirstOrDefault(candidate => string.Equals(candidate?.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase));
+
+    // The places of the rules in the list, each after the rules whose taxes it reads; the list's own order otherwise. A
+    // circle can't be saved; were there one, its rules keep the list's order.
+    private List<int> InOrder(List<IncomeTaxRule> rules, IncomeTaxRequest request)
+    {
+        var usesOthers = rules.ConvertAll(rule => WithholdingMethod(rule)?.UsesOtherTaxes == true);
+        var remaining = Enumerable.Range(0, rules.Count).ToList();
+        var ordered = new List<int>(rules.Count);
+
+        bool Reads(int reader, int read)
+        {
+            var rule = rules[reader];
+            var other = rules[read];
+
+            if (reader == read)
+            {
+                return false;
+            }
+
+            if (rule.ShareOfTaxCode is not null)
+            {
+                return other.ShareOfTaxCode is null || string.Equals(rule.ShareOfTaxCode, other.TaxCode, StringComparison.OrdinalIgnoreCase);
+            }
+
+            return other.ShareOfTaxCode is null
+                && ((usesOthers[reader] && !usesOthers[read] && !IsCredited(other, rule, request))
+                    || (rule.DeductedTaxCodes ?? []).Contains(other.TaxCode, StringComparer.OrdinalIgnoreCase)
+                    || IsCredited(rule, other, request));
+        }
+
+        while (remaining.Count > 0)
+        {
+            var next = remaining.FindIndex(index => !remaining.Any(other => Reads(index, other)));
+            var place = Math.Max(0, next);
+
+            ordered.Add(remaining[place]);
+            remaining.RemoveAt(place);
+        }
+
+        return ordered;
+    }
+
+    // Whether the tax of the state a person lives in is lowered by another state's tax on the same wages.
+    private static bool IsCredited(IncomeTaxRule home, IncomeTaxLine work, IncomeTaxRequest request)
+        => IsCredited(home, new IncomeTaxRule { Jurisdiction = work.Jurisdiction, Category = work.Category, Payer = work.Payer }, request);
+
+    private static bool IsCredited(IncomeTaxRule home, IncomeTaxRule work, IncomeTaxRequest request)
+        => home.ResidentCredit != IncomeTaxResidentCredit.None
+            && work.Payer == IncomeTaxPayer.Employee
+            && string.Equals(work.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
+            && work.Jurisdiction.Split('-').Length == 2
+            && !string.Equals(StateOf(home.Jurisdiction), StateOf(work.Jurisdiction), StringComparison.OrdinalIgnoreCase)
+            && string.Equals(home.Jurisdiction.Split('-')[0], work.Jurisdiction.Split('-')[0], StringComparison.OrdinalIgnoreCase)
+            && (request.HomeJurisdictions ?? []).Contains(home.Jurisdiction, StringComparer.OrdinalIgnoreCase)
+            && !(request.HomeJurisdictions ?? []).Contains(work.Jurisdiction, StringComparer.OrdinalIgnoreCase);
+
+    // The wages other states' unemployment insurance already took from the same payer this year: they use up this
+    // state's wage base too. Several taxes of one state are on the same wages, so its largest counts.
+    private static decimal OtherStatesWages(IncomeTaxRule rule, IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request)
+        => rule.WageBase is null || !string.Equals(rule.Category, IncomeTaxCategories.Unemployment, StringComparison.OrdinalIgnoreCase) || !GoesByUnemploymentState(rule, request)
+            ? 0m
+            : all.Where(other => string.Equals(other.Category, rule.Category, StringComparison.OrdinalIgnoreCase)
+                    && other.Payer == rule.Payer
+                    && other.WageBase is not null
+                    && GoesByUnemploymentState(other, request)
+                    && !string.Equals(StateOf(other.Jurisdiction), StateOf(rule.Jurisdiction), StringComparison.OrdinalIgnoreCase))
+                .GroupBy(other => StateOf(other.Jurisdiction), StringComparer.OrdinalIgnoreCase)
+                .Sum(state => state.Max(other => request.ToDate(other.TaxCode).YearTaxableIncome));
+
+    // A claim to be exempt that lasts for a year: after its last day the person is withheld on as if the form had nothing
+    // on it but its default status, and the pay says so.
+    private IncomeTaxRequest EndExemptions(IncomeTaxRequest request, IncomeTaxResult result)
+    {
+        foreach (var election in (request.Elections ?? []).ToList())
+        {
+            if (election?.Value(ExemptFieldName) == "true"
+                && election.EffectiveFrom is { } claimed
+                && _elections.For(election.Jurisdiction)?.ExemptionEndsOn(claimed) is { } last
+                && request.PayDate > last)
+            {
+                election.Values = new Dictionary<string, string>(StringComparer.Ordinal);
+                result.Warnings.Add(S["The claim to be exempt from {0} income tax withholding ended on {1}: tax was withheld as for a single person with no adjustments. Ask for a new form.", election.Jurisdiction, last.ToString("d", CultureInfo.CurrentCulture)]);
+            }
+        }
+
+        return request;
+    }
+
+    // The election a rule reads. A city or county tax that reads the state's certificate takes the certificate's own line
+    // for it (Allowances:US-NY-NYC) in place of the state's, and never the state's extra withholding.
+    private static IncomeTaxElection CertificateOf(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        var election = ElectionFor(rule.ElectionsFrom ?? rule.Jurisdiction, request);
+
+        if (election is null || rule.ElectionsFrom is null || string.Equals(rule.ElectionsFrom, rule.Jurisdiction, StringComparison.OrdinalIgnoreCase))
+        {
+            return election;
+        }
+
+        var suffix = ":" + rule.Jurisdiction;
+        var values = new Dictionary<string, string>(election.Values ?? [], StringComparer.Ordinal);
+
+        values.Remove(ExtraWithholdingFieldName);
+
+        foreach (var (name, value) in election.Values ?? [])
+        {
+            if (name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                values[name[..^suffix.Length]] = value;
+            }
+        }
+
+        return new IncomeTaxElection { Jurisdiction = election.Jurisdiction, EffectiveFrom = election.EffectiveFrom, Values = values };
+    }
+
+    // The part of the period a rule taxes: all of it, but for a state or city that taxes only the work done in it.
+    private static decimal ShareOfWork(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        if (request.Places is not { Count: > 0 } places
+            || !rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
+            || GoesByUnemploymentState(rule, request)
+            || (!rule.ByPlaceOfWork && (request.HomeJurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase)))
+        {
+            return 1m;
+        }
+
+        return Math.Clamp(places.Where(place => (place?.Jurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase)).Sum(place => place.Share), 0m, 1m);
+    }
+
+    // The part of the pay a state leaves to the states that withheld from it, for a resident who works elsewhere.
+    private static decimal ShareTaxedElsewhere(IncomeTaxRule rule, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others)
+    {
+        if (rule.ResidentCredit != IncomeTaxResidentCredit.NotWithheld)
+        {
+            return 0m;
+        }
+
+        var taxed = others.Where(line => IsCredited(rule, line, request)).Select(line => line.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return taxed.Count == 0
+            ? 0m
+            : request.Places is not { Count: > 0 } places
+                ? 1m
+                : Math.Clamp(places.Where(place => (place?.Jurisdictions ?? []).Any(taxed.Contains)).Sum(place => place.Share), 0m, 1m);
+    }
+
+    // What is taxed of a category: the figure for the rule's place when some pay is taxed differently there
+    // (IncomeTax@US-PA), else the category's.
+    private static decimal IncomeOf(IDictionary<string, decimal> income, IncomeTaxRule rule)
+        => income is null
+            ? 0m
+            : income.TryGetValue($"{rule.Category}@{rule.Jurisdiction}", out var amount)
+                || income.TryGetValue($"{rule.Category}@{StateOf(rule.Jurisdiction)}", out amount)
+                || income.TryGetValue(rule.Category, out amount) ? amount : 0m;
 
     private static bool WorksOnlyElsewhere(IncomeTaxRequest request, string jurisdiction)
     {
@@ -769,7 +1032,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             result.Problems.Add(new IncomeTaxProblem(IncomeTaxProblemCodes.NoRuleForJurisdiction, rule.TaxCode, rule.Jurisdiction, S["{0} was not calculated: this site has no rule for it. Run the recipe with the rules of {1}, or record on the employer that the tax is calculated elsewhere.", rule.TaxCode, rule.Jurisdiction]));
         }
 
-        var personal = (request.HomeJurisdictions ?? []).Concat(request.WorkJurisdictions ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var personal = (request.HomeJurisdictions ?? []).Concat(WorkedIn(request)).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         foreach (var jurisdiction in registered.Order(StringComparer.Ordinal))
         {
@@ -781,6 +1044,15 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             }
 
             result.Warnings.Add(S["The employer is registered in {0}, but there is no income tax rule for it: no tax of {0} was calculated.", jurisdiction]);
+        }
+
+        // A state with an income tax the person lives or works in, where the payer isn't registered: it may have to be.
+        foreach (var state in request.IncomeKind == IncomeKind.Contractor || registered.Count == 0 ? [] : personal
+            .Where(jurisdiction => jurisdiction.Split('-').Length == 2 && !registered.Contains(jurisdiction))
+            .Where(jurisdiction => _coverage.Taxes.Any(tax => string.Equals(tax.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && string.Equals(tax.ToRule().Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)))
+            .Order(StringComparer.Ordinal))
+        {
+            result.Warnings.Add(S["The person lives or works in {0}, where the employer isn't registered: no tax of {0} was calculated. Add the registration if the employer has to withhold there.", state]);
         }
     }
 
@@ -804,7 +1076,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         var withholding = WithholdingMethod(rule);
         List<string> tableIds = withholding is not null
-            ? [.. withholding.Tables.Where(table => table.Required || !string.IsNullOrEmpty(rule.Tables?.GetValueOrDefault(table.Key))).Select(table => rule.Tables?.GetValueOrDefault(table.Key))]
+            ? [.. withholding.Tables.Where(table => table.Required).Select(table => rule.Tables?.GetValueOrDefault(table.Key)), .. (rule.Tables?.Values ?? Enumerable.Empty<string>()).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.OrdinalIgnoreCase)]
             : _methods.GetMethod(rule.Method) is { } method && method.Inputs.HasFlag(TaxCalculationMethodInputs.TaxTable) ? [rule.TaxTableId] : [];
         var day = request.PayDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
@@ -816,6 +1088,16 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             {
                 return new IncomeTaxProblem(IncomeTaxProblemCodes.TableNotInEffect, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: its tax table is missing or not in effect on the pay date.", rule.Name, rule.TaxCode]);
             }
+        }
+
+        if ((rule.MinimumEmployees is not null || rule.MaximumEmployees is not null) && request.PayerFacts?.EmployeesIn(rule.Jurisdiction) is null)
+        {
+            return new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by how many people the employer has in {2}, which isn't known. Enter the number on the employer's page.", rule.Name, rule.TaxCode, rule.Jurisdiction]);
+        }
+
+        if (rule.HourlyAmount is not null && request.Hours is null && !(request.Places ?? []).Any(place => place?.Hours is not null))
+        {
+            return new IncomeTaxProblem(IncomeTaxProblemCodes.NoHours, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by the hours worked, and this pay has none. Enter the hours of the period.", rule.Name, rule.TaxCode]);
         }
 
         return rule.PayerValue == IncomeTaxPayerValueKinds.Rate && rule.Rate is null && PayerValueFor(rule, request) is null
@@ -867,7 +1149,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         return rule.Residency switch
         {
             IncomeTaxResidency.Resident => home,
-            IncomeTaxResidency.Nonresident => !home && (request.WorkJurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase),
+            IncomeTaxResidency.Nonresident => !home && WorkedIn(request).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase),
             _ => true,
         };
     }
@@ -957,10 +1239,10 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             tax = Math.Min(tax, Math.Max(0, maximum - request.ToDate(rule.TaxCode).YearTax));
         }
 
-        return Line(rule, of.Sum(line => line.TaxableIncome), tax, of.Sum(line => line.FlatIncome));
+        return Line(rule, of.Sum(line => line.TaxableIncome), tax, of.Sum(line => line.FlatIncome), of.Sum(line => line.SubjectIncome));
     }
 
-    private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, CancellationToken cancellationToken)
+    private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, decimal otherStatesWages, CancellationToken cancellationToken)
     {
         // The payer's own rate, the value it has for the tax's code on the pay date.
         if (rule.PayerValue == IncomeTaxPayerValueKinds.Rate && PayerValueFor(rule, request) is { } rate)
@@ -968,21 +1250,40 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             rule = rule.WithPayerValue(rate);
         }
 
-        return await CalculateAsync(rule, withholding, request, others, cancellationToken);
+        return await CalculateAsync(rule, withholding, request, others, otherStatesWages, cancellationToken);
     }
 
-    private async Task<IncomeTaxLine> CalculateAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, CancellationToken cancellationToken)
+    private async Task<IncomeTaxLine> CalculateAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, decimal otherStatesWages, CancellationToken cancellationToken)
     {
         // The election of the rule's jurisdiction, or of the one it reads its election from (a city's tax that takes the
         // state certificate's exemptions).
-        var certificate = (request.Elections ?? []).FirstOrDefault(candidate => string.Equals(candidate?.Jurisdiction, rule.ElectionsFrom ?? rule.Jurisdiction, StringComparison.OrdinalIgnoreCase));
+        var certificate = CertificateOf(rule, request);
         var election = rule.UsesElections ? certificate : null;
         var exemptions = rule.ExemptionAllowance is { } exemptionAllowance && certificate?.Value(ExemptFieldName) != "true"
             && int.TryParse(certificate?.Value(ExemptionsFieldName), NumberStyles.Integer, CultureInfo.InvariantCulture, out var exemptionCount)
             ? Math.Max(0, exemptionCount) * exemptionAllowance
             : 0m;
-        var regular = request.Income.TryGetValue(rule.Category, out var income) ? income : 0;
-        var supplemental = request.SupplementalIncome.TryGetValue(rule.Category, out var supplementalIncome) ? supplementalIncome : 0;
+        var share = ShareOfWork(rule, request) * (1m - ShareTaxedElsewhere(rule, request, others));
+        var regular = Math.Round(IncomeOf(request.Income, rule) * share, 2, MidpointRounding.AwayFromZero);
+        var supplemental = Math.Round(IncomeOf(request.SupplementalIncome, rule) * share, 2, MidpointRounding.AwayFromZero);
+        var subject = regular + supplemental;
+
+        // A tax on hours, whatever the wages.
+        if (rule.HourlyAmount is { } hourly)
+        {
+            var hours = HoursFor(rule, request);
+            var hourTax = hourly * hours;
+
+            return hours <= 0 ? null : Line(rule, subject, rule.YearlyMaximum is { } hourMaximum ? Math.Min(hourTax, Math.Max(0, hourMaximum - request.ToDate(rule.TaxCode).YearTax)) : hourTax, 0, subject);
+        }
+
+        // Nothing is taken from small yearly totals; the payment that reaches the amount is taxed in full.
+        if (rule.PaymentThreshold is { } paymentThreshold && !request.PaymentThresholdReached
+            && IncomeOf(request.YearIncome, rule) + subject < paymentThreshold)
+        {
+            return null;
+        }
+
         var periods = Math.Max(1, request.PeriodsPerYear);
         var toDate = request.ToDate(rule.TaxCode);
 
@@ -992,7 +1293,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         if (rule.SupplementalExcessRate is not null && rule.SupplementalExcessThreshold is { } excessThreshold && supplemental > 0)
         {
-            var before = request.YearSupplementalIncome.TryGetValue(rule.Category, out var yearSupplemental) ? yearSupplemental : 0;
+            var before = IncomeOf(request.YearSupplementalIncome, rule);
 
             excess = Math.Min(supplemental, Math.Max(0, before + supplemental - excessThreshold) - Math.Max(0, before - excessThreshold));
             supplemental -= excess;
@@ -1002,7 +1303,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         if (election?.Value("Exempt") == "true")
         {
-            return excess > 0 ? Line(rule, excess, excessTax, excess) : null;
+            return subject > 0 ? Line(rule, subject, excessTax, excess, subject) : null;
         }
 
         var ownSupplemental = withholding?.HandlesSupplementalIncome == true;
@@ -1010,9 +1311,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         // Supplemental income paid alone and aggregated is withheld on with the regular pay of a period (the latest one,
         // when no earlier payment of this period had any), as an income tax table expects a whole period.
-        var aloneWith = !flat && !ownSupplemental && regular <= 0 && supplemental > 0 && request.RegularIncomePerPeriod is not null && request.RegularIncomePerPeriod.TryGetValue(rule.Category, out var periodRegular)
-            ? Math.Max(0, periodRegular)
+        var aloneWith = !flat && !ownSupplemental && regular <= 0 && supplemental > 0 && request.RegularIncomePerPeriod is not null
+            ? Math.Max(0, IncomeOf(request.RegularIncomePerPeriod, rule) * share)
             : 0m;
+
+        // Paid apart, for a state that doesn't withhold on it with the pay of a period.
+        var apart = !flat && !ownSupplemental && withholding is not null && regular <= 0 && supplemental > 0 ? rule.SupplementalBasis : IncomeTaxSupplementalBasis.Period;
 
         if (!flat && !ownSupplemental)
         {
@@ -1026,7 +1330,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         // A threshold taxes only the part of the year's income over it.
         if (rule.WageThreshold is { } threshold)
         {
-            var before = request.YearIncome.TryGetValue(rule.Category, out var yearIncome) ? yearIncome : 0;
+            var before = IncomeOf(request.YearIncome, rule);
             var total = regular + supplemental;
 
             regular = Math.Max(0, before + total - threshold) - Math.Max(0, before - threshold);
@@ -1037,7 +1341,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         // A wage base taxes only the income left under it this year: regular income first, then supplemental.
         if (rule.WageBase is { } wageBase)
         {
-            var room = Math.Max(0, wageBase - toDate.YearTaxableIncome);
+            var room = Math.Max(0, wageBase - toDate.YearTaxableIncome - otherStatesWages);
 
             regular = Math.Min(regular, room);
             supplemental = Math.Min(supplemental, room - regular);
@@ -1048,14 +1352,14 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         // cents as the CRA and Revenu Québec do (3,500 ÷ 26 = 134.61).
         if (rule.YearlyExemption is { } exemption && exemption > 0)
         {
-            var share = Math.Truncate(exemption / periods * 100m) / 100m;
-            var fromRegular = Math.Min(regular, share);
+            var exempt = Math.Truncate(exemption / periods * 100m) / 100m;
+            var fromRegular = Math.Min(regular, exempt);
 
             regular -= fromRegular;
 
             if (!ownSupplemental)
             {
-                supplemental = Math.Max(0, supplemental - (share - fromRegular));
+                supplemental = Math.Max(0, supplemental - (exempt - fromRegular));
             }
         }
 
@@ -1079,18 +1383,28 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
                 tax = await WithholdAsync(rule, withholding, request, election, regular, supplemental, others, cancellationToken);
             }
         }
+        else if (apart == IncomeTaxSupplementalBasis.Year)
+        {
+            var year = prior * periods;
+
+            tax = Math.Max(0, await WithholdAsync(rule, withholding, request, election, year + regular, 0, others, cancellationToken, periods: 1) - await WithholdAsync(rule, withholding, request, election, year, 0, others, cancellationToken, periods: 1));
+        }
+        else if (apart == IncomeTaxSupplementalBasis.Alone)
+        {
+            tax = await WithholdAsync(rule, withholding, request, WithoutAllowances(election), regular, 0, others, cancellationToken);
+        }
         else
         {
             if (regular > 0)
             {
                 tax = prior > 0
-                    ? Math.Max(0, await RegularAsync(rule, withholding, request, election, exemptions, prior + regular, others, cancellationToken) - await RegularAsync(rule, withholding, request, election, exemptions, prior, others, cancellationToken))
+                    ? Math.Max(0, await RegularAsync(rule, withholding, request, election, exemptions, prior + regular, WithPeriodTaxes(rule, request, others, withThisPay: true), cancellationToken) - await RegularAsync(rule, withholding, request, election, exemptions, prior, WithPeriodTaxes(rule, request, others, withThisPay: false), cancellationToken))
                     : await RegularAsync(rule, withholding, request, election, exemptions, regular, others, cancellationToken);
             }
 
             if (supplemental > 0)
             {
-                tax += supplemental * rule.SupplementalRate.Value / 100m;
+                tax += FlatSupplemental(rule, request, supplemental, share);
             }
         }
 
@@ -1103,6 +1417,17 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         tax += excessTax;
 
+        // The state a person lives in takes what is left after the state they worked in, on the same wages.
+        if (rule.ResidentCredit == IncomeTaxResidentCredit.Difference)
+        {
+            tax -= Math.Min(Math.Max(0, tax), others.Where(line => IsCredited(rule, line, request)).Sum(line => line.Amount));
+        }
+
+        if (rule.WeeklyMaximum is { } weeklyMaximum)
+        {
+            tax = Math.Min(tax, Math.Max(0, (weeklyMaximum * 52m / periods) - toDate.PeriodTax));
+        }
+
         if (rule.YearlyMaximum is { } maximum)
         {
             tax = Math.Min(tax, Math.Max(0, maximum - toDate.YearTax));
@@ -1110,17 +1435,60 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         var taxable = reported + excess;
 
-        if ((tax <= 0 && taxable <= 0) || (rule.WageThreshold is not null && tax <= 0))
+        // A tax that applied and came to nothing keeps its wages: a return and a year-end form report them.
+        if ((tax <= 0 && taxable <= 0 && subject <= 0) || (rule.WageThreshold is not null && tax <= 0))
         {
             return null;
         }
 
-        return Line(rule, taxable, tax, flat ? supplemental + excess : excess);
+        var line = Line(rule, taxable, tax, flat ? supplemental + excess : excess, subject);
+
+        line.LocalCode = election?.Value("LocalCode") is { Length: > 0 } code && rule.Parameters?.ContainsKey("LocalRate." + code) == true ? code : null;
+
+        return line;
     }
 
-    private static IncomeTaxLine Line(IncomeTaxRule rule, decimal taxableIncome, decimal tax, decimal flatIncome)
+    // Supplemental income at the flat rate of its kind, or the rule's when its kind has none.
+    private static decimal FlatSupplemental(IncomeTaxRule rule, IncomeTaxRequest request, decimal supplemental, decimal share)
+    {
+        var tax = 0m;
+        var left = supplemental;
+
+        foreach (var (kind, rate) in rule.SupplementalRates ?? [])
+        {
+            if (request.SupplementalIncomeByKind?.TryGetValue(kind, out var income) == true)
+            {
+                var amount = Math.Min(left, Math.Round(IncomeOf(income, rule) * share, 2, MidpointRounding.AwayFromZero));
+
+                tax += amount * rate / 100m;
+                left -= amount;
+            }
+        }
+
+        return tax + (left * rule.SupplementalRate.Value / 100m);
+    }
+
+    // The hours a rule taxes: those worked in its place, or all of the period's.
+    private static decimal HoursFor(IncomeTaxRule rule, IncomeTaxRequest request)
+        => rule.Jurisdiction.Contains('-', StringComparison.Ordinal) && (request.Places ?? []).Any(place => place?.Hours is not null)
+            ? request.Places.Where(place => (place?.Jurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase)).Sum(place => place.Hours ?? 0m)
+            : request.Hours ?? 0m;
+
+    // A later pay of a period is worked out on the period's total: the taxes it deducts are the period's too.
+    private static IReadOnlyList<IncomeTaxLine> WithPeriodTaxes(IncomeTaxRule rule, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, bool withThisPay)
+    {
+        var earlier = (rule.DeductedTaxCodes ?? [])
+            .Select(code => new IncomeTaxLine { TaxCode = code, Amount = request.ToDate(code).PeriodTax })
+            .Where(line => line.Amount != 0)
+            .ToList();
+
+        return earlier.Count == 0 ? others : withThisPay ? [.. others, .. earlier] : earlier;
+    }
+
+    private static IncomeTaxLine Line(IncomeTaxRule rule, decimal taxableIncome, decimal tax, decimal flatIncome, decimal subjectIncome)
         => new()
         {
+            SubjectIncome = subjectIncome,
             FlatIncome = flatIncome,
             TaxCode = rule.TaxCode,
             Name = rule.Name,
@@ -1157,7 +1525,18 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             : await ComputeAsync(rule, Math.Max(0, regular - (allowances / periods)), cancellationToken);
     }
 
-    private async Task<decimal> WithholdAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IncomeTaxElection election, decimal regular, decimal supplemental, IReadOnlyList<IncomeTaxLine> others, CancellationToken cancellationToken)
+    // A certificate read without what it claims, for pay taxed on its own.
+    private static IncomeTaxElection WithoutAllowances(IncomeTaxElection election)
+        => election is null
+            ? null
+            : new IncomeTaxElection
+            {
+                Jurisdiction = election.Jurisdiction,
+                EffectiveFrom = election.EffectiveFrom,
+                Values = election.Values.Where(value => value.Key.Split(':')[0] is not "Allowances" and not "Exemptions").ToDictionary(StringComparer.Ordinal),
+            };
+
+    private async Task<decimal> WithholdAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IncomeTaxElection election, decimal regular, decimal supplemental, IReadOnlyList<IncomeTaxLine> others, CancellationToken cancellationToken, int? periods = null)
         => Math.Max(0, await withholding.CalculateAsync(new IncomeTaxWithholdingContext
         {
             Rule = rule,
@@ -1165,11 +1544,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             Election = election,
             Income = regular,
             SupplementalIncome = supplemental,
-            PeriodsPerYear = Math.Max(1, request.PeriodsPerYear),
+            PeriodsPerYear = Math.Max(1, periods ?? request.PeriodsPerYear),
             OtherTaxes = others,
             ComputeTableAsync = (key, amount, token) => ComputeTableAsync(rule, key, amount, token),
             LowestRateAsync = (key, token) => LowestRateAsync(rule, key, token),
             RateAtAsync = (key, amount, token) => RateAtAsync(rule, key, amount, token),
+            AmountAtAsync = (key, amount, token) => AmountAtAsync(rule, key, amount, token),
         }, cancellationToken));
 
     private async Task<TaxTable> TableAsync(IncomeTaxRule rule, string key, CancellationToken cancellationToken)
@@ -1187,6 +1567,20 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         var method = _methods.GetMethod(TaxCalculationMethodNames.Progressive) ?? throw new InvalidOperationException(S["Taxation's progressive calculation method is not there."]);
 
         return method.Compute(new TaxComputationRequest { TaxableBase = Math.Max(0, amount), Table = table }).TaxAmount;
+    }
+
+    // A table read as an amount: brackets, or the row's printed base amount and the row's rate on what is over its start.
+    private async Task<decimal> AmountAtAsync(IncomeTaxRule rule, string key, decimal amount, CancellationToken cancellationToken)
+    {
+        var table = await TableAsync(rule, key, cancellationToken);
+
+        return table.Rows.All(row => row.BaseAmount == 0)
+            ? await ComputeTableAsync(rule, key, amount, cancellationToken)
+            : table.Rows
+                .Where(row => amount >= row.Minimum && (row.Maximum is null || amount < row.Maximum))
+                .OrderBy(row => row.Minimum)
+                .Select(row => row.BaseAmount + ((amount - row.Minimum) * row.Rate))
+                .FirstOrDefault();
     }
 
     // The rate of a table's lowest bracket: credits are worked out at it.

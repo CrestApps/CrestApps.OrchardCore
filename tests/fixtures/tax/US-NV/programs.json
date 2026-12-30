@@ -1,0 +1,56 @@
+{
+  "jurisdiction": "US-NV",
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-01",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "January 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/January2026.pdf",
+      "sha256": "6e78c921551ab04398f82908d0fd0a238125269a6887f730d63ed2a454b438ec",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "detr.nv.gov refuses automated requests (403), so the state agency's own pages were not read. The refusal was not worked around.",
+    "Wage base conflict: the U.S. Department of Labor's January 2026 edition gives $43,700 and its July 2026 edition (us-dol-sigpros-2026-07, p. 4) gives $45,400, although both say the rate year is January 1 through December 31. $43,700 is recorded for 2026. $45,400 is probably the 2027 base, but no document that was read says so, so 2027 is null. Check detr.nv.gov (Page/NUI_View_Quarterly_Reporting_Info).",
+    "Career Enhancement Program (CEP) tax rate, collected with unemployment tax: only on detr.nv.gov.",
+    "Nevada's Modified Business Tax on employer payroll was not researched: needed host tax.nv.gov."
+  ],
+  "unemployment": {
+    "agency": "Nevada Department of Employment, Training and Rehabilitation",
+    "years": {
+      "2026": {
+        "wageBase": 43700,
+        "source": "us-dol-sigpros-2026-01",
+        "page": 3,
+        "newEmployerRate": 0.0295,
+        "rateNote": "Read from the U.S. Department of Labor's January 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site refuses automated requests.",
+    "source": ""
+  }
+}

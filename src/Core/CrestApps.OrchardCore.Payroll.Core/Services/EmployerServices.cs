@@ -225,6 +225,21 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
             exception.TaxCode = string.IsNullOrWhiteSpace(exception.TaxCode) ? null : exception.TaxCode.Trim().ToUpperInvariant();
             exception.Reason = string.IsNullOrWhiteSpace(exception.Reason) ? null : exception.Reason.Trim();
         }
+
+        item.Headcounts = [.. (item.Headcounts ?? []).Where(count => count is not null).OrderBy(count => count.Jurisdiction, StringComparer.OrdinalIgnoreCase).ThenBy(count => count.EffectiveFrom)];
+
+        foreach (var count in item.Headcounts)
+        {
+            count.Jurisdiction = string.IsNullOrWhiteSpace(count.Jurisdiction) ? null : count.Jurisdiction.Trim().ToUpperInvariant();
+        }
+
+        item.PrivatePlans = [.. (item.PrivatePlans ?? []).Where(plan => plan is not null)];
+
+        foreach (var plan in item.PrivatePlans)
+        {
+            plan.Program = string.IsNullOrWhiteSpace(plan.Program) ? null : plan.Program.Trim().ToUpperInvariant();
+            plan.Approval = string.IsNullOrWhiteSpace(plan.Approval) ? null : plan.Approval.Trim();
+        }
     }
 
     /// <inheritdoc />
@@ -261,6 +276,7 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
 
         await ValidateTaxValuesAsync(context, item);
         ValidateTaxExceptions(context, item);
+        ValidateSizeAndPlans(context, item);
 
         // The T4's box 45 takes one of the CRA's five dental benefits codes.
         if (item.GetCanadaSettings().DentalBenefitsCode is { } dental && !CanadaEmployerSettings.IsDentalBenefitsCode(dental))
@@ -289,6 +305,36 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
             if (exception.LastDay == default)
             {
                 context.Result.Fail(new ValidationResult(S["Enter the last pay date the taxes of {0} are calculated elsewhere.", exception.TaxCode ?? exception.Jurisdiction], [nameof(Employer.TaxExceptions)]));
+            }
+        }
+    }
+
+    // A size names where, how many and from when; a private plan names its program, its approval and its days. Both change
+    // what is taken from people's pay, so neither is guessed.
+    private void ValidateSizeAndPlans(ValidatingContext<Employer> context, Employer item)
+    {
+        foreach (var count in item.Headcounts)
+        {
+            if (count.Jurisdiction is null || count.EffectiveFrom == default || count.Employees < 0)
+            {
+                context.Result.Fail(new ValidationResult(S["Each employer size needs a jurisdiction, a number of employees and the first pay date it applies to."], [nameof(Employer.Headcounts)]));
+            }
+        }
+
+        if (item.Headcounts.GroupBy(count => (count.Jurisdiction, count.EffectiveFrom)).FirstOrDefault(group => group.Count() > 1) is { } twice)
+        {
+            context.Result.Fail(new ValidationResult(S["{0} has two employer sizes that start the same day.", twice.Key.Jurisdiction ?? string.Empty], [nameof(Employer.Headcounts)]));
+        }
+
+        foreach (var plan in item.PrivatePlans)
+        {
+            if (plan.Program is null || plan.Approval is null || plan.EffectiveFrom == default)
+            {
+                context.Result.Fail(new ValidationResult(S["Each private plan needs the program it replaces, its approval and the first pay date it covers."], [nameof(Employer.PrivatePlans)]));
+            }
+            else if (plan.EffectiveTo < plan.EffectiveFrom)
+            {
+                context.Result.Fail(new ValidationResult(S["The private plan of {0} ends before it starts.", plan.Program], [nameof(Employer.PrivatePlans)]));
             }
         }
     }

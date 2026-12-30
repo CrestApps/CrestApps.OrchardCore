@@ -1,0 +1,142 @@
+{
+  "name": "IncomeTaxUnitedStatesOklahoma2026",
+  "displayName": "United States Income Tax: Oklahoma for 2026",
+  "description": "Adds Oklahoma's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-OK. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "oklahoma"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4xjbayj7e17y8kwhnqja2j6sx8",
+          "Name": "Oklahoma income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 10100,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 10100,
+              "Maximum": 11250,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 11250,
+              "Maximum": 13550,
+              "Rate": 0.035,
+              "FixedAmount": 0,
+              "BaseAmount": 28.75
+            },
+            {
+              "Minimum": 13550,
+              "Maximum": null,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 109.25
+            }
+          ]
+        },
+        {
+          "ItemId": "4fzne78b586y42jmnaan91m3xt",
+          "Name": "Oklahoma income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 20200,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 20200,
+              "Maximum": 22500,
+              "Rate": 0.025,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 22500,
+              "Maximum": 27100,
+              "Rate": 0.035,
+              "FixedAmount": 0,
+              "BaseAmount": 57.5
+            },
+            {
+              "Minimum": 27100,
+              "Maximum": null,
+              "Rate": 0.045,
+              "FixedAmount": 0,
+              "BaseAmount": 218.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4tq0qvr9jhs79v92nrbpchhg3c",
+          "TaxCode": "US-OK-SIT",
+          "Name": "Oklahoma income tax",
+          "Jurisdiction": "US-OK",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 4.5,
+          "Tables": {
+            "Brackets.Single": "4xjbayj7e17y8kwhnqja2j6sx8",
+            "Brackets.Married": "4fzne78b586y42jmnaan91m3xt"
+          },
+          "Parameters": {
+            "Allowance": 1000,
+            "RoundTo": 1,
+            "Allowance/52": 19.23,
+            "Allowance/26": 38.46,
+            "Allowance/24": 41.67,
+            "Allowance/12": 83.33,
+            "Allowance/4": 250,
+            "Allowance/2": 500
+          },
+          "SourceId": "us-ok-ow2-2026",
+          "SourcePage": "6, 8-9",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

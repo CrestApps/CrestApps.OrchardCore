@@ -1,0 +1,171 @@
+[
+  {
+    "page": 2,
+    "text": "Method B example A: below the low income exemption",
+    "period": "weekly",
+    "wages": 210,
+    "certificate": {
+      "FilingStatus": "Single",
+      "RegularAllowances": 1,
+      "EstimatedDeductionAllowances": 0
+    },
+    "expected": 0,
+    "intermediate": {
+      "lowIncomeExemption": 376
+    },
+    "document": "us-ca-methb-2027"
+  },
+  {
+    "page": 2,
+    "text": "Method B example B",
+    "period": "biweekly",
+    "wages": 1600,
+    "certificate": {
+      "FilingStatus": "Married",
+      "RegularAllowances": 2,
+      "EstimatedDeductionAllowances": 1
+    },
+    "expected": 1.33,
+    "intermediate": {
+      "lowIncomeExemption": 1502,
+      "estimatedDeduction": 38,
+      "standardDeduction": 454,
+      "taxable": 1108,
+      "bracketTax": 5.02,
+      "plus": 9.68,
+      "computedTax": 14.7,
+      "credit": 13.37
+    },
+    "document": "us-ca-methb-2027"
+  },
+  {
+    "page": 3,
+    "text": "Method B example C",
+    "period": "monthly",
+    "wages": 5500,
+    "certificate": {
+      "FilingStatus": "Married",
+      "RegularAllowances": 5,
+      "EstimatedDeductionAllowances": 0
+    },
+    "expected": 5.97,
+    "intermediate": {
+      "lowIncomeExemption": 3255,
+      "standardDeduction": 983,
+      "taxable": 4517,
+      "bracketTax": 57.4,
+      "plus": 20.99,
+      "computedTax": 78.39,
+      "credit": 72.42
+    },
+    "document": "us-ca-methb-2027"
+  },
+  {
+    "page": 3,
+    "text": "Method B example D",
+    "period": "weekly",
+    "wages": 950,
+    "certificate": {
+      "FilingStatus": "HeadOfHousehold",
+      "RegularAllowances": 3,
+      "EstimatedDeductionAllowances": 0
+    },
+    "expected": 1.02,
+    "intermediate": {
+      "lowIncomeExemption": 751,
+      "standardDeduction": 227,
+      "taxable": 723,
+      "bracketTax": 6.2,
+      "plus": 4.85,
+      "computedTax": 11.05,
+      "credit": 10.03
+    },
+    "document": "us-ca-methb-2027"
+  },
+  {
+    "page": 4,
+    "text": "Method B example E: annualized, annual tables",
+    "period": "semimonthly",
+    "wages": 2400,
+    "certificate": {
+      "FilingStatus": "Married",
+      "RegularAllowances": 4,
+      "EstimatedDeductionAllowances": 0
+    },
+    "expected": 2.52,
+    "intermediate": {
+      "annualWages": 57600,
+      "standardDeduction": 11800,
+      "taxable": 45800,
+      "bracketTax": 503.54,
+      "plus": 252.03,
+      "computedTax": 755.57,
+      "credit": 695.2,
+      "annualTax": 60.37,
+      "periods": 24
+    },
+    "document": "us-ca-methb-2027",
+    "annualized": true
+  },
+  {
+    "page": 4,
+    "text": "Method B example F: annualized, annual tables",
+    "period": "monthly",
+    "wages": 4750,
+    "certificate": {
+      "FilingStatus": "Married",
+      "RegularAllowances": 4,
+      "EstimatedDeductionAllowances": 0
+    },
+    "expected": 3.93,
+    "intermediate": {
+      "annualWages": 57000,
+      "standardDeduction": 11800,
+      "taxable": 45200,
+      "bracketTax": 490.34,
+      "plus": 252.03,
+      "computedTax": 742.37,
+      "credit": 695.2,
+      "annualTax": 47.17,
+      "periods": 12
+    },
+    "document": "us-ca-methb-2027",
+    "annualized": true
+  },
+  {
+    "page": 2,
+    "text": "Method A example A",
+    "period": "weekly",
+    "wages": 900,
+    "certificate": {
+      "FilingStatus": "Married",
+      "RegularAllowances": 2,
+      "EstimatedDeductionAllowances": 3
+    },
+    "expected": 2.18,
+    "intermediate": {
+      "lowIncomeExemption": 751,
+      "estimatedDeduction": 58,
+      "wagesForTable": 842
+    },
+    "document": "us-ca-metha-2027"
+  },
+  {
+    "page": 2,
+    "text": "Method A example B",
+    "period": "monthly",
+    "wages": 3700,
+    "certificate": {
+      "FilingStatus": "Married",
+      "RegularAllowances": 2,
+      "EstimatedDeductionAllowances": 4
+    },
+    "expected": 2.57,
+    "intermediate": {
+      "lowIncomeExemption": 3255,
+      "estimatedDeduction": 333,
+      "wagesForTable": 3367
+    },
+    "document": "us-ca-metha-2027"
+  }
+]

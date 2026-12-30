@@ -1,0 +1,35 @@
+{
+  "source": "us-sc-wh1603-2027",
+  "cells": 4873,
+  "wageInBracket": null,
+  "rounding": "Not stated in the document. Every cell equals the formula at the middle of the bracket, rounded UP to the next whole dollar",
+  "page": 1,
+  "notes": "One table per period (p. 1 daily, 2 weekly, 3 biweekly, 4 semimonthly, 5 monthly), no filing status (\"all\"), 0 to 10 allowances. The last printed line of each table is a rule, not a cell: above the amount, the line above plus the rate times the excess.",
+  "openTop": {
+    "daily": {
+      "over": 364,
+      "rate": 0.0521,
+      "text": "Amount shown on line above plus this rate of the excess"
+    },
+    "weekly": {
+      "over": 1220,
+      "rate": 0.0521,
+      "text": "Amount shown on line above plus this rate of the excess"
+    },
+    "biweekly": {
+      "over": 2780,
+      "rate": 0.0521,
+      "text": "Amount shown on line above plus this rate of the excess"
+    },
+    "semimonthly": {
+      "over": 2220,
+      "rate": 0.0521,
+      "text": "Amount shown on line above plus this rate of the excess"
+    },
+    "monthly": {
+      "over": 3300,
+      "rate": 0.0521,
+      "text": "Amount shown on line above plus this rate of the excess"
+    }
+  }
+}

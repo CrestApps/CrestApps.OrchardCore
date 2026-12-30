@@ -1,0 +1,8 @@
+{
+  "source": "us-la-r1306-2026",
+  "cells": 2505,
+  "wageInBracket": "middle",
+  "rounding": "Not stated in the document; amounts are dollars and cents",
+  "page": 3,
+  "notes": "Column allowances = the standard deduction claimed on Form L-4 (0 none, 1 single or married separate, 2 married joint, surviving spouse or head of household). 'middle' comes from the Department's FAQ (us-la-faq-midpoint): S is the middle of the lowest and highest amount of the range. Every cell equals the formula at the middle of the round limits (100.01 to 102.00 is taken as 101.00), DAILY WITH 260 PAY PERIODS. Above the last range add 3.09% of the excess over daily 386, weekly 1,950, biweekly 3,900, semimonthly 4,220, monthly 8,440, annual 100,500."
+}

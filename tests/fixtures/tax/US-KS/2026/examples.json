@@ -1,0 +1,110 @@
+[
+  {
+    "page": 6,
+    "text": "Esmeralda Espinoza is paid $2,000 semi-monthly, married, spouse without income, one dependent, three allowances. Percentage formula.",
+    "period": "semimonthly",
+    "wages": 2000,
+    "certificate": {
+      "AllowanceRate": "Joint",
+      "Allowances": 3
+    },
+    "expected": 41.44,
+    "intermediate": {
+      "allowanceAmount": 860,
+      "netPayment": 1140,
+      "over": 343,
+      "excess": 797,
+      "roundedToDollar": 41
+    }
+  },
+  {
+    "page": 7,
+    "text": "The same employee with the wage bracket table: row 1,970 to 2,010, column 3.",
+    "period": "semimonthly",
+    "wages": 2000,
+    "certificate": {
+      "AllowanceRate": "Joint",
+      "Allowances": 3
+    },
+    "expected": 41,
+    "intermediate": {
+      "row": [
+        1970,
+        2010
+      ]
+    }
+  },
+  {
+    "page": 7,
+    "text": "Jane lives in Kansas and works in Missouri. Kansas withholding on her total wage is $250, Missouri's is $130.",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 120,
+    "intermediate": {
+      "kansasOnTotal": 250,
+      "otherState": 130
+    }
+  },
+  {
+    "page": 8,
+    "text": "Rick lives in Missouri, worked 33 of 80 hours in Kansas; Kansas withholding on his total wage is $34.",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 14,
+    "intermediate": {
+      "percentage": 0.41,
+      "kansasOnTotal": 34,
+      "unrounded": 13.94
+    }
+  },
+  {
+    "page": 8,
+    "text": "Susan lives in Nebraska, worked 7 of 10 days in Kansas; Kansas withholding on her total salary is $50.",
+    "period": "biweekly",
+    "wages": null,
+    "certificate": {},
+    "expected": 35,
+    "intermediate": {
+      "percentage": 0.7,
+      "kansasOnTotal": 50
+    }
+  },
+  {
+    "page": 8,
+    "text": "Jonathan lives in Colorado; $523 of $2,612 commissions are from Kansas; Kansas withholding on the total is $116.",
+    "period": null,
+    "wages": 2612,
+    "certificate": {},
+    "expected": 23,
+    "intermediate": {
+      "percentage": 0.2,
+      "kansasOnTotal": 116,
+      "unrounded": 23.2
+    }
+  },
+  {
+    "page": 8,
+    "text": "Jack lives in Iowa, played 2 of 7 games in Kansas; Kansas withholding on his total wage is $150.",
+    "period": null,
+    "wages": null,
+    "certificate": {},
+    "expected": 42,
+    "intermediate": {
+      "percentage": 0.28,
+      "kansasOnTotal": 150
+    }
+  },
+  {
+    "page": 8,
+    "text": "A $1,000 bonus stated separately, federal withholding as a percentage: Kansas withholds 5%.",
+    "period": null,
+    "wages": 1000,
+    "certificate": {},
+    "expected": 50,
+    "intermediate": {
+      "rate": 0.05
+    }
+  }
+]

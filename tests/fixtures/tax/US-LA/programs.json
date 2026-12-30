@@ -1,0 +1,100 @@
+{
+  "jurisdiction": "US-LA",
+  "sources": [
+    {
+      "id": "us-la-rates-2026",
+      "agency": "Louisiana Works (Louisiana Workforce Commission)",
+      "title": "2026 unemployment insurance contribution rate table",
+      "edition": "2026",
+      "url": "https://www.laworks.net/Downloads/UI/wts/2026ratetable.pdf",
+      "sha256": "d56899c4f7cf43899be1159c86b7596cd2e383552719fde64af1d7eb52c54fc9",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-la-rates-2027",
+      "agency": "Louisiana Works (Louisiana Workforce Commission)",
+      "title": "2027 unemployment insurance contribution rate table",
+      "edition": "2027",
+      "url": "https://www.laworks.net/Downloads/UI/wts/2027ratetable.pdf",
+      "sha256": "c806842752465c72f0a972a8f951abf9d630237ce8dce4523d5ab7e825b7b8de",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-la-tax-guide",
+      "agency": "Louisiana Works (Louisiana Workforce Commission)",
+      "title": "Unemployment insurance tax guide for employers",
+      "edition": "2025",
+      "url": "https://www.laworks.net/Downloads/UI/WTS/UI_EmployerTaxGuidelines.pdf",
+      "sha256": "0856a11eb4b7352af643e9896e5b2476598167ac2a8d92e14e5dde6660b0e9a9",
+      "fetched": "2026-12-30",
+      "pages": 25,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-la-lawats",
+      "agency": "Louisiana Works (Louisiana Workforce Commission)",
+      "title": "Online wage and tax reporting services: instruction manual",
+      "edition": "undated guide",
+      "url": "https://www.laworks.net/Downloads/UI/LAWATS.pdf",
+      "sha256": "47424d49cf8c0495ed1019584c0093083cc495fbd25b6b3cc662dfc7de12fbb2",
+      "fetched": "2026-12-30",
+      "pages": 7,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "New employer rates by industry for 2026 and 2027 were not found on the public site; the employer's rate notice gives them.",
+    "The percentages of the three social charges are not published in the rate tables."
+  ],
+  "unemployment": {
+    "agency": "Louisiana Works (Louisiana Workforce Commission)",
+    "years": {
+      "2026": {
+        "wageBase": 7000,
+        "source": "us-la-rates-2026",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "No single rate. A new employer pays the weighted average rate of its industrial classification until the eligibility period ends (tax guide, p. 16). Experience rates: 0.09% to 6.20%.",
+        "rateSource": "us-la-tax-guide",
+        "ratePage": 16
+      },
+      "2027": {
+        "wageBase": 7000,
+        "source": "us-la-rates-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "No single rate. A new employer pays the weighted average rate of its industrial classification until the eligibility period ends (tax guide, p. 16). Experience rates: 0.10% to 6.20%.",
+        "rateSource": "us-la-tax-guide",
+        "ratePage": 16
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Social charges (non-charge, Incumbent Worker Training Program, integrity)",
+        "code": "SOCIAL",
+        "rate": null,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-la-tax-guide",
+        "page": 15,
+        "includedInNewEmployerRate": null,
+        "note": "A percentage of the employer's own experience rate, added to it. Ineligible (new) employers contribute to the non-charge and integrity charges if assessed."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "CSV",
+    "note": "LAWATS upload: comma delimited CSV or TXT file.",
+    "source": "us-la-lawats"
+  }
+}

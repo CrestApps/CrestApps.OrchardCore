@@ -151,6 +151,7 @@ public sealed class PayCalculationContextFactory
             MinimumNet = settings?.MinimumNetPay ?? 0,
             HomeJurisdictions = await HomeAsync(profile, request.PayDate, cancellationToken),
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
+            SiteJurisdictions = await PayrollWorkSites.OfSitesAsync(_services, inputs.Where(input => input.Hours is > 0).Select(input => input.Allocation?.SiteTeamId), cancellationToken),
         };
     }
 
@@ -203,5 +204,5 @@ public sealed class PayCalculationContextFactory
     private async Task<List<string>> HomeAsync(EmployeePayProfile profile, DateOnly payDate, CancellationToken cancellationToken)
         => _services.GetService<IPayrollHomeJurisdictionResolver>() is { } resolver
             ? [.. await resolver.ResolveAsync(profile, payDate, cancellationToken)]
-            : PayrollHomeJurisdictions.FromAddress(profile.HomeAddress);
+            : PayrollHomeJurisdictions.FromAddress(profile.HomeAddressOn(payDate));
 }

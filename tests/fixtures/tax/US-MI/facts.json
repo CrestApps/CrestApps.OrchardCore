@@ -1,0 +1,31 @@
+{
+  "jurisdiction": "US-MI",
+  "status": "unavailable",
+  "gaps": [
+    "www.michigan.gov answers every automated request with HTTP 403 \"Access Denied\" (checked 2026-12-29 for the 446 guide, the calendar year page and the forms pages). The refusal was not worked around and no other official address that serves the 446 guide or the 446-T tables was found.",
+    "Everything is missing: rate, exemption for 2026 and 2027, 446-T tables, MI-W4, reciprocity, returns. Someone can open the addresses below in a browser and hand over the files."
+  ],
+  "sources": [],
+  "addressesNotRead": [
+    "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/SUW/TY2026/446_Withholding-Guide_2026.pdf (446, Rev. 02-26 according to a search result)",
+    "https://www.michigan.gov/taxes/business-taxes/withholding/calendar-year-tax-information",
+    "https://www.michigan.gov/taxes/-/media/Project/Websites/taxes/Forms/All-Years/MIW4.pdf",
+    "https://www.michigan.gov/taxes/biz-forms/withholding/2026-withholding-tax-forms"
+  ],
+  "confirmedByOtherStates": [
+    "Reciprocity between Michigan and Illinois: US-IL/facts.json (Publication 130 p. 6)",
+    "Reciprocity between Michigan and Indiana: US-IN/facts.json (Bulletin #33 p. 1)"
+  ],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

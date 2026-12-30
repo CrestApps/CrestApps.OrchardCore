@@ -1,0 +1,973 @@
+{
+  "jurisdiction": "US-AR",
+  "status": "partial",
+  "gaps": [
+    "No 2027 withholding formula: the forms page lists only the formula posted 2026-05-29 (effective 01/01/2026), although 2027 tables, instructions and certificates were posted on 2026-12-28. The 2027 tables cannot be reproduced from a published formula yet; above 1,981.56 a week they send the employer to that missing formula",
+    "The documents do not say from which date in 2026 employers must use the 3.70% edition of 2026-05-29",
+    "The AR4EC and AR4ECSP editions of 2026 were not found on the forms page (it shows the 2027 forms, revision 11/02/2026)",
+    "Semimonthly regular tables not extracted, by size",
+    "Low income tables have no published formula, so their cells are not checked against one"
+  ],
+  "sources": [
+    {
+      "id": "us-ar-formula-2026-05",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax Formula Method",
+      "edition": "Effective 01/01/2026, posted 2026-05-29",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Formula.pdf",
+      "sha256": "8a2d94f074d0a0a59ed8210a43b996a102367b4113f0f9ecec996dace11cbc64",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-formula-2026-01",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax Formula Method",
+      "edition": "Effective 01/01/2026, PDF of 2025-12-09, superseded",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/whformula_2026.pdf",
+      "sha256": "ae8e24bca0968fbfb9c00fd723cf11ed5706850c6ff793eb18cae4012a9271a6",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-tables-2026",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax, Regular Income Tax Tables",
+      "edition": "Effective 01/01/2026, PDF of 2026-05-29",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Tables-for-Employers.pdf",
+      "sha256": "82e0d77996ef108928985f549f4addc59b4244ef5b986cb8ea14c08a4736e71c",
+      "fetched": "2026-12-29",
+      "pages": 85,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-tables-2026-01",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax, Regular Income Tax Tables",
+      "edition": "Effective 01/01/2026, PDF of 2025-12-10, superseded (checked, cells not stored)",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/withholdTaxTablesRegularIncome_2026.pdf",
+      "sha256": "2724b6214d4e9377f90193a6f6ecee202659eb377d9fe6a5daaa2837eca106bf",
+      "fetched": "2026-12-29",
+      "pages": 101,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-low-income-2026",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax, Low Income Tax Tables",
+      "edition": "Effective 01/01/2026, PDF of 2026-05-29",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Tables-for-Low-Income.pdf",
+      "sha256": "66967ea49c6b368e200a705743a5737c66ddec54c601f5a709c43618b666301a",
+      "fetched": "2026-12-29",
+      "pages": 23,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-instructions-2026-04",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax Instructions for Employers",
+      "edition": "Effective 01/01/2026, revised 4/27/26",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/Withholding-Tax-Instructions-for-Employers.pdf",
+      "sha256": "daaa7ae3bbb683711c28ad5e74085b1ae52702694067ba9f8cc0b41f11543866",
+      "fetched": "2026-12-29",
+      "pages": 12,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-instructions-2026-01",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax Instructions for Employers",
+      "edition": "2026, PDF of 2025-12-10, superseded",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/withholdInstructions_2026.pdf",
+      "sha256": "6626a41766e3a1ad0512a4e3c80f207e5a53789b23fee55f9bc96c29903c81c7",
+      "fetched": "2026-12-29",
+      "pages": 12,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-tables-2027",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax, Regular Income Tax Tables",
+      "edition": "Effective 01/01/2027",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/WithholdingTaxTables_forEmployers2027.pdf",
+      "sha256": "e970a18f308c98ba5f020ed1d2d0eddec062a271ca305b3b8b3932a49d776712",
+      "fetched": "2026-12-29",
+      "pages": 85,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-low-income-2027",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax, Low Income Tax Tables",
+      "edition": "Effective 01/01/2027",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/WithholdingTaxTables_forLowIncome2027.pdf",
+      "sha256": "809e1f6abaf5da7c9c069d57b5a976d8bd564cc89b927e5701a75063c4b21e79",
+      "fetched": "2026-12-29",
+      "pages": 23,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-instructions-2027",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "Withholding Tax Instructions for Employers",
+      "edition": "2027, revised 12/22/2026",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/WithholdingTax_Instructions_forEmployers2027.pdf",
+      "sha256": "9534999e50ea8f4552ee8f52634b296c5301731a525b5e14bd60c82c0c1d5bf1",
+      "fetched": "2026-12-29",
+      "pages": 17,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-ar4ec-2027",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "AR4EC, Employee's Withholding Exemption Certificate",
+      "edition": "R 11/02/2026",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/AR4EC2027.pdf",
+      "sha256": "b19900424a890320ad1ee11f5015b586fd582f3182773df6d09da3573cf12b42",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ar-ar4ecsp-2027",
+      "agency": "Arkansas Department of Finance and Administration",
+      "title": "AR4ECSP, Employee's Special Withholding Exemption Certificate",
+      "edition": "R 11/02/2026",
+      "url": "https://www.dfa.arkansas.gov/wp-content/uploads/AR4ECSP_2027.pdf",
+      "sha256": "9f2c550239fe4cceefa20417d08ec811f9d6150fb86166bdc47f82298e5a74ec",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ar-formula-2026-05",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Multiply the period gross pay by the pay periods in the year: monthly 12, semimonthly 24, biweekly 26, weekly 52, daily 260 (5-day week) [p. 2]",
+        "Subtract the standard deduction of 2,470 to get net taxable income [p. 2]",
+        "If net taxable income is below 100,001, replace it with the 50 midrange of its 100 range (23,054 becomes 23,050); at 100,001 and over use the exact figure [p. 2]. (The example on p. 4 names a different limit, see extraNotes)",
+        "Find the bracket, multiply by its percentage, subtract its adjustment, and round the annual gross tax to the whole dollar [p. 2, 4: 495.73 becomes 496]",
+        "Multiply the exemptions on Form AR4EC by 29.00 and subtract them [p. 3]",
+        "Divide by the pay periods; the example gives cents (36.50) [p. 3-4]"
+      ],
+      "statuses": [
+        "regular (no filing status in the formula; the certificate's status is used only for the low income tables)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": 2470,
+          "page": 2
+        },
+        "creditPerExemption": {
+          "value": 29,
+          "page": 3
+        },
+        "midrangeBelow": {
+          "value": 100001,
+          "page": 2
+        },
+        "payPeriods": {
+          "value": {
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "daily": 260
+          },
+          "page": 2
+        }
+      },
+      "brackets": {
+        "regular": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "minusAdjustment": 0.0
+          },
+          {
+            "over": 5600,
+            "rate": 0.02,
+            "minusAdjustment": 111.98
+          },
+          {
+            "over": 11200,
+            "rate": 0.03,
+            "minusAdjustment": 223.97
+          },
+          {
+            "over": 16000,
+            "rate": 0.034,
+            "minusAdjustment": 287.97
+          },
+          {
+            "over": 26400,
+            "rate": 0.037,
+            "minusAdjustment": 367.16
+          },
+          {
+            "over": 94700,
+            "rate": 0.037,
+            "minusAdjustment": 369.9
+          },
+          {
+            "over": 94800,
+            "rate": 0.037,
+            "minusAdjustment": 359.9
+          },
+          {
+            "over": 94900,
+            "rate": 0.037,
+            "minusAdjustment": 349.9
+          },
+          {
+            "over": 95000,
+            "rate": 0.037,
+            "minusAdjustment": 339.9
+          },
+          {
+            "over": 95100,
+            "rate": 0.037,
+            "minusAdjustment": 329.9
+          },
+          {
+            "over": 95200,
+            "rate": 0.037,
+            "minusAdjustment": 319.9
+          },
+          {
+            "over": 95300,
+            "rate": 0.037,
+            "minusAdjustment": 309.9
+          },
+          {
+            "over": 95400,
+            "rate": 0.037,
+            "minusAdjustment": 299.9
+          },
+          {
+            "over": 95500,
+            "rate": 0.037,
+            "minusAdjustment": 289.9
+          },
+          {
+            "over": 95600,
+            "rate": 0.037,
+            "minusAdjustment": 279.9
+          },
+          {
+            "over": 95700,
+            "rate": 0.037,
+            "minusAdjustment": 269.9
+          },
+          {
+            "over": 95800,
+            "rate": 0.037,
+            "minusAdjustment": 259.9
+          },
+          {
+            "over": 95900,
+            "rate": 0.037,
+            "minusAdjustment": 249.9
+          },
+          {
+            "over": 96000,
+            "rate": 0.037,
+            "minusAdjustment": 239.9
+          },
+          {
+            "over": 96100,
+            "rate": 0.037,
+            "minusAdjustment": 229.9
+          },
+          {
+            "over": 96200,
+            "rate": 0.037,
+            "minusAdjustment": 219.9
+          },
+          {
+            "over": 96300,
+            "rate": 0.037,
+            "minusAdjustment": 209.9
+          },
+          {
+            "over": 96400,
+            "rate": 0.037,
+            "minusAdjustment": 199.9
+          },
+          {
+            "over": 96500,
+            "rate": 0.037,
+            "minusAdjustment": 189.9
+          },
+          {
+            "over": 96600,
+            "rate": 0.037,
+            "minusAdjustment": 179.9
+          },
+          {
+            "over": 96700,
+            "rate": 0.037,
+            "minusAdjustment": 169.9
+          },
+          {
+            "over": 96800,
+            "rate": 0.037,
+            "minusAdjustment": 159.9
+          },
+          {
+            "over": 96900,
+            "rate": 0.037,
+            "minusAdjustment": 149.9
+          },
+          {
+            "over": 97000,
+            "rate": 0.037,
+            "minusAdjustment": 139.9
+          },
+          {
+            "over": 97100,
+            "rate": 0.037,
+            "minusAdjustment": 129.9
+          },
+          {
+            "over": 97200,
+            "rate": 0.037,
+            "minusAdjustment": 119.9
+          },
+          {
+            "over": 97300,
+            "rate": 0.037,
+            "minusAdjustment": 109.9
+          },
+          {
+            "over": 97400,
+            "rate": 0.037,
+            "minusAdjustment": 99.9
+          },
+          {
+            "over": 97500,
+            "rate": 0.037,
+            "minusAdjustment": 89.9
+          },
+          {
+            "over": 97600,
+            "rate": 0.037,
+            "minusAdjustment": 79.9
+          }
+        ],
+        "_page": 2
+      },
+      "bracketNote": "tax = income x rate - minusAdjustment of the row (rows are not marginal). The document prints From and To, for example 5,600 to 11,199 and 11,200 to 15,999, then 94,701 to 94,800; \"over\" is the printed From for the first five rows and From less 1 above. With the 50 midrange the choice makes no difference",
+      "noCertificate": "Withhold without exemptions or dependents [AR4EC, left column]",
+      "supplemental": "If bonuses, commissions or overtime are paid with regular wages: 3.7% of the bonus or commission [us-ar-instructions-2026-04 and -2027 p. 9]",
+      "rounding": "Annual gross tax to the whole dollar; per period amount to the cent in the example. Printed tables skip the whole-dollar step (see check)",
+      "extraNotes": [
+        "Posted 2026-05-29. Its cover says \"Effective 01/01/2026\", the same as the edition posted in December 2025, but the top rate is 3.70% instead of 3.90%. The document does not say from which pay date employers change",
+        "The example (p. 4) says the midrange is used below 97,701, step 2 (p. 2) says below 100,001; the tables stop at 100,001 plus the standard deduction",
+        "Low income tables apply when the employee answers Yes on line 5 of AR4EC; the formula has no low income version"
+      ]
+    },
+    {
+      "source": "us-ar-formula-2026-01",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Multiply the period gross pay by the pay periods in the year: monthly 12, semimonthly 24, biweekly 26, weekly 52, daily 260 (5-day week) [p. 2]",
+        "Subtract the standard deduction of 2,470 to get net taxable income [p. 2]",
+        "If net taxable income is below 100,001, replace it with the 50 midrange of its 100 range (23,054 becomes 23,050); at 100,001 and over use the exact figure [p. 2]. (The example on p. 4 names a different limit, see extraNotes)",
+        "Find the bracket, multiply by its percentage, subtract its adjustment, and round the annual gross tax to the whole dollar [p. 2, 4: 495.73 becomes 496]",
+        "Multiply the exemptions on Form AR4EC by 29.00 and subtract them [p. 3]",
+        "Divide by the pay periods; the example gives cents (36.50) [p. 3-4]"
+      ],
+      "statuses": [
+        "regular (no filing status in the formula; the certificate's status is used only for the low income tables)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": 2470,
+          "page": 2
+        },
+        "creditPerExemption": {
+          "value": 29,
+          "page": 3
+        },
+        "midrangeBelow": {
+          "value": 100001,
+          "page": 2
+        },
+        "payPeriods": {
+          "value": {
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "daily": 260
+          },
+          "page": 2
+        }
+      },
+      "brackets": {
+        "regular": [
+          {
+            "over": 0,
+            "rate": 0.0,
+            "minusAdjustment": 0.0
+          },
+          {
+            "over": 5600,
+            "rate": 0.02,
+            "minusAdjustment": 111.98
+          },
+          {
+            "over": 11200,
+            "rate": 0.03,
+            "minusAdjustment": 223.97
+          },
+          {
+            "over": 16000,
+            "rate": 0.034,
+            "minusAdjustment": 287.97
+          },
+          {
+            "over": 26400,
+            "rate": 0.039,
+            "minusAdjustment": 419.96
+          },
+          {
+            "over": 94700,
+            "rate": 0.039,
+            "minusAdjustment": 399.3
+          },
+          {
+            "over": 94800,
+            "rate": 0.039,
+            "minusAdjustment": 389.3
+          },
+          {
+            "over": 94900,
+            "rate": 0.039,
+            "minusAdjustment": 379.3
+          },
+          {
+            "over": 95000,
+            "rate": 0.039,
+            "minusAdjustment": 369.3
+          },
+          {
+            "over": 95100,
+            "rate": 0.039,
+            "minusAdjustment": 359.3
+          },
+          {
+            "over": 95200,
+            "rate": 0.039,
+            "minusAdjustment": 349.3
+          },
+          {
+            "over": 95300,
+            "rate": 0.039,
+            "minusAdjustment": 339.3
+          },
+          {
+            "over": 95400,
+            "rate": 0.039,
+            "minusAdjustment": 329.3
+          },
+          {
+            "over": 95500,
+            "rate": 0.039,
+            "minusAdjustment": 319.3
+          },
+          {
+            "over": 95600,
+            "rate": 0.039,
+            "minusAdjustment": 309.3
+          },
+          {
+            "over": 95700,
+            "rate": 0.039,
+            "minusAdjustment": 299.3
+          },
+          {
+            "over": 95800,
+            "rate": 0.039,
+            "minusAdjustment": 289.3
+          },
+          {
+            "over": 95900,
+            "rate": 0.039,
+            "minusAdjustment": 279.3
+          },
+          {
+            "over": 96000,
+            "rate": 0.039,
+            "minusAdjustment": 269.3
+          },
+          {
+            "over": 96100,
+            "rate": 0.039,
+            "minusAdjustment": 259.3
+          },
+          {
+            "over": 96200,
+            "rate": 0.039,
+            "minusAdjustment": 249.3
+          },
+          {
+            "over": 96300,
+            "rate": 0.039,
+            "minusAdjustment": 239.3
+          },
+          {
+            "over": 96400,
+            "rate": 0.039,
+            "minusAdjustment": 229.3
+          },
+          {
+            "over": 96500,
+            "rate": 0.039,
+            "minusAdjustment": 219.3
+          },
+          {
+            "over": 96600,
+            "rate": 0.039,
+            "minusAdjustment": 209.3
+          },
+          {
+            "over": 96700,
+            "rate": 0.039,
+            "minusAdjustment": 199.3
+          },
+          {
+            "over": 96800,
+            "rate": 0.039,
+            "minusAdjustment": 189.3
+          },
+          {
+            "over": 96900,
+            "rate": 0.039,
+            "minusAdjustment": 179.3
+          },
+          {
+            "over": 97000,
+            "rate": 0.039,
+            "minusAdjustment": 169.3
+          },
+          {
+            "over": 97100,
+            "rate": 0.039,
+            "minusAdjustment": 159.3
+          },
+          {
+            "over": 97200,
+            "rate": 0.039,
+            "minusAdjustment": 149.3
+          },
+          {
+            "over": 97300,
+            "rate": 0.039,
+            "minusAdjustment": 139.3
+          },
+          {
+            "over": 97400,
+            "rate": 0.039,
+            "minusAdjustment": 129.3
+          },
+          {
+            "over": 97500,
+            "rate": 0.039,
+            "minusAdjustment": 119.3
+          },
+          {
+            "over": 97600,
+            "rate": 0.039,
+            "minusAdjustment": 109.3
+          },
+          {
+            "over": 97700,
+            "rate": 0.039,
+            "minusAdjustment": 99.3
+          },
+          {
+            "over": 97800,
+            "rate": 0.039,
+            "minusAdjustment": 89.3
+          }
+        ],
+        "_page": 2
+      },
+      "bracketNote": "tax = income x rate - minusAdjustment of the row (rows are not marginal). The document prints From and To, for example 5,600 to 11,199 and 11,200 to 15,999, then 94,701 to 94,800; \"over\" is the printed From for the first five rows and From less 1 above. With the 50 midrange the choice makes no difference",
+      "noCertificate": "Withhold without exemptions or dependents [AR4EC, left column]",
+      "supplemental": "3.9% in the instructions posted with it (us-ar-instructions-2026-01)",
+      "rounding": "Annual gross tax to the whole dollar; per period amount to the cent in the example. Printed tables skip the whole-dollar step (see check)",
+      "extraNotes": [
+        "First 2026 edition, replaced on the agency site by the edition posted 2026-05-29. Kept because it was the published formula for the first months of 2026",
+        "Its example says the midrange is used below 97,801"
+      ],
+      "supersededBy": "us-ar-formula-2026-05"
+    },
+    {
+      "source": "us-ar-tables-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Multiply the period gross pay by the pay periods in the year: monthly 12, semimonthly 24, biweekly 26, weekly 52, daily 260 (5-day week) [p. 2]",
+        "Subtract the standard deduction of 2,470 to get net taxable income [p. 2]",
+        "If net taxable income is below 100,001, replace it with the 50 midrange of its 100 range (23,054 becomes 23,050); at 100,001 and over use the exact figure [p. 2]. (The example on p. 4 names a different limit, see extraNotes)",
+        "Find the bracket, multiply by its percentage, subtract its adjustment, and round the annual gross tax to the whole dollar [p. 2, 4: 495.73 becomes 496]",
+        "Multiply the exemptions on Form AR4EC by 29.00 and subtract them [p. 3]",
+        "Divide by the pay periods; the example gives cents (36.50) [p. 3-4]"
+      ],
+      "statuses": [
+        "regular (no filing status in the formula; the certificate's status is used only for the low income tables)"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": 2550,
+          "page": null
+        },
+        "creditPerExemption": {
+          "value": 29,
+          "page": 3
+        },
+        "midrangeBelow": {
+          "value": 100001,
+          "page": 2
+        },
+        "payPeriods": {
+          "value": {
+            "weekly": 52,
+            "biweekly": 26,
+            "semimonthly": 24,
+            "monthly": 12,
+            "daily": 260
+          },
+          "page": 2
+        }
+      },
+      "brackets": {
+        "regular": [
+          {
+            "over": 0,
+            "rate": 0,
+            "minusAdjustment": 0
+          },
+          {
+            "over": 5800,
+            "rate": 0.02,
+            "minusAdjustment": 115.98
+          },
+          {
+            "over": 11500,
+            "rate": 0.03,
+            "minusAdjustment": 230.97
+          },
+          {
+            "over": 16500,
+            "rate": 0.034,
+            "minusAdjustment": 296.97
+          },
+          {
+            "over": 27200,
+            "rate": 0.037,
+            "minusAdjustment": 378.6
+          },
+          {
+            "over": 97500,
+            "rate": 0.037,
+            "minusAdjustment": 371.4
+          },
+          {
+            "over": 97600,
+            "rate": 0.037,
+            "minusAdjustment": 361.4
+          },
+          {
+            "over": 97700,
+            "rate": 0.037,
+            "minusAdjustment": 351.4
+          },
+          {
+            "over": 97800,
+            "rate": 0.037,
+            "minusAdjustment": 341.4
+          },
+          {
+            "over": 97900,
+            "rate": 0.037,
+            "minusAdjustment": 331.4
+          },
+          {
+            "over": 98000,
+            "rate": 0.037,
+            "minusAdjustment": 321.4
+          },
+          {
+            "over": 98100,
+            "rate": 0.037,
+            "minusAdjustment": 311.4
+          },
+          {
+            "over": 98200,
+            "rate": 0.037,
+            "minusAdjustment": 301.4
+          },
+          {
+            "over": 98300,
+            "rate": 0.037,
+            "minusAdjustment": 291.4
+          },
+          {
+            "over": 98400,
+            "rate": 0.037,
+            "minusAdjustment": 281.4
+          },
+          {
+            "over": 98500,
+            "rate": 0.037,
+            "minusAdjustment": 271.4
+          },
+          {
+            "over": 98600,
+            "rate": 0.037,
+            "minusAdjustment": 261.4
+          },
+          {
+            "over": 98700,
+            "rate": 0.037,
+            "minusAdjustment": 251.4
+          },
+          {
+            "over": 98800,
+            "rate": 0.037,
+            "minusAdjustment": 241.4
+          },
+          {
+            "over": 98900,
+            "rate": 0.037,
+            "minusAdjustment": 231.4
+          },
+          {
+            "over": 99000,
+            "rate": 0.037,
+            "minusAdjustment": 221.4
+          },
+          {
+            "over": 99100,
+            "rate": 0.037,
+            "minusAdjustment": 211.4
+          },
+          {
+            "over": 99200,
+            "rate": 0.037,
+            "minusAdjustment": 201.4
+          },
+          {
+            "over": 99300,
+            "rate": 0.037,
+            "minusAdjustment": 191.4
+          },
+          {
+            "over": 99400,
+            "rate": 0.037,
+            "minusAdjustment": 181.4
+          },
+          {
+            "over": 99500,
+            "rate": 0.037,
+            "minusAdjustment": 171.4
+          },
+          {
+            "over": 99600,
+            "rate": 0.037,
+            "minusAdjustment": 161.4
+          },
+          {
+            "over": 99700,
+            "rate": 0.037,
+            "minusAdjustment": 151.4
+          },
+          {
+            "over": 99800,
+            "rate": 0.037,
+            "minusAdjustment": 141.4
+          },
+          {
+            "over": 99900,
+            "rate": 0.037,
+            "minusAdjustment": 131.4
+          },
+          {
+            "over": 100000,
+            "rate": 0.037,
+            "minusAdjustment": 121.4
+          },
+          {
+            "over": 100100,
+            "rate": 0.037,
+            "minusAdjustment": 111.4
+          },
+          {
+            "over": 100200,
+            "rate": 0.037,
+            "minusAdjustment": 101.4
+          },
+          {
+            "over": 100300,
+            "rate": 0.037,
+            "minusAdjustment": 91.4
+          },
+          {
+            "over": 100400,
+            "rate": 0.037,
+            "minusAdjustment": 81.4
+          }
+        ]
+      },
+      "bracketNote": "tax = income x rate - minusAdjustment of the row (rows are not marginal). The document prints From and To, for example 5,600 to 11,199 and 11,200 to 15,999, then 94,701 to 94,800; \"over\" is the printed From for the first five rows and From less 1 above. With the 50 midrange the choice makes no difference",
+      "noCertificate": "Withhold without exemptions or dependents [AR4EC, left column]",
+      "supplemental": "If bonuses, commissions or overtime are paid with regular wages: 3.7% of the bonus or commission [us-ar-instructions-2026-04 and -2027 p. 9]",
+      "rounding": "Annual gross tax to the whole dollar; per period amount to the cent in the example. Printed tables skip the whole-dollar step (see check)",
+      "extraNotes": [
+        "Posted 2026-05-29. Its cover says \"Effective 01/01/2026\", the same as the edition posted in December 2025, but the top rate is 3.70% instead of 3.90%. The document does not say from which pay date employers change",
+        "The example (p. 4) says the midrange is used below 97,701, step 2 (p. 2) says below 100,001; the tables stop at 100,001 plus the standard deduction",
+        "Low income tables apply when the employee answers Yes on line 5 of AR4EC; the formula has no low income version"
+      ],
+      "derivation": "The Department published the 2027 tables, and no 2027 formula, by December 2026. These figures are the ones with which the 2026 formula gives the printed 2027 tables: the net tax of each printed row has the same slopes (0, 2%, 3%, 3.4% and 3.7%), and the limits and adjustments follow from where it bends. 2,550 is the standard deduction that fits best. 2,762 of the 2,844 amounts without exemptions come out to the cent, and the others are one dollar a year away, where the yearly tax is an exact half dollar. Replace them when the 2027 formula is published."
+    }
+  ],
+  "certificate": {
+    "form": "AR4EC",
+    "edition": "R 11/02/2026",
+    "source": "us-ar-ar4ec-2027",
+    "fields": [
+      {
+        "name": "ExemptionClaim",
+        "label": "Check one of the following for exemptions claimed",
+        "kind": "choice",
+        "values": [
+          "You claim yourself (one exemption)",
+          "You claim yourself and your spouse (two exemptions)",
+          "Head of Household, and you claim yourself (two exemptions)"
+        ]
+      },
+      {
+        "name": "Dependents",
+        "label": "Number of children or dependents (one exemption per dependent)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "TotalExemptions",
+        "label": "Total exemptions (add lines 1a, b, c and 2)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "Additional amount, if any, you want deducted from each paycheck",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "LowIncomeRates",
+        "label": "I qualify for the low-income tax rates",
+        "kind": "bool",
+        "values": [
+          "Yes",
+          "No"
+        ]
+      },
+      {
+        "name": "FilingStatus",
+        "label": "Please check filing status (for low income)",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married Filing Jointly",
+          "Head of Household"
+        ]
+      }
+    ],
+    "lowIncomeRanges": [
+      {
+        "status": "Single",
+        "from": 15083,
+        "to": 18000
+      },
+      {
+        "status": "Married Filing Jointly, 1 or less dependents",
+        "from": 25437,
+        "to": 30000
+      },
+      {
+        "status": "Married Filing Jointly, 2 or more dependents",
+        "from": 30614,
+        "to": 37200
+      },
+      {
+        "status": "Head of Household/Qualifying Widow(er), 1 or less dependents",
+        "from": 21446,
+        "to": 26100
+      },
+      {
+        "status": "Head of Household/Qualifying Widow(er), 2 or more dependents",
+        "from": 25563,
+        "to": 29900
+      }
+    ],
+    "exemptRule": "The exemption is a separate form, AR4ECSP (total income not over 15,082 single; 25,436 or 30,613 married filing jointly with up to 1, or 2 or more, dependents; 21,445 or 25,562 head of household or qualifying widow(er)). AR4EC and AR4ECSP stay in effect until the employee gives a new one [instructions 2027 p. 13]",
+    "otherForms": [
+      "AR4EC-TX (Texarkana)",
+      "AR4MEC (military)",
+      "ARW-4MS (military spouse, new each year)"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services performed in Arkansas; for work partly inside, the share is working days in the state over all working days, excluding weekends, holidays, illness and leave; sales pay by volume of sales [instructions 2027 p. 8]",
+    "reciprocity": [],
+    "residentCredit": "An employer is not required to withhold Arkansas tax from an employee who does not work in Arkansas; the wages are still taxable [p. 7]",
+    "convenience": null,
+    "borderCity": "Residents of Texarkana, Arkansas are exempt on all income; residents of Texarkana, Texas are exempt on wages earned in Texarkana, Arkansas; certificate AR4EC-TX [p. 10]"
+  },
+  "pretax": "Excluded from wages as in the Internal Revenue Code: section 125 cafeteria plans, 127, 129 dependent care, 132, 223 health savings accounts (employer contributions), 401(k), 403(b), 408(k), 408(p), 457(b), each as in effect on a listed date [instructions 2027 p. 9]",
+  "returns": {
+    "forms": [
+      "AR941M, monthly voucher: by the 15th of the next month, a zero voucher too [p. 6, 13]",
+      "AR941A, annual filers (under 1,000 a year, after the agency reclassifies them): January 31",
+      "AR3MAR, annual reconciliation: February 28 (or 30 days after the business ends) [p. 5, 7]",
+      "AR-3Q-TEX with AR-TX for Texarkana: February 28",
+      "Electronic returns required from tax year 2026 with 75 or more employees; electronic funds transfer at an average of 20,000 a month [p. 13]"
+    ],
+    "w2": "Forms W-2 with ARW-3 by January 31, through ATAP; electronic filing mandatory with 75 or more employees [p. 5]. For the Texarkana exemption the W-2 reports AR-TX wages in box 14a [p. 4]"
+  },
+  "check": {
+    "cells": 19845,
+    "matched": 6504,
+    "examples": 1,
+    "matchedExamples": 1,
+    "differences": [
+      "2026 regular tables: the published formula with its whole-dollar rounding gives 6,504 of 19,845 cells to the cent. The tables were clearly made without that rounding: leaving out only the whole-dollar step gives 18,731, and every other cell is one cent off. All cells are within half a dollar a year (plus a cent) of the formula: 19,845.",
+      "2026 edition of December 2025 (3.9%), all four periods, same test: 8,293 with the rounding step, 25,613 without, of 26,460; the rest one cent off.",
+      "2027 regular tables (19,908 cells here): no 2027 formula published, so not computed. Structure checked: each exemption lowers the tax by 29 a year in every row, and amounts never fall as wages rise.",
+      "Low income tables: extracted, not computed (no formula published)."
+    ]
+  }
+}

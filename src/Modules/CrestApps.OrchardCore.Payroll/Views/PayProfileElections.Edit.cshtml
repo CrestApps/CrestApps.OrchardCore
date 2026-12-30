@@ -5,6 +5,20 @@
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
 
+@foreach (var (jurisdiction, lastDay, ended) in Model.EndingExemptions)
+{
+    <div class="alert alert-warning">
+        @if (ended)
+        {
+            @T["The claim to be exempt from {0} withholding ended on {1}. Tax is withheld until there is a new form.", jurisdiction, lastDay.ToString("d", CultureInfo.CurrentCulture)]
+        }
+        else
+        {
+            @T["The claim to be exempt from {0} withholding ends on {1}. Ask for a new form before then.", jurisdiction, lastDay.ToString("d", CultureInfo.CurrentCulture)]
+        }
+    </div>
+}
+
 @if (Model.History.Count == 0)
 {
     <p class="text-muted">@T["No election yet."]</p>

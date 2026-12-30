@@ -1,0 +1,79 @@
+{
+  "jurisdiction": "US-NE",
+  "sources": [
+    {
+      "id": "us-ne-rates",
+      "agency": "Nebraska Department of Labor",
+      "title": "Combined tax rates (2023 to 2027)",
+      "edition": "revised November 30, 2026",
+      "url": "https://dol.nebraska.gov/UITax/UnemploymentInsuranceTax/CombinedTaxRates",
+      "sha256": "a8564d0bf099c54ce5622a1462e3a899c3b7d4beea6e6767fad4d940918c8670",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ne-guide-2027",
+      "agency": "Nebraska Department of Labor",
+      "title": "A Guide to Understanding Nebraska's Unemployment Insurance Combined Tax Rates",
+      "edition": "2027, published November 30, 2026",
+      "url": "https://dol.nebraska.gov/webdocs/Resources/Items/2026%20UI%20guide%20to%20understanding.pdf",
+      "sha256": "ad2873ab2c1bd8720cc4e636dce8795cfde28f27ae41946094ef4660d13aa6ad",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    }
+  ],
+  "gaps": [
+    "The wage file layout (NEworks) was not found."
+  ],
+  "unemployment": {
+    "agency": "Nebraska Department of Labor",
+    "years": {
+      "2026": {
+        "wageBase": 9000,
+        "source": "us-ne-rates",
+        "page": 1,
+        "newEmployerRate": 0.0125,
+        "rateNote": "Non-construction. Construction: 5.40%. Combined rate, the State Unemployment Insurance Tax included. The wage base is $24,000 for employers in category 20.",
+        "newEmployerRateConstruction": 0.054,
+        "wageBaseCategory20": 24000
+      },
+      "2027": {
+        "wageBase": 9000,
+        "source": "us-ne-guide-2027",
+        "page": 1,
+        "newEmployerRate": 0.0125,
+        "rateNote": "Non-construction. Construction: 5.40%. Combined rate, the State Unemployment Insurance Tax included. The wage base is $24,000 for employers in category 20.",
+        "newEmployerRateConstruction": 0.054,
+        "wageBaseCategory20": 24000
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "State Unemployment Insurance Tax (SUIT) allocation",
+        "code": "SUIT",
+        "rate": 0.5,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ne-rates",
+        "includedInNewEmployerRate": true,
+        "basis": "percent of the combined tax, not of wages",
+        "years": {
+          "2026": 0.2,
+          "2027": 0.5
+        },
+        "note": "A split of the combined tax, not an extra amount."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Reports are filed in NEworks. The file layout was not found.",
+    "source": ""
+  }
+}

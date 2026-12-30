@@ -1,0 +1,358 @@
+{
+  "jurisdiction": "US-NC",
+  "status": "partial",
+  "gaps": [
+    "The 2026 edition of NC-30 (in effect on 2026-12-31) is no longer at the agency address, which serves the 2027 edition. The 2026 income tax rate is confirmed, the 2026 deductions, tables and supplemental rate are not."
+  ],
+  "sources": [
+    {
+      "id": "us-nc-nc30-2027",
+      "agency": "North Carolina Department of Revenue",
+      "title": "NC-30, 2027 Income Tax Withholding Tables and Instructions for Employers",
+      "edition": "Web 12-26",
+      "url": "https://www.ncdor.gov/income-tax-withholding-tables-and-instructions-employers/open",
+      "sha256": "314c3ce83053357920f9f23dc659739be48bace84c0cff571b91f1b57b935e42",
+      "fetched": "2026-12-29",
+      "pages": 57,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-nc-nc4-2027",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-4, Employee's Withholding Allowance Certificate",
+      "edition": "Web-Fill 11-26",
+      "url": "https://www.ncdor.gov/employees-withholding-allowance-certificate-0/open",
+      "sha256": "08ed5a555356aaf6933f9e7e6ff30b99c2f6b45e63a35e0f11b5191cedbfe961",
+      "fetched": "2026-12-29",
+      "pages": 6,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nc-nc4ez-2027",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-4 EZ, Employee's Withholding Allowance Certificate",
+      "edition": "Web-Fill 11-26",
+      "url": "https://www.ncdor.gov/employees-withholding-allowance-certificate/open",
+      "sha256": "18d5d92355e49a9ab01e2b127175b000444f000b8195e315a9c38bd4c9efb79f",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nc-nc4nra-2027",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Form NC-4 NRA, Nonresident Alien Employee's Withholding Allowance Certificate",
+      "edition": "Web-Fill 11-26",
+      "url": "https://www.ncdor.gov/nonresident-alien-employees-withholding-allowance-certificate/open",
+      "sha256": "55f389a3c509354d448c65c7d90047c34e907255f688fdde15f3d4f2c4fbacfb",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nc-rates-page",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Tax Rate Schedules (web page)",
+      "edition": "as fetched",
+      "url": "https://www.ncdor.gov/taxes-forms/individual-income-tax/tax-rate-schedules",
+      "sha256": "b61273d29c4c38e3ae45a1bd06f233495489c0a92fb2629163bee03e9f95b869",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nc-withholding-faq",
+      "agency": "North Carolina Department of Revenue",
+      "title": "Withholding Tax Frequently Asked Questions (web page)",
+      "edition": "as fetched",
+      "url": "https://www.ncdor.gov/taxes-forms/withholding-tax/withholding-tax-frequently-asked-questions",
+      "sha256": "96d8d2c12a842dbd50e45d8b8a9637423f3fd9cd3a6a30f6311fdfe2baf7d222",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-nc-rates-page",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "The 2026 edition of NC-30 is no longer served; only the rate is confirmed. Withholding rate = individual income tax rate + 0.1% [us-nc-withholding-faq]; the individual rate for taxable years after 2025 is 3.99% [us-nc-rates-page]. The sum, 4.09%, is computed here, not read from a document."
+      ],
+      "statuses": [],
+      "figures": {
+        "incomeTaxRate": {
+          "value": 0.0399,
+          "page": 1
+        },
+        "withholdingAddition": {
+          "value": 0.001,
+          "page": 1
+        }
+      },
+      "brackets": {},
+      "noCertificate": null,
+      "supplemental": null,
+      "rounding": null,
+      "extraNotes": [
+        "The standard deductions and allowance value for 2026 withholding were not confirmed from a 2026 document."
+      ]
+    },
+    {
+      "source": "us-nc-nc30-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Annualized method [p. 19]: annualized wages = wages for the period x number of periods",
+        "Subtract the N.C. standard deduction for the filing status ($12,750 single, married or surviving spouse; $19,125 head of household) and $2,500 x allowances",
+        "Annualized tax = net annualized wages x 0.0359 (3.49% income tax rate + 0.1%)",
+        "Tax for the period = annualized tax / number of periods, rounded to the nearest whole dollar",
+        "Percentage method [pp. 17-18]: wages for the period - period share of the standard deduction - period value of an allowance x allowances, both as printed to the cent (see figures.perPeriod), then x 0.0359, rounded to the nearest whole dollar",
+        "Add the additional amount of NC-4 or NC-4 EZ Line 2 (NC-4 NRA: Line 2, or the limit below, and Line 3) [pp. 11-12]"
+      ],
+      "statuses": [
+        "Single Person, Married Person, or Surviving Spouse",
+        "Head of Household"
+      ],
+      "figures": {
+        "incomeTaxRate": {
+          "value": 0.0349,
+          "page": 1
+        },
+        "withholdingRate": {
+          "value": 0.0359,
+          "page": 17
+        },
+        "standardDeduction": {
+          "single": {
+            "value": 12750,
+            "page": 19
+          },
+          "headOfHousehold": {
+            "value": 19125,
+            "page": 19
+          }
+        },
+        "allowance": {
+          "value": 2500,
+          "page": 19
+        },
+        "perPeriod": {
+          "weekly": {
+            "single": {
+              "value": 245.19,
+              "page": 17
+            },
+            "headOfHousehold": {
+              "value": 367.79,
+              "page": 17
+            },
+            "allowance": {
+              "value": 48.08,
+              "page": 17
+            },
+            "nonresidentAlienAddition": {
+              "value": 9,
+              "page": 11
+            },
+            "nonresidentAlienWageLimit": {
+              "value": 245,
+              "page": 11
+            }
+          },
+          "biweekly": {
+            "single": {
+              "value": 490.38,
+              "page": 17
+            },
+            "headOfHousehold": {
+              "value": 735.58,
+              "page": 17
+            },
+            "allowance": {
+              "value": 96.15,
+              "page": 17
+            },
+            "nonresidentAlienAddition": {
+              "value": 18,
+              "page": 11
+            },
+            "nonresidentAlienWageLimit": {
+              "value": 490,
+              "page": 11
+            }
+          },
+          "semimonthly": {
+            "single": {
+              "value": 531.25,
+              "page": 18
+            },
+            "headOfHousehold": {
+              "value": 796.88,
+              "page": 18
+            },
+            "allowance": {
+              "value": 104.17,
+              "page": 18
+            },
+            "nonresidentAlienAddition": {
+              "value": 20,
+              "page": 11
+            },
+            "nonresidentAlienWageLimit": {
+              "value": 531,
+              "page": 11
+            }
+          },
+          "monthly": {
+            "single": {
+              "value": 1062.5,
+              "page": 18
+            },
+            "headOfHousehold": {
+              "value": 1593.75,
+              "page": 18
+            },
+            "allowance": {
+              "value": 208.33,
+              "page": 18
+            },
+            "nonresidentAlienAddition": {
+              "value": 39,
+              "page": 11
+            },
+            "nonresidentAlienWageLimit": {
+              "value": 1062,
+              "page": 11
+            }
+          }
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.0359
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0.0359
+          }
+        ],
+        "_page": 19
+      },
+      "noCertificate": "Withhold as single with no allowances; for a nonresident alien without an NC-4 NRA also add the additional amount [pp. 10-11]",
+      "supplemental": "When tax is withheld from the regular wages: a flat 3.59%, or add the supplemental to the regular wages of the most recent payroll period this year, figure the tax on the total and subtract the tax already withheld. When no tax was withheld from the regular wages: only the second method [p. 10]. Vacation pay paid in addition to regular wages, and tips, may be treated as supplemental [p. 10].",
+      "rounding": "Round the final amount to the nearest whole dollar; the annualized method keeps cents in the annual tax (example: $202.84) [pp. 17-20]",
+      "extraNotes": [
+        "Wages have the federal meaning of IRC 3401 [p. 9]. Work location is where the employee physically performs the services [p. 4].",
+        "Nonresident aliens: always the single table; the employee enters an additional amount per period on Line 2 ($9 weekly, $18 biweekly, $20 semimonthly, $39 monthly = $12,750 x 3.59% / periods). When wages of the period x periods are $12,750 or less, the addition is the lesser of that amount and 3.59% of the wages [pp. 3, 11].",
+        "More than 10 allowances with the tables: take the period value of each allowance above 10 off the wages and use the column for 10 [p. 20].",
+        "The two methods differ slightly by design [p. 16]. The tables equal the annualized method at the middle of the wage bracket.",
+        "Certificates with more than 10 allowances, or claiming exemption with weekly wages above $245, must be sent to the Department [p. 11].",
+        "Pensions: periodic payments as single with no allowances without an NC-4P; 4% of nonperiodic distributions [p. 5]. Nonwage compensation above $1,500: 4% [p. 7]. Lottery winnings of $600 or more: 3.49% [p. 3]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "NC-4, NC-4 EZ or NC-4 NRA",
+    "edition": "11-26",
+    "source": "us-nc-nc4-2027",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing Status",
+        "kind": "choice",
+        "values": [
+          "Single or Married Filing Separately",
+          "Head of Household",
+          "Married Filing Jointly or Surviving Spouse"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Total number of allowances you are claiming (Line 1)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional amount, if any, you want withheld from each payroll period (Enter whole dollars) (Line 2; NC-4 NRA Line 3)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "NonresidentAlienAdditional",
+        "label": "NC-4 NRA Line 2: additional amount of State income tax for each payroll period to account for the standard deduction (NC-30 p. 11)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "ExemptNoLiability",
+        "label": "NC-4 EZ Line 3: I certify that I am exempt from North Carolina withholding because I meet both of the following conditions (no liability last year, none expected this year)",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExemptMilitarySpouse",
+        "label": "NC-4 EZ Line 4: ... I meet the requirements set forth in the Servicemembers Civil Relief Act",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExemptTribalMember",
+        "label": "NC-4 EZ Line 5: ... I am an enrolled member of a federally recognized Indian tribe and meet the requirements set forth in G.S. 105-153.5(b)(6)",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExemptCanadaMexicoTransport",
+        "label": "NC-4 NRA: I certify that I am exempt from North Carolina withholding because I am a resident of Canada or Mexico and my duties are in transportation services.",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "ExemptionYear",
+        "label": "NC-4 EZ: enter the year the exemption became effective",
+        "kind": "count",
+        "values": []
+      }
+    ],
+    "exemptRule": "An exempt employee who has not given a new NC-4 EZ for the current year: begin withholding on February 16, as single with no allowances [NC-30 p. 2]. Military spouse and tribal member exemptions need a new NC-4 EZ each year [p. 10]. NC-4 NRA: an exemption of the prior year ends when no new form is given before the first day of the first payroll period that ends on or after January 1; then single with no allowances [us-nc-nc4nra-2027 p. 2]."
+  },
+  "residency": {
+    "nonresidents": "Withheld on the part of the wages paid for services performed in North Carolina [p. 4]",
+    "reciprocity": [],
+    "residentCredit": "North Carolina withholding is not required from wages paid to a resident for services performed in another state if that state requires the employer to withhold; otherwise all wages of a resident are subject to it [p. 4]",
+    "convenience": "None: the location of the services is the physical location where the employee performs them [p. 4]"
+  },
+  "pretax": "Not listed. Wages have the same meaning as in section 3401 of the Internal Revenue Code [p. 9].",
+  "returns": {
+    "forms": [
+      "NC-5 quarterly (average below $250 a month): due the last day of the month after the quarter [p. 12]",
+      "NC-5 monthly ($250 to below $2,000): due the 15th of the next month, December by January 31 [p. 12]",
+      "NC-5P semiweekly payments ($2,000 or more): payday Wednesday to Friday due the next Wednesday, Saturday to Tuesday due the next Friday; NC-5Q quarterly, due the last day of the month after the quarter [p. 12]",
+      "NC-3 annual reconciliation, electronic, due January 31, or the last day of the month after the quarter in which the business closed [pp. 2, 14]"
+    ],
+    "w2": "State copies of W-2, W-2G, 1099-MISC, 1099-NEC, 1099-R, NC-1099M and 1042-S are filed electronically with the NC-3 by January 31; a W-2 also without North Carolina withholding when issued to a resident or for services performed in the state [pp. 14-15]"
+  },
+  "check": {
+    "cells": 23760,
+    "matched": 23760,
+    "examples": 3,
+    "matchedExamples": 3,
+    "differences": [
+      "The percentage method with the printed per-period cents matches 23,745 cells; the 15 others are within one tenth of a cent of a half dollar, because of the rounded per-period amounts (example: p. 27 biweekly $4,490-$4,505, 3 allowances: 133.50025, table 133)."
+    ],
+    "notes": "Annualized method, middle of the bracket, exact arithmetic, rounded half up to the dollar: all 23,760 cells of 2027. No 2026 tables were available."
+  }
+}

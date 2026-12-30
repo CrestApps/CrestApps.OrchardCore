@@ -1,0 +1,162 @@
+{
+  "source": "us-ny-yonkers-nys50t-y-2026",
+  "cells": 5378,
+  "wageInBracket": null,
+  "rounding": "not stated; amounts are printed to five cents",
+  "page": "4-13",
+  "notes": "wages 'at least' from, 'less than' to. Allowances column 10 is '10 or more'. Cells printed empty are not in the CSV (no tax). The top open row says to use the exact calculation method.",
+  "tables": [
+    {
+      "file": "weekly-single.csv",
+      "pages": [
+        4
+      ],
+      "rows": 51,
+      "cells": 452,
+      "matched": 449
+    },
+    {
+      "file": "weekly-married.csv",
+      "pages": [
+        5
+      ],
+      "rows": 50,
+      "cells": 441,
+      "matched": 437
+    },
+    {
+      "file": "biweekly-single.csv",
+      "pages": [
+        6
+      ],
+      "rows": 52,
+      "cells": 455,
+      "matched": 450
+    },
+    {
+      "file": "biweekly-married.csv",
+      "pages": [
+        7
+      ],
+      "rows": 50,
+      "cells": 443,
+      "matched": 436
+    },
+    {
+      "file": "semimonthly-single.csv",
+      "pages": [
+        8
+      ],
+      "rows": 53,
+      "cells": 465,
+      "matched": 458
+    },
+    {
+      "file": "semimonthly-married.csv",
+      "pages": [
+        9
+      ],
+      "rows": 52,
+      "cells": 454,
+      "matched": 447
+    },
+    {
+      "file": "monthly-single.csv",
+      "pages": [
+        10
+      ],
+      "rows": 53,
+      "cells": 466,
+      "matched": 453
+    },
+    {
+      "file": "monthly-married.csv",
+      "pages": [
+        11
+      ],
+      "rows": 52,
+      "cells": 455,
+      "matched": 440
+    },
+    {
+      "file": "daily-single.csv",
+      "pages": [
+        12
+      ],
+      "rows": 59,
+      "cells": 465,
+      "matched": 464
+    },
+    {
+      "file": "daily-married.csv",
+      "pages": [
+        13
+      ],
+      "rows": 57,
+      "cells": 450,
+      "matched": 449
+    },
+    {
+      "file": "weekly-net-dollar.csv",
+      "cells": 600,
+      "matched": 586,
+      "pages": [
+        20,
+        21
+      ],
+      "note": "dollar to dollar table, single or married: from = to = the net weekly wages AFTER the deduction and exemption allowance, no allowances column"
+    },
+    {
+      "file": "weekly-nonresident.csv",
+      "cells": 52,
+      "matched": 52,
+      "pages": [
+        23
+      ]
+    },
+    {
+      "file": "biweekly-nonresident.csv",
+      "cells": 54,
+      "matched": 54,
+      "pages": [
+        23
+      ]
+    },
+    {
+      "file": "semimonthly-nonresident.csv",
+      "cells": 57,
+      "matched": 57,
+      "pages": [
+        23
+      ]
+    },
+    {
+      "file": "monthly-nonresident.csv",
+      "cells": 57,
+      "matched": 57,
+      "pages": [
+        23
+      ]
+    },
+    {
+      "file": "daily-nonresident.csv",
+      "cells": 12,
+      "matched": 12,
+      "pages": [
+        23
+      ]
+    }
+  ],
+  "openRows": {
+    "weekly-single.csv": 650,
+    "weekly-married.csv": 650,
+    "biweekly-single.csv": 1300,
+    "biweekly-married.csv": 1300,
+    "semimonthly-single.csv": 1360,
+    "semimonthly-married.csv": 1360,
+    "monthly-single.csv": 2720,
+    "monthly-married.csv": 2720,
+    "daily-single.csv": 130,
+    "daily-married.csv": 130
+  }
+}

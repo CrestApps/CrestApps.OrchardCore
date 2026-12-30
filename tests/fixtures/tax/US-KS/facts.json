@@ -1,0 +1,563 @@
+{
+  "jurisdiction": "US-KS",
+  "status": "complete",
+  "gaps": [
+    "No 2026 or 2027 edition: on 2026-12-29 the Department's withholding forms page still links KW-100 Rev. 10-24, for wages paid on and after July 1, 2024. That edition is the one in effect on 2026-12-31.",
+    "The guide names no reciprocity agreement and has no convenience rule."
+  ],
+  "sources": [
+    {
+      "id": "us-ks-kw100-2024",
+      "agency": "Kansas Department of Revenue",
+      "title": "KW-100, Kansas Withholding Tax Guide",
+      "edition": "Rev. 10-24, wages paid on or after July 1, 2024",
+      "url": "https://www.ksrevenue.gov/pdf/kw100.pdf",
+      "sha256": "7e521f216548a12e5afc42faff6d3aa170327e9061582ce8e431ed86c67f8fdd",
+      "fetched": "2026-12-29",
+      "pages": 41,
+      "effectiveFrom": "2024-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ks-whtables-2024",
+      "agency": "Kansas Department of Revenue",
+      "title": "Withholding Tax Tables",
+      "edition": "Revised 07/24",
+      "url": "https://www.ksrevenue.gov/pdf/whtables.pdf",
+      "sha256": "c0b487f5d88ee2c2698ae1e408e1fdc1a603ea8a244eed136398b10342361cc0",
+      "fetched": "2026-12-29",
+      "pages": 20,
+      "effectiveFrom": "2024-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ks-k4-2024",
+      "agency": "Kansas Department of Revenue",
+      "title": "K-4, Kansas Employee's Withholding Allowance Certificate",
+      "edition": "Rev. 7-24",
+      "url": "https://www.ksrevenue.gov/pdf/k-4.pdf",
+      "sha256": "69080e2e625b5fa03f065e63a469eb60c521491edcf9c400ef9a00d9e1434443",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2024-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ks-web-forms",
+      "agency": "Kansas Department of Revenue",
+      "title": "Withholding Tax Forms and Publications (current editions)",
+      "edition": "as served 2026-12-29",
+      "url": "https://www.ksrevenue.gov/forms-btwh.html",
+      "sha256": "1ed33cb426a7dc0d43f069466228a0ad5fd7b5f974adfd1bc768eaef88880ddd",
+      "fetched": "2026-12-29",
+      "pages": 0,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-ks-kw100-2024",
+      "effectiveFrom": "2024-07-01",
+      "effectiveTo": null,
+      "steps": [
+        "Withholding allowance amount: the yearly personal exemption of the allowances claimed divided by the pay periods of the year [p. 6]. The amounts per period are printed to the cent [p. 6]",
+        "Subtract it from the gross wages of the period [p. 6]",
+        "Use the percentage table of the payroll period, single (head of household included) or married, on the net amount [p. 6, 19-20]",
+        "The result 'may be rounded' to the nearest whole dollar, 50 cents up [p. 6]",
+        "Add the extra amount of K-4 line 5 [p. 5]",
+        "Wages above the last row of a wage bracket table: use the percentage formula on the entire payment [p. 6]"
+      ],
+      "statuses": [
+        "Single (single, head of household, married whose spouse has income)",
+        "Joint (married whose spouse has no income)"
+      ],
+      "figures": {
+        "personalExemption": {
+          "single": {
+            "value": 9160,
+            "page": 6
+          },
+          "joint": {
+            "value": 18320,
+            "page": 6
+          }
+        },
+        "additionalAllowance": {
+          "value": 2320,
+          "page": 6,
+          "note": "each dependent, and one more for a head of household"
+        },
+        "allowancePerPeriod": {
+          "page": 6,
+          "columns": [
+            "payPeriods",
+            "joint 18,320",
+            "single 9,160",
+            "each additional 2,320"
+          ],
+          "value": {
+            "daily": [
+              260,
+              70.46,
+              35.23,
+              8.92
+            ],
+            "weekly": [
+              52,
+              352.31,
+              176.15,
+              44.62
+            ],
+            "biweekly": [
+              26,
+              704.62,
+              352.31,
+              89.23
+            ],
+            "semimonthly": [
+              24,
+              763.33,
+              381.67,
+              96.67
+            ],
+            "monthly": [
+              12,
+              1526.67,
+              763.33,
+              193.33
+            ],
+            "quarterly": [
+              4,
+              4580,
+              2290,
+              580
+            ],
+            "semiannual": [
+              2,
+              9160,
+              4580,
+              1160
+            ],
+            "annual": [
+              1,
+              18320,
+              9160,
+              2320
+            ]
+          }
+        },
+        "allowanceCount": {
+          "single": "n allowances = 9,160 + 2,320 x (n - 1)",
+          "married": "1 = 9,160; 2 = 18,320; n = 18,320 + 2,320 x (n - 2)",
+          "page": "6 for the amounts; the count to amount rule is confirmed by the table columns"
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 3605,
+            "rate": 0.052
+          },
+          {
+            "over": 26605,
+            "rate": 0.0558
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 8240,
+            "rate": 0.052
+          },
+          {
+            "over": 54240,
+            "rate": 0.0558
+          }
+        ],
+        "_page": 20,
+        "_basis": "annual wages after the withholding allowance"
+      },
+      "bracketsPerPeriod": {
+        "weekly": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 69,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 512,
+              "base": 23.0,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 158,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 1043,
+              "base": 46.0,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "biweekly": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 139,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 1023,
+              "base": 46.0,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 317,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 2086,
+              "base": 92.0,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "semimonthly": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 150,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 1109,
+              "base": 49.83,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 343,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 2260,
+              "base": 99.67,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "monthly": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 300,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 2217,
+              "base": 99.67,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 687,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 4520,
+              "base": 199.33,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "daily": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 14,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 102,
+              "base": 4.6,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 32,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 209,
+              "base": 9.2,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "quarterly": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 901,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 6651,
+              "base": 299.0,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 2060,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 13560,
+              "base": 598.0,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "semiannual": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 1803,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 13303,
+              "base": 598.0,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 4120,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 27120,
+              "base": 1196.0,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "annual": {
+          "single": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 3605,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 26605,
+              "base": 1196.0,
+              "rate": 0.0558
+            }
+          ],
+          "married": [
+            {
+              "over": 0,
+              "base": 0,
+              "rate": 0
+            },
+            {
+              "over": 8240,
+              "base": 0,
+              "rate": 0.052
+            },
+            {
+              "over": 54240,
+              "base": 2392.0,
+              "rate": 0.0558
+            }
+          ]
+        },
+        "_page": "19-20",
+        "_note": "The guide prints rounded limits and base amounts for each period; the tables follow the printed ones, not the yearly ones divided."
+      },
+      "noCertificate": "Single rate with no allowances [p. 5].",
+      "supplemental": "The same method as for the federal tax: added to the regular wages and computed together, or, when stated separately and the federal tax is a percentage, 5% of the gross payment [p. 8]. Also 5%: other payments with a federal percentage, gambling winnings, management and consulting fees to nonresidents [p. 8].",
+      "rounding": "Optional, nearest whole dollar, 50 cents up [p. 6]. The published tables are rounded to the dollar.",
+      "extraNotes": [
+        "Tables start on p. 21. Rows are 'at least' and 'but less than': wages equal to a limit use the next row [p. 7]."
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "K-4",
+    "edition": "Rev. 7-24",
+    "source": "us-ks-k4-2024",
+    "fields": [
+      {
+        "name": "AllowanceRate",
+        "label": "3 Allowance Rate",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Joint"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "4 Total number of allowances you are claiming (from Line F above)",
+        "kind": "count"
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "5 Enter any additional amount you want withheld from each paycheck (this is optional)",
+        "kind": "amount"
+      },
+      {
+        "name": "Exempt",
+        "label": "6 I claim exemption from withholding",
+        "kind": "bool"
+      }
+    ],
+    "exemptRule": "Conditions of the form: full refund of State income tax last year because of no tax liability, and the same expected this year [K-4]. The guide adds that an employee exempt from federal withholding is also exempt from Kansas withholding, and that Kansas withholds when the IRS requires withholding [p. 5]. No end date is given.",
+    "worksheet": [
+      "B 0 or 1 if married or single",
+      "C 0 or 1 if married with only one job and a spouse who does not work",
+      "D 2 if head of household",
+      "E number of dependents",
+      "F total of B to E"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Working only in Kansas: as a resident. Working in and out of Kansas: Kansas withholding on the total wages of the period x Kansas services / total services (hours, days, commissions, games) [p. 7-8]. Employers may use Form K-4C for the share [p. 7]. Employees of interstate carriers: only the state of residence [p. 8].",
+    "reciprocity": [],
+    "residentCredit": "Resident working outside Kansas: Kansas withholding on the total wages less the withholding the other state requires, not below zero [p. 7]. For work in and outside Kansas the guide also gives the share method of Kansas services / total services [p. 7].",
+    "convenience": null
+  },
+  "pretax": "Kansas follows federal wages (section 3401(a)): cafeteria, 401(k), profit sharing and other plans are Kansas wages only when they are federal wages with federal withholding [p. 3-4].",
+  "returns": {
+    "forms": [
+      "KW-5 deposit report for every period, electronic, even without tax: annual (up to $200 a year) January 25; quarterly (to $1,200) the 25th after the quarter; monthly (to $8,000) the 15th of the next month; semi-monthly (to $100,000) the 25th and the 10th; quad-monthly (above) within three banking days of the 7th, 15th, 21st and last day [p. 10-11]",
+      "KW-3 annual return, electronic, January 31 [p. 12]"
+    ],
+    "w2": "W-2s to employees and to the Department by January 31; more than 50 records must be electronic, in EFW2 (K-2MT) or CSV (KW-2CSV) [p. 12-13]."
+  },
+  "check": {
+    "cells": 11440,
+    "matched": 11421,
+    "examples": 8,
+    "matchedExamples": 8,
+    "differences": [
+      "Cells match with the middle of the wage row, the allowance per period to the cent, the printed brackets of the period, and the result to the nearest dollar. The two files (guide and separate tables) hold the same cells.",
+      "p. 25 biweekly single, 1205 to 1225, 9 allowances: printed 0, formula 1",
+      "p. 27 biweekly married, 1370 to 1410, 6 allowances: printed 0, formula 1",
+      "p. 27 biweekly married, 1730 to 1770, 10 allowances: printed 0, formula 1",
+      "p. 31 semimonthly married, 1290 to 1330, 4 allowances: printed 0, formula 1",
+      "p. 31 semimonthly married, 1490 to 1530, 6 allowances: printed 0, formula 1",
+      "p. 32 semimonthly married, 3570 to 3610, 4 allowances: printed 120, formula 121",
+      "p. 32 semimonthly married, 3810 to 3850, 5 allowances: printed 128, formula 129",
+      "p. 33 monthly single, 1050 to 1110, 1 allowances: printed 0, formula 1",
+      "p. 33 monthly single, 1830 to 1890, 5 allowances: printed 0, formula 1",
+      "p. 33 monthly single, 2010 to 2070, 6 allowances: printed 0, formula 1",
+      "19 cells differ in all. 14 are printed 0 where the formula gives 0.51 to 1.72, the other five are 1 dollar off with a formula result within a few cents of 50 cents (or 201.56 printed 201).",
+      "Two printing errors in the tables: weekly married has no row for 2,100 to 2,120 (p. 24); monthly married prints the row 6,020 to 6,100 as '6,100 6,100' and its amounts are those of 6,100 (p. 36). Both are kept as printed.",
+      "The guide rounds 2 / 7 down to 28% in one example (p. 8); the other shares agree with rounding down or to the nearest."
+    ]
+  }
+}

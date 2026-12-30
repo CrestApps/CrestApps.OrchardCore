@@ -1,0 +1,480 @@
+[
+  {
+    "page": 4,
+    "text": "Example 1",
+    "period": "biweekly",
+    "wages": 2100,
+    "certificate": {
+      "Edition": "2026",
+      "FilingStatus": "Other",
+      "TotalAllowances": 40
+    },
+    "table": "other",
+    "expected": 59.26,
+    "intermediate": {
+      "D": 500,
+      "T1": 1600,
+      "T2": 60.8,
+      "T3": 59.26
+    }
+  },
+  {
+    "page": 4,
+    "text": "Example 2",
+    "period": "biweekly",
+    "wages": 2100,
+    "certificate": {
+      "Edition": "2026",
+      "FilingStatus": "Married jointly and spouse having no earned income, or Qualifying surviving spouse",
+      "TotalAllowances": 80
+    },
+    "table": "married",
+    "expected": 38.72,
+    "intermediate": {
+      "D": 1000,
+      "T1": 1100,
+      "T2": 41.8,
+      "T3": 38.72
+    }
+  },
+  {
+    "page": 4,
+    "text": "Example 3",
+    "period": "biweekly",
+    "wages": 2100,
+    "certificate": {
+      "Edition": "2026",
+      "FilingStatus": "Head of Household",
+      "TotalAllowances": 160
+    },
+    "table": "head-of-household",
+    "expected": 45.15,
+    "intermediate": {
+      "D": 750,
+      "T1": 1350,
+      "T2": 51.3,
+      "T3": 45.15
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 4",
+    "period": "monthly",
+    "wages": 5000,
+    "certificate": {
+      "Edition": "2026",
+      "FilingStatus": "Other",
+      "TotalAllowances": 40
+    },
+    "table": "other",
+    "expected": 145.5,
+    "intermediate": {
+      "D": 1083.33,
+      "T1": 3916.67,
+      "T2": 148.83,
+      "T3": 145.5
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 5",
+    "period": "monthly",
+    "wages": 5000,
+    "certificate": {
+      "Edition": "2026",
+      "FilingStatus": "Married jointly and spouse having no earned income, or Qualifying surviving spouse",
+      "TotalAllowances": 80
+    },
+    "table": "married",
+    "expected": 101,
+    "intermediate": {
+      "D": 2166.67,
+      "T1": 2833.33,
+      "T2": 107.67,
+      "T3": 101
+    }
+  },
+  {
+    "page": 5,
+    "text": "Example 6",
+    "period": "monthly",
+    "wages": 5000,
+    "certificate": {
+      "Edition": "2026",
+      "FilingStatus": "Head of Household",
+      "TotalAllowances": 160
+    },
+    "table": "head-of-household",
+    "expected": 114.92,
+    "intermediate": {
+      "D": 1625,
+      "T1": 3375,
+      "T2": 128.25,
+      "T3": 114.92
+    }
+  },
+  {
+    "page": 6,
+    "text": "Example 7",
+    "period": "biweekly",
+    "wages": 2100,
+    "certificate": {
+      "Edition": "2023 or earlier",
+      "MaritalStatus": "Single",
+      "Allowances": 1
+    },
+    "table": "other",
+    "expected": 59.26,
+    "intermediate": {
+      "D": 500,
+      "T1": 1600,
+      "T2": 60.8,
+      "T3": 59.26
+    }
+  },
+  {
+    "page": 6,
+    "text": "Example 8",
+    "period": "biweekly",
+    "wages": 2100,
+    "certificate": {
+      "Edition": "2023 or earlier",
+      "MaritalStatus": "Married",
+      "Allowances": 2
+    },
+    "table": "married",
+    "expected": 38.72,
+    "intermediate": {
+      "D": 1000,
+      "T1": 1100,
+      "T2": 41.8,
+      "T3": 38.72
+    }
+  },
+  {
+    "page": 6,
+    "text": "Example 9",
+    "period": "monthly",
+    "wages": 5000,
+    "certificate": {
+      "Edition": "2023 or earlier",
+      "MaritalStatus": "Single",
+      "Allowances": 1
+    },
+    "table": "other",
+    "expected": 145.5,
+    "intermediate": {
+      "D": 1083.33,
+      "T1": 3916.67,
+      "T2": 148.83,
+      "T3": 145.5
+    }
+  },
+  {
+    "page": 6,
+    "text": "Example 10",
+    "period": "monthly",
+    "wages": 5000,
+    "certificate": {
+      "Edition": "2023 or earlier",
+      "MaritalStatus": "Married",
+      "Allowances": 2
+    },
+    "table": "married",
+    "expected": 101,
+    "intermediate": {
+      "D": 2166.67,
+      "T1": 2833.33,
+      "T2": 107.67,
+      "T3": 101
+    }
+  },
+  {
+    "page": "OtherStatusDaily",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "daily",
+    "wages": 500,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "other",
+    "expected": 16.64,
+    "intermediate": {
+      "excessOver": 403.5,
+      "lastAmount": 12.97,
+      "printed": 16.637
+    }
+  },
+  {
+    "page": "OtherStatusWeekly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "weekly",
+    "wages": 2200,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "other",
+    "expected": 71.79,
+    "intermediate": {
+      "excessOver": 1985,
+      "lastAmount": 63.62,
+      "printed": 71.79
+    }
+  },
+  {
+    "page": "OtherStatusBiweekly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "biweekly",
+    "wages": 5000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "other",
+    "expected": 166.38,
+    "intermediate": {
+      "excessOver": 3990,
+      "lastAmount": 128,
+      "printed": 166.38
+    }
+  },
+  {
+    "page": "OtherStatusSemimonthly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "semimonthly",
+    "wages": 5000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "other",
+    "expected": 164.42,
+    "intermediate": {
+      "excessOver": 4250,
+      "lastAmount": 135.92,
+      "printed": 164.42
+    }
+  },
+  {
+    "page": "OtherStatusMonthly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "monthly",
+    "wages": 9500,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "other",
+    "expected": 309.83,
+    "intermediate": {
+      "excessOver": 8620,
+      "lastAmount": 276.39,
+      "printed": 309.83
+    }
+  },
+  {
+    "page": "OtherStatusAnnually",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "annual",
+    "wages": 120000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "other",
+    "expected": 3946.0,
+    "intermediate": {
+      "excessOver": 101500,
+      "lastAmount": 3243,
+      "printed": 3946.0
+    }
+  },
+  {
+    "page": "HOHStatusDaily",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "daily",
+    "wages": 500,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "head-of-household",
+    "expected": 15.69,
+    "intermediate": {
+      "excessOver": 403.5,
+      "lastAmount": 12.02,
+      "printed": 15.687
+    }
+  },
+  {
+    "page": "HOHStatusWeekly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "weekly",
+    "wages": 2200,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "head-of-household",
+    "expected": 67.04,
+    "intermediate": {
+      "excessOver": 1985,
+      "lastAmount": 58.87,
+      "printed": 67.04
+    }
+  },
+  {
+    "page": "HOHStatusBiweekly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "biweekly",
+    "wages": 5000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "head-of-household",
+    "expected": 156.88,
+    "intermediate": {
+      "excessOver": 3990,
+      "lastAmount": 118.5,
+      "printed": 156.88
+    }
+  },
+  {
+    "page": "HOHStatusSemimonthly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "semimonthly",
+    "wages": 5000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "head-of-household",
+    "expected": 154.13,
+    "intermediate": {
+      "excessOver": 4250,
+      "lastAmount": 125.63,
+      "printed": 154.13
+    }
+  },
+  {
+    "page": "HOHStatusMonthly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "monthly",
+    "wages": 9500,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "head-of-household",
+    "expected": 289.25,
+    "intermediate": {
+      "excessOver": 8620,
+      "lastAmount": 255.81,
+      "printed": 289.25
+    }
+  },
+  {
+    "page": "HOHStatusAnnually",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "annual",
+    "wages": 120000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "head-of-household",
+    "expected": 3699.0,
+    "intermediate": {
+      "excessOver": 101500,
+      "lastAmount": 2996,
+      "printed": 3699.0
+    }
+  },
+  {
+    "page": "MarriedStatusDaily",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "daily",
+    "wages": 500,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "married",
+    "expected": 14.74,
+    "intermediate": {
+      "excessOver": 403.5,
+      "lastAmount": 11.07,
+      "printed": 14.737
+    }
+  },
+  {
+    "page": "MarriedStatusWeekly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "weekly",
+    "wages": 2200,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "married",
+    "expected": 62.29,
+    "intermediate": {
+      "excessOver": 1985,
+      "lastAmount": 54.12,
+      "printed": 62.29
+    }
+  },
+  {
+    "page": "MarriedStatusBiweekly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "biweekly",
+    "wages": 5000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "married",
+    "expected": 147.38,
+    "intermediate": {
+      "excessOver": 3990,
+      "lastAmount": 109,
+      "printed": 147.38
+    }
+  },
+  {
+    "page": "MarriedStatusSemimonthly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "semimonthly",
+    "wages": 5000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "married",
+    "expected": 143.83,
+    "intermediate": {
+      "excessOver": 4250,
+      "lastAmount": 115.33,
+      "printed": 143.83
+    }
+  },
+  {
+    "page": "MarriedStatusMonthly",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "monthly",
+    "wages": 9500,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "married",
+    "expected": 268.67,
+    "intermediate": {
+      "excessOver": 8620,
+      "lastAmount": 235.23,
+      "printed": 268.67
+    }
+  },
+  {
+    "page": "MarriedStatusAnnually",
+    "text": "Wages above the last row, worked under the table; the printed result is not rounded",
+    "period": "annual",
+    "wages": 120000,
+    "certificate": {
+      "TotalAllowances": 120
+    },
+    "table": "married",
+    "expected": 3452.0,
+    "intermediate": {
+      "excessOver": 101500,
+      "lastAmount": 2749,
+      "printed": 3452.0
+    }
+  }
+]

@@ -1,0 +1,94 @@
+{
+  "jurisdiction": "US-SD",
+  "sources": [
+    {
+      "id": "us-sd-ra-tax",
+      "agency": "South Dakota Department of Labor and Regulation",
+      "title": "Reemployment assistance for businesses (RA tax)",
+      "edition": "2026",
+      "url": "https://dlr.sd.gov/ra/businesses/default.aspx",
+      "sha256": "cc8984035694efcb036c4fa6fde3313160bd816d07a78c6f75816e3e6abd934e",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-sd-ra-faq",
+      "agency": "South Dakota Department of Labor and Regulation",
+      "title": "Reemployment assistance tax: frequently asked questions",
+      "edition": "undated web page (2026 rules)",
+      "url": "https://dlr.sd.gov/ra/businesses/faq.aspx",
+      "sha256": "6184c9f5e3828dc0ac1a7778617a6a08b029b5c05c03fa6038f8cd59ba8b1570",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-sd-wage",
+      "agency": "South Dakota Department of Labor and Regulation",
+      "title": "Reemployment assistance tax: wage reporting",
+      "edition": "undated web page",
+      "url": "https://dlr.sd.gov/ra/businesses/wage_reporting.aspx",
+      "sha256": "0b999aae231ccfef074977e4ba37cee95cda66d701b6261c8b066a08161a3ce8",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "No page read names 2027. The 2027 figures rest on the FAQ's table (\"2015 & after\", $15,000) and its standing new employer table; the legislature can change them."
+  ],
+  "unemployment": {
+    "agency": "South Dakota Department of Labor and Regulation",
+    "years": {
+      "2026": {
+        "wageBase": 15000,
+        "source": "us-sd-ra-tax",
+        "page": 1,
+        "newEmployerRate": 0.012,
+        "rateNote": "First year, all but construction. Construction: 6.00%. Years 2 and 3 with a positive account balance: 1.00%, construction 3.00%. The investment fee of 0.55% is added."
+      },
+      "2027": {
+        "wageBase": 15000,
+        "source": "us-sd-ra-faq",
+        "page": 1,
+        "newEmployerRate": 0.012,
+        "rateNote": "Standing table, no year named. First year, all but construction. Construction: 6.00%. Years 2 and 3 with a positive account balance: 1.00%, construction 3.00%. The investment fee of 0.55% is added."
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Investment fee",
+        "code": "INVFEE",
+        "rate": 0.0055,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-sd-ra-tax",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "note": "New employers, years 1 to 3. An experience-rated employer's fee depends on its reserve ratio."
+      },
+      {
+        "name": "Administrative fee",
+        "code": "ADMFEE",
+        "rate": 0.0008,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-sd-ra-faq",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "note": "Calendar year 2026 and each year after, for experience-rated employers only. Not applicable to new employers. It may not be deducted from wages."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "CSV",
+    "note": "Internet Quarterly Wage Reporting System: upload of a comma delimited file in a specific format; or an ASCII file on CD or DVD.",
+    "source": "us-sd-wage"
+  }
+}

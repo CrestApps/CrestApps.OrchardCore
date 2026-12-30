@@ -1,0 +1,213 @@
+{
+  "jurisdiction": "US-NJ",
+  "sources": [
+    {
+      "id": "us-nj-rates",
+      "agency": "New Jersey Department of Labor and Workforce Development",
+      "title": "Employer contribution rate information (2026 and 2027)",
+      "edition": "2026 and 2027",
+      "url": "https://www.nj.gov/labor/ea/employer-services/rate-info/",
+      "sha256": "a1b1d829d351a02f619423fd627312d4609f5f0ee915eb7d6b7a73e76270a0df",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-nj-benefit-rates-2027",
+      "agency": "New Jersey Department of Labor and Workforce Development",
+      "title": "Press release: 2027 benefit rates and taxable wage bases",
+      "edition": "December 21, 2026",
+      "url": "https://www.nj.gov/labor/lwdhome/press/2026/20261221_benefit_rates.shtml",
+      "sha256": "273f2afa0bbd3e49c6c3d5932955d47d23c339a646827a1b519ca94f809539e3",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-nj-leave-employers",
+      "agency": "New Jersey Department of Labor and Workforce Development",
+      "title": "Temporary Disability and Family Leave Insurance: information for employers",
+      "edition": "2026",
+      "url": "https://www.nj.gov/labor/myleavebenefits/employer/",
+      "sha256": "ea4ffd42a4636527472390e60f56700892ae4470513456627d1cf83c911c5d7c",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nj-handbook-tdi-fli",
+      "agency": "New Jersey Department of Labor and Workforce Development",
+      "title": "Employer Handbook: temporary disability and family leave insurance",
+      "edition": "undated web page",
+      "url": "https://www.nj.gov/labor/ea/help/employer_handbook/tdi-fli.shtml",
+      "sha256": "98a97a1444a63a5761e29bcf7311a551f5e1a2194db86a625bf3d8eea5d87529",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-wr30",
+      "agency": "New Jersey Division of Revenue and Enterprise Services",
+      "title": "WR-30 electronic filing specifications",
+      "edition": "Revised 9/16",
+      "url": "https://www.nj.gov/treasury/revenue/pdf/webemail.pdf",
+      "sha256": "e68920087237c96b0ca9aed013675fbd7c5bb552589fe8b8a2d816409f8d8179",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "Employer (UI, WF/SWF, TDI) rates from July 1, 2027 are not published yet; the figures in the 2027 entries end on June 30, 2027."
+  ],
+  "unemployment": {
+    "agency": "New Jersey Department of Labor and Workforce Development",
+    "years": {
+      "2026": {
+        "wageBase": 44800,
+        "source": "us-nj-rates",
+        "page": 1,
+        "newEmployerRate": 0.026825,
+        "rateNote": "Fiscal-year rate: July 1, 2026 to June 30, 2027 (the same figures applied from July 1, 2025 to June 30, 2026). Governmental employers that contribute pay 0.5%."
+      },
+      "2027": {
+        "wageBase": 46400,
+        "source": "us-nj-rates",
+        "page": 1,
+        "newEmployerRate": 0.026825,
+        "rateNote": "Valid until June 30, 2027. Fiscal-year rate: July 1, 2026 to June 30, 2027 (the same figures applied from July 1, 2025 to June 30, 2026). Governmental employers that contribute pay 0.5%."
+      }
+    },
+    "employeeShare": {
+      "rate": 0.003825,
+      "wageBase": 44800,
+      "source": "us-nj-rates",
+      "page": 1,
+      "years": {
+        "2026": {
+          "rate": 0.003825,
+          "wageBase": 44800
+        },
+        "2027": {
+          "rate": 0.003825,
+          "wageBase": 46400
+        }
+      },
+      "note": "Workers at governmental reimbursable employers pay 0.000825."
+    },
+    "surcharges": [
+      {
+        "name": "Workforce Development / Supplemental Workforce Funds (employer)",
+        "code": "WF/SWF",
+        "rate": 0.001175,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-nj-rates",
+        "includedInNewEmployerRate": false,
+        "note": "New employer rate. Fiscal-year rate: July 1, 2026 to June 30, 2027 (the same figures applied from July 1, 2025 to June 30, 2026)."
+      },
+      {
+        "name": "Workforce Development / Supplemental Workforce Funds (worker)",
+        "code": "WF/SWF",
+        "rate": 0.000425,
+        "payer": "employee",
+        "wageBase": "same",
+        "source": "us-nj-rates",
+        "includedInNewEmployerRate": false,
+        "note": "Same rate in 2026 and 2027."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "TDI",
+      "name": "Temporary Disability Insurance",
+      "kind": "disability",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0019,
+          "employerRate": 0.005,
+          "wageBase": 171100,
+          "yearlyMaximumEmployee": 325.09,
+          "yearlyMaximumEmployer": 224.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-nj-rates",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "employerWageBase": 44800,
+          "employerRateNote": "New employer rate. The range is 0.10% to 0.75% ($44.80 to $336.00) by experience."
+        },
+        "2027": {
+          "employeeRate": 0.0024,
+          "employerRate": 0.005,
+          "wageBase": 177100,
+          "yearlyMaximumEmployee": 425.04,
+          "yearlyMaximumEmployer": 232.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-nj-rates",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "employerWageBase": 46400,
+          "employerRateNote": "New employer rate, valid until June 30, 2027; experience rated afterwards."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Workers and employers each pay their own contribution, on separate wage bases: wageBase is the worker base, employerWageBase the employer base.",
+      "privatePlan": "A private plan approved by the Private Plan Compliance Section may replace the State Plan. The cost to the worker cannot be more than under the State Plan.",
+      "exemptions": "The federal government is exempt. Temporary Disability Insurance is optional for local governments.",
+      "taxableWages": "Covered wages up to the worker base (worker) and up to the employer base (employer)."
+    },
+    {
+      "code": "FLI",
+      "name": "Family Leave Insurance",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0023,
+          "employerRate": 0,
+          "wageBase": 171100,
+          "yearlyMaximumEmployee": 393.53,
+          "yearlyMaximumEmployer": 0.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-nj-rates",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base."
+        },
+        "2027": {
+          "employeeRate": 0.0024,
+          "employerRate": 0,
+          "wageBase": 177100,
+          "yearlyMaximumEmployee": 425.04,
+          "yearlyMaximumEmployer": 0.0,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-nj-rates",
+          "page": 1,
+          "yearlyMaximumNote": "Computed as rate x wage base."
+        }
+      },
+      "sizeRules": "",
+      "splitRules": "Workers pay the whole contribution; the employer rate is zero.",
+      "privatePlan": "A private plan approved by the Private Plan Compliance Section may replace the State Plan. The cost to the worker cannot be more than under the State Plan.",
+      "exemptions": "The federal government is exempt.",
+      "taxableWages": "Covered wages up to the worker base."
+    }
+  ],
+  "wageFile": {
+    "format": "other",
+    "note": "WR-30 quarterly wage report in New Jersey's own fixed-width layout, sent through SFTP. The document read is from 2016; check for a newer one.",
+    "source": "us-nj-wr30"
+  }
+}

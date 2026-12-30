@@ -1,0 +1,22 @@
+{
+  "jurisdiction": "US-WV",
+  "sources": [],
+  "gaps": [
+    "Unemployment wage base, new employer rate and surcharges for 2026 and 2027: workforcewestvirginia.org did not answer in three attempts on December 29 and 30, 2026 (the connection failed with 502). No other official address was found."
+  ],
+  "unemployment": {
+    "agency": "WorkForce West Virginia",
+    "years": {
+      "2026": null,
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": []
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Not read: the agency site did not answer.",
+    "source": ""
+  }
+}

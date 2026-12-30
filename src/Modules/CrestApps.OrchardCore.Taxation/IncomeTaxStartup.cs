@@ -145,6 +145,16 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             UnitedStatesIncomeTax.StateCertificateMethod,
             position: 55,
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
+
+        // The states whose guide is a formula with its own steps: every amount of the year is data on the rule.
+        services.AddUnitedStatesStateIncomeTax();
+        services.AddIncomeTaxRuleSource(
+            UnitedStatesIncomeTax.StateFormulaMethod,
+            global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("State income tax (state formula)"),
+            global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("The steps of a state's withholding formula, by each person's certificate in that state: deductions, allowances, brackets, credits and rounding, each by filing status. The shipped state rules use it."),
+            UnitedStatesIncomeTax.StateFormulaMethod,
+            position: 56,
+            fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
         services.AddUnitedStatesIncomeTaxCoverage();
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }

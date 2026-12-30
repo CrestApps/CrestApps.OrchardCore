@@ -1,0 +1,191 @@
+{
+  "name": "IncomeTaxUnitedStatesHawaii2026",
+  "displayName": "United States Income Tax: Hawaii for 2026",
+  "description": "Adds Hawaii's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-HI. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "hawaii"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "42dxbkg3cxp15h15nbz9sw335m",
+          "Name": "Hawaii income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 9600,
+              "Rate": 0.014,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 9600,
+              "Maximum": 14400,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 134
+            },
+            {
+              "Minimum": 14400,
+              "Maximum": 19200,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 288
+            },
+            {
+              "Minimum": 19200,
+              "Maximum": 24000,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 552
+            },
+            {
+              "Minimum": 24000,
+              "Maximum": 36000,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 859
+            },
+            {
+              "Minimum": 36000,
+              "Maximum": 48000,
+              "Rate": 0.072,
+              "FixedAmount": 0,
+              "BaseAmount": 1675
+            },
+            {
+              "Minimum": 48000,
+              "Maximum": 125000,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 2539
+            },
+            {
+              "Minimum": 125000,
+              "Maximum": null,
+              "Rate": 0.079,
+              "FixedAmount": 0,
+              "BaseAmount": 8391
+            }
+          ]
+        },
+        {
+          "ItemId": "4p4h8p05kpta926m7gb6jfexwg",
+          "Name": "Hawaii income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 19200,
+              "Rate": 0.014,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 19200,
+              "Maximum": 28800,
+              "Rate": 0.032,
+              "FixedAmount": 0,
+              "BaseAmount": 269
+            },
+            {
+              "Minimum": 28800,
+              "Maximum": 38400,
+              "Rate": 0.055,
+              "FixedAmount": 0,
+              "BaseAmount": 576
+            },
+            {
+              "Minimum": 38400,
+              "Maximum": 48000,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 1104
+            },
+            {
+              "Minimum": 48000,
+              "Maximum": 72000,
+              "Rate": 0.068,
+              "FixedAmount": 0,
+              "BaseAmount": 1718
+            },
+            {
+              "Minimum": 72000,
+              "Maximum": 96000,
+              "Rate": 0.072,
+              "FixedAmount": 0,
+              "BaseAmount": 3350
+            },
+            {
+              "Minimum": 96000,
+              "Maximum": 250000,
+              "Rate": 0.076,
+              "FixedAmount": 0,
+              "BaseAmount": 5078
+            },
+            {
+              "Minimum": 250000,
+              "Maximum": null,
+              "Rate": 0.079,
+              "FixedAmount": 0,
+              "BaseAmount": 16782
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4fk5c0m4wevmzsed31msm3x8w6",
+          "TaxCode": "US-HI-SIT",
+          "Name": "Hawaii income tax",
+          "Jurisdiction": "US-HI",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "Tables": {
+            "Brackets.Single": "42dxbkg3cxp15h15nbz9sw335m",
+            "Brackets.Married": "4p4h8p05kpta926m7gb6jfexwg"
+          },
+          "Parameters": {
+            "StandardDeduction": 4350,
+            "Allowance": 1144
+          },
+          "SourceId": "us-hi-booklet-a-2025rev",
+          "SourcePage": "14, 20-25",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "name": "IncomeTaxUnitedStatesDelaware2027",
+  "displayName": "United States Income Tax: Delaware for 2027",
+  "description": "Adds Delaware's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-DE. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "delaware"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4hxk03zw92dq434620vzw38rr9",
+          "Name": "Delaware income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 2000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2000,
+              "Maximum": 5000,
+              "Rate": 0.022,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 5000,
+              "Maximum": 10000,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 66
+            },
+            {
+              "Minimum": 10000,
+              "Maximum": 20000,
+              "Rate": 0.048,
+              "FixedAmount": 0,
+              "BaseAmount": 261
+            },
+            {
+              "Minimum": 20000,
+              "Maximum": 25000,
+              "Rate": 0.052,
+              "FixedAmount": 0,
+              "BaseAmount": 741
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 60000,
+              "Rate": 0.0555,
+              "FixedAmount": 0,
+              "BaseAmount": 1001
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": null,
+              "Rate": 0.066,
+              "FixedAmount": 0,
+              "BaseAmount": 2943.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4vmtfam26xq84eapkce2t255jn",
+          "TaxCode": "US-DE-SIT",
+          "Name": "Delaware income tax",
+          "Jurisdiction": "US-DE",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalBasis": "Year",
+          "Tables": {
+            "Brackets": "4hxk03zw92dq434620vzw38rr9"
+          },
+          "Parameters": {
+            "StandardDeduction": 3250,
+            "StandardDeduction.Married": 6500,
+            "AllowanceCredit": 110
+          },
+          "SourceId": "us-de-employers-guide",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

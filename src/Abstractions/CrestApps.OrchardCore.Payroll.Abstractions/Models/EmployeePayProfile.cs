@@ -50,6 +50,12 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public bool BackupWithholding { get; set; }
 
     /// <summary>
+    /// Gets or sets whether a contractor withheld on is withheld on from the first payment of a year, instead of from the
+    /// one that reaches the year's reporting amount: the payer had to report the year before, or withheld then.
+    /// </summary>
+    public bool WithholdFromFirstPayment { get; set; }
+
+    /// <summary>
     /// Gets or sets the person's tax id, protected; only its last characters show.
     /// </summary>
     public ProtectedValue TaxId { get; set; }
@@ -68,6 +74,24 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets the home address, for taxes and forms.
     /// </summary>
     public Address HomeAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the person lived from each day on, when a move matters to taxes: the one in effect on a day
+    /// comes before <see cref="HomeAddress"/>. Empty when the person never moved.
+    /// </summary>
+    public IList<PayrollResidence> Residences { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the state whose unemployment insurance covers the person, such as US-NV, or <see langword="null"/> to
+    /// go by where they work. The legal test asks where the work is localized, based and directed from.
+    /// </summary>
+    public string UnemploymentJurisdiction { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tax programs the person is approved to be exempt from, such as US-WA-LTC for private long-term
+    /// care insurance.
+    /// </summary>
+    public IList<string> ExemptPrograms { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the work site, a site team whose jurisdictions apply to the work.
@@ -110,6 +134,47 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public DateTime? ModifiedUtc { get; set; }
 
     /// <summary>
+    /// Gets where the person lived on a day.
+    /// </summary>
+    /// <param name="day">The day.</param>
+    /// <returns>The address, or <see langword="null"/>.</returns>
+    public Address HomeAddressOn(DateOnly day)
+        => Residences is { Count: > 0 }
+            ? Residences.Where(residence => residence.FirstDay <= day).OrderByDescending(residence => residence.FirstDay).FirstOrDefault()?.Address ?? HomeAddress
+            : HomeAddress;
+
+    /// <summary>
+    /// Records a move: the address becomes the home address, and the one before it is kept for the days before the move.
+    /// </summary>
+    /// <param name="address">The new address.</param>
+    /// <param name="firstDay">The first day the person lives there, or <see langword="null"/> to correct the address on file.</param>
+    public void MoveTo(Address address, DateOnly? firstDay)
+    {
+        Residences ??= [];
+
+        if (firstDay is not { } day)
+        {
+            // A correction: the latest residence takes it, for every day it covers.
+            if (Residences.OrderByDescending(residence => residence.FirstDay).FirstOrDefault() is { } latest)
+            {
+                latest.Address = address;
+            }
+
+            HomeAddress = address;
+
+            return;
+        }
+
+        if (Residences.Count == 0 && HomeAddress is not null)
+        {
+            Residences.Add(new PayrollResidence { Address = HomeAddress });
+        }
+
+        Residences = [.. Residences.Where(residence => residence.FirstDay != day), new PayrollResidence { FirstDay = day, Address = address }];
+        HomeAddress = Residences.OrderByDescending(residence => residence.FirstDay).First().Address;
+    }
+
+    /// <summary>
     /// Gets the election of a jurisdiction in effect on a day.
     /// </summary>
     /// <param name="jurisdiction">The jurisdiction.</param>
@@ -121,6 +186,23 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
             .OrderByDescending(election => election.EffectiveFrom)
             .ThenByDescending(election => election.EnteredUtc)
             .FirstOrDefault();
+}
+
+/// <summary>
+/// Where a person lived from a day on.
+/// </summary>
+public sealed class PayrollResidence
+{
+    /// <summary>
+    /// Gets or sets the first day the person lived there; the earliest date for the address they had before the first move
+    /// on file.
+    /// </summary>
+    public DateOnly FirstDay { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address.
+    /// </summary>
+    public Address Address { get; set; }
 }
 
 /// <summary>

@@ -1,0 +1,883 @@
+{
+  "name": "IncomeTaxUnitedStatesNebraska2027",
+  "displayName": "United States Income Tax: Nebraska for 2027",
+  "description": "Adds Nebraska's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NE. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "nebraska"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4q75qdd0kftbjnfrpg1jh2x5hm",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3530,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3530,
+              "Maximum": 6910,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6910,
+              "Maximum": 22450,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 76.39
+            },
+            {
+              "Minimum": 22450,
+              "Maximum": 32540,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 576.78
+            },
+            {
+              "Minimum": 32540,
+              "Maximum": 41310,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 949.1
+            },
+            {
+              "Minimum": 41310,
+              "Maximum": 77590,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 1283.24
+            },
+            {
+              "Minimum": 77590,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 2709.04
+            }
+          ]
+        },
+        {
+          "ItemId": "45je2tkekn14bzn7bs4xrs0hny",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8430,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8430,
+              "Maximum": 13390,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 13390,
+              "Maximum": 33360,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 112.1
+            },
+            {
+              "Minimum": 33360,
+              "Maximum": 51890,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 755.13
+            },
+            {
+              "Minimum": 51890,
+              "Maximum": 64370,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 1438.89
+            },
+            {
+              "Minimum": 64370,
+              "Maximum": 85370,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 1914.38
+            },
+            {
+              "Minimum": 85370,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 2739.68
+            }
+          ]
+        },
+        {
+          "ItemId": "4rtejz7nq4kd1de6w8rwh22kpr",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 68,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 68,
+              "Maximum": 133,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 133,
+              "Maximum": 432,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 1.47
+            },
+            {
+              "Minimum": 432,
+              "Maximum": 626,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 11.1
+            },
+            {
+              "Minimum": 626,
+              "Maximum": 794,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 18.26
+            },
+            {
+              "Minimum": 794,
+              "Maximum": 1492,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 24.66
+            },
+            {
+              "Minimum": 1492,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 52.09
+            }
+          ]
+        },
+        {
+          "ItemId": "4h7kv7nrbykf4khk2pg8d5ph6x",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 136,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 136,
+              "Maximum": 266,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 266,
+              "Maximum": 863,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 2.94
+            },
+            {
+              "Minimum": 863,
+              "Maximum": 1252,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 22.16
+            },
+            {
+              "Minimum": 1252,
+              "Maximum": 1589,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 36.51
+            },
+            {
+              "Minimum": 1589,
+              "Maximum": 2984,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 49.35
+            },
+            {
+              "Minimum": 2984,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 104.17
+            }
+          ]
+        },
+        {
+          "ItemId": "4p5d11qd0d7bmcy5da6hr78ptg",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 147,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 147,
+              "Maximum": 288,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 288,
+              "Maximum": 935,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 3.19
+            },
+            {
+              "Minimum": 935,
+              "Maximum": 1356,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 24.02
+            },
+            {
+              "Minimum": 1356,
+              "Maximum": 1721,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 39.55
+            },
+            {
+              "Minimum": 1721,
+              "Maximum": 3233,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 53.46
+            },
+            {
+              "Minimum": 3233,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 112.88
+            }
+          ]
+        },
+        {
+          "ItemId": "49btzrr4m74ft2t7fkz80ak1ta",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 294,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 294,
+              "Maximum": 576,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 576,
+              "Maximum": 1871,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 6.37
+            },
+            {
+              "Minimum": 1871,
+              "Maximum": 2712,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 48.07
+            },
+            {
+              "Minimum": 2712,
+              "Maximum": 3443,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 79.1
+            },
+            {
+              "Minimum": 3443,
+              "Maximum": 6466,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 106.95
+            },
+            {
+              "Minimum": 6466,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 225.75
+            }
+          ]
+        },
+        {
+          "ItemId": "4f6nnvwx69d5n28f17wxp18cz5",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single/4",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 883,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 883,
+              "Maximum": 1728,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1728,
+              "Maximum": 5613,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 19.1
+            },
+            {
+              "Minimum": 5613,
+              "Maximum": 8135,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 144.2
+            },
+            {
+              "Minimum": 8135,
+              "Maximum": 10328,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 237.26
+            },
+            {
+              "Minimum": 10328,
+              "Maximum": 19398,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 320.81
+            },
+            {
+              "Minimum": 19398,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 677.26
+            }
+          ]
+        },
+        {
+          "ItemId": "4pkaqq86t2mve141wxhsvp280r",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Single/2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1765,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1765,
+              "Maximum": 3455,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3455,
+              "Maximum": 11225,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 38.19
+            },
+            {
+              "Minimum": 11225,
+              "Maximum": 16270,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 288.38
+            },
+            {
+              "Minimum": 16270,
+              "Maximum": 20655,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 474.54
+            },
+            {
+              "Minimum": 20655,
+              "Maximum": 38795,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 641.61
+            },
+            {
+              "Minimum": 38795,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 1354.51
+            }
+          ]
+        },
+        {
+          "ItemId": "4smp3a4x88zzyftkhqwxpmebwv",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married/52",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 162,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 162,
+              "Maximum": 258,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 258,
+              "Maximum": 642,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 2.17
+            },
+            {
+              "Minimum": 642,
+              "Maximum": 998,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 14.53
+            },
+            {
+              "Minimum": 998,
+              "Maximum": 1238,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 27.67
+            },
+            {
+              "Minimum": 1238,
+              "Maximum": 1642,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 36.81
+            },
+            {
+              "Minimum": 1642,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 52.69
+            }
+          ]
+        },
+        {
+          "ItemId": "4w5m7y2d8dn9nwndtb41nmhjzp",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married/26",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 324,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 324,
+              "Maximum": 515,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 515,
+              "Maximum": 1283,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 4.32
+            },
+            {
+              "Minimum": 1283,
+              "Maximum": 1996,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 29.05
+            },
+            {
+              "Minimum": 1996,
+              "Maximum": 2476,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 55.36
+            },
+            {
+              "Minimum": 2476,
+              "Maximum": 3283,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 73.65
+            },
+            {
+              "Minimum": 3283,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 105.37
+            }
+          ]
+        },
+        {
+          "ItemId": "4e95ma3gevp806ewjvgg20mqck",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married/24",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 351,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 351,
+              "Maximum": 558,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 558,
+              "Maximum": 1390,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 4.68
+            },
+            {
+              "Minimum": 1390,
+              "Maximum": 2162,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 31.47
+            },
+            {
+              "Minimum": 2162,
+              "Maximum": 2682,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 59.96
+            },
+            {
+              "Minimum": 2682,
+              "Maximum": 3557,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 79.77
+            },
+            {
+              "Minimum": 3557,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 114.16
+            }
+          ]
+        },
+        {
+          "ItemId": "47brm5emv4ygzj8d4r2hw2pr2k",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married/12",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 703,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 703,
+              "Maximum": 1116,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1116,
+              "Maximum": 2780,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 9.33
+            },
+            {
+              "Minimum": 2780,
+              "Maximum": 4324,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 62.91
+            },
+            {
+              "Minimum": 4324,
+              "Maximum": 5364,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 119.88
+            },
+            {
+              "Minimum": 5364,
+              "Maximum": 7114,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 159.5
+            },
+            {
+              "Minimum": 7114,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 228.28
+            }
+          ]
+        },
+        {
+          "ItemId": "4anvptm5jm9f3nhr89af4dc2jb",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married/4",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 2108,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 2108,
+              "Maximum": 3348,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3348,
+              "Maximum": 8340,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 28.02
+            },
+            {
+              "Minimum": 8340,
+              "Maximum": 12973,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 188.76
+            },
+            {
+              "Minimum": 12973,
+              "Maximum": 16093,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 359.72
+            },
+            {
+              "Minimum": 16093,
+              "Maximum": 21343,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 478.59
+            },
+            {
+              "Minimum": 21343,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 684.92
+            }
+          ]
+        },
+        {
+          "ItemId": "4wjc3n8s01c3gg7103zpg010xb",
+          "Name": "Nebraska income tax 2027-01-01 Brackets.Married/2",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4215,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4215,
+              "Maximum": 6695,
+              "Rate": 0.0226,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 6695,
+              "Maximum": 16680,
+              "Rate": 0.0322,
+              "FixedAmount": 0,
+              "BaseAmount": 56.05
+            },
+            {
+              "Minimum": 16680,
+              "Maximum": 25945,
+              "Rate": 0.0369,
+              "FixedAmount": 0,
+              "BaseAmount": 377.57
+            },
+            {
+              "Minimum": 25945,
+              "Maximum": 32185,
+              "Rate": 0.0381,
+              "FixedAmount": 0,
+              "BaseAmount": 719.45
+            },
+            {
+              "Minimum": 32185,
+              "Maximum": 42685,
+              "Rate": 0.0393,
+              "FixedAmount": 0,
+              "BaseAmount": 957.19
+            },
+            {
+              "Minimum": 42685,
+              "Maximum": null,
+              "Rate": 0.0403,
+              "FixedAmount": 0,
+              "BaseAmount": 1369.84
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "44wzbgjjeyk0t1x7rrv9tgepg3",
+          "TaxCode": "US-NE-SIT",
+          "Name": "Nebraska income tax",
+          "Jurisdiction": "US-NE",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 3.5,
+          "Tables": {
+            "Brackets.Single": "4q75qdd0kftbjnfrpg1jh2x5hm",
+            "Brackets.Married": "45je2tkekn14bzn7bs4xrs0hny",
+            "Brackets.Single/52": "4rtejz7nq4kd1de6w8rwh22kpr",
+            "Brackets.Single/26": "4h7kv7nrbykf4khk2pg8d5ph6x",
+            "Brackets.Single/24": "4p5d11qd0d7bmcy5da6hr78ptg",
+            "Brackets.Single/12": "49btzrr4m74ft2t7fkz80ak1ta",
+            "Brackets.Single/4": "4f6nnvwx69d5n28f17wxp18cz5",
+            "Brackets.Single/2": "4pkaqq86t2mve141wxhsvp280r",
+            "Brackets.Married/52": "4smp3a4x88zzyftkhqwxpmebwv",
+            "Brackets.Married/26": "4w5m7y2d8dn9nwndtb41nmhjzp",
+            "Brackets.Married/24": "4e95ma3gevp806ewjvgg20mqck",
+            "Brackets.Married/12": "47brm5emv4ygzj8d4r2hw2pr2k",
+            "Brackets.Married/4": "4anvptm5jm9f3nhr89af4dc2jb",
+            "Brackets.Married/2": "4wjc3n8s01c3gg7103zpg010xb"
+          },
+          "Parameters": {
+            "Allowance": 2510,
+            "MinimumCheckRate": 1.5,
+            "MinimumShare": 50,
+            "MinimumAllowances": 1,
+            "MinimumAllowances.Married": 2,
+            "Allowance/52": 48.27,
+            "Allowance/26": 96.54,
+            "Allowance/24": 104.58,
+            "Allowance/12": 209.17,
+            "Allowance/4": 627.5,
+            "Allowance/2": 1255
+          },
+          "SourceId": "us-ne-ciren-2027",
+          "SourcePage": "2, 9-10, 12-13",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

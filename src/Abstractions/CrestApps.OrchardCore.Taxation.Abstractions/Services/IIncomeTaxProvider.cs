@@ -142,6 +142,46 @@ public sealed class IncomeTaxRequest
     /// </summary>
     public IDictionary<string, IncomeTaxToDate> TaxesToDate { get; set; } = new Dictionary<string, IncomeTaxToDate>(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Gets or sets the part of <see cref="SupplementalIncome"/> of each kind that may have a rate of its own, by the kind
+    /// and then by the tax category.
+    /// </summary>
+    public IDictionary<string, IDictionary<string, decimal>> SupplementalIncomeByKind { get; set; } = new Dictionary<string, IDictionary<string, decimal>>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets where the work of the period was done, with each place's part of it; empty when it was all done at
+    /// <see cref="WorkJurisdictions"/>.
+    /// </summary>
+    public IList<IncomeTaxPlace> Places { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the hours worked in the period, for taxes on hours, or <see langword="null"/> when they aren't known.
+    /// </summary>
+    public decimal? Hours { get; set; }
+
+    /// <summary>
+    /// Gets or sets the state whose unemployment insurance covers the person, or <see langword="null"/> to go by where
+    /// they live and work.
+    /// </summary>
+    public string UnemploymentJurisdiction { get; set; }
+
+    /// <summary>
+    /// Gets or sets what is known of the payer on the pay date: how many people it employs in a place and its approved
+    /// private plans.
+    /// </summary>
+    public IncomeTaxPayerFacts PayerFacts { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the codes and programs the person is exempt from, such as long-term care insurance of their own.
+    /// </summary>
+    public IList<string> ExemptPrograms { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the year's payments are taxed from the first one, whatever a rule's
+    /// <see cref="IncomeTaxRule.PaymentThreshold"/>.
+    /// </summary>
+    public bool PaymentThresholdReached { get; set; }
+
     /// <summary>Gets or sets the currency of the amounts.</summary>
     public string Currency { get; set; }
 
@@ -152,6 +192,53 @@ public sealed class IncomeTaxRequest
     /// <returns>The totals.</returns>
     public IncomeTaxToDate ToDate(string taxCode)
         => taxCode is not null && TaxesToDate.TryGetValue(taxCode, out var totals) && totals is not null ? totals : new IncomeTaxToDate();
+}
+
+/// <summary>
+/// A place a period's work was done.
+/// </summary>
+public sealed class IncomeTaxPlace
+{
+    /// <summary>
+    /// Gets or sets the jurisdictions of the place, from the country down.
+    /// </summary>
+    public IList<string> Jurisdictions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the part of the period's pay earned there, from 0 to 1.
+    /// </summary>
+    public decimal Share { get; set; }
+
+    /// <summary>
+    /// Gets or sets the hours worked there, or <see langword="null"/>.
+    /// </summary>
+    public decimal? Hours { get; set; }
+}
+
+/// <summary>
+/// What is known of a payer, for rules that go by its size or its plans.
+/// </summary>
+public sealed class IncomeTaxPayerFacts
+{
+    /// <summary>
+    /// Gets or sets how many people the payer employs, by jurisdiction; a rule reads its own, else its country's.
+    /// </summary>
+    public IDictionary<string, int> Employees { get; set; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets the programs an approved private plan of the payer replaces.
+    /// </summary>
+    public IList<string> PrivatePlans { get; set; } = [];
+
+    /// <summary>
+    /// Gets how many people the payer employs for a jurisdiction, or <see langword="null"/> when it isn't known.
+    /// </summary>
+    /// <param name="jurisdiction">The jurisdiction.</param>
+    /// <returns>The number.</returns>
+    public int? EmployeesIn(string jurisdiction)
+        => jurisdiction is null || Employees is null
+            ? null
+            : Employees.TryGetValue(jurisdiction, out var count) || Employees.TryGetValue(jurisdiction.Split('-')[0], out count) ? count : null;
 }
 
 /// <summary>
@@ -194,6 +281,12 @@ public sealed class IncomeTaxElection
     /// <summary>Gets or sets the jurisdiction.</summary>
     public string Jurisdiction { get; set; }
 
+    /// <summary>
+    /// Gets or sets the first day the election applies, or <see langword="null"/> when it isn't known. A claim to be exempt
+    /// that lasts for a year ends by it.
+    /// </summary>
+    public DateOnly? EffectiveFrom { get; set; }
+
     /// <summary>Gets or sets the values, by field name.</summary>
     public Dictionary<string, string> Values { get; set; } = new(StringComparer.Ordinal);
 
@@ -219,6 +312,11 @@ public sealed class IncomeTaxToDate
 
     /// <summary>Gets or sets the income taxed by earlier payments of this pay period.</summary>
     public decimal PeriodTaxableIncome { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tax of the earlier payments of the same period.
+    /// </summary>
+    public decimal PeriodTax { get; set; }
 
     /// <summary>Gets or sets the part of <see cref="PeriodTaxableIncome"/> withheld on at a flat supplemental rate.</summary>
     public decimal PeriodFlatIncome { get; set; }
@@ -266,6 +364,17 @@ public sealed class IncomeTaxLine
 
     /// <summary>Gets or sets who pays.</summary>
     public IncomeTaxPayer Payer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the income the tax is on before any wage base, threshold or exemption: what an agency calls the total
+    /// or subject wages.
+    /// </summary>
+    public decimal SubjectIncome { get; set; }
+
+    /// <summary>
+    /// Gets or sets the code of the local place whose rate was used, such as a county's, or <see langword="null"/>.
+    /// </summary>
+    public string LocalCode { get; set; }
 
     /// <summary>Gets or sets the income the tax was worked out on.</summary>
     public decimal TaxableIncome { get; set; }

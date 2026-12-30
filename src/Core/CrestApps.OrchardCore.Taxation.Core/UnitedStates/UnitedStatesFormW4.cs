@@ -23,6 +23,12 @@ public static class UnitedStatesIncomeTax
     /// </summary>
     public const string StateCertificateMethod = "UnitedStatesStateCertificate";
 
+    /// <summary>
+    /// The name of the withholding method of a state's formula, with every amount as data
+    /// (<see cref="UnitedStatesStateFormulaWithholdingMethod"/>).
+    /// </summary>
+    public const string StateFormulaMethod = "UnitedStatesStateFormula";
+
     /// <summary>The election fields of Form W-4.</summary>
     public static class Fields
     {
@@ -87,6 +93,12 @@ public static class UnitedStatesIncomeTax
     /// later), from the year's publication.
     /// </summary>
     public const string NonresidentAlienAddition = "NonresidentAlienAddition";
+
+    /// <summary>
+    /// The amount added to a year of wages of a nonresident alien whose Form W-4 is from 2019 or earlier and who was first
+    /// paid before 2020.
+    /// </summary>
+    public const string NonresidentAlienAdditionOlderForm = "NonresidentAlienAddition.2019";
 }
 
 /// <summary>
@@ -126,6 +138,9 @@ public static class UnitedStatesElectionFields
         var set = new ElectionFieldSet
         {
             Jurisdiction = UnitedStatesIncomeTax.Jurisdiction,
+
+            // Publication 15: a claim made for a year holds through February 15 of the next one.
+            ExemptionEnds = (2, 15),
             DisplayName = LocalizationSource.Create("Form W-4 (federal withholding)", typeof(UnitedStatesElectionFields)),
         };
 
@@ -188,6 +203,7 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
         new(UnitedStatesIncomeTax.AdjustmentMarriedFilingJointly, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Line 1g adjustment, married filing jointly")),
         new(UnitedStatesIncomeTax.Adjustment, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Line 1g adjustment, other statuses")),
         new(UnitedStatesIncomeTax.NonresidentAlienAddition, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("Amount added to a nonresident alien's year of wages"), Required: false),
+        new(UnitedStatesIncomeTax.NonresidentAlienAdditionOlderForm, LocalizationSource.Create<UnitedStatesFormW4WithholdingMethod>("The same, with a form from 2019 or earlier"), Required: false),
     ];
 
     /// <inheritdoc />
@@ -219,11 +235,17 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
 
         if (context.Value(UnitedStatesIncomeTax.Fields.FormYear) == "2019")
         {
+            // The amount a nonresident alien with an older form has added to the wages (Publication 15-T, table 1).
+            if (context.Value(UnitedStatesIncomeTax.Fields.NonresidentAlien) == "true")
+            {
+                annual += Math.Max(0, context.Parameter(UnitedStatesIncomeTax.NonresidentAlienAdditionOlderForm));
+            }
+
             // Lines 1j to 1l: the allowances, on the standard table of single or married.
             var allowances = Math.Max(0, context.Amount(UnitedStatesIncomeTax.Fields.Allowances)) * (context.Rule.AllowanceAmount ?? 0);
             var table = status == UnitedStatesIncomeTax.FilingStatuses.MarriedFilingJointly ? status : UnitedStatesIncomeTax.FilingStatuses.Single;
 
-            return Math.Max(0, await context.ComputeTableAsync(table, Math.Max(0, annual - allowances), cancellationToken) / periods);
+            return Math.Max(0, await context.AmountAtAsync(table, Math.Max(0, annual - allowances), cancellationToken) / periods);
         }
 
         var multipleJobs = context.Value(UnitedStatesIncomeTax.Fields.MultipleJobs) == "true";
@@ -244,7 +266,7 @@ public sealed class UnitedStatesFormW4WithholdingMethod : IIncomeTaxWithholdingM
         }
 
         // Step 2: the tentative withholding for a period; step 3: less the credits for a period.
-        var tentative = await context.ComputeTableAsync(multipleJobs ? status + UnitedStatesIncomeTax.MultipleJobsSuffix : status, Math.Max(0, annual), cancellationToken) / periods;
+        var tentative = await context.AmountAtAsync(multipleJobs ? status + UnitedStatesIncomeTax.MultipleJobsSuffix : status, Math.Max(0, annual), cancellationToken) / periods;
         var credits = Math.Max(0, context.Amount(UnitedStatesIncomeTax.Fields.Dependents)) / periods;
 
         return Math.Max(0, tentative - credits);

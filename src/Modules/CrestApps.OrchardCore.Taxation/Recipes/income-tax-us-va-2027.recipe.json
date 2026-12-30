@@ -1,0 +1,100 @@
+{
+  "name": "IncomeTaxUnitedStatesVirginia2027",
+  "displayName": "United States Income Tax: Virginia for 2027",
+  "description": "Adds Virginia's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-VA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "virginia"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "44q1q41cgajdxcy9e2nxcd8ak0",
+          "Name": "Virginia income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3000,
+              "Rate": 0.02,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3000,
+              "Maximum": 5000,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 5000,
+              "Maximum": 17000,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 17000,
+              "Maximum": null,
+              "Rate": 0.0575,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4neekta7g3bjcmda9een5gw1mv",
+          "TaxCode": "US-VA-SIT",
+          "Name": "Virginia income tax",
+          "Jurisdiction": "US-VA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "SupplementalRate": 5.75,
+          "Tables": {
+            "Brackets": "44q1q41cgajdxcy9e2nxcd8ak0"
+          },
+          "Parameters": {
+            "StandardDeduction": 9200,
+            "Allowance:Exemptions": 930,
+            "Allowance:SpecialExemptions": 800
+          },
+          "SourceId": "us-va-tables-2027",
+          "SourcePage": "1-2",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

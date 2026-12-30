@@ -1,0 +1,39 @@
+page,code,county,rate,status,over
+2,01,Allegany County,0.032,,
+2,02,Anne Arundel County,0.027,single,0
+2,02,Anne Arundel County,0.0294,single,50000
+2,02,Anne Arundel County,0.032,single,400000
+2,02,Anne Arundel County,0.027,joint,0
+2,02,Anne Arundel County,0.0294,joint,75000
+2,02,Anne Arundel County,0.032,joint,480000
+2,03,Baltimore County,0.032,,
+2,04,Baltimore City,0.032,,
+2,05,Calvert County,0.032,,
+2,06,Caroline County,0.032,,
+2,07,Carroll County,0.0303,,
+2,08,Cecil County,0.0272,,
+2,09,Charles County,0.0303,,
+2,10,Dorchester County,0.033,,
+2,11,Frederick County,0.0225,single,0
+2,11,Frederick County,0.0275,single,25000
+2,11,Frederick County,0.0296,single,50000
+2,11,Frederick County,0.032,single,150000
+2,11,Frederick County,0.0225,joint,0
+2,11,Frederick County,0.0275,joint,25000
+2,11,Frederick County,0.0296,joint,100000
+2,11,Frederick County,0.032,joint,250000
+2,12,Garrett County,0.0265,,
+2,13,Harford County,0.0306,,
+2,14,Howard County,0.032,,
+2,15,Kent County,0.033,,
+2,16,Montgomery County,0.027,any,0
+2,16,Montgomery County,0.03,any,50000
+2,16,Montgomery County,0.033,any,150000
+2,17,Prince George’s County,0.032,,
+2,18,Queen Anne’s County,0.032,,
+2,19,St. Mary’s County,0.032,,
+2,20,Somerset County,0.032,,
+2,21,Talbot County,0.024,,
+2,22,Washington County,0.0295,,
+2,23,Wicomico County,0.032,,
+2,24,Worcester County,0.0225,,

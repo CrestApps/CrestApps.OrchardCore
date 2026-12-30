@@ -1,0 +1,38 @@
+{
+  "jurisdiction": "US-UT",
+  "status": "unavailable",
+  "gaps": [
+    "No figure is recorded. tax.utah.gov refuses automated requests, so its Publication 14 (https://tax.utah.gov/form-pubs/pub-14 and https://files.tax.utah.gov/tax/forms/pubs/pub-14.pdf) was not asked for again.",
+    "The only official copy found elsewhere is on the State's public notice site, https://www.utah.gov/pmn/files/1422167.pdf. This session's network settings do not allow www.utah.gov, so it was not read. By its search text it is a draft ('Rev. 4/26', 'DRAFT 4/2/26') with tables for pay periods beginning on or after June 1, 2026; a draft would not be enough evidence anyway without the final edition.",
+    "To read in the final edition: the tables in effect before June 1, 2026 and those from that date, the rate, the base allowance and its phase-out, and whether a 2027 edition exists.",
+    "To fill this in, someone has to download Publication 14 in a browser."
+  ],
+  "sources": [],
+  "incomeTax": [],
+  "certificate": {
+    "form": "Federal Form W-4",
+    "edition": null,
+    "source": null,
+    "fields": [],
+    "exemptRule": null,
+    "note": "To be confirmed in Publication 14."
+  },
+  "residency": {
+    "nonresidents": null,
+    "reciprocity": [],
+    "residentCredit": null,
+    "convenience": null
+  },
+  "pretax": null,
+  "returns": {
+    "forms": [],
+    "w2": null
+  },
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

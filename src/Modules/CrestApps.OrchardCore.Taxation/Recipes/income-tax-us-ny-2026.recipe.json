@@ -1,0 +1,497 @@
+{
+  "name": "IncomeTaxUnitedStatesNewYork2026",
+  "displayName": "United States Income Tax: New York for 2026",
+  "description": "Adds New York's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NY. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "new york"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4sdp3tbyxsjgs8xfgsmr6qjgqt",
+          "Name": "New York income tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8500,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8500,
+              "Maximum": 11700,
+              "Rate": 0.044,
+              "FixedAmount": 0,
+              "BaseAmount": 332
+            },
+            {
+              "Minimum": 11700,
+              "Maximum": 13900,
+              "Rate": 0.0515,
+              "FixedAmount": 0,
+              "BaseAmount": 472
+            },
+            {
+              "Minimum": 13900,
+              "Maximum": 80650,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 586
+            },
+            {
+              "Minimum": 80650,
+              "Maximum": 96800,
+              "Rate": 0.059,
+              "FixedAmount": 0,
+              "BaseAmount": 4190
+            },
+            {
+              "Minimum": 96800,
+              "Maximum": 107650,
+              "Rate": 0.0703,
+              "FixedAmount": 0,
+              "BaseAmount": 5143
+            },
+            {
+              "Minimum": 107650,
+              "Maximum": 157650,
+              "Rate": 0.0753,
+              "FixedAmount": 0,
+              "BaseAmount": 5906
+            },
+            {
+              "Minimum": 157650,
+              "Maximum": 215400,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 9673
+            },
+            {
+              "Minimum": 215400,
+              "Maximum": 265400,
+              "Rate": 0.1144,
+              "FixedAmount": 0,
+              "BaseAmount": 13369
+            },
+            {
+              "Minimum": 265400,
+              "Maximum": 1077550,
+              "Rate": 0.0735,
+              "FixedAmount": 0,
+              "BaseAmount": 19091
+            },
+            {
+              "Minimum": 1077550,
+              "Maximum": 5000000,
+              "Rate": 0.1045,
+              "FixedAmount": 0,
+              "BaseAmount": 112603.975
+            },
+            {
+              "Minimum": 5000000,
+              "Maximum": 25000000,
+              "Rate": 0.111,
+              "FixedAmount": 0,
+              "BaseAmount": 555000
+            },
+            {
+              "Minimum": 25000000,
+              "Maximum": null,
+              "Rate": 0.117,
+              "FixedAmount": 0,
+              "BaseAmount": 2925000
+            }
+          ]
+        },
+        {
+          "ItemId": "4nj2f0j08aw6xva9wwkmaygvpn",
+          "Name": "New York income tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8500,
+              "Rate": 0.039,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8500,
+              "Maximum": 11700,
+              "Rate": 0.044,
+              "FixedAmount": 0,
+              "BaseAmount": 332
+            },
+            {
+              "Minimum": 11700,
+              "Maximum": 13900,
+              "Rate": 0.0515,
+              "FixedAmount": 0,
+              "BaseAmount": 472
+            },
+            {
+              "Minimum": 13900,
+              "Maximum": 80650,
+              "Rate": 0.054,
+              "FixedAmount": 0,
+              "BaseAmount": 586
+            },
+            {
+              "Minimum": 80650,
+              "Maximum": 96800,
+              "Rate": 0.059,
+              "FixedAmount": 0,
+              "BaseAmount": 4190
+            },
+            {
+              "Minimum": 96800,
+              "Maximum": 107650,
+              "Rate": 0.0657,
+              "FixedAmount": 0,
+              "BaseAmount": 5143
+            },
+            {
+              "Minimum": 107650,
+              "Maximum": 157650,
+              "Rate": 0.0707,
+              "FixedAmount": 0,
+              "BaseAmount": 5855
+            },
+            {
+              "Minimum": 157650,
+              "Maximum": 211550,
+              "Rate": 0.0801,
+              "FixedAmount": 0,
+              "BaseAmount": 9388
+            },
+            {
+              "Minimum": 211550,
+              "Maximum": 323200,
+              "Rate": 0.064,
+              "FixedAmount": 0,
+              "BaseAmount": 13708
+            },
+            {
+              "Minimum": 323200,
+              "Maximum": 373200,
+              "Rate": 0.1349,
+              "FixedAmount": 0,
+              "BaseAmount": 20854
+            },
+            {
+              "Minimum": 373200,
+              "Maximum": 1077550,
+              "Rate": 0.0735,
+              "FixedAmount": 0,
+              "BaseAmount": 27600
+            },
+            {
+              "Minimum": 1077550,
+              "Maximum": 2155350,
+              "Rate": 0.0765,
+              "FixedAmount": 0,
+              "BaseAmount": 79369
+            },
+            {
+              "Minimum": 2155350,
+              "Maximum": 5000000,
+              "Rate": 0.1045,
+              "FixedAmount": 0,
+              "BaseAmount": 225234.075
+            },
+            {
+              "Minimum": 5000000,
+              "Maximum": 25000000,
+              "Rate": 0.111,
+              "FixedAmount": 0,
+              "BaseAmount": 555000
+            },
+            {
+              "Minimum": 25000000,
+              "Maximum": null,
+              "Rate": 0.117,
+              "FixedAmount": 0,
+              "BaseAmount": 2925000
+            }
+          ]
+        },
+        {
+          "ItemId": "4t9zt2pb6cyvtqs66gp05hjjma",
+          "Name": "New York City resident tax 2026-01-01 Brackets.Single",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8000,
+              "Rate": 0.0205,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8000,
+              "Maximum": 8700,
+              "Rate": 0.028,
+              "FixedAmount": 0,
+              "BaseAmount": 164
+            },
+            {
+              "Minimum": 8700,
+              "Maximum": 15000,
+              "Rate": 0.0325,
+              "FixedAmount": 0,
+              "BaseAmount": 184
+            },
+            {
+              "Minimum": 15000,
+              "Maximum": 25000,
+              "Rate": 0.0395,
+              "FixedAmount": 0,
+              "BaseAmount": 388
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 60000,
+              "Rate": 0.0415,
+              "FixedAmount": 0,
+              "BaseAmount": 783
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": null,
+              "Rate": 0.0425,
+              "FixedAmount": 0,
+              "BaseAmount": 2236
+            }
+          ]
+        },
+        {
+          "ItemId": "435vadkye08021mrj4p01ssg4f",
+          "Name": "New York City resident tax 2026-01-01 Brackets.Married",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 8000,
+              "Rate": 0.0205,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 8000,
+              "Maximum": 8700,
+              "Rate": 0.028,
+              "FixedAmount": 0,
+              "BaseAmount": 164
+            },
+            {
+              "Minimum": 8700,
+              "Maximum": 15000,
+              "Rate": 0.0325,
+              "FixedAmount": 0,
+              "BaseAmount": 184
+            },
+            {
+              "Minimum": 15000,
+              "Maximum": 25000,
+              "Rate": 0.0395,
+              "FixedAmount": 0,
+              "BaseAmount": 388
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 60000,
+              "Rate": 0.0415,
+              "FixedAmount": 0,
+              "BaseAmount": 783
+            },
+            {
+              "Minimum": 60000,
+              "Maximum": null,
+              "Rate": 0.0425,
+              "FixedAmount": 0,
+              "BaseAmount": 2236
+            }
+          ]
+        },
+        {
+          "ItemId": "4fh46dt93320atawytyrerw0tc",
+          "Name": "Yonkers nonresident earnings tax 2026-01-01 StandardDeduction",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 4000,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 4000,
+              "Maximum": 10000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 3000
+            },
+            {
+              "Minimum": 10000.01,
+              "Maximum": 20000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 2000
+            },
+            {
+              "Minimum": 20000.01,
+              "Maximum": 30000.01,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 1000
+            },
+            {
+              "Minimum": 30000.01,
+              "Maximum": null,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "4wrksq5z22fsdfr8c017zhpvez",
+          "TaxCode": "US-NY-SIT",
+          "Name": "New York income tax",
+          "Jurisdiction": "US-NY",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "SupplementalRate": 11.7,
+          "Tables": {
+            "Brackets.Single": "4sdp3tbyxsjgs8xfgsmr6qjgqt",
+            "Brackets.Married": "4nj2f0j08aw6xva9wwkmaygvpn"
+          },
+          "Parameters": {
+            "StandardDeduction.Single": 7400,
+            "StandardDeduction.Married": 7950,
+            "Allowance": 1000
+          },
+          "SourceId": "us-ny-nys50t-nys-2026",
+          "SourcePage": "14, 17, 19, 22",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4ra7xsyrbqsnbstmc1m840wwr0",
+          "TaxCode": "US-NY-NYC-RIT",
+          "Name": "New York City resident tax",
+          "Jurisdiction": "US-NY-NYC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ElectionsFrom": "US-NY",
+          "CollectedBy": "US-NY",
+          "Residency": "Resident",
+          "SupplementalRate": 4.25,
+          "Tables": {
+            "Brackets.Single": "4t9zt2pb6cyvtqs66gp05hjjma",
+            "Brackets.Married": "435vadkye08021mrj4p01ssg4f"
+          },
+          "Parameters": {
+            "StandardDeduction.Single": 5000,
+            "StandardDeduction.Married": 5500,
+            "Allowance": 1000
+          },
+          "SourceId": "us-ny-nyc-nys50t-nyc-2026",
+          "SourcePage": "24-26",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "47w7ea7vkehtjss3jjd01xes4x",
+          "TaxCode": "US-NY-YON-RIT",
+          "Name": "Yonkers resident tax",
+          "Jurisdiction": "US-NY-YONKERS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "CollectedBy": "US-NY",
+          "Residency": "Resident",
+          "ShareOfTaxCode": "US-NY-SIT",
+          "ShareMultiplier": 0.1675,
+          "SourceId": "us-ny-yonkers-nys50t-y-2026",
+          "SourcePage": "14, 16-17, 19, 22, 25",
+          "Evidence": "Compared"
+        },
+        {
+          "ItemId": "42526qvknrvkj6rff3zeqt2k6z",
+          "TaxCode": "US-NY-YON-NET",
+          "Name": "Yonkers nonresident earnings tax",
+          "Jurisdiction": "US-NY-YONKERS",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "CollectedBy": "US-NY",
+          "Residency": "Nonresident",
+          "SupplementalRate": 0.5,
+          "Tables": {
+            "StandardDeduction": "4fh46dt93320atawytyrerw0tc"
+          },
+          "Parameters": {
+            "Rate": 0.5,
+            "NoTaxThreshold": 3999.99
+          },
+          "SourceId": "us-ny-yonkers-nys50t-y-2026",
+          "SourcePage": "14, 16-17, 19, 22, 25",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

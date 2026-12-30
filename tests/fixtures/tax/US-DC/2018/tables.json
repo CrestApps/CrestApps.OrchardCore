@@ -1,0 +1,8 @@
+{
+  "source": "us-dc-fr230-2018",
+  "cells": 7436,
+  "wageInBracket": "middle",
+  "rounding": "Ten cents; not stated",
+  "page": 16,
+  "notes": "HISTORICAL: the 2018 edition, the last one the agency published as far as we found. Its rates ended with 2021 and its allowance with 2018. Do not use it for 2026 or 2027. PDF pages 16 to 35, all pay periods; one table for all statuses (the headings name single and joint for daily to semimonthly, and married separate for monthly, but the percentage tables are the same for every status), stored as status \"all\". Empty cells after the last printed amount are stored as 0. Two rows are printed empty and are left out: semimonthly 440-460 (p. 28) and monthly 540-560 (p. 32). The rows \"& over\" are left out. The weekly, semimonthly and monthly tables use 7% above 40,000 a year although the percentage page prints 6.5%."
+}

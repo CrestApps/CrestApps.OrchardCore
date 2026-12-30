@@ -1,0 +1,1734 @@
+{
+  "jurisdiction": "US-NM",
+  "status": "partial",
+  "gaps": [
+    "2027 edition of FYI-104: not found. The 2026 file is https://realfile.tax.newmexico.gov/FYI-104%202026.pdf; the same name with 2027 (and three other spellings) answers 404 on 2026-12-30. The Department's own file list (the widget on its forms page) runs on prod.realfile.rtsclients.com, which the network settings block, so a 2027 file under another name cannot be ruled out",
+    "Mid-2026 change: no revision was found. The file served on 2026-12-30 was last changed on 2025-11-20 (the server's Last-Modified date), says REV. 11/2025 and 'For wages paid on or after January 1, 2026'. The hint came from a USDA National Finance Center bulletin (pay period 11), which could not be opened; it is consistent with that payroll office applying the January tables late, but this is not confirmed",
+    "Semimonthly table, p. 6: the 'Not over' line prints 304 / 608 / 456 while the first bracket starts at 335 / 671 / 503. The first bracket agrees with the annual table divided by 24 (8,050 / 24 = 335.4), so the 'Not over' line looks like a leftover; wages between the two figures fall on no line. Withholding is 0 there under both readings",
+    "The workers' compensation fee is read from the page; its split was not checked against another document"
+  ],
+  "sources": [
+    {
+      "id": "us-nm-wwt-page",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "Withholding Tax and Workers Compensation (web page)",
+      "edition": "read 2026-12-29",
+      "url": "https://www.tax.newmexico.gov/businesses/withholding-tax-and-workers-compensation/",
+      "sha256": "8f9e59c8f1cf5b13b05c6cf8c4ab1a60bd5a94e550538797297dbcecee392ea4",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nm-tap-faq-2026",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "TAP FAQs on WWT & WWC",
+      "edition": "May 2026",
+      "url": "https://www.tax.newmexico.gov/individuals/wp-content/uploads/sites/5/2026/05/TAP-FAQs-on-Workers-Compensation-Fee-Return-and-Employees-Quarterly-Wage-and-Withholding-Report.pdf",
+      "sha256": "f9bf5e0372e3d1829ba803275f31c5f98b50949e2301be49873c5ee014b6f6b4",
+      "fetched": "2026-12-29",
+      "pages": 3,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nm-fyi104-2026",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "FYI-104, New Mexico Withholding Tax",
+      "edition": "Effective January 1, 2026 (REV. 11/2025)",
+      "url": "https://realfile.tax.newmexico.gov/FYI-104%202026.pdf",
+      "sha256": "400f141e3cc28d352712cd0cb94f80d7c2dc1c40463fcdcf31561247b5889a82",
+      "fetched": "2026-12-30",
+      "pages": 10,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nm-fyi330-2026",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "FYI-330, Income and Withholding Information Returns and Filing Methods",
+      "edition": "as served 2026-12-29 (file dated 2026-11-09)",
+      "url": "https://realfile.tax.newmexico.gov/FYI-330.pdf",
+      "sha256": "f1341a549a1632c340fddaab22cc968ac16d8325a8fd820bebde2616fe7b4eda",
+      "fetched": "2026-12-29",
+      "pages": 7,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-nm-fyi104-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "steps": [
+        "Take the taxable wages of the pay period. No allowance amount is subtracted: the tables already hold the standard deduction and withholding allowances were removed from the method [p. 2]",
+        "Choose the table of the payroll period and the column of the filing status: single, married or head of household [p. 2, 5-8]",
+        "Find the line where the wages are over the lower limit but not over the upper limit; tax = the line's fixed amount + its rate x (wages - lower limit) [p. 3, 5-8]",
+        "Add any extra amount the employee asked for on the W-4 kept for New Mexico [p. 3]",
+        "No withholding is required if the total withholding for an employee during any one month is less than one dollar [p. 2]"
+      ],
+      "statuses": [
+        "single",
+        "married",
+        "head-of-household"
+      ],
+      "figures": {
+        "periodTables": {
+          "value": {
+            "weekly": {
+              "single": [
+                {
+                  "over": 155,
+                  "to": 261,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 261,
+                  "to": 395,
+                  "base": 1.59,
+                  "rate": 0.032
+                },
+                {
+                  "over": 395,
+                  "to": 472,
+                  "base": 5.89,
+                  "rate": 0.032
+                },
+                {
+                  "over": 472,
+                  "to": 645,
+                  "base": 8.36,
+                  "rate": 0.043
+                },
+                {
+                  "over": 645,
+                  "to": 799,
+                  "base": 15.8,
+                  "rate": 0.043
+                },
+                {
+                  "over": 799,
+                  "to": 1126,
+                  "base": 22.41,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1126,
+                  "to": 1434,
+                  "base": 37.78,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1434,
+                  "to": 4193,
+                  "base": 52.24,
+                  "rate": 0.049
+                },
+                {
+                  "over": 4193,
+                  "to": null,
+                  "base": 187.46,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 310,
+                  "to": 463,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 463,
+                  "to": 617,
+                  "base": 2.31,
+                  "rate": 0.032
+                },
+                {
+                  "over": 617,
+                  "to": 790,
+                  "base": 7.23,
+                  "rate": 0.032
+                },
+                {
+                  "over": 790,
+                  "to": 1098,
+                  "base": 12.77,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1098,
+                  "to": 1271,
+                  "base": 26,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1271,
+                  "to": 1963,
+                  "base": 33.44,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1963,
+                  "to": 2233,
+                  "base": 65.98,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2233,
+                  "to": 6367,
+                  "base": 78.63,
+                  "rate": 0.049
+                },
+                {
+                  "over": 6367,
+                  "to": null,
+                  "base": 281.23,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 232,
+                  "to": 386,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 386,
+                  "to": 540,
+                  "base": 2.31,
+                  "rate": 0.032
+                },
+                {
+                  "over": 540,
+                  "to": 713,
+                  "base": 7.23,
+                  "rate": 0.032
+                },
+                {
+                  "over": 713,
+                  "to": 1021,
+                  "base": 12.77,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1021,
+                  "to": 1194,
+                  "base": 26,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1194,
+                  "to": 1886,
+                  "base": 33.44,
+                  "rate": 0.047
+                },
+                {
+                  "over": 1886,
+                  "to": 2155,
+                  "base": 65.98,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2155,
+                  "to": 6290,
+                  "base": 78.63,
+                  "rate": 0.049
+                },
+                {
+                  "over": 6290,
+                  "to": null,
+                  "base": 281.23,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "biweekly": {
+              "single": [
+                {
+                  "over": 310,
+                  "to": 521,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 521,
+                  "to": 790,
+                  "base": 3.17,
+                  "rate": 0.032
+                },
+                {
+                  "over": 790,
+                  "to": 944,
+                  "base": 11.79,
+                  "rate": 0.032
+                },
+                {
+                  "over": 944,
+                  "to": 1290,
+                  "base": 16.71,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1290,
+                  "to": 1598,
+                  "base": 31.6,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1598,
+                  "to": 2252,
+                  "base": 44.83,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2252,
+                  "to": 2867,
+                  "base": 75.56,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2867,
+                  "to": 8387,
+                  "base": 104.48,
+                  "rate": 0.049
+                },
+                {
+                  "over": 8387,
+                  "to": null,
+                  "base": 374.92,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 619,
+                  "to": 927,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 927,
+                  "to": 1235,
+                  "base": 4.62,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1235,
+                  "to": 1581,
+                  "base": 14.46,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1581,
+                  "to": 2196,
+                  "base": 25.54,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2196,
+                  "to": 2542,
+                  "base": 52,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2542,
+                  "to": 3927,
+                  "base": 66.88,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3927,
+                  "to": 4465,
+                  "base": 131.96,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4465,
+                  "to": 12735,
+                  "base": 157.27,
+                  "rate": 0.049
+                },
+                {
+                  "over": 12735,
+                  "to": null,
+                  "base": 562.46,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 464,
+                  "to": 772,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 772,
+                  "to": 1080,
+                  "base": 4.62,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1080,
+                  "to": 1426,
+                  "base": 14.46,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1426,
+                  "to": 2041,
+                  "base": 25.54,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2041,
+                  "to": 2388,
+                  "base": 52,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2388,
+                  "to": 3772,
+                  "base": 66.88,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3772,
+                  "to": 4311,
+                  "base": 131.96,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4311,
+                  "to": 12580,
+                  "base": 157.27,
+                  "rate": 0.049
+                },
+                {
+                  "over": 12580,
+                  "to": null,
+                  "base": 562.46,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "semimonthly": {
+              "single": [
+                {
+                  "over": 335,
+                  "to": 565,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 565,
+                  "to": 856,
+                  "base": 3.44,
+                  "rate": 0.032
+                },
+                {
+                  "over": 856,
+                  "to": 1023,
+                  "base": 12.77,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1023,
+                  "to": 1398,
+                  "base": 18.1,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1398,
+                  "to": 1731,
+                  "base": 34.23,
+                  "rate": 0.043
+                },
+                {
+                  "over": 1731,
+                  "to": 2440,
+                  "base": 48.56,
+                  "rate": 0.047
+                },
+                {
+                  "over": 2440,
+                  "to": 3106,
+                  "base": 81.85,
+                  "rate": 0.047
+                },
+                {
+                  "over": 3106,
+                  "to": 9085,
+                  "base": 113.19,
+                  "rate": 0.049
+                },
+                {
+                  "over": 9085,
+                  "to": null,
+                  "base": 406.17,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 671,
+                  "to": 1004,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 1004,
+                  "to": 1338,
+                  "base": 5,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1338,
+                  "to": 1713,
+                  "base": 15.67,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1713,
+                  "to": 2379,
+                  "base": 27.67,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2379,
+                  "to": 2754,
+                  "base": 56.33,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2754,
+                  "to": 4254,
+                  "base": 72.46,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4254,
+                  "to": 4838,
+                  "base": 142.96,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4838,
+                  "to": 13796,
+                  "base": 170.38,
+                  "rate": 0.049
+                },
+                {
+                  "over": 13796,
+                  "to": null,
+                  "base": 609.33,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 503,
+                  "to": 836,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 836,
+                  "to": 1170,
+                  "base": 5,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1170,
+                  "to": 1545,
+                  "base": 15.67,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1545,
+                  "to": 2211,
+                  "base": 27.67,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2211,
+                  "to": 2586,
+                  "base": 56.33,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2586,
+                  "to": 4086,
+                  "base": 72.46,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4086,
+                  "to": 4670,
+                  "base": 142.96,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4670,
+                  "to": 13628,
+                  "base": 170.38,
+                  "rate": 0.049
+                },
+                {
+                  "over": 13628,
+                  "to": null,
+                  "base": 609.33,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "monthly": {
+              "single": [
+                {
+                  "over": 671,
+                  "to": 1129,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 1129,
+                  "to": 1713,
+                  "base": 6.88,
+                  "rate": 0.032
+                },
+                {
+                  "over": 1713,
+                  "to": 2046,
+                  "base": 25.54,
+                  "rate": 0.032
+                },
+                {
+                  "over": 2046,
+                  "to": 2796,
+                  "base": 36.21,
+                  "rate": 0.043
+                },
+                {
+                  "over": 2796,
+                  "to": 3463,
+                  "base": 68.46,
+                  "rate": 0.043
+                },
+                {
+                  "over": 3463,
+                  "to": 4879,
+                  "base": 97.13,
+                  "rate": 0.047
+                },
+                {
+                  "over": 4879,
+                  "to": 6213,
+                  "base": 163.71,
+                  "rate": 0.047
+                },
+                {
+                  "over": 6213,
+                  "to": 18171,
+                  "base": 226.38,
+                  "rate": 0.049
+                },
+                {
+                  "over": 18171,
+                  "to": null,
+                  "base": 812.33,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 1342,
+                  "to": 2008,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 2008,
+                  "to": 2675,
+                  "base": 10,
+                  "rate": 0.032
+                },
+                {
+                  "over": 2675,
+                  "to": 3425,
+                  "base": 31.33,
+                  "rate": 0.032
+                },
+                {
+                  "over": 3425,
+                  "to": 4758,
+                  "base": 55.33,
+                  "rate": 0.043
+                },
+                {
+                  "over": 4758,
+                  "to": 5508,
+                  "base": 112.67,
+                  "rate": 0.043
+                },
+                {
+                  "over": 5508,
+                  "to": 8508,
+                  "base": 144.92,
+                  "rate": 0.047
+                },
+                {
+                  "over": 8508,
+                  "to": 9675,
+                  "base": 285.92,
+                  "rate": 0.047
+                },
+                {
+                  "over": 9675,
+                  "to": 27592,
+                  "base": 340.75,
+                  "rate": 0.049
+                },
+                {
+                  "over": 27592,
+                  "to": null,
+                  "base": 1218.67,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 1006,
+                  "to": 1673,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 1673,
+                  "to": 2340,
+                  "base": 10,
+                  "rate": 0.032
+                },
+                {
+                  "over": 2340,
+                  "to": 3090,
+                  "base": 31.33,
+                  "rate": 0.032
+                },
+                {
+                  "over": 3090,
+                  "to": 4423,
+                  "base": 55.33,
+                  "rate": 0.043
+                },
+                {
+                  "over": 4423,
+                  "to": 5173,
+                  "base": 112.67,
+                  "rate": 0.043
+                },
+                {
+                  "over": 5173,
+                  "to": 8173,
+                  "base": 144.92,
+                  "rate": 0.047
+                },
+                {
+                  "over": 8173,
+                  "to": 9340,
+                  "base": 285.92,
+                  "rate": 0.047
+                },
+                {
+                  "over": 9340,
+                  "to": 27256,
+                  "base": 340.75,
+                  "rate": 0.049
+                },
+                {
+                  "over": 27256,
+                  "to": null,
+                  "base": 1218.67,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "quarterly": {
+              "single": [
+                {
+                  "over": 2013,
+                  "to": 3388,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 3388,
+                  "to": 5138,
+                  "base": 20.63,
+                  "rate": 0.032
+                },
+                {
+                  "over": 5138,
+                  "to": 6138,
+                  "base": 76.63,
+                  "rate": 0.032
+                },
+                {
+                  "over": 6138,
+                  "to": 8388,
+                  "base": 108.63,
+                  "rate": 0.043
+                },
+                {
+                  "over": 8388,
+                  "to": 10388,
+                  "base": 205.38,
+                  "rate": 0.043
+                },
+                {
+                  "over": 10388,
+                  "to": 14638,
+                  "base": 291.38,
+                  "rate": 0.047
+                },
+                {
+                  "over": 14638,
+                  "to": 18638,
+                  "base": 491.13,
+                  "rate": 0.047
+                },
+                {
+                  "over": 18638,
+                  "to": 54513,
+                  "base": 679.13,
+                  "rate": 0.049
+                },
+                {
+                  "over": 54513,
+                  "to": null,
+                  "base": 2437,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 4025,
+                  "to": 6025,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 6025,
+                  "to": 8025,
+                  "base": 30,
+                  "rate": 0.032
+                },
+                {
+                  "over": 8025,
+                  "to": 10275,
+                  "base": 94,
+                  "rate": 0.032
+                },
+                {
+                  "over": 10275,
+                  "to": 14275,
+                  "base": 166,
+                  "rate": 0.043
+                },
+                {
+                  "over": 14275,
+                  "to": 16525,
+                  "base": 338,
+                  "rate": 0.043
+                },
+                {
+                  "over": 16525,
+                  "to": 25525,
+                  "base": 434.75,
+                  "rate": 0.047
+                },
+                {
+                  "over": 25525,
+                  "to": 29025,
+                  "base": 857.75,
+                  "rate": 0.047
+                },
+                {
+                  "over": 29025,
+                  "to": 82775,
+                  "base": 1022.25,
+                  "rate": 0.049
+                },
+                {
+                  "over": 82775,
+                  "to": null,
+                  "base": 3656,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 3019,
+                  "to": 5019,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 5019,
+                  "to": 7019,
+                  "base": 30,
+                  "rate": 0.032
+                },
+                {
+                  "over": 7019,
+                  "to": 9269,
+                  "base": 94,
+                  "rate": 0.032
+                },
+                {
+                  "over": 9269,
+                  "to": 13269,
+                  "base": 166,
+                  "rate": 0.043
+                },
+                {
+                  "over": 13269,
+                  "to": 15519,
+                  "base": 338,
+                  "rate": 0.043
+                },
+                {
+                  "over": 15519,
+                  "to": 24519,
+                  "base": 434.75,
+                  "rate": 0.047
+                },
+                {
+                  "over": 24519,
+                  "to": 28019,
+                  "base": 857.75,
+                  "rate": 0.047
+                },
+                {
+                  "over": 28019,
+                  "to": 81769,
+                  "base": 1022.25,
+                  "rate": 0.049
+                },
+                {
+                  "over": 81769,
+                  "to": null,
+                  "base": 3656,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "semiannual": {
+              "single": [
+                {
+                  "over": 4025,
+                  "to": 6775,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 6775,
+                  "to": 10275,
+                  "base": 41.25,
+                  "rate": 0.032
+                },
+                {
+                  "over": 10275,
+                  "to": 12275,
+                  "base": 153.25,
+                  "rate": 0.032
+                },
+                {
+                  "over": 12275,
+                  "to": 16775,
+                  "base": 217.25,
+                  "rate": 0.043
+                },
+                {
+                  "over": 16775,
+                  "to": 20775,
+                  "base": 410.75,
+                  "rate": 0.043
+                },
+                {
+                  "over": 20775,
+                  "to": 29275,
+                  "base": 582.75,
+                  "rate": 0.047
+                },
+                {
+                  "over": 29275,
+                  "to": 37275,
+                  "base": 982.25,
+                  "rate": 0.047
+                },
+                {
+                  "over": 37275,
+                  "to": 109025,
+                  "base": 1358.25,
+                  "rate": 0.049
+                },
+                {
+                  "over": 109025,
+                  "to": null,
+                  "base": 4874,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 8050,
+                  "to": 12050,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 12050,
+                  "to": 16050,
+                  "base": 60,
+                  "rate": 0.032
+                },
+                {
+                  "over": 16050,
+                  "to": 20550,
+                  "base": 188,
+                  "rate": 0.032
+                },
+                {
+                  "over": 20550,
+                  "to": 28550,
+                  "base": 332,
+                  "rate": 0.043
+                },
+                {
+                  "over": 28550,
+                  "to": 33050,
+                  "base": 676,
+                  "rate": 0.043
+                },
+                {
+                  "over": 33050,
+                  "to": 51050,
+                  "base": 869.5,
+                  "rate": 0.047
+                },
+                {
+                  "over": 51050,
+                  "to": 58050,
+                  "base": 1715.5,
+                  "rate": 0.047
+                },
+                {
+                  "over": 58050,
+                  "to": 165550,
+                  "base": 2044.5,
+                  "rate": 0.049
+                },
+                {
+                  "over": 165550,
+                  "to": null,
+                  "base": 7312,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 6038,
+                  "to": 10038,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 10038,
+                  "to": 14038,
+                  "base": 60,
+                  "rate": 0.032
+                },
+                {
+                  "over": 14038,
+                  "to": 18538,
+                  "base": 188,
+                  "rate": 0.032
+                },
+                {
+                  "over": 18538,
+                  "to": 26538,
+                  "base": 332,
+                  "rate": 0.043
+                },
+                {
+                  "over": 26538,
+                  "to": 31038,
+                  "base": 676,
+                  "rate": 0.043
+                },
+                {
+                  "over": 31038,
+                  "to": 49038,
+                  "base": 869.5,
+                  "rate": 0.047
+                },
+                {
+                  "over": 49038,
+                  "to": 56038,
+                  "base": 1715.5,
+                  "rate": 0.047
+                },
+                {
+                  "over": 56038,
+                  "to": 163538,
+                  "base": 2044.5,
+                  "rate": 0.049
+                },
+                {
+                  "over": 163538,
+                  "to": null,
+                  "base": 7312,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "annual": {
+              "single": [
+                {
+                  "over": 8050,
+                  "to": 13550,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 13550,
+                  "to": 20550,
+                  "base": 82.5,
+                  "rate": 0.032
+                },
+                {
+                  "over": 20550,
+                  "to": 24550,
+                  "base": 306.5,
+                  "rate": 0.032
+                },
+                {
+                  "over": 24550,
+                  "to": 33550,
+                  "base": 434.5,
+                  "rate": 0.043
+                },
+                {
+                  "over": 33550,
+                  "to": 41550,
+                  "base": 821.5,
+                  "rate": 0.043
+                },
+                {
+                  "over": 41550,
+                  "to": 58550,
+                  "base": 1165.5,
+                  "rate": 0.047
+                },
+                {
+                  "over": 58550,
+                  "to": 74550,
+                  "base": 1964.5,
+                  "rate": 0.047
+                },
+                {
+                  "over": 74550,
+                  "to": 218050,
+                  "base": 2716.5,
+                  "rate": 0.049
+                },
+                {
+                  "over": 218050,
+                  "to": null,
+                  "base": 9748,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 16100,
+                  "to": 24100,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 24100,
+                  "to": 32100,
+                  "base": 120,
+                  "rate": 0.032
+                },
+                {
+                  "over": 32100,
+                  "to": 41100,
+                  "base": 376,
+                  "rate": 0.032
+                },
+                {
+                  "over": 41100,
+                  "to": 57100,
+                  "base": 664,
+                  "rate": 0.043
+                },
+                {
+                  "over": 57100,
+                  "to": 66100,
+                  "base": 1352,
+                  "rate": 0.043
+                },
+                {
+                  "over": 66100,
+                  "to": 102100,
+                  "base": 1739,
+                  "rate": 0.047
+                },
+                {
+                  "over": 102100,
+                  "to": 116100,
+                  "base": 3431,
+                  "rate": 0.047
+                },
+                {
+                  "over": 116100,
+                  "to": 331100,
+                  "base": 4089,
+                  "rate": 0.049
+                },
+                {
+                  "over": 331100,
+                  "to": null,
+                  "base": 14624,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 12075,
+                  "to": 20075,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 20075,
+                  "to": 28075,
+                  "base": 120,
+                  "rate": 0.032
+                },
+                {
+                  "over": 28075,
+                  "to": 37075,
+                  "base": 376,
+                  "rate": 0.032
+                },
+                {
+                  "over": 37075,
+                  "to": 53075,
+                  "base": 664,
+                  "rate": 0.043
+                },
+                {
+                  "over": 53075,
+                  "to": 62075,
+                  "base": 1352,
+                  "rate": 0.043
+                },
+                {
+                  "over": 62075,
+                  "to": 98075,
+                  "base": 1739,
+                  "rate": 0.047
+                },
+                {
+                  "over": 98075,
+                  "to": 112075,
+                  "base": 3431,
+                  "rate": 0.047
+                },
+                {
+                  "over": 112075,
+                  "to": 327075,
+                  "base": 4089,
+                  "rate": 0.049
+                },
+                {
+                  "over": 327075,
+                  "to": null,
+                  "base": 14624,
+                  "rate": 0.059
+                }
+              ]
+            },
+            "daily": {
+              "single": [
+                {
+                  "over": 31,
+                  "to": 52.1,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 52.1,
+                  "to": 79,
+                  "base": 0.32,
+                  "rate": 0.032
+                },
+                {
+                  "over": 79,
+                  "to": 94.4,
+                  "base": 1.18,
+                  "rate": 0.032
+                },
+                {
+                  "over": 94.4,
+                  "to": 129,
+                  "base": 1.67,
+                  "rate": 0.043
+                },
+                {
+                  "over": 129,
+                  "to": 159.8,
+                  "base": 3.16,
+                  "rate": 0.043
+                },
+                {
+                  "over": 159.8,
+                  "to": 225.2,
+                  "base": 4.48,
+                  "rate": 0.047
+                },
+                {
+                  "over": 225.2,
+                  "to": 286.7,
+                  "base": 7.56,
+                  "rate": 0.047
+                },
+                {
+                  "over": 286.7,
+                  "to": 838.7,
+                  "base": 10.45,
+                  "rate": 0.049
+                },
+                {
+                  "over": 838.7,
+                  "to": null,
+                  "base": 37.49,
+                  "rate": 0.059
+                }
+              ],
+              "married": [
+                {
+                  "over": 61.9,
+                  "to": 92.7,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 92.7,
+                  "to": 123.5,
+                  "base": 0.46,
+                  "rate": 0.032
+                },
+                {
+                  "over": 123.5,
+                  "to": 158.1,
+                  "base": 1.45,
+                  "rate": 0.032
+                },
+                {
+                  "over": 158.1,
+                  "to": 219.6,
+                  "base": 2.55,
+                  "rate": 0.043
+                },
+                {
+                  "over": 219.6,
+                  "to": 254.2,
+                  "base": 5.2,
+                  "rate": 0.043
+                },
+                {
+                  "over": 254.2,
+                  "to": 392.7,
+                  "base": 6.69,
+                  "rate": 0.047
+                },
+                {
+                  "over": 392.7,
+                  "to": 446.5,
+                  "base": 13.2,
+                  "rate": 0.047
+                },
+                {
+                  "over": 446.5,
+                  "to": 1273.5,
+                  "base": 15.73,
+                  "rate": 0.049
+                },
+                {
+                  "over": 1273.5,
+                  "to": null,
+                  "base": 56.25,
+                  "rate": 0.059
+                }
+              ],
+              "head-of-household": [
+                {
+                  "over": 46.4,
+                  "to": 77.2,
+                  "base": 0,
+                  "rate": 0.015
+                },
+                {
+                  "over": 77.2,
+                  "to": 108,
+                  "base": 0.46,
+                  "rate": 0.032
+                },
+                {
+                  "over": 108,
+                  "to": 142.6,
+                  "base": 1.45,
+                  "rate": 0.032
+                },
+                {
+                  "over": 142.6,
+                  "to": 204.1,
+                  "base": 2.55,
+                  "rate": 0.043
+                },
+                {
+                  "over": 204.1,
+                  "to": 238.8,
+                  "base": 5.2,
+                  "rate": 0.043
+                },
+                {
+                  "over": 238.8,
+                  "to": 377.2,
+                  "base": 6.69,
+                  "rate": 0.047
+                },
+                {
+                  "over": 377.2,
+                  "to": 431.1,
+                  "base": 13.2,
+                  "rate": 0.047
+                },
+                {
+                  "over": 431.1,
+                  "to": 1258,
+                  "base": 15.73,
+                  "rate": 0.049
+                },
+                {
+                  "over": 1258,
+                  "to": null,
+                  "base": 56.25,
+                  "rate": 0.059
+                }
+              ]
+            }
+          },
+          "page": "5-8",
+          "pages": {
+            "weekly": 5,
+            "biweekly": 5,
+            "semimonthly": 6,
+            "monthly": 6,
+            "quarterly": 7,
+            "semiannual": 7,
+            "annual": 8,
+            "daily": 8
+          },
+          "note": "over, to, base and rate as printed for each payroll period; the daily table is also the miscellaneous period table (Table 8)"
+        },
+        "minimumMonthlyWithholding": {
+          "value": 1.0,
+          "page": 2
+        },
+        "nonresidentDaysExempt": {
+          "value": 15,
+          "page": 2,
+          "note": "No withholding is required from a nonresident who works in New Mexico for 15 or fewer days in the calendar year"
+        },
+        "supplementalRate": {
+          "value": 0.059,
+          "page": 4
+        },
+        "gamblingRate": {
+          "value": 0.06,
+          "page": 3
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 8050,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 13550,
+            "rate": 0.032,
+            "base": 82.5
+          },
+          {
+            "over": 20550,
+            "rate": 0.032,
+            "base": 306.5
+          },
+          {
+            "over": 24550,
+            "rate": 0.043,
+            "base": 434.5
+          },
+          {
+            "over": 33550,
+            "rate": 0.043,
+            "base": 821.5
+          },
+          {
+            "over": 41550,
+            "rate": 0.047,
+            "base": 1165.5
+          },
+          {
+            "over": 58550,
+            "rate": 0.047,
+            "base": 1964.5
+          },
+          {
+            "over": 74550,
+            "rate": 0.049,
+            "base": 2716.5
+          },
+          {
+            "over": 218050,
+            "rate": 0.059,
+            "base": 9748
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 16100,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 24100,
+            "rate": 0.032,
+            "base": 120
+          },
+          {
+            "over": 32100,
+            "rate": 0.032,
+            "base": 376
+          },
+          {
+            "over": 41100,
+            "rate": 0.043,
+            "base": 664
+          },
+          {
+            "over": 57100,
+            "rate": 0.043,
+            "base": 1352
+          },
+          {
+            "over": 66100,
+            "rate": 0.047,
+            "base": 1739
+          },
+          {
+            "over": 102100,
+            "rate": 0.047,
+            "base": 3431
+          },
+          {
+            "over": 116100,
+            "rate": 0.049,
+            "base": 4089
+          },
+          {
+            "over": 331100,
+            "rate": 0.059,
+            "base": 14624
+          }
+        ],
+        "head-of-household": [
+          {
+            "over": 0,
+            "rate": 0
+          },
+          {
+            "over": 12075,
+            "rate": 0.015,
+            "base": 0
+          },
+          {
+            "over": 20075,
+            "rate": 0.032,
+            "base": 120
+          },
+          {
+            "over": 28075,
+            "rate": 0.032,
+            "base": 376
+          },
+          {
+            "over": 37075,
+            "rate": 0.043,
+            "base": 664
+          },
+          {
+            "over": 53075,
+            "rate": 0.043,
+            "base": 1352
+          },
+          {
+            "over": 62075,
+            "rate": 0.047,
+            "base": 1739
+          },
+          {
+            "over": 98075,
+            "rate": 0.047,
+            "base": 3431
+          },
+          {
+            "over": 112075,
+            "rate": 0.049,
+            "base": 4089
+          },
+          {
+            "over": 327075,
+            "rate": 0.059,
+            "base": 14624
+          }
+        ],
+        "_page": 8,
+        "_note": "Annual table (Table 7) on wages before the standard deduction. The Department prints a separate table per period, rounded; use periodTables to reproduce it to the cent"
+      },
+      "noCertificate": "Not stated in FYI-104. It relies on the federal Form W-4 and the federal rules [p. 2]",
+      "supplemental": "Use the method used for federal withholding; if federal tax is withheld at a flat percent, withhold a flat 5.9% [p. 4]. For overtime and bonuses paid apart from normal wages the Department recommends Table 8 (daily or miscellaneous) [p. 4]",
+      "rounding": "No rule stated; the example is to the cent [p. 3]",
+      "extraNotes": [
+        "A married employee who chose withholding at the higher single rate for federal purposes uses the single table for New Mexico [p. 4]",
+        "If the cumulative method is used for federal withholding it may be used for the state [p. 3, 4]",
+        "Table 7 divided by the number of periods (daily 260), thresholds to the dollar (daily to 0.10), gives the other tables; see check for the lines where it does not"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "Federal Form W-4; a second copy marked \"For New Mexico State Withholding Only\" may be kept for the state (not mandatory)",
+    "edition": null,
+    "source": "us-nm-fyi104-2026",
+    "fields": [
+      {
+        "name": "FilingStatus",
+        "label": "Filing status of the federal Form W-4 (single, married, head of household)",
+        "kind": "choice",
+        "values": [
+          "single",
+          "married",
+          "head-of-household"
+        ]
+      },
+      {
+        "name": "ExtraWithholding",
+        "label": "Additional withholding for New Mexico each pay period",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "Income exempt from New Mexico tax: the guide says to follow Step 4(c) of the federal W-4",
+        "kind": "bool",
+        "values": []
+      }
+    ],
+    "exemptRule": "No end date stated [p. 2]"
+  },
+  "residency": {
+    "nonresidents": "Withhold only on wages earned in New Mexico; not required for a nonresident who works in the state 15 or fewer days in the calendar year [p. 2]. Not withheld: a member of a New Mexico tribe on wages earned on the lands where the member is enrolled and lives; active-duty military pay; the spouse of a service member who keeps the out-of-state residence [p. 4]",
+    "reciprocity": [],
+    "residentCredit": "Withhold from all wages of a resident wherever the work is done [p. 2]. If another state taxes the wages, New Mexico gives a credit on the return and New Mexico withholding can be reduced or eliminated; the employee indicates this on the W-4 for New Mexico [p. 4]",
+    "convenience": null
+  },
+  "pretax": "Not listed. The only item named: amounts exempt under a medical care savings account program reduce the New Mexico taxable wages [p. 3]",
+  "returns": {
+    "forms": [
+      "TRD-41414, Wage Withholding Tax Return: electronic filing and payment required [FAQ p. 2]",
+      "TRD-41409, Non-Wage Withholding Tax Return: electronic [FAQ p. 2]",
+      "TRD-41431, Workers' Compensation Fee Return and Employees' Quarterly Wage and Withholding Report, from the period beginning 2026-01-01: quarterly, due the 25th of the month after the quarter, electronic; Schedule A lists the employees [FAQ p. 1]",
+      "RPD-41072, Annual Summary of Withholding Tax: optional, not filed [FYI-104 p. 4]"
+    ],
+    "w2": "Forms W-2 are filed electronically by the last day of January, through the Combined Federal/State Filing Program or TAP [FYI-104 p. 3; FYI-330]"
+  },
+  "otherWageTaxes": [
+    {
+      "name": "Workers' compensation fee",
+      "source": "us-nm-wwt-page",
+      "amounts": {
+        "employer": [
+          {
+            "effectiveFrom": "2025-07-01",
+            "value": 2.55
+          },
+          {
+            "effectiveFrom": "2028-07-01",
+            "value": 2.68
+          },
+          {
+            "effectiveFrom": "2033-07-01",
+            "value": 2.8
+          }
+        ],
+        "employee": [
+          {
+            "effectiveFrom": "2025-07-01",
+            "value": 2.25
+          },
+          {
+            "effectiveFrom": "2028-07-01",
+            "value": 2.38
+          },
+          {
+            "effectiveFrom": "2033-07-01",
+            "value": 2.5
+          }
+        ]
+      },
+      "note": "Section 52-5-19 NMSA 1978. The page lists employer and employee amounts by date; it does not say \"per quarter\" next to them, the return is quarterly"
+    }
+  ],
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 1,
+    "matchedExamples": 1,
+    "differences": [
+      "No wage bracket tables are published; the percentage tables are recorded as printed. 432 of 432 thresholds and fixed amounts equal the annual table divided by the periods; the rest:",
+      "semimonthly single: 'Not over' line prints 304, first bracket starts at 335 [p. 6]",
+      "semimonthly married: 'Not over' line prints 608, first bracket starts at 671 [p. 6]",
+      "semimonthly head-of-household: 'Not over' line prints 456, first bracket starts at 503 [p. 6]"
+    ]
+  }
+}

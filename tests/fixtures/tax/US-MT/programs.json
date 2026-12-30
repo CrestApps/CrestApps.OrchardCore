@@ -1,0 +1,191 @@
+{
+  "jurisdiction": "US-MT",
+  "sources": [
+    {
+      "id": "us-mt-rates-2026",
+      "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+      "title": "Unemployment insurance contribution taxable wage base and rates for 2026",
+      "edition": "2026",
+      "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/rate-insert.pdf",
+      "sha256": "da35682033adef2ce3fd92e00abcc35b79566c30dc5457cc8d57bfd72d543167",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-mt-rates-2027",
+      "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+      "title": "Unemployment insurance contribution taxable wage base and rates for 2027",
+      "edition": "2027",
+      "url": "https://uid.dli.mt.gov/_docs/contributions-bureau/Rate-Explanation.pdf",
+      "sha256": "6427bed92fa4621e28de66bfc18c64061bbc5d82ecbedacad895d54398293f66",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-mt-efile",
+      "agency": "Montana Department of Labor and Industry, Unemployment Insurance Division",
+      "title": "Montana UI Contributions E-Filing Handbook",
+      "edition": "undated",
+      "url": "https://uid.dli.mt.gov/_docs/eServices/efiling-handbook.pdf",
+      "sha256": "812bd293dcbaf2efeb18ee9648a0fe13fecf020d38b61eef268e843ab57f11f7",
+      "fetched": "2026-12-30",
+      "pages": 41,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [],
+  "unemployment": {
+    "agency": "Montana Department of Labor and Industry",
+    "years": {
+      "2026": {
+        "wageBase": 47300,
+        "source": "us-mt-rates-2026",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "Assigned by industry (newEmployerRatesByIndustry), from 1.00% to 2.00%. Schedule 1 is in effect. The Administrative Fund Tax is added to it.",
+        "ratePage": 2,
+        "newEmployerRatesByIndustry": [
+          {
+            "group": "A",
+            "industry": "Agriculture, Forestry, Hunting & Fishing",
+            "rate": 0.013
+          },
+          {
+            "group": "B",
+            "industry": "Mining",
+            "rate": 0.013
+          },
+          {
+            "group": "C",
+            "industry": "Construction",
+            "rate": 0.02
+          },
+          {
+            "group": "D",
+            "industry": "Manufacturing",
+            "rate": 0.01
+          },
+          {
+            "group": "E",
+            "industry": "Utilities, Transportation, Warehousing",
+            "rate": 0.01
+          },
+          {
+            "group": "F",
+            "industry": "Wholesale Trade",
+            "rate": 0.01
+          },
+          {
+            "group": "G",
+            "industry": "Retail Trade",
+            "rate": 0.01
+          },
+          {
+            "group": "H",
+            "industry": "Finance, Insurance, & Real Estate",
+            "rate": 0.01
+          },
+          {
+            "group": "I",
+            "industry": "Services",
+            "rate": 0.011
+          },
+          {
+            "group": "K",
+            "industry": "Unclassified Establishments",
+            "rate": 0.02
+          }
+        ]
+      },
+      "2027": {
+        "wageBase": 49600,
+        "source": "us-mt-rates-2027",
+        "page": 1,
+        "newEmployerRate": null,
+        "rateNote": "Assigned by industry (newEmployerRatesByIndustry), from 1.00% to 1.80%. Schedule 1 is in effect. The Administrative Fund Tax is added to it.",
+        "ratePage": 2,
+        "newEmployerRatesByIndustry": [
+          {
+            "group": "A",
+            "industry": "Agriculture, Forestry, Hunting & Fishing",
+            "rate": 0.011
+          },
+          {
+            "group": "B",
+            "industry": "Mining",
+            "rate": 0.012
+          },
+          {
+            "group": "C",
+            "industry": "Construction",
+            "rate": 0.018
+          },
+          {
+            "group": "D",
+            "industry": "Manufacturing",
+            "rate": 0.01
+          },
+          {
+            "group": "E",
+            "industry": "Utilities, Transportation, Warehousing",
+            "rate": 0.01
+          },
+          {
+            "group": "F",
+            "industry": "Wholesale Trade",
+            "rate": 0.01
+          },
+          {
+            "group": "G",
+            "industry": "Retail Trade",
+            "rate": 0.01
+          },
+          {
+            "group": "H",
+            "industry": "Finance, Insurance, & Real Estate",
+            "rate": 0.01
+          },
+          {
+            "group": "I",
+            "industry": "Services",
+            "rate": 0.01
+          },
+          {
+            "group": "K",
+            "industry": "Unclassified Establishments",
+            "rate": 0.018
+          }
+        ]
+      }
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Administrative Fund Tax",
+        "code": "AFT",
+        "rate": 0.0018,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-mt-rates-2027",
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.0018,
+          "2027": 0.0018
+        },
+        "rateEligibleClasses1And2": 0.0013,
+        "note": "All employers pay it. 0.13% for employers in eligible rate classes 1 and 2, 0.18% for everyone else, new employers included."
+      }
+    ]
+  },
+  "programs": [],
+  "wageFile": {
+    "format": "CSV or ICESA",
+    "note": "CSV or ICESA file, or FSET.",
+    "source": "us-mt-efile"
+  }
+}

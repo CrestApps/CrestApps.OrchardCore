@@ -1,0 +1,559 @@
+{
+  "jurisdiction": "US-OR",
+  "status": "complete",
+  "gaps": [
+    "The tables do not print the federal tax built into them; 150-211-602 says they are for employees whose federal withholding uses a Form W-4 of 2019 or earlier with the same status and allowances (see check)",
+    "OR-W-4 instructions (exemption codes and worksheets) were not found; the 2027 OR-W-4 answered not found on 2026-12-29",
+    "The nonresident publication is the 2022 edition",
+    "County and city income taxes (Portland area) are not in these documents"
+  ],
+  "sources": [
+    {
+      "id": "us-or-206-436-2026",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Withholding Tax Formulas, 150-206-436",
+      "edition": "Rev. 12-31-25",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2026.pdf",
+      "sha256": "5beea1190b4072da8fb027d211665a4899ffd43d4488ab9e910bde57261ed37d",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-206-436-2027",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Withholding Tax Formulas, 150-206-436",
+      "edition": "Rev. 12-28-26",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-formulas_206-436_2027.pdf",
+      "sha256": "9b609f85ce74abd8e33b9dd572360857a516961cb948605152164c780dcfbea1",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-206-430-2026",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Withholding Tax Tables, 150-206-430",
+      "edition": "Rev. 12-18-25",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-tables_206-430_2026.pdf",
+      "sha256": "dda4923fd7d00d7abfe14a1929fc96f54044639e820a0a6b6af1465084ab0b03",
+      "fetched": "2026-12-29",
+      "pages": 11,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-206-430-2027",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Withholding Tax Tables, 150-206-430",
+      "edition": "Rev. 12-11-26",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-tax-tables_206-430_2027.pdf",
+      "sha256": "dcaa3700bb8ea7f53cbbae993f2634b3c237753fc3007165e7735533db9d15ec",
+      "fetched": "2026-12-29",
+      "pages": 11,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-or-w-4-2026",
+      "agency": "Oregon Department of Revenue",
+      "title": "Form OR-W-4, Oregon Withholding Statement and Exemption Certificate, 150-101-402",
+      "edition": "2026 (Rev. 07-28-25)",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-or-W-4_101-402_2026.pdf",
+      "sha256": "78108312be71f0d10eddc922fb9e478b40cda60d85bd01f16360e5557c031709",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-206-692",
+      "agency": "Oregon Department of Revenue",
+      "title": "Withholding/Transit Tax Information: Out-of-state/Nonresident Employers, 150-206-692",
+      "edition": "Rev. 02-08-22",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/withholding-transit-tax-non-resident_206-692.pdf",
+      "sha256": "e1b2ffdda1e7854949c3019a9378b45186b1c11ab72f4c0fea265b7827f4b941",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-payroll-page",
+      "agency": "Oregon Department of Revenue",
+      "title": "Withholding and payroll tax (web page)",
+      "edition": "read 2026-12-29",
+      "url": "https://www.oregon.gov/dor/programs/businesses/pages/withholding-and-payroll-tax.aspx",
+      "sha256": "f26c214637f455a73478ff410fddba2d38d47bcdd59642d3167c017a85d9ac88",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-transit-page",
+      "agency": "Oregon Department of Revenue",
+      "title": "Statewide transit tax (web page)",
+      "edition": "read 2026-12-29",
+      "url": "https://www.oregon.gov/dor/programs/businesses/pages/statewide-transit-tax.aspx",
+      "sha256": "d1f2c039a79bd8abc92455746678668adcf254e0a4608ad3af5f14f2649de13a",
+      "fetched": "2026-12-29",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-211-602",
+      "agency": "Oregon Department of Revenue",
+      "title": "Withholding Tax Information (W-4 information), 150-211-602",
+      "edition": "Rev. 02-18-22",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/w-4-information_150-211-602.pdf",
+      "sha256": "e044bc37d5bacb13fed0540fc36d11cca43474f809947c1d6eabb9ee14826d73",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-or-206-436-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Annualize the wages of the pay period and the federal tax withheld [p. 5-6]",
+        "BASE = wages - federal income tax withheld (not over the limit for the wages and status) - standard deduction [p. 5-7]. FICA is not subtracted [p. 8]",
+        "Annual wages up to 50,000: WH = 263 + tax on BASE from the rates - 263 x allowances [p. 6]",
+        "Annual wages of 50,000 or more: the same rates without the 263 at the start; allowances = 0 for single over 100,000 and married over 200,000 [p. 7]",
+        "A negative result is zero [p. 8]. Divide by 12, 24, 26, 52 or 260 [p. 6-7]"
+      ],
+      "statuses": [
+        "single (fewer than 3 allowances)",
+        "married, or single with 3 or more allowances"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": {
+            "single": 2910,
+            "married": 5820,
+            "singleThreeOrMoreAllowances": 5820
+          },
+          "page": "6-8"
+        },
+        "allowanceCredit": {
+          "value": 263,
+          "page": "6-7"
+        },
+        "baseAmountUpTo50000": {
+          "value": 263,
+          "page": 6
+        },
+        "printedTaxAtBracketStart": {
+          "page": "6-7",
+          "upTo50000": {
+            "single": {
+              "0": 263,
+              "4550": 479,
+              "11400": 941
+            },
+            "married": {
+              "0": 263,
+              "9100": 695,
+              "22800": 1620
+            }
+          },
+          "from50000": {
+            "single": {
+              "11400": 678,
+              "125000": 10618
+            },
+            "married": {
+              "22800": 1357,
+              "250000": 21237
+            }
+          }
+        },
+        "federalTaxLimit": {
+          "page": "6-7",
+          "value": {
+            "single": [
+              {
+                "wagesFrom": 0,
+                "limit": 8750
+              },
+              {
+                "wagesFrom": 125000,
+                "limit": 7000
+              },
+              {
+                "wagesFrom": 130000,
+                "limit": 5250
+              },
+              {
+                "wagesFrom": 135000,
+                "limit": 3500
+              },
+              {
+                "wagesFrom": 140000,
+                "limit": 1750
+              },
+              {
+                "wagesFrom": 145000,
+                "limit": 0
+              }
+            ],
+            "married": [
+              {
+                "wagesFrom": 0,
+                "limit": 8750
+              },
+              {
+                "wagesFrom": 250000,
+                "limit": 7000
+              },
+              {
+                "wagesFrom": 260000,
+                "limit": 5250
+              },
+              {
+                "wagesFrom": 270000,
+                "limit": 3500
+              },
+              {
+                "wagesFrom": 280000,
+                "limit": 1750
+              },
+              {
+                "wagesFrom": 290000,
+                "limit": 0
+              }
+            ]
+          }
+        },
+        "noAllowancesOver": {
+          "value": {
+            "single": 100000,
+            "married": 200000
+          },
+          "page": 7
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.0475
+          },
+          {
+            "over": 4550,
+            "rate": 0.0675
+          },
+          {
+            "over": 11400,
+            "rate": 0.0875
+          },
+          {
+            "over": 125000,
+            "rate": 0.099
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.0475
+          },
+          {
+            "over": 9100,
+            "rate": 0.0675
+          },
+          {
+            "over": 22800,
+            "rate": 0.0875
+          },
+          {
+            "over": 250000,
+            "rate": 0.099
+          }
+        ],
+        "_page": "6-7"
+      },
+      "noCertificate": "8% of wages until the employee gives a withholding statement or exemption certificate (HB 2119, 2019) [p. 2]",
+      "supplemental": "8% flat may be used for supplemental wages paid at a different time than the regular payday [p. 3]",
+      "supplementalRate": 0.08,
+      "rounding": "The tax of the pay period may be rounded to the nearest dollar, not required [p. 4]",
+      "extraNotes": [
+        "Single with 3 or more allowances uses the married deduction and brackets but the single federal tax limits [p. 7-8]",
+        "Married withholding at the higher single rate uses the single limits [p. 8]",
+        "Head of household uses the single deduction [p. 8]",
+        "The printed amounts at the start of a bracket are rounded and are what the formula uses",
+        "The printed lower limits of BASE for wages of 50,000 or more (38,340 and 35,430) are just the lowest possible base",
+        "Text errors in the document: p. 5 says 8,500 for 2025 and p. 8 says 8,500, while the formulas on p. 6-7 use 8,750; example 1 first prints a base of 21,165 and 1,798, then works with 21,090 and 1,789; example 3 uses 5,100, the formula page gives 5,250"
+      ]
+    },
+    {
+      "source": "us-or-206-436-2027",
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31",
+      "steps": [
+        "Annualize the wages of the pay period and the federal tax withheld [p. 5-6]",
+        "BASE = wages - federal income tax withheld (not over the limit for the wages and status) - standard deduction [p. 5-7]. FICA is not subtracted [p. 8]",
+        "Annual wages up to 50,000: WH = 272 + tax on BASE from the rates - 272 x allowances [p. 6]",
+        "Annual wages of 50,000 or more: the same rates without the 272 at the start; allowances = 0 for single over 100,000 and married over 200,000 [p. 7]",
+        "A negative result is zero [p. 8]. Divide by 12, 24, 26, 52 or 260 [p. 6-7]"
+      ],
+      "statuses": [
+        "single (fewer than 3 allowances)",
+        "married, or single with 3 or more allowances"
+      ],
+      "figures": {
+        "standardDeduction": {
+          "value": {
+            "single": 3000,
+            "married": 6000,
+            "singleThreeOrMoreAllowances": 6000
+          },
+          "page": "6-8"
+        },
+        "allowanceCredit": {
+          "value": 272,
+          "page": "6-7"
+        },
+        "baseAmountUpTo50000": {
+          "value": 272,
+          "page": 6
+        },
+        "printedTaxAtBracketStart": {
+          "page": "6-7",
+          "upTo50000": {
+            "single": {
+              "0": 272,
+              "4700": 495,
+              "11750": 971
+            },
+            "married": {
+              "0": 272,
+              "9400": 719,
+              "23500": 1671
+            }
+          },
+          "from50000": {
+            "single": {
+              "11750": 699,
+              "125000": 10608
+            },
+            "married": {
+              "23500": 1399,
+              "250000": 21218
+            }
+          }
+        },
+        "federalTaxLimit": {
+          "page": "6-7",
+          "value": {
+            "single": [
+              {
+                "wagesFrom": 0,
+                "limit": 9000
+              },
+              {
+                "wagesFrom": 125000,
+                "limit": 7200
+              },
+              {
+                "wagesFrom": 130000,
+                "limit": 5400
+              },
+              {
+                "wagesFrom": 135000,
+                "limit": 3600
+              },
+              {
+                "wagesFrom": 140000,
+                "limit": 1800
+              },
+              {
+                "wagesFrom": 145000,
+                "limit": 0
+              }
+            ],
+            "married": [
+              {
+                "wagesFrom": 0,
+                "limit": 9000
+              },
+              {
+                "wagesFrom": 250000,
+                "limit": 7200
+              },
+              {
+                "wagesFrom": 260000,
+                "limit": 5400
+              },
+              {
+                "wagesFrom": 270000,
+                "limit": 3600
+              },
+              {
+                "wagesFrom": 280000,
+                "limit": 1800
+              },
+              {
+                "wagesFrom": 290000,
+                "limit": 0
+              }
+            ]
+          }
+        },
+        "noAllowancesOver": {
+          "value": {
+            "single": 100000,
+            "married": 200000
+          },
+          "page": 7
+        }
+      },
+      "brackets": {
+        "single": [
+          {
+            "over": 0,
+            "rate": 0.0475
+          },
+          {
+            "over": 4700,
+            "rate": 0.0675
+          },
+          {
+            "over": 11750,
+            "rate": 0.0875
+          },
+          {
+            "over": 125000,
+            "rate": 0.099
+          }
+        ],
+        "married": [
+          {
+            "over": 0,
+            "rate": 0.0475
+          },
+          {
+            "over": 9400,
+            "rate": 0.0675
+          },
+          {
+            "over": 23500,
+            "rate": 0.0875
+          },
+          {
+            "over": 250000,
+            "rate": 0.099
+          }
+        ],
+        "_page": "6-7"
+      },
+      "noCertificate": "8% of wages until the employee gives a withholding statement or exemption certificate (HB 2119, 2019) [p. 2]",
+      "supplemental": "8% flat may be used for supplemental wages paid at a different time than the regular payday [p. 3]",
+      "supplementalRate": 0.08,
+      "rounding": "The tax of the pay period may be rounded to the nearest dollar, not required [p. 4]",
+      "extraNotes": [
+        "Single with 3 or more allowances uses the married deduction and brackets but the single federal tax limits [p. 7-8]",
+        "Married withholding at the higher single rate uses the single limits [p. 8]",
+        "Head of household uses the single deduction [p. 8]",
+        "The printed amounts at the start of a bracket are rounded and are what the formula uses",
+        "The printed lower limits of BASE for wages of 50,000 or more (38,000 and 35,000) are just the lowest possible base",
+        "Text errors in the document: p. 5 says the 9,000 limit is for 2026; the formulas on p. 6-7 use it for 2027"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "OR-W-4",
+    "edition": "2026 (Rev. 07-28-25)",
+    "source": "us-or-or-w-4-2026",
+    "fields": [
+      {
+        "name": "WithholdingStatus",
+        "label": "Select one: Single / Married / Married, but withhold at the higher single rate",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married",
+          "Married, but withhold at the higher single rate"
+        ]
+      },
+      {
+        "name": "Allowances",
+        "label": "Allowances (Worksheet A line A5, B line B9 or C line C6)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "Additional amount to withhold from each paycheck (whole dollars)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "ExemptionCode",
+        "label": "Exemption code from the Exemption chart",
+        "kind": "choice",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "Write \"Exempt\"",
+        "kind": "bool",
+        "values": []
+      }
+    ],
+    "exemptRule": "Wages exempt from Oregon tax, or a refund of all Oregon tax last year for no liability and the same expected this year. Expires February 15 of the next year; then 8% until a new certificate [formulas p. 3]. Also 8% when an employee claims exempt for Oregon only [150-211-602 p. 1]",
+    "notes": [
+      "A federal Form W-4 from before 2020 with Oregon-only allowances stays valid until the federal form is revised [formulas p. 2]"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Oregon, unless the Oregon earnings of the year will be less than the standard deduction of the filing status [206-692 p. 1; payroll page]",
+    "reciprocity": [],
+    "residentCredit": "A credit is allowed when two states tax the same income; depending on the home state it reduces the Oregon tax or the home state's [206-692 p. 2]",
+    "convenience": null,
+    "notes": [
+      "The documents name no reciprocal agreement",
+      "Oregon residents working in Oregon: withhold even when they work from home. An employer without employees working in Oregon is asked, not required, to withhold for residents working outside [206-692 p. 1]"
+    ]
+  },
+  "pretax": "Not wages: pre-tax amounts for insurance, section 125 plans, 401(k) and similar retirement plans, health savings accounts [formulas p. 8]",
+  "returns": {
+    "forms": [
+      "Form OQ, quarterly: April 30, July 31, October 31, January 31, also with no payroll [payroll page; formulas p. 4]",
+      "Form WA (agriculture) and Form OA (household), annual [formulas p. 4]; January 31 [tables p. 5]",
+      "Form WR, annual withholding reconciliation: January 31 [payroll page]",
+      "Form 132, employee detail report, with Form OQ [payroll page]",
+      "Payments follow the federal deposit schedule: quarterly under 2,500, monthly, semiweekly, next day from 100,000 [formulas p. 4]"
+    ],
+    "w2": "W-2 and 1099-NEC to the department by January 31 [payroll page]"
+  },
+  "otherTaxes": [
+    {
+      "name": "Statewide transit tax, withheld from the employee",
+      "rate": 0.001,
+      "source": "us-or-transit-page",
+      "effectiveFrom": "2018-07-01",
+      "note": "Wages of Oregon residents wherever worked and of nonresidents for work in Oregon; also for employees exempt from income tax withholding. The page says: \"Please continue to withhold at the rate of one-tenth of 1 percent or .001\""
+    }
+  ],
+  "check": {
+    "cells": 7992,
+    "matched": 5640,
+    "matchedWithTableVariant": 7763,
+    "examples": 16,
+    "matchedExamples": 15,
+    "differences": [
+      "The published formula needs the federal tax withheld, which the tables do not print. 150-211-602 (p. 1) says the tables fit a federal Form W-4 of 2019 or earlier with the same status and allowances. The check used: middle of the bracket, federal tax of the same year under a pre-2020 Form W-4 with the same allowances of 4,300 (single table for \"single\", married table for \"married\" and for three or more allowances), result rounded half up to a dollar.",
+      "2026: 1,928 of 3,996 with the formula as printed; 3,890 when the 263 at the start of the formula is left out. So the 2026 tables do not include that amount and withhold about 263 a year less than the formula.",
+      "2027: 3,712 of 3,996 with the formula as printed; 3,873 when the 272 is left out only while BASE is in the first (4.75%) bracket. So the 2027 tables jump where the second bracket starts (monthly, single, 0 allowances: 14 for 500 to 600, then 42 for 600 to 700).",
+      "The other cells are nearly all 1 dollar off, which fits a slightly different federal tax. The formulas booklet, not the tables, is the reference for a computed amount.",
+      "Example 3 of 2026: printed 5,100, the formula page gives 5,250."
+    ]
+  }
+}

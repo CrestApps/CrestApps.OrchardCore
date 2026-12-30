@@ -1,0 +1,45 @@
+{
+  "jurisdiction": "US-ME",
+  "status": "unavailable",
+  "gaps": [
+    "www.maine.gov refused our automated requests (HTTP 403) on 2026-12-29. We did not work around the refusal, so no document was read and no figure, rule or form field is recorded.",
+    "Search listings show TWO editions for 2026, the second revised in August 2026: get both and their effective dates.",
+    "The revised edition is also on www1.maine.gov, another official host, which this environment does not allow.",
+    "To finish this jurisdiction, a person has to download the documents below in a browser and hand over the PDFs."
+  ],
+  "sources": [],
+  "officialDocumentsNotRead": [
+    {
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2026 (first edition)",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr.pdf"
+    },
+    {
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2026, revised August 2026",
+      "url": "https://www1.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_wh_tab_instr_August2026.pdf"
+    },
+    {
+      "agency": "Maine Revenue Services",
+      "title": "Withholding Tables for Individual Income Tax, 2027",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/27_wh_tab_instr.pdf"
+    },
+    {
+      "agency": "Maine Revenue Services",
+      "title": "Income Tax Withholding FAQ",
+      "url": "https://www.maine.gov/revenue/faq/income-tax-withholding"
+    }
+  ],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

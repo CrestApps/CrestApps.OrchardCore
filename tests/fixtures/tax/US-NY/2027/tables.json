@@ -1,0 +1,99 @@
+{
+  "source": "us-ny-nys50t-nys-2027",
+  "cells": 5274,
+  "wageInBracket": null,
+  "rounding": "not stated; amounts are printed to ten cents",
+  "page": "Method 1",
+  "notes": "wages 'at least' from, 'less than' to. Allowances column 10 is '10 or more'. Cells printed empty are not in the CSV (no tax). The top open row says to use the exact calculation method.",
+  "tables": [
+    {
+      "file": "weekly-single.csv",
+      "pages": null,
+      "rows": 61,
+      "cells": 464,
+      "matched": 464
+    },
+    {
+      "file": "weekly-married.csv",
+      "pages": null,
+      "rows": 61,
+      "cells": 455,
+      "matched": 455
+    },
+    {
+      "file": "biweekly-single.csv",
+      "pages": null,
+      "rows": 61,
+      "cells": 465,
+      "matched": 465
+    },
+    {
+      "file": "biweekly-married.csv",
+      "pages": null,
+      "rows": 59,
+      "cells": 453,
+      "matched": 453
+    },
+    {
+      "file": "semimonthly-single.csv",
+      "pages": null,
+      "rows": 63,
+      "cells": 477,
+      "matched": 477
+    },
+    {
+      "file": "semimonthly-married.csv",
+      "pages": null,
+      "rows": 61,
+      "cells": 464,
+      "matched": 464
+    },
+    {
+      "file": "monthly-single.csv",
+      "pages": null,
+      "rows": 63,
+      "cells": 477,
+      "matched": 477
+    },
+    {
+      "file": "monthly-married.csv",
+      "pages": null,
+      "rows": 60,
+      "cells": 463,
+      "matched": 463
+    },
+    {
+      "file": "daily-single.csv",
+      "pages": null,
+      "rows": 64,
+      "cells": 485,
+      "matched": 485
+    },
+    {
+      "file": "daily-married.csv",
+      "pages": null,
+      "rows": 64,
+      "cells": 471,
+      "matched": 471
+    },
+    {
+      "file": "weekly-net-dollar.csv",
+      "cells": 600,
+      "matched": 600,
+      "pages": null,
+      "note": "dollar to dollar table, single or married: from = to = the net weekly wages AFTER the deduction and exemption allowance, no allowances column"
+    }
+  ],
+  "openRows": {
+    "weekly-single.csv": 650,
+    "weekly-married.csv": 650,
+    "biweekly-single.csv": 1300,
+    "biweekly-married.csv": 1300,
+    "semimonthly-single.csv": 1360,
+    "semimonthly-married.csv": 1360,
+    "monthly-single.csv": 2720,
+    "monthly-married.csv": 2720,
+    "daily-single.csv": 130,
+    "daily-married.csv": 130
+  }
+}

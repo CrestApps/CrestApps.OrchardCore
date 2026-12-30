@@ -1,0 +1,128 @@
+{
+  "jurisdiction": "US-VA",
+  "sources": [
+    {
+      "id": "us-va-faq",
+      "agency": "Virginia Employment Commission",
+      "title": "Employer FAQ (wage base and tax rates)",
+      "edition": "undated web page",
+      "url": "https://www.vec.virginia.gov/faqs?category=employers",
+      "sha256": "5d9d32f0aca182c3266c6b5565ef928ef8d66a442fbfb4f5a93dc4215144316b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-pfml",
+      "agency": "Virginia Employment Commission",
+      "title": "Paid Family and Medical Leave",
+      "edition": "undated web page",
+      "url": "https://www.vec.virginia.gov/pfml",
+      "sha256": "6467f68435032b8e15fad114bd321bfe8ec6c19ebf06ab7532af2dc82f1d55b1",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-pfml-faq",
+      "agency": "Virginia Employment Commission",
+      "title": "Paid Family and Medical Leave FAQs",
+      "edition": "October 2026",
+      "url": "https://www.vec.virginia.gov/pfml-faq",
+      "sha256": "f29edf4f8502d48a3db07d8465610592f3c5b3e927af691c03ed2a2c005f9f3c",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-va-notice-2027",
+      "agency": "Virginia Employment Commission",
+      "title": "2027 Annual Tax Rate Notices are being issued",
+      "edition": "2027",
+      "url": "https://www.vec.virginia.gov/2027-annual-tax-rate-notices-are-being-issued",
+      "sha256": "bc52b194420d8a28be90191f56b49d63bbf64688907cae65119369b5b1d8052b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "gaps": [
+    "The pool cost charge and whether the fund building charge applies, for 2026 and 2027: only on the employer's own rate notice.",
+    "The FAQ carries no year. It is what the agency showed on December 29, 2026, so it fills 2026; nothing read confirms the wage base or the 2.5% for 2027 (the agency is mailing the 2027 notices).",
+    "Paid family and medical leave: no contribution in 2026 or 2027. The 2028 rate is to be set by October 1, 2027.",
+    "The Web Upload layout was not read."
+  ],
+  "unemployment": {
+    "agency": "Virginia Employment Commission",
+    "years": {
+      "2026": {
+        "wageBase": 8000,
+        "source": "us-va-faq",
+        "page": 1,
+        "newEmployerRate": 0.025,
+        "rateNote": "Initial base tax rate, \"plus add-ons\": the pool cost charge and the fund building charge. The page does not give their 2026 amounts. Base rates run from 0.1% to 6.2%."
+      },
+      "2027": null
+    },
+    "employeeShare": null,
+    "surcharges": [
+      {
+        "name": "Fund building charge",
+        "code": "FUND",
+        "rate": null,
+        "rateWhenCharged": 0.002,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-va-faq",
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": null,
+          "2027": null
+        },
+        "note": "Only when the trust fund balance is 50% or less. Whether it applies in 2026 or 2027 was not found, so do not add it without the employer's notice."
+      },
+      {
+        "name": "Pool cost charge",
+        "code": "POOL",
+        "rate": null,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-va-faq",
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": null,
+          "2027": null
+        },
+        "note": "Applied to all employers; the yearly rate is on the employer's notice."
+      }
+    ]
+  },
+  "programs": [
+    {
+      "code": "PFML",
+      "name": "Virginia Paid Family and Medical Leave (contributions start April 1, 2028)",
+      "kind": "leave",
+      "years": {
+        "2026": null,
+        "2027": null
+      },
+      "sizeRules": "Employers with 10 or fewer employees are not required to pay the employer contribution; they still collect and remit the employee's.",
+      "splitRules": "Typically split 50/50 between the employer and the employee. Employers may pay all or part of the employee's contribution (us-va-pfml-faq).",
+      "privatePlan": "",
+      "exemptions": "",
+      "taxableWages": "",
+      "contributionsStart": "2028-04-01",
+      "benefitsStart": "2028-12-01",
+      "source": "us-va-pfml"
+    }
+  ],
+  "wageFile": {
+    "format": "unknown",
+    "note": "Web Upload, eForms or Employer Self Service. The layout was not read.",
+    "source": ""
+  }
+}

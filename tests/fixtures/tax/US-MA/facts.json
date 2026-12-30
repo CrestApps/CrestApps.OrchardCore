@@ -1,0 +1,28 @@
+{
+  "jurisdiction": "US-MA",
+  "status": "unavailable",
+  "gaps": [
+    "www.mass.gov refuses automated requests (reported before this work started, so it was not requested again). No other official address that serves Circular M was found.",
+    "Everything is missing: rate, surtax threshold, exemptions, tables, M-4, returns for 2026 and 2027.",
+    "According to a search result the 2027 Circular M is still a draft dated December 11, 2026; the final one has to be checked."
+  ],
+  "sources": [],
+  "addressesNotRead": [
+    "https://www.mass.gov/doc/massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2026/download",
+    "https://www.mass.gov/doc/draft-massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2027/download",
+    "https://www.mass.gov/info-details/massachusetts-withholding-tax-guide"
+  ],
+  "confirmedByOtherStates": [],
+  "incomeTax": [],
+  "certificate": null,
+  "residency": null,
+  "pretax": null,
+  "returns": null,
+  "check": {
+    "cells": 0,
+    "matched": 0,
+    "examples": 0,
+    "matchedExamples": 0,
+    "differences": []
+  }
+}

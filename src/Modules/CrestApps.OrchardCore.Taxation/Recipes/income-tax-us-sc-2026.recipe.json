@@ -1,0 +1,94 @@
+{
+  "name": "IncomeTaxUnitedStatesSouthCarolina2026",
+  "displayName": "United States Income Tax: South Carolina for 2026",
+  "description": "Adds South Carolina's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-SC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "south carolina"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4hhrgnynh6nxynzg1nw8a4j032",
+          "Name": "South Carolina income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 3640,
+              "Rate": 0,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 3640,
+              "Maximum": 18230,
+              "Rate": 0.03,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 18230,
+              "Maximum": null,
+              "Rate": 0.06,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "44mz9y1wr3j5xhf6gkdnxzhwtm",
+          "TaxCode": "US-SC-SIT",
+          "Name": "South Carolina income tax",
+          "Jurisdiction": "US-SC",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Tables": {
+            "Brackets": "4hhrgnynh6nxynzg1nw8a4j032"
+          },
+          "Parameters": {
+            "Allowance": 5000,
+            "PercentDeduction": 10,
+            "PercentDeductionMaximum": 7500,
+            "PercentDeductionFromAllowances": 1
+          },
+          "SourceId": "us-sc-wh1603f-2026",
+          "SourcePage": "1",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

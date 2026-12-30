@@ -1,0 +1,35 @@
+[
+  {
+    "page": "computing page",
+    "text": "Unmarried employee with four Idaho allowances, percentage computation method",
+    "period": "biweekly",
+    "wages": 1212,
+    "certificate": {
+      "WithholdingStatus": "A",
+      "Allowances": 4
+    },
+    "expected": 31,
+    "intermediate": {
+      "allowanceAmount": 0,
+      "subject": 1212,
+      "threshold": 619
+    }
+  },
+  {
+    "page": "computing page",
+    "text": "Married person with four Idaho allowances, annualized wage method",
+    "period": "weekly",
+    "wages": 1000,
+    "certificate": {
+      "WithholdingStatus": "B",
+      "Allowances": 4
+    },
+    "expected": 20,
+    "intermediate": {
+      "annualWages": 52000,
+      "annualTaxAsPrinted": 1060,
+      "thresholdAsPrinted": 32000,
+      "note": "the chart's threshold is 32200, which gives 1049.40 a year and 20 a week"
+    }
+  }
+]

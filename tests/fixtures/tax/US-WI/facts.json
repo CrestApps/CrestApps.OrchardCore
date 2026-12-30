@@ -1,0 +1,248 @@
+{
+  "jurisdiction": "US-WI",
+  "status": "complete",
+  "gaps": [
+    "No 2027 edition of W-166 was published on 2026-12-29. The Withholding Tax Update of October 2026 says there are no plans to change the withholding rates",
+    "The days in the year for the daily table are not stated; 365 reproduces every cell",
+    "The form WT-4 read is the revision of August 2023; the department's forms page could not be opened to confirm it is the latest (the connection to the site drops often)"
+  ],
+  "sources": [
+    {
+      "id": "us-wi-w166-2026",
+      "agency": "Wisconsin Department of Revenue",
+      "title": "Publication W-166, Withholding Tax Guide, effective for withholding periods beginning on or after January 1, 2022",
+      "edition": "W-166 (1/26)",
+      "url": "https://www.revenue.wi.gov/dor%20publications/pb166.pdf",
+      "sha256": "c400ce62d7a945f111d01f42e541415d27c3cae45eb30f3fbf25ac5220949fb7",
+      "fetched": "2026-12-29",
+      "pages": 63,
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wi-wtu-2026",
+      "agency": "Wisconsin Department of Revenue",
+      "title": "Withholding Tax Update 26-1 (WTU-001)",
+      "edition": "October 2026",
+      "url": "https://www.revenue.wi.gov/WithholdingTaxUpdate/26-1.pdf",
+      "sha256": "5927dfb217d5b25939864a72e1ccc6c63ff6a9e5ae6f3b971ff7c2bdadc92a69",
+      "fetched": "2026-12-29",
+      "pages": 17,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-wi-wt4",
+      "agency": "Wisconsin Department of Revenue",
+      "title": "Form WT-4, Employee's Wisconsin Withholding Exemption Certificate/New Hire Reporting",
+      "edition": "W-204, August 2023",
+      "url": "https://www.revenue.wi.gov/TaxForms2017through2019/w-204f.pdf",
+      "sha256": "dc115fdaab29d48c05098adef94fc17ac040f91ea92f4e045aca4c7074a6e4b8",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "incomeTax": [
+    {
+      "source": "us-wi-w166-2026",
+      "effectiveFrom": "2022-01-01",
+      "effectiveTo": null,
+      "name": "Alternate method (p. 26); the wage bracket tables are the first method",
+      "steps": [
+        "Multiply the wage of the payroll period by the number of payroll periods in the year [p. 26 (a)]",
+        "Find the deduction amount. Single: 6,702 if annual gross is less than 17,780; 0 at 73,630 or more; between them 6,702 less 12% of annual gross over 17,780. Married: 9,461 below 25,727; 0 at 73,032 or more; between them 9,461 less 20% of annual gross over 25,727. Subtract it from annual gross [p. 26 (b)]",
+        "Subtract 400 for each exemption: this is the annual net wage [p. 26 (c)]",
+        "Compute the tax on the annual net wage from the rate schedule [p. 26 (d)]",
+        "Divide by the number of payroll periods [p. 26 (e)]"
+      ],
+      "statuses": [
+        "single",
+        "married"
+      ],
+      "figures": {
+        "deduction": {
+          "page": 26,
+          "single": {
+            "maximum": 6702,
+            "phaseOutOver": 17780,
+            "phaseOutRate": 0.12,
+            "zeroFrom": 73630
+          },
+          "married": {
+            "maximum": 9461,
+            "phaseOutOver": 25727,
+            "phaseOutRate": 0.2,
+            "zeroFrom": 73032
+          }
+        },
+        "exemption": {
+          "value": 400,
+          "page": 26
+        },
+        "baseTax": {
+          "value": {
+            "12760": 451.7,
+            "25520": 1045.04,
+            "280950": 14582.83
+          },
+          "page": 26
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.0354
+          },
+          {
+            "over": 12760,
+            "rate": 0.0465
+          },
+          {
+            "over": 25520,
+            "rate": 0.053
+          },
+          {
+            "over": 280950,
+            "rate": 0.0765
+          }
+        ],
+        "_page": 26
+      },
+      "noCertificate": "An employee who gives no exemption form counts as claiming zero withholding exemptions [p. 9]. The guide does not say which status to use",
+      "supplemental": "Paid with regular wages: tax the total as one payment. Paid between payrolls: add to the current or last regular payroll of the same calendar year. Or, for supplemental payments only, a flat percent by estimated annual gross salary: under 12,760, 3.54%; 12,760 to under 25,520, 4.65%; 25,520 to under 280,950, 5.30%; 280,950 and over, 7.65% [p. 25]",
+      "supplementalRates": [
+        {
+          "annualSalaryFrom": 0,
+          "rate": 0.0354
+        },
+        {
+          "annualSalaryFrom": 12760,
+          "rate": 0.0465
+        },
+        {
+          "annualSalaryFrom": 25520,
+          "rate": 0.053
+        },
+        {
+          "annualSalaryFrom": 280950,
+          "rate": 0.0765
+        }
+      ],
+      "rounding": "Not stated; the examples are to the cent [p. 26-27], the tables to 0.10",
+      "extraNotes": [
+        "An employer may withhold a whole month's tax in one pay period when there is more than one a month [p. 25]",
+        "Another method needs the department's permission first [p. 25]",
+        "p. 4 says \"Current withholding rates continue for 2025\" although the edition is January 2026"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "WT-4",
+    "edition": "W-204, August 2023",
+    "source": "us-wi-wt4",
+    "fields": [
+      {
+        "name": "WithholdingStatus",
+        "label": "Single / Married / Married, but withhold at higher Single rate",
+        "kind": "choice",
+        "values": [
+          "Single",
+          "Married",
+          "Married, but withhold at higher Single rate"
+        ]
+      },
+      {
+        "name": "OwnExemption",
+        "label": "Exemption for yourself - enter 1",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "SpouseExemption",
+        "label": "Exemption for your spouse - enter 1",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "DependentExemptions",
+        "label": "Exemption(s) for dependent(s) - you are entitled to claim an exemption for each dependent",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "TotalExemptions",
+        "label": "Total - add lines (a) through (c)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalAmount",
+        "label": "Additional amount per pay period you want deducted (if your employer agrees)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "I claim complete exemption from withholding. Enter \"Exempt\"",
+        "kind": "bool",
+        "values": []
+      }
+    ],
+    "exemptRule": "The exempt claim expires on April 30 of the next year unless a new WT-4 is given before that date [WT-4 p. 1; guide p. 9]",
+    "notes": [
+      "Federal Form W-4 cannot be used for Wisconsin [p. 5]",
+      "Married but legally separated: use Single",
+      "WT-4A: agreement for a lower amount [p. 8]",
+      "Copies go to the department for more than 10 exemptions, or an exempt claim with over 200 a week [p. 8]"
+    ]
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services in Wisconsin; only the Wisconsin part of a period's wages. Not required for interstate carriers, or when the employer can reasonably expect less than 1,500 of Wisconsin earnings in the year from a resident of a state without reciprocity [p. 10]",
+    "reciprocity": [
+      {
+        "state": "US-IL",
+        "certificate": "W-220",
+        "page": 10
+      },
+      {
+        "state": "US-IN",
+        "certificate": "W-220",
+        "page": 10
+      },
+      {
+        "state": "US-KY",
+        "certificate": "W-220",
+        "page": 10
+      },
+      {
+        "state": "US-MI",
+        "certificate": "W-220",
+        "page": 10
+      }
+    ],
+    "residentCredit": "Residents are withheld for Wisconsin wherever they work; the Secretary of Revenue may allow special arrangements in hardship cases. Special arrangement: no Wisconsin withholding on wages of residents earned in Minnesota and subject to Minnesota withholding [p. 9]. Employers not engaged in business in Wisconsin may register voluntarily [p. 11]",
+    "convenience": null
+  },
+  "pretax": "Wisconsin generally conforms to the Internal Revenue Code for wages [p. 5]; health savings accounts follow federal rules since 2011 [p. 12]. The Withholding Tax Update 2026 lists differences from federal law",
+  "returns": {
+    "forms": [
+      "WT-6, deposit report: monthly and quarterly filers by the last day of the month after the period; semi-monthly filers: pay dates 1 to 15 by the last day of the month, 16 to end by the 15th of the next month; required even with no tax; electronic [p. 14-16]",
+      "WT-7, annual reconciliation: January 31 (February 1, 2027 for 2026), within 30 days when the account closes [p. 16; update]",
+      "W-220 kept as proof of reciprocity [p. 10]"
+    ],
+    "w2": "W-2 to the department by January 31 with the WT-7; electronic with 10 or more; box 16 holds all wages of residents wherever earned, and Wisconsin wages of nonresidents without a W-220 [p. 13, 16, 18, 21]"
+  },
+  "check": {
+    "cells": 17512,
+    "matched": 17493,
+    "examples": 3,
+    "matchedExamples": 3,
+    "differences": [
+      "Formula at the middle of the bracket, daily wages times 365, rounded half up to 0.10: 17,493 of 17,512. The other 19 lie on an exact half dime (for example weekly, single, 530 to 535, one exemption: 16.7499 against 16.80 printed) and come from the rounded base tax in the schedule; the largest distance is 0.050.",
+      "The printed formula rows at the top of the tables (openTop) are close to the formula but not the same: they are rounded to 0.10, and the row that spans the end of the deduction phase-out uses 0.05936 (single) or 0.0636 (married)."
+    ]
+  }
+}
