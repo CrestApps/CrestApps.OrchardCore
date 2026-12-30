@@ -61,6 +61,12 @@ public static class TaxLiabilityGroups
     /// and filed apart from the payroll taxes (Form 945 in the United States).
     /// </summary>
     public const string NonPayrollWithholding = "NonPayrollWithholding";
+
+    /// <summary>
+    /// The country's income tax and social insurance of farm workers, deposited and filed apart from those of other
+    /// employees (Form 943 in the United States).
+    /// </summary>
+    public const string FarmWithholding = "FarmWithholding";
 }
 
 /// <summary>
@@ -181,6 +187,21 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets or sets the notes the form found, such as a person with no tax id.</summary>
     public IList<string> Notes { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the form's values that are set anew each year and had none for the filing's year, so an earlier
+    /// year's was used: the filing is marked as filed only once a person confirms them.
+    /// </summary>
+    public IList<PayrollFilingOldValue> OldValues { get; set; } = [];
+
+    /// <summary>Gets or sets the tables that go with the form, such as Form 940's Schedule A.</summary>
+    public IList<PayrollFilingSchedule> Schedules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the amounts a person typed on the draft in place of what the form worked out: they are kept when the
+    /// draft is prepared again, and an amendment starts with them.
+    /// </summary>
+    public IList<PayrollFilingCorrection> Corrections { get; set; } = [];
+
     /// <summary>Gets or sets who prepared it last.</summary>
     public string PreparedBy { get; set; }
 
@@ -205,6 +226,41 @@ public sealed class PayrollFiling : CatalogItem, IModifiedUtcAwareModel
     /// <summary>Gets the period's name, such as 2026 Q4 or 2026.</summary>
     public string Period
         => Quarter > 0 ? $"{Year} Q{Quarter}" : $"{Year}";
+}
+
+/// <summary>
+/// A yearly value of a form that a filing took from an earlier year.
+/// </summary>
+/// <param name="Name">The value's name, such as MaximumPensionableEarnings.</param>
+/// <param name="Year">The year it was set for.</param>
+/// <param name="Amount">The value.</param>
+public sealed record PayrollFilingOldValue(string Name, int Year, decimal Amount);
+
+/// <summary>
+/// An amount a person typed on a draft filing in place of what the form worked out, with who did and why.
+/// </summary>
+public sealed class PayrollFilingCorrection
+{
+    /// <summary>Gets or sets the pay profile of the person whose statement it is on, or <see langword="null"/> for the filing.</summary>
+    public string ProfileId { get; set; }
+
+    /// <summary>Gets or sets the jurisdiction of the statement, for a form with a statement per jurisdiction.</summary>
+    public string Jurisdiction { get; set; }
+
+    /// <summary>Gets or sets the box or line.</summary>
+    public string Box { get; set; }
+
+    /// <summary>Gets or sets the amount.</summary>
+    public decimal Amount { get; set; }
+
+    /// <summary>Gets or sets why it was typed.</summary>
+    public string Reason { get; set; }
+
+    /// <summary>Gets or sets who typed it.</summary>
+    public string EnteredBy { get; set; }
+
+    /// <summary>Gets or sets when it was typed.</summary>
+    public DateTime EnteredUtc { get; set; }
 }
 
 /// <summary>
@@ -251,6 +307,14 @@ public sealed class PayrollFilingPerson
 
     /// <summary>Gets or sets the boxes.</summary>
     public Dictionary<string, decimal> Boxes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the boxes that hold a text, such as the occupation codes of a W-2's box 14b, by number.
+    /// </summary>
+    public Dictionary<string, string> Codes { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the numbers of the boxes a person should look at, because a check of the form failed.</summary>
+    public IList<string> ToCheck { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the amounts of each jurisdiction below the country on the statement, such as a W-2's state and local

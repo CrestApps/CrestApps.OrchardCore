@@ -28,8 +28,8 @@ public sealed class PayrollTaxStatementTexts
     /// <summary>Gets or sets the employer's number printed.</summary>
     public string EmployerTaxId { get; set; }
 
-    /// <summary>Gets or sets the boxes printed, in order: their label and amount.</summary>
-    public IList<(string Label, decimal Amount)> Boxes { get; set; } = [];
+    /// <summary>Gets or sets the boxes printed, in order.</summary>
+    public IList<PayrollTaxStatementBox> Boxes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the column labels of the state and local rows, boxes 15 to 20 in order: the state, the employer's
@@ -46,6 +46,14 @@ public sealed class PayrollTaxStatementTexts
         "20 Locality name",
     ];
 }
+
+/// <summary>
+/// A box of a printed statement.
+/// </summary>
+/// <param name="Label">The label.</param>
+/// <param name="Amount">The amount.</param>
+/// <param name="Text">The text printed instead of the amount, for a box that holds one, or <see langword="null"/>.</param>
+public sealed record PayrollTaxStatementBox(string Label, decimal Amount, string Text = null);
 
 /// <summary>
 /// Prints a person's statement of a tax form for their records: the employer, the person (the tax id shown by its last
@@ -83,15 +91,60 @@ public static class PayrollTaxStatementDocument
 
         foreach (var box in form.Fields.Where(box => box.Level == TaxFormFieldLevel.Recipient))
         {
+            if (box.IsText)
+            {
+                var text = (person.Codes ?? []).GetValueOrDefault(box.Number);
+
+                if (box.Print == TaxFormFieldPrint.Always || (box.Print == TaxFormFieldPrint.WhenNotZero && !string.IsNullOrEmpty(text)))
+                {
+                    texts.Boxes.Add(new PayrollTaxStatementBox(box.Label ?? box.Number, 0m, text ?? string.Empty));
+                }
+
+                continue;
+            }
+
             var amount = person.Boxes.GetValueOrDefault(box.Number);
 
             if (box.Print == TaxFormFieldPrint.Always || (box.Print == TaxFormFieldPrint.WhenNotZero && amount != 0))
             {
-                texts.Boxes.Add((box.Label ?? box.Number, amount));
+                texts.Boxes.Add(new PayrollTaxStatementBox(box.Label ?? box.Number, amount));
             }
         }
 
         return texts;
+    }
+
+    /// <summary>
+    /// Gets the table that corrects a person's statement, when their filing amends another and changes it.
+    /// </summary>
+    /// <param name="filing">The filing.</param>
+    /// <param name="person">The person's statement.</param>
+    /// <returns>The table, or <see langword="null"/>.</returns>
+    public static PayrollFilingSchedule CorrectionFor(PayrollFiling filing, PayrollFilingPerson person)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(person);
+
+        return string.IsNullOrEmpty(person.StaffMemberId) ? null : filing.Schedules.FirstOrDefault(schedule => schedule.StaffMemberId == person.StaffMemberId && schedule.ProfileId == person.ProfileId);
+    }
+
+    /// <summary>
+    /// Turns a statement's texts into those of its correction: each row's amounts side by side, under the correction's
+    /// title, with no state rows of their own.
+    /// </summary>
+    /// <param name="texts">The statement's texts.</param>
+    /// <param name="correction">The table that corrects it.</param>
+    public static void Correct(PayrollTaxStatementTexts texts, PayrollFilingSchedule correction)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(correction);
+
+        texts.Title = correction.Title;
+        texts.StateColumns = [];
+        texts.Boxes =
+        [
+            .. correction.Rows.SelectMany(row => row.Amounts.Select((amount, index) => new PayrollTaxStatementBox($"{row.Label} ({correction.Columns.ElementAtOrDefault(index)})", 0m, amount))),
+        ];
     }
 
     /// <summary>
@@ -224,12 +277,12 @@ public static class PayrollTaxStatementDocument
 
             for (var column = 0; column < 2 && i + column < texts.Boxes.Count; column++)
             {
-                var (label, amount) = texts.Boxes[i + column];
+                var (label, amount, text) = texts.Boxes[i + column];
                 var x = Margin + (column * half);
 
                 page.DrawRectangle(x, y, half - 6, 30, PdfColor.Black, 0.5);
                 Text(label, regular, 7, x + 4, y + 3);
-                TextRight(amount.ToString("N2", CultureInfo.InvariantCulture), bold, 10, x + half - 10, y + 15);
+                TextRight(text ?? amount.ToString("N2", CultureInfo.InvariantCulture), bold, 10, x + half - 10, y + 15);
             }
 
             y += 36;

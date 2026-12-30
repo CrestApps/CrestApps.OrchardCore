@@ -159,7 +159,7 @@ public sealed class WageRecordsDataSet : RecordDataSet<WageRecordRow>, IPayrollD
             AddField("Box" + box, S["Box {0}", box], DataFieldType.Decimal, row => row.Person.Boxes.GetValueOrDefault(box), boxes);
         }
 
-        AddField(OtherBoxesField, S["Other boxes"], DataFieldType.Text, row => UnitedStatesEfw2.Unwritten(row.Person.Boxes), boxes);
+        AddField(OtherBoxesField, S["Other boxes"], DataFieldType.Text, row => UnitedStatesEfw2.Unwritten(row.Person.Boxes, row.Person.Codes), boxes);
     }
 
     /// <summary>The field with the boxes the EFW2 file doesn't write, such as 12W 1200.00.</summary>
@@ -250,7 +250,7 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
         _dataProtection = dataProtection;
     }
 
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<Efw2DataFileFormat>("SSA EFW2 (W-2 wage records)");
+    private static readonly LocalizationSource _displayName = LocalizationSource.Create<Efw2DataFileFormat>("SSA EFW2 (W-2 wage records: boxes 1 to 7 and 10, codes D to H)");
 
     /// <inheritdoc />
     public static string Name => "efw2";
@@ -323,7 +323,7 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
 
         if (unwritten.Count > 0)
         {
-            throw new InvalidOperationException($"The EFW2 file doesn't write these boxes yet: {string.Join("; ", unwritten.Select(row => Text(row, "StaffMemberId") + ": " + Text(row, WageRecordsDataSet.OtherBoxesField)))}. File these wage statements another way.");
+            throw new InvalidOperationException($"The EFW2 file holds only boxes 1 to 7 and 10 and codes D to H of box 12, so it can't carry these amounts: {string.Join("; ", unwritten.Select(row => Text(row, "StaffMemberId") + ": " + Text(row, WageRecordsDataSet.OtherBoxesField)))}. File these wage statements another way, such as on the Social Security Administration's site.");
         }
 
         var first = rows[0];

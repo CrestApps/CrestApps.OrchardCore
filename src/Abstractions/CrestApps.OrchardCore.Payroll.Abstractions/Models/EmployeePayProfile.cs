@@ -44,6 +44,24 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public bool Tipped { get; set; }
 
     /// <summary>
+    /// Gets or sets the occupation codes of the person's tips on a year's statement, such as a W-2's box 14b: up to two
+    /// of three digits, with 000 for an occupation whose tips don't qualify.
+    /// </summary>
+    public IList<string> TippedOccupationCodes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the federal overtime rule doesn't cover the person, though their overtime is paid because a
+    /// state, a contract or the employer asks for it: none of it is reported as qualified overtime.
+    /// </summary>
+    public bool ExemptFromFederalOvertime { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the person does farm work, whose federal taxes are deposited and filed apart from those of
+    /// other employees (Form 943 in the United States).
+    /// </summary>
+    public bool FarmWorker { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a contractor's payments are withheld on (the agency said so); a contractor with no tax id on
     /// file is withheld on anyway.
     /// </summary>

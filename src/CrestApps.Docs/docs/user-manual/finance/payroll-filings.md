@@ -57,7 +57,7 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
    Here is how the wage statements of a year look:
 
    <YouTube video="payroll-year-end" title="Video of the wage statements of Forms W-2 and W-3" start={163} end={223} />
-4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile.
+4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile. When the form had to use a figure of an earlier year, such as a yearly maximum with no value for this year yet, the filing notes it: add this year's figure on the **Tax forms** page and choose **Prepare again**, or check **I checked the figures taken from an earlier year** first.
 
    Here is how a form is marked as filed:
 
@@ -67,7 +67,84 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
 
    <YouTube video="payroll-year-end" title="Video of filing a form and telling the people" start={250} end={278} />
 
+### Type an amount on a draft
+
+Some boxes need something the pay statements don't have, such as overtime worked before the site recorded it. On a draft, **Typed amounts** lists the boxes that can be typed:
+
+1. Choose the **Box or line** and, for a statement, the **Person**.
+2. Type the **Amount** and the **Reason**, then choose **Save amount**. The filing is prepared again with your amount in place of what the form worked out.
+
+A typed amount is kept when you prepare the draft again, and an amendment starts with it. Choose **Remove** beside it to go back to the form's figure.
+
+### Tips on Form W-2
+
+From 2026, a W-2 reports the cash tips an employee told you about in box 12 with code **TP**, and the occupation they were received in as a code in box **14b**. Tips are the amounts of pay codes that pay for **Tips**, both charged and cash tips. They are still part of boxes 1, 5 and 7.
+
+Choose the occupation on the pay profile, under **United States tax forms**: **Tipped occupation**, and **Second tipped occupation** for someone who had tips in two. The list is the Treasury's. If any of the tips were in an occupation that is not on the list, one of the two codes must be **000**. A person with tips and no occupation is noted on the filing and marked *Check 14b*.
+
+Contributions to a Trump account are box 12 code **TA**: tick *Forms W-2 and W-3: 12 Code TA* under **Tax form fields** on their pay code.
+
+### Overtime on Form W-2
+
+From 2026, box 12 code **TT** reports qualified overtime: only the half of the regular rate that federal law requires for each hour over 40 in a week. Ten hours at time and a half on a rate of 20.00 are 300.00 of overtime pay and 100.00 of code TT. Double time counts for the same 100.00. Overtime that only a state, a contract or your own policy asks for, such as hours over 8 a day in a week of 40, counts for nothing.
+
+Each pay run records it with the overtime line, so there's nothing to do. Three cases need you:
+
+- A person whose overtime the federal rule doesn't cover: on their pay profile, under **United States tax forms**, check **Not covered by the federal overtime rule**. People exempt from overtime and contractors have none.
+- Overtime paid before the site recorded it: the filing works it out from the hours and rates of each pay period, names the person in a note and marks them *Check 12TT*. Compare it with your records and type the right amount if it differs.
+- Overtime of someone paid a salary, or entered as an amount with no hours: marked the same way, because the hours of the week aren't on the pay run.
+
+### Tips and overtime on Form 1099-NEC
+
+From 2026, a contractor's Form 1099-NEC has three more boxes. Their amounts are part of box 1a, never on top of it:
+
+- **1b** the cash tips, from pay codes of the kind Tips.
+- **1c** the tipped occupation, from the contractor's pay profile. When it's missing, the filing says so.
+- **1d** the overtime. Payroll doesn't know a contractor's hours, so enter it with a pay code whose form boxes list `US-1099NEC:1d`, or type it on the draft.
+
+An employer with 10 or more information returns files them electronically, and from January 1, 2027 only through the Internal Revenue Service's Information Returns Intake System (IRIS). The filing links to it.
+
+### Form 940 credit reduction and Schedule A
+
+A state that owes the federal unemployment fund raises the federal unemployment tax of its employers. Form 940 works it out on line 11: each person's first 7,000 of the year, in the order they were paid, counted in the state they were taxed in, times the state's rate. For 2026 the only state is California, with 1.5%: one person paid 50,000 there owes 42.00 at the regular 0.6% and 105.00 more.
+
+- When people worked in more than one state, or in one with a reduction, the filing shows **Schedule A** to attach.
+- The states and rates are yearly values of the form, such as `CreditReduction.CA`. The Department of Labor sets them each November. When a year has none, the filing says so: add them on the **Tax forms** page.
+- Pay with no state unemployment tax counts in the state of the person's work site, and the filing names the person so you can check it.
+- The reduction is owed with the fourth quarter's deposit, due January 31, and shows on **Tax liabilities**.
+- Lines 9 and 10 depend on the wages your states excluded and on when you paid them. Work them out with the form's instructions and type them on the draft.
+- Lines 16a to 17, the liability of each quarter, are filled only when line 12 is over 500.
+
+### When each day's taxes were owed: Schedule B, Forms 943-A and 945-A
+
+Prepare Form 941, 943, 944 or 945 and the filing shows, under its boxes, when the taxes were owed:
+
+- An employer whose US registration has the **Semi-weekly** deposit schedule gets each pay day with its amount and the total of each month: Schedule B of Form 941, Form 943-A of Form 943 and Form 945-A of Forms 944 and 945. Attach it to the return.
+- A **Monthly** one gets the total of each month, for the lines of the return itself, such as line 16 of Form 941.
+- A return whose taxes are under 2,500 needs neither.
+
+If a month's taxes reach 100,000, the employer becomes a semi-weekly depositor from the next day. The filing then lists the days and tells you to change the registration. The total has to equal the return's own total; when an amount you typed makes them differ, the filing says so.
+
+### Form 943 for farm workers
+
+Someone who does farm work is reported on the yearly Form 943, not on Form 941. On their pay profile, under **United States tax forms**, check **Farm worker**. Their taxes then have their own row on **Tax liabilities**, and you record their deposits under **Withholding of farm workers**. Set it before the year's first filing, because it applies to every statement of the year.
+
+Farm workers are on Forms W-2 with everyone else. When you send them in, the ones reported on Form 943 need their own Form W-3, with the box *943* checked.
+
+### Form 944 instead of Form 941
+
+A small employer files Form 944 once a year only when the Internal Revenue Service told it to in writing. On the employer, fill in **Years filing Form 944**. Those years are then prepared as Form 944, and the filing says so if you prepare the other form by mistake. The next year you leave out goes back to Form 941.
+
 To correct a filed form, open it and choose **Amend**: a new draft that says *Corrects the filing of* the period, with a link to the filing, is prepared from the statements as they are now. File it and mark it as filed: only then is the first filing marked **Amended**, and the list tags the correction **Amendment**.
+
+For three United States forms the amendment also shows the correction form to send, with only what changed since the filing it corrects:
+
+| You amend | It shows | With |
+| --- | --- | --- |
+| Forms W-2 and W-3 | **Form W-2c** for each person with a change, and the totals of **Form W-3c** | What was reported and what is right, for each changed box, name, social security number, state and city. An amount that is now nothing is *-0-*. Only these people are told, and their PDF is the Form W-2c. |
+| Form 941 | **Form 941-X** | Columns 1 to 4 of each changed line: the correct amount, the one reported, the difference and the tax on it. |
+
+Someone who had no Form W-2 in the first filing needs an original one, not a Form W-2c: the amendment names them. On Form 941-X you choose yourself between the adjustment and the claim process, enter the day you found the error, and explain it. If you change only the first digits of a social security number, the amendment can't see it, because a filing keeps only the last four: write that Form W-2c by hand.
 
 Here is how a form is amended:
 
@@ -81,7 +158,7 @@ Here is how a yearly return is prepared:
 
 <YouTube video="payroll-filings" title="Video of the yearly returns" start={249} end={297} />
 
-For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
+For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. The file holds boxes 1 to 7 and 10 and codes D to H of box 12. A wage statement with anything else, such as code TA, TP or TT, box 14b or box 11, makes the file refuse and name the people and boxes: file those another way, such as on the Social Security Administration's site. The file's layout has not been checked against the administration's specification for tax year 2026, so check a file with them before you rely on it. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
 
 ## Contractors and Form 1099-NEC
 

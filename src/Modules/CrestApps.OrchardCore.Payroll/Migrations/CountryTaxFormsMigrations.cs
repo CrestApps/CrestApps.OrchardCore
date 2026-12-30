@@ -1,3 +1,7 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using OrchardCore.Data.Migration;
 
@@ -18,11 +22,84 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
         _seeder = seeder;
     }
 
+    /// <summary>
+    /// What the forms a site got with version 1 lack: only what is named here is added, so a site keeps what it changed
+    /// or removed.
+    /// </summary>
+    public static readonly IReadOnlyList<TaxFormUpgrade> Version2 =
+    [
+        // The 2026 Form W-2: codes TA, TP and TT, box 14b and the W-3's box 12a.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.FormW2,
+            Fields = ["12TA", "12TP", "12TT", "14b", "W3-12a"],
+            Checks = true,
+            FilingInstructions = true,
+            Description = "The wage and tax statement of each employee for a year (Form W-2) and their totals (Form W-3): wages, income tax, Social Security and Medicare wages and taxes, tips, the box 8, 10, 11 and 12 amounts of the pay codes that report to them, and the state and local wages and income tax of boxes 15 to 20 (W-3 boxes 16 to 19). An employee with no tax id on file is noted.",
+        },
+
+        // The December 2026 Form 1099-NEC: tips, their occupations and overtime.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.Form1099Nec,
+            Fields = ["1b", "1c", "1d"],
+            Labels = new Dictionary<string, string>(StringComparer.Ordinal) { ["1"] = "1 Nonemployee compensation" },
+            Values = ["ReportingThreshold"],
+            Checks = true,
+            FilingInstructions = true,
+            Description = "Form 1099-NEC of each contractor paid at least the year's reporting threshold (2,000 from 2026, 600 before) or withheld on, and the Form 1096 count and totals: box 1 the contractor's payments, box 4 the backup withholding. A contractor with no tax id on file is noted.",
+        },
+
+        // Farm workers have their own form, and an employer told to files Form 944 in place of Form 941.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.Form941,
+            Checks = true,
+            FilingInstructions = true,
+            Description = "The employer's quarterly federal tax return: wages, income tax withheld, Social Security and Medicare wages and taxes (both sides, at the form's rates), the fractions-of-cents adjustment, the deposits and the balance.",
+            Configure = form =>
+            {
+                var settings = form.GetPayrollSettings();
+
+                if (settings.Workers != PayrollTaxFormWorkers.Employees)
+                {
+                    return false;
+                }
+
+                settings.Workers = PayrollTaxFormWorkers.NonfarmEmployees;
+                form.Put(settings);
+
+                return true;
+            },
+        },
+        new TaxFormUpgrade { Form = UnitedStatesTaxForms.Form943, IsNew = true },
+        new TaxFormUpgrade { Form = UnitedStatesTaxForms.Form944, IsNew = true },
+
+        // Form 940's adjustments, Schedule A and the liability of each quarter.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.Form940,
+            Fields = ["A.guessed", "9", "10", "11", "16a", "16b", "16c", "16d", "17"],
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal) { ["12"] = "[8]" },
+            Values = ["CreditReduction.CA"],
+            Checks = true,
+            FilingInstructions = true,
+            Description = "The employer's annual federal unemployment (FUTA) return: payments to employees, the part exempt or over each person's wage base, the taxable wages, the tax at the federal rule's rate, the deposits and the balance.",
+        },
+    ];
+
     public async Task<int> CreateAsync()
     {
         await _seeder.SeedAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName);
 
-        return 1;
+        return 2;
+    }
+
+    public async Task<int> UpdateFrom1Async()
+    {
+        await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version2);
+
+        return 2;
     }
 }
 
@@ -36,6 +113,12 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
 
     private readonly TaxFormRecipeSeeder _seeder;
 
+    /// <summary>What the forms a site got with version 1 lack.</summary>
+    public static readonly IReadOnlyList<TaxFormUpgrade> Version2 =
+    [
+        new TaxFormUpgrade { Form = CanadaTaxForms.FormT4, Values = ["MaximumInsurableEarnings", "MaximumPensionableEarnings"] },
+    ];
+
     public CanadaTaxFormsMigrations(TaxFormRecipeSeeder seeder)
     {
         _seeder = seeder;
@@ -45,6 +128,14 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
     {
         await _seeder.SeedAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName);
 
-        return 1;
+        return 2;
+    }
+
+    // The maximums of the T4 are marked as set each year.
+    public async Task<int> UpdateFrom1Async()
+    {
+        await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version2);
+
+        return 2;
     }
 }

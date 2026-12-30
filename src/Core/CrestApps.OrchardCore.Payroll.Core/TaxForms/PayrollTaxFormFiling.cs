@@ -75,6 +75,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             : [];
 
         Prepare(formulas, context, rules);
+
+        foreach (var value in context.Filing.OldValues)
+        {
+            context.Filing.Notes.Add(S["{0} is {1}, the figure of {2}: the form has none for {3}. Check whether the agency has set a new one and add it to the form's yearly values before filing.", value.Name, value.Amount.ToString(CultureInfo.CurrentCulture), value.Year, context.Filing.Year]);
+        }
     }
 
     /// <summary>
@@ -109,7 +114,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             {
                 recipients.Add(new TaxFormRecipientInput
                 {
-                    Data = filingData with { Statements = statements },
+                    Data = filingData with { Statements = statements, Profile = profile },
                     Tag = new Recipient(person.Key, latest, profile, jurisdiction, statements),
                 });
             }
@@ -129,6 +134,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             },
             Recipients = recipients,
             FilingData = filingData,
+            CorrectedAmount = (field, recipient) => context.Filing.Corrections.FirstOrDefault(correction => IsFor(correction, field.Number, recipient?.Tag as Recipient))?.Amount,
             ReportedAmount = (field, data) => PayrollFilingSums.ReportedTo(((PayrollTaxFormData)data).Statements, context.Codes, form.PayCodeFieldPrefix() + field.Number),
         });
 
@@ -149,6 +155,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                 context.Filing.Notes.Add(string.Format(CultureInfo.CurrentCulture, form.MissingTaxIdNote, recipient.Latest.Snapshot?.EmployeeName));
             }
 
+            foreach (var check in reportedRecipient.FailedChecks)
+            {
+                context.Filing.Notes.Add(string.Format(CultureInfo.CurrentCulture, check.Note ?? "{0}", recipient.Latest.Snapshot?.EmployeeName));
+            }
+
             if (form.HasRecipientStatements)
             {
                 context.Filing.People.Add(new PayrollFilingPerson
@@ -160,6 +171,8 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                     TaxIdHint = recipient.Profile?.TaxId?.Hint,
                     Jurisdiction = recipient.Jurisdiction,
                     Boxes = new Dictionary<string, decimal>(reportedRecipient.Fields, StringComparer.Ordinal),
+                    Codes = new Dictionary<string, string>(reportedRecipient.Texts, StringComparer.Ordinal),
+                    ToCheck = [.. reportedRecipient.FailedChecks.Select(check => check.Field).Where(field => !string.IsNullOrEmpty(field)).Distinct(StringComparer.Ordinal)],
                     JurisdictionAmounts = settings.ListJurisdictionAmounts ? [.. PayrollFilingSums.JurisdictionAmounts(recipient.Statements, context.Employer)] : [],
                 });
             }
@@ -168,6 +181,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         foreach (var (number, value) in result.Fields)
         {
             context.Filing.Boxes[number] = value;
+        }
+
+        foreach (var value in TaxFormFormulaContext.OldValues(form, context.Filing.Year))
+        {
+            context.Filing.OldValues.Add(new PayrollFilingOldValue(value.Name, value.Year, value.Amount));
         }
     }
 
@@ -202,6 +220,8 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         {
             PayrollTaxFormWorkers.Employees => !IsContractor(context, statement),
             PayrollTaxFormWorkers.Contractors => IsContractor(context, statement),
+            PayrollTaxFormWorkers.NonfarmEmployees => !IsContractor(context, statement) && !IsFarmWorker(context, statement),
+            PayrollTaxFormWorkers.FarmEmployees => !IsContractor(context, statement) && IsFarmWorker(context, statement),
             _ => true,
         }).ToList();
 
@@ -229,7 +249,21 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             Rules = rules ?? [],
             Employer = context.Employer,
             To = context.To,
+            Profiles = context.Profiles,
+            WorkJurisdictions = context.WorkJurisdictions,
         };
+
+    // Whether a typed amount is for a field of a person's statement or, with no person, of the filing.
+    private static bool IsFor(PayrollFilingCorrection correction, string field, Recipient recipient)
+        => string.Equals(correction.Box, field, StringComparison.Ordinal)
+            && (recipient is null
+                ? string.IsNullOrEmpty(correction.ProfileId)
+                : !string.IsNullOrEmpty(correction.ProfileId)
+                    && string.Equals(correction.ProfileId, recipient.Latest.ProfileId, StringComparison.Ordinal)
+                    && string.Equals(correction.Jurisdiction ?? string.Empty, recipient.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsFarmWorker(PayrollFilingContext context, PayStatement statement)
+        => statement.ProfileId is not null && context.Profiles.TryGetValue(statement.ProfileId, out var profile) && profile.FarmWorker;
 
     private static bool IsContractor(PayrollFilingContext context, PayStatement statement)
         => statement.ProfileId is not null && context.Profiles.TryGetValue(statement.ProfileId, out var profile) && profile.WorkerType == PayWorkerType.Contractor;
