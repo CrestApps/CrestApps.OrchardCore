@@ -210,7 +210,8 @@ public static class PayrollPayCodeSettingsExtensions
 
     /// <summary>
     /// Gets how a code counts for a tax category: its own treatment, else the class's default. A state that differs has its
-    /// own key, such as <c>IncomeTax@US-PA</c>; a code without it counts there as it does for the category.
+    /// own key, such as <c>IncomeTax@US-PA</c>; a code without it counts there as <see cref="PayCodeStateTreatment.All"/>
+    /// says of the W-2 box it reports to, or as it does for the category.
     /// </summary>
     /// <param name="code">The pay code.</param>
     /// <param name="category">The tax category, alone or with a jurisdiction.</param>
@@ -221,10 +222,23 @@ public static class PayrollPayCodeSettingsExtensions
 
         var treatments = code.GetPayrollSettings().TaxTreatment;
 
-        return treatments.TryGetValue(category, out var treatment) || treatments.TryGetValue(category.Split('@')[0], out treatment)
-            ? treatment
-            : DefaultTreatment(code.Class);
+        if (treatments.TryGetValue(category, out var treatment))
+        {
+            return treatment;
+        }
+
+        return category.Contains('@', StringComparison.Ordinal) && PayCodeStateTreatment.For(code).FirstOrDefault(difference => difference.Key == category) is { } state
+            ? state.Treatment
+            : treatments.TryGetValue(category.Split('@')[0], out treatment) ? treatment : DefaultTreatment(code.Class);
     }
+
+    /// <summary>
+    /// Gets the names a code has a treatment for: categories, and the states that differ from them.
+    /// </summary>
+    /// <param name="code">The pay code.</param>
+    /// <returns>The names, such as <c>IncomeTax</c> and <c>IncomeTax@US-PA</c>.</returns>
+    public static IEnumerable<string> TreatmentKeys(this PayCode code)
+        => code.GetPayrollSettings().TaxTreatment.Keys.Concat(PayCodeStateTreatment.For(code).Select(difference => difference.Key)).Distinct(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets how a class counts for every tax category unless a code says otherwise: earnings and imputed income are

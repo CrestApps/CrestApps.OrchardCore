@@ -25,7 +25,8 @@ public sealed class CiFailureAnnotationAttribute : BeforeAfterTestAttribute
                 return;
             }
 
-            if (args.Exception.GetType().Namespace == "Xunit.Sdk")
+            // A skipped test isn't a failing one.
+            if (args.Exception.GetType().Namespace == "Xunit.Sdk" && args.Exception is not Xunit.Sdk.SkipException)
             {
                 queue.Enqueue(args.Exception.GetType().Name + ": " + args.Exception.Message);
             }

@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesMississippi2026",
   "displayName": "United States Payroll Taxes: Mississippi for 2026",
-  "description": "Adds Mississippi's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Mississippi's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-MS. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -82,6 +82,25 @@
           "SourceId": "us-ms-89700-2026",
           "SourcePage": "2-3, 5",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4szyrdksk8h8pwbw1p7xs11xza",
+          "TaxCode": "US-MS-SUI",
+          "Name": "Mississippi unemployment insurance",
+          "Jurisdiction": "US-MS",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 14000,
+          "SourceId": "us-dol-sigpros-2026-07",
+          "SourcePage": "3",
+          "Evidence": "Entered"
         }
       ]
     }

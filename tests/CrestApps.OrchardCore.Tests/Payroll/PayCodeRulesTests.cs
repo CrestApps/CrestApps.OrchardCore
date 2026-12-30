@@ -274,6 +274,77 @@ public sealed class PayCodeRulesTests
         return item;
     }
 
+    [Theory]
+    [InlineData("W2:12D", "US-PA", PayCodeTaxTreatment.Taxed)]
+    [InlineData("W2:12D", "US-NJ", PayCodeTaxTreatment.Exempt)]
+    [InlineData("W2:12E", "US-NJ", PayCodeTaxTreatment.Taxed)]
+    [InlineData("W2:12W", "US-CA", PayCodeTaxTreatment.Taxed)]
+    [InlineData("W2:12W", "US-OR", PayCodeTaxTreatment.Exempt)]
+    public void ADeferral_CountsInAStateThatTaxesIt_AndNotForTheFederalTax(string box, string state, PayCodeTaxTreatment expected)
+    {
+        var deferral = Deferral(box);
+
+        Assert.Equal(PayCodeTaxTreatment.Exempt, deferral.TreatmentFor(IncomeTaxCategories.IncomeTax));
+        Assert.Equal(expected, deferral.TreatmentFor($"{IncomeTaxCategories.IncomeTax}@{state}"));
+        Assert.Equal(expected == PayCodeTaxTreatment.Taxed, deferral.TreatmentKeys().Contains($"{IncomeTaxCategories.IncomeTax}@{state}"));
+    }
+
+    [Fact]
+    public void TheCodesOwnTreatmentForAState_ReplacesTheShippedOne()
+    {
+        var deferral = Deferral("W2:12D");
+        var settings = deferral.GetPayrollSettings();
+
+        settings.TaxTreatment["IncomeTax@US-PA"] = PayCodeTaxTreatment.Exempt;
+        deferral.Put(settings);
+
+        Assert.Equal(PayCodeTaxTreatment.Exempt, deferral.TreatmentFor("IncomeTax@US-PA"));
+    }
+
+    [Fact]
+    public void EveryShippedStateTreatment_NamesADocumentOfTheRegister()
+    {
+        var register = CrestApps.OrchardCore.Tests.Taxation.ShippedTaxRules.Root();
+        var sources = File.ReadAllText(Path.Combine(register, "tests", "fixtures", "tax", "sources.json"));
+
+        Assert.All(PayCodeStateTreatment.All, difference =>
+        {
+            Assert.Contains($"\"id\": \"{difference.SourceId}\"", sources, StringComparison.Ordinal);
+            Assert.False(string.IsNullOrEmpty(difference.SourcePage));
+        });
+    }
+
+    [Fact]
+    public void TheEditor_KeepsTheStatesThatDiffer_AndRefusesARowWithoutATreatment()
+    {
+        var code = new PayCode { ItemId = "code", Class = PayCodeClass.Deduction };
+        var (errors, settings) = Read(Driver(), code, new PayrollPayCodeViewModel
+        {
+            StateTreatments =
+            [
+                new PayCodeStateTreatmentViewModel { Jurisdiction = " us-pa ", Category = IncomeTaxCategories.IncomeTax, Treatment = "Taxed" },
+                new PayCodeStateTreatmentViewModel(),
+            ],
+        });
+
+        Assert.Equal(0, errors);
+        Assert.Equal(PayCodeTaxTreatment.Taxed, settings.TaxTreatment["IncomeTax@US-PA"]);
+        Assert.Equal(1, Read(Driver(), code, new PayrollPayCodeViewModel { StateTreatments = [new PayCodeStateTreatmentViewModel { Jurisdiction = "US-PA", Category = IncomeTaxCategories.IncomeTax }] }).Errors);
+    }
+
+    private static PayCode Deferral(string box)
+    {
+        var code = new PayCode { ItemId = "deferral", Class = PayCodeClass.Deduction };
+
+        code.Put(new PayrollPayCodeSettings
+        {
+            FormBoxes = [box],
+            TaxTreatment = new Dictionary<string, PayCodeTaxTreatment>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = PayCodeTaxTreatment.Exempt },
+        });
+
+        return code;
+    }
+
     private static PayrollPayCodeDisplayDriver Driver()
     {
         var categories = new IncomeTaxCategoryOptions();

@@ -1,17 +1,65 @@
 {
   "jurisdiction": "US-NC",
-  "sources": [],
+  "sources": [
+    {
+      "id": "us-nc-ui-rates",
+      "agency": "North Carolina Division of Employment Security",
+      "title": "Tax Rate Information (web page)",
+      "edition": "as fetched 2026-12-30, 2026 and 2027 figures",
+      "url": "https://www.des.nc.gov/employers/tax-rate-information",
+      "sha256": "f738079e7c56cce4a9c8ce42531675b89d51eb1dc42695ca2c55e22373c3aea1",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-nc-ui-faq",
+      "agency": "North Carolina Division of Employment Security",
+      "title": "Employer Tax FAQs (web page)",
+      "edition": "as fetched 2026-12-30",
+      "url": "https://www.des.nc.gov/need-help/faqs/employer-tax-faqs",
+      "sha256": "d3319e917c0aaf90d05b0b50ff7fad84849acb559eb373bad72d37fbb75e9b21",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
   "gaps": [
-    "Unemployment wage base and new employer rate for 2026 and 2027: des.nc.gov forwards every request to www.des.nc.gov, which the network settings do not allow. Address of the figures: https://www.des.nc.gov/employers/tax-rate-information."
+    "The 20% surtax applies in a calendar year when the trust fund is below 1 billion [us-nc-ui-rates p. 1]; the page does not say whether it is imposed for 2026 or 2027. The assigned rate already contains it"
   ],
   "unemployment": {
     "agency": "North Carolina Division of Employment Security",
     "years": {
-      "2026": null,
-      "2027": null
+      "2026": {
+        "wageBase": 34200,
+        "source": "us-nc-ui-rates",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": ""
+      },
+      "2027": {
+        "wageBase": 35600,
+        "source": "us-nc-ui-rates",
+        "page": 1,
+        "newEmployerRate": 0.01,
+        "rateNote": "G.S. 96-9.2(b) and 96-9.3. Experienced employers: 0.06% to 5.76%, base rate 1.9%."
+      }
     },
     "employeeShare": null,
-    "surcharges": []
+    "surcharges": [
+      {
+        "name": "Unemployment Insurance Trust Fund surtax",
+        "code": "SURTAX",
+        "rate": null,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-nc-ui-rates",
+        "includedInNewEmployerRate": null,
+        "note": "20% of the contribution, only in a year when the trust fund is below 1 billion; not FUTA certified. The page does not say whether it is imposed for 2026 or 2027."
+      }
+    ]
   },
   "programs": [],
   "wageFile": {

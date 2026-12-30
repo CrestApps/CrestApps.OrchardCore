@@ -27,6 +27,7 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
     private static readonly LocalizationSource _limitsSource = LocalizationSource.Create<PayrollPayCodeDisplayDriver>("Limits");
     private static readonly LocalizationSource _rulesSource = LocalizationSource.Create<PayrollPayCodeDisplayDriver>("Rules");
 
+    private const int BlankStateRows = 2;
     private const int BlankYearLimitRows = 1;
 
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -135,6 +136,26 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
             }
         }
 
+        // The states that count it differently, each with a category and its state.
+        foreach (var row in model.StateTreatments ?? [])
+        {
+            var state = row.Jurisdiction?.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrEmpty(state) && string.IsNullOrEmpty(row.Treatment))
+            {
+                continue;
+            }
+
+            if (string.IsNullOrEmpty(state) || !state.Contains('-', StringComparison.Ordinal) || !categories.Contains(row.Category ?? string.Empty) || !Enum.TryParse<PayCodeTaxTreatment>(row.Treatment, out var treatment))
+            {
+                context?.Updater.ModelState.AddModelError(Prefix, nameof(model.StateTreatments), S["A state that differs needs its code, such as US-PA, the tax and how it counts."]);
+
+                continue;
+            }
+
+            settings.TaxTreatment[$"{row.Category}@{state}"] = treatment;
+        }
+
         foreach (var row in model.YearLimits ?? [])
         {
             var amount = Amount(row.Amount, nameof(model.YearLimits), context);
@@ -217,6 +238,17 @@ internal sealed class PayrollPayCodeDisplayDriver : DisplayDriver<PayCode>
         model.FormBoxes = typed?.FormBoxes ?? [.. settings.FormBoxes];
         model.Treatments = typed?.Treatments ?? settings.TaxTreatment.ToDictionary(pair => pair.Key, pair => pair.Value.ToString(), StringComparer.Ordinal);
         model.YearLimits = typed?.YearLimits ?? [.. settings.YearLimits.Select(limit => new DatedAmountViewModel { EffectiveFrom = limit.EffectiveFrom, Amount = Text(limit.Amount) })];
+
+        model.StateTreatments = typed?.StateTreatments ?? [.. settings.TaxTreatment
+            .Where(pair => pair.Key.Contains('@', StringComparison.Ordinal))
+            .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .Select(pair => new PayCodeStateTreatmentViewModel { Category = pair.Key.Split('@')[0], Jurisdiction = pair.Key.Split('@')[1], Treatment = pair.Value.ToString() })];
+        model.ShippedStateTreatments = [.. PayCodeStateTreatment.For(code).Where(difference => !settings.TaxTreatment.ContainsKey(difference.Key))];
+
+        for (var i = 0; i < BlankStateRows; i++)
+        {
+            model.StateTreatments.Add(new PayCodeStateTreatmentViewModel());
+        }
 
         for (var i = 0; i < BlankYearLimitRows; i++)
         {

@@ -664,17 +664,37 @@ public class PayrollPayCodeViewModel
 
     public string[] FormBoxes { get; set; } = [];
 
+    public IList<PayCodeStateTreatmentViewModel> StateTreatments { get; set; } = [];
+
+    [BindNever]
+    public IReadOnlyList<PayCodeStateTreatment> ShippedStateTreatments { get; set; } = [];
+
     [BindNever]
     public string ClassDefault { get; set; }
 
     [BindNever]
     public IList<SelectListItem> Categories { get; set; } = [];
 
+    public string CategoryName(string category)
+        => Categories.FirstOrDefault(item => item.Value == category)?.Text ?? category;
+
     [BindNever]
     public IList<SelectListItem> BaseCodes { get; set; } = [];
 
     [BindNever]
     public IList<SelectListItem> FormBoxOptions { get; set; } = [];
+}
+
+/// <summary>
+/// A state that counts a pay code differently for a tax.
+/// </summary>
+public class PayCodeStateTreatmentViewModel
+{
+    public string Jurisdiction { get; set; }
+
+    public string Category { get; set; }
+
+    public string Treatment { get; set; }
 }
 
 /// <summary>

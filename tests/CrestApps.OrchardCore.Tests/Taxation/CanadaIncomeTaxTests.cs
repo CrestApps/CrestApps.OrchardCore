@@ -114,7 +114,7 @@ public sealed class CanadaIncomeTaxTests
         request.Registrations = [];
         request.RegisteredJurisdictions = ["CA"];
 
-        Assert.False((await AmountsAsync(harness, request)).ContainsKey("CA-QC-HSF"));
+        Assert.False((await AmountsAsync(harness, request, unregistered: "CA-QC")).ContainsKey("CA-QC-HSF"));
     }
 
     [Fact]
@@ -285,7 +285,7 @@ public sealed class CanadaIncomeTaxTests
 
         request.RegisteredJurisdictions = ["CA"];
 
-        var amounts = await AmountsAsync(harness, request);
+        var amounts = await AmountsAsync(harness, request, unregistered: "CA-QC");
 
         // The federal tax and the Quebec EI rate are the CRA's; QPP, QPIP and Quebec tax need a Revenu Québec number.
         Assert.Contains("CA-FIT", amounts.Keys);
@@ -445,12 +445,20 @@ public sealed class CanadaIncomeTaxTests
         Assert.DoesNotContain(errors, error => error.Contains("share of itself", StringComparison.Ordinal));
     }
 
-    private static async Task<Dictionary<string, decimal>> AmountsAsync(CalendarTestHarness harness, IncomeTaxRequest request)
+    private static async Task<Dictionary<string, decimal>> AmountsAsync(CalendarTestHarness harness, IncomeTaxRequest request, string unregistered = null)
         => await harness.RunAsync(async services =>
         {
             var result = await services.GetServices<IIncomeTaxProvider>().Single().CalculateAsync(request);
 
-            Assert.Empty(result.Warnings);
+            // The only thing to say is that the payer isn't registered where the person works.
+            if (unregistered is null)
+            {
+                Assert.Empty(result.Warnings);
+            }
+            else
+            {
+                Assert.Contains(unregistered, Assert.Single(result.Warnings), StringComparison.Ordinal);
+            }
 
             return result.Lines
                 .Where(line => Math.Round(line.Amount, 2, MidpointRounding.AwayFromZero) != 0)

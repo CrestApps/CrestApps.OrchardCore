@@ -172,6 +172,82 @@ public sealed class StateLocalTaxTests
     }
 
     [Theory]
+    [InlineData("US-NJ-NEWARK", "US-NJ-JERSEYCITY", true)]
+    [InlineData("US-NJ-NEWARK", "US-NJ-NEWARK", true)]
+    [InlineData("US-NJ-JERSEYCITY", "US-NJ-NEWARK", true)]
+    [InlineData("US-NJ-JERSEYCITY", "US-NJ-JERSEYCITY", false)]
+    public async Task ANewJerseyCitysPayrollTax_IsTheEmployers_AndJerseyCitysLeavesItsResidentsOut(string work, string home, bool owed)
+    {
+        var request = Request("US-NJ", null);
+
+        request.WorkJurisdictions = ["US", "US-NJ", work];
+        request.HomeJurisdictions = ["US", "US-NJ", home];
+
+        var result = await ShippedTaxRules.Read("us-nj-2027").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+        var line = result.Lines.SingleOrDefault(line => line.TaxCode.EndsWith("-PET", StringComparison.Ordinal));
+
+        Assert.Equal(owed, line is not null);
+        Assert.True(line is null || (line.TaxCode == work + "-PET" && line.Payer == IncomeTaxPayer.Employer && line.Amount == Pay * 0.01m));
+    }
+
+    [Theory]
+    [InlineData("US-OH", "US-OH-COLUMBUS", true)]
+    [InlineData("US-KY", "US-KY-DANVILLE", true)]
+    [InlineData("US-KY", "US-KY-LEXINGTON", false)]
+    [InlineData("US-NJ", "US-NJ-TRENTON", false)]
+    public async Task APlaceWithoutARule_IsSaid_WhereMostPlacesTaxPay(string state, string place, bool said)
+    {
+        var request = Request(state, null);
+
+        request.WorkJurisdictions = ["US", state, place];
+
+        var result = await ShippedTaxRules.Read($"us-{state[3..].ToLowerInvariant()}-2027").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(said, result.Warnings.Any(warning => warning.Contains(place + ",", StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("US-KY-LEXINGTON", "US-KY-LEXINGTON", 2)]
+    [InlineData("US-KY-LEXINGTON", "US-KY-GEORGETOWN", 1)]
+    [InlineData("US-KY-GLASGOW", "US-KY-LEXINGTON", 1)]
+    [InlineData("US-KY-LOUISVILLE", "US-KY-LOUISVILLE", 1)]
+    [InlineData("US-KY-LOUISVILLE", "US-KY-GLASGOW", 1)]
+    public async Task KentuckysLicenseFees_AreForWorkInThePlace_AndASchoolDistrictsForItsResidents(string work, string home, int lines)
+    {
+        var request = Request("US-KY", null);
+
+        request.WorkJurisdictions = ["US", "US-KY", work];
+        request.HomeJurisdictions = ["US", "US-KY", home];
+
+        var result = await ShippedTaxRules.Read("us-ky-2027").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+        var fees = result.Lines.Where(line => line.Jurisdiction.StartsWith("US-KY-", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(lines, fees.Count);
+        Assert.All(fees, line => Assert.Equal(work, line.Jurisdiction));
+    }
+
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public async Task DenversMonthlyTaxes_AreForWorkThere_AndTheEmployersStaysWhenAnotherOneWithholds(bool withheldElsewhere, int lines)
+    {
+        var request = Request("US-CO", null);
+
+        request.WorkJurisdictions = ["US", "US-CO", "US-CO-DENVER"];
+
+        if (withheldElsewhere)
+        {
+            request.ExemptPrograms = ["US-CO-DENVER-OPT"];
+        }
+
+        var result = await ShippedTaxRules.Read("us-co-2027").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+        var taxes = result.Lines.Where(line => line.Jurisdiction == "US-CO-DENVER").ToList();
+
+        Assert.Equal(lines, taxes.Count);
+        Assert.Contains(taxes, line => line.Payer == IncomeTaxPayer.Employer);
+    }
+
+    [Theory]
     [InlineData(52, 26, 0, 2)]
     [InlineData(10, 26, 0, 10)]
     [InlineData(52, 26, 51, 1)]

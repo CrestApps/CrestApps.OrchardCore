@@ -1,0 +1,230 @@
+id,name,county,city,ordinance,taxType,rateText,minimumText,capText,dateEntered,lastUpdated,changeDate
+7,Harrison County,Harrison,Cynthiana,"No. 236, Series 2008",Net Profits,1.5%,,ball,11/29/2012,11/29/2012,10/2/2018
+8,Adairville,Logan,Adairville,Chapter 110: Occupational Licenses,Net Profits,1.5%,,,11/30/2012,12/11/2018,12/11/2018
+9,Ashland,Boyd,Ashland,"No. 62, 2013",Net Profits,2.375% eff. 1/1/2026,$100 (Bus. Lic. Fee),,11/30/2012,1/23/2017,9/18/2018
+10,Auburn,Logan,Auburn,2011-07,Gross Receipts,0.0033%,$50,"$5,000",11/30/2012,1/23/2017,5/6/2019
+11,Bardstown,Nelson,Bardstown,B2016-13,Net Profits,1%,,,11/30/2012,1/23/2017,9/18/2018
+12,Bellevue,Campbell,Bellevue,2007-12-1,Gross Receipts,Bracketed,$60,"$6,325",11/30/2012,12/2/2016,4/23/2018
+13,Berea,Madison,Berea,"Ch. 60, Sections 60.001 - 60.299",Net Profits,2%,$25 (Bus. Lic.),,11/30/2012,11/30/2012,9/18/2018
+14,Boone County School Board,Boone,Burlington,Boone County Board of Education Resolution,Net Profits,0.5%,,,12/3/2012,2/7/2017,9/18/2018
+15,"Boone County Mental Health, Retardation/Aging",Boone,Burlington,Ordinance No. 07-26,Net Profits,0.15%,,$25.00,12/3/2012,2/7/2017,9/18/2018
+16,Boone County Fiscal Court,Boone,Burlington,No. 07-27,Net Profits,0.8%,,Adjusted Annually,12/3/2012,2/7/2017,9/18/2018
+17,Bourbon County,Bourbon,Paris,12-13-07-02,Net Profits,1.25%,,,12/3/2012,12/3/2012,4/23/2018
+18,Bowling Green,Warren,Bowling Green,BG2008-8,Net Profits,2.0%,$30,,12/3/2012,12/3/2012,9/20/2018
+19,Boyd County,Boyd,Catlettsburg,"05-101, 05-07, 03-07, 05-2012",Net Profits,1%,,,12/3/2012,12/3/2012,9/24/2018
+20,Boyle County,Boyle,Danville,No. 220.4,Net Profits/Gross Wages,1.25%,,,12/3/2012,12/3/2012,4/23/2018
+21,Bromley,Kenton,Convington,225.48,Gross Receipts,0.00125,,,12/3/2012,1/23/2017,10/2/2018
+22,Brownsville,Edmonson,Brownsville,1-08,Net Profits,1%,$20,,12/3/2012,12/3/2012,4/16/2018
+23,Brooksville,Bracken,Brooksville,Chapter 110A,Net Proftis/Gross Receipts,1.75% of Net Profits/0.0075% of Gross Receipts,Variable/Depends on Occupation,$900,12/3/2012,12/3/2012,4/23/2018
+24,Butler County,Butler,Morgantown,07-10-01,,,,,12/3/2012,12/3/2012,6/21/2016
+25,Cadiz,Trigg,Cadiz,08-01,Gross Receipts,1%,$50,$1250,12/3/2012,12/3/2012,4/16/2018
+26,Allen County,Allen,Scottsville,07-19,,,,,12/3/2012,1/23/2017,1/23/2017
+27,Calvert City,Marshall,Calvert City,2007-07,Net Profits,0.5%,,"$65,000",12/3/2012,1/23/2017,4/16/2018
+28,Campbell County,Campbell,Newport,Chapter 110,Flat Fee,$75 Flat Fee,$75,$75,12/3/2012,12/3/2012,12/29/2020
+30,Highland Heights,Campbell,Highland Heights,Chapter 110,Gross Receipts,0.35%,$75,"$10,000",12/4/2012,12/4/2012,4/16/2018
+31,Fort Thomas,Campbell,Fort Thomas,Chapter 113,Net Profits,1.25%,$25,,12/4/2012,12/4/2012,4/16/2018
+32,Campbellsville,Taylor,Campbellsville,No. 09-03,Net Profits,1.5%,,,12/4/2012,12/4/2012,4/16/2018
+33,Carroll County,Carroll,Carrolton,No. 07-1113,Net Profits,1.5%,,"$250,000 maximum annually",12/4/2012,12/4/2012,4/16/2018
+34,Catlettsburg,Boyd,Catlettsburg,No. 6-2009,Both,1.5%,1.5%,,12/4/2012,12/4/2012,4/16/2018
+35,Clark County,Clark,Winchester,No. 86-2,,,,,12/4/2012,9/20/2016,4/23/2018
+36,Clinton,Hickman,Clinton,Chapter 110,Gross Receipts,0.5%,,$200/per employee,12/4/2012,1/23/2017,4/16/2018
+37,Clinton County,Clinton,Albany,02-19-2015-OLFTAX,Net Profits/Gross Receipts,1.25%/1.25%,,,12/4/2012,12/4/2012,9/26/2018
+38,Covington,Kenton,Covington,Chapter 110,Net Profits,2.5%,$100,"$80,000",12/4/2012,1/23/2017,9/18/2018
+39,Crescent Springs,Kenton,Covington,No. 225.48,Gross Receipts,0.00075%,,,12/4/2012,1/23/2017,10/2/2018
+40,Crestview Hills,Kenton,Crestview Hills,2021-7-2,Gross Receipts,0.075%,,"$40,000",12/4/2012,1/23/2017,10/2/2018
+41,Cumberland County Fiscal Court,Cumberland,Burkesville,2010/11-01,Net Profits,1.75%,,$750 yr/per employee or net profit form,12/4/2012,12/4/2012,6/20/2019
+42,Cumberland County Public School District,Cumberland,Burkesville,School District of Cumberland County,,,,,12/4/2012,12/4/2012,6/28/2016
+43,Danville,Boyle,Danville,No. 1687,Net Profits/Gross Wages,1.25%,,,12/4/2012,12/4/2012,4/23/2018
+44,Daviess County Fiscal Court,Daviess,Owensboro,KOC 220.17 (2006),Net Profits,0.35%,,,12/4/2012,12/4/2012,9/18/2018
+45,Owensboro,Daviess,Owensboro,Article II: Occupational License Fees,Net Profits,1.78%,$75 (Lic. Fee),,12/4/2012,12/4/2012,9/18/2018
+46,Dawson Springs,Hopkins,Dawson Springs,Chapter 111: Occupational License Tax,Net Profits,"1.5% up to 50,000; 1% 50,000 to 500,000; 0.5% over 500,000",$50/year,,12/4/2012,12/4/2012,4/17/2018
+47,Dayton,Campbell,Dayton,Chapter 110: General Licensing,,,,,12/5/2012,12/5/2012,6/28/2016
+48,Eddyville,Lyon,Eddyville,Chapter 110: Occupational License Taxes,,,,,12/5/2012,12/5/2012,4/17/2018
+49,Caldwell County,Caldwell,Princeton,No. 06-24-08,,,,,12/5/2012,12/5/2012,6/28/2016
+50,Edgewood,Kenton,Edgewood,No. 225.48,Net Profits,0.0075%,$50,,12/5/2012,12/5/2012,10/2/2018
+51,Edmonton,Metcalfe,Edmonton,2007-07,,,,,12/5/2012,12/5/2012,6/17/2016
+52,Elizabethtown,Hardin,Elizabethtown,"No. 09-2006, Amended by 10-2012",Net Profits,1.95%,$25 (Credit against first $25 due on Net profits return),,12/5/2012,12/5/2012,4/17/2018
+53,Elkton,Todd,Elkton,Chapter 110: Occupational License Tax,Gross Receipts,.125%,None,"$3,125",12/5/2012,1/23/2017,4/20/2018
+54,Elsmere,Kenton,Elsmere,Kenton Co. No. 225.48 & City of Elsmere Ord. No. 1578-2008,Net Profits,0.01%,$50,"$1,000",12/5/2012,1/23/2017,10/2/2018
+55,Erlanger,Kenton,Erlanger,225.48,Gross Receipts,0.00075%,,"$40,000",12/5/2012,1/23/2017,10/2/2018
+56,Fort Mitchell,Kenton,Fort Mitchell,No. 225.48,Gross Receipts,0.00075%,,,12/5/2012,1/23/2017,10/2/2018
+57,Fort Wright,Kenton,Fort Wright,225.48,Gross Receipts,0.00075%,,,12/5/2012,1/23/2017,10/2/2018
+58,Eminence,Henry,Eminence,No. 2007-016,Net Profits,0.0075%,$100,"$3,000",12/5/2012,12/5/2012,9/18/2018
+59,Estill County,Estill,Irvine,07-02,,,,,12/5/2012,12/5/2012,1/11/2021
+60,Fayette County Public School District,Fayette,Lexington,School District Procedures and Regulations,Net Profits,0.5%,,,12/5/2012,12/5/2012,9/24/2018
+61,Flemingsburg,Fleming,Flemingsburg,No. 12-07-1,,,,,12/5/2012,12/5/2012,6/17/2016
+62,Florence,Boone,Florence,0-27-07,Gross Receipts,0.001%,$40,"$10,000",12/5/2012,12/5/2012,9/26/2018
+63,Frankfort,Franklin,Frankfort,No. 9-2012,Net Profits,1.95%,$60,,12/5/2012,12/5/2012,4/20/2018
+64,Franklin,Simpson,Franklin,No. 220.7-6-2008,,,,,12/5/2012,12/5/2012,1/24/2017
+65,Franklin County,Franklin,Frankfort,No. 14-2007,Net Profits,1%,$40,,12/5/2012,12/5/2012,3/6/2020
+66,Gallatin County Fiscal Court,Gallatin,Warsaw,No. 070804-3,,Flat Bus. Fee,,,12/5/2012,12/5/2012,9/24/2018
+67,Garrard County,Garrard,Lancaster,No. 0-05-01-10-1,Net Profits,2%,,,12/5/2012,12/5/2012,9/21/2018
+68,Georgetown,Scott,Georgetown,No. 04-019,Net Profits,1%,,,12/5/2012,1/23/2017,1/28/2021
+69,Scott County,Scott,Georgetown,No. 04-05,Net Profits,1%,,,12/5/2012,1/23/2017,4/20/2018
+70,Scott County Public School District,Scott,Georgetown,Occupational and Net Profit License Tax Resolution,Net Profits,0.5%,,,12/5/2012,1/23/2017,4/20/2018
+71,Glasgow,Barren,Glasgow,Chapter 110: General Licensing,Net Profits and Gross Receipts,1.75%,$25,,12/5/2012,12/5/2012,4/20/2018
+72,Grayson County,Grayson,Leitchfield,No. 230.5,,,,,12/5/2012,12/5/2012,6/17/2016
+73,Harrodsburg,Mercer,Harrodsburg,No. 2008-01,Net Profits,1.5%,,,12/6/2012,12/6/2012,5/31/2018
+74,Hart County,Hart,Munfordville,220.14,Net Profits,0.8%,,"$10,000",12/6/2012,2/4/2016,4/20/2018
+75,Hazard,Perry,Hazard,No. 2021-01,Net Profits,1.25%,$100,,12/6/2012,1/23/2017,9/27/2018
+76,Henderson,Henderson,Henderson,No. 17-05 & 15-09,Net Profits,1.65%,Dependent on Tax Filing Status,"60,000",12/6/2012,1/23/2017,1/24/2017
+77,Hickman,Fulton,Hickman,08-07 & 09-10,Net Profits,1.5%,$50 (Application Fee),,12/6/2012,12/6/2012,5/17/2018
+78,Gamaliel,Monroe,Gamaliel,No. 01-97,Net Profits,1%,,,12/6/2012,1/23/2017,4/20/2018
+79,Hillview,Jefferson,Louisville,No. 2007-04 amended by 2016-11,Net Profits,1.8%,,,12/6/2012,11/15/2016,4/20/2018
+80,Hodgenville,LaRue,Hodgenville,No. 2015-08,Net Profits,1%,,,12/6/2012,12/6/2012,4/20/2018
+81,Hopkinsville,Christian,Hopkinsville,Ch. 110: General Licensing Provisions,Net Profits,1.95% wages / 1.3% net profits,"$100 (gross receipts > $25,000); $25 processing fee (gross receipts ≤ $25,000)","$10,000",12/6/2012,12/6/2012,4/20/2018
+82,Independence,Kenton,Independence,No. 225.48,Gross Receipts,0.00075%,,,12/6/2012,1/23/2017,10/2/2018
+83,Jackson County,Jackson,McKee,No. 1213-01,,,,,12/6/2012,12/6/2012,6/17/2016
+84,Jeffersonville,Montgomery,Jeffersonville,No. 2008-2,,,,,12/6/2012,12/6/2012,6/28/2016
+85,Jessamine County,Jessamine,Nicholasville,No. 110,Net Profits,1%,,,12/6/2012,12/6/2012,4/20/2018
+86,Johnson County Fiscal Court,Johnson,Paintsville,No. 08-049,Net Profits,0.5%,$25,,12/6/2012,12/6/2012,9/18/2018
+87,Kenton County,Kenton,Covington,No. 225.48,Net Profits,"Sliding Scale 0.7097% ≤ $37,500; 0.001097% $37,500-$128,400",,"$0-$37,500 Max=$266.14, $37,500-$128,400 Max=$99.11",12/6/2012,1/23/2017,10/2/2018
+88,Knox County,Knox,Barbourville,No. 2004-1223,Net Profits,1%,,,12/6/2012,12/6/2012,9/19/2018
+89,Lakeside Park,Kenton,Lakeside Park,Chapter 60,Gross Receipts,0.0075%,,,12/6/2012,1/23/2017,10/2/2018
+90,Laurel County,Laurel,London,No. 220.73,Net Profits,1%,,,12/6/2012,12/6/2012,4/20/2018
+91,Lebanon Junction,Bullitt,Lebanon Junction,No. 97-2,,,,,12/6/2012,12/6/2012,6/17/2016
+92,Leitchfield,Grayson,Leitchfield,No. 2010-02,Net Profits,1.2%,$50 (Bus. Lic.),,12/6/2012,12/6/2012,4/23/2018
+93,Lewisburg,Logan,Lewisburg,2008-A-2,Gross Receipts,0.10%,$40,"$5,000",12/6/2012,12/6/2012,4/23/2018
+94,Lexington-Fayette Urban County Government,Fayette,Lexington,Chapter 13: Licenses and Regulations,Net Profits,2.25%,$100,,12/6/2012,12/6/2012,4/23/2018
+95,Lincoln County,Lincoln,Stanford,No. 2-02-08-05,Net Profits,1% (Withholding 1%),,,12/7/2012,1/23/2017,4/23/2018
+96,Lebanon,Marion,Lebanon,No. 07-17,Net Profits,1%,$25 (Bus. Lic. Fee),,12/7/2012,12/7/2012,9/19/2018
+97,Paducah,McCracken,Paducah,"Article III - Gross Receipts, Section 106",,,,,12/7/2012,1/23/2017,1/23/2017
+99,Livingston County,Livingston,Smithland,No. 2007O12-19-02,Net Profits/Gross Receipts,1%/percentage ea. schedule stands alone,,,12/7/2012,12/7/2012,9/19/2018
+100,Logan County,Logan,Russellville,No. 10-220.01,Net Profits,0.75%,,,12/7/2012,1/23/2017,4/23/2018
+101,Louisville Metro/Jefferson County,Jefferson,Louisville,"LMCO §110, Series 2022",Net profits,2.2% (Resident inc. School board)/1.45% (Non-resident),,,12/7/2012,12/7/2012,4/23/2018
+102,Madison County,Madison,Richmond,No. 06-18,Net Profits,1%,,,12/7/2012,12/7/2012,4/23/2018
+103,Madisonville,Hopkins,Madisonville,Chapter 110: Occupational & Business License Fees,Net Profits,2.5%,$25,,12/7/2012,12/7/2012,9/28/2018
+104,Marion,Crittenden,Marion,,Net Profits,1.5%,$50,,12/7/2012,12/7/2012,4/23/2018
+105,Marion County,Marion,Lebanon,,Net Profits,1%,,,12/7/2012,12/7/2012,4/23/2018
+106,Marshall County Occupational License Tax For Schools,Marshall,Benton,Occupational License Tax For Schools,Net Profits,0.5%,,,12/7/2012,12/7/2012,8/9/2018
+107,Marshall County,Marshall,Benton,No. 2007-04,Net Profits,1%,,"$65,000",12/7/2012,12/7/2012,10/1/2018
+108,Mayfield,Graves,Mayfield,No. 17-07 amended by 1-09,Net Profits,"2% ≤ $50,000; 1% $50,001 - $500,000; 0.5% > $500,000 (+1.9% payroll tax)",$100,,12/7/2012,12/7/2012,9/21/2018
+109,Maysville,Mason,Maysville,Chapter 134: Occupational License Tax,Gross Receipts,0.1%,$100,,12/7/2012,12/7/2012,4/25/2018
+110,McCracken County,McCracken,Paducah,No. 2007-16,,,,,12/10/2012,12/10/2012,6/17/2016
+111,McCreary County,McCreary,Whitley City,No. 210.1,Net Profits,1.5%,,,12/10/2012,12/10/2012,9/18/2018
+112,McKee,Jackson,McKee,No. 01-07,Net Profits,1%,,,12/10/2012,12/10/2012,9/19/2018
+113,McLean County,McLean,Calhoun,No. 04-220.20,Net Profits/Payroll,1%,$50.00,$750.00,12/10/2012,1/23/2017,1/24/2017
+114,Mercer County,Mercer,Harrodsburg,No. 2023-2,Net Profits,1.00%,,,12/10/2012,12/10/2012,4/23/2018
+115,Metcalfe County,Metcalfe,Edmonton,No. 04-0525,Net Profits,,,,12/10/2012,12/10/2012,4/23/2018
+116,Midway,Woodford,Midway,No. 34.072,Net Profits,2%,,,12/10/2012,12/10/2012,4/23/2018
+117,Middlesboro,Bell,Middlesboro,No. 110,Net Profits,2% (+2% Business License Fee),$50 (Bus. Lic. Fee)/$250 if Franchise or Net Profit,,12/10/2012,12/10/2012,4/23/2018
+118,Millersburg,Bourbon,Millersburg,Ch. 60: Occupational Licenses,Net Profits,1%,,,12/10/2012,12/10/2012,9/19/2018
+119,Monroe County,Monroe,Tompkinsville,No. 4-1-12,,,,,12/10/2012,12/10/2012,6/21/2016
+120,Montgomery County,Montgomery,Mt. Sterling,,Net Profits,2%,,,12/10/2012,12/10/2012,4/23/2018
+121,Morehead,Rowan,Morehead,Chapter 112: Occupational License Tax,Net Profits,1.5%,,,12/10/2012,1/23/2017,4/23/2018
+122,Morgantown,Butler,Morgantown,No. 2008-05 & 2012-03,Net Profits,2%,,,12/10/2012,12/10/2012,4/23/2018
+123,Mt. Vernon,Rockcastle,Mt. Vernon,No. 2008-3,Net Profits,1%,,,12/10/2012,12/10/2012,4/23/2018
+124,Muldraugh,Hardin and Meade,Muldraugh,Ch. 110 & Amendment No. 281,Gross Receipts,0.0025%,$25,"$5,000",12/10/2012,12/10/2012,4/23/2018
+125,Nelson County Fiscal Court,Nelson,Bardstown,No. 1990,Net Profits,0.5%,,"$15,000 (net profits/wages)",12/10/2012,12/10/2012,9/18/2018
+126,Newport,Campbell,Newport,Ch. 37: Taxes and Fees,Gross Receipts,0.0035%,$75,"$24,700 (Adj/CPI)",12/10/2012,3/21/2017,4/23/2018
+127,Nicholas County,Nicholas,Carlisle,No. 280.1,,,,,12/10/2012,12/10/2012,6/28/2016
+128,Nicholasville,Jessamine,Nicholasville,,Net Profits,1%,,,12/10/2012,12/10/2012,9/18/2018
+129,Oak Grove,Christian,Oak Grove,No. 2008-05,Gross Receipts,0.06% Wholesale/0.15% Retail/0.38% Professional,$100,,12/10/2012,12/10/2012,4/23/2018
+130,Ohio County,Ohio,Hartford,No. 2020-7,Net Profits,1.25%,"< $1000=$0, > or equal to $1000=1.25%","$10,000",12/10/2012,12/10/2012,9/20/2018
+131,Paintsville,Johnson,Paintsville,Ch. 110: Occupational License and Tax,Gross Receipts,1.25%,,,12/11/2012,12/11/2012,4/23/2018
+132,Paris,Bourbon,Paris,No. 2007-27,Net Profits,1.5%,$75 (Bus. Lic. Fee; used as credit toward net profits tax),,12/11/2012,12/11/2012,4/23/2018
+133,Park City,Barren,Park City,No. 0807,Net Profits,0.01%,$25,,12/11/2012,12/11/2012,4/23/2018
+134,Park Hills,Kenton,Park Hills,"No. 18, 2008",Gross Receipts,0.0035%,$25,"$1,000",12/11/2012,8/14/2017,10/2/2018
+135,Perryville,Boyle,Perryville,No. 2009-004,Net Profits,1%,,,12/11/2012,12/11/2012,4/23/2018
+136,Pikeville,Pike,Pikeville,No. 0-2008-002 Amended by 0-2011-004,,,,,12/11/2012,12/11/2012,9/18/2018
+137,Pineville,Bell,Pineville,Ch. 110: General Licensing Provisions,Net Profits,1.5%,,,12/11/2012,12/11/2012,4/23/2018
+138,Powell County,Powell,Stanton,No. 08-06-24,Net Profits,1%,,,12/11/2012,12/11/2012,4/23/2018
+139,Prestonsburg,Floyd,Prestonsburg,No. 06-2008,Net Profits,1.5%,Bus. Lic.Fee,,12/11/2012,12/11/2012,4/23/2018
+140,Princeton,Caldwell,Princeton,No. 07-07-2008-1,Net Profits,1.5,50.00,,12/11/2012,12/11/2012,10/2/2018
+141,Pulaski County,Pulaski,Somerset,No. 220.30,,,,,12/11/2012,12/11/2012,6/17/2016
+142,Radcliff,Hardin,Radcliff,Article 111: Business Privilege License/Gross Receipts Tax,Gross Receipts,Schedule of Rates based on business type (5 types),$25,,12/11/2012,12/11/2012,4/23/2018
+143,Richmond,Madison,Richmond,No. 12-30,Net Profits,2%,$25,,12/11/2012,12/11/2012,4/23/2018
+144,Robertson County,Robertson,Mt. Olivet,No. 01-02,,,,,12/11/2012,12/11/2012,6/21/2016
+145,Rockcastle County Fiscal Court,Rockcastle,Mt. Vernon,No. 23,Net Profits,1.5%,,,12/11/2012,12/11/2012,9/18/2018
+146,Rowan County,Rowan,Morehead,No. 03-16,Net Profits,1.5%,,,12/11/2012,1/23/2017,4/23/2018
+147,Russell,Greenup,Russell,"No. 2, 2000",Net Profits,1.50%,$100.00,,12/11/2012,12/11/2012,9/18/2018
+149,Russell County,Russell,Jamestown & Russell Springs,No. 13.01,Net Profits,0.75%,,"$2,500",12/11/2012,12/11/2012,9/19/2018
+150,Russellville,Logan,Russellville,No. 2007-18,,,,,12/11/2012,12/11/2012,6/28/2016
+152,Scottsville,Allen,Scottsville,No. 745-08,Net Profits,1.5%,$30,,12/11/2012,12/11/2012,4/23/2018
+153,Shelby County,Shelby,Shelbyville,"No. 12-04-09, Series 2007",Net Profits,"1% ($10,000 exemption)",,"$15,000",12/11/2012,12/11/2012,10/19/2018
+154,Shelbyville,Shelby,Shelbyville,2005-0106,Net Profits,1%,$75,"$7,500",12/11/2012,12/11/2012,9/18/2018
+155,Shepherdsville,Bullitt,Shepherdsville,No. 011-078,,2%,,,12/11/2012,12/11/2012,6/21/2016
+156,Shively,Jefferson,Shively,"No. 11, Series 2005 & No. 12, Series 2005",Net Profits,1.5%,$100,,12/11/2012,12/11/2012,4/23/2018
+157,Spencer,Spencer,Taylorsville,"No. 22, 2010 Series",Net Profts,0.80%,$25,,12/12/2012,12/12/2012,9/18/2018
+158,Springfield,Washington,Springfield,No. 2007-010,Net Profits,1.5%,,,12/12/2012,12/12/2012,4/23/2018
+159,Stanford,Lincoln,Stanford,,Net Profits,0.65%,,,12/12/2012,12/12/2012,9/26/2018
+160,Taylor County,Taylor,Campbellsville,No. 220.03A,Net Profits,1%,,,12/12/2012,12/12/2012,4/23/2018
+161,Taylor Mill,Kenton,Taylor Mill,"No. 262, No. 250",Net Profits,0.02%,,,12/12/2012,1/23/2017,10/2/2018
+162,Todd County,Todd,Elkton,No. 07-07,,,,,12/12/2012,12/12/2012,6/21/2016
+163,Union County Fiscal Court,Union,Morganfield,No.04-04,Net Profits,0.50%,,"$1,000",12/12/2012,12/12/2012,9/19/2018
+164,Vanceburg,Lewis,Vanceburg,No. 220.10,Net Profits,1%,,,12/12/2012,12/12/2012,4/23/2018
+165,Versailles,Woodford,Versailles,Chapter 110: Licenses,Net Profits,1.5%,$50,,12/12/2012,12/12/2012,11/10/2020
+166,Villa Hills,Kenton,Villa Hills,No. 2014-16,Gross Receipts,0.00075%,,,12/12/2012,1/23/2017,10/2/2018
+167,Warren County,Warren,Bowling County,No. 07-18,Net Profits/Gross Receipts,1%/1%,,,12/12/2012,1/23/2017,4/23/2018
+168,Warren County Public Schools,Warren,Bowling Green,No. 46,Net Profits,0.5%,,,12/12/2012,1/23/2017,4/23/2018
+169,Washington County,Washington,Springfield,No. 2005-01,Net Profits/Gross Receipts,0.75%/0.75%,,,12/12/2012,12/12/2012,4/23/2018
+170,West Buechel,Jefferson,West Buechel,Chapter 113: Occupational License Tax,,0.25%,$100,,12/12/2012,1/23/2017,1/23/2017
+171,West Liberty,Morgan,West Liberty,No. 06232008-01,Net Profits/Gross Receipts,1.0%,,,12/12/2012,12/12/2012,4/23/2018
+172,Whitley County,Whitley,Williamsburg,No. 2005-08,Net Profits,1%,,,12/12/2012,12/12/2012,9/18/2018
+173,Wilder,Campbell,Wilder,No. 01-0901,Gross Receipts,.075%,$50,"$40,000",12/12/2012,12/12/2012,6/28/2016
+174,Wilmore,Jessamine,Wilmore,No. 601-09,2 %,,,,12/12/2012,12/12/2012,11/10/2020
+175,Woodford,Woodford,Versailles,Chapter 111: Business Licensing,Net Profits,1.5%,,,12/12/2012,1/23/2017,3/22/2019
+176,Burkesville,Cumberland County,Burkesville,No. 2012-3,,,,,12/12/2012,12/12/2012,6/28/2016
+177,Clay County,Clay,Manchester,No. 2005-001,,,,,12/12/2012,12/12/2012,6/17/2016
+178,Earlington,Hopkins,Earlington,Chapter 112: Occupational and Business Lic. Fees,,,,,12/12/2012,12/12/2012,6/21/2016
+179,Nortonville,Hopkins,Nortonville,No. 2012-02,Net Profits,1%,,,12/12/2012,12/12/2012,4/23/2018
+180,Camargo,Montgomery,Camargo,No. 220.00,Net Profits/Gross Receipts,2%,$50 license fee,,12/12/2012,12/12/2012,10/22/2018
+181,Cave City,Barren,Cave City,Chapter 5.04,Net Profits,1%,$100,,12/12/2012,12/12/2012,9/19/2018
+182,Jackson,Breathitt,Jackson,No. 061908A,,,,,12/12/2012,12/12/2012,6/28/2016
+183,Winchester,Clark,Winchester,Chapter 9: Licenses and Business Regulations,Payroll Only,2%,,,12/12/2012,12/12/2012,4/23/2018
+184,Greensburg,Green,Greensburg,No. 2016-0317ORD,Net Profits,1%,"$25 (Business License), credit given for the first $2,500 in net profits",,12/14/2012,1/23/2017,9/26/2018
+185,West Point,Hardin,West Point,Chapter 110: Occupational License Fee,,"1% Occupational, 2% Net Profit",,,12/14/2012,12/14/2012,6/20/2019
+186,Hancock County,Hancock,Hawesville,,Net Profits,1.25%,,,12/14/2012,12/14/2012,4/20/2018
+187,Carlisle,Nicholas,Carlisle,No. 2007-9,,,,,12/27/2012,12/27/2012,6/28/2016
+188,Cynthiana,Harrison,Cynthiana,No. 1450,Net Profits,1.5%,$50.00,,12/27/2012,12/27/2012,9/18/2018
+189,Owenton,Owen,Owenton,,Gross Receipts,1%,,,2/6/2013,2/6/2013,9/18/2018
+190,Breathitt County,Breathitt,Jackson,No. 081596,,,,,2/11/2013,2/11/2013,6/17/2016
+191,Menifee County,Menifee,Frenchburg,,,,,,2/14/2013,2/14/2013,3/2/2018
+192,Lynnview,Jefferson,Louisville,No. 110.01,Gross Receipts,Sliding Scale,$250.00,,9/4/2013,9/4/2013,9/18/2018
+193,Hartford,Ohio,Hartford,2013-06,Payroll Tax Only,1% Gross Wages,,,9/12/2013,9/12/2013,4/20/2018
+194,Southgate,Cambpbell,Southgate,Chapter 113,Gross Receipts,Tax Schedule,$35,$5500,5/7/2015,5/7/2015,4/16/2018
+196,Pike County,Pike,Pikeville,06.30.15.002,Net Profits,1%,,,11/24/2015,11/24/2015,4/23/2018
+197,Alexandria,Campbell,Alexandria,No. 2016-11,Gross Receipts,0.075%,$100,"$25,000",11/24/2015,1/23/2017,7/18/2018
+198,Cold Spring,Campbell,Cold Spring,Ch. 113,Gross Receipts,Tax Schedule,$25,$1500,11/24/2015,11/24/2015,4/16/2018
+199,Melbourne,Campbell,Melbourne,Chapter 10: Occupational License Tax,,$50 Flat Fee,$50,$50,11/24/2015,11/24/2015,4/16/2018
+200,Woodlawn,Campbell,Woodlawn,Chapter 10: Occupational License Tax,,$50 Flat Fee,$50,$50,11/24/2015,11/24/2015,4/16/2018
+201,Ryland Heights,Kenton,Ryland Heights,No. 2014-12-01,Net Profits,0.01%,,,6/17/2016,6/17/2016,10/2/2018
+202,Ludlow,Kenton,Ludlow,Chapter 111,Gross Receipts,0.00075%,,,6/17/2016,1/23/2017,10/2/2018
+203,Corbin,Knox,Corbin,No. 13-2005,Payroll Only,1% on payroll only,,,6/23/2016,6/23/2016,4/20/2018
+204,Simpsonville,Shelby,Simpsonville,No. 2016-002,Net Profits,0.5%,$100,"$3,000",6/23/2016,6/23/2016,9/21/2018
+205,Coal Run Village,Pike,Coal Run Village,No. 2015-03,Net Profits,1%,,,7/22/2016,7/22/2016,9/19/2018
+207,Perry County,Perry,Hazard,Occupational License Tax,Net Profits/Gross Receipts,1%/1%,,,1/23/2017,1/23/2017,9/6/2018
+208,Warsaw,Gallatin,Warsaw,#1989-221.5,Gross Receipts,1%,,Social Security Cap,1/23/2017,1/23/2017,9/19/2018
+209,Somerset,Pulaski,Somerset,13-02.,Net Profits,0.6%,,,1/23/2017,8/14/2017,9/19/2018
+210,Benton,Marshall,Benton,09-10-02,,,,,1/23/2017,1/23/2017,4/16/2018
+211,Guthrie,Todd,Guthrie,1994-c-2,,,,,1/23/2017,1/23/2017,8/14/2017
+212,Magoffin County,Magoffin,Salyersville,,,,,,1/23/2017,1/23/2017,9/18/2018
+213,Grayson,Carter,Grayson,,,,,,1/23/2017,1/23/2017,1/23/2017
+214,Beattyville,Lee,Beattyville,2010 S-4,Gross Receipts,1%,,,1/23/2017,1/23/2017,9/18/2018
+215,Hickman County,Hickman,Clinton,,,,,,1/23/2017,1/23/2017,1/23/2017
+216,Clarkson,Grayson,Clarkson,,Gross Receipts,1.2%,,,1/23/2017,1/23/2017,9/18/2018
+217,La Grange,Oldham,La Grange,7 110.03(A),Gross Receipts,Sliding Scale,$55.00,,2/28/2017,2/28/2017,2/28/2017
+218,Henderson County,Henderson,Henderson,,Net Profits,1%,"$25 application fee ($10,000 initial exemption fee)","$2,000",3/14/2017,3/14/2017,9/18/2018
+220,Augusta,Bracken,Augusta,No 2016-03,Net Profits and Payroll,1.25%,$50 Net profits,$900 for both,8/14/2017,8/14/2017,5/6/2019
+221,Dry Ridge,Grant,Dry Ridge,No. 828-2017,,,,,8/14/2017,8/14/2017,8/14/2017
+222,Hopkins County,Hopkins,Madisonville,,,,,,8/14/2017,8/14/2017,8/14/2017
+225,Martin County Fiscal Court,Martin,Inez,,,,,,3/2/2018,3/2/2018,8/27/2019
+226,Raceland,Greenup,Raceland,Ordinance No. 2015-3,Net Profits,1.5%,No,No,8/29/2018,8/29/2018,9/18/2018
+228,Jeffersontown,Jefferson,Jeffersontown,,,,,,10/19/2018,10/19/2018,4/5/2019
+229,Vine Grove,Hardin,Vine Grove,031819A,Wages,2%,$100,,4/5/2019,4/5/2019,6/20/2019
+230,Crittenden County,Crittenden,,,Net Profits,1.5%,$50.00 annually,None,5/10/2019,5/10/2019,5/10/2019
+231,Tompkinsville,Monroe,Tompkinsville,,Gross Receipts,1.5,$50,"$2,000",6/19/2020,6/19/2020,6/19/2020
+232,Carter County,Carter,,,1% Net Profit,,,,6/19/2020,6/19/2020,6/19/2020
+233,Fordsville,Ohio,Fordsville,No. 21-2,,,,,2/22/2022,2/22/2022,2/22/2022
+236,Hardin County Industrial Tax District,Hardin,Elizabethtown,"# 338, Series 2023",,1% net profits and 1% gross payroll,,,5/11/2022,5/11/2022,
+237,Middletown,Jefferson,Middletown,07-13-2023,,,,,8/21/2023,8/21/2023,8/21/2023
+238,Lyndon,Jefferson,Lyndon,Ordinance No. 7-24-23,,,,,9/12/2023,9/12/2023,9/12/2023
+239,Adair County,Adair,Columbia,08-23-22,,0.50%,,,3/6/2024,3/6/2024,3/6/2024
+240,Grant County,Grant,,0004-2024-0271,,2.5%,,,6/27/2024,6/27/2024,6/27/2024
+241,City of Union,Boone,Union,,,,,,9/26/2024,9/26/2024,9/26/2024
+242,Irvington,Breckenridge,Irvington,Ordinance 2025-06,,,,,12/10/2025,12/10/2025,12/10/2025
+243,Walton,Boone,Walton,,,2.0%,,Adjusted annually,1/29/2026,1/29/2026,1/29/2026
+244,Brandenburg,Meade,Brandenburg,Ordinance No. 648,,,,,3/9/2026,3/9/2026,3/9/2026
+245,Salem,Livingston,Salem,2026-05,,Payroll Tax and 1099’s– 1% of all gross pay,,,7/16/2026,7/16/2026,7/16/2026
+246,Whitesville,Daviess,Whitesville,25.07,,,,,10/6/2026,10/6/2026,10/6/2026
+247,Falmouth,Pendleton,Falmouth,2026:1,Net Profits,1.00%,No Min.,No Cap,11/9/2026,11/9/2026,11/9/2026

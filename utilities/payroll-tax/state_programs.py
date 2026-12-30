@@ -33,6 +33,7 @@ SURCHARGES = {
     ("MT", "AFT", "employer"): "assigned",
     ("NJ", "WF/SWF", "employer"): "assigned",
     ("NJ", "WF/SWF", "employee"): "rate",
+    ("OH", "TCSF", "employer"): "rate",
     ("PR", "ESPECIAL", "employer"): "assigned",
     ("SD", "INVFEE", "employer"): "assigned",
     ("SD", "ADMFEE", "employer"): "own",
@@ -72,6 +73,7 @@ PROGRAMS = {
 TITLES = {
     ("DC", "ADMIN"): "District of Columbia administrative assessment",
     ("DE", "OPTECH"): "Delaware operations and technology tax",
+    ("OH", "TCSF"): "Ohio technology and customer service fee",
     ("HI", "E&T"): "Hawaii employment and training assessment",
     ("ME", "CSSF"): "Maine competitive skills scholarship fund",
     ("ME", "UPAF"): "Maine unemployment program administrative fund",
@@ -130,7 +132,16 @@ def of_year(item, year):
     years = item.get("years")
     if years is None:
         return item["rate"]
-    return years.get(str(year)) if not isinstance(years.get(str(year)), dict) else years[str(year)]["rate"]
+    figure = years.get(str(year))
+    if not isinstance(figure, dict):
+        return figure
+    if "rate" in figure:
+        return figure["rate"]
+    # By quarter: one rule holds the year only when every quarter's is the same.
+    quarters = set(figure.values())
+    if len(quarters) != 1:
+        raise ValueError(f"{item['code']} {year}: a rate for each quarter")
+    return quarters.pop()
 
 
 def rules(state, year, item_id):

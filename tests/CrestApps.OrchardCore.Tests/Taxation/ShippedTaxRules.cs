@@ -114,6 +114,7 @@ internal sealed class ShippedTaxRules
         services.AddUnitedStatesStateIncomeTax();
         services.AddUnitedStatesIncomeTaxCoverage();
         services.AddUnitedStatesStateWageTaxes();
+        services.AddUnitedStatesLocalTaxCoverage();
         services.AddCanadaIncomeTax();
         services.AddScoped(_ => manager.Object);
         services.AddSingleton<INamedCatalog<TaxTable>>(tables);
