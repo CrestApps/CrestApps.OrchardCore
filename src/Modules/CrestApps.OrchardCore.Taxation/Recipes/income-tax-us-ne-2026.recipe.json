@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesNebraska2026",
-  "displayName": "United States Income Tax: Nebraska for 2026",
-  "description": "Adds Nebraska's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NE. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: Nebraska for 2026",
+  "description": "Adds Nebraska's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-NE. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -876,6 +876,25 @@
           "SourceId": "us-ne-ciren-2026",
           "SourcePage": "2, 9-10, 12-13",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4d4yytaqp40xzcn1gc8fwxa9af",
+          "TaxCode": "US-NE-SUI",
+          "Name": "Nebraska unemployment insurance",
+          "Jurisdiction": "US-NE",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1.25,
+          "WageBase": 9000,
+          "SourceId": "us-ne-rates",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

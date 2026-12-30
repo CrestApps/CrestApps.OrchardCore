@@ -619,6 +619,7 @@
         "payer": "employer",
         "wageBase": "same",
         "source": "us-mn-rates-2027",
+        "source2026": "us-mn-rates-2026",
         "includedInNewEmployerRate": false,
         "basis": "percent of the unemployment tax, not of wages",
         "years": {

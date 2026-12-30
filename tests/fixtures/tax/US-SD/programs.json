@@ -67,7 +67,7 @@
         "rate": 0.0055,
         "payer": "employer",
         "wageBase": "same",
-        "source": "us-sd-ra-tax",
+        "source": "us-sd-ra-faq",
         "page": 1,
         "includedInNewEmployerRate": false,
         "note": "New employers, years 1 to 3. An experience-rated employer's fee depends on its reserve ratio."

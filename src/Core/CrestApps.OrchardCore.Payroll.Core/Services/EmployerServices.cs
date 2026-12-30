@@ -379,6 +379,13 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
                     context.Result.Fail(new ValidationResult(S["The multiplier of {0} is more than zero.", value.TaxCode], [nameof(Employer.TaxValues)]));
                 }
             }
+            else if (kind == IncomeTaxPayerValueKinds.HourlyAmount)
+            {
+                if (value.Rates.Any(rate => rate.Rate is < 0))
+                {
+                    context.Result.Fail(new ValidationResult(S["The amount of {0} for each hour is zero or more.", value.TaxCode], [nameof(Employer.TaxValues)]));
+                }
+            }
             else if (value.Rates.Any(rate => rate.Rate is < 0 or > 100))
             {
                 context.Result.Fail(new ValidationResult(S["The rate of {0} is a percent from 0 to 100.", value.TaxCode], [nameof(Employer.TaxValues)]));

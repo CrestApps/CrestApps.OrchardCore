@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesNewMexico2027",
-  "displayName": "United States Income Tax: New Mexico for 2027",
-  "description": "Adds New Mexico's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NM. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: New Mexico for 2027",
+  "description": "Adds New Mexico's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-NM. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -291,6 +291,42 @@
           "SourceId": "us-nm-fyi104-2026",
           "SourcePage": "2-8",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4anmc8t3bx3ht4sjwpmrxfcdqn",
+          "TaxCode": "US-NM-WCFEE-EE",
+          "Name": "New Mexico workers' compensation fee (employee)",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "QuarterlyAmount": 2.25,
+          "Program": "US-NM-WCFEE",
+          "SourceId": "us-nm-wc-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4xhqnzta6bnvjzv9cyjh774vt0",
+          "TaxCode": "US-NM-WCFEE-ER",
+          "Name": "New Mexico workers' compensation fee",
+          "Jurisdiction": "US-NM",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FixedAmount",
+          "Method": "FixedAmount",
+          "QuarterlyAmount": 2.55,
+          "Program": "US-NM-WCFEE",
+          "SourceId": "us-nm-wc-fee",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

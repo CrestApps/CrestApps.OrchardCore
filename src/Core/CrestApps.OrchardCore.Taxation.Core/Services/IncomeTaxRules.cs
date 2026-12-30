@@ -356,7 +356,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         }
 
         if (rule.FixedAmount is < 0 || rule.WageBase is < 0 || rule.AllowanceAmount is < 0 || rule.ExemptionAllowance is < 0 || rule.WageThreshold is < 0 || rule.SupplementalExcessThreshold is < 0 || rule.YearlyExemption is < 0 || rule.YearlyMaximum is < 0
-            || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
+            || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.QuarterlyAmount is < 0 || rule.NewPayerValue is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
         {
             context.Result.Fail(new ValidationResult(S["An amount is zero or more."], [nameof(IncomeTaxRule.WageBase)]));
         }
@@ -426,7 +426,8 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         return null;
     }
 
-    // Each payer's own value replaces one amount: the rate of a percentage rule or the multiplier of a share.
+    // Each payer's own value replaces one amount: the rate of a percentage rule, the amount for an hour or the multiplier
+    // of a share. The part of the employee's tax a payer pays itself needs a tax the employee pays.
     private void ValidatePayerValue(ValidatingContext<IncomeTaxRule> context, IncomeTaxRule rule)
     {
         if (rule.PayerValue is null)
@@ -438,11 +439,19 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
 
         if (IncomeTaxPayerValueKinds.Find(rule.PayerValue) is not { } kind)
         {
-            context.Result.Fail(new ValidationResult(S["Each payer's own value is a rate or a multiplier."], [nameof(IncomeTaxRule.PayerValue)]));
+            context.Result.Fail(new ValidationResult(S["Each payer's own value is a rate, a multiplier, an amount for each hour or the part of the employee's tax the payer pays."], [nameof(IncomeTaxRule.PayerValue)]));
         }
         else if (kind == IncomeTaxPayerValueKinds.Multiplier && !isShare)
         {
             context.Result.Fail(new ValidationResult(S["Only a share of another tax takes each payer's own multiplier."], [nameof(IncomeTaxRule.PayerValue)]));
+        }
+        else if (kind == IncomeTaxPayerValueKinds.PaidShare && (isShare || rule.Payer != IncomeTaxPayer.Employee))
+        {
+            context.Result.Fail(new ValidationResult(S["Only a tax the employee pays can be paid by the payer instead."], [nameof(IncomeTaxRule.PayerValue)]));
+        }
+        else if (kind == IncomeTaxPayerValueKinds.HourlyAmount && !string.Equals(rule.Source, IncomeTaxRuleSources.FixedAmount, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Result.Fail(new ValidationResult(S["Only a rule of a fixed amount takes each payer's own amount for an hour."], [nameof(IncomeTaxRule.PayerValue)]));
         }
         else if (kind == IncomeTaxPayerValueKinds.Rate
             && (isShare || _services.GetService<ITaxCalculationMethodProvider>()?.GetMethod(rule.Method) is not { } method || !method.Inputs.HasFlag(TaxCalculationMethodInputs.Rate)))
@@ -478,9 +487,9 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             context.Result.Fail(new ValidationResult(S["Enter the rate, or use the payer's own rate."], [nameof(IncomeTaxRule.Rate)]));
         }
 
-        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null)
+        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null && rule.QuarterlyAmount is null && rule.PayerValue != IncomeTaxPayerValueKinds.HourlyAmount)
         {
-            context.Result.Fail(new ValidationResult(S["Enter the amount each pay."], [nameof(IncomeTaxRule.FixedAmount)]));
+            context.Result.Fail(new ValidationResult(S["Enter the amount each pay, each hour or each quarter."], [nameof(IncomeTaxRule.FixedAmount)]));
         }
 
         if (method.Inputs.HasFlag(TaxCalculationMethodInputs.TaxTable) && string.IsNullOrEmpty(rule.TaxTableId))
@@ -616,6 +625,11 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             if (line is not null)
             {
                 lines.Add((index, line));
+
+                if (PaidByPayer(rule, request, line) is { } paid)
+                {
+                    lines.Add((index, paid));
+                }
             }
         }
 
@@ -722,6 +736,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             if (place is null && WorksOnlyElsewhere(request, rule.Jurisdiction))
             {
                 return false;
+            }
+
+            // The tax of a district within a state, for someone with no work site: they work where they live.
+            if (place is null && rule.Jurisdiction.Split('-').Length > 2 && request.HomeJurisdictions is { Count: > 0 } home)
+            {
+                place = home.ToHashSet(StringComparer.OrdinalIgnoreCase);
             }
 
             if (place is null && belowCountry)
@@ -841,11 +861,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
     // Whether the tax of the state a person lives in is lowered by another state's tax on the same wages.
     private static bool IsCredited(IncomeTaxRule home, IncomeTaxLine work, IncomeTaxRequest request)
-        => IsCredited(home, new IncomeTaxRule { Jurisdiction = work.Jurisdiction, Category = work.Category, Payer = work.Payer }, request);
+        => IsCredited(home, new IncomeTaxRule { Jurisdiction = work.Jurisdiction, Category = work.Category, Payer = work.Payer, Program = work.Program }, request);
 
     private static bool IsCredited(IncomeTaxRule home, IncomeTaxRule work, IncomeTaxRequest request)
         => home.ResidentCredit != IncomeTaxResidentCredit.None
             && work.Payer == IncomeTaxPayer.Employee
+            && string.IsNullOrEmpty(work.Program)
             && string.Equals(work.Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)
             && work.Jurisdiction.Split('-').Length == 2
             && !string.Equals(StateOf(home.Jurisdiction), StateOf(work.Jurisdiction), StringComparison.OrdinalIgnoreCase)
@@ -1047,7 +1068,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         }
 
         // A state with an income tax the person lives or works in, where the payer isn't registered: it may have to be.
-        foreach (var state in request.IncomeKind == IncomeKind.Contractor || registered.Count == 0 ? [] : personal
+        if (request.IncomeKind == IncomeKind.Contractor || registered.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var state in personal
             .Where(jurisdiction => jurisdiction.Split('-').Length == 2 && !registered.Contains(jurisdiction))
             .Where(jurisdiction => _coverage.Taxes.Any(tax => string.Equals(tax.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && string.Equals(tax.ToRule().Category, IncomeTaxCategories.IncomeTax, StringComparison.OrdinalIgnoreCase)))
             .Order(StringComparer.Ordinal))
@@ -1095,9 +1121,14 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             return new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by how many people the employer has in {2}, which isn't known. Enter the number on the employer's page.", rule.Name, rule.TaxCode, rule.Jurisdiction]);
         }
 
-        if (rule.HourlyAmount is not null && request.Hours is null && !(request.Places ?? []).Any(place => place?.Hours is not null))
+        if ((rule.HourlyAmount is not null || rule.PayerValue == IncomeTaxPayerValueKinds.HourlyAmount) && request.Hours is null && !(request.Places ?? []).Any(place => place?.Hours is not null))
         {
             return new IncomeTaxProblem(IncomeTaxProblemCodes.NoHours, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by the hours worked, and this pay has none. Enter the hours of the period.", rule.Name, rule.TaxCode]);
+        }
+
+        if (rule.PayerValue == IncomeTaxPayerValueKinds.HourlyAmount && rule.HourlyAmount is null && PayerValueFor(rule, request) is null)
+        {
+            return new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: the employer has no amount for each hour on the pay date. Enter the amount from the agency's notice on the employer's page.", rule.Name, rule.TaxCode]);
         }
 
         return rule.PayerValue == IncomeTaxPayerValueKinds.Rate && rule.Rate is null && PayerValueFor(rule, request) is null
@@ -1215,6 +1246,67 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             : (request.PayerValues ?? []).FirstOrDefault(value => string.Equals(value?.TaxCode, rule.TaxCode, StringComparison.OrdinalIgnoreCase))?.Value;
     }
 
+    // What was taken of a tax earlier: from the person, and by the payer in their place, which counts toward its limits too.
+    private static IncomeTaxToDate ToDate(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        var toDate = request.ToDate(rule.TaxCode);
+
+        if (rule.PayerValue != IncomeTaxPayerValueKinds.PaidShare)
+        {
+            return toDate;
+        }
+
+        var paid = request.ToDate(IncomeTaxPayerValueKinds.PaidCode(rule.TaxCode));
+
+        return new IncomeTaxToDate
+        {
+            YearTaxableIncome = toDate.YearTaxableIncome,
+            YearTax = toDate.YearTax + paid.YearTax,
+            QuarterTax = toDate.QuarterTax + paid.QuarterTax,
+            PeriodTaxableIncome = toDate.PeriodTaxableIncome,
+            PeriodTax = toDate.PeriodTax + paid.PeriodTax,
+            PeriodFlatIncome = toDate.PeriodFlatIncome,
+        };
+    }
+
+    // The part of an employee's tax the payer pays itself: it leaves the employee's line for one the employer pays.
+    private static IncomeTaxLine PaidByPayer(IncomeTaxRule rule, IncomeTaxRequest request, IncomeTaxLine line)
+    {
+        if (rule.PayerValue != IncomeTaxPayerValueKinds.PaidShare || PayerValueFor(rule, request) is not { } percent || percent <= 0)
+        {
+            return null;
+        }
+
+        var tax = Math.Round(line.Amount, 2, MidpointRounding.AwayFromZero);
+        var amount = Math.Round(tax * Math.Min(percent, 100m) / 100m, 2, MidpointRounding.AwayFromZero);
+
+        line.Amount = tax - amount;
+
+        return new IncomeTaxLine
+        {
+            TaxCode = IncomeTaxPayerValueKinds.PaidCode(line.TaxCode),
+            Name = line.Name,
+            Jurisdiction = line.Jurisdiction,
+            CollectedBy = line.CollectedBy,
+            Category = line.Category,
+            Program = line.Program,
+            Payer = IncomeTaxPayer.Employer,
+            SubjectIncome = line.SubjectIncome,
+            TaxableIncome = line.TaxableIncome,
+            FlatIncome = line.FlatIncome,
+            Amount = amount,
+        };
+    }
+
+    // Whether no other pay of the quarter is expected: the next pay date of the frequency is in another quarter.
+    private static bool IsLastOfQuarter(IncomeTaxRequest request)
+    {
+        var periods = Math.Max(1, request.PeriodsPerYear);
+        var next = periods >= 26 ? request.PayDate.AddDays(364 / periods) : periods >= 13 ? request.PayDate.AddDays(15) : request.PayDate.AddMonths(Math.Max(1, 12 / periods));
+
+        return next.Year != request.PayDate.Year || (next.Month - 1) / 3 != (request.PayDate.Month - 1) / 3;
+    }
+
     private IIncomeTaxWithholdingMethod WithholdingMethod(IncomeTaxRule rule)
         => _withholdingMethods.FirstOrDefault(method => string.Equals(method.Name, rule.Method, StringComparison.OrdinalIgnoreCase));
 
@@ -1244,10 +1336,10 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
     private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, decimal otherStatesWages, CancellationToken cancellationToken)
     {
-        // The payer's own rate, the value it has for the tax's code on the pay date.
-        if (rule.PayerValue == IncomeTaxPayerValueKinds.Rate && PayerValueFor(rule, request) is { } rate)
+        // The payer's own rate or amount, the value it has for the tax's code on the pay date.
+        if (rule.PayerValue is IncomeTaxPayerValueKinds.Rate or IncomeTaxPayerValueKinds.HourlyAmount && PayerValueFor(rule, request) is { } value)
         {
-            rule = rule.WithPayerValue(rate);
+            rule = rule.WithPayerValue(value);
         }
 
         return await CalculateAsync(rule, withholding, request, others, otherStatesWages, cancellationToken);
@@ -1268,13 +1360,19 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         var supplemental = Math.Round(IncomeOf(request.SupplementalIncome, rule) * share, 2, MidpointRounding.AwayFromZero);
         var subject = regular + supplemental;
 
+        // Once a quarter, for someone still paid at its end.
+        if (rule.QuarterlyAmount is { } quarterly)
+        {
+            return subject <= 0 || !IsLastOfQuarter(request) || ToDate(rule, request).QuarterTax > 0 ? null : Line(rule, subject, quarterly, 0, subject);
+        }
+
         // A tax on hours, whatever the wages.
         if (rule.HourlyAmount is { } hourly)
         {
             var hours = HoursFor(rule, request);
             var hourTax = hourly * hours;
 
-            return hours <= 0 ? null : Line(rule, subject, rule.YearlyMaximum is { } hourMaximum ? Math.Min(hourTax, Math.Max(0, hourMaximum - request.ToDate(rule.TaxCode).YearTax)) : hourTax, 0, subject);
+            return hours <= 0 ? null : Line(rule, subject, rule.YearlyMaximum is { } hourMaximum ? Math.Min(hourTax, Math.Max(0, hourMaximum - ToDate(rule, request).YearTax)) : hourTax, 0, subject);
         }
 
         // Nothing is taken from small yearly totals; the payment that reaches the amount is taxed in full.
@@ -1285,7 +1383,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         }
 
         var periods = Math.Max(1, request.PeriodsPerYear);
-        var toDate = request.ToDate(rule.TaxCode);
+        var toDate = ToDate(rule, request);
 
         // The part of the year's supplemental income above a threshold is withheld at its own rate, whatever the
         // method and the election (such as a mandatory rate on supplemental wages over a million).
@@ -1495,6 +1593,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             Jurisdiction = rule.Jurisdiction,
             CollectedBy = rule.CollectedBy ?? rule.Jurisdiction,
             Category = rule.Category,
+            Program = rule.Program,
             Payer = rule.Payer,
             TaxableIncome = taxableIncome,
             Amount = Math.Max(0, tax),

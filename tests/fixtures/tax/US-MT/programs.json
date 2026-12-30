@@ -172,6 +172,7 @@
         "payer": "employer",
         "wageBase": "same",
         "source": "us-mt-rates-2027",
+        "source2026": "us-mt-rates-2026",
         "includedInNewEmployerRate": false,
         "years": {
           "2026": 0.0018,

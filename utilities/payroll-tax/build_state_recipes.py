@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Builds the income tax recipes of the states from the recorded facts.
+"""Builds the payroll tax recipes of the states from the recorded facts.
 
     python3 utilities/payroll-tax/build_state_recipes.py [US-VA ...] [--check]
 
-The facts are in tests/fixtures/tax/<jurisdiction>/facts.json: each figure with the official document it was read from
+The facts are in tests/fixtures/tax/<jurisdiction>/facts.json (income tax) and programs.json (unemployment insurance,
+disability, paid leave and the other wage taxes, mapped by state_programs.py): each figure with the official document it was read from
 and its page. This script only maps them to the names of the state formula (UnitedStatesStateFormulaKeys); it holds no
 figure of its own. After a new edition is recorded, run it, look at the difference, and run the table cell tests.
 --check writes nothing and fails when a recipe on disk differs.
@@ -15,6 +16,8 @@ import json
 import pathlib
 import re
 import sys
+
+import state_programs
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FACTS = ROOT / "tests/fixtures/tax"
@@ -540,7 +543,7 @@ def next_day(day):
 
 def build(state, year):
     jurisdiction = "US-" + state
-    data = facts(jurisdiction)
+    data = facts(jurisdiction) if state in BUILDERS else None
     rules, tables = [], []
     first, last = f"{year}-01-01", f"{year}-12-31"
     code = jurisdiction + "-SIT"
@@ -581,7 +584,7 @@ def build(state, year):
         item["Evidence"] = "Compared" if compared(item["Jurisdiction"]) else "Entered"
         rules.append(item)
 
-    recorded = [entry for entry in versions(state, data) if entry[0] <= last and (entry[1] is None or entry[1] >= first)]
+    recorded = [] if data is None else [entry for entry in versions(state, data) if entry[0] <= last and (entry[1] is None or entry[1] >= first)]
     if state == "ND":
         # Two methods of one document: by the federal form of 2020 or later, and by an older one.
         recorded, older = recorded[:1], recorded[1:]
@@ -639,14 +642,22 @@ def build(state, year):
                 nonresident.field(SupplementalRate=percent(rates["nonresident"]["value"]))
                 add(nonresident, "US-NY-YON-NET", "Yonkers nonresident earnings tax", start, end, {"Jurisdiction": "US-NY-YONKERS", "CollectedBy": "US-NY", "Residency": "Nonresident"})
 
+    income = bool(rules)
+    rules += state_programs.rules(state, year, item_id)
     if not rules:
         return None
 
-    name = NAMES[state]
+    name = NAMES.get(state) or state_programs.NAMES[state]
+    what = f"{name}'s taxes on wages for pay dates in {year}: "
+    what += "income tax withholding, by the state's published formula and the lines of its withholding certificate" if income else ""
+    others = len(rules) > sum(rule["Method"] in ("UnitedStatesStateFormula",) or "-YON-" in rule["TaxCode"] for rule in rules)
+    what += (", and " if income else "") + "unemployment insurance and the other taxes and contributions the state collects on wages" if others else ""
+    if not income and state not in NO_INCOME_TAX:
+        what += f". Income tax isn't included: {name}'s figures for {year} could not be read from an official document"
     return {
         "name": f"IncomeTaxUnitedStates{name.replace(' ', '')}{year}",
-        "displayName": f"United States Income Tax: {name} for {year}",
-        "description": f"Adds {name}'s income tax withholding for pay dates in {year}, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in {jurisdiction}. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+        "displayName": f"United States Payroll Taxes: {name} for {year}",
+        "description": f"Adds {what}. It applies to employers registered in {jurisdiction}. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
         "author": "CrestApps",
         "website": "https://crestapps.com",
         "version": "1.0.0",
@@ -669,10 +680,16 @@ RESIDENT_CREDIT = {
 }
 
 
+# No income tax to withhold.
+NO_INCOME_TAX = ("AK", "FL", "NH", "NV", "SD", "TN", "TX", "WA", "WY")
+
+state_programs.STATE_NAMES.update(NAMES)
+
+
 def main():
     arguments = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
     check = "--check" in sys.argv
-    states = [argument.replace("US-", "") for argument in arguments] or list(BUILDERS)
+    states = [argument.replace("US-", "") for argument in arguments] or sorted({*BUILDERS, *state_programs.states()})
     different = []
     for state in states:
         for year in YEARS:

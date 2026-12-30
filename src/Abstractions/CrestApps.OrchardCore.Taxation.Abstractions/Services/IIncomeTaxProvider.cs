@@ -310,6 +310,9 @@ public sealed class IncomeTaxToDate
     /// <summary>Gets or sets the tax earlier this calendar year.</summary>
     public decimal YearTax { get; set; }
 
+    /// <summary>Gets or sets the tax earlier this calendar quarter.</summary>
+    public decimal QuarterTax { get; set; }
+
     /// <summary>Gets or sets the income taxed by earlier payments of this pay period.</summary>
     public decimal PeriodTaxableIncome { get; set; }
 
@@ -375,6 +378,12 @@ public sealed class IncomeTaxLine
     /// Gets or sets the code of the local place whose rate was used, such as a county's, or <see langword="null"/>.
     /// </summary>
     public string LocalCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the program the tax pays for, such as US-CO-FAMLI, or <see langword="null"/> for a tax that isn't a
+    /// program's.
+    /// </summary>
+    public string Program { get; set; }
 
     /// <summary>Gets or sets the income the tax was worked out on.</summary>
     public decimal TaxableIncome { get; set; }

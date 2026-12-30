@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\income-tax-sources.json" LogicalName="CrestApps.OrchardCore.Taxation.Core.income-tax-sources.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="CrestApps.Core" />
     <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
     <PackageReference Include="OrchardCore.DisplayManagement" />

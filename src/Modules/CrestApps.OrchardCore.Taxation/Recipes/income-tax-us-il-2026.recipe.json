@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesIllinois2026",
-  "displayName": "United States Income Tax: Illinois for 2026",
-  "description": "Adds Illinois's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-IL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: Illinois for 2026",
+  "description": "Adds Illinois's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-IL. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -50,6 +50,25 @@
           "SourceId": "us-il-700t-2026",
           "SourcePage": "3-6, 11, 15, 19",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4jnyr4r1p0584xdjpycvaew5jw",
+          "TaxCode": "US-IL-SUI",
+          "Name": "Illinois unemployment insurance",
+          "Jurisdiction": "US-IL",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 3.35,
+          "WageBase": 14250,
+          "SourceId": "us-il-ea50-2026",
+          "SourcePage": "5",
+          "Evidence": "Entered"
         }
       ]
     }

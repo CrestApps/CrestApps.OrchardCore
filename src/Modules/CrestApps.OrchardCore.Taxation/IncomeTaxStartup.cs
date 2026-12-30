@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Taxation.Core.Canada;
+using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Deployments;
@@ -72,6 +73,7 @@ public sealed class IncomeTaxStartup : StartupBase
             TaxCalculationMethodNames.FixedAmount,
             position: 40,
             fields: IncomeTaxRuleSources.FixedAmountFields);
+        services.AddDisplayDriver<PayrollTaxCoverage, PayrollTaxCoverageDisplayDriver>();
         services.AddNavigationProvider<IncomeTaxAdminMenu>();
         services.AddPermissionProvider<IncomeTaxPermissionsProvider>();
     }
@@ -156,6 +158,7 @@ public sealed class UnitedStatesIncomeTaxStartup : StartupBase
             position: 56,
             fields: [.. IncomeTaxRuleSources.WithholdingFields, nameof(IncomeTaxRule.DeductedTaxCodes)]);
         services.AddUnitedStatesIncomeTaxCoverage();
+        services.AddUnitedStatesStateWageTaxes();
         services.AddIncomeTaxCategory(IncomeTaxCategories.ContractorWithholding, global::OrchardCore.Localization.LocalizationSource.Create<UnitedStatesIncomeTaxStartup>("Backup withholding (contractors)"));
     }
 }
@@ -190,6 +193,11 @@ internal sealed class IncomeTaxAdminMenu : AdminNavigationProvider
             .Add(S["Income tax rules"], S["Income tax rules"].PrefixPosition(), rules => rules
                 .Id("taxationIncomeTaxRules")
                 .Action("Index", "IncomeTaxRules", "CrestApps.OrchardCore.Taxation")
+                .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
+                .LocalNav())
+            .Add(S["Payroll tax coverage"], S["Payroll tax coverage"].PrefixPosition(), coverage => coverage
+                .Id("taxationPayrollTaxCoverage")
+                .Action("Index", "PayrollTaxCoverage", "CrestApps.OrchardCore.Taxation")
                 .Permission(global::CrestApps.OrchardCore.Taxation.Core.TaxationPermissions.ManageIncomeTaxRules)
                 .LocalNav()));
 

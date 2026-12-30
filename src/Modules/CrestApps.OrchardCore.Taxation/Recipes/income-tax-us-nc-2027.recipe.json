@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesNorthCarolina2027",
-  "displayName": "United States Income Tax: North Carolina for 2027",
-  "description": "Adds North Carolina's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: North Carolina for 2027",
+  "description": "Adds North Carolina's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-NC. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",

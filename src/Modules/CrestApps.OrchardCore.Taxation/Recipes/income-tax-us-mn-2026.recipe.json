@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesMinnesota2026",
-  "displayName": "United States Income Tax: Minnesota for 2026",
-  "description": "Adds Minnesota's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MN. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: Minnesota for 2026",
+  "description": "Adds Minnesota's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-MN. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -144,6 +144,41 @@
           "SourceId": "us-mn-whinst-2026",
           "SourcePage": "4, 6-7, 34",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4w1jg32jse5nkdykdz0ge319w8",
+          "TaxCode": "US-MN-SUI",
+          "Name": "Minnesota unemployment insurance",
+          "Jurisdiction": "US-MN",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "WageBase": 44000,
+          "SourceId": "us-mn-rates-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4qdxtgc0bg5kxbs0apbdzaxdgn",
+          "TaxCode": "US-MN-ADDL",
+          "Name": "Minnesota additional assessment",
+          "Jurisdiction": "US-MN",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "ShareOfTax",
+          "Method": "Percentage",
+          "ShareOfTaxCode": "US-MN-SUI",
+          "ShareMultiplier": 0.14,
+          "SourceId": "us-mn-rates-2026",
+          "Evidence": "Entered"
         }
       ]
     }

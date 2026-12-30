@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesArkansas2026",
-  "displayName": "United States Income Tax: Arkansas for 2026",
-  "description": "Adds Arkansas's income tax withholding for pay dates in 2026, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-AR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: Arkansas for 2026",
+  "description": "Adds Arkansas's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-AR. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -607,6 +607,25 @@
           "SourceId": "us-ar-formula-2026-01",
           "SourcePage": "2-3",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4hhfjawfxjjmmt97qw1w2wdnfw",
+          "TaxCode": "US-AR-SUI",
+          "Name": "Arkansas unemployment insurance",
+          "Jurisdiction": "US-AR",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1.8,
+          "WageBase": 7000,
+          "SourceId": "us-dol-sigpros-2026-07",
+          "SourcePage": "1",
+          "Evidence": "Entered"
         }
       ]
     }

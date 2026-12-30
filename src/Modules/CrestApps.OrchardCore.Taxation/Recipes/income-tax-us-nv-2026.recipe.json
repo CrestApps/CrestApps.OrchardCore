@@ -1,0 +1,52 @@
+{
+  "name": "IncomeTaxUnitedStatesNevada2026",
+  "displayName": "United States Payroll Taxes: Nevada for 2026",
+  "description": "Adds Nevada's taxes on wages for pay dates in 2026: unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-NV. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "nevada"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "40mjn3107jhk06gxnha416hpw2",
+          "TaxCode": "US-NV-SUI",
+          "Name": "Nevada unemployment insurance",
+          "Jurisdiction": "US-NV",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.95,
+          "WageBase": 43700,
+          "SourceId": "us-dol-sigpros-2026-01",
+          "SourcePage": "3",
+          "Evidence": "Entered"
+        }
+      ]
+    }
+  ]
+}

@@ -113,6 +113,7 @@ internal sealed class ShippedTaxRules
         services.AddIncomeTaxWithholdingMethod<UnitedStatesStateCertificateWithholdingMethod>();
         services.AddUnitedStatesStateIncomeTax();
         services.AddUnitedStatesIncomeTaxCoverage();
+        services.AddUnitedStatesStateWageTaxes();
         services.AddCanadaIncomeTax();
         services.AddScoped(_ => manager.Object);
         services.AddSingleton<INamedCatalog<TaxTable>>(tables);

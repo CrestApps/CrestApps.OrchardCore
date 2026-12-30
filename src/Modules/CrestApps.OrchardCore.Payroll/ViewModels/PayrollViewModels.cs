@@ -212,8 +212,21 @@ public class EmployerTaxValueRow
 /// <param name="Kind">One of the payer value kinds, or <see langword="null"/> when no rule takes one.</param>
 /// <param name="Default">The rule's own rate or multiplier, used without the employer's.</param>
 /// <param name="Rows">The employer's values.</param>
-public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows)
+/// <param name="NewEmployer">What the agency gives a new employer, only shown, or <see langword="null"/>.</param>
+public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows, decimal? NewEmployer = null)
 {
+    /// <summary>
+    /// Gets whether the value is an amount for each hour worked.
+    /// </summary>
+    public bool IsHourly
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.HourlyAmount;
+
+    /// <summary>
+    /// Gets whether the value is the percent of the employee's tax the employer pays.
+    /// </summary>
+    public bool IsPaidShare
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.PaidShare;
+
     /// <summary>
     /// Gets whether the value is a multiplier rather than a percent.
     /// </summary>

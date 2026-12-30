@@ -73,6 +73,54 @@ public abstract class IncomeTaxRuleSourceDisplayDriver : DisplayDriver<IncomeTax
         => value?.ToString("0.##########", CultureInfo.InvariantCulture);
 
     /// <summary>
+    /// Reads a choice of a list, the first one when it is none of them.
+    /// </summary>
+    /// <typeparam name="TChoice">The choices.</typeparam>
+    /// <param name="text">The text.</param>
+    /// <returns>The choice.</returns>
+    protected static TChoice Choice<TChoice>(string text)
+        where TChoice : struct, Enum
+        => Enum.TryParse<TChoice>(text, out var choice) && Enum.IsDefined(choice) ? choice : default;
+
+    /// <summary>
+    /// Writes the rates of kinds of income as the editor shows them, one on each line.
+    /// </summary>
+    /// <param name="rates">The rates, by kind.</param>
+    /// <returns>The text.</returns>
+    protected static string RateLines(IReadOnlyDictionary<string, decimal> rates)
+        => string.Join('\n', (rates ?? new Dictionary<string, decimal>()).Select(pair => $"{pair.Key} {Text(pair.Value)}"));
+
+    /// <summary>
+    /// Reads the rates of kinds of income: a kind and its rate on each line.
+    /// </summary>
+    /// <param name="text">The text.</param>
+    /// <param name="field">The field, for the error.</param>
+    /// <param name="context">The editor context.</param>
+    /// <returns>The rates, by kind.</returns>
+    protected Dictionary<string, decimal> Rates(string text, string field, UpdateEditorContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        var rates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var line in (text ?? string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var split = line.LastIndexOf(' ');
+
+            if (split > 0 && decimal.TryParse(line[(split + 1)..], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate) && !rates.ContainsKey(line[..split].Trim()))
+            {
+                rates[line[..split].Trim()] = rate;
+            }
+            else
+            {
+                context.Updater.ModelState.AddModelError(Prefix, field, S["Type a kind and its rate on each line, such as Bonus 10.23, and each kind once."]);
+            }
+        }
+
+        return rates;
+    }
+
+    /// <summary>
     /// Clears every amount of a rule, before the driver sets its own, so a rule never carries a value its kind doesn't
     /// show and the calculation would still read.
     /// </summary>

@@ -452,13 +452,20 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 code,
                 string.IsNullOrWhiteSpace(rule?.Name) ? code : rule.Name,
                 kind,
-                kind == IncomeTaxPayerValueKinds.Multiplier ? rule.ShareMultiplier : rule?.Rate,
+                kind switch
+                {
+                    IncomeTaxPayerValueKinds.Multiplier => rule.ShareMultiplier,
+                    IncomeTaxPayerValueKinds.HourlyAmount => rule.HourlyAmount,
+                    IncomeTaxPayerValueKinds.PaidShare => 0m,
+                    _ => rule?.Rate,
+                },
                 [.. rows.Select(rate => new EmployerTaxValueRow
                 {
                     TaxCode = code,
                     Rate = rate.Rate.ToString("0.####", CultureInfo.InvariantCulture),
                     From = rate.EffectiveFrom == default ? null : rate.EffectiveFrom,
-                })]));
+                })],
+                rule?.NewPayerValue));
         }
 
         return [.. editors.OrderBy(editor => editor.IsUnused).ThenBy(editor => editor.Name, StringComparer.CurrentCultureIgnoreCase)];

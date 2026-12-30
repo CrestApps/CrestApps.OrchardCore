@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesGeorgia2027",
-  "displayName": "United States Income Tax: Georgia for 2027",
-  "description": "Adds Georgia's income tax withholding for pay dates in 2027, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-GA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "displayName": "United States Payroll Taxes: Georgia for 2027",
+  "description": "Adds Georgia's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-GA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -51,6 +51,25 @@
           "SourceId": "us-ga-employers-guide-2026-09",
           "SourcePage": "3, 51",
           "Evidence": "Compared"
+        },
+        {
+          "ItemId": "4b57pfpp97pzh4bem8bjnbx0se",
+          "TaxCode": "US-GA-SUI",
+          "Name": "Georgia unemployment insurance",
+          "Jurisdiction": "US-GA",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.7,
+          "WageBase": 9500,
+          "SourceId": "us-ga-handbook",
+          "SourcePage": "68",
+          "Evidence": "Entered"
         }
       ]
     }

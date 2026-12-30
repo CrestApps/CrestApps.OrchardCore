@@ -9,6 +9,7 @@
     var name = Model.Prefix + "[" + Model.Key + "].";
     var row = Model.Row;
     var tax = Model.Tax;
+    var valueLabel = tax.IsMultiplier ? T["Multiplier"] : tax.IsHourly ? T["Amount for each hour"] : tax.IsPaidShare ? T["Paid by the company"] : T["Rate"];
 }
 
 <tr data-repeater-row>
@@ -19,8 +20,8 @@
     </td>
     <td>
         <div class="input-group input-group-sm">
-            <input name="@(name)Rate" value="@row.Rate" class="form-control" inputmode="decimal" placeholder="@tax.Default?.ToString("0.####", CultureInfo.InvariantCulture)" aria-label="@(tax.IsMultiplier ? T["Multiplier"] : T["Rate"])" />
-            <span class="input-group-text">@(tax.IsMultiplier ? "×" : "%")</span>
+            <input name="@(name)Rate" value="@row.Rate" class="form-control" inputmode="decimal" placeholder="@tax.Default?.ToString("0.####", CultureInfo.InvariantCulture)" aria-label="@valueLabel" />
+            <span class="input-group-text">@(tax.IsMultiplier ? "×" : tax.IsHourly ? T["an hour"] : "%")</span>
         </div>
     </td>
     <td class="text-end">

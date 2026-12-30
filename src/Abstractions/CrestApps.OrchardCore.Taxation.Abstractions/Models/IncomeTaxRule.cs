@@ -121,6 +121,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public string PayerValue { get; set; }
 
     /// <summary>
+    /// Gets or sets the value the agency gives a new payer, such as a new employer's unemployment insurance rate, or
+    /// <see langword="null"/>. It is only shown where payers' values are entered; nothing is ever worked out with it.
+    /// </summary>
+    public decimal? NewPayerValue { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the payer's own rate replaces <see cref="Rate"/>. Kept so rules saved, exported or written in
     /// recipes before <see cref="PayerValue"/> still read: <see langword="true"/> sets <see cref="PayerValue"/> to
     /// <see cref="IncomeTaxPayerValueKinds.Rate"/>. It always reads <see langword="false"/> and is never written.
@@ -277,6 +283,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? HourlyAmount { get; set; }
 
     /// <summary>
+    /// Gets or sets an amount taken once a calendar quarter, on the last pay of the quarter (New Mexico's workers'
+    /// compensation fee), or <see langword="null"/>.
+    /// </summary>
+    public decimal? QuarterlyAmount { get; set; }
+
+    /// <summary>
     /// Gets or sets what the state a person lives in does when the state they work in withholds from the same wages.
     /// </summary>
     public IncomeTaxResidentCredit ResidentCredit { get; set; }
@@ -383,7 +395,8 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
 
     /// <summary>
     /// Gets a copy of the rule with the payer's own value in place of the amount <see cref="PayerValue"/> names, for one
-    /// calculation: the rate of a rate rule or the multiplier of a share of another tax.
+    /// calculation: the rate of a rate rule, the amount for an hour or the multiplier of a share of another tax. The part
+    /// of an employee's tax the payer pays itself changes no amount of the rule.
     /// </summary>
     /// <param name="value">The payer's value.</param>
     /// <returns>The copy, or the rule itself when it takes no payer value.</returns>
@@ -391,7 +404,7 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     {
         var kind = IncomeTaxPayerValueKinds.Find(PayerValue);
 
-        if (kind is null)
+        if (kind is null or IncomeTaxPayerValueKinds.PaidShare)
         {
             return this;
         }
@@ -401,6 +414,10 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
         if (kind == IncomeTaxPayerValueKinds.Rate)
         {
             copy.Rate = value;
+        }
+        else if (kind == IncomeTaxPayerValueKinds.HourlyAmount)
+        {
+            copy.HourlyAmount = value;
         }
         else
         {

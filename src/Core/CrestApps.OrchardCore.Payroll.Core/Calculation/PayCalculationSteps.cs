@@ -759,6 +759,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             {
                 YearTaxableIncome = totals.YearTaxableWages,
                 YearTax = totals.Year,
+                QuarterTax = totals.Quarter,
                 PeriodTaxableIncome = totals.PeriodTaxableWages,
                 PeriodTax = totals.Period,
                 PeriodFlatIncome = totals.PeriodFlatWages,
