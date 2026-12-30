@@ -78,10 +78,10 @@ public sealed class TaxCalendarTests : IClassFixture<PayrollSiteFixture>
         var form = page.Page.Locator("#record-deposit");
 
         await Assertions.Expect(form.GetByLabel("Amount")).ToHaveValueAsync("3000.00");
-        await form.GetByLabel("Confirmation number").FillAsync("EFT-1");
+        await form.GetByLabel("Confirmation number").FillAsync("EFT-" + viewportName);
         await form.GetByRole(AriaRole.Button, new() { Name = "Record", Exact = true }).ClickAsync();
 
-        await Assertions.Expect(page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = "EFT-1" })).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = "EFT-" + viewportName })).ToHaveCountAsync(1);
         await CheckAsync(page, "payroll-tax-liabilities-deposited");
 
         // Paid: the calendar shows nothing of it.

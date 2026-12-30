@@ -495,6 +495,13 @@ public class PayProfileViewModel
 }
 
 /// <summary>
+/// An election of a pay profile's history.
+/// </summary>
+/// <param name="Election">The election.</param>
+/// <param name="Text">What it says, in the words of its certificate.</param>
+public sealed record PayProfileElectionRow(TaxElection Election, string Text);
+
+/// <summary>
 /// The pay profile's elections card: the history and a new election.
 /// </summary>
 public class PayProfileElectionsViewModel
@@ -506,16 +513,13 @@ public class PayProfileElectionsViewModel
     public Dictionary<string, string> NewValues { get; set; } = new(StringComparer.Ordinal);
 
     [BindNever]
-    public IList<TaxElection> History { get; set; } = [];
+    public IList<PayProfileElectionRow> History { get; set; } = [];
 
     [BindNever]
     public IList<string> Jurisdictions { get; set; } = [];
 
     [BindNever]
     public IList<CrestApps.OrchardCore.Taxation.Services.ElectionField> Fields { get; set; } = [];
-
-    [BindNever]
-    public IDictionary<string, string> FieldLabels { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets or sets every certificate, for the page to show the fields of the jurisdiction chosen.

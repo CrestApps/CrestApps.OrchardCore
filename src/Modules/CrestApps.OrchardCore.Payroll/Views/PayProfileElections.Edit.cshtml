@@ -1,9 +1,6 @@
 @model PayProfileElectionsViewModel
 @using System.Globalization
-@using OrchardCore.Localization
-@using Microsoft.Extensions.Localization
 @inject OrchardCore.Modules.ILocalClock LocalClock
-@inject Microsoft.Extensions.Localization.IStringLocalizerFactory LocalizerFactory
 
 @foreach (var (jurisdiction, lastDay, ended) in Model.EndingExemptions)
 {
@@ -36,12 +33,12 @@ else
                 </tr>
             </thead>
             <tbody>
-                @foreach (var election in Model.History)
+                @foreach (var (election, text) in Model.History)
                 {
                     <tr>
                         <td>@election.Jurisdiction</td>
                         <td>@election.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)</td>
-                        <td>@string.Join(" · ", election.Values.Select(value => $"{(Model.FieldLabels.TryGetValue(value.Key, out var fieldLabel) ? fieldLabel : value.Key)}: {(value.Value switch { "true" => T["Yes"].Value, "false" => T["No"].Value, _ => value.Value })}"))</td>
+                        <td>@text</td>
                         <td class="small text-muted">@if (election.EnteredUtc != default)
                         {
                             @((await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(election.EnteredUtc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture))

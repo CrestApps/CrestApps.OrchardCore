@@ -218,7 +218,10 @@ public sealed class NewHiresController : Controller
 
         model.Hire = hire;
         model.EmployerName = employer.PrintedName;
-        model.EmployerTaxId = employer.TaxId;
+        // The number is on the company, or only on its registration with the IRS.
+        model.EmployerTaxId = string.IsNullOrWhiteSpace(employer.TaxId)
+            ? employer.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, "US", StringComparison.OrdinalIgnoreCase))?.AccountId
+            : employer.TaxId;
         model.EmployerAddress = await LinesAsync(employer.Address);
         model.Address = await LinesAsync(hire.Profile.HomeAddress);
         model.TaxIdHint = seesTaxIds ? hire.Profile.TaxId?.Hint : null;

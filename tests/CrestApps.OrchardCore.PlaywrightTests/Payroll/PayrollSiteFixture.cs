@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -136,6 +137,7 @@ public sealed class PayrollSiteFixture : IAsyncLifetime
             var person = await staff.NewAsync();
 
             person.DisplayName = name;
+            person.Put(new StaffPayRates { Rates = [new StaffPayRate { EffectiveFrom = new DateOnly(2020, 1, 1), HourlyRate = 25 }] });
             await staff.CreateAsync(person);
 
             var profiles = services.GetRequiredService<IPayProfileManager>();

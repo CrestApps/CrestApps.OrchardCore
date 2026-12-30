@@ -544,9 +544,6 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         var fieldSet = _elections.For(typed.NewJurisdiction ?? jurisdictions.FirstOrDefault() ?? "*");
-        var labels = _elections.FieldSets.SelectMany(set => set.Fields)
-            .GroupBy(field => field.Name, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(group.First().Label).Value, StringComparer.Ordinal);
 
         var today = await TodayAsync();
         var ending = EndingExemptions(profile, _elections, today);
@@ -556,10 +553,13 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             model.NewJurisdiction = typed.NewJurisdiction;
             model.NewEffectiveFrom = typed.NewEffectiveFrom;
             model.NewValues = typed.NewValues ?? new(StringComparer.Ordinal);
-            model.History = [.. profile.Elections.OrderBy(election => election.Jurisdiction).ThenByDescending(election => election.EffectiveFrom).ThenByDescending(election => election.EnteredUtc)];
+            model.History = [.. profile.Elections
+                .OrderBy(election => election.Jurisdiction)
+                .ThenByDescending(election => election.EffectiveFrom)
+                .ThenByDescending(election => election.EnteredUtc)
+                .Select(election => new PayProfileElectionRow(election, ElectionText(election)))];
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
-            model.FieldLabels = labels;
             model.FieldSets = _elections.FieldSets;
             model.EndingExemptions = ending;
         }
@@ -572,6 +572,26 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .Location(l => l.Zone("Content", "5").Card(_newTaxElectionSource, "55"));
 
         return group is null ? Combine(history, added) : Combine(history.OnGroup(group), added.OnGroup(group));
+    }
+
+    // What an election says, in the words of its own jurisdiction's certificate: states name the same field differently.
+    private string ElectionText(TaxElection election)
+    {
+        var fields = _elections.For(election.Jurisdiction)?.Fields ?? [];
+
+        return string.Join(" · ", election.Values.Select(value =>
+        {
+            var field = fields.FirstOrDefault(field => string.Equals(field.Name, value.Key, StringComparison.Ordinal));
+            var choice = field?.Choices.FirstOrDefault(choice => string.Equals(choice.Value, value.Value, StringComparison.Ordinal)).Label;
+            var text = value.Value switch
+            {
+                "true" => S["Yes"].Value,
+                "false" => S["No"].Value,
+                _ => choice is null ? value.Value : _localizerFactory.Localize(choice).Value,
+            };
+
+            return $"{(field is null ? value.Key : _localizerFactory.Localize(field.Label).Value)}: {text}";
+        }));
     }
 
     /// <summary>
