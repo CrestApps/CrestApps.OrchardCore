@@ -9,7 +9,7 @@ Order: 1
 RequiresFeatures: CrestApps.OrchardCore.AI.Chat, CrestApps.OrchardCore.AI.Agent, CrestApps.OrchardCore.ThemeDesigner, OrchardCore.Contents, OrchardCore.ContentTypes, OrchardCore.Menu, OrchardCore.Media, OrchardCore.Indexing
 ProfileType: Chat
 TitleType: Generated
-WelcomeMessage: Tell me about the website you want: what it is for, its name, the pages it needs and the look you like.
+WelcomeMessage: Tell me about the website you want, such as what it is for, its name, the pages it needs and the look you like.
 MaxOutputTokens: 16000
 ToolNames: checkSitePages, getThemeDesignOverview, listSiteFeature, searchSiteFeature, getSiteFeature
 AgentNames: site-configuration-agent, content-type-agent, content-agent, site-structure-agent, media-agent, theme-designer-agent, search-agent
