@@ -181,7 +181,7 @@ public sealed class FederalCorrectionsTests
         Assert.Empty(year.Schedules);
     }
 
-    private static Task FileAsync(FederalReturnsTests.Site site, params string[] ids)
+    private static Task<bool> FileAsync(FederalReturnsTests.Site site, params string[] ids)
         => site.RunAsync(async services =>
         {
             foreach (var id in ids)

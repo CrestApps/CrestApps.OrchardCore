@@ -51,7 +51,7 @@ internal sealed class ShippedTaxRules
                         shipped.Tables.AddRange(step["TaxTables"].Deserialize<List<TaxTable>>(_options));
                         break;
                     case TaxationConstants.IncomeTaxRulesRecipeStepName:
-                        shipped.Rules.AddRange(step["Rules"].Deserialize<List<IncomeTaxRule>>(_options));
+                        shipped.Rules.AddRange(step[nameof(Rules)].Deserialize<List<IncomeTaxRule>>(_options));
                         break;
                 }
             }
