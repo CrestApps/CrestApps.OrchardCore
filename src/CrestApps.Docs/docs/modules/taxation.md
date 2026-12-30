@@ -549,6 +549,14 @@ Contributions and flat taxes are worked out first, then withholding methods that
 
 The **Income tax rules** list shows a **Verified** or **Not verified** badge on each rule, and **Verify** in a row's actions marks it checked by the signed-in user now (`IncomeTaxRulesController.Verify`, with an optional `source`). Verifying needs **Verify income tax rules** (`TaxationPermissions.VerifyIncomeTaxRules`, security critical, Administrator by default). Any change to a rule clears the mark: `IncomeTaxRuleHandler` keeps `VerifiedBy`, `VerifiedUtc` and `VerificationSource` only when the values handed to the manager carry `VerifiedUtc` (the Verify action, or a recipe or deployment plan of a rule verified where it was exported); an edit on the page or an import without it clears them. The mark is informational only and never blocks a calculation.
 
+### Rules that end
+
+`IIncomeTaxRulesEndingService.ListAsync` finds the tax codes whose last version ends within 45 days (`IncomeTaxRulesEndingService.NoticeDays`), or ended already, with no version for the next day, when somebody needs the tax the day after. A rule with **Ends for good** (`EndsForGood`) is left out. Who needs a tax comes from `IIncomeTaxPayerSource`: a module that pays income registers one (`NeedsAsync(rule, payDate)`), as Payroll does for its employers' registrations; without one nothing is ever said to end.
+
+- `IIncomeTaxRuleRecipeFinder` looks through the site's recipes for an `IncomeTaxRules` step with a version of the tax for the next day, so the page can name the recipe to run. It never runs one.
+- **Income tax rules that end** (`IncomeTaxRulesEndingBackgroundTask`, once a day) sends the notification type `TaxRulesEnding` (`TaxationConstants.TaxRulesEndingNotificationType`, with Notifications on) to everyone with **Manage income tax rules**, once for each tax and last day.
+- The `IncomeTaxRulesEnding` view component shows the same as a banner, and nothing when no rule ends. The **Income tax rules** and Payroll's **Pay runs** pages show it; another module invokes it by name.
+
 ### Rule sources
 
 **Add income tax rule** opens a dialog of the kinds of rule (`IncomeTaxRuleSourceOptions`, each card the `IncomeTaxRuleSource_Link` shape with a `IncomeTaxRuleSource_Link__{Name}` alternate). The editor then shows the fields every rule has (`IncomeTaxRuleDisplayDriver`: the tax, where it applies, who pays, when) and the card of the rule's source, from a display driver whose `CanHandleModel` accepts only that source:

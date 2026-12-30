@@ -83,6 +83,23 @@ Here is how a yearly return is prepared:
 
 For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
 
+## Find pay that went out without its taxes
+
+When a tax rule was missing or wrong at the time people were paid, **Missing taxes** finds the pay it touches and lets you decide what to do about it.
+
+1. Open **Payroll** → **Liabilities and filings** → **Missing taxes**, choose the **Employer** (with Multiple Employers on), the pay dates **Paid from** and **Paid to**, and choose **Check**. The final pay statements of these dates are worked out again with the income tax rules in effect now. Each pay with a missing or different tax is listed; with nothing listed, the taxes are what the rules come to.
+2. Open a pay to see each tax: what it is by the rules now, what is recorded, what is already in open pay runs and what is missing.
+3. Check the pay you want to decide about, and choose a **Decision**:
+   - **Take the employee's share from their pay in an open pay run**. Choose the **Pay run**, and enter the **Number of pays** to spread it: this run takes the first part, and the rest stays listed for the next runs. Never more than the person's net pay is taken. The employer's share is recorded with it.
+   - **Record it in an open pay run, and the employer pays the employee's share**.
+   - **Record it in a correction run of its own, and the employer pays the employee's share**. A pay run of type **Correction** is added for you to calculate, approve and process.
+   - **Leave it as it is**. Say why in the **Note**.
+4. Choose **Save the decision**. Who decided, when and the note are kept on the pay's page under **Decisions**.
+
+A correction counts toward the deposit period and the return of the pay it corrects, so a period you had already paid can show an amount left. When a return of that period was filed, the page names it: amend it here and file the corrected form with the agency. Once the year of the pay is over, an employee's income tax can no longer be taken from later pay; the page says so. When the employer pays a tax the employee owed, that amount can itself be taxable pay. It isn't worked out for you, so ask your tax adviser.
+
+When someone adds or changes an income tax rule for pay that went out already, **Pay runs** and **Liabilities** say that the pay needs a check, with a link that opens **Missing taxes** with the dates filled in. Decide about the pay listed, then choose **Mark as done**.
+
 ## Contractors and Form 1099-NEC
 
 Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least the form's reporting threshold in the year, or withheld on, has a 1099-NEC with a PDF. The threshold is the yearly value *ReportingThreshold* of the form (see [Yearly values](tax-forms.md#yearly-values)): 600 before 2026 and 2,000 from 2026. A reported contractor with no tax id on file gets the note `{name}: no tax id on file.` on the filing. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.

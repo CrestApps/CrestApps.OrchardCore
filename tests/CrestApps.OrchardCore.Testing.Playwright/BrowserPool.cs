@@ -19,6 +19,11 @@ public sealed class BrowserPool : IAsyncDisposable
     /// </summary>
     public const string RequiredVariable = "CRESTAPPS_PLAYWRIGHT_REQUIRED";
 
+    /// <summary>
+    /// The environment variable with the path of an installed Chromium to use, for a machine that can't download one.
+    /// </summary>
+    public const string ExecutablePathVariable = "CRESTAPPS_PLAYWRIGHT_EXECUTABLE_PATH";
+
     private static readonly SemaphoreSlim _installLock = new(1, 1);
     private static bool _installed;
 
@@ -41,7 +46,8 @@ public sealed class BrowserPool : IAsyncDisposable
     public bool IsAvailable => SkipReason is null;
 
     /// <summary>
-    /// Installs Chromium if needed and launches the browsers.
+    /// Installs Chromium if needed and launches the browsers. Nothing is installed when the launch options or
+    /// <see cref="ExecutablePathVariable"/> name a browser.
     /// </summary>
     /// <param name="count">How many browsers to launch.</param>
     /// <param name="launchOptions">The launch options, or <see langword="null"/> for headless Chromium.</param>
@@ -57,10 +63,19 @@ public sealed class BrowserPool : IAsyncDisposable
 
         try
         {
-            await InstallChromiumAsync();
+            launchOptions ??= new BrowserTypeLaunchOptions { Headless = true };
+
+            if (Environment.GetEnvironmentVariable(ExecutablePathVariable) is { Length: > 0 } executablePath)
+            {
+                launchOptions.ExecutablePath ??= executablePath;
+            }
+
+            if (string.IsNullOrEmpty(launchOptions.ExecutablePath))
+            {
+                await InstallChromiumAsync();
+            }
 
             pool._playwright = await Microsoft.Playwright.Playwright.CreateAsync();
-            launchOptions ??= new BrowserTypeLaunchOptions { Headless = true };
 
             // One at a time, so a browser that launched before a failure is in the pool to be closed.
             for (var index = 0; index < count; index++)

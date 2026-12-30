@@ -45,6 +45,17 @@ When a rate changes, give the current version a last day under **To** and add a 
 
 <YouTube video="income-tax-rules" title="Video of adding a flat rate rule" start={180} end={264} />
 
+## When rules are about to end
+
+A country's rules are for a year. From 45 days before the last pay date they cover, **Pay runs** and **Income tax rules** show **Income tax rules are running out**, with each tax and its last pay date, for the taxes an employer is registered for. The people who can manage income tax rules get a notification too, once for each tax. A pay run with a later pay date stops until the next rules are there, so act before then:
+
+1. When the message names a recipe, open the link and run it from **Tools** → **Recipes**.
+2. When it says there is no recipe on this site yet, update the site, or add a version of each rule from the next day yourself.
+
+If a tax was abolished and nothing replaces it, check **Ends for good** on its last version, and it is no longer listed.
+
+A rule added or changed for pay that went out already doesn't change that pay. Payroll asks you to check it: see [Find pay that went out without its taxes](payroll-filings.md#find-pay-that-went-out-without-its-taxes).
+
 ## Verify a rule
 
 Each rule in the list shows **Verified** or **Not verified**. After you check a rule's amounts against the agency's publications, open the row's actions and choose **Verify**. Any later change to the rule sets it back to **Not verified**. A rule that is not verified is still used. Verify asks for no confirmation: the badge changes at once. Verifying needs the **Verify income tax rules** permission, which only Administrators have until it is given to another role.

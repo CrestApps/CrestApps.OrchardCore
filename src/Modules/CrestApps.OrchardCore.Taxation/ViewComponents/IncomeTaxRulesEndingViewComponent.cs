@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Taxation.ViewComponents;
 
@@ -12,6 +13,7 @@ namespace CrestApps.OrchardCore.Taxation.ViewComponents;
 /// invoke it by name (<c>IncomeTaxRulesEnding</c>) on the pages where their people prepare payments. It renders nothing
 /// when no rule a payer needs ends.
 /// </summary>
+[Feature(TaxationConstants.Feature.IncomeTax)]
 public sealed class IncomeTaxRulesEndingViewComponent : ViewComponent
 {
     private readonly IIncomeTaxRulesEndingService _ending;
