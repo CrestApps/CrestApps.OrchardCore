@@ -74,7 +74,7 @@ public sealed class PayrollTaxReturnDataProvider : ITaxReturnDataProvider
                 {
                     Kind = TaxReturnLineKinds.Withholding,
                     Description = S["Income tax withheld by {0}", employer.Name],
-                    Amount = taxes.Where(line => string.Equals(line.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)).Sum(line => line.TaxableWages),
+                    Amount = taxes.Where(line => string.Equals(line.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)).Sum(line => line.TaxableWages ?? 0),
                     TaxAmount = taxes.Sum(line => line.Amount),
                 });
             }

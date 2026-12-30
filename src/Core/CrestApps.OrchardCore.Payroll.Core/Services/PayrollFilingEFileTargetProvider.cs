@@ -107,6 +107,6 @@ public sealed class PayrollFilingEFileTargetProvider : IEFileTargetProvider
             return [S["The document filed is not a payroll filing."]];
         }
 
-        return [.. (await _service.MarkFiledAsync(filing, filedOn, submission.ConfirmationNumber, user, cancellationToken)).Errors];
+        return [.. (await _service.MarkFiledAsync(filing, filedOn, submission.ConfirmationNumber, user, oldValuesConfirmed: true, cancellationToken)).Errors];
     }
 }
