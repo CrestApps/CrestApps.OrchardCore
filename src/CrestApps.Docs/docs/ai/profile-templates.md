@@ -93,7 +93,7 @@ The phone starting points do not change the profile's chat mode or name a deploy
 
 ### Site builder
 
-`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/site-builder.md` is a **Chat** starting point in the **Site management** category, for people who may manage the whole site. Its profile builds a website from a description, such as "a site for my coffee shop with a menu, events and a contact form". Its card is greyed out until AI Chat, Orchard Core AI Agent, Theme Designer, Contents and Content types are enabled.
+`CrestApps.OrchardCore.AI.Agent/Templates/Profiles/site-builder.md` is a **Chat** starting point in the **Site management** category, for people who may manage the whole site. Its profile builds a website from a description, such as "a site for my coffee shop with a menu, events and a contact form". Its card is greyed out until AI Chat, Orchard Core AI Agent, Theme Designer, Contents, Content types, Menu, Media, Indexing and Workflows are enabled. A profile keeps only the agents the site has when it is created, and these features bring all of the agents it works with. The Site builder turns on the other features a site needs by itself.
 
 The profile has no tools of its own to change the site. It plans the work, hands each job to one of the agents ticked on it (site configuration, content type, content, site structure, media, theme designer, search and workflow), and checks every kind of page with `checkSitePages` before it reports. It works in a fixed order, because each step needs the one before: features, settings, content types, content, publishing, home page and menu, search, design, check.
 
@@ -104,7 +104,7 @@ What to expect:
 - **It can't see.** It reads the markup of the pages, not their colors or pictures. Look at the site before you publish the design.
 - Its agents need the permissions of the person in the chat, and most of what they do asks for approval. Give the profile to administrators only.
 
-Choose a chat model that is good at long jobs with many tool calls.
+Choose a chat model that is good at long jobs with many tool calls. The template sets no temperature, because some reasoning models refuse a request that has one.
 
 ### Agent starting points for running the site
 

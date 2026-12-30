@@ -10,7 +10,6 @@ ProfileType: Agent
 ProfileDescription: Designs the site's front-end and admin themes in an appearance profile. Hand it any job about how the site or the admin looks, such as colors, fonts, spacing, the header, the footer, the page layout or how a content type is shown. Include every detail the user gave, such as colors, fonts, examples of sites they like, which pages to change, and which profile it is for.
 AgentAvailability: OnDemand
 AllowToolInvocation: true
-Temperature: 0.3
 MaxOutputTokens: 16000
 ToolNames: getThemeDesignOverview, createThemeProfile, selectThemeProfile, listThemeShapes, getThemeShapeSource, listShapeTemplates, getShapeTemplate, saveShapeTemplate, removeShapeTemplate, listSiteResources, getSiteResource, saveSiteResource, removeSiteResource, previewThemePage, findPageTemplates, checkSitePages, revertThemeDesignChange, setThemeDesignPreview
 ---

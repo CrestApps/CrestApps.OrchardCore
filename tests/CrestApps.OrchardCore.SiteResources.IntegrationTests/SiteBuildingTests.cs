@@ -13,12 +13,15 @@ using CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.ThemeDesigner;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
 using OrchardCore.Workflows.Services;
 using YesSql;
 using YSession = YesSql.ISession;
@@ -317,6 +320,91 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         Assert.DoesNotContain("About us</", nothing, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A page that runs a SQL query needs a transaction of its own, which SQLite only gives when the chat turn holds none.
+    /// </summary>
+    [Fact]
+    public async Task APageWithASqlQuery_IsRenderedInTheTurnThatChangedTheContent()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync("OrchardCore.Queries.Sql");
+        var cookies = await SignInAsync(tenant);
+
+        await _host.RunRecipeAsync(tenant.Name, new JsonObject
+        {
+            ["name"] = "Drinks query",
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["name"] = "Queries",
+                ["Queries"] = new JsonArray(new JsonObject
+                {
+                    ["Source"] = "Sql",
+                    ["Name"] = "AllDrinks",
+                    ["Template"] = "select DocumentId from ContentItemIndex where Published = true and ContentType = 'Drink'",
+                    ["ReturnContentItems"] = true,
+                }),
+            }),
+        });
+
+        var page = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "Drink",
+                ["displayName"] = "Drink",
+                ["parts"] = Json("""["TitlePart"]"""),
+            });
+            await RunAsync(services, new SaveContentTypeTool(), new()
+            {
+                ["name"] = "LandingPage",
+                ["displayName"] = "Landing page",
+                ["parts"] = Json("""["TitlePart", "AutoroutePart"]"""),
+            });
+            await RunAsync(services, new SaveShapeTemplateTool(), new()
+            {
+                ["name"] = "Content__LandingPage",
+                ["content"] = "{% assign drinks = Queries.AllDrinks | query %}{% for drink in drinks %}<p>We pour {{ drink.DisplayText }}</p>{% endfor %}",
+            });
+
+            var id = await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Our drinks" }, "AutoroutePart": { "Path": "drinks" } }""");
+
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = id });
+
+            return id;
+        });
+
+        // Act: each turn publishes a drink and then looks at the page that lists the drinks.
+        var preview = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await PublishDrinkAsync(services, "Mocha");
+
+            return await RunAsync(services, new PreviewThemePageTool(), new() { ["path"] = "/drinks" });
+        });
+        var check = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await PublishDrinkAsync(services, "Flat white");
+
+            return await RunAsync(services, new CheckSitePagesTool(), new() { ["contentItemIds"] = new[] { page } });
+        });
+
+        // Assert
+        Assert.Contains("We pour Mocha", preview, StringComparison.Ordinal);
+        Assert.DoesNotContain("locked", preview, StringComparison.Ordinal);
+        Assert.Contains("\"statusCode\":200", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("too long to render", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("locked", check, StringComparison.Ordinal);
+
+        static async Task PublishDrinkAsync(IServiceProvider services, string title)
+        {
+            var id = await CreateAsync(services, $$"""{ "ContentType": "Drink", "TitlePart": { "Title": "{{title}}" } }""");
+
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = id });
+
+            // Reading after a change sends the change to the database, which starts the transaction of the turn.
+            await RunAsync(services, new SearchForContentsTool(), new() { ["term"] = title, ["contentType"] = "Drink" });
+        }
+    }
+
     // The index is filled after the call, so the page is asked again for a while.
     private static async Task<bool> SearchAsync(HttpClient visitor, string word, string title)
     {
@@ -440,12 +528,15 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         {
             var accessor = services.GetRequiredService<IHttpContextAccessor>();
             var outer = accessor.HttpContext;
+
+            // The same user as the cookies are of, who previews the profile the tools work on.
+            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(TestSiteLogin.UserName);
             var httpContext = new DefaultHttpContext
             {
                 RequestServices = services,
                 User = new ClaimsPrincipal(new ClaimsIdentity(
                 [
-                    new Claim(ClaimTypes.NameIdentifier, "designer"),
+                    new Claim(ClaimTypes.NameIdentifier, ((User)user).UserId),
                     new Claim(ClaimTypes.Name, TestSiteLogin.UserName),
                     new Claim(ClaimTypes.Role, "Administrator"),
                 ], "Test")),

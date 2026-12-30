@@ -4,6 +4,10 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// Renders a page of the site as the signed-in designer, with the profile they preview, so a designer or the AI can check
 /// what a change looks like before publishing it.
 /// </summary>
+/// <remarks>
+/// The page is rendered in a request of its own. Commit what the current request changed first: the page doesn't see it
+/// otherwise, and it can wait for the transaction of the current request until it fails.
+/// </remarks>
 public interface IThemePagePreviewer
 {
     /// <summary>

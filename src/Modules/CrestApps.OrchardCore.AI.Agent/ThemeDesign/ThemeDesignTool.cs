@@ -171,6 +171,8 @@ public abstract class ThemeDesignTool : AIFunction
     {
         var path = ContentItemPreviewLink.ReadPath(arguments);
 
+        await SaveBeforeRequestAsync(services, cancellationToken);
+
         try
         {
             var preview = await services.GetRequiredService<IThemePagePreviewer>().RenderAsync(path, cancellationToken);
@@ -188,6 +190,16 @@ public abstract class ThemeDesignTool : AIFunction
             return (null, "The page took too long to render.");
         }
     }
+
+    /// <summary>
+    /// Writes what the chat turn changed so far, before a page of this site is requested. The page is rendered in a request of
+    /// its own, which doesn't see what isn't written yet, and which waits for a transaction the turn holds until it fails: on
+    /// SQLite even a page that only reads with a SQL query needs the one write transaction there is.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    protected static Task SaveBeforeRequestAsync(IServiceProvider services, CancellationToken cancellationToken)
+        => AgentToolSession.CommitAsync(services, cancellationToken);
 
     /// <summary>
     /// What to say when a page isn't there, which is also how the site answers for one that isn't published.

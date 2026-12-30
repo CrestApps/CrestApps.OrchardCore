@@ -37,6 +37,30 @@ public sealed class SiteBuilderTemplateTests
         Assert.All(values["AgentNames"].Split(',', StringSplitOptions.TrimEntries), name => Assert.Contains($"AgentName = \"{name}\"", source, StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void TheSiteBuilder_NeedsTheFeaturesOfEveryAgentItNames()
+    {
+        // Arrange: a profile keeps only the agents the site has when it is made, so one whose feature is turned on later by the
+        // Site builder itself would be missing from it for good. The Features feature is always on.
+        var values = Read("site-builder");
+        string[] features = [OrchardCoreFeatureIds.Features, .. values["RequiresFeatures"].Split(',', StringSplitOptions.TrimEntries)];
+
+        // Act
+        var missing = values["AgentNames"].Split(',', StringSplitOptions.TrimEntries).Where(agent => !AIAgentRosterTests.IsListedWith(agent, features));
+
+        // Assert
+        Assert.Empty(missing);
+    }
+
+    [Theory]
+    [InlineData("site-builder")]
+    [InlineData("theme-designer-agent")]
+    public void ATemplateForLongJobs_LeavesTheTemperatureToTheModel(string template)
+    {
+        // Some reasoning models, which are the ones that are good at long jobs, refuse a request that sets one.
+        Assert.DoesNotContain("Temperature", Read(template).Keys);
+    }
+
     private static Dictionary<string, string> Read(string template)
         => File.ReadAllText(Path.Combine(_module, "Templates", "Profiles", template + ".md"))
             .Split("---", 3, StringSplitOptions.None)[1]

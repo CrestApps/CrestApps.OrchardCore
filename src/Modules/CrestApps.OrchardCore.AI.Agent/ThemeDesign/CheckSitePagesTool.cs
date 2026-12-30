@@ -115,6 +115,8 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         var drawnByTheme = new SortedDictionary<string, SortedSet<string>>(StringComparer.OrdinalIgnoreCase);
         string shownProfile = null;
 
+        await SaveBeforeRequestAsync(services, cancellationToken);
+
         foreach (var page in pages)
         {
             ThemePagePreview preview;

@@ -31,6 +31,20 @@ public sealed partial class AIAgentRosterTests
     /// </summary>
     internal static AIToolApprovalOptions RegisteredApprovals => _roster.Value.Approvals;
 
+    /// <summary>
+    /// Whether the site has an agent while these features are on: the agent's own feature is one of them, and so is the
+    /// feature of at least one tool of its own.
+    /// </summary>
+    /// <param name="agentName">The name of the agent.</param>
+    /// <param name="features">The IDs of the features that are on.</param>
+    internal static bool IsListedWith(string agentName, IReadOnlyCollection<string> features)
+        => _roster.Value.Agents.Any(agent =>
+            string.Equals(agent.Definition.Name, agentName, StringComparison.OrdinalIgnoreCase) &&
+            GetRequiredFeatures(agent.Startup).All(features.Contains) &&
+            agent.Definition.ToolNames
+                .Except(agent.Definition.SupportingToolNames, StringComparer.OrdinalIgnoreCase)
+                .Any(tool => _roster.Value.StartupsOfTools[tool].Any(startup => GetRequiredFeatures(startup).All(features.Contains))));
+
     [Fact]
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {
@@ -171,6 +185,9 @@ public sealed partial class AIAgentRosterTests
         Assert.True(problems.Length == 0, string.Join(Environment.NewLine, problems));
     }
 
+    private static IEnumerable<string> GetRequiredFeatures(Type startup)
+        => startup.GetCustomAttributes<RequireFeaturesAttribute>(inherit: false).SelectMany(attribute => attribute.RequiredFeatureNames);
+
     private static bool NeedsTheAIAgentFeature(Type startup)
     {
         // Every feature of the AI Agent module already depends on AI Agent; every other module's startup requires it.
@@ -179,9 +196,7 @@ public sealed partial class AIAgentRosterTests
             return true;
         }
 
-        return startup.GetCustomAttributes<RequireFeaturesAttribute>(inherit: false)
-            .SelectMany(attribute => attribute.RequiredFeatureNames)
-            .Contains(AIFeatureIds.Agent);
+        return GetRequiredFeatures(startup).Contains(AIFeatureIds.Agent);
     }
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*-agent$")]
@@ -192,6 +207,7 @@ public sealed partial class AIAgentRosterTests
         var tools = new AIToolDefinitionOptions();
         var agents = new List<(AIAgentDefinition Definition, Type Startup)>();
         var toolStartups = new List<Type>();
+        var startupsOfTools = new List<(string Tool, Type Startup)>();
         var approvals = new AIToolApprovalOptions();
 
         foreach (var startupType in GetStartupTypes())
@@ -227,6 +243,8 @@ public sealed partial class AIAgentRosterTests
                 configure.Configure(approvals);
             }
 
+            startupsOfTools.AddRange(startupTools.Tools.Keys.Select(tool => (tool, startupType)));
+
             // A record kind only serves the record tools, so it needs AI Agent as the tools do.
             if (startupTools.Tools.Count > 0 || services.Any(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIRecordKindOptions>)))
             {
@@ -246,7 +264,7 @@ public sealed partial class AIAgentRosterTests
             agents.AddRange(startupAgents.Agents.Values.Select(definition => (definition, startupType)));
         }
 
-        return new Roster(tools, agents, toolStartups, approvals);
+        return new Roster(tools, agents, toolStartups, approvals, startupsOfTools.ToLookup(tool => tool.Tool, tool => tool.Startup, StringComparer.OrdinalIgnoreCase));
     }
 
     private static StartupBase CreateStartup(Type startupType)
@@ -306,5 +324,5 @@ public sealed partial class AIAgentRosterTests
         }
     }
 
-    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups, AIToolApprovalOptions Approvals);
+    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups, AIToolApprovalOptions Approvals, ILookup<string, Type> StartupsOfTools);
 }
