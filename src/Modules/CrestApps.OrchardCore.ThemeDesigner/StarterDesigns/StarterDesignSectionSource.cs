@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Core.Contents;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
@@ -116,6 +117,19 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
     /// <inheritdoc />
     public Task<StarterDesignDates> ReadDatesAsync(string contentType)
         => _reader.ReadDatesAsync(contentType);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync()
+    {
+        var prices = new List<ThemeStarterDesignPrice>();
+
+        foreach (var definition in (await _definitionManager.ListTypeDefinitionsAsync()).Where(CanBeShown).OrderBy(definition => definition.Name, StringComparer.Ordinal))
+        {
+            prices.AddRange(await _reader.ListPricesAsync(definition.Name));
+        }
+
+        return prices;
+    }
 
     /// <inheritdoc />
     public async Task<int> CountWidgetsAsync(string zone)

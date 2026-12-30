@@ -567,7 +567,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
         // Act
         var designs = JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new ListStarterDesignsTool(), [])));
-        var refused = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Petals", ["values"] = Json("""{ "accent": "red; } body { display: none", "heroLink": "javascript:alert(1)", "address": "", "hours": "", "phone": "", "email": "" }""") }));
+        var refused = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Petals", ["values"] = Json("""{ "accent": "red; } body { display: none", "heroLink": "javascript:alert(1)", "priceSign": "", "address": "", "hours": "", "phone": "", "email": "" }""") }));
         var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new()
         {
             ["design"] = "hearth",
@@ -654,7 +654,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         });
 
         // Act
-        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Beans", ["values"] = Json("""{ "address": "", "hours": "", "phone": "", "email": "" }"""), ["sections"] = Json("""[{ "contentType": "Event" }, { "contentType": "Special" }]""") }));
+        var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), new() { ["design"] = "hearth", ["newProfile"] = "Beans", ["values"] = Json("""{ "address": "", "hours": "", "phone": "", "email": "", "priceSign": "" }"""), ["sections"] = Json("""[{ "contentType": "Event" }, { "contentType": "Special" }]""") }));
         var homePage = await PreviewAsync(home);
         var datedPage = await PreviewAsync(dated);
         var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
@@ -735,7 +735,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
         // Act
         var incomplete = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), arguments));
-        arguments["values"] = Json("""{ "phone": "555 0100", "address": "1 Main Street", "hours": "Every day 7 to 7", "email": "" }""");
+        arguments["values"] = Json("""{ "phone": "555 0100", "address": "1 Main Street", "hours": "Every day 7 to 7", "email": "", "priceSign": "$" }""");
         var applied = await InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), arguments));
         var homePage = await PreviewAsync(home);
         var gatheringPage = await PreviewAsync(gathering);
@@ -798,6 +798,76 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
         Task<string> GetStylesheetAsync()
             => InRequestAsync(tenant, cookies, async services => (await services.GetRequiredService<IThemeProfileManager>().GetCurrentAsync()).Items.Single(item => item.Name == "site-design").Resource.Content);
+    }
+
+    // The site of a real run, with nobody's words to go by: the check compares the design with what the pages say.
+    [Fact]
+    public async Task AStarterDesignWithoutTheAddressAndTheCurrency_IsNamedByTheCheck_AndPutRightWithTheRestKept()
+    {
+        // Arrange
+        var tenant = await CreateSiteAsync("OrchardCore.Menu");
+        var cookies = await SignInAsync(tenant);
+        var home = await InRequestAsync(tenant, cookies, async services =>
+        {
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "LandingPage", ["displayName"] = "Landing page", ["parts"] = Json("""["TitlePart", "AutoroutePart", "HtmlBodyPart"]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Drink", ["displayName"] = "Drink", ["parts"] = Json("""["TitlePart"]"""), ["fields"] = Json("""[{ "name": "Price", "fieldType": "NumericField", "settings": { "NumericFieldSettings": { "Scale": 2 } } }]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "Talk", ["displayName"] = "Talk", ["parts"] = Json("""["TitlePart", "AutoroutePart", "HtmlBodyPart"]""") });
+            await RunAsync(services, new SaveContentTypeTool(), new() { ["name"] = "TalksPage", ["displayName"] = "Talks page", ["parts"] = Json("""["TitlePart", "AutoroutePart", { "part": "ListPart", "settings": { "ListPartSettings": { "ContainedContentTypes": ["Talk"], "PageSize": 20 } } }]""") });
+
+            var home = await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Bean There" } }""");
+            await CreateAsync(services, """{ "ContentType": "LandingPage", "TitlePart": { "Title": "Visit us" }, "HtmlBodyPart": { "Html": "<p>We are at 214 Alder Street, Portland.</p><p>Open every day, 7am to 6pm.</p>" } }""");
+            await CreateAsync(services, """{ "ContentType": "Drink", "TitlePart": { "Title": "Latte" }, "Drink": { "Price": { "Value": 4.5 } } }""");
+            var talks = await CreateAsync(services, """{ "ContentType": "TalksPage", "TitlePart": { "Title": "Talks" } }""");
+            await CreateAsync(services, """{ "ContentType": "Talk", "TitlePart": { "Title": "Roasting" }, "HtmlBodyPart": { "Html": "<p>Call the speaker on 503 555 0188.</p>" } }""", talks);
+            await RunAsync(services, new PublishContentTool(), new() { ["contentItemId"] = home });
+            await RunAsync(services, new SetHomepageTool(), new() { ["contentItemId"] = home });
+
+            return home;
+        });
+
+        // Act
+        var asked = await ApplyAsync("""{ "accent": "#14532d", "address": "", "hours": "", "phone": "", "email": "" }""", "Beans");
+        var applied = await ApplyAsync("""{ "accent": "#14532d", "address": "", "hours": "", "phone": "", "email": "", "priceSign": "" }""", "Beans");
+        await InRequestAsync(tenant, cookies, services => RunAsync(services, new SaveSiteResourceTool(), new() { ["name"] = "site-design-more", ["type"] = "Stylesheet", ["content"] = ".mine { padding: 1rem; }" }));
+        var check = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        await ApplyAsync("""{ "Address": "", "address": "214 Alder Street, Portland", "hours": "Every day, 7am to 6pm", "priceSign": "$" }""");
+        var checkAgain = await InRequestAsync(tenant, cookies, services => RunAsync(services, new CheckSitePagesTool(), []));
+        var homePage = JsonElement.Parse(await InRequestAsync(tenant, cookies, services => RunAsync(services, new PreviewThemePageTool(), new() { ["contentItemId"] = home }))).GetProperty("bodyMarkup").GetString();
+        var profile = await InRequestAsync(tenant, cookies, services => services.GetRequiredService<IThemeProfileManager>().GetCurrentAsync());
+
+        // Assert: nothing on the site says which currency it is, so it is asked for and never guessed.
+        Assert.StartsWith("Nothing was changed", asked, StringComparison.Ordinal);
+        Assert.Contains("priceSign", asked, StringComparison.Ordinal);
+        Assert.DoesNotContain("$", asked, StringComparison.Ordinal);
+        Assert.Contains("Latte", applied, StringComparison.Ordinal);
+        Assert.Contains("has the design 'Hearth'", applied, StringComparison.Ordinal);
+
+        Assert.Contains("214 Alder Street", check, StringComparison.Ordinal);
+        Assert.Contains("7am to 6pm", check, StringComparison.Ordinal);
+        Assert.Contains("priceSign", check, StringComparison.Ordinal);
+        Assert.DoesNotContain("503 555 0188", check, StringComparison.Ordinal);
+
+        Assert.DoesNotContain("214 Alder Street", checkAgain, StringComparison.Ordinal);
+        Assert.DoesNotContain("priceSign", checkAgain, StringComparison.Ordinal);
+        Assert.Contains("$4.50", homePage, StringComparison.Ordinal);
+        Assert.Contains("214 Alder Street, Portland", homePage, StringComparison.Ordinal);
+        Assert.Contains("Every day, 7am to 6pm", homePage, StringComparison.Ordinal);
+        Assert.Equal("#14532d", profile.StarterDesign.Settings.Values["accent"]);
+        Assert.Equal("Drink", Assert.Single(profile.StarterDesign.Settings.Sections).ContentType);
+        Assert.Contains(profile.Items, item => item.Name == "site-design-more" && item.Resource.Content.Contains(".mine", StringComparison.Ordinal));
+
+        Task<string> ApplyAsync(string values, string newProfile = null)
+        {
+            var arguments = new Dictionary<string, object> { ["design"] = "hearth", ["values"] = Json(values) };
+
+            if (newProfile is not null)
+            {
+                arguments["newProfile"] = newProfile;
+                arguments["sections"] = Json("""[{ "contentType": "Drink" }]""");
+            }
+
+            return InRequestAsync(tenant, cookies, services => RunAsync(services, new ApplyStarterDesignTool(), arguments));
+        }
     }
 
     [Fact]
@@ -1300,7 +1370,10 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
 
     // The tools run in a request of the person who chats, and ask for the pages with that person's cookies.
     private Task<T> InRequestAsync<T>(TestTenant tenant, string cookies, Func<IServiceProvider, Task<T>> operation)
-        => _host.InTenantAsync(tenant.Name, async services =>
+        => InRequestAsync(_host, tenant, cookies, operation);
+
+    internal static Task<T> InRequestAsync<T>(OrchardTestHost host, TestTenant tenant, string cookies, Func<IServiceProvider, Task<T>> operation)
+        => host.InTenantAsync(tenant.Name, async services =>
         {
             var accessor = services.GetRequiredService<IHttpContextAccessor>();
             var outer = accessor.HttpContext;

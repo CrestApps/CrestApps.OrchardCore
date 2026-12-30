@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ThemeDesigner.Models;
+using CrestApps.OrchardCore.ThemeDesigner.Services;
 
 namespace CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 
@@ -37,6 +38,11 @@ internal interface IStarterDesignSectionSource
     /// <returns>The content types a section can show, or none when the type is no list, or one the site has several items of, such as
     /// courses with their lessons.</returns>
     Task<IReadOnlyList<string>> ListHeldTypesAsync(string contentType);
+
+    /// <summary>
+    /// Lists prices that are only a number, of items the user may see, drafts included.
+    /// </summary>
+    Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync();
 
     /// <summary>
     /// Counts the widgets the site has of its own in a zone.

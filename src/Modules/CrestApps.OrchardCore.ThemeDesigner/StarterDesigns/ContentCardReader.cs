@@ -31,6 +31,9 @@ internal sealed partial class ContentCardReader
     // An order by date or list needs the items themselves, so a section looks at no more than this many of the newest.
     private const int MaxSorted = 200;
 
+    // Enough of a type to tell which currency its prices are in.
+    private const int MaxPriced = 50;
+
     private const int MaxSummaryLength = 180;
 
     private const int MaxFullLength = 600;
@@ -288,6 +291,40 @@ internal sealed partial class ContentCardReader
         }
 
         return new StarterDesignDates(fields.Date?.Name, fields.Date?.Type == "TextField", items.Length, undated, over);
+    }
+
+    /// <summary>
+    /// Lists prices of a type that are only a number, of items the user may see, drafts included.
+    /// </summary>
+    /// <param name="contentType">The type.</param>
+    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync(string contentType)
+    {
+        var (_, fields) = await GetTypeAsync(contentType);
+
+        if (fields.Price is null || _httpContextAccessor.HttpContext?.User is not { } user)
+        {
+            return [];
+        }
+
+        var items = await _session
+            .Query<ContentItem, ContentItemIndex>(index => index.ContentType == contentType && index.Latest)
+            .OrderByDescending(index => index.ModifiedUtc)
+            .ThenByDescending(index => index.Id)
+            .Take(MaxPriced)
+            .ListAsync(_contentManager);
+        var prices = new List<ThemeStarterDesignPrice>();
+
+        foreach (var item in items)
+        {
+            if (ReadPrice((JsonObject)item.Content, fields.Price) is { IsNumber: true, Price: { } price } &&
+                decimal.TryParse(price, NumberStyles.Number, CultureInfo.CurrentUICulture, out var amount) &&
+                await _authorizationService.AuthorizeAsync(user, item.Published ? CommonPermissions.ViewContent : CommonPermissions.PreviewContent, item))
+            {
+                prices.Add(new ThemeStarterDesignPrice(item.DisplayText, amount));
+            }
+        }
+
+        return prices;
     }
 
     private async Task<(ContentTypeDefinition Definition, ContentCardFields Fields)> GetTypeAsync(string contentType)

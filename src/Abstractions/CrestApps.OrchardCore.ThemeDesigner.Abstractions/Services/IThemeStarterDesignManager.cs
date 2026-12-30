@@ -36,6 +36,11 @@ public interface IThemeStarterDesignManager
     Task<IReadOnlyDictionary<string, string>> ListSectionTypesAsync();
 
     /// <summary>
+    /// Lists prices of the site's items that are only a number, drafts included. A design shows the sign it is given before them.
+    /// </summary>
+    Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync();
+
+    /// <summary>
     /// Works out what applying a design would do, and changes nothing.
     /// </summary>
     /// <param name="request">The design, the profile and the values.</param>

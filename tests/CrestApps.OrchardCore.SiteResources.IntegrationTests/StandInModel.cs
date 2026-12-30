@@ -20,7 +20,7 @@ internal sealed class StandInModel : IAsyncDisposable
     private readonly WebApplication _application;
     private readonly ConcurrentDictionary<string, string> _results = new();
 
-    private (string Tool, string Arguments)? _nextCall;
+    private readonly ConcurrentQueue<(string Tool, string Arguments)> _nextCalls = new();
 
     private StandInModel(WebApplication application)
     {
@@ -52,8 +52,17 @@ internal sealed class StandInModel : IAsyncDisposable
     /// </summary>
     public void Call(string tool, JsonObject arguments)
     {
+        _nextCalls.Clear();
+        ThenCall(tool, arguments);
+    }
+
+    /// <summary>
+    /// Makes the model call this tool after the calls before it, such as a tool of the agent it hands a job to.
+    /// </summary>
+    public void ThenCall(string tool, JsonObject arguments)
+    {
         _results.TryRemove(tool, out _);
-        _nextCall = (tool, arguments.ToJsonString());
+        _nextCalls.Enqueue((tool, arguments.ToJsonString()));
     }
 
     /// <summary>
@@ -80,9 +89,9 @@ internal sealed class StandInModel : IAsyncDisposable
         var finish = "stop";
         var offered = request["tools"]?.AsArray().Select(tool => tool["function"]?["name"]?.ToString()).ToArray() ?? [];
 
-        if (_nextCall is { } call && offered.Contains(call.Tool))
+        if (_nextCalls.TryPeek(out var call) && offered.Contains(call.Tool))
         {
-            _nextCall = null;
+            _nextCalls.TryDequeue(out _);
             finish = "tool_calls";
             delta = new JsonObject
             {

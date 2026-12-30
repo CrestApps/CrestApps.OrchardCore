@@ -90,6 +90,10 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
         => _sectionSource is null ? new Dictionary<string, string>() : await _sectionSource.ListTypesAsync();
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync()
+        => _sectionSource is null ? [] : await _sectionSource.ListPricesAsync() ?? [];
+
+    /// <inheritdoc />
     public async Task<ThemeStarterDesignPlan> PlanAsync(ThemeStarterDesignRequest request)
         => (await WorkOutAsync(request)).Plan;
 

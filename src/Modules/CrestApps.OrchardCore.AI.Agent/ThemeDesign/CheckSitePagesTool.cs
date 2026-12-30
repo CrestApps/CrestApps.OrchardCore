@@ -77,7 +77,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, HTML tags visitors read, text the banner and the content both have, a stylesheet that makes pages scroll sideways, empty lists, empty pages, a home page that doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
+    public override string Description => "Checks the whole site before you say it is done: renders the home page and pages of every content type that has pages, drafts included, as the user sees them with the profile they preview, and lists what is wrong with each. It finds pages that don't answer, parts the old theme still draws, placeholder text, links and images that lead nowhere, forms that don't work, HTML tags visitors read, text the banner and the content both have, a stylesheet that makes pages scroll sideways, empty lists, empty pages, a home page that doesn't say what the site is, a missing menu or heading, a menu that can't open on phones or that has the same item twice, a starter design without the address, hours, phone, e-mail or currency sign the user wrote, and menus whose changes don't show yet. It reads the markup and can't see colors, so check contrast in the stylesheet yourself. Fix what it lists, and call it again until nothing is left.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -168,6 +168,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             page.Links = review.Links;
             page.Problems.AddRange(review.Problems);
             shownProfile = preview.Profile;
+            page.Text = WrittenDetails.ReadPage(preview.BodyMarkup);
 
             if (profile is not null && !(preview.IsPreview && preview.Profile == profile.Name))
             {
@@ -195,9 +196,16 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             }
         }
 
+        IReadOnlyList<string> withoutDetails = [];
+
         if (!hasChoice)
         {
             siteProblems.AddRange(FindPagesWithoutLinks(pages));
+
+            var (detailProblems, empty) = await FindDesignDetailsAsync(services, definitions, profile, pages);
+
+            siteProblems.AddRange(detailProblems);
+            withoutDetails = empty;
         }
 
         // The search page answers without an index too, with nothing but a notice that none is configured.
@@ -248,8 +256,45 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
                 problems = NullIfEmpty(page.Problems),
             }),
             notChecked = NullIfEmpty(leftOut),
+            designWithout = withoutDetails.Count == 0
+                ? null
+                : $"The design shows no {string.Join(", ", withoutDetails)}. That is right when the user gave none. Compare it with what the user wrote, and have what they gave set with {ApplyStarterDesignTool.TheName}. Never make one up.",
             typesWithoutPages = hasChoice ? null : NullIfEmpty(await FindTypesWithoutPagesAsync(services, definitions)),
         });
+    }
+
+    // The agent that makes the design only knows what it was told, so the design is compared with the person's own words and with
+    // the pages. What the items of a list say is left out, on the page of the list too: the phone number of a speaker is not the
+    // one of the site.
+    private static async Task<(IReadOnlyList<string> Problems, IReadOnlyList<string> Empty)> FindDesignDetailsAsync(IServiceProvider services, ContentTypeDefinition[] definitions, ThemeProfile profile, List<SitePage> pages)
+    {
+        var manager = services.GetService<IThemeStarterDesignManager>();
+
+        if (profile?.StarterDesign is not { } starter || manager is null || await manager.FindAsync(starter.Name) is not { } design)
+        {
+            return ([], []);
+        }
+
+        var details = await StarterDesignDetails.ReadAsync(services, manager, design);
+        var onPages = pages.Where(page => page.Text is not null).Select(page => (Page: page, Details: WrittenDetails.FindContactDetails([page.Text]))).ToArray();
+
+        // A layout someone changed by hand can show a detail without the value.
+        var shown = details.Contact.Where(name => onPages.Length > 1 && onPages.All(page => page.Details.ContainsKey(name))).ToArray();
+        var lists = definitions.Where(definition => definition.Parts.Any(part => part.PartDefinition.Name == "ListPart")).Select(definition => definition.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var ofItems = onPages.Where(page => page.Page.IsInList).SelectMany(page => page.Details.Values).ToHashSet(StringComparer.Ordinal);
+        var said = onPages
+            .Where(page => !page.Page.IsInList && !lists.Contains(page.Page.ContentType ?? string.Empty))
+            .SelectMany(page => page.Details.Where(detail => !ofItems.Contains(detail.Value)).Select(detail => (detail.Key, Value: $"\"{detail.Value}\" on the page '{page.Page.Title}'")))
+            .DistinctBy(detail => detail.Key)
+            .ToDictionary(detail => detail.Key, detail => detail.Value, StringComparer.OrdinalIgnoreCase);
+        var values = new Dictionary<string, string>(starter.Settings?.Values ?? [], StringComparer.OrdinalIgnoreCase);
+
+        foreach (var name in shown)
+        {
+            values[name] = "shown";
+        }
+
+        return (details.FindProblems(values, said), details.FindEmpty(values).Where(name => details.FindWritten(name) is null && !said.ContainsKey(name)).ToArray());
     }
 
     private static IReadOnlyList<T> NullIfEmpty<T>(IReadOnlyList<T> values)
@@ -337,6 +382,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             ContentType = contentItem.ContentType,
             Title = contentItem.DisplayText,
             IsHome = isHome,
+            IsInList = ((JsonObject)contentItem.Content)["ContainedPart"] is not null,
             Route = isHome ? "/" : route,
             State = contentItem.Published
                 ? "published"
@@ -615,6 +661,10 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
         public string State { get; init; }
 
         public bool IsHome { get; init; }
+
+        public bool IsInList { get; init; }
+
+        public string Text { get; set; }
 
         public int? StatusCode { get; set; }
 

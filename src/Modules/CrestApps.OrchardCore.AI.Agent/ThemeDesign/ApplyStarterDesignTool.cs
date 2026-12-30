@@ -16,6 +16,8 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
     /// </summary>
     public const string TheName = "applyStarterDesign";
 
+    private const string LeftOutArgument = "leftOut";
+
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
     """
     {
@@ -31,7 +33,7 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
         },
         "values": {
           "type": "object",
-          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the texts the user gave, and never invent a fact. The first call for a profile must have address, hours, phone and email: what the user gave, or an empty text for what the user didn't give. What you leave out later keeps its value.",
+          "description": "The colors, fonts, texts and links by the names listStarterDesigns gives, such as {\"accent\": \"#7a1f1f\", \"headingFont\": \"oldstyle\", \"heroText\": \"Roasted on Main Street\", \"heroLink\": \"~/menu\"}. They are plain text: no HTML, CSS or Liquid. Give the texts the user gave, and never invent a fact. The first call for a profile must have address, hours, phone and email: what the user gave, or an empty text for what the user didn't give. What you leave out later keeps its value. When the site has prices, priceSign is the currency sign the user wrote with them, such as $ or €; never guess it.",
           "additionalProperties": { "type": "string" }
         },
         "sections": {
@@ -49,6 +51,11 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
             "additionalProperties": false,
             "required": ["contentType"]
           }
+        },
+        "leftOut": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Leave it out first. The names of contact details that stay empty although the user wrote something that looks like them, such as [\"address\"] when it is the place of an event. A call that needs it says so."
         },
         "existingItems": {
           "type": "string",
@@ -83,11 +90,31 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
 
         var manager = services.GetRequiredService<IThemeStarterDesignManager>();
 
-        if (await FindUnansweredAsync(manager, profiles, request) is { Length: > 0 } unanswered)
+        if (!AgentToolArguments.TryReadStrings(arguments, LeftOutArgument, out var leftOut))
         {
-            var errors = (await manager.PlanAsync(request)).Errors;
+            return $"{LeftOutArgument} is a list of names, such as [\"address\"].";
+        }
 
-            return $"Nothing was changed: values doesn't say {string.Join(", ", unanswered)}. Look for each in what you were told and give it as the user did. Give an empty text only for what the user didn't give. {string.Join(" ", errors)}".TrimEnd();
+        var design = await manager.FindAsync(request.DesignName);
+        var details = design is null ? null : await StarterDesignDetails.ReadAsync(services, manager, design);
+        var isSignOfUser = false;
+
+        if (details is not null)
+        {
+            var known = request.ProfileId is null ? null : (await profiles.GetAsync(request.ProfileId))?.StarterDesign?.Settings?.Values;
+
+            // The person wrote this very price with this sign, so there is nothing to ask. Later calls leave it as it is: the
+            // person may have wanted none.
+            if (known is null && details.Sign is not null && string.IsNullOrWhiteSpace(FindValue(request, StarterDesignDetails.PriceSign)))
+            {
+                request.Settings.Values[StarterDesignDetails.PriceSign] = details.Sign;
+                isSignOfUser = true;
+            }
+
+            if (await FindMissingAsync(details, manager, request, known, leftOut ?? []) is { } missing)
+            {
+                return missing;
+            }
         }
 
         var (result, plan) = await manager.ApplyAsync(request);
@@ -111,30 +138,76 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
                 ? $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}' with these values already."
                 : $"The profile '{profile.Name}' has the design '{plan.Design.DisplayName}', and the user sees it while browsing the site. Visitors see it once the profile is published.",
             changed = plan.Changes.Select(change => change.Name),
-            notes = result.Warnings,
+            toFix = details.FindProblems(plan.Settings.Values) is { Count: > 0 } problems ? problems : null,
+            notes = isSignOfUser ? [$"{StarterDesignDetails.PriceSign} is {details.Sign}, as the user wrote the prices.", .. result.Warnings] : result.Warnings,
             changedByHand = plan.InTheWay.Count == 0 || request.ReplaceExisting is not null ? null : "To put what was changed by hand back as the design makes it, call again with existingItems replace.",
             plan.Settings.Sections,
             emptyValues = empty.Length == 0 ? null : empty,
-            next = "Call checkSitePages. To change a value, call applyStarterDesign again with only that value. To change more, read a template of the profile with getShapeTemplate and save all of it with your change. Never save the stylesheet site-design: CSS of your own goes in site-design-more.",
+            next = "Put right what toFix names. Then call checkSitePages. To change a value, call applyStarterDesign again with only that value. To change more, read a template of the profile with getShapeTemplate and save all of it with your change. Never save the stylesheet site-design: CSS of your own goes in site-design-more.",
             reviewUrl = GetReviewUrl(services, result.Id),
         });
     }
 
-    // A design without the address or the hours looks finished, and a model that was told them and left them out doesn't notice.
-    private static async Task<string[]> FindUnansweredAsync(IThemeStarterDesignManager manager, IThemeProfileManager profiles, ThemeStarterDesignRequest request)
-    {
-        var asked = (await manager.FindAsync(request.DesignName))?.Parameters
-            .Where(parameter => parameter.MustBeAnswered && !request.Settings.Values.Keys.Contains(parameter.Name, StringComparer.OrdinalIgnoreCase))
-            .Select(parameter => parameter.Name)
-            .ToArray() ?? [];
+    private static string FindValue(ThemeStarterDesignRequest request, string name)
+        => request.Settings.Values.FirstOrDefault(value => string.Equals(value.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
-        if (asked.Length == 0 || request.ProfileId is null)
+    // A design without the address or the hours looks finished, and a model that was told them and left them out doesn't notice.
+    // What the person wrote is compared too: an agent says that nobody gave an address when the job it got has none.
+    private static async Task<string> FindMissingAsync(StarterDesignDetails details, IThemeStarterDesignManager manager, ThemeStarterDesignRequest request, IReadOnlyDictionary<string, string> known, IReadOnlyCollection<string> leftOut)
+    {
+        var given = new Dictionary<string, string>(request.Settings.Values, StringComparer.OrdinalIgnoreCase);
+        var unanswered = new List<string>();
+        var written = new List<string>();
+
+        foreach (var name in details.Contact)
         {
-            return asked;
+            var isGiven = given.TryGetValue(name, out var value);
+
+            // What the profile has is only taken out on purpose, and what it lacks already is said after the change.
+            if (!string.IsNullOrWhiteSpace(value) || (known is not null && (!isGiven || !string.IsNullOrWhiteSpace(known.GetValueOrDefault(name)))))
+            {
+                continue;
+            }
+
+            if (details.FindWritten(name) is { } sentence && !leftOut.Contains(name, StringComparer.OrdinalIgnoreCase))
+            {
+                written.Add($"{name} (\"{sentence}\")");
+            }
+            else if (!isGiven)
+            {
+                unanswered.Add(name);
+            }
         }
 
-        var known = (await profiles.GetAsync(request.ProfileId))?.StarterDesign?.Settings?.Values;
+        if (known is null && details.HasPrices && !given.ContainsKey(StarterDesignDetails.PriceSign))
+        {
+            unanswered.Add(StarterDesignDetails.PriceSign);
+        }
 
-        return known is null ? asked : asked.Except(known.Keys, StringComparer.OrdinalIgnoreCase).ToArray();
+        if (unanswered.Count == 0 && written.Count == 0)
+        {
+            return null;
+        }
+
+        var message = "Nothing was changed.";
+
+        if (written.Count > 0)
+        {
+            message += $" The user wrote these, and values has them empty or not at all: {string.Join(", ", written)}. Give each as the user did. Name one in {LeftOutArgument} only when the user wants it left out, or when the sentence is about something else, such as the place of an event.";
+        }
+
+        if (unanswered.Count > 0)
+        {
+            message += $" values doesn't say {string.Join(", ", unanswered)}. Look for each in what you were told and give it as the user did. Give an empty text only for what the user didn't give.";
+        }
+
+        if (unanswered.Contains(StarterDesignDetails.PriceSign))
+        {
+            message += $" {StarterDesignDetails.PriceSign} is the currency sign the user wrote with the prices, which the site has as numbers only. Never guess it.";
+        }
+
+        var errors = (await manager.PlanAsync(request)).Errors;
+
+        return $"{message} {string.Join(" ", errors)}".TrimEnd();
     }
 }
