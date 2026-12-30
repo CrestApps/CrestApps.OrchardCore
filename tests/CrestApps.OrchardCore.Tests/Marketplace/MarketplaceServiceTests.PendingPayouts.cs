@@ -199,6 +199,99 @@ public sealed partial class MarketplaceServiceTests
     }
 
     /// <summary>
+    /// Stripe is asked for a transfer it already made before one is sent. When it couldn't be asked, nothing was sent, but
+    /// the disbursement was recorded as submitted: the payout then waited days for a transfer nobody had asked for. A
+    /// connection that failed or timed out isn't a <see cref="StripeException"/>, and stopped the run instead.
+    /// </summary>
+    [Theory]
+    [InlineData(StripeFailure.ServerError)]
+    [InlineData(StripeFailure.NoConnection)]
+    [InlineData(StripeFailure.TimeOut)]
+    public async Task APayout_WhenStripeCantBeAskedFirst_IsNotSent_AndIsSentByTheNextRun(StripeFailure failure)
+    {
+        // Arrange
+        var stripe = new FakeStripe { TransferReadFailure = failure };
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false, PayoutProvider = MarketplaceConstants.StripeConnectPayoutProvider }, CreateStripeProvider(stripe));
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        var (firstPaid, firstFailures) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0m, firstPaid);
+        Assert.Single(firstFailures);
+        Assert.Empty(stripe.Transfers);
+        Assert.Equal(VendorPayoutStatus.Pending, Assert.Single(_payouts).Status);
+        Assert.Equal(DisbursementStatus.Batched, Assert.Single(_disbursements.Store.Entries).Status);
+
+        stripe.TransferReadFailure = null;
+
+        // Act
+        var (paid, failures) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Empty(failures);
+        Assert.Equal(48.6m, paid);
+        Assert.Equal(Assert.Single(stripe.Transfers).Id, Assert.Single(_payouts).TransferId);
+        Assert.Equal(DisbursementStatus.Settled, Assert.Single(_disbursements.Store.Entries).Status);
+    }
+
+    /// <summary>
+    /// The order's charge can't be read because the connection failed: nothing is sent and the batch stays open, as when
+    /// Stripe answers with an error.
+    /// </summary>
+    [Fact]
+    public async Task TheStripeProvider_WhoseConnectionFailsReadingTheCharge_AnswersThatNothingWasSent()
+    {
+        // Arrange
+        var stripe = new FakeStripe { ChargeReadFailure = StripeFailure.NoConnection };
+        Create(new MarketplaceSettings());
+        _order.CheckoutSessionId = "session-1";
+
+        var disbursement = StripeDisbursement("d1", "key-1");
+        disbursement.SourceKind = MarketplaceConstants.PayoutSourceKind;
+        disbursement.SourceId = _order.ItemId;
+
+        // Act
+        var result = await CreateStripeProvider(stripe).SubmitAsync(new(), [disbursement], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Single(result.Errors);
+        Assert.Empty(stripe.Transfers);
+    }
+
+    /// <summary>
+    /// The connection dropped after Stripe made the transfer: whether it was made isn't known, so the disbursement is
+    /// submitted, and the next run finds the transfer instead of making another.
+    /// </summary>
+    [Theory]
+    [InlineData(StripeFailure.NoConnection)]
+    [InlineData(StripeFailure.TimeOut)]
+    public async Task APayout_WhoseConnectionDropsAfterItsTransferWasMade_IsFoundByTheNextRun(StripeFailure failure)
+    {
+        // Arrange
+        var stripe = new FakeStripe { DropNextTransferAnswer = failure };
+        var service = Create(new MarketplaceSettings { CommissionPercent = 10m, HoldDays = 0, ReleaseOnFulfillment = false, PayoutProvider = MarketplaceConstants.StripeConnectPayoutProvider }, CreateStripeProvider(stripe));
+
+        await service.RecordSaleAsync(_order, TestContext.Current.CancellationToken);
+        await service.ReleaseDueAsync(10, TestContext.Current.CancellationToken);
+
+        // Act
+        var (firstPaid, firstFailures) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0m, firstPaid);
+        Assert.Single(firstFailures);
+        Assert.Equal(DisbursementStatus.Submitted, Assert.Single(_disbursements.Store.Entries).Status);
+
+        var (paid, _) = await service.PayOutAsync(_vendor, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(48.6m, paid);
+        Assert.Equal(Assert.Single(stripe.Transfers).Id, Assert.Single(_payouts).TransferId);
+    }
+
+    /// <summary>
     /// Stripe made the transfer but its answer was lost (a server error): the disbursement is submitted, and a run more
     /// than 24 hours later, when Stripe no longer holds the key, finds the transfer by the key in its metadata instead of
     /// giving up on it and paying again.
@@ -373,6 +466,16 @@ public sealed partial class MarketplaceServiceTests
     }
 
     /// <summary>
+    /// How a call to the fake Stripe fails.
+    /// </summary>
+    public enum StripeFailure
+    {
+        ServerError,
+        NoConnection,
+        TimeOut,
+    }
+
+    /// <summary>
     /// Stripe's transfers, payment intents and idempotency keys, as its API reference describes them: a key is kept for
     /// 24 hours and answers a repeat of the same request with the first answer; the same key with other parameters is
     /// refused with an <c>idempotency_error</c>.
@@ -384,6 +487,14 @@ public sealed partial class MarketplaceServiceTests
         public DateTime Now { get; set; } = _now;
 
         public bool FailPaymentIntentReads { get; set; }
+
+        // Fails every read of the order's charge, or of the transfers already made, this way.
+        public StripeFailure? ChargeReadFailure { get; set; }
+
+        public StripeFailure? TransferReadFailure { get; set; }
+
+        // Makes the next transfer, then fails this way before answering.
+        public StripeFailure? DropNextTransferAnswer { get; set; }
 
         // Makes the next transfer, then answers with a server error, as when Stripe's answer is lost.
         public bool LoseNextTransferAnswer { get; set; }
@@ -418,6 +529,11 @@ public sealed partial class MarketplaceServiceTests
 
             if (path == "/v1/transfers" && request.Method == HttpMethod.Get)
             {
+                if (TransferReadFailure is { } transferReadFailure)
+                {
+                    return Fail(transferReadFailure);
+                }
+
                 var query = HttpUtility.ParseQueryString(request.RequestUri.Query);
                 var data = Transfers
                     .Where(transfer => transfer.Destination == query["destination"] && (query["transfer_group"] is null || transfer.TransferGroup == query["transfer_group"]))
@@ -428,6 +544,11 @@ public sealed partial class MarketplaceServiceTests
 
             if (path == "/v1/payment_intents/pi_1")
             {
+                if (ChargeReadFailure is { } chargeReadFailure)
+                {
+                    return Fail(chargeReadFailure);
+                }
+
                 return FailPaymentIntentReads
                     ? Json(HttpStatusCode.InternalServerError, """{"error":{"type":"api_error","message":"An unknown error occurred."}}""")
                     : Json(HttpStatusCode.OK, """{"id":"pi_1","object":"payment_intent","latest_charge":"ch_1"}""");
@@ -463,6 +584,13 @@ public sealed partial class MarketplaceServiceTests
             }
 
             var json = MakeTransfer(key, body);
+
+            if (DropNextTransferAnswer is { } dropped)
+            {
+                DropNextTransferAnswer = null;
+
+                return Fail(dropped);
+            }
 
             if (LoseNextTransferAnswer)
             {
@@ -507,6 +635,14 @@ public sealed partial class MarketplaceServiceTests
 
             return json;
         }
+
+        private static HttpResponseMessage Fail(StripeFailure failure)
+            => failure switch
+            {
+                StripeFailure.NoConnection => throw new HttpRequestException("Connection refused."),
+                StripeFailure.TimeOut => throw new TaskCanceledException("The request timed out.", new TimeoutException()),
+                _ => Json(HttpStatusCode.InternalServerError, """{"error":{"type":"api_error","message":"An unknown error occurred."}}"""),
+            };
 
         private static HttpResponseMessage Json(HttpStatusCode status, string body)
             => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

@@ -99,7 +99,10 @@ internal sealed class InMemorySubscriptionStore : ISubscriptionStore
                 (s.Status == SubscriptionStatus.PastDue &&
                     s.GraceEndsUtc.HasValue &&
                     s.GraceEndsUtc.Value <= asOfUtc) ||
-                (s.Status == SubscriptionStatus.Canceled && s.CurrentPeriodEndUtc <= asOfUtc)).Skip(skip).Take(take)]);
+                (s.Status == SubscriptionStatus.Canceled && s.CurrentPeriodEndUtc <= asOfUtc) ||
+                ((s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing) &&
+                    s.NextBillingUtc is null &&
+                    s.CurrentPeriodEndUtc <= asOfUtc)).Skip(skip).Take(take)]);
 
     public Task<PageResult<Subscription>> PageAsync(int page, int pageSize, SubscriptionQuery query, CancellationToken cancellationToken = default)
     {

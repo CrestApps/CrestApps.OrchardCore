@@ -39,8 +39,8 @@ public sealed class WorkflowSubscriptionLifecycleHandler : SubscriptionLifecycle
     /// <inheritdoc/>
     public override async Task ChangedAsync(SubscriptionLifecycleContext context)
     {
-        // The backlog of canceled subscriptions expired once after the upgrade is not news: an "expired" e-mail would reach
-        // everyone who ever canceled.
+        // The backlog of canceled and finished subscriptions expired once after the upgrade is not news: an "expired" e-mail
+        // would reach everyone who ever canceled or finished a fixed term.
         if (context is null || !context.StatusChanged ||
             string.Equals(context.Source, SubscriptionConstants.LapsedBacklogSource, StringComparison.Ordinal))
         {

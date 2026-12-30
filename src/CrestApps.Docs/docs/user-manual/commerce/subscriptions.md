@@ -187,7 +187,7 @@ Each action is written to the subscription's **History**.
 | **Past due** | A renewal payment failed. The subscriber keeps access until **Grace ends** while the payment is retried. |
 | **Paused** | Billing was suspended by an administrator. |
 | **Canceled** | Cancelled by the subscriber, an administrator or the payment provider. When cancelled at the end of the period, access lasts until the paid period ends. |
-| **Expired** | Ended because the grace period ran out after a failed payment, or because the plan billed all of its cycles. |
+| **Expired** | Ended because the grace period ran out after a failed payment, or because the plan billed all of its cycles and the last one is over. |
 | **Incomplete** | The subscription was created, but its first payment never went through, so nothing is owed to the subscriber yet. |
 
 ## My Plans (for subscribers)

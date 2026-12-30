@@ -98,10 +98,15 @@ public sealed class SubscriptionStore : DocumentCatalog<Subscription, Subscripti
     /// <inheritdoc/>
     public async Task<IReadOnlyList<Subscription>> GetLapsedAsync(DateTime asOfUtc, int skip, int take, CancellationToken cancellationToken = default)
     {
+        // An active agreement with no next bill (a fixed term that billed its last cycle, or one that ends with its period) is
+        // never due for renewal, so its period end is the only thing left to find it by.
         var records = await Session
             .Query<Subscription, SubscriptionRecordIndex>(
                 x => (x.Status == SubscriptionStatus.PastDue && x.GraceEndsUtc != null && x.GraceEndsUtc <= asOfUtc) ||
-                    (x.Status == SubscriptionStatus.Canceled && x.CurrentPeriodEndUtc <= asOfUtc),
+                    (x.Status == SubscriptionStatus.Canceled && x.CurrentPeriodEndUtc <= asOfUtc) ||
+                    ((x.Status == SubscriptionStatus.Active || x.Status == SubscriptionStatus.Trialing) &&
+                        x.NextBillingUtc == null &&
+                        x.CurrentPeriodEndUtc <= asOfUtc),
                 collection: CollectionName)
             .OrderBy(x => x.Id)
             .Skip(Math.Max(0, skip))

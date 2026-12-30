@@ -47,8 +47,9 @@ public interface ISubscriptionManager : ICatalogManager<Subscription>
     Task<IReadOnlyList<Subscription>> GetDueForRenewalAsync(DateTime asOfUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns the past-due subscriptions whose grace period has elapsed, and the canceled subscriptions whose paid period
-    /// has ended.
+    /// Returns the past-due subscriptions whose grace period has elapsed, the canceled subscriptions whose paid period has
+    /// ended, and the active ones whose period has ended with no next billing time, such as a fixed term that billed its
+    /// last cycle.
     /// </summary>
     /// <param name="asOfUtc">The UTC time to evaluate against.</param>
     /// <param name="skip">How many of them to skip, in the order they were recorded.</param>

@@ -145,6 +145,96 @@ public sealed class SubscriptionLifecycleBackgroundTaskTests
         Assert.Equal(250, store.Subscriptions.Count(subscription => subscription.Status == SubscriptionStatus.Expired));
     }
 
+    /// <summary>
+    /// The last cycle of a fixed term clears the next billing date, and the sweep looked only at agreements with one, so the
+    /// agreement stayed active, with everything it granted, for good once that cycle ended.
+    /// </summary>
+    [Theory]
+    [InlineData("Stripe", true)]
+    [InlineData("PayLater", false)]
+    public async Task DoWorkAsync_ExpiresAFixedTermSubscription_OnceItsLastPaidPeriodEnded(string providerKey, bool isGateway)
+    {
+        var (task, services, store) = CreateTask(FinishedTerm("finished", _now.AddHours(-1), providerKey), isGateway);
+
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        var expired = Assert.Single(store.Subscriptions);
+
+        Assert.Equal(SubscriptionStatus.Expired, expired.Status);
+        Assert.Equal(3, expired.CyclesBilled);
+        Assert.Contains("number of billing cycles", expired.Events[^1].Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The customer keeps the last period they paid for.
+    /// </summary>
+    [Fact]
+    public async Task DoWorkAsync_KeepsAFixedTermSubscription_WhileItsLastPaidPeriodRuns()
+    {
+        var (task, services, store) = CreateTask(FinishedTerm("running", _now.AddDays(3), "PayLater"), isGateway: false);
+
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SubscriptionStatus.Active, Assert.Single(store.Subscriptions).Status);
+    }
+
+    /// <summary>
+    /// An agreement with cycles left and no next billing date (its gateway took back a cancellation, and hasn't reported
+    /// the next cycle yet) isn't over, and doesn't keep the sweep from the ones after it.
+    /// </summary>
+    [Fact]
+    public async Task DoWorkAsync_LeavesASubscriptionWithCyclesLeft_AndExpiresTheOnesAfterIt()
+    {
+        var seeds = Enumerable.Range(1, 120)
+            .Select(index =>
+            {
+                var subscription = FinishedTerm($"open-{index}", _now.AddHours(-1), "Stripe");
+                subscription.BillingCycleLimit = index % 2 == 0 ? null : 12;
+
+                return subscription;
+            })
+            .Append(FinishedTerm("finished", _now.AddHours(-1), "Stripe"))
+            .ToArray();
+        var (task, services, store) = CreateTask(seeds, isGateway: true, handlers: []);
+
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        Assert.Equal("finished", Assert.Single(store.Subscriptions, subscription => subscription.Status == SubscriptionStatus.Expired).ItemId);
+    }
+
+    /// <summary>
+    /// The first sweep after the upgrade finds every fixed term that ended while nothing looked: those are expired without
+    /// the event, so an "expired" e-mail reaches only the customer whose term just ended.
+    /// </summary>
+    [Fact]
+    public async Task DoWorkAsync_ExpiresTheBacklogOfFinishedFixedTerms_WithoutRaisingTheirEvent()
+    {
+        var workflows = new Mock<IWorkflowManager>();
+        var (task, services, store) = CreateTask(
+            [FinishedTerm("finished-last-year", _now.AddYears(-1), "Stripe"), FinishedTerm("just-finished", _now.AddHours(-1), "Stripe")],
+            isGateway: true,
+            handlers: [new WorkflowSubscriptionLifecycleHandler(workflows.Object, NullLogger<WorkflowSubscriptionLifecycleHandler>.Instance)]);
+
+        await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+
+        Assert.All(store.Subscriptions, subscription => Assert.Equal(SubscriptionStatus.Expired, subscription.Status));
+        workflows.Verify(w => w.TriggerEventAsync(SubscriptionExpiredEvent.EventName, It.IsAny<IDictionary<string, object>>(), "just-finished", It.IsAny<bool>(), It.IsAny<bool>()), Times.Once);
+        workflows.Verify(w => w.TriggerEventAsync(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>(), "finished-last-year", It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    private static Subscription FinishedTerm(string itemId, DateTime periodEnd, string providerKey)
+    {
+        var subscription = CreateDue(providerKey);
+        subscription.ItemId = itemId;
+        subscription.BillingCycleLimit = 3;
+        subscription.CyclesBilled = 3;
+        subscription.NextBillingUtc = null;
+        subscription.CurrentPeriodStartUtc = periodEnd.AddMonths(-1);
+        subscription.CurrentPeriodEndUtc = periodEnd;
+
+        return subscription;
+    }
+
     private static Subscription Canceled(string itemId, DateTime periodEnd)
     {
         var subscription = CreateDue("Stripe");

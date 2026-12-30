@@ -559,20 +559,6 @@ public sealed partial class MarketplaceService
     internal sealed record PayoutBatch(string OrderId, string Currency, decimal Amount, IReadOnlyList<VendorEarning> Earnings);
 
     /// <summary>
-    /// Pays out every active vendor whose payouts are set up, for the automatic payouts.
-    /// </summary>
-    public async Task PayOutAllAsync(CancellationToken cancellationToken = default)
-    {
-        foreach (var vendor in await _vendors.ListAllAsync(cancellationToken))
-        {
-            if (vendor.Status == VendorStatus.Active && vendor.PayoutsEnabled)
-            {
-                await PayOutAsync(vendor, cancellationToken);
-            }
-        }
-    }
-
-    /// <summary>
     /// Returns a vendor's totals by currency: held, ready to pay out, and paid out.
     /// </summary>
     public static IList<(string Currency, decimal Held, decimal Available, decimal PaidOut)> GetTotals(IEnumerable<VendorEarning> earnings)

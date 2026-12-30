@@ -59,6 +59,44 @@ public sealed class SubscriptionLapseAndRecoverySqliteTests
     }
 
     /// <summary>
+    /// A fixed-term agreement that billed its last cycle has no next bill, so neither query found it once that cycle ended
+    /// and it stayed active. It is found then, not before, and one that still has a next bill never is.
+    /// </summary>
+    [Fact]
+    public async Task GetLapsedAsync_FindsAnActiveSubscriptionWithNothingLeftToBill_OnceItsPeriodEnded()
+    {
+        await using var database = await Database.CreateAsync();
+
+        await using (var session = database.Store.CreateSession())
+        {
+            var store = new SubscriptionStore(session, new TestClock(_now));
+
+            foreach (var (itemId, periodEnd, nextBilling) in new (string, DateTime, DateTime?)[]
+            {
+                ("finished", _now.AddDays(-1), null),
+                ("last-cycle", _now.AddDays(5), null),
+                ("renews", _now.AddDays(-1), _now.AddDays(-1)),
+            })
+            {
+                var subscription = Canceled(itemId, periodEnd);
+                subscription.Status = SubscriptionStatus.Active;
+                subscription.NextBillingUtc = nextBilling;
+
+                await store.CreateAsync(subscription, TestContext.Current.CancellationToken);
+            }
+
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var session = database.Store.CreateSession())
+        {
+            var lapsed = await new SubscriptionStore(session, new TestClock(_now)).GetLapsedAsync(_now, skip: 0, take: 100, TestContext.Current.CancellationToken);
+
+            Assert.Equal(["finished"], lapsed.Select(subscription => subscription.ItemId));
+        }
+    }
+
+    /// <summary>
     /// Selling-sites Mild (fix verification): the lapsed agreements were read in one unpaged query; they are read a page
     /// at a time, in the order they were recorded.
     /// </summary>

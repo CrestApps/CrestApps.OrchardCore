@@ -176,11 +176,13 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
     {
         ArgumentNullException.ThrowIfNull(disbursements);
 
-        var transfers = new List<(Disbursement Disbursement, Vendor Vendor, Order Order, string ChargeId)>();
+        var transfers = new List<(Disbursement Disbursement, Vendor Vendor, Order Order, string ChargeId, VendorPayoutResult Existing)>();
 
-        // Every order's charge is read before anything is transferred. Sending without a charge that couldn't be read
-        // would be another request under the same key (Stripe refuses it, or makes a second transfer once it forgot the
-        // key), so the whole batch is answered as not sent: it stays open and is sent again by the next payout run.
+        // Everything Stripe is asked, it is asked before anything is transferred, and when it can't be, the whole batch is
+        // answered as not sent: it stays open and is sent again by the next payout run. Sending without a charge that
+        // couldn't be read would be another request under the same key (Stripe refuses it, or makes a second transfer once
+        // it forgot the key). A disbursement sent again (its batch was checked and reopened) may have been transferred
+        // already, and Stripe keeps a key for 24 hours only, so what it has is looked up too.
         foreach (var disbursement in disbursements)
         {
             var (vendor, order) = await GetPartiesAsync(disbursement, cancellationToken);
@@ -191,14 +193,21 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
                 return DisbursementSubmitResult.Failed(S["The payment of order {0} couldn't be read from Stripe, so its payout waits for the next run.", order?.OrderNumber].Value);
             }
 
-            transfers.Add((disbursement, vendor, order, chargeId));
+            var existing = await FindTransferAsync(vendor, order, disbursement, cancellationToken);
+
+            if (existing is { RetryLater: true })
+            {
+                return DisbursementSubmitResult.Failed(existing.Failure);
+            }
+
+            transfers.Add((disbursement, vendor, order, chargeId, existing));
         }
 
         var result = new DisbursementSubmitResult { Succeeded = true };
 
-        foreach (var (disbursement, vendor, order, chargeId) in transfers)
+        foreach (var (disbursement, vendor, order, chargeId, existing) in transfers)
         {
-            var answer = await TransferAsync(vendor, order, chargeId, disbursement, cancellationToken);
+            var answer = existing ?? await TransferAsync(vendor, order, chargeId, disbursement, cancellationToken);
 
             if (answer.TransferId is not null)
             {
@@ -247,13 +256,6 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
             return VendorPayoutResult.Refused(S["The vendor has no Stripe account."].Value);
         }
 
-        // A disbursement sent again (its batch was checked and reopened) may have been transferred already, and Stripe
-        // keeps a key for 24 hours only: what Stripe has is asked first, and nothing is sent when it can't be asked.
-        if (await FindTransferAsync(vendor, order, disbursement, cancellationToken) is { } existing)
-        {
-            return existing;
-        }
-
         try
         {
             var options = new TransferCreateOptions
@@ -282,11 +284,11 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
 
             return VendorPayoutResult.Paid(transfer.Id);
         }
-        catch (StripeException ex)
+        catch (Exception ex) when (IsStripeFailure(ex, cancellationToken))
         {
-            _logger.LogWarning(ex, "Stripe didn't make the transfer to vendor '{VendorId}'.", vendor.ItemId);
+            _logger.LogWarning(ex, "Stripe didn't confirm the transfer to vendor '{VendorId}'.", vendor.ItemId);
 
-            var message = ex.StripeError?.Message ?? ex.Message;
+            var message = (ex as StripeException)?.StripeError?.Message ?? ex.Message;
 
             return IsRefusal(ex) ? VendorPayoutResult.Refused(message) : VendorPayoutResult.Unsettled(message);
         }
@@ -322,7 +324,7 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
 
             return null;
         }
-        catch (StripeException ex)
+        catch (Exception ex) when (IsStripeFailure(ex, cancellationToken))
         {
             _logger.LogWarning(ex, "Stripe couldn't be asked whether the payout of order '{OrderNumber}' was made.", order?.OrderNumber);
 
@@ -354,9 +356,16 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
 
     // Only Stripe saying no to the request (its parameters, the account, the balance) proves no transfer was made. A reused
     // key, a conflict, a rate limit, a server error or no answer at all prove nothing.
-    private static bool IsRefusal(StripeException exception)
-        => !string.Equals(exception.StripeError?.Type, "idempotency_error", StringComparison.Ordinal) &&
-            exception.HttpStatusCode is HttpStatusCode.BadRequest or HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden or HttpStatusCode.NotFound;
+    private static bool IsRefusal(Exception exception)
+        => exception is StripeException refusal &&
+            !string.Equals(refusal.StripeError?.Type, "idempotency_error", StringComparison.Ordinal) &&
+            refusal.HttpStatusCode is HttpStatusCode.BadRequest or HttpStatusCode.PaymentRequired or HttpStatusCode.Forbidden or HttpStatusCode.NotFound;
+
+    // Stripe answered with an error, or didn't answer: Stripe.net throws a connection that failed, was cut off or timed out
+    // as it came, not as a StripeException.
+    private static bool IsStripeFailure(Exception exception, CancellationToken cancellationToken)
+        => exception is StripeException or HttpRequestException or IOException ||
+            (exception is OperationCanceledException && !cancellationToken.IsCancellationRequested);
 
     // The charge of the order's Stripe payment, from its succeeded payment attempt. Unknown when Stripe couldn't be asked.
     private async Task<(string ChargeId, bool Unknown)> GetChargeIdAsync(Order order, CancellationToken cancellationToken)
@@ -385,7 +394,7 @@ internal sealed class StripeConnectPayoutProvider : IVendorPayoutProvider
 
             return (intent.LatestChargeId, false);
         }
-        catch (StripeException ex)
+        catch (Exception ex) when (IsStripeFailure(ex, cancellationToken))
         {
             _logger.LogWarning(ex, "The payment '{PaymentIntentId}' of order '{OrderNumber}' couldn't be read.", paymentIntentId, order.OrderNumber);
 
