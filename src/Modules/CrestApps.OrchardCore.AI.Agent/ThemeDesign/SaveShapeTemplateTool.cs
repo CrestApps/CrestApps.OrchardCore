@@ -178,7 +178,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (droppedByNewTheme.Length > 0)
         {
-            warnings.Add($"Saved as a new theme: this Layout loads Bootstrap and leaves out the theme's {Quote(droppedByNewTheme)}. The theme's content templates that still render (see the page preview) lose their styling, so replace them, and add {{% style name: \"font-awesome\", version: \"7\" %}} if you use icons.");
+            warnings.Add($"Saved as a new theme: this Layout loads Bootstrap and leaves out the theme's {Quote(droppedByNewTheme)}. The theme's content templates that still render lose their styling on every kind of page, such as Page and each content type of the site: replace them all. {CheckSitePagesTool.TheName} lists the ones that are left, page by page. Also add {{% style name: \"font-awesome\", version: \"7\" %}} if you use icons.");
         }
 
         var inlineStyles = ThemeTemplateReview.CountInlineStyles(content);

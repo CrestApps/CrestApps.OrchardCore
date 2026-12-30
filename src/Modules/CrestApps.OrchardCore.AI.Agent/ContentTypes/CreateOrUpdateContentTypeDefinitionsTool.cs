@@ -16,7 +16,7 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
 
     public override string Name => TheName;
 
-    public override string Description => "Creates or updates a content type or part definition based on the provided JSON recipe.";
+    public override string Description => "Imports content type and part definitions from a JSON recipe. They exist only after this turn, so prefer saveContentType, which creates a content type with its parts and fields at once. Use this only to import a recipe the user gave. A NumericField needs NumericFieldSettings.Scale, 2 for prices, or it accepts whole numbers only.";
 
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -30,7 +30,7 @@ public sealed class CreateOrUpdateContentTypeDefinitionsTool : ImportRecipeBaseT
             logger.LogDebug("AI tool '{ToolName}' invoked.", TheName);
         }
 
-        if (!arguments.TryGetFirstString("recipe", out var recipe))
+        if (!TryGetRecipe(arguments, out var recipe))
         {
             logger.LogWarning("AI tool '{ToolName}' failed: missing 'recipe' argument.", TheName);
 

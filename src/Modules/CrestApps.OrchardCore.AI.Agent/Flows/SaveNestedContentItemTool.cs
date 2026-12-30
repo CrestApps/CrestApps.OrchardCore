@@ -126,6 +126,9 @@ public sealed class SaveNestedContentItemTool : AIFunction
         var hasParent = arguments.TryGetFirstString("parentNestedContentItemId", out var parentNestedContentItemId);
 
         var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
+        var htmlNote = payload is null
+            ? null
+            : await SanitizedHtmlCheck.GetNoteAsync(services, payload, ContentItemEditAuthorization.GetString(payload, nameof(ContentItem.ContentType)));
         var root = NestedContentItemTree.ToJson(services, contentItem);
         var entries = await NestedContentItemTree.GetEntriesAsync(contentDefinitionManager, root);
         var changedParts = new List<string>();
@@ -146,6 +149,11 @@ public sealed class SaveNestedContentItemTool : AIFunction
             }
 
             nestedNode = entry.Item;
+
+            // An update may leave out the content type, which says where the HTML is.
+            htmlNote ??= payload is null
+                ? null
+                : await SanitizedHtmlCheck.GetNoteAsync(services, payload, NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.ContentType)));
 
             var nestedType = NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.ContentType));
             var nestedDefinition = string.IsNullOrEmpty(nestedType)
@@ -357,6 +365,8 @@ public sealed class SaveNestedContentItemTool : AIFunction
             position = newPosition,
             parentNestedContentItemId = target.OwnerId,
             published = saved.Published,
+            htmlNote,
+            previewPath = isDraft ? ContentItemPreviewLink.GetPath(saved.ContentItemId) : null,
             note = isDraft
                 ? "The change is in a draft of the parent content item. Publish the parent to make it live."
                 : null,

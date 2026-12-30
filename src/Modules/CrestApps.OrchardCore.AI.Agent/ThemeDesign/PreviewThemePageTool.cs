@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.AI.Agent.ThemeDesign;
 
@@ -29,6 +30,10 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
           "type": "string",
           "description": "The path of a page on this site, such as / for the home page or /blog/my-post. Admin pages start with /Admin."
         },
+        "contentItemId": {
+          "type": "string",
+          "description": "The ID of a content item, to render its page with its latest version, a draft included. Use it instead of path for an item that isn't published: its own path answers 404 until then."
+        },
         "part": {
           "type": "integer",
           "minimum": 1,
@@ -43,7 +48,7 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Renders a page of the site as the user sees it, with the profile they preview, and returns the name of that profile, its status code, any error, the stylesheets and scripts it loads, every template that rendered it (renderedTemplates), and its body markup without scripts and styles. In the markup, what template 3 drew is between <!--3--> and <!--/3-->, so you see which template drew what: to replace that part, save a template under exactly its name, or under one of its moreSpecificNames for this content only. Parts drawn by code, such as pagers, can be replaced too; modelProperties lists what their Model has. Call it before you choose a template, so you don't have to guess a name. A long page comes in parts. Call it after every change to check that the page works and looks as intended, then fix what is wrong. For a new theme it also returns stillToDo: what the theme still draws and whether the stylesheet is too small.";
+    public override string Description => "Renders a page of the site as the user sees it, with the profile they preview, and returns the name of that profile, its status code, any error, the stylesheets and scripts it loads, every template that rendered it (renderedTemplates), and its body markup without scripts and styles. In the markup, what template 3 drew is between <!--3--> and <!--/3-->, so you see which template drew what: to replace that part, save a template under exactly its name, or under one of its moreSpecificNames for this content only. Parts drawn by code, such as pagers, can be replaced too; modelProperties lists what their Model has. Call it before you choose a template, so you don't have to guess a name. A long page comes in parts. Call it after every change to check that the page works and looks as intended, then fix what is wrong. To see a draft, give its contentItemId instead of a path. For a new theme it also returns stillToDo: what the theme still draws and whether the stylesheet is too small.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _jsonSchema;
@@ -103,6 +108,7 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
         }
 
         var advice = await GetAdviceAsync(preview, services);
+        var isSite = !preview.Path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase);
 
         return Serialize(new
         {
@@ -112,6 +118,10 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
             preview.RedirectedTo,
             preview.Title,
             preview.Error,
+            hint = GetMissingPageHint(preview),
+            beforeYouReport = isSite && services.GetService<IContentManager>() is not null
+                ? $"This is one page. When your changes are done, call {CheckSitePagesTool.TheName} to see a page of every content type."
+                : null,
             preview.Profile,
             preview.IsPreview,
             preview.Stylesheets,
@@ -131,25 +141,16 @@ public sealed class PreviewThemePageTool : ThemeDesignTool
         // A new theme is checked against what it set out to do, so the model knows what is left.
         var scope = preview.Path.StartsWith("/Admin", StringComparison.OrdinalIgnoreCase) ? ThemeDesignScope.Admin : ThemeDesignScope.Site;
         var profile = await GetProfileManager(services).GetCurrentAsync();
-        var layout = new ThemeProfileContent(profile?.Items).FindTemplate(scope, "Layout");
 
         if (profile is not null && !(preview.IsPreview && preview.Profile == profile.Name))
         {
             return [$"This is not the profile '{profile.Name}' you work on. Call setThemeDesignPreview to show it to the user, then preview the page again."];
         }
 
-        if (layout is { Hidden: false })
-        {
-            var themeLayout = await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, "Layout");
-
-            if (ThemeTemplateReview.IsNewTheme(themeLayout?.Content, layout.Content))
-            {
-                return ThemeTemplateReview.GetNewThemeAdvice(
-                    preview.RenderedTemplates.Where(template => !template.IsDrawnByCode).Select(template => (template.Name, template.Source)),
-                    preview.StylesheetSizes.Where(stylesheet => stylesheet.IsSiteResource).Sum(stylesheet => stylesheet.Bytes ?? 0));
-            }
-        }
-
-        return [];
+        return await IsNewThemeAsync(services, profile, scope)
+            ? ThemeTemplateReview.GetNewThemeAdvice(
+                preview.RenderedTemplates.Where(template => !template.IsDrawnByCode).Select(template => (template.Name, template.Source)),
+                preview.StylesheetSizes.Where(stylesheet => stylesheet.IsSiteResource).Sum(stylesheet => stylesheet.Bytes ?? 0))
+            : [];
     }
 }

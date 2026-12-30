@@ -27,6 +27,10 @@ public sealed class FindPageTemplatesTool : ThemeDesignTool
           "type": "string",
           "description": "The path of a page on this site, such as / for the home page or /blog/my-post. Admin pages start with /Admin."
         },
+        "contentItemId": {
+          "type": "string",
+          "description": "The ID of a content item, to render its page with its latest version, a draft included. Use it instead of path for an item that isn't published: its own path answers 404 until then."
+        },
         "text": {
           "type": "string",
           "description": "What to look for on the page: words a visitor reads, such as 'Read more', or a piece of its markup, such as a class name, an id or '<footer'."
@@ -75,7 +79,7 @@ public sealed class FindPageTemplatesTool : ThemeDesignTool
 
         if (found.Count == 0)
         {
-            return $"'{text}' is not in the body of {preview.Path}, which answered {preview.StatusCode}. Read the page with previewThemePage, or look for a shorter text. A script can also add it in the browser, where no template draws it.";
+            return $"'{text}' is not in the body of {preview.Path}, which answered {preview.StatusCode}. {GetMissingPageHint(preview)} Read the page with previewThemePage, or look for a shorter text. A script can also add it in the browser, where no template draws it.";
         }
 
         var matches = found.Skip(skip).Take(PageSize).ToArray();

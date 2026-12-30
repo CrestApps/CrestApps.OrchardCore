@@ -5,6 +5,7 @@
 | Tool | Module | Kind | Who may call it |
 | --- | --- | --- | --- |
 | `addAdherenceException` | Workforce.ContactCenter | Write | Policy `TeamAdherencePolicy` |
+| `addFormToContentItem` | AI.Agent | Security | Policy `AddFormPolicy` |
 | `addTicketReply` | Tickets | External | Policy `TicketPolicy` |
 | `addTimelineNote` | Timeline | Write | Policy `TimelineRecordPolicy` |
 | `addTimesheetLine` | Workforce | Write | Policy `TeamTimesheetsPolicy` |
@@ -71,6 +72,7 @@
 | `chargeInstallmentPayment` | Subscriptions | External | Permission `ManageInstallmentPlans` |
 | `checkBusinessHours` | ContactCenter | Read | Permission `ManageBusinessHoursSchedules` |
 | `checkContactConsent` | Omnichannel.Managements | Read | Policy `ContactConsentPolicy` |
+| `checkSitePages` | AI.Agent | Read | Policy `DesignThemePolicy` |
 | `check_pdf_accessibility` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `check_pdf_quality` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `check_presentation` | CrestApps.Core.AI.Documents | - | Anyone |
@@ -717,6 +719,7 @@
 | `saveContactCenterQueue` | ContactCenter | Write | Permission `ManageContactCenterQueues` |
 | `saveContactCenterTimeStages` | Workforce.ContactCenter | Write | Permission `ManageTimeTrackerSettings` |
 | `saveContentPartField` | AI.Agent | Security | Permission `EditContentTypes` |
+| `saveContentType` | AI.Agent | Security | Permission `EditContentTypes` |
 | `saveContentTypePart` | AI.Agent | Security | Permission `EditContentTypes` |
 | `saveCoupon` | Checkout | Write | Permission `ManageCoupons` |
 | `saveCustomer` | Customers | Write | Permission `ManageCustomers` |

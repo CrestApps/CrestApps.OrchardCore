@@ -13,4 +13,12 @@ public interface IThemePagePreviewer
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The page, or <see langword="null"/> when the path isn't a page of this site or no user is signed in.</returns>
     Task<ThemePagePreview> RenderAsync(string path, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Requests an address a page of this site links to, as the signed-in user, and reads only the status it answers with.
+    /// </summary>
+    /// <param name="address">The path as the page writes it, with the site's own prefix.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The status, or <see langword="null"/> when the address isn't on this site or didn't answer.</returns>
+    Task<int?> GetStatusAsync(string address, CancellationToken cancellationToken = default);
 }

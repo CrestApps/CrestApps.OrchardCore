@@ -243,6 +243,7 @@ public sealed class SaveContentTypePartTool : AIFunction
 
         typeDefinition = await contentDefinitionManager.LoadTypeDefinitionAsync(typeDefinition.Name);
         typePart = FindPart(typeDefinition, typePartName);
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
         return AgentToolResults.Json(new
         {

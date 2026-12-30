@@ -108,7 +108,7 @@ public sealed partial class AIAgentRosterTests
     {
         // The tools an AI call adds while it runs, the older look-alikes of tools the agents carry, and CrestApps.Core's
         // general helper that belongs on the assistant itself.
-        string[] leftOut = ["endCall", "pressKeys", "collectSecureDigits", "transferToLiveAgent", "getContentItemById", "getUserInfo", "getRole", "current_date_time"];
+        string[] leftOut = ["endCall", "pressKeys", "collectSecureDigits", "transferToLiveAgent", "getContentItemById", "getSampleContentItemForContentType", "getUserInfo", "getRole", "current_date_time"];
 
         var inAgents = _roster.Value.Agents
             .SelectMany(agent => agent.Definition.ToolNames)

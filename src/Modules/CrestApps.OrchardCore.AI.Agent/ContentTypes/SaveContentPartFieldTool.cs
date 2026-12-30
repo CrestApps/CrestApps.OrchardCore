@@ -51,7 +51,7 @@ public sealed class SaveContentPartFieldTool : AIFunction
         },
         "settings": {
           "type": "object",
-          "description": "The field's settings, as a JSON object keyed by settings class name, the shape a content definition recipe uses. Example: {\"TextFieldSettings\": {\"Required\": true, \"Hint\": \"Shown under the title.\"}}. The given values are merged into the stored settings. They are not checked by the settings editor, so use setting names and values you know are valid."
+          "description": "The field's settings, as a JSON object keyed by settings class name, the shape a content definition recipe uses. Example: {\"TextFieldSettings\": {\"Required\": true, \"Hint\": \"Shown under the title.\"}}. The given values are merged into the stored settings. They are not checked by the settings editor, so use setting names and values you know are valid. For a NumericField, give NumericFieldSettings.Scale, the number of decimals it accepts: 0 for whole numbers and 2 for prices."
         }
       },
       "required": [
@@ -125,6 +125,7 @@ public sealed class SaveContentPartFieldTool : AIFunction
         name = name?.Trim();
         displayName = displayName?.Trim();
 
+        string note = null;
         var fields = partDefinition?.Fields ?? [];
         var field = hasName
             ? fields.FirstOrDefault(existing => string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))
@@ -173,6 +174,16 @@ public sealed class SaveContentPartFieldTool : AIFunction
             }
 
             await contentDefinitionService.AddFieldToPartAsync(name, displayName, fieldTypeName, partName);
+
+            if (fieldTypeName == NumericFieldScale.FieldTypeName)
+            {
+                (settings, var isDefaultScale) = NumericFieldScale.AddDefault(settings);
+
+                if (isDefaultScale)
+                {
+                    note = $"No Scale was given, so the field accepts up to {NumericFieldScale.Default} decimals. For whole numbers only, save it again with NumericFieldSettings.Scale 0.";
+                }
+            }
 
             added = true;
             field = await FindFieldAsync(contentDefinitionManager, partName, name);
@@ -232,11 +243,13 @@ public sealed class SaveContentPartFieldTool : AIFunction
         }
 
         field = await FindFieldAsync(contentDefinitionManager, partName, field.Name);
+        await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
         return AgentToolResults.Json(new
         {
             saved = true,
             added,
+            note,
             part = partName,
             field = new
             {

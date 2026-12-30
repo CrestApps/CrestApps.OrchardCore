@@ -797,6 +797,44 @@ public sealed class ContentItemPreparationServiceTests
         Assert.Equal("caller-name", prepared.Author);
     }
 
+    [Fact]
+    public async Task PrepareAsync_WhenAFlowWidgetSaysNoSize_ShouldKeepTheStoredOne_OrTakeTheWholeWidth()
+    {
+        // Arrange: a theme lays a widget out by its size, so one without any is squeezed next to the others.
+        var page = CreateContentTypeDefinition("Page", ("FlowPart", "FlowPart"), ("BagPart", "BagPart"));
+        var form = CreateContentTypeDefinition("Form", ("FlowPart", "FlowPart"));
+        var quote = CreateContentTypeDefinition("Quote");
+        var stored = Deserialize("""{ "ContentItemId": "page-1", "ContentType": "Page", "FlowPart": { "Widgets": [{ "ContentItemId": "quote-1", "ContentType": "Quote", "FlowMetadata": { "Alignment": 1, "Size": 50 } }] } }""");
+        var contentManager = CreateContentManager(new Dictionary<string, ContentItem>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Page"] = new() { ContentType = "Page" },
+            ["Form"] = new() { ContentType = "Form" },
+            ["Quote"] = new() { ContentType = "Quote" },
+        });
+        var payload = JsonNode.Parse(
+            """
+            {
+              "FlowPart": { "Widgets": [
+                { "ContentItemId": "quote-1", "ContentType": "Quote" },
+                { "ContentType": "Quote", "FlowMetadata": { "Size": 33 } },
+                { "ContentType": "Form", "FlowPart": { "Widgets": [{ "ContentType": "Quote" }] } }
+              ] },
+              "BagPart": { "ContentItems": [{ "ContentType": "Quote" }] }
+            }
+            """).AsObject();
+
+        // Act
+        var prepared = await CreateService(contentManager, page, form, quote).PrepareAsync(page, payload, stored, TestContext.Current.CancellationToken);
+
+        // Assert
+        var content = (JsonObject)prepared.Content;
+        var widgets = content["FlowPart"]["Widgets"].AsArray();
+
+        Assert.Equal([50, 33, 100], widgets.Select(widget => widget["FlowMetadata"]["Size"].GetValue<int>()));
+        Assert.Equal(100, widgets[2]["FlowPart"]["Widgets"][0]["FlowMetadata"]["Size"].GetValue<int>());
+        Assert.Null(content["BagPart"]["ContentItems"][0]["FlowMetadata"]);
+    }
+
     private static ContentItemPreparationService CreateService(Mock<IContentManager> contentManager, params ContentTypeDefinition[] definitions)
         => new(
             contentManager.Object,

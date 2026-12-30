@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.SiteResources.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
@@ -27,6 +29,9 @@ public abstract class ThemeDesignTool : AIFunction
     protected static readonly JsonSerializerOptions ResultOptions = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+
+        // A model reads this, and never a browser: escaping each < of a page's markup makes it several times longer.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters = { new JsonStringEnumConverter() },
     };
 
@@ -155,7 +160,8 @@ public abstract class ThemeDesignTool : AIFunction
         => services.GetRequiredService<IThemeProfileItemManager>();
 
     /// <summary>
-    /// Renders the page the <c>path</c> argument names, or the home page, as the user sees it.
+    /// Renders the page the <c>path</c> argument names, or the preview of the item the <c>contentItemId</c> argument names,
+    /// or the home page, as the user sees it.
     /// </summary>
     /// <param name="services">The request's services.</param>
     /// <param name="arguments">The arguments the model gave.</param>
@@ -163,14 +169,11 @@ public abstract class ThemeDesignTool : AIFunction
     /// <returns>The page, or why there is none.</returns>
     protected static async Task<(ThemePagePreview Preview, string Error)> RenderPageAsync(IServiceProvider services, AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
-        if (!arguments.TryGetFirstString("path", out var path))
-        {
-            path = "/";
-        }
+        var path = ContentItemPreviewLink.ReadPath(arguments);
 
         try
         {
-            var preview = await services.GetRequiredService<IThemePagePreviewer>().RenderAsync(path.Trim(), cancellationToken);
+            var preview = await services.GetRequiredService<IThemePagePreviewer>().RenderAsync(path, cancellationToken);
 
             return (preview, preview is null
                 ? "Give the path of a page on this site, starting with a slash, such as /. The user must be signed in."
@@ -184,6 +187,34 @@ public abstract class ThemeDesignTool : AIFunction
         {
             return (null, "The page took too long to render.");
         }
+    }
+
+    /// <summary>
+    /// What to say when a page isn't there, which is also how the site answers for one that isn't published.
+    /// </summary>
+    /// <param name="preview">The page.</param>
+    /// <returns>The hint, or <see langword="null"/> when the page is there.</returns>
+    protected static string GetMissingPageHint(ThemePagePreview preview)
+        => preview.StatusCode == 404
+            ? "No published page has this address. To see a draft, call again with its contentItemId instead of a path; searchForContentItems and checkSitePages give the IDs. When the content item doesn't exist yet, it must be created first."
+            : null;
+
+    /// <summary>
+    /// Gets whether the front end of a profile is a new theme: its Layout leaves out what the theme's own one loads.
+    /// </summary>
+    /// <param name="services">The request's services.</param>
+    /// <param name="profile">The profile, or <see langword="null"/>.</param>
+    /// <param name="scope">The side of the site.</param>
+    protected static async Task<bool> IsNewThemeAsync(IServiceProvider services, ThemeProfile profile, ThemeDesignScope scope = ThemeDesignScope.Site)
+    {
+        if (new ThemeProfileContent(profile?.Items).FindTemplate(scope, "Layout") is not { Hidden: false } layout)
+        {
+            return false;
+        }
+
+        var themeLayout = await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, "Layout");
+
+        return ThemeTemplateReview.IsNewTheme(themeLayout?.Content, layout.Content);
     }
 
     /// <summary>

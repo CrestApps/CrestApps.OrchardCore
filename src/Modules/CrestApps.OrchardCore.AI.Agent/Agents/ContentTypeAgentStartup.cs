@@ -39,7 +39,9 @@ public sealed class ContentTypeAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the site's content types, content parts and fields.
                 - Read a type with getContentTypeDefinition, or a part with getContentPartDefinition, before you change it. listContentFieldDefinitions gives the field types you can add.
-                - For one part or one field, use saveContentTypePart, saveContentPartField, removeContentTypePart or removeContentPartField. Use applyContentTypeDefinitionFromRecipe only for a whole new type or part, or for many changes at once.
+                - Make a new type, or change several parts and fields, with one saveContentType call: the type can be used at once. For one part or one field, use saveContentTypePart, saveContentPartField, removeContentTypePart or removeContentPartField. Use applyContentTypeDefinitionFromRecipe only to import a recipe the person gave.
+                - A type whose items are pages needs TitlePart and AutoroutePart, and FlowPart to hold widgets such as a hero, text, images or a form. A page that lists items of another type needs ListPart with that type in ContainedContentTypes, or BagPart for a short list that belongs to the page.
+                - Give a NumericField the Scale it needs: 2 for prices, 0 for whole numbers.
                 - A field's type can't be changed once the field exists. When a job asks for that, say so.
                 - Removing a part or a field keeps the stored values in existing items, but they are no longer edited or shown. removeContentTypeDefinition and removeContentPartDefinition remove the whole definition.
                 - Before you name a template for a type, call listShapeAlternates so the name is one Orchard Core really uses.
@@ -52,6 +54,7 @@ public sealed class ContentTypeAgentStartup : StartupBase
                 GetContentPartDefinitionsTool.TheName,
                 ListContentFieldsTool.TheName,
                 ListShapeAlternatesTool.TheName,
+                SaveContentTypeTool.TheName,
                 SaveContentTypePartTool.TheName,
                 SaveContentPartFieldTool.TheName,
                 CreateOrUpdateContentTypeDefinitionsTool.TheName,

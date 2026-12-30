@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Agent.ContentTypes;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -47,6 +48,10 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         "isDraft": {
           "type": "boolean",
           "description": "Indicates whether the content item should be saved as a draft. If set to false, the item will be published immediately."
+        },
+        "listContentItemId": {
+          "type": "string",
+          "description": "Optional. The ID of the content item whose list the item goes in, such as the Events page for an event. That item's content type needs a List part (ListPart) that takes this content type. The list shows its published items."
         },
         "ownerUsername": {
           "type": "string",
@@ -177,6 +182,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             return $"Invalid content type '{contentType}'. In this is a new content type, first create content type definition then created the content item.";
         }
 
+        if (arguments.TryGetFirstString("listContentItemId", out var listContentItemId) &&
+            await ContentItemListMembership.SetAsync(arguments.Services, inputNode, contentDefinition.Name, existing, listContentItemId, cancellationToken) is { } listError)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The content item cannot be put in the list: {Reason}", TheName, listError.SanitizeLogValue());
+
+            return $"Nothing was saved: {listError}";
+        }
+
         if (await ContentItemPayloadRules.GetErrorAsync(contentDefinitionManager, contentDefinition, inputNode) is { } payloadError)
         {
             logger.LogWarning("AI tool '{ToolName}': The content item JSON for '{ContentType}' was refused: {Reason}", TheName, contentDefinition.Name, payloadError.SanitizeLogValue());
@@ -206,6 +219,9 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 payloadValidationResult,
                 cancellationToken);
         }
+
+        // Read before the item is prepared, which can change the JSON.
+        var htmlNote = await SanitizedHtmlCheck.GetNoteAsync(arguments.Services, inputNode, contentDefinition.Name);
 
         var contentItemPreparationService = arguments.Services.GetRequiredService<ContentItemPreparationService>();
         var nestedItemError = await contentItemPreparationService.GetErrorAsync(contentDefinition, inputNode, cancellationToken);
@@ -237,7 +253,9 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         if (error is not null)
         {
-            return error;
+            var advice = await NumericFieldScale.GetAdviceAsync(contentDefinitionManager, inputNode, contentDefinition.Name);
+
+            return advice is null ? error : $"{advice}{Environment.NewLine}{error}";
         }
 
         ContentItem contentItem;
@@ -327,7 +345,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
                 """;
             }
 
-            if (metadata.DisplayRouteValues is not null)
+            if (!contentItem.Published)
+            {
+                response = $"""
+                {response}
+                The preview URI of the draft, which visitors cannot open, is: {ContentItemPreviewLink.GetUri(httpContext.Request, contentItem.ContentItemId)}
+                """;
+            }
+            else if (metadata.DisplayRouteValues is not null)
             {
                 response = $"""
                 {response}
@@ -338,6 +363,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         else if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("AI tool '{ToolName}': HttpContext is null (likely running in a background task). Skipping URI generation.", TheName);
+        }
+
+        if (htmlNote is not null)
+        {
+            response = $"""
+            {response}
+            {htmlNote}
+            """;
         }
 
         if (logger.IsEnabled(LogLevel.Debug))

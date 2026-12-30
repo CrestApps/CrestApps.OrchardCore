@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Flows.Models;
 using OrchardCore.Json;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
@@ -15,6 +16,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents;
 internal sealed class ContentItemPreparationService
 {
     private const string TitlePartName = "TitlePart";
+
+    private const string FlowMetadataName = nameof(FlowMetadata);
 
     private static readonly JsonMergeSettings _updateJsonMergeSettings = new()
     {
@@ -225,6 +228,12 @@ internal sealed class ContentItemPreparationService
                 contentItem.CreatedUtc = replacedItem.CreatedUtc;
                 storedTitle = GetTitle((JsonObject)replacedItem.Content);
                 storedDisplayText = replacedItem.DisplayText;
+
+                // Its place in the layout is no part of what it says, so a payload that leaves it out doesn't reset it.
+                if (contentItemNode[FlowMetadataName] is null && ((JsonObject)replacedItem.Content)[FlowMetadataName] is { } flowMetadata)
+                {
+                    contentItemNode[FlowMetadataName] = flowMetadata.DeepClone();
+                }
             }
         }
         else
@@ -298,6 +307,18 @@ internal sealed class ContentItemPreparationService
         foreach (var list in NestedContentItemList.GetAll(contentDefinition, contentItemNode, _schemaDefinitions))
         {
             await PrepareListAsync(list.Items, isCopy, replacedItems, cancellationToken);
+
+            if (!list.IsFlow)
+            {
+                continue;
+            }
+
+            // The editor gives every widget of a Flow part these. Themes lay a widget out by its size, and squeeze one that has
+            // none next to the others.
+            foreach (var widget in list.Items.OfType<JsonObject>().Where(widget => widget[FlowMetadataName] is null))
+            {
+                widget[FlowMetadataName] = JObject.FromObject(new FlowMetadata());
+            }
         }
     }
 

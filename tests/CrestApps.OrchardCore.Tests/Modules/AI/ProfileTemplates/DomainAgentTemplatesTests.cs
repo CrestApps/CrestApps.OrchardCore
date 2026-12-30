@@ -6,6 +6,8 @@ using CrestApps.Core.Templates.Parsing;
 using CrestApps.OrchardCore.AI.Agent.Analytics;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agent.Flows;
+using CrestApps.OrchardCore.AI.Agent.Forms;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Quality;
 using CrestApps.OrchardCore.AI.Agent.Workflows;
@@ -35,6 +37,9 @@ public sealed class DomainAgentTemplatesTests
             GetContentTool.TheName,
             GetSampleContentItemForContentTypeTool.TheName,
             CreateOrUpdateContentTool.TheName,
+            SaveNestedContentItemTool.TheName,
+            RemoveNestedContentItemTool.TheName,
+            AddFormToContentItemTool.TheName,
             CloneContentTool.TheName,
             PublishContentTool.TheName,
             UnpublishContentTool.TheName,
@@ -45,6 +50,9 @@ public sealed class DomainAgentTemplatesTests
             ListContentPartsDefinitionsTool.TheName,
             GetContentPartDefinitionsTool.TheName,
             ListContentFieldsTool.TheName,
+            SaveContentTypeTool.TheName,
+            SaveContentTypePartTool.TheName,
+            SaveContentPartFieldTool.TheName,
             CreateOrUpdateContentTypeDefinitionsTool.TheName,
             RemoveContentTypeDefinitionsTool.TheName,
             RemoveContentPartDefinitionsTool.TheName,

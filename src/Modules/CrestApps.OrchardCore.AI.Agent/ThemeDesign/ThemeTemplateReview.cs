@@ -131,14 +131,9 @@ internal static partial class ThemeTemplateReview
     {
         var advice = new List<string>();
 
-        var themeDrawn = rendered
-            .Where(template => template.Source is not (ThemeRenderedTemplate.ProfileSource or ThemeRenderedTemplate.SiteSource))
-            .Where(template => !IsLayout(template.Name))
-            .Select(template => $"{template.Name} ({template.Source})")
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var themeDrawn = GetDrawnByTheme(rendered);
 
-        if (themeDrawn.Length > 0)
+        if (themeDrawn.Count > 0)
         {
             advice.Add("These parts of the page are still drawn by the theme's own templates, with its markup and class names: " +
                 string.Join(", ", themeDrawn) +
@@ -152,6 +147,18 @@ internal static partial class ThemeTemplateReview
 
         return advice;
     }
+
+    /// <summary>
+    /// Gets the templates of a page that neither the profile nor the site replaced, with where each one comes from.
+    /// </summary>
+    /// <param name="rendered">The templates that drew the page.</param>
+    public static IReadOnlyList<string> GetDrawnByTheme(IEnumerable<(string Name, string Source)> rendered)
+        => rendered
+            .Where(template => template.Source is not (ThemeRenderedTemplate.ProfileSource or ThemeRenderedTemplate.SiteSource))
+            .Where(template => !IsLayout(template.Name))
+            .Select(template => $"{template.Name} ({template.Source})")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
     /// <summary>
     /// Counts the inline <c>style</c> attributes in a template.

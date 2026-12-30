@@ -40,8 +40,13 @@ public sealed class ContentAgentStartup : StartupBase
                 - Find items with searchForContentItems or listContentItems, and read one with getContentItem before you change it.
                 - Before you create or fill in an item of a content type you haven't looked at in this job, call getContentItemSchema for that type and set the fields the way it shows.
                 - Widgets in a Flow or Bag part are added, changed and removed with saveNestedContentItem and removeNestedContentItem, once the item exists.
+                - A page that lists items: when each item has a page of its own, such as events or posts, or people add to it often, the page's type needs a List part, and each item goes in it with listContentItemId on createOrUpdateContentItem. A short list that belongs to one page, such as the drinks of a menu, can be a Bag part, filled with saveNestedContentItem. A list shows its published items only.
+                - Every form, such as a contact form, is added with addFormToContentItem. Never write a <form> in HTML or in an HTML widget: the site removes it when it shows the page. When that tool isn't there, say that the features OrchardCore.Forms and OrchardCore.Workflows.Http must be on.
+                - When a result says that the site takes something out of the HTML, or that a number doesn't fit its field, fix that. Never change a value the person gave, such as a price, to make it fit.
+                - Text that came with the site, such as a sample post, an About page or a footer widget with a made-up company name, is content too: find it with listContentItems and replace it when the job is about the whole site.
                 - Save a draft unless the job says to publish. Publish with publishContentItem, or schedule with scheduleContentItem when a date is given.
-                - Give the link from getLinkForContentItem when you created or published an item.
+                - Give the link from getLinkForContentItem when you created or published an item, and the ID and content type of each. For a draft it is a preview, which visitors can't open: say so. Never give a link to an admin page as a preview.
+                - Say what you didn't do. A page you didn't look at isn't done: never say how it looks.
                 """;
 
             agent.AddTools(
@@ -49,7 +54,6 @@ public sealed class ContentAgentStartup : StartupBase
                 "listContentItems",
                 "getContentItem",
                 "getContentItemSchema",
-                "getSampleContentItemForContentType",
                 "listContentTypesDefinitions",
                 "createOrUpdateContentItem",
                 "cloneContentItem",
@@ -59,6 +63,7 @@ public sealed class ContentAgentStartup : StartupBase
                 "deleteContentItem",
                 "discardContentItemDraft",
                 "saveNestedContentItem",
+                "addFormToContentItem",
                 "removeNestedContentItem",
                 "listContentItemVersions",
                 "compareContentItemVersions",

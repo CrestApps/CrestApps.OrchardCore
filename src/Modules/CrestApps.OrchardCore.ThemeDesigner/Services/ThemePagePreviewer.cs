@@ -44,6 +44,11 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
         var request = httpContext.Request;
         var address = new Uri($"{request.Scheme}://{request.Host}{request.PathBase}{path}");
 
+        if (!IsOnThisSite(address, request))
+        {
+            return null;
+        }
+
         using var message = new HttpRequestMessage(HttpMethod.Get, address);
 
         // The page is rendered as the designer: their cookies carry who they are, and so which profile they see.
@@ -84,6 +89,51 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
 
         return preview;
     }
+
+    public async Task<int?> GetStatusAsync(string address, CancellationToken cancellationToken = default)
+    {
+        var httpContext = _httpContextAccessor.HttpContext;
+
+        if (httpContext?.User.Identity?.IsAuthenticated != true || !IsLocalPath(address))
+        {
+            return null;
+        }
+
+        var request = httpContext.Request;
+        var target = new Uri($"{request.Scheme}://{request.Host}{address}");
+
+        if (!IsOnThisSite(target, request))
+        {
+            return null;
+        }
+
+        using var message = new HttpRequestMessage(HttpMethod.Get, target);
+
+        if (request.Headers[HeaderNames.Cookie] is { Count: > 0 } cookies)
+        {
+            message.Headers.TryAddWithoutValidation(HeaderNames.Cookie, cookies.ToString());
+        }
+
+        try
+        {
+            using var response = await _httpClientFactory.CreateClient(HttpClientName).SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+            return (int)response.StatusCode;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
+    // Without the prefix the address is another site's, which doesn't get this user's cookies. The address is read after its
+    // dot segments are gone, so /shop/../other is the other site's too.
+    internal static bool IsOnThisSite(Uri address, HttpRequest request)
+        => PathString.FromUriComponent(address).StartsWithSegments(request.PathBase);
 
     // The most stylesheets measured for one page.
     private const int MaxMeasuredStylesheets = 12;

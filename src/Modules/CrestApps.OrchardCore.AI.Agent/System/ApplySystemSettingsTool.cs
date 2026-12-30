@@ -29,7 +29,7 @@ public sealed class ApplySystemSettingsTool : ImportRecipeBaseTool
             logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
         }
 
-        if (!arguments.TryGetFirstString("recipe", out var recipe))
+        if (!TryGetRecipe(arguments, out var recipe))
         {
             logger.LogWarning("AI tool '{ToolName}': missing 'recipe' argument.", Name);
 

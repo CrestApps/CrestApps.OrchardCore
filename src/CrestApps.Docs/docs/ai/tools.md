@@ -168,11 +168,15 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `deleteContentItem` | Deletes a content item from the system. |
 | `cloneContentItem` | Creates a duplicate of an existing content item. |
 | `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. Asks a person for approval. |
-| `getLinkForContentItem` | Retrieves a link for a content item. |
+| `getLinkForContentItem` | Gives the address of a content item: its page (`display`, the default), the preview of its latest version (`preview`), or its editor (`edit`). An item that is only a draft gets its preview, and never the admin's own Display page. |
 
 `getOrchardCoreRecipeJsonSchema` should be called immediately before `importOrchardCoreRecipe` whenever recipe-backed JSON needs to be generated. Its response always describes the root recipe object with a `steps` array; when you request a specific step, the schema still lists every valid step name in `steps[].name` but only expands the selected step's payload contract. If you ask for an unknown step, the tool returns an error that includes the available step names so the request can be retried with a valid identifier.
 
+The recipe tools take the recipe as a JSON object or as text that holds one. When a recipe doesn't match the schema, the answer starts with what is wrong.
+
 A recipe can enable features, which reloads the site, so `importOrchardCoreRecipe`, `applySiteSettings`, `applyContentTypeDefinitionFromRecipe` and `createOrUpdateWorkflow` check the recipe and queue it: it runs right after the reply. They refuse a recipe that is not valid JSON, has no step or does not match the schema, and name the steps no enabled feature describes, because a step that nothing runs is skipped without an error. Their result says that the recipe was queued, not that it was imported. A recipe that fails is written to the site's log (the *Deferred recipe import failed* event in [Observability](../observability.md)).
+
+`createOrUpdateContentItem` and `saveNestedContentItem` say what will not show. Orchard Core stores HTML as it is and sanitizes it on display, so their result names the elements and attributes the site takes out, such as a `<form>`. When a number has more decimals than its Numeric field accepts, the result says to raise the field's scale and not to change the number. `listContentItemId` puts an item in the list of another item that has a List part, such as an event in an Events page. A draft's result has the address of its preview. A widget of a Flow part that names no alignment and size keeps the ones it had, and a new one takes the whole width.
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
 
@@ -234,7 +238,7 @@ The part and field names come from Orchard Core's own alternate factories (`Cont
 | --- | --- |
 | `removeContentTypeDefinition` | Removes the content type definition. |
 | `removeContentPartDefinition` | Removes the content part definition. |
-| `applyContentTypeDefinitionFromRecipe` | Creates a new content type definition or updates an existing one. The recipe can hold any step. Asks for approval. |
+| `applyContentTypeDefinitionFromRecipe` | Creates or updates content type definitions from a recipe the user gives. The recipe can hold any step. Asks for approval. To make a type, use `saveContentType`. |
 
 ### Content type part and field tools
 
@@ -244,12 +248,27 @@ The part and field names come from Orchard Core's own alternate factories (`Cont
 
 | Function | Description |
 | --- | --- |
+| `saveContentType` | Creates a content type with its parts and fields in one call, or adds to and changes an existing one. Everything that can be checked is checked before anything is saved, and a part or field that fails is named while the rest is kept. Asks for approval. |
 | `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. Asks for approval. |
 | `removeContentTypePart` | Removes a part from a content type. Existing items keep the stored data but it is no longer edited or displayed. Asks for approval. |
 | `saveContentPartField` | Adds a field to a content part (or to a content type's own part) or updates an existing field: display name, field type on creation, editor, display mode and the field's settings. The field type cannot be changed after creation. Asks for approval. |
 | `removeContentPartField` | Removes a field from a content part or content type. Existing items keep the stored values but they are no longer edited or displayed. Asks for approval. |
 
+A new Numeric field accepts two decimals unless the call sets a scale: Orchard Core's own default accepts none and refuses a price such as 4.50. A type, part or field made with these tools can be used by the next tool call of the same message; one from a recipe can't, because a recipe runs after the reply.
+
 These tools call the content definition service the content type editor calls, so the events of that editor run and a part or field the system defines cannot be removed. Only the arguments given are changed. The `settings` argument is a JSON object keyed by settings class name, the shape a content definition recipe uses (for example `{"AutoroutePartSettings": {"AllowCustomPath": true}}`); it is merged into the stored settings and is not checked by the settings editor of the part or field.
+
+### Form tool
+
+**Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.ContentTypes` + `OrchardCore.Forms` + `OrchardCore.Workflows.Http`
+
+| Function | Description |
+| --- | --- |
+| `addFormToContentItem` | Adds a form that works, such as a contact form, to a content item with a Flow part: the form's widgets, the workflow it posts to and, unless told not to, a content type that keeps each message. Asks for approval. |
+
+The workflow checks the required fields and gives visitors back what they typed when something is missing. Each message is kept as a **draft**, because a published item can be read by anyone who may view content. The form can also send the message by e-mail, which needs an e-mail provider, and can end on a page of thanks. Nothing stops spam: add a reCAPTCHA of your own.
+
+The caller needs **Edit content** on the item (and **Publish content** when the call publishes it), **Manage workflows** and **Edit content types**.
 
 ### Content localization tools
 
@@ -1361,8 +1380,9 @@ The tools act as the signed-in user and change the [appearance profile](../modul
 | `getSiteResource` | Returns a stylesheet or script with its content as the profile has it, as it was last published, and as the site has it of its own. |
 | `saveSiteResource` | Adds or changes a stylesheet or script in the profile, matched by name; only the given arguments change an existing one. It is validated and minified. Requires approval. |
 | `removeSiteResource` | Takes a stylesheet or script out of the profile, or leaves the site's own out of it. |
-| `previewThemePage` | Renders a page of the site as the user, with the profile they preview, and returns that profile's name, its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, every template that rendered it, and its body markup, in which numbered comments show what each template drew. A template comes with the name a replacement must take, its source, the more specific names for that content only, its wrappers and, when code draws it, what its `Model` has. A long page comes in parts (`part`). |
+| `previewThemePage` | Renders a page of the site as the user, with the profile they preview, and returns that profile's name, its status, any error, the stylesheets it loads (with their size and whether they are the site's own) and its scripts, every template that rendered it, and its body markup, in which numbered comments show what each template drew. A template comes with the name a replacement must take, its source, the more specific names for that content only, its wrappers and, when code draws it, what its `Model` has. A long page comes in parts (`part`). `contentItemId` renders the latest version of a content item, a draft included, which has no page of its own yet. |
 | `findPageTemplates` | Finds which templates drew a part of a page, by a text or a piece of markup on it (`path`, `text`, `skip`), the innermost first, with the name a replacement must take. |
+| `checkSitePages` | Renders the home page and pages of every content type with an address, drafts included, and lists what is wrong with each: a page that doesn't answer, parts the old theme still draws under a new Layout, placeholder text, links and images that lead nowhere, forms that don't work, empty lists and pages, a missing menu or heading, pages nothing links to, and menus with unpublished changes. It reads the markup, so it can't judge colors. Needs `OrchardCore.Contents`. |
 | `revertThemeDesignChange` | Takes one item back to how it was when the profile was last published. |
 | `setThemeDesignPreview` | Turns on or off whether the user sees the profile while browsing. |
 | `publishThemeDesign` | Publishes a profile as a whole, in place of the one that was published. Nothing is published when anything in it would break the site. Requires approval. |
