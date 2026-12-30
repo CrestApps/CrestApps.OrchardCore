@@ -45,13 +45,11 @@ public sealed class W2TipsJourneyTests
         // The profile gets it.
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/employees/edit/{ids.ProfileId}", "w2-tips-pay-profile");
         await page.Page.Locator("select[id$=_TippedOccupation], select#TippedOccupation").SelectOptionAsync("102");
-        await page.Page.Locator(".action-bar-bottom button[type=submit]").First.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save");
 
         // The filing is prepared again.
-        await page.GotoAsync($"Admin/payroll/filings/{filingId}");
-        await page.Page.GetByText("Prepare again", new() { Exact = true }).First.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.GotoPrivateAsync($"Admin/payroll/filings/{filingId}");
+        await page.SubmitAsync("Prepare again");
 
         // Assert
         await Assertions.Expect(page.Page.GetByText("14b: 102")).ToBeVisibleAsync();
@@ -63,8 +61,7 @@ public sealed class W2TipsJourneyTests
         await page.Page.Locator("#typedPerson").SelectOptionAsync(new SelectOptionValue { Label = ids.PersonName });
         await page.Page.Locator("#typedAmount").FillAsync("125.50");
         await page.Page.Locator("#typedReason").FillAsync("From the time cards");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save amount" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save amount");
         await Assertions.Expect(page.Page.GetByText("12TT: 125.50").First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.GetByText("From the time cards")).ToBeVisibleAsync();
         await PayrollJourney.CheckAsync(page, "w2-tips-filing");

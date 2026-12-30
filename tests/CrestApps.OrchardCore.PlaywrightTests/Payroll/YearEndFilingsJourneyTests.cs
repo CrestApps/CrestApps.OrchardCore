@@ -85,13 +85,11 @@ public sealed class YearEndFilingsJourneyTests
         await Assertions.Expect(page.Page.GetByText("the figure of 2027")).ToBeVisibleAsync();
 
         // Act: without the confirmation it stays a draft.
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Mark as filed" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Mark as filed");
         await Assertions.Expect(page.Page.GetByText("The filing uses values of an earlier year")).ToBeVisibleAsync();
 
         await page.Page.GetByLabel("I checked the figures taken from an earlier year").CheckAsync();
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Mark as filed" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Mark as filed");
 
         // Assert
         await Assertions.Expect(page.Page.GetByText("The filing is marked as filed.")).ToBeVisibleAsync();

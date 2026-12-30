@@ -65,8 +65,7 @@ public sealed class FederalReturnsJourneyTests
         // Act
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/employees/edit/{ids.ProfileId}", "farm-worker-profile");
         await page.Page.GetByLabel("Farm worker", new() { Exact = true }).CheckAsync();
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Save" }).First.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save");
 
         var filingId = await PayrollJourney.PrepareAsync(_site, ids, UnitedStatesTaxForms.Form943, 2026, 0);
 
@@ -95,8 +94,7 @@ public sealed class FederalReturnsJourneyTests
         // Act
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/employers/edit/{ids.EmployerId}", "employer-form-944");
         await page.Page.GetByLabel("Years filing Form 944").FillAsync("2026");
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Save" }).First.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save");
 
         // Assert
         var filingId = await PayrollJourney.PrepareAsync(_site, ids, UnitedStatesTaxForms.Form941, 2026, 1);
@@ -159,9 +157,8 @@ public sealed class FederalReturnsJourneyTests
 
     private static async Task AmendAsync(SitePage page, string filingId)
     {
-        await page.GotoAsync($"Admin/payroll/filings/{filingId}");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Amend", Exact = true }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.GotoPrivateAsync($"Admin/payroll/filings/{filingId}");
+        await page.SubmitAsync("Amend");
     }
 
     private Task<string> FileAsync(string filingId)

@@ -31,6 +31,7 @@ public sealed class StateCertificatesTests : IClassFixture<PayrollSiteFixture>
         {
             employer.WorkJurisdictions = ["US", "US-GA"];
             employer.Registrations = [new() { Jurisdiction = "US", AccountId = "12-3456789" }, new() { Jurisdiction = "US-GA", AccountId = "GA1" }];
+            employer.TaxValues = [PayrollTaxPages.Rate("US-GA-SUI", 2.7m)];
         });
 
         var person = await _payroll.AddPaidPersonAsync("Ana Reyes " + viewportName, "GA", "Savannah", 2000m);
@@ -42,7 +43,7 @@ public sealed class StateCertificatesTests : IClassFixture<PayrollSiteFixture>
         await page.Page.Locator("#election-Allowances").FillAsync("2");
         await page.Page.Locator("input[type=date][name$='NewEffectiveFrom']").FillAsync("2027-01-01");
         await page.CheckAsync("payroll-state-certificate-edit");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await page.SubmitAsync("Save");
 
         // Assert
         await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{person.ItemId}");

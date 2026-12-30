@@ -178,6 +178,8 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             context.Filing.Notes.Add(note);
         }
 
+        // A line can be worked out from one below it, so the results come in another order than the form's.
+        var order = form.Fields.Select((field, index) => (field.Number, index)).Where(field => !string.IsNullOrEmpty(field.Number)).DistinctBy(field => field.Number, StringComparer.Ordinal).ToDictionary(field => field.Number, field => field.index, StringComparer.Ordinal);
         var noted = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (var reportedRecipient in result.Recipients)
@@ -204,7 +206,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                     Address = [.. recipient.Latest.Snapshot?.EmployeeAddress ?? []],
                     TaxIdHint = recipient.Profile?.TaxId?.Hint,
                     Jurisdiction = recipient.Jurisdiction,
-                    Boxes = new Dictionary<string, decimal>(reportedRecipient.Fields, StringComparer.Ordinal),
+                    Boxes = new Dictionary<string, decimal>(reportedRecipient.Fields.OrderBy(field => order.GetValueOrDefault(field.Key, int.MaxValue)), StringComparer.Ordinal),
                     Codes = new Dictionary<string, string>(reportedRecipient.Texts, StringComparer.Ordinal),
                     ToCheck = [.. reportedRecipient.FailedChecks.Select(check => check.Field).Where(field => !string.IsNullOrEmpty(field)).Distinct(StringComparer.Ordinal)],
                     JurisdictionAmounts = settings.ListJurisdictionAmounts ? [.. PayrollFilingSums.JurisdictionAmounts(recipient.Statements, context.Employer)] : [],
@@ -212,7 +214,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             }
         }
 
-        foreach (var (number, value) in result.Fields)
+        foreach (var (number, value) in result.Fields.OrderBy(field => order.GetValueOrDefault(field.Key, int.MaxValue)))
         {
             context.Filing.Boxes[number] = value;
         }

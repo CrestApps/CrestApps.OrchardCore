@@ -105,6 +105,16 @@ public sealed class StateReturnsTests
     }
 
     [Fact]
+    public void TheLinesAreInTheOrderOfTheForm_AlsoWhenOneIsWorkedOutFromALineBelowIt()
+    {
+        var boxes = Prepare("payroll-tax-forms-us-il.recipe.json", "US-IL-UI340", Statements([(1, Line("US-IL-SUI", 700, 7000, 9000))]), 1, Employer("US-IL-SUI", 7m)).Boxes;
+
+        // Line 3, the wages above the base, is line 2 less line 4.
+        Assert.Equal(["2", "3", "4"], boxes.Keys.Where(box => box is "2" or "3" or "4"));
+        Assert.Equal(2000m, boxes["3"]);
+    }
+
+    [Fact]
     public void California_AddsTheContributionsAndTheWithholding()
     {
         var statements = Statements(

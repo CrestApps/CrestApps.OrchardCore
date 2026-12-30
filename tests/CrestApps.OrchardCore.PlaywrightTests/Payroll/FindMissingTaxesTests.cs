@@ -36,7 +36,7 @@ public sealed class FindMissingTaxesTests : IClassFixture<PayrollSiteFixture>
         await _payroll.InTenantAsync(services => OrchardTestHost.RunHarvestedRecipeAsync(services, $"IncomeTaxUnitedStatesFederal{_payroll.Today.Year}"));
 
         // Act: Liabilities says that pay needs a look, and links to it.
-        await page.GotoAsync("Admin/payroll/liabilities");
+        await page.GotoPrivateAsync("Admin/payroll/liabilities");
         await page.Page.Locator("[data-open-pay-tax-reviews]").GetByRole(AriaRole.Link, new() { Name = "Missing taxes" }).ClickAsync();
 
         await Assertions.Expect(page.Page.Locator("[data-pay-tax-review]").First).ToContainTextAsync("Social Security");
@@ -54,7 +54,7 @@ public sealed class FindMissingTaxesTests : IClassFixture<PayrollSiteFixture>
 
         // Leaving the pay as it is asks why; a correction run doesn't.
         await page.Page.GetByLabel("Record it in a correction run of its own, and the employer pays the employee's share").CheckAsync();
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Save the decision" }).ClickAsync();
+        await page.SubmitAsync("Save the decision");
 
         // Assert
         await page.Page.WaitForURLAsync(new Regex("/payroll/pay-runs/"));
@@ -62,10 +62,10 @@ public sealed class FindMissingTaxesTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.Locator("#inputs tbody tr")).ToHaveCountAsync(6);
         await CheckAsync(page, "payroll-missing-taxes-run");
 
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Calculate" }).ClickAsync();
+        await page.SubmitAsync("Calculate");
         await Assertions.Expect(page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Submit for approval" })).ToBeEnabledAsync();
 
-        await page.GotoAsync("Admin/payroll/missing-taxes");
+        await page.GotoPrivateAsync("Admin/payroll/missing-taxes");
         await Assertions.Expect(page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = name })).ToContainTextAsync("In an open pay run");
     }
 

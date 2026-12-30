@@ -36,6 +36,7 @@ public sealed class TwoStatesTests : IClassFixture<PayrollSiteFixture>
                 new() { Jurisdiction = "US-NY", AccountId = "NY1" },
                 new() { Jurisdiction = "US-NJ", AccountId = "NJ1" },
             ];
+            employer.TaxValues = [PayrollTaxPages.Rate("US-NY-SUI", 4.1m)];
         });
 
         var person = await _payroll.AddPaidPersonAsync("Sam Okoro " + viewportName, "NJ", "Hoboken", 3000m);
@@ -53,7 +54,7 @@ public sealed class TwoStatesTests : IClassFixture<PayrollSiteFixture>
         await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{person.ItemId}");
         await page.Page.Locator("select[name$='UnemploymentJurisdiction']").SelectOptionAsync("US-NJ");
         await page.CheckAsync("payroll-two-states-profile");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await page.SubmitAsync("Save");
         await page.PreviewAsync(person);
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "US-NJ-SUI" }).First).ToBeVisibleAsync();
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "US-NY-SUI" })).ToHaveCountAsync(0);

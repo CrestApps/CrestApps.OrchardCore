@@ -27,7 +27,9 @@
     <div class="card-body">
         @if (filing.PreparedUtc is { } prepared)
         {
-            <p class="mb-1">@T["Prepared {0} by {1}.", (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(prepared, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture), filing.PreparedBy ?? string.Empty]</p>
+            var preparedOn = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(prepared, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture);
+
+            <p class="mb-1">@(string.IsNullOrEmpty(filing.PreparedBy) ? T["Prepared {0}.", preparedOn] : T["Prepared {0} by {1}.", preparedOn, filing.PreparedBy])</p>
         }
         @if (filing.FiledOn is { } filedOn)
         {

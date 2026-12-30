@@ -9,7 +9,9 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="IncomeTaxUpdates" title="@T["{0} for {1}", set.Jurisdiction, set.Year]" />
+    <breadcrumb name="IncomeTaxUpdatesReview" title="@T["{0} for {1}", set.Jurisdiction, set.Year]">
+        <breadcrumb-item id="IncomeTaxUpdates" action="Index" controller="IncomeTaxUpdates" area="CrestApps.OrchardCore.Taxation">@T["Payroll tax updates"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 <form asp-action="Review" asp-route-id="@set.Id" method="post" class="no-multisubmit">

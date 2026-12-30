@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 
 namespace CrestApps.OrchardCore.Tests.Taxation;
@@ -54,6 +55,9 @@ public sealed class ShippedTaxRuleSourceTests
         var named = ShippedTaxRules.Names().SelectMany(name => ShippedTaxRules.Read(name).Rules).Select(rule => rule.SourceId).ToHashSet(StringComparer.Ordinal);
 
         Assert.True(named.SetEquals(shown), "Run utilities/payroll-tax/build_source_register.py.");
+
+        // One value the register can't read would hide every document.
+        Assert.All(named, id => Assert.False(string.IsNullOrEmpty(IncomeTaxSources.Find(id)?.Title), id));
     }
 
     private static IEnumerable<string> ProblemsOf(IncomeTaxRule rule, Dictionary<string, JsonObject> register)

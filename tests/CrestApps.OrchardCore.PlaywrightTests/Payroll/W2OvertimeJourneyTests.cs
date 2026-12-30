@@ -46,8 +46,7 @@ public sealed class W2OvertimeJourneyTests
         await page.Page.Locator("#typedPerson").SelectOptionAsync(new SelectOptionValue { Label = ids.PersonName });
         await page.Page.Locator("#typedAmount").FillAsync("80");
         await page.Page.Locator("#typedReason").FillAsync("Two of the hours were in a week of 40");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save amount" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save amount");
 
         // Assert
         await Assertions.Expect(page.Page.GetByText("12TT: 80.00").First).ToBeVisibleAsync();
@@ -61,11 +60,9 @@ public sealed class W2OvertimeJourneyTests
         // The federal rule doesn't cover the person: nothing is qualified and nothing is asked.
         await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
         await page.Page.GetByLabel("Not covered by the federal overtime rule").CheckAsync();
-        await page.Page.Locator(".action-bar-bottom button[type=submit]").First.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.GotoAsync($"Admin/payroll/filings/{filingId}");
-        await page.Page.GetByText("Prepare again", new() { Exact = true }).First.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save");
+        await page.GotoPrivateAsync($"Admin/payroll/filings/{filingId}");
+        await page.SubmitAsync("Prepare again");
         await Assertions.Expect(page.Page.GetByText("Check 12TT")).ToHaveCountAsync(0);
         await PayrollJourney.CheckAsync(page, "w2-overtime-filing");
     }

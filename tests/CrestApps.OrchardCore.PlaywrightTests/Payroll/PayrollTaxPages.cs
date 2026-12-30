@@ -87,6 +87,48 @@ internal static class PayrollTaxPages
         return await page.GotoAsync(path);
     }
 
+    /// <summary>
+    /// The findings of the company page's currency list: on a phone, the bootstrap-select script lays the browser's own
+    /// list over its button, and the button it hides shows no focus.
+    /// </summary>
+    /// <param name="page">The browser page.</param>
+    /// <returns>The starts of the findings.</returns>
+    public static IReadOnlyList<string> UpstreamFindings(SitePage page)
+        => page.Viewport.IsMobile ? ["focus-visible: button \"USD - US Dollar\":"] : [];
+
+    /// <summary>
+    /// Submits a form and waits for the answer, so the next page isn't opened before the save is done.
+    /// </summary>
+    /// <param name="page">The browser page.</param>
+    /// <param name="button">The button's text.</param>
+    /// <returns>A task.</returns>
+    public static async Task SubmitAsync(this SitePage page, string button)
+    {
+        var submit = page.Page.GetByRole(AriaRole.Button, new() { Name = button, Exact = true });
+
+        // Less used buttons are in the action bar's menu on a phone.
+        if (!await submit.First.IsVisibleAsync())
+        {
+            await page.Page.Locator(".action-bar-bottom [data-bs-toggle='dropdown']").First.ClickAsync();
+            submit = page.Page.Locator(".action-bar-bottom .dropdown-menu.show").GetByText(button, new() { Exact = true });
+        }
+
+        // The mark is gone once another document has replaced this one.
+        await page.Page.EvaluateAsync("() => { window.crestAppsBeforeSubmit = true; }");
+        await submit.First.ClickAsync();
+        await page.Page.WaitForFunctionAsync("() => !window.crestAppsBeforeSubmit && document.readyState === 'complete'");
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+    }
+
+    /// <summary>
+    /// An employer's rate for a tax, as an agency's notice gives it.
+    /// </summary>
+    /// <param name="taxCode">The tax.</param>
+    /// <param name="rate">The rate, a percentage.</param>
+    /// <returns>The rate from 2026 on.</returns>
+    public static EmployerTaxValue Rate(string taxCode, decimal rate)
+        => new() { TaxCode = taxCode, Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = rate }] };
+
     public static Task PreviewAsync(this SitePage page, EmployeePayProfile profile)
         => page.GotoPrivateAsync($"Admin/payroll/employees/preview/{profile.ItemId}?on={On}");
 
@@ -96,6 +138,6 @@ internal static class PayrollTaxPages
         var ux = await page.CheckUxAsync();
 
         await page.ScreenshotAsync(name);
-        PageAssert.NoFindings(name, page, accessibility, ux, []);
+        PageAssert.NoFindings(name, page, accessibility, ux, UpstreamFindings(page));
     }
 }

@@ -35,7 +35,7 @@ public sealed class RulesEndingBannerTests : IClassFixture<PayrollSiteFixture>
         await AddRuleAsync(levy, new DateOnly(2026, 1, 1), ends);
 
         // Act
-        await page.GotoAsync("Admin/payroll/pay-runs");
+        await page.GotoPrivateAsync("Admin/payroll/pay-runs");
 
         var banner = page.Page.Locator("[data-tax-rules-ending]");
 
@@ -51,7 +51,7 @@ public sealed class RulesEndingBannerTests : IClassFixture<PayrollSiteFixture>
 
         // The next version is added: the levy is no longer named.
         await AddRuleAsync(levy, ends.AddDays(1), null);
-        await page.GotoAsync("Admin/payroll/pay-runs");
+        await page.GotoPrivateAsync("Admin/payroll/pay-runs");
         await Assertions.Expect(page.Page.Locator("[data-tax-rules-ending]")).Not.ToContainTextAsync(levy);
     }
 

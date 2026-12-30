@@ -56,7 +56,7 @@ public sealed class StateReturnsJourneyTests : IClassFixture<PayrollSiteFixture>
         });
 
         // Act
-        await page.GotoAsync($"Admin/payroll/filings/{filingId}");
+        await page.GotoPrivateAsync($"Admin/payroll/filings/{filingId}");
 
         // Assert: the wages above the base, and the tax at the employer's rate.
         await Assertions.Expect(page.Page.GetByText("2,000.00").First).ToBeVisibleAsync();
@@ -67,8 +67,7 @@ public sealed class StateReturnsJourneyTests : IClassFixture<PayrollSiteFixture>
         await page.Page.Locator("#typedBox").SelectOptionAsync("filing:6B");
         await page.Page.Locator("#typedAmount").FillAsync("50");
         await page.Page.Locator("#typedReason").FillAsync("Filed late");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save amount" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save amount");
         await Assertions.Expect(page.Page.GetByText("288.00").First).ToBeVisibleAsync();
         await page.CheckAsync("state-return-typed");
     }

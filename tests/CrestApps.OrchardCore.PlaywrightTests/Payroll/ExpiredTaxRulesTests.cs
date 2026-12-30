@@ -52,14 +52,14 @@ public sealed class ExpiredTaxRulesTests : IClassFixture<PayrollSiteFixture>
         await page.CheckAsync("payroll-expired-rules-preview");
 
         // The company records an outside provider, with a last day.
-        await page.GotoAsync("Admin/payroll/company");
+        await page.GotoPrivateAsync("Admin/payroll/company");
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add exception" }).ClickAsync();
         await page.Page.Locator("select[name*='TaxExceptions['][name$='Jurisdiction']").Last.SelectOptionAsync("US");
         await page.Page.Locator("input[name*='TaxExceptions['][name$='TaxCode']").Last.FillAsync("US-SS-EE");
         await page.Page.Locator("input[name*='TaxExceptions['][name$='Reason']").Last.FillAsync("Our payroll provider pays it");
         await page.Page.Locator("input[name*='TaxExceptions['][name$='LastDay']").Last.FillAsync("2027-06-30");
         await page.CheckAsync("payroll-tax-exception-company");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await page.SubmitAsync("Save");
         await Assertions.Expect(page.Page.GetByText("Your company's payroll details have been saved.")).ToBeVisibleAsync();
 
         await page.PreviewAsync(person);

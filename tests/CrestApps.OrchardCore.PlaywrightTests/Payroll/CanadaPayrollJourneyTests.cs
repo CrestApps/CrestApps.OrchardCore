@@ -81,8 +81,7 @@ public sealed class CanadaPayrollJourneyTests
         await PayrollJourney.OpenAsync(page, "Admin/payroll/records-of-employment", "canada-roe-list");
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/records-of-employment/create?profileId={ids.ProfileId}", "canada-roe-create");
         await page.Page.GetByLabel("Last day paid").FillAsync("2026-08-08");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Prepare" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Prepare");
 
         // Assert: two periods of 80 hours each.
         await Assertions.Expect(page.Page.Locator("[data-roe-totals]")).ToContainTextAsync("160.00");
@@ -90,8 +89,7 @@ public sealed class CanadaPayrollJourneyTests
         await PayrollJourney.CheckAsync(page, "canada-roe-edit");
 
         // Without its reason it can't be issued.
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save and mark as issued" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save and mark as issued");
         await Assertions.Expect(page.Page.Locator(".message-error").First).ToBeVisibleAsync();
 
         await page.Page.GetByLabel("Reason code").FillAsync("A00");
@@ -147,7 +145,7 @@ public sealed class CanadaPayrollJourneyTests
         await using var page = await _site.OpenAsync(Viewport.Named(viewportName));
 
         // Act
-        await page.GotoAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
         await page.Page.Locator("[data-election-jurisdiction]").FillAsync("CA");
         await page.Page.Locator("#election-" + CanadaIncomeTax.Fields.CommissionRemuneration).FillAsync("90000");
         await page.Page.Locator("#election-" + CanadaIncomeTax.Fields.CommissionExpenses).FillAsync("10000");
@@ -157,7 +155,7 @@ public sealed class CanadaPayrollJourneyTests
         await SaveAsync(page);
 
         // Assert
-        await page.GotoAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employees/edit/{ids.ProfileId}");
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "90000" }).First).ToContainTextAsync("TD1X");
     }
 
@@ -205,7 +203,6 @@ public sealed class CanadaPayrollJourneyTests
 
     private static async Task SaveAsync(SitePage page)
     {
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.SubmitAsync("Save");
     }
 }

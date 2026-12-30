@@ -158,7 +158,7 @@ internal static class PayrollJourney
         var ux = await page.CheckUxAsync();
 
         await page.ScreenshotAsync(name);
-        PageAssert.NoFindings(name, page, accessibility, ux);
+        PageAssert.NoFindings(name, page, accessibility, ux, PayrollTaxPages.UpstreamFindings(page));
     }
 
     /// <summary>

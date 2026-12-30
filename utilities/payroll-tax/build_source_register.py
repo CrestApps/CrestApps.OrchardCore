@@ -65,7 +65,7 @@ def main():
     missing = ids - {entry["id"] for entry in entries}
     if missing:
         sys.exit("The recipes name sources that aren't in the register: " + ", ".join(sorted(missing)))
-    shown = [{"id": entry["id"], "agency": entry.get("agency"), "title": entry.get("title"), "edition": entry.get("edition"), "url": entry.get("url")} for entry in entries if entry["id"] in ids]
+    shown = [{"id": entry["id"], "agency": entry.get("agency"), "title": entry.get("title"), "edition": None if entry.get("edition") is None else str(entry["edition"]), "url": entry.get("url")} for entry in entries if entry["id"] in ids]
     changed = []
     for path, data in ((REGISTER, {"sources": entries}), (SHOWN, shown)):
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"

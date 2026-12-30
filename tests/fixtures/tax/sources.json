@@ -1,6 +1,19 @@
 {
   "sources": [
     {
+      "id": "ca-pdoc-2026-12-03",
+      "jurisdictions": [
+        "CA"
+      ],
+      "agency": "Canada Revenue Agency",
+      "title": "Payroll Deductions Online Calculator (PDOC)",
+      "edition": "Version 2026-12-03",
+      "url": "https://apps.cra-arc.gc.ca/ebci/rhpd/",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "note": "Its results for each case of pdoc.json were read through its pages on 2026-12-30, and are what the tests compare with. It works out no Quebec income tax and no QPIP."
+    },
+    {
       "id": "ca-t4127-122",
       "jurisdictions": [
         "CA"

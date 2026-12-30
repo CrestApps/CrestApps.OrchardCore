@@ -26,16 +26,15 @@ public sealed class EmployerWageFileFieldsTests : IClassFixture<PayrollSiteFixtu
         // Arrange
         await using var page = await _payroll.OpenAsync(viewportName);
 
-        await page.GotoAsync($"Admin/payroll/employers/edit/{_payroll.EmployerId}");
+        await page.GotoPrivateAsync($"Admin/payroll/employers/edit/{_payroll.EmployerId}");
 
         var industry = page.Page.GetByLabel("Industry code (NAICS)");
         var county = page.Page.GetByLabel("Texas county code");
-        var save = page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
 
         // Act: a code that is too short.
         await industry.FillAsync("54");
         await county.FillAsync("201");
-        await save.ClickAsync();
+        await page.SubmitAsync("Save");
 
         // Assert
         await Assertions.Expect(page.Page.Locator(".text-danger, .validation-summary-errors", new() { HasText = "six digits" }).First).ToBeVisibleAsync();
@@ -45,9 +44,8 @@ public sealed class EmployerWageFileFieldsTests : IClassFixture<PayrollSiteFixtu
         await industry.FillAsync("541511");
         await county.FillAsync("201");
         await page.Page.GetByLabel("Texas employees outside that county").FillAsync("3");
-        await save.ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-        await page.GotoAsync($"Admin/payroll/employers/edit/{_payroll.EmployerId}");
+        await page.SubmitAsync("Save");
+        await page.GotoPrivateAsync($"Admin/payroll/employers/edit/{_payroll.EmployerId}");
 
         // Assert
         await Assertions.Expect(industry).ToHaveValueAsync("541511");

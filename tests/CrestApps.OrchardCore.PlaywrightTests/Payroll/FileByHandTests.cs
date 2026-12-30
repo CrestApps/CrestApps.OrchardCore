@@ -64,7 +64,7 @@ public sealed class FileByHandTests : IClassFixture<PayrollSiteFixture>
         });
 
         // Act
-        await page.GotoAsync("Admin/payroll/filings/" + filingId);
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + filingId);
 
         var card = page.Page.Locator("[data-e-filing]");
 

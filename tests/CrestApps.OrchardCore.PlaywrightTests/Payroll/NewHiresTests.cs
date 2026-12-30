@@ -51,7 +51,7 @@ public sealed class NewHiresTests : IClassFixture<PayrollSiteFixture>
         });
 
         // Act
-        await page.GotoAsync("Admin/payroll/new-hires");
+        await page.GotoPrivateAsync("Admin/payroll/new-hires");
 
         var row = page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = name });
 
@@ -64,7 +64,7 @@ public sealed class NewHiresTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.Locator("dl")).Not.ToContainTextAsync("123456789");
         await CheckAsync(page, "payroll-new-hire");
         await page.Page.GetByLabel("Confirmation number").FillAsync("NER-1");
-        await page.Page.Locator(".action-bar-bottom").GetByRole(AriaRole.Button, new() { Name = "Mark as reported" }).ClickAsync();
+        await page.SubmitAsync("Mark as reported");
 
         // Assert
         await page.Page.WaitForURLAsync(new Regex("/payroll/new-hires"));

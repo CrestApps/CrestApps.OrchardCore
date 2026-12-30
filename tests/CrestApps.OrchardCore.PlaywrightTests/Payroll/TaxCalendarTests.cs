@@ -67,7 +67,7 @@ public sealed class TaxCalendarTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(entry).ToBeVisibleAsync();
         await CheckAsync(page, "payroll-tax-calendar");
 
-        await page.GotoAsync("Admin/payroll/liabilities?year=2027");
+        await page.GotoPrivateAsync("Admin/payroll/liabilities?year=2027");
 
         var row = page.Page.Locator("[data-list-management] .item").Filter(new() { HasText = due.ToString("d", CultureInfo.GetCultureInfo("en-US")) });
 
