@@ -99,6 +99,30 @@ public sealed class PayrollReportReader
     }
 
     /// <summary>
+    /// Lists the final statements of the employers in a scope by the day their taxes belong to, for a return or a wage
+    /// file: a line that corrects an earlier pay counts with that pay (<see cref="PayStatementStore.ListByTaxDayAsync"/>).
+    /// </summary>
+    /// <param name="scope">The employers.</param>
+    /// <param name="from">The first day.</param>
+    /// <param name="to">The last day.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The statements.</returns>
+    public async Task<IReadOnlyList<PayStatement>> ListStatementsByTaxDayAsync(PayrollScope scope, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var statements = new List<PayStatement>();
+
+        if (!scope.IsEmpty)
+        {
+            foreach (var employer in (await _employers.GetAllAsync(cancellationToken)).Where(employer => scope.All || scope.EmployerIds.Contains(employer.ItemId)))
+            {
+                statements.AddRange(await _statements.ListByTaxDayAsync(employer.ItemId, from, to, cancellationToken));
+            }
+        }
+
+        return statements;
+    }
+
+    /// <summary>
     /// Lists the runs of the employers in a scope with a pay date in a range of days.
     /// </summary>
     /// <param name="scope">The employers.</param>

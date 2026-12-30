@@ -40,7 +40,7 @@ The due date follows the agency's rules, and a mark on the row says when one of 
 - **With the return**: the taxes are small enough to be paid with the quarter's return.
 - **Carried over**: federal unemployment tax of 500 or less waits for a later quarter, or for the year's return.
 
-A state's paid leave or other agency with its own bill has its own row. A few of them show an amount with no due date: follow their bill.
+A state's paid leave or other agency with its own bill has its own row, and so does each program of Oregon's quarterly return: record each deposit on its own row, so the return shows it on the right line. A few of them show an amount with no due date: follow their bill.
 
 **Deposit schedules** at the top adds up the taxes an agency looks back to and says which schedule they come to for the year. When your deposits follow another one, check it with the agency, then change **Deposits** on the employer's registration. Pay from before this site ran the payroll isn't counted, and the card says so.
 

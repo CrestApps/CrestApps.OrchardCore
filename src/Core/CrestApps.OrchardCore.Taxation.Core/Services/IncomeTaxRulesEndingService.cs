@@ -140,7 +140,7 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
 
                 return group.Key.RecipeName is null
                     ? S["{0} (last day {1}): add a version of each rule from the next day.", codes, lastDay].Value
-                    : S["{0} (last day {1}): run the recipe '{2}'.", codes, lastDay, group.Key.RecipeName].Value;
+                    : S["{0} (last day {1}): add the rules of '{2}' on 'Payroll tax updates'.", codes, lastDay, group.Key.RecipeName].Value;
             });
         var prefix = _services.GetService<IOptions<AdminOptions>>()?.Value.AdminUrlPrefix ?? "Admin";
 
@@ -151,7 +151,7 @@ public sealed class IncomeTaxRulesEndingService : IIncomeTaxRulesEndingService
             Subject = S["Income tax rules end on {0}", day],
             Summary = S["A pay run with a later pay date stops until the rules of the next days are added: {0}.", string.Join(", ", ending.Select(rule => rule.TaxCode))],
             TextBody = string.Join(Environment.NewLine, lines),
-            Url = "~/" + prefix + "/taxation/income-tax-rules",
+            Url = "~/" + prefix + (ending.Exists(rule => rule.RecipeName is not null) ? "/taxation/payroll-tax-updates" : "/taxation/income-tax-rules"),
         };
     }
 

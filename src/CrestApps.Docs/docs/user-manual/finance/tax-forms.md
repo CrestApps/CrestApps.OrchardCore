@@ -165,7 +165,7 @@ The chapter shows these functions in Form 941:
 | `PAYCODEFIELD(name)` | The amounts of the pay codes that report to a field, by its full name. Needed only to read another form's field; a field's own **Pay codes report to it** is simpler | `PAYCODEFIELD('W2:12D')` |
 | `GROSS()` | Gross pay | `GROSS()`: Form 940 line 3, 1099-NEC box 1 |
 | `HEADCOUNT(day, [month])` | The number of people paid for a pay period that includes that day of the last month of the period, or of the month given | `HEADCOUNT(12)`: Form 941 line 1; `HEADCOUNT(12, 3)`: Form 943 line 1 |
-| `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`, `'FarmWithholding'`) or all | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
+| `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`, `'FarmWithholding'`) or all. An agency with a row of its own under **Liabilities** counts only under its own code, such as `'US-OR-PFML'` | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
 | `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
 | `REGIONWAGES()`, `REGIONTAX()` | The wages and the employee's income tax of the states or provinces | `REGIONWAGES()`: W-3 box 16 |
 | `LOCALWAGES()`, `LOCALTAX()` | The same for local taxes, such as a city's | `LOCALTAX()`: W-3 box 19 |

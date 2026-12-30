@@ -38,8 +38,9 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
 
     /// <summary>
     /// Lists the final statements of an employer by the day their taxes belong to, from one day to another: a line that
-    /// corrects an earlier pay is on a copy of its statement with only such lines and the corrected pay's date, so
-    /// deposits and returns count it in the period of that pay. Never save what it returns.
+    /// corrects an earlier pay is with that pay's lines, so deposits, returns and wage files count it in the period of that
+    /// pay and add up its wages and people once. When that pay isn't listed or was voided, the line is on a copy of its
+    /// own statement with the corrected pay's date. Never save what it returns.
     /// </summary>
     /// <param name="employerId">The employer.</param>
     /// <param name="from">The first day.</param>
@@ -71,6 +72,37 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
             foreach (var lines in statement.Lines.Where(line => line.CorrectsPayDate >= from && line.CorrectsPayDate <= to).GroupBy(line => line.CorrectsPayDate.Value))
             {
                 result.Add(Part(statement, lines.Key, 0, lines));
+            }
+        }
+
+        // The pay a correction is of and the correction are one pay for a return, unless one of them was voided.
+        var pays = result
+            .Where(statement => !IsVoided(statement) && !statement.Lines.Any(line => line.CorrectsPayDate is not null))
+            .ToDictionary(statement => statement.ItemId, StringComparer.Ordinal);
+
+        foreach (var correction in result.Where(statement => !IsVoided(statement) && statement.Lines.Any(line => line.CorrectsPayDate is not null)).ToList())
+        {
+            var left = new List<PayStatementLine>();
+
+            foreach (var line in correction.Lines)
+            {
+                if (line.CorrectsStatementId is null || !pays.TryGetValue(line.CorrectsStatementId, out var pay) || pay.PayDate != correction.PayDate)
+                {
+                    left.Add(line);
+
+                    continue;
+                }
+
+                var index = result.IndexOf(pay);
+
+                pays[pay.ItemId] = result[index] = Part(pay, pay.PayDate, pay.Gross, [.. pay.Lines, line]);
+            }
+
+            result.Remove(correction);
+
+            if (left.Count > 0)
+            {
+                result.Add(Part(correction, correction.PayDate, correction.Gross, left));
             }
         }
 
@@ -138,6 +170,9 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
 
         return first is null ? null : new DateOnly(first.PayDay / 10000, first.PayDay / 100 % 100, first.PayDay % 100);
     }
+
+    private static bool IsVoided(PayStatement statement)
+        => !string.IsNullOrEmpty(statement.VoidOf) || !string.IsNullOrEmpty(statement.VoidedBy);
 
     private static PayStatement Part(PayStatement statement, DateOnly payDate, decimal gross, IEnumerable<PayStatementLine> lines)
         => new()

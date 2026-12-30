@@ -111,6 +111,7 @@ public sealed class TaxAdjustmentsPayCalculationStep : IPayCalculationStep
             Payer = payer,
             Amount = context.Round(amount),
             TaxableWages = context.Round(wages),
+            SubjectWages = adjustment.SubjectWages is { } subject ? context.Round(subject) : null,
             CorrectsStatementId = adjustment.StatementId,
             CorrectsPayDate = adjustment.PayDate,
             Sources = [new PayInputReference(input.SourceKind, input.SourceId)],

@@ -553,7 +553,7 @@ The **Income tax rules** list shows a **Verified** or **Not verified** badge on 
 
 `IIncomeTaxRulesEndingService.ListAsync` finds the tax codes whose last version ends within 45 days (`IncomeTaxRulesEndingService.NoticeDays`), or ended already, with no version for the next day, when somebody needs the tax the day after. A rule with **Ends for good** (`EndsForGood`) is left out. Who needs a tax comes from `IIncomeTaxPayerSource`: a module that pays income registers one (`NeedsAsync(rule, payDate)`), as Payroll does for its employers' registrations; without one nothing is ever said to end.
 
-- `IIncomeTaxRuleRecipeFinder` looks through the site's recipes for an `IncomeTaxRules` step with a version of the tax for the next day, so the page can name the recipe to run. It never runs one.
+- `IIncomeTaxRuleRecipeFinder` looks through the site's recipes for an `IncomeTaxRules` step with a version of the tax for the next day, so the page can name the recipe and link to **Payroll tax updates**, where its rules are added. It never adds them by itself.
 - **Income tax rules that end** (`IncomeTaxRulesEndingBackgroundTask`, once a day) sends the notification type `TaxRulesEnding` (`TaxationConstants.TaxRulesEndingNotificationType`, with Notifications on) to everyone with **Manage income tax rules**, once for each tax and last day.
 - The `IncomeTaxRulesEnding` view component shows the same as a banner, and nothing when no rule ends. The **Income tax rules** and Payroll's **Pay runs** pages show it; another module invokes it by name.
 

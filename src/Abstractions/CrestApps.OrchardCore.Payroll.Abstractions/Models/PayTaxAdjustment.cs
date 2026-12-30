@@ -53,6 +53,12 @@ public sealed class PayTaxAdjustment
     public decimal TaxableWages { get; set; }
 
     /// <summary>
+    /// Gets or sets the wages the tax applies to that the pay has no record of, those above a wage base included, or
+    /// <see langword="null"/> when they are the taxable ones.
+    /// </summary>
+    public decimal? SubjectWages { get; set; }
+
+    /// <summary>
     /// Gets or sets what is taken from the person's pay: less when their net pay is too small, never below zero. A
     /// negative amount gives back what was withheld too much.
     /// </summary>

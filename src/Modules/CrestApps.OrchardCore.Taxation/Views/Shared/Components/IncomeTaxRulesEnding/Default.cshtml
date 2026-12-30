@@ -1,5 +1,4 @@
 @model IncomeTaxRulesEndingViewModel
-@inject Microsoft.Extensions.Options.IOptions<AdminOptions> AdminOptions
 
 @* The model is never empty: with nothing that ends, the component renders nothing. *@
 <div class="alert alert-warning" role="status" data-tax-rules-ending>
@@ -14,13 +13,13 @@
                 {
                     @T["No recipe with the next rules is on this site yet: update it, or add a version of each rule from the next day."]
                 }
-                else if (Model.LinksToRecipes)
+                else if (Model.LinksToUpdates)
                 {
-                    @T["Run the recipe"] <a href="@Url.Content("~/" + AdminOptions.Value.AdminUrlPrefix + "/Recipes")">@group.RecipeName</a>
+                    @T["The next rules are ready to add:"] <a asp-action="Index" asp-controller="IncomeTaxUpdates" asp-area="CrestApps.OrchardCore.Taxation">@group.RecipeName</a>
                 }
                 else
                 {
-                    @T["The recipe '{0}' has the next rules.", group.RecipeName]
+                    @T["The next rules are ready to add: '{0}'.", group.RecipeName]
                 }
             </li>
         }

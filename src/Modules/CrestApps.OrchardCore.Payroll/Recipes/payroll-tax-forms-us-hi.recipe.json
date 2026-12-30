@@ -78,7 +78,9 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-HI",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DueMonths": 1,
+              "DueDay": 15
             }
           }
         },

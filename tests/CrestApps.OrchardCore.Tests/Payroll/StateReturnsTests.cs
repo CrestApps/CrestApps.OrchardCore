@@ -1,9 +1,13 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Payroll;
 
@@ -167,6 +171,122 @@ public sealed class StateReturnsTests
 
         Assert.Contains(filing.Notes, note => note.Contains("US-FL-SUI", StringComparison.Ordinal));
         Assert.Equal((1m, 9000m, 2000m, 7000m), (filing.Boxes["1.1"], filing.Boxes["2"], filing.Boxes["3"], filing.Boxes["4"]));
+    }
+
+    [Fact]
+    public void OregonsPrograms_AndNewMexicosFee_ReadTheirOwnDeposits()
+    {
+        var statement = Statement("lee", 1);
+
+        statement.Lines.Add(Line("US-OR-SIT", 300, 4000));
+        statement.Lines.Add(Line("US-OR-STT", 4, 4000));
+
+        // Withholding, each program under its own code, and the city's taxes, which are not on this return.
+        TaxDeposit[] deposits =
+        [
+            new() { Jurisdiction = "US-OR", Amount = 250 },
+            new() { Jurisdiction = "US-OR", Agency = "US-OR-STT", Amount = 4 },
+            new() { Jurisdiction = "US-OR", Agency = "US-OR-PFML", Amount = 24 },
+            new() { Jurisdiction = "US-OR", Agency = "US-OR-TRIMET", Amount = 8 },
+            new() { Jurisdiction = "US-OR", Agency = "US-OR-LANE", Amount = 7 },
+            new() { Jurisdiction = "US-OR", Agency = "US-OR-WBF", Amount = 3 },
+            new() { Jurisdiction = "US-OR", Agency = "US-OR-PORTLAND", Amount = 40 },
+            new() { Jurisdiction = "US-OR", Group = TaxLiabilityGroups.Unemployment, Amount = 90 },
+        ];
+        var oregon = Prepare("payroll-tax-forms-us-or.recipe.json", "US-OR-OQ", [statement], 1, deposits: deposits).Boxes;
+
+        Assert.Equal((250m, 50m, 4m, 0m), (oregon["3a"], oregon["4a"], oregon["3b"], oregon["4b"]));
+        Assert.Equal((8m, 7m, 90m, 24m, 3m), (oregon["8a"], oregon["8b"], oregon["20a"], oregon["20b"], oregon["30"]));
+
+        var worker = Statement("sam", 1);
+
+        worker.Lines.Add(Line("US-NM-WCFEE-EE", 2, 0));
+
+        var newMexico = Prepare("payroll-tax-forms-us-nm.recipe.json", "US-NM-TRD41431", [worker], 1, deposits: [new() { Jurisdiction = "US-NM", Agency = "US-NM-WCFEE", Amount = 4 }, new() { Jurisdiction = "US-NM", Group = TaxLiabilityGroups.Unemployment, Amount = 70 }]).Boxes;
+
+        // One person at 4.80 for the quarter, 4.00 of it paid.
+        Assert.Equal((4.80m, 4m, 0.80m), (newMexico["6"], newMexico["7"], newMexico["8"]));
+    }
+
+    [Fact]
+    public void EveryDepositARecipeReads_IsOfAnAgencyWithItsOwnCode_OrOfAJurisdictionThatHasTaxesOfItsOwn()
+    {
+        var agencies = new UnitedStatesTaxAgencies().List();
+        var codes = agencies.Where(agency => agency.Code is not null).Select(agency => agency.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var read = PayrollTaxFormRecipes.StateRecipes()
+            .SelectMany(Forms)
+            .SelectMany(form => form.Fields)
+            .SelectMany(field => System.Text.RegularExpressions.Regex.Matches(field.Formula ?? string.Empty, @"DEPOSITS\('([^']+)'").Select(match => match.Groups[1].Value))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.NotEmpty(read);
+        Assert.All(read, name => Assert.True(name.Length == "US-XX".Length || codes.Contains(name), name));
+    }
+
+    [Theory]
+    [InlineData("us-hi", "US-HI-HW14", 1, 15)]
+    [InlineData("us-nj", "US-NJ-NJW3M", 2, 15)]
+    [InlineData("us-nm", "US-NM-TRD41431", 1, 25)]
+    [InlineData("us-ok", "US-OK-Quarter", 1, 20)]
+    [InlineData("us-vt", "US-VT-WHT436", 1, 25)]
+    [InlineData("us-vt", "US-VT-WHT434", 1, null)]
+    [InlineData("us-ny", "US-NY-NYS45", 1, null)]
+    public void AReturn_IsDueWhenItsDocumentSays(string state, string name, int months, int? day)
+    {
+        var filing = new PayrollTaxFormFiling(PayrollTaxFormRecipes.Form($"payroll-tax-forms-{state}.recipe.json", name), PayrollTaxFormRecipes.Functions(), new PassThroughStringLocalizer<TaxForm>());
+
+        Assert.Equal((months, day), (filing.DueMonths, filing.DueDay));
+    }
+
+    [Fact]
+    public async Task ACorrection_IsInTheMonthOfThePayItCorrects()
+    {
+        // January's 2,000 went out with 40 withheld of 100: a pay of March records the other 60 and nothing more of wages.
+        await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
+        var setup = await PayRunTests.SetUpAsync(harness);
+        var january = Statement("statement0000000000000000a", 1);
+        var march = Statement("statement0000000000000000b", 3);
+        var correction = Line("US-AZ-SIT", 60, 500);
+
+        january.Lines.Add(Line("US-AZ-SIT", 40, 1500));
+        march.Lines.Add(Line("US-AZ-SIT", 110, 2100));
+        correction.CorrectsStatementId = january.ItemId;
+        correction.CorrectsPayDate = january.PayDate;
+        march.Lines.Add(correction);
+
+        await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<PayStatementStore>();
+
+            foreach (var statement in new[] { january, march })
+            {
+                statement.EmployerId = setup.EmployerId;
+                statement.Status = PayStatementStatus.Paid;
+                await store.CreateAsync(statement);
+            }
+        });
+
+        var statements = await harness.RunAsync(services => services.GetRequiredService<PayStatementStore>().ListByTaxDayAsync(setup.EmployerId, new DateOnly(Year, 1, 1), new DateOnly(Year, 12, 31)), commit: false);
+
+        Assert.Equal(2, statements.Count);
+
+        var quarter = Prepare("payroll-tax-forms-us-az.recipe.json", "US-AZ-A1QRT", statements, 1).Boxes;
+
+        // MONTHTAX of the quarter's three months, and below MONTHTAXABLE of the year on Ohio's form.
+        Assert.Equal((100m, 0m, 110m, 210m), (quarter["B1"], quarter["B2"], quarter["B3"], quarter["B4"]));
+        Assert.Equal(4100m, quarter["E"]);
+
+        foreach (var line in statements.SelectMany(statement => statement.Lines))
+        {
+            line.TaxCode = "US-OH-SIT";
+            line.Jurisdiction = "US-OH";
+        }
+
+        var year = Prepare("payroll-tax-forms-us-oh.recipe.json", "US-OH-IT941", statements).Boxes;
+
+        Assert.Equal((100m, 110m), (year["Withheld.1"], year["Withheld.3"]));
+        Assert.Equal((2000m, 2100m), (year["Payroll.1"], year["Payroll.3"]));
     }
 
     [Fact]

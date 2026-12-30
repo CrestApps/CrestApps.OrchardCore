@@ -44,7 +44,7 @@
               "Yearly": true
             }
           ],
-          "FilingInstructions": "Due: The last day of the month after the quarter; the next business day. The deposits to the state are kept together, so line 3a holds those of the statewide transit tax and Paid Leave too: type the parts on lines 3a, 3b and 20b. Type these lines when they apply, because the records can't tell them: 3a, 3b, 20a, 21a, 20b, 21b, 23, 24, 30.",
+          "FilingInstructions": "Due: The last day of the month after the quarter; the next business day. Each program has a liability and deposits of its own: lines 3a, 3b, 8a, 8b, 20a, 20b and 30 are those recorded for each. Type these lines when they apply, because the records can't tell them: 3a, 3b, 20a, 21a, 20b, 21b, 23, 24, 30.",
           "FilingUrl": "https://www.oregon.gov/dor/forms/FormsPubs/form-oq_206-521_2022.pdf",
           "Checks": [
             {
@@ -119,7 +119,7 @@
               "Number": "3b",
               "Label": "3b Tax pre-paid this quarter",
               "Level": "Filing",
-              "Formula": "",
+              "Formula": "DEPOSITS('US-OR-STT')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
@@ -479,7 +479,7 @@
               "Number": "20b",
               "Label": "20b Contributions pre-paid this quarter",
               "Level": "Filing",
-              "Formula": "",
+              "Formula": "DEPOSITS('US-OR-PFML')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
@@ -559,7 +559,7 @@
               "Number": "30",
               "Label": "30 Assessment prepaid",
               "Level": "Filing",
-              "Formula": "",
+              "Formula": "DEPOSITS('US-OR-WBF')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",

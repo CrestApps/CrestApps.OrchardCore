@@ -8,8 +8,8 @@ using Microsoft.Playwright;
 namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
 
 /// <summary>
-/// Pay runs and Income tax rules say when the rules a company needs run out, and link to the recipe with the next ones
-/// when the site ships it.
+/// Pay runs and Income tax rules say when the rules a company needs run out, and link to Payroll tax
+/// updates when the site ships the next ones.
 /// </summary>
 public sealed class RulesEndingBannerTests : IClassFixture<PayrollSiteFixture>
 {
@@ -42,12 +42,15 @@ public sealed class RulesEndingBannerTests : IClassFixture<PayrollSiteFixture>
         // Assert
         await Assertions.Expect(banner).ToContainTextAsync("Income tax rules are running out");
         await Assertions.Expect(banner).ToContainTextAsync(levy);
-        await Assertions.Expect(banner.GetByRole(AriaRole.Link, new() { Name = "United States Income Tax: federal rules for 2027" })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/Admin/Recipes$"));
+        await Assertions.Expect(banner.GetByRole(AriaRole.Link, new() { Name = "United States Income Tax: federal rules for 2027" })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/Admin/taxation/payroll-tax-updates$"));
         await CheckAsync(page, "payroll-rules-ending-pay-runs");
 
         await banner.GetByRole(AriaRole.Link, new() { Name = "Income tax rules" }).ClickAsync();
         await Assertions.Expect(page.Page.Locator("[data-tax-rules-ending]")).ToContainTextAsync(levy);
         await CheckAsync(page, "payroll-rules-ending-rules");
+
+        await page.Page.Locator("[data-tax-rules-ending]").GetByRole(AriaRole.Link, new() { Name = "United States Income Tax: federal rules for 2027" }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByRole(AriaRole.Heading, new() { Name = "Payroll tax updates" })).ToBeVisibleAsync();
 
         // The next version is added: the levy is no longer named.
         await AddRuleAsync(levy, ends.AddDays(1), null);

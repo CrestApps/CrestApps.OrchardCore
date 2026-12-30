@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Taxation.ViewComponents;
@@ -18,19 +17,16 @@ public sealed class IncomeTaxRulesEndingViewComponent : ViewComponent
 {
     private readonly IIncomeTaxRulesEndingService _ending;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IShellFeaturesManager _shellFeaturesManager;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IncomeTaxRulesEndingViewComponent"/> class.
     /// </summary>
     /// <param name="ending">Finds the rules that end.</param>
     /// <param name="authorizationService">Decides who gets the links.</param>
-    /// <param name="shellFeaturesManager">Says whether the site has the Recipes page.</param>
-    public IncomeTaxRulesEndingViewComponent(IIncomeTaxRulesEndingService ending, IAuthorizationService authorizationService, IShellFeaturesManager shellFeaturesManager)
+    public IncomeTaxRulesEndingViewComponent(IIncomeTaxRulesEndingService ending, IAuthorizationService authorizationService)
     {
         _ending = ending;
         _authorizationService = authorizationService;
-        _shellFeaturesManager = shellFeaturesManager;
     }
 
     /// <summary>
@@ -58,7 +54,7 @@ public sealed class IncomeTaxRulesEndingViewComponent : ViewComponent
                 TaxCodes = [.. group.Select(rule => rule.TaxCode)],
             })],
             LinksToRules = manages && !onRulesPage,
-            LinksToRecipes = manages && (await _shellFeaturesManager.GetEnabledFeaturesAsync()).Any(feature => feature.Id == "OrchardCore.Recipes"),
+            LinksToUpdates = manages,
         });
     }
 }

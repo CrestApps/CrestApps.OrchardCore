@@ -10,6 +10,7 @@ A return whose lines weren't found is not built.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -222,7 +223,7 @@ RETURNS = {
     "NM": [
         ("TRD41431", 0, {"note": "Lines 3 and 4 count the people employed on the last working day of the quarter: change them when someone left before it."}, {**{f"Column {n}": PERSON for n in range(1, 6)}, "1": out("totals of a page"),
             "2": many(("2.wages", "Total quarterly gross wages", WAGES), ("2.tax", "Total state income tax withheld", WITHHELD), ("2.fee", "Total workers' compensation fee due", "[6]")),
-            "3": ("typed", "PEOPLE('US-NM-WCFEE-*')"), "4": TYPED, "5": "VALUE('WorkersCompensationFee')", "6": "[3] * [5]", "7": "DEPOSITS('US-NM', 'Unemployment')", "8": due("[6]", "[7]"), "9": TYPED, "10": TYPED, "11": "[8] + [9] + [10]", "12": due("[7]", "[6]")}),
+            "3": ("typed", "PEOPLE('US-NM-WCFEE-*')"), "4": TYPED, "5": "VALUE('WorkersCompensationFee')", "6": "[3] * [5]", "7": "DEPOSITS('US-NM-WCFEE')", "8": due("[6]", "[7]"), "9": TYPED, "10": TYPED, "11": "[8] + [9] + [10]", "12": due("[7]", "[6]")}),
     ],
     "NY": [
         ("NYS45", 0, {"rates": ["US-NY-SUI"], "note": "The employer's rate on file is the normal rate plus the subsidiary rate, without the re-employment service fund, which line 5 adds."}, {
@@ -241,15 +242,15 @@ RETURNS = {
         ("Quarter", 0, {"title": "withholding tax return"}, {"A": PEOPLE, "B": WAGES, "C": WITHHELD}),
     ],
     "OR": [
-        ("OQ", 0, {"rates": ["US-OR-SUI"], "note": "The deposits to the state are kept together, so line 3a holds those of the statewide transit tax and Paid Leave too: type the parts on lines 3a, 3b and 20b."}, {
-            "1a": WAGES, "2a": WITHHELD, "3a": ("typed", PAID), "4a": due("[2a]", "[3a]"), "1b": "TAXABLE('US-OR-STT')", "2b": "TAX('US-OR-STT')", "3b": TYPED, "4b": due("[2b]", "[3b]"),
+        ("OQ", 0, {"rates": ["US-OR-SUI"], "note": "Each program has a liability and deposits of its own: lines 3a, 3b, 8a, 8b, 20a, 20b and 30 are those recorded for each."}, {
+            "1a": WAGES, "2a": WITHHELD, "3a": ("typed", PAID), "4a": due("[2a]", "[3a]"), "1b": "TAXABLE('US-OR-STT')", "2b": "TAX('US-OR-STT')", "3b": ("typed", "DEPOSITS('US-OR-STT')"), "4b": due("[2b]", "[3b]"),
             "5a": "TAXABLE('US-OR-TRIMET')", "6a": "COALESCE(RATE('US-OR-TRIMET'), 0) / 100", "7a": "FLOOR([5a] * [6a] * 100) / 100", "8a": "DEPOSITS('US-OR-TRIMET')", "9a": due("[7a]", "[8a]"),
             "5b": "TAXABLE('US-OR-LANE')", "6b": "COALESCE(RATE('US-OR-LANE'), 0) / 100", "7b": "FLOOR([5b] * [6b] * 100) / 100", "8b": "DEPOSITS('US-OR-LANE')", "9b": due("[7b]", "[8b]"), "10": "[4a] + [4b] + [9a] + [9b]",
             "11a-11c": many(("11a", "State tax withheld in the first month", month(1)), ("11b", "State tax withheld in the second month", month(2)), ("11c", "State tax withheld in the third month", month(3))), "11d": "[11a] + [11b] + [11c]",
             "12a-12c": many(*[(f"12{letter}", f"Workers covered for unemployment insurance, month {n}", workers(n)) for n, letter in enumerate("abc", 1)]), "12d": "[12a] + [12b] + [12c]",
             "13a": UI_WAGES, "14a": "[13a] - [15a]", "15a": UI_TAXABLE, "16a": "COALESCE(RATE('US-OR-SUI'), 0) / 100", "19a": "ROUND([15a] * [16a], 2)", "20a": ("typed", UI_PAID), "21a": TYPED, "22a": "GREATEST(0, [19a] - [20a] + [21a])",
-            "13b": "SUBJECT('US-OR-PFML-EE')", "14b": "[13b] - [15b]", "15b": "TAXABLE('US-OR-PFML-EE')", "16b": "0.01", "17": "TAX('US-OR-PFML-ER')", "18": "ROUND([15b] * [16b] * 0.6, 2)", "19b": "[17] + [18]", "20b": TYPED, "21b": TYPED, "22b": "GREATEST(0, [19b] - [20b] + [21b])",
-            "23": TYPED, "24": TYPED, "25": out("the state works it out: it is never added to the tax"), "26": out("the state works it out with line 25"), "27": "FLOOR(HOURS('US-OR-WBF-*'))", "28": "VALUE('AssessmentRate')", "29": "FLOOR([27] * [28] * 100) / 100", "30": TYPED, "31": due("[29]", "[30]"), "32": "[10] + [22a] + [22b] + [31]"}),
+            "13b": "SUBJECT('US-OR-PFML-EE')", "14b": "[13b] - [15b]", "15b": "TAXABLE('US-OR-PFML-EE')", "16b": "0.01", "17": "TAX('US-OR-PFML-ER')", "18": "ROUND([15b] * [16b] * 0.6, 2)", "19b": "[17] + [18]", "20b": ("typed", "DEPOSITS('US-OR-PFML')"), "21b": TYPED, "22b": "GREATEST(0, [19b] - [20b] + [21b])",
+            "23": TYPED, "24": TYPED, "25": out("the state works it out: it is never added to the tax"), "26": out("the state works it out with line 25"), "27": "FLOOR(HOURS('US-OR-WBF-*'))", "28": "VALUE('AssessmentRate')", "29": "FLOOR([27] * [28] * 100) / 100", "30": ("typed", "DEPOSITS('US-OR-WBF')"), "31": due("[29]", "[30]"), "32": "[10] + [22a] + [22b] + [31]"}),
     ],
     "PA": [
         ("W3", 0, {}, {"Period Withholding 1 to 27": out("the tax of each pay period: the employer's tax liabilities have it"), "Compensation": WAGES, "Withholding Tax": ("as", "WithholdingTax", WITHHELD), "Deposits": PAID, "Payment": due("[WithholdingTax]", "[Deposits]")}),
@@ -341,6 +342,30 @@ def sentence(text):
     return text if text.endswith((".", "!", "?")) else text + "."
 
 
+# A due date these rules name is the last day of the month after the period: what the site takes when a form names none.
+LAST_DAY = re.compile(r"last day of (?:the month (?:after|following)|that month|the following month|January|April)|January 31|April 30")
+
+# The documents of these returns print no due date.
+NO_PRINTED_DATE = re.compile(r"no printed rule|not printed on the return|Not printed on the form|A field of the form")
+
+MONTH_AFTER = re.compile(r"(\d+)(?:st|nd|rd|th) day of the month after the quarter|^April (\d+), July (?!31)")
+FEBRUARY = re.compile(r"no later than February (\d+)")
+
+
+def due_date(state, name, rule):
+    """Gets the due day of a return when it isn't the last day of the month after the period."""
+    if found := FEBRUARY.search(rule):
+        return {"DueMonths": 2, "DueDay": int(found[1])}
+
+    if found := MONTH_AFTER.search(rule):
+        return {"DueMonths": 1, "DueDay": int(found[1] or found[2])}
+
+    if LAST_DAY.search(rule) or NO_PRINTED_DATE.search(rule):
+        return {}
+
+    raise SystemExit(f"{state} {name}: the due date isn't understood: {rule}")
+
+
 def form(state, name, index, options, spec):
     """Gets a return as a tax form."""
     fixture = json.loads((FIXTURES / f"US-{state}" / "returns.json").read_text(encoding="utf-8"))
@@ -383,7 +408,7 @@ def form(state, name, index, options, spec):
         "Checks": checks,
         "Fields": built,
         "Statement": {},
-        "Properties": {"PayrollTaxFormSettings": {"Workers": "Employees", "PeopleJurisdiction": f"US-{state}", "ListJurisdictionAmounts": False, "PayCodeFieldPrefix": None}},
+        "Properties": {"PayrollTaxFormSettings": {"Workers": "Employees", "PeopleJurisdiction": f"US-{state}", "ListJurisdictionAmounts": False, "PayCodeFieldPrefix": None, **due_date(state, name, source["dueDate"]["rule"])}},
     }
 
 
