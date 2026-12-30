@@ -36,6 +36,7 @@ public sealed class CanadaStartup : StartupBase
         services.AddDisplayDriver<Employer, EmployerCanadaDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxValueProvider, CanadaLevyValues>());
         services.TryAddScoped<IAgencyXmlSchemaService, AgencyXmlSchemaService>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingContributor, CanadaCorrections>());
         services.AddRecordsOfEmploymentCore();
         services.AddDataMigration<RecordsOfEmploymentMigrations>()
             .AddIndexProvider<RecordOfEmploymentIndexProvider>();
@@ -70,6 +71,7 @@ public sealed class CanadaDataSourcesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IPayrollDataSet, T4SlipsDataSet>();
+        services.AddScoped<IPayrollDataSet, Rl1SlipsDataSet>();
         services.AddDataFileFormat<T4XmlDataFileFormat>();
     }
 }

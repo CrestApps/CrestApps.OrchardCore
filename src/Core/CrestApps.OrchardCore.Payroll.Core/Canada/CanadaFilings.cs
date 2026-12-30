@@ -51,6 +51,23 @@ public static class CanadaFilingSums
     public static string Normalize(string account)
         => account is null ? null : new string([.. account.Where(character => !char.IsWhiteSpace(character) && character != '-')]).ToUpperInvariant();
 
+    /// <summary>
+    /// Splits a full name the way a slip prints it: the last word is the surname.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The given names and the surname.</returns>
+    public static (string First, string Last) Names(string name)
+    {
+        var words = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return words.Length switch
+        {
+            0 => (null, null),
+            1 => (null, words[0]),
+            _ => (string.Join(' ', words[..^1]), words[^1]),
+        };
+    }
+
     private static string Account(Employer employer, string jurisdiction)
         => employer?.Registrations.FirstOrDefault(registration => string.Equals(registration.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(registration.AccountId))?.AccountId?.Trim();
 }
@@ -80,7 +97,8 @@ public static class CanadaTaxForms
 /// <param name="EmployeeNumber">The employee's number.</param>
 /// <param name="Boxes">The amounts, by box.</param>
 /// <param name="DentalBenefitsCode">Box 45, the employer-offered dental benefits code (1 to 5).</param>
-public sealed record T4XmlSlip(string Sin, string FirstName, string LastName, string AddressLine, string City, string Province, string Country, string PostalCode, string ProvinceOfEmployment, string EmployeeNumber, IReadOnlyDictionary<string, decimal> Boxes, int? DentalBenefitsCode = null);
+/// <param name="Type">Whether the slip is original, amended or cancelled (<see cref="CanadaSlipTypes"/>).</param>
+public sealed record T4XmlSlip(string Sin, string FirstName, string LastName, string AddressLine, string City, string Province, string Country, string PostalCode, string ProvinceOfEmployment, string EmployeeNumber, IReadOnlyDictionary<string, decimal> Boxes, int? DentalBenefitsCode = null, string Type = CanadaSlipTypes.Original);
 
 /// <summary>The employer of a T4 XML file.</summary>
 /// <param name="BusinessNumber">The business number with its payroll program account (123456789RP0001).</param>
@@ -97,7 +115,8 @@ public sealed record T4XmlEmployer(string BusinessNumber, string Name, string Ad
 
 /// <summary>
 /// Writes the CRA's T4 XML file (Internet file transfer): a Submission with its T619 transmittal and a Return of T4 slips
-/// and the T4 Summary, with the element names of the CRA's T4 XML specification. One employer and one tax year a file.
+/// and the T4 Summary, with the element names of the CRA's T4 XML specification, which
+/// could not be compared with its schema files here (<see cref="AgencyXmlSchemas"/> does when a site has them). One employer and one tax year a file.
 /// </summary>
 public static class CanadaT4Xml
 {
@@ -184,7 +203,7 @@ public static class CanadaT4Xml
                 }
 
                 writer.WriteElementString("bn", CanadaFilingSums.Normalize(employer.BusinessNumber));
-                writer.WriteElementString("rpt_tcd", "O");
+                writer.WriteElementString("rpt_tcd", ReportType(slip.Type));
                 writer.WriteElementString("empt_prov_cd", slip.ProvinceOfEmployment);
                 Optional(writer, "empr_dntl_ben_rpt_cd", slip.DentalBenefitsCode?.ToString(CultureInfo.InvariantCulture));
                 writer.WriteStartElement("T4_AMT");
@@ -216,7 +235,7 @@ public static class CanadaT4Xml
             Contact(writer, employer, email: false);
             writer.WriteElementString("tx_yr", year.ToString(CultureInfo.InvariantCulture));
             writer.WriteElementString("slp_cnt", slips.Count.ToString(CultureInfo.InvariantCulture));
-            writer.WriteElementString("rpt_tcd", "O");
+            writer.WriteElementString("rpt_tcd", ReportType(slips.Any(slip => slip.Type is CanadaSlipTypes.Amended or CanadaSlipTypes.Cancelled) ? CanadaSlipTypes.Amended : CanadaSlipTypes.Original));
             writer.WriteStartElement("T4_TAMT");
             writer.WriteElementString("tot_empt_incamt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("14"))));
             writer.WriteElementString("tot_empe_cpp_amt", Money(slips.Sum(slip => slip.Boxes.GetValueOrDefault("16"))));
@@ -237,6 +256,15 @@ public static class CanadaT4Xml
 
         return builder.ToString();
     }
+
+    // The report type code: original, amended or cancelled.
+    private static string ReportType(string type)
+        => type switch
+        {
+            CanadaSlipTypes.Amended => "A",
+            CanadaSlipTypes.Cancelled => "C",
+            _ => "O",
+        };
 
     private static void Contact(XmlWriter writer, T4XmlEmployer employer, bool email)
     {
