@@ -70,6 +70,11 @@ public sealed class PayrollTaxFormDocuments
             S["20 Locality name"],
         ];
 
+        if (PayrollTaxStatementDocument.CorrectionFor(filing, person) is { } correction)
+        {
+            PayrollTaxStatementDocument.Correct(texts, correction);
+        }
+
         return PayrollTaxStatementDocument.Write(filing, person, employer, address, texts);
     }
 

@@ -61,6 +61,12 @@ public static class TaxLiabilityGroups
     /// and filed apart from the payroll taxes (Form 945 in the United States).
     /// </summary>
     public const string NonPayrollWithholding = "NonPayrollWithholding";
+
+    /// <summary>
+    /// The country's income tax and social insurance of farm workers, deposited and filed apart from those of other
+    /// employees (Form 943 in the United States).
+    /// </summary>
+    public const string FarmWithholding = "FarmWithholding";
 }
 
 /// <summary>

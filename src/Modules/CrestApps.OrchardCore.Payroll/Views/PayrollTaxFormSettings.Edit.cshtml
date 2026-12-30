@@ -5,6 +5,8 @@
     <div class="ocat-limited">
         <select asp-for="Workers" class="form-select">
             <option value="Employees">@T["Employees"]</option>
+            <option value="NonfarmEmployees">@T["Employees other than farm workers"]</option>
+            <option value="FarmEmployees">@T["Farm workers"]</option>
             <option value="Contractors">@T["Contractors"]</option>
             <option value="Everyone">@T["Employees and contractors"]</option>
         </select>

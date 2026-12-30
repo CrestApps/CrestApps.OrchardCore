@@ -32,7 +32,7 @@
         {
           "Name": "US-941",
           "DisplayName": "Form 941 (quarterly federal return)",
-          "Description": "The employer's quarterly federal tax return: wages, income tax withheld, Social Security and Medicare wages and taxes (both sides, at the form's rates), the fractions-of-cents adjustment, the deposits and the balance.",
+          "Description": "The employer's quarterly federal tax return of employees other than farm workers: wages, income tax withheld, Social Security and Medicare wages and taxes (both sides, at the form's rates), the fractions-of-cents adjustment, the deposits, the balance and when the taxes were owed.",
           "Source": "Payroll",
           "Jurisdiction": "US",
           "Period": "Quarter",
@@ -58,7 +58,16 @@
               "Amount": 0.009
             }
           ],
-          "Checks": [],
+          "FilingInstructions": "Fill line 16 with the monthly amounts listed on this page, or attach Schedule B when it is listed instead. Neither is needed when line 12 is less than 2,500. Lines 8, 9 and 11, for third-party sick pay, tips and group-term life insurance and the research credit, are not worked out: when they apply, file from your own figures.",
+          "FilingUrl": "https://www.irs.gov/forms-pubs/about-form-941",
+          "Checks": [
+            {
+              "Condition": "NOT FILES944()",
+              "Note": "The employer files Form 944 for this year, as its settings say, so it doesn't file Form 941.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
           "Fields": [
             {
               "Number": "1",
@@ -235,7 +244,399 @@
           "Statement": {},
           "Properties": {
             "PayrollTaxFormSettings": {
-              "Workers": "Employees",
+              "Workers": "NonfarmEmployees",
+              "PeopleJurisdiction": null,
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-943",
+          "DisplayName": "Form 943 (annual federal return for farm workers)",
+          "Description": "The employer's annual federal tax return for agricultural employees, the people whose pay profile says farm worker: Social Security and Medicare wages and taxes (both sides, at the form's rates), income tax withheld, the fractions-of-cents adjustment, the deposits, the balance and when the taxes were owed.",
+          "Source": "Payroll",
+          "Jurisdiction": "US",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [
+            {
+              "Name": "SocialSecurityRate",
+              "Year": 2000,
+              "Amount": 0.124
+            },
+            {
+              "Name": "MedicareRate",
+              "Year": 2000,
+              "Amount": 0.029
+            },
+            {
+              "Name": "AdditionalMedicareRate",
+              "Year": 2013,
+              "Amount": 0.009
+            }
+          ],
+          "FilingInstructions": "Fill line 17 with the monthly amounts listed on this page, or attach Form 943-A when it is listed instead. Neither is needed when line 13 is less than 2,500. Send the W-2s of farm workers with a Form W-3 of their own, whose box b is marked 943. Line 12, the research credit, is not worked out.",
+          "FilingUrl": "https://www.irs.gov/forms-pubs/about-form-943",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Number of agricultural employees paid for the pay period including March 12",
+              "Level": "Filing",
+              "Formula": "HEADCOUNT(12, 3)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "2",
+              "Label": "2 Wages subject to social security tax",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-SS-EE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "3",
+              "Label": "3 Social security tax",
+              "Level": "Filing",
+              "Formula": "ROUND([2] * VALUE('SocialSecurityRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4",
+              "Label": "4 Wages subject to Medicare tax",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MED-EE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "5",
+              "Label": "5 Medicare tax",
+              "Level": "Filing",
+              "Formula": "ROUND([4] * VALUE('MedicareRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "6",
+              "Label": "6 Wages subject to Additional Medicare Tax withholding",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MED-ADD')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "7",
+              "Label": "7 Additional Medicare Tax withholding",
+              "Level": "Filing",
+              "Formula": "ROUND([6] * VALUE('AdditionalMedicareRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "8",
+              "Label": "8 Federal income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-FIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total taxes before adjustments",
+              "Level": "Filing",
+              "Formula": "[3] + [5] + [7] + [8]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "10",
+              "Label": "10 Current year's adjustments, for fractions of cents",
+              "Level": "Filing",
+              "Formula": "TAX('US-SS-EE', 'US-SS-ER', 'US-MED-EE', 'US-MED-ER', 'US-MED-ADD') - [3] - [5] - [7]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "11",
+              "Label": "11 Total taxes after adjustments",
+              "Level": "Filing",
+              "Formula": "[9] + [10]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "13",
+              "Label": "13 Total taxes after adjustments and nonrefundable credits",
+              "Level": "Filing",
+              "Formula": "[11]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "14",
+              "Label": "14 Total deposits for the year",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US', 'FarmWithholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "15",
+              "Label": "15 Balance due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [13] - [14])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "16a",
+              "Label": "16a Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [14] - [13])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "FarmEmployees",
+              "PeopleJurisdiction": null,
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-944",
+          "DisplayName": "Form 944 (annual federal return of a small employer)",
+          "Description": "The annual return of an employer the Internal Revenue Service told to file it in place of Form 941 each quarter: wages, income tax withheld, Social Security and Medicare wages and taxes (both sides, at the form's rates), the fractions-of-cents adjustment, the deposits, the balance and when the taxes were owed.",
+          "Source": "Payroll",
+          "Jurisdiction": "US",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [
+            {
+              "Name": "SocialSecurityRate",
+              "Year": 2000,
+              "Amount": 0.124
+            },
+            {
+              "Name": "MedicareRate",
+              "Year": 2000,
+              "Amount": 0.029
+            },
+            {
+              "Name": "AdditionalMedicareRate",
+              "Year": 2013,
+              "Amount": 0.009
+            }
+          ],
+          "FilingInstructions": "Fill line 13 with the monthly amounts listed on this page, or attach Form 945-A when it is listed instead. Neither is needed when line 9 is less than 2,500. Line 8, the research credit, is not worked out.",
+          "FilingUrl": "https://www.irs.gov/forms-pubs/about-form-944",
+          "Checks": [
+            {
+              "Condition": "FILES944()",
+              "Note": "The employer's settings don't say it files Form 944 for this year. Only an employer the Internal Revenue Service told in writing files it; every other one files Form 941 each quarter.",
+              "PerRecipient": false,
+              "Field": null
+            }
+          ],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Wages, tips, and other compensation",
+              "Level": "Filing",
+              "Formula": "WAGES('IncomeTax')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "2",
+              "Label": "2 Federal income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-FIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4a",
+              "Label": "4a Taxable social security wages",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, TAXABLE('US-SS-EE') - [4b])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4a.tax",
+              "Label": "4a Tax on taxable social security wages",
+              "Level": "Filing",
+              "Formula": "ROUND([4a] * VALUE('SocialSecurityRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4b",
+              "Label": "4b Taxable social security tips",
+              "Level": "Filing",
+              "Formula": "PAYKIND('Tips')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4b.tax",
+              "Label": "4b Tax on taxable social security tips",
+              "Level": "Filing",
+              "Formula": "ROUND([4b] * VALUE('SocialSecurityRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4c",
+              "Label": "4c Taxable Medicare wages and tips",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MED-EE')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4c.tax",
+              "Label": "4c Tax on taxable Medicare wages and tips",
+              "Level": "Filing",
+              "Formula": "ROUND([4c] * VALUE('MedicareRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4d",
+              "Label": "4d Taxable wages and tips subject to Additional Medicare Tax withholding",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MED-ADD')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4d.tax",
+              "Label": "4d Additional Medicare Tax",
+              "Level": "Filing",
+              "Formula": "ROUND([4d] * VALUE('AdditionalMedicareRate'), 2)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "4e",
+              "Label": "4e Total social security and Medicare taxes",
+              "Level": "Filing",
+              "Formula": "[4a.tax] + [4b.tax] + [4c.tax] + [4d.tax]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "5",
+              "Label": "5 Total taxes before adjustments",
+              "Level": "Filing",
+              "Formula": "[2] + [4e]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "6",
+              "Label": "6 Current year's adjustments, for fractions of cents",
+              "Level": "Filing",
+              "Formula": "TAX('US-SS-EE', 'US-SS-ER', 'US-MED-EE', 'US-MED-ER', 'US-MED-ADD') - [4e]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "7",
+              "Label": "7 Total taxes after adjustments",
+              "Level": "Filing",
+              "Formula": "[5] + [6]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total taxes after adjustments and nonrefundable credits",
+              "Level": "Filing",
+              "Formula": "[7]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "10",
+              "Label": "10 Total deposits for the year",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "11",
+              "Label": "11 Balance due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [9] - [10])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "12a",
+              "Label": "12a Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [10] - [9])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "NonfarmEmployees",
               "PeopleJurisdiction": null,
               "ListJurisdictionAmounts": false,
               "PayCodeFieldPrefix": null
@@ -282,7 +683,7 @@
             },
             {
               "Condition": "[A.guessed] = 0",
-              "Note": "{0}: some pay has no state unemployment tax, so Schedule A counts it in the state of the work site. Check that it is right.",
+              "Note": "{0}: some pay has no state unemployment tax, so Schedule A counts it in the state chosen for their unemployment insurance, or else that of the work site. Check that it is right.",
               "PerRecipient": true,
               "Field": null
             }

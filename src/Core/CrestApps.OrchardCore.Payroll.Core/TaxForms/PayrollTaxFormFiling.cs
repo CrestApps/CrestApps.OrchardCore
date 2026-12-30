@@ -220,6 +220,8 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         {
             PayrollTaxFormWorkers.Employees => !IsContractor(context, statement),
             PayrollTaxFormWorkers.Contractors => IsContractor(context, statement),
+            PayrollTaxFormWorkers.NonfarmEmployees => !IsContractor(context, statement) && !IsFarmWorker(context, statement),
+            PayrollTaxFormWorkers.FarmEmployees => !IsContractor(context, statement) && IsFarmWorker(context, statement),
             _ => true,
         }).ToList();
 
@@ -259,6 +261,9 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                 : !string.IsNullOrEmpty(correction.ProfileId)
                     && string.Equals(correction.ProfileId, recipient.Latest.ProfileId, StringComparison.Ordinal)
                     && string.Equals(correction.Jurisdiction ?? string.Empty, recipient.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsFarmWorker(PayrollFilingContext context, PayStatement statement)
+        => statement.ProfileId is not null && context.Profiles.TryGetValue(statement.ProfileId, out var profile) && profile.FarmWorker;
 
     private static bool IsContractor(PayrollFilingContext context, PayStatement statement)
         => statement.ProfileId is not null && context.Profiles.TryGetValue(statement.ProfileId, out var profile) && profile.WorkerType == PayWorkerType.Contractor;

@@ -1,5 +1,7 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using OrchardCore.Data.Migration;
 
@@ -47,6 +49,31 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
             FilingInstructions = true,
             Description = "Form 1099-NEC of each contractor paid at least the year's reporting threshold (2,000 from 2026, 600 before) or withheld on, and the Form 1096 count and totals: box 1 the contractor's payments, box 4 the backup withholding. A contractor with no tax id on file is noted.",
         },
+
+        // Farm workers have their own form, and an employer told to files Form 944 in place of Form 941.
+        new TaxFormUpgrade
+        {
+            Form = UnitedStatesTaxForms.Form941,
+            Checks = true,
+            FilingInstructions = true,
+            Description = "The employer's quarterly federal tax return: wages, income tax withheld, Social Security and Medicare wages and taxes (both sides, at the form's rates), the fractions-of-cents adjustment, the deposits and the balance.",
+            Configure = form =>
+            {
+                var settings = form.GetPayrollSettings();
+
+                if (settings.Workers != PayrollTaxFormWorkers.Employees)
+                {
+                    return false;
+                }
+
+                settings.Workers = PayrollTaxFormWorkers.NonfarmEmployees;
+                form.Put(settings);
+
+                return true;
+            },
+        },
+        new TaxFormUpgrade { Form = UnitedStatesTaxForms.Form943, IsNew = true },
+        new TaxFormUpgrade { Form = UnitedStatesTaxForms.Form944, IsNew = true },
 
         // Form 940's adjustments, Schedule A and the liability of each quarter.
         new TaxFormUpgrade

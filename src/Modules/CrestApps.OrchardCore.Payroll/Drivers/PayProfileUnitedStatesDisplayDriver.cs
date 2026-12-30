@@ -11,8 +11,8 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 
 /// <summary>
 /// What the United States forms need to know of a person that no pay statement holds, with United States Payroll Filings
-/// on: the occupations of their tips (a W-2's box 14b, a 1099-NEC's box 1c) and whether the federal
-/// overtime rule leaves them out.
+/// on: the occupations of their tips (a W-2's box 14b, a 1099-NEC's box 1c), whether the federal overtime
+/// rule leaves them out and whether they do farm work.
 /// </summary>
 internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<EmployeePayProfile>
 {
@@ -38,6 +38,7 @@ internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<Employ
                 model.TippedOccupation = codes.ElementAtOrDefault(0);
                 model.SecondTippedOccupation = codes.ElementAtOrDefault(1);
                 model.ExemptFromFederalOvertime = profile.ExemptFromFederalOvertime;
+                model.FarmWorker = profile.FarmWorker;
 
                 // A code the list no longer has is still offered, so saving the page doesn't lose it.
                 model.Occupations =
@@ -61,6 +62,7 @@ internal sealed class PayProfileUnitedStatesDisplayDriver : DisplayDriver<Employ
         // How many and which shape is the profile handler's rule, as for a recipe.
         profile.TippedOccupationCodes = [.. new[] { model.TippedOccupation, model.SecondTippedOccupation }.Where(code => !string.IsNullOrEmpty(code)).Distinct(StringComparer.Ordinal)];
         profile.ExemptFromFederalOvertime = model.ExemptFromFederalOvertime;
+        profile.FarmWorker = model.FarmWorker;
 
         return Edit(profile, context);
     }

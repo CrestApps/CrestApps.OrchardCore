@@ -27,8 +27,11 @@ public sealed class UnitedStatesStartup : StartupBase
         services.AddTaxFormFunctions<UnitedStatesTaxFormFunctions>();
         services.AddDataMigration<UnitedStatesTaxFormsMigrations>();
         services.AddDisplayDriver<EmployeePayProfile, PayProfileUnitedStatesDisplayDriver>();
+        services.AddDisplayDriver<Employer, EmployerUnitedStatesDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayCalculationStep, QualifiedOvertimePayCalculationStep>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingContributor, FutaCreditReductionSchedule>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingContributor, FederalLiabilitySchedule>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingContributor, FederalCorrections>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITaxLiabilityContributor, FutaCreditReductionSchedule>());
     }
 }

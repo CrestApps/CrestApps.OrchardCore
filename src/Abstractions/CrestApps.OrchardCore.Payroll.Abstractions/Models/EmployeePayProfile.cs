@@ -56,6 +56,12 @@ public sealed class EmployeePayProfile : CatalogItem, IModifiedUtcAwareModel
     public bool ExemptFromFederalOvertime { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the person does farm work, whose federal taxes are deposited and filed apart from those of
+    /// other employees (Form 943 in the United States).
+    /// </summary>
+    public bool FarmWorker { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a contractor's payments are withheld on (the agency said so); a contractor with no tax id on
     /// file is withheld on anyway.
     /// </summary>

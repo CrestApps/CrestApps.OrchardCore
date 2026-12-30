@@ -243,6 +243,11 @@ public sealed class TaxFormRecipeSeeder
             changed = true;
         }
 
+        if (upgrade.Configure?.Invoke(form) == true)
+        {
+            changed = true;
+        }
+
         if (upgrade.Description is not null && string.Equals(form.Description, upgrade.Description, StringComparison.Ordinal))
         {
             form.Description = source.Description;
@@ -327,6 +332,12 @@ public sealed class TaxFormUpgrade
 
     /// <summary>Gets whether the form gets the recipe's text on how it is filed, when it has none.</summary>
     public bool FilingInstructions { get; init; }
+
+    /// <summary>
+    /// Gets what else the form gets, such as a setting of its source, or <see langword="null"/>: it says whether it
+    /// changed the form.
+    /// </summary>
+    public Func<TaxForm, bool> Configure { get; init; }
 
     /// <summary>Gets the description shipped before, replaced by the recipe's while the form still has it.</summary>
     public string Description { get; init; }

@@ -37,11 +37,20 @@ public static class UnitedStatesTaxCodes
 /// </summary>
 public static class UnitedStatesTaxForms
 {
+    /// <summary>The federal jurisdiction, whose forms these are.</summary>
+    public const string Jurisdiction = "US";
+
     /// <summary>Form 941, the employer's quarterly federal tax return.</summary>
     public const string Form941 = "US-941";
 
     /// <summary>Form 940, the employer's annual federal unemployment return.</summary>
     public const string Form940 = "US-940";
+
+    /// <summary>Form 943, the employer's annual federal tax return for agricultural employees.</summary>
+    public const string Form943 = "US-943";
+
+    /// <summary>Form 944, the annual return of an employer told to file it in place of Form 941.</summary>
+    public const string Form944 = "US-944";
 
     /// <summary>Form 945, the annual return of withheld federal income tax.</summary>
     public const string Form945 = "US-945";

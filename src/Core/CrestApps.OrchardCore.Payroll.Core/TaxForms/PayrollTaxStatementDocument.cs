@@ -115,6 +115,39 @@ public static class PayrollTaxStatementDocument
     }
 
     /// <summary>
+    /// Gets the table that corrects a person's statement, when their filing amends another and changes it.
+    /// </summary>
+    /// <param name="filing">The filing.</param>
+    /// <param name="person">The person's statement.</param>
+    /// <returns>The table, or <see langword="null"/>.</returns>
+    public static PayrollFilingSchedule CorrectionFor(PayrollFiling filing, PayrollFilingPerson person)
+    {
+        ArgumentNullException.ThrowIfNull(filing);
+        ArgumentNullException.ThrowIfNull(person);
+
+        return string.IsNullOrEmpty(person.StaffMemberId) ? null : filing.Schedules.FirstOrDefault(schedule => schedule.StaffMemberId == person.StaffMemberId && schedule.ProfileId == person.ProfileId);
+    }
+
+    /// <summary>
+    /// Turns a statement's texts into those of its correction: each row's amounts side by side, under the correction's
+    /// title, with no state rows of their own.
+    /// </summary>
+    /// <param name="texts">The statement's texts.</param>
+    /// <param name="correction">The table that corrects it.</param>
+    public static void Correct(PayrollTaxStatementTexts texts, PayrollFilingSchedule correction)
+    {
+        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(correction);
+
+        texts.Title = correction.Title;
+        texts.StateColumns = [];
+        texts.Boxes =
+        [
+            .. correction.Rows.SelectMany(row => row.Amounts.Select((amount, index) => new PayrollTaxStatementBox($"{row.Label} ({correction.Columns.ElementAtOrDefault(index)})", 0m, amount))),
+        ];
+    }
+
+    /// <summary>
     /// Gets the file name of a person's statement, such as W-2-2026.pdf.
     /// </summary>
     /// <param name="form">The form, or <see langword="null"/> when it is gone.</param>

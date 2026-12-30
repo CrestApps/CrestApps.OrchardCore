@@ -38,7 +38,11 @@ internal static class PayrollFilingContexts
             if (await manager.FindByIdAsync(profileId, cancellationToken) is { } profile)
             {
                 profiles[profileId] = profile;
-                workJurisdictions[profileId] = await PayrollWorkSites.JurisdictionsAsync(services, profile, employer, cancellationToken);
+
+                // The state chosen for their unemployment insurance comes before that of the work site.
+                var jurisdictions = await PayrollWorkSites.JurisdictionsAsync(services, profile, employer, cancellationToken);
+
+                workJurisdictions[profileId] = string.IsNullOrEmpty(profile.UnemploymentJurisdiction) ? jurisdictions : [profile.UnemploymentJurisdiction, .. jurisdictions];
             }
         }
 

@@ -8,6 +8,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -385,6 +386,7 @@ public sealed class PayrollFilingHandler : CatalogEntryHandlerBase<PayrollFiling
 public sealed class TaxLiabilityService : ITaxLiabilityService
 {
     private readonly IEnumerable<ITaxLiabilityContributor> _contributors;
+    private readonly IPayProfileManager _profiles;
     private readonly PayStatementStore _statements;
     private readonly IEmployerManager _employers;
     private readonly ITaxDepositManager _deposits;
@@ -393,9 +395,11 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     /// <param name="statements">The statements.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="deposits">The deposits.</param>
+    /// <param name="profiles">The pay profiles.</param>
     /// <param name="contributors">What adds taxes no pay statement has a line for.</param>
-    public TaxLiabilityService(PayStatementStore statements, IEmployerManager employers, ITaxDepositManager deposits, IEnumerable<ITaxLiabilityContributor> contributors)
+    public TaxLiabilityService(PayStatementStore statements, IEmployerManager employers, ITaxDepositManager deposits, IPayProfileManager profiles, IEnumerable<ITaxLiabilityContributor> contributors)
     {
+        _profiles = profiles;
         _contributors = contributors;
         _statements = statements;
         _employers = employers;
@@ -417,6 +421,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         var statements = (await _statements.ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
             .Where(statement => statement.Status is not PayStatementStatus.Draft);
         var periods = new Dictionary<string, TaxLiabilityPeriod>(StringComparer.Ordinal);
+        var farmWorkers = (await _profiles.ListByEmployersAsync([employerId], cancellationToken)).Where(profile => profile.FarmWorker).Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
 
         foreach (var statement in statements)
         {
@@ -430,6 +435,9 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
 
                     // Withheld from a contractor's payments: not a payroll tax, deposited and filed on its own.
                     IncomeTaxCategories.ContractorWithholding => TaxLiabilityGroups.NonPayrollWithholding,
+
+                    // Form 943 has its own deposits, for the federal taxes only.
+                    _ when string.Equals(jurisdiction, UnitedStatesTaxForms.Jurisdiction, StringComparison.OrdinalIgnoreCase) && farmWorkers.Contains(statement.ProfileId ?? string.Empty) => TaxLiabilityGroups.FarmWithholding,
                     _ => TaxLiabilityGroups.Withholding,
                 };
                 var existing = PeriodFor(jurisdiction, group, statement.PayDate, statement.Currency);
@@ -836,7 +844,12 @@ public sealed class PayrollFilingService : IPayrollFilingService
         // Each person with a statement in it is told their form is ready, with no amount.
         if (await FindFormAsync(filing.Form, cancellationToken) is { HasPersonStatements: true } definition)
         {
-            foreach (var person in filing.People)
+            // Of a correction, only the people whose statement it changes.
+            var told = filing.Schedules.Any(schedule => schedule.StaffMemberId is not null)
+                ? filing.People.Where(person => PayrollTaxStatementDocument.CorrectionFor(filing, person) is not null)
+                : filing.People;
+
+            foreach (var person in told)
             {
                 await StaffNotices.SendAsync(_services, person.StaffMemberId, new NotificationMessage
                 {

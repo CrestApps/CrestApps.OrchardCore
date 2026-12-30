@@ -158,8 +158,8 @@ The chapter shows these functions in Form 941:
 | `PAYKIND(kind, ...)` | The earnings of pay codes of a kind | `PAYKIND('Tips')` |
 | `PAYCODEFIELD(name)` | The amounts of the pay codes that report to a field, by its full name. Needed only to read another form's field; a field's own **Pay codes report to it** is simpler | `PAYCODEFIELD('W2:12D')` |
 | `GROSS()` | Gross pay | `GROSS()`: Form 940 line 3, 1099-NEC box 1 |
-| `HEADCOUNT(day)` | The number of people paid for a pay period that includes that day of the last month of the period | `HEADCOUNT(12)`: Form 941 line 1 |
-| `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`) or all | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
+| `HEADCOUNT(day, [month])` | The number of people paid for a pay period that includes that day of the last month of the period, or of the month given | `HEADCOUNT(12)`: Form 941 line 1; `HEADCOUNT(12, 3)`: Form 943 line 1 |
+| `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`, `'FarmWithholding'`) or all | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
 | `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
 | `REGIONWAGES()`, `REGIONTAX()` | The wages and the employee's income tax of the states or provinces | `REGIONWAGES()`: W-3 box 16 |
 | `LOCALWAGES()`, `LOCALTAX()` | The same for local taxes, such as a city's | `LOCALTAX()`: W-3 box 19 |
@@ -169,6 +169,7 @@ The chapter shows these functions in Form 941:
 | `FUTAWAGES(quarter)` | With United States Payroll Filings: the federal unemployment wages of a quarter, each person's wages counted up to the wage base in the order they were paid | `ROUND(FUTAWAGES(1) * 0.006, 2)` |
 | `CREDITREDUCTION()` | With United States Payroll Filings: the credit reduction of Form 940's Schedule A, from the form's yearly values such as `CreditReduction.CA` | `CREDITREDUCTION()`: Form 940 line 11 |
 | `CREDITREDUCTIONRATES()` | With United States Payroll Filings: true when the form has a credit reduction value for the filing's own year | A check of Form 940 |
+| `FILES944()` | With United States Payroll Filings: true when the employer files Form 944 for the filing's year | `NOT FILES944()`: a check of Form 941 |
 | `STATEGUESSED()` | With United States Payroll Filings: true when a person's federal unemployment wages were put in the state of their work site | A check of Form 940 |
 | `TIPPEDOCCUPATIONS()` | With United States Payroll Filings: a text with the occupation codes of the person's tips, from their pay profile, such as `102, 101`. Empty when it has none | `IF([12TP] > 0, TIPPEDOCCUPATIONS(), '')`: W-2 box 14b |
 | `DENTALCODE()` | With Canada Payroll Filings: the employer's dental benefits code (T4 box 45) | `IN(DENTALCODE(), 1, 2, 3, 4, 5)` |

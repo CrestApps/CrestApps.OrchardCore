@@ -137,7 +137,7 @@
 @foreach (var schedule in filing.Schedules)
 {
     <div class="card mb-3" data-schedule="@schedule.Name">
-        <div class="card-header">@schedule.Title</div>
+        <div class="card-header">@schedule.Title@(string.IsNullOrEmpty(schedule.Subject) ? string.Empty : " · " + schedule.Subject)</div>
         <div class="card-body table-responsive">
             @if (!string.IsNullOrEmpty(schedule.Note))
             {

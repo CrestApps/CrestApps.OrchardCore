@@ -11,6 +11,18 @@ public sealed class PayrollFilingSchedule
     /// <summary>Gets or sets the title shown.</summary>
     public string Title { get; set; }
 
+    /// <summary>Gets or sets who the table is about, when it is about one person, or <see langword="null"/>.</summary>
+    public string Subject { get; set; }
+
+    /// <summary>
+    /// Gets or sets the pay profile of the person whose statement of a correction the table is: their printed statement
+    /// has its rows in place of the form's boxes.
+    /// </summary>
+    public string ProfileId { get; set; }
+
+    /// <summary>Gets or sets the staff member of that person.</summary>
+    public string StaffMemberId { get; set; }
+
     /// <summary>Gets or sets what the reader needs to know of the table, or <see langword="null"/>.</summary>
     public string Note { get; set; }
 

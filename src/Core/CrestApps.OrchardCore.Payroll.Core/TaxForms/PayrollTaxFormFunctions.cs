@@ -80,9 +80,12 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (_, data) => PayrollFilingSums.BelowCountry(data.Statements, local: true, tax: true));
         yield return Number("GROSS", "GROSS()", "The gross pay of the statements.", 0, 0,
             (_, data) => data.Statements.Sum(statement => statement.Gross));
-        yield return Number("HEADCOUNT", "HEADCOUNT(day)", "The number of people paid for a pay period that includes that day of the last month of the period, such as 12.", 1, 1,
-            (args, data) => PayrollFilingSums.Headcount(data.Statements, data.To, (int)(TaxFormFunctions.Decimal(args[0]) ?? 12)));
-        yield return Number("DEPOSITS", "DEPOSITS(jurisdiction, [group])", "The deposits of the period to a jurisdiction, of a group of taxes ('Withholding', 'Unemployment', 'NonPayrollWithholding') or of all.", 1, 2,
+        yield return Number("HEADCOUNT", "HEADCOUNT(day, [month])", "The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, such as 12.", 1, 2,
+            (args, data) => PayrollFilingSums.Headcount(
+                data.Statements,
+                args.Length > 1 && TaxFormFunctions.Decimal(args[1]) is { } month ? new DateOnly(data.To.Year, Math.Clamp((int)month, 1, 12), 1) : data.To,
+                (int)(TaxFormFunctions.Decimal(args[0]) ?? 12)));
+        yield return Number("DEPOSITS", "DEPOSITS(jurisdiction, [group])", "The deposits of the period to a jurisdiction, of a group of taxes ('Withholding', 'FarmWithholding', 'Unemployment', 'NonPayrollWithholding') or of all.", 1, 2,
             (args, data) => PayrollFilingSums.Deposited(data.Deposits, TaxFormFunctions.Text(args[0]), args.Length > 1 ? TaxFormFunctions.Text(args[1]) : null));
         yield return new ExpressionFunction
         {

@@ -14,6 +14,8 @@ public class PayProfileUnitedStatesViewModel
 
     public bool ExemptFromFederalOvertime { get; set; }
 
+    public bool FarmWorker { get; set; }
+
     /// <summary>
     /// Gets or sets the occupations offered.
     /// </summary>

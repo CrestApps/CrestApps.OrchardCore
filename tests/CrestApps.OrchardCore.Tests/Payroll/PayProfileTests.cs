@@ -412,9 +412,14 @@ public sealed class PayProfileTests
             profile.Tipped = true;
             profile.TippedOccupationCodes = ["102", "000"];
             profile.ExemptFromFederalOvertime = true;
+            profile.FarmWorker = true;
+            profile.WithholdFromFirstPayment = true;
+            profile.UnemploymentJurisdiction = "US-NV";
+            profile.ExemptPrograms = ["US-FUTA"];
             profile.BackupWithholding = true;
             profile.LegalName = "Lee A. Park";
             profile.HomeAddress = new CrestApps.OrchardCore.Addresses.Models.Address { AddressLine1 = "1 Main St", City = "Springfield", Region = "IL", PostalCode = "62701", Country = "US" };
+            profile.Residences = [new PayrollResidence { Address = profile.HomeAddress }];
             profile.WorkSiteTeamId = "site1";
             profile.Elections = [new TaxElection { Jurisdiction = "US", EffectiveFrom = new DateOnly(2026, 1, 1), Values = new() { ["FilingStatus"] = "Single" }, EnteredBy = "admin", EnteredUtc = new DateTime(2026, 1, 2, 15, 0, 0, DateTimeKind.Utc) }];
             profile.Distribution = [new NetPayRow { Method = NetPayMethod.Check, Split = NetPaySplit.Remainder }];

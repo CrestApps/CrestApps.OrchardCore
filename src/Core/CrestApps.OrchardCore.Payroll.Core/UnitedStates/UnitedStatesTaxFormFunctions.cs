@@ -103,6 +103,18 @@ public sealed class UnitedStatesTaxFormFunctions : ITaxFormFunctionProvider
             ReturnType = _ => DataFieldType.Boolean,
             Invoke = (_, expression) => Futa(expression) is { } futa ? futa.Guessed.Count > 0 : null,
         };
+        yield return new ExpressionFunction
+        {
+            Name = "FILES944",
+            Category = Category,
+            Signature = "FILES944()",
+            Description = "True when the employer files Form 944 for the filing's year, in place of Form 941 each quarter, as its United States settings say.",
+            MinArguments = 0,
+            MaxArguments = 0,
+            ReturnType = _ => DataFieldType.Boolean,
+            Invoke = (_, expression) => TaxFormFormulaContext.Current(expression) is { } context
+                && TaxFormFormulaContext.DataOf<PayrollTaxFormData>(expression)?.Employer?.GetUnitedStatesSettings().Form944Years.Contains(context.Year) == true,
+        };
     }
 
     private static FutaWages Futa(ExpressionContext expression)

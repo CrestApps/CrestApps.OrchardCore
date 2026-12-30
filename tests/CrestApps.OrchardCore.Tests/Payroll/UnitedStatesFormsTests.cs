@@ -274,6 +274,7 @@ public sealed class UnitedStatesFormsTests
             Assert.Equal(fresh.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)), form.Fields.Select(field => (field.Number, field.Level, field.Label, field.Formula)));
             Assert.Equal(fresh.Values.Select(value => (value.Name, value.Year, value.Amount, value.Yearly)).Order(), form.Values.Select(value => (value.Name, value.Year, value.Amount, value.Yearly)).Order());
             Assert.Equal((fresh.Description, fresh.FilingInstructions, fresh.Checks.Count), (form.Description, form.FilingInstructions, form.Checks.Count));
+            Assert.Equal(fresh.GetPayrollSettings().Workers, form.GetPayrollSettings().Workers);
         });
 
         var box1 = w2.Fields.Single(field => field.Number == "1");
@@ -330,6 +331,12 @@ public sealed class UnitedStatesFormsTests
                     form["Checks"] = new JsonArray();
                 }
 
+                if (upgrade.Configure is not null)
+                {
+                    form["Properties"]!["PayrollTaxFormSettings"]!["Workers"] = "Employees";
+                }
+
+                form["Description"] = upgrade.Description ?? form["Description"]!.GetValue<string>();
                 form.Remove("FilingInstructions");
                 form.Remove("FilingUrl");
             }

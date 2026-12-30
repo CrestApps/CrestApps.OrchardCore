@@ -115,7 +115,36 @@ A state that owes the federal unemployment fund raises the federal unemployment 
 - Lines 9 and 10 depend on the wages your states excluded and on when you paid them. Work them out with the form's instructions and type them on the draft.
 - Lines 16a to 17, the liability of each quarter, are filled only when line 12 is over 500.
 
+### When each day's taxes were owed: Schedule B, Forms 943-A and 945-A
+
+Prepare Form 941, 943, 944 or 945 and the filing shows, under its boxes, when the taxes were owed:
+
+- An employer whose US registration has the **Semi-weekly** deposit schedule gets each pay day with its amount and the total of each month: Schedule B of Form 941, Form 943-A of Form 943 and Form 945-A of Forms 944 and 945. Attach it to the return.
+- A **Monthly** one gets the total of each month, for the lines of the return itself, such as line 16 of Form 941.
+- A return whose taxes are under 2,500 needs neither.
+
+If a month's taxes reach 100,000, the employer becomes a semi-weekly depositor from the next day. The filing then lists the days and tells you to change the registration. The total has to equal the return's own total; when an amount you typed makes them differ, the filing says so.
+
+### Form 943 for farm workers
+
+Someone who does farm work is reported on the yearly Form 943, not on Form 941. On their pay profile, under **United States tax forms**, check **Farm worker**. Their taxes then have their own row on **Tax liabilities**, and you record their deposits under **Withholding of farm workers**. Set it before the year's first filing, because it applies to every statement of the year.
+
+Farm workers are on Forms W-2 with everyone else. When you send them in, the ones reported on Form 943 need their own Form W-3, with the box *943* checked.
+
+### Form 944 instead of Form 941
+
+A small employer files Form 944 once a year only when the Internal Revenue Service told it to in writing. On the employer, fill in **Years filing Form 944**. Those years are then prepared as Form 944, and the filing says so if you prepare the other form by mistake. The next year you leave out goes back to Form 941.
+
 To correct a filed form, open it and choose **Amend**: a new draft that says *Corrects the filing of* the period, with a link to the filing, is prepared from the statements as they are now. File it and mark it as filed: only then is the first filing marked **Amended**, and the list tags the correction **Amendment**.
+
+For three United States forms the amendment also shows the correction form to send, with only what changed since the filing it corrects:
+
+| You amend | It shows | With |
+| --- | --- | --- |
+| Forms W-2 and W-3 | **Form W-2c** for each person with a change, and the totals of **Form W-3c** | What was reported and what is right, for each changed box, name, social security number, state and city. An amount that is now nothing is *-0-*. Only these people are told, and their PDF is the Form W-2c. |
+| Form 941 | **Form 941-X** | Columns 1 to 4 of each changed line: the correct amount, the one reported, the difference and the tax on it. |
+
+Someone who had no Form W-2 in the first filing needs an original one, not a Form W-2c: the amendment names them. On Form 941-X you choose yourself between the adjustment and the claim process, enter the day you found the error, and explain it. If you change only the first digits of a social security number, the amendment can't see it, because a filing keeps only the last four: write that Form W-2c by hand.
 
 Here is how a form is amended:
 
