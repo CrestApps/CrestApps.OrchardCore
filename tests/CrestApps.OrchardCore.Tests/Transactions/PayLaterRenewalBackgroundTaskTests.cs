@@ -252,24 +252,132 @@ public sealed class PayLaterRenewalBackgroundTaskTests
         Assert.Null(balance.BecameOverdueUtc);
     }
 
-    // Resumes a paused Pay Later subscription through the real lifecycle service and its schedule handler.
-    private static async Task<SubscriptionManager> ResumeAsync(FakeTransactionStore store, int cyclesBilled, DateTime periodEndUtc)
+    /// <summary>
+    /// A subscription restored three months after it expired was invoiced for each of those months, every invoice overdue at
+    /// once. Only the period that starts on the day it is restored is invoiced, whether or not the sweep had stopped its
+    /// schedule yet.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DoWorkAsync_AfterARestore_InvoicesOnlyThePeriodThatStartsWhenItIsRestored(bool stopped)
     {
+        // Arrange
+        var store = new FakeTransactionStore();
+        var paid = CreateRecurringTransaction(periodEndUtc: _now.AddMonths(-3));
+        paid.Recurrence.Canceled = stopped;
+        await store.CreateAsync(paid, TestContext.Current.CancellationToken);
+
+        var manager = await ResumeAsync(store, cyclesBilled: 1, periodEndUtc: _now.AddMonths(-3), status: SubscriptionStatus.Expired);
+        var (task, services) = CreateTask(store, filter: new SubscriptionTransactionRenewalFilter(manager), now: _now.AddHours(1));
+
+        // Act
+        for (var sweep = 0; sweep < 5; sweep++)
+        {
+            await task.DoWorkAsync(services, TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        var next = Assert.Single(store.Transactions, transaction => transaction.ItemId != "transaction-1");
+        Assert.Equal(_now, next.Recurrence.PeriodStartUtc);
+        Assert.Equal(2, next.Recurrence.CycleNumber);
+        Assert.True(next.DueUtc > _now);
+
+        var subscription = await manager.FindByIdAsync("subscription-1", TestContext.Current.CancellationToken);
+        Assert.Equal(1, subscription.CyclesBilled);
+        Assert.Equal(_now, subscription.NextBillingUtc);
+    }
+
+    /// <summary>
+    /// An invoice made during the grace period bills a cycle the subscription hasn't counted. The subscription follows it when
+    /// it is restored: a period already invoiced isn't billed again, and a fixed term gets no cycle too many.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.Expired, 10, 10)]
+    [InlineData(SubscriptionStatus.Expired, -40, 0)]
+    [InlineData(SubscriptionStatus.Paused, 10, 10)]
+    [InlineData(SubscriptionStatus.Paused, -40, 0)]
+    public async Task Restoring_FollowsTheCycleInvoicedDuringTheGracePeriod(SubscriptionStatus status, int invoicedPeriodEndDays, int expectedNextBillingDays)
+    {
+        // Arrange
+        var invoicedEnd = _now.AddDays(invoicedPeriodEndDays);
+        var store = new FakeTransactionStore();
+        var second = CreateRecurringTransaction(periodEndUtc: invoicedEnd);
+        second.ObligationId = "ob-1:cycle-2";
+        second.Recurrence.CycleNumber = 2;
+        second.Recurrence.Canceled = status == SubscriptionStatus.Expired;
+        await store.CreateAsync(second, TestContext.Current.CancellationToken);
+
+        // Act
+        var manager = await ResumeAsync(store, cyclesBilled: 1, periodEndUtc: second.Recurrence.PeriodStartUtc, status);
+
+        // Assert
+        var subscription = await manager.FindByIdAsync("subscription-1", TestContext.Current.CancellationToken);
+        Assert.Equal(2, subscription.CyclesBilled);
+        Assert.Equal(second.Recurrence.PeriodStartUtc, subscription.CurrentPeriodStartUtc);
+        Assert.Equal(_now.AddDays(expectedNextBillingDays), subscription.CurrentPeriodEndUtc);
+        Assert.Equal(_now.AddDays(expectedNextBillingDays), subscription.NextBillingUtc);
+        Assert.Equal(_now.AddDays(expectedNextBillingDays), second.Recurrence.GetNextCycleUtc());
+        Assert.Equal(expectedNextBillingDays > 0, subscription.Events[^1].Type == SubscriptionEventType.Changed);
+    }
+
+    /// <summary>
+    /// A subscription can expire during its trial, when a fee bought with it stays unpaid. Its first period starts on the day
+    /// it is restored when the trial is over by then, and at the end of the trial otherwise.
+    /// </summary>
+    [Theory]
+    [InlineData(-6, 0)]
+    [InlineData(20, 20)]
+    public async Task Restoring_ASubscriptionThatExpiredDuringItsTrial_StartsItsFirstPeriodWithItsFirstBalance(int trialEndDays, int expectedDays)
+    {
+        // Arrange
+        var trialEnd = _now.AddDays(trialEndDays);
+        var store = new FakeTransactionStore();
+        var first = CreateRecurringTransaction(periodEndUtc: trialEnd.AddMonths(1));
+        first.Recurrence.PeriodStartUtc = trialEnd;
+        await store.CreateAsync(first, TestContext.Current.CancellationToken);
+
+        // Act
+        var manager = await ResumeAsync(store, cyclesBilled: 0, periodEndUtc: trialEnd, SubscriptionStatus.Expired, subscription =>
+        {
+            subscription.TrialEndsUtc = trialEnd;
+            subscription.CurrentPeriodStartUtc = trialEnd.AddDays(-14);
+            subscription.CurrentPeriodEndUtc = trialEnd.AddDays(-4);
+        });
+
+        // Assert
+        var subscription = await manager.FindByIdAsync("subscription-1", TestContext.Current.CancellationToken);
+        Assert.Equal(0, subscription.CyclesBilled);
+        Assert.Equal(_now.AddDays(expectedDays), subscription.NextBillingUtc);
+        Assert.Equal(_now.AddDays(expectedDays), first.Recurrence.PeriodStartUtc);
+    }
+
+    // Resumes a Pay Later subscription through the real lifecycle service and its schedule handler.
+    private static async Task<SubscriptionManager> ResumeAsync(
+        FakeTransactionStore store,
+        int cyclesBilled,
+        DateTime periodEndUtc,
+        SubscriptionStatus status = SubscriptionStatus.Paused,
+        Action<Subscription> configure = null)
+    {
+        var subscription = new Subscription
+        {
+            ItemId = "subscription-1",
+            CheckoutSessionId = "session-1",
+            ObligationId = "ob-1",
+            ProviderKey = PayLaterCheckoutPaymentProvider.ProcessorKey,
+            BilledOffline = true,
+            Status = status,
+            BillingDuration = 1,
+            DurationType = DurationType.Month,
+            CyclesBilled = cyclesBilled,
+            CurrentPeriodStartUtc = periodEndUtc.AddMonths(-1),
+            CurrentPeriodEndUtc = periodEndUtc,
+        };
+        configure?.Invoke(subscription);
+
         var manager = new SubscriptionManager(
-            new InMemorySubscriptionStore(new Subscription
-            {
-                ItemId = "subscription-1",
-                CheckoutSessionId = "session-1",
-                ObligationId = "ob-1",
-                ProviderKey = PayLaterCheckoutPaymentProvider.ProcessorKey,
-                BilledOffline = true,
-                Status = SubscriptionStatus.Paused,
-                BillingDuration = 1,
-                DurationType = DurationType.Month,
-                CyclesBilled = cyclesBilled,
-                CurrentPeriodStartUtc = periodEndUtc.AddMonths(-1),
-                CurrentPeriodEndUtc = periodEndUtc,
-            }),
+            new InMemorySubscriptionStore(subscription),
             [],
             NullLogger<CatalogManager<Subscription>>.Instance);
         var providers = new FakePaymentProviderResolver(PayLaterCheckoutPaymentProvider.ProcessorKey);
@@ -278,7 +386,7 @@ public sealed class PayLaterRenewalBackgroundTaskTests
             new LocalLock(NullLogger<LocalLock>.Instance),
             SiteServiceFactory.Create(new SubscriptionSettings()),
             new TestClock(_now),
-            [new SubscriptionRestoredScheduleHandler(store, TransactionManagerFactory.Create(store), providers, new TestClock(_now))],
+            [new SubscriptionRestoredScheduleHandler(store, TransactionManagerFactory.Create(store), manager, providers, new TestClock(_now))],
             NullLogger<DefaultSubscriptionLifecycleService>.Instance,
             providers);
 

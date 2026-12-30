@@ -95,6 +95,8 @@ public sealed class SubscriptionRestoredScheduleHandlerTests
             ObligationId = "plan",
             ProviderKey = "PayLater",
             ProviderSubscriptionId = "pay_later_ref_1",
+            CyclesBilled = 2,
+            CurrentPeriodEndUtc = _now.AddDays(1),
             Status = status,
         };
 
@@ -104,6 +106,6 @@ public sealed class SubscriptionRestoredScheduleHandlerTests
         store.Setup(value => value.GetByCheckoutSessionAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(transactions);
         var manager = new Mock<ITransactionManager>();
 
-        return (new SubscriptionRestoredScheduleHandler(store.Object, manager.Object, new FakePaymentProviderResolver("PayLater"), new TestClock(_now)), manager);
+        return (new SubscriptionRestoredScheduleHandler(store.Object, manager.Object, new Mock<ISubscriptionManager>().Object, new FakePaymentProviderResolver("PayLater"), new TestClock(_now)), manager);
     }
 }

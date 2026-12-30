@@ -20,7 +20,7 @@ public sealed class TransactionsStartup : StartupBase
         // A subscription that ends before its first payment has its unpaid first transaction canceled, so nobody pays for nothing.
         services.AddScoped<ISubscriptionLifecycleHandler, SubscriptionFirstCycleCancellationHandler>();
 
-        // One restored after it expired is invoiced again: the renewal sweep had stopped its schedule for good.
+        // One restored after it expired is invoiced again from that day: the renewal sweep had stopped its schedule for good.
         services.AddScoped<ISubscriptionLifecycleHandler, SubscriptionRestoredScheduleHandler>();
     }
 }

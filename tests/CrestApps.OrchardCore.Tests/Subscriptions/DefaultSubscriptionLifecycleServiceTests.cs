@@ -372,6 +372,31 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
     }
 
     /// <summary>
+    /// The time a subscription was expired is not billed: one whose period is over starts the next on the day it is restored.
+    /// </summary>
+    [Fact]
+    public async Task ResumeAsync_AnExpiredSubscriptionWhosePeriodIsOver_StartsItsNextPeriodNow()
+    {
+        // Arrange
+        var seed = CreateSubscription();
+        seed.ProviderKey = "PayLater";
+        seed.Status = SubscriptionStatus.Expired;
+        seed.CurrentPeriodStartUtc = _now.AddMonths(-4);
+        seed.CurrentPeriodEndUtc = _now.AddMonths(-4).AddDays(7);
+        seed.NextBillingUtc = null;
+        var (service, _) = CreateService(seed);
+
+        // Act
+        var subscription = await service.ResumeAsync("sub-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(SubscriptionStatus.Active, subscription.Status);
+        Assert.Equal(_now, subscription.CurrentPeriodEndUtc);
+        Assert.Equal(_now, subscription.NextBillingUtc);
+        Assert.Equal(1, subscription.CyclesBilled);
+    }
+
+    /// <summary>
     /// A subscription that billed every cycle it was sold for has nothing left to bill, so restoring it once its last
     /// period is over gave it away. While that period runs, a late payment still brings it back, and the sweep ends it after.
     /// </summary>
