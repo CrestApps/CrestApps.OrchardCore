@@ -46,6 +46,11 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Sessions;
 /// and goes on once they signed in again on another tab. An agent is offline to routing in the meantime, and a
 /// technician's changes wait on the device.
 /// </summary>
+/// <remarks>
+/// These journeys wait for almost half an hour of real idle time. Each has a tenant, and so a database, of its own, so they
+/// are a collection of their own that runs beside the journeys of the shared tenant.
+/// </remarks>
+[Collection(nameof(SessionEndJourneyTests))]
 public sealed class SessionEndJourneyTests
 {
     private const string Notice = "[data-session-notice-region]";

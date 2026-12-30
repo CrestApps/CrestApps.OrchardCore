@@ -13,7 +13,8 @@ using OrchardCore.Themes.Services;
 
 [assembly: AssemblyFixture(typeof(SiteFixture))]
 
-// The journeys share one site on SQLite, which has a single writer, so the classes run one after another.
+// The journeys share one site on SQLite, which has a single writer, so the classes run one after another. A class whose
+// journeys all have tenants of their own can name a collection of its own, which runs beside them.
 [assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
 
 namespace CrestApps.OrchardCore.PlaywrightTests.Infrastructure;

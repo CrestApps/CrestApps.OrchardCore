@@ -131,9 +131,11 @@ public sealed class ArticleLifecycleJourneyTests
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
 
+    // The list starts with the oldest requests, ten to a page, and other journeys leave theirs on the shared site, so only the
+    // articles' are listed.
     private static async Task OpenRequestAsync(SitePage page, string title)
     {
-        await page.GotoAsync("Admin/approvals");
+        await page.GotoAsync($"Admin/approvals?Type={KnowledgeLifecycleConstants.ApprovalType}");
         await page.Page.GetByRole(AriaRole.Link, new PageGetByRoleOptions { Name = title }).First.ClickAsync();
         await page.Page.WaitForURLAsync(url => url.Contains("/approvals/decide/", StringComparison.OrdinalIgnoreCase));
     }
