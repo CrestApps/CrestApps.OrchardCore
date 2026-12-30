@@ -1,0 +1,302 @@
+{
+  "jurisdiction": "US-CA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ca-de44-2027",
+      "agency": "California Employment Development Department",
+      "title": "DE 44, California Employer's Guide",
+      "edition": "2027 (Rev. 53, 1-27)",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de44.pdf",
+      "sha256": "40c0b9c7526fd732bec3c2cef5d6451533bc8489ceb4191e7a4ebc561cbb4bf0",
+      "fetched": "2026-12-29",
+      "pages": 132,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ca-de9adj-2023",
+      "agency": "California Employment Development Department",
+      "title": "DE 9ADJ, Quarterly Contribution and Wage Adjustment Form",
+      "edition": "Rev. 4 (1-23)",
+      "url": "https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de9adj.pdf",
+      "sha256": "ae551c86ff6f48bf1332a40fa03f426a507cd5d6439adfd742a32d4f91022af1",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ca-de9adji",
+      "agency": "California Employment Development Department",
+      "title": "DE 9ADJ-I, Instructions for Completing the Quarterly Contribution and Wage Adjustment Form",
+      "edition": null,
+      "url": "https://edd.ca.gov/pdf_pub_ctr/de9adji.pdf",
+      "sha256": "6fba888c9b303fa71378aa6d406c241f10142395ae9d64c6470a4eeccbd17d85",
+      "fetched": "2026-12-30",
+      "pages": 5,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "DE 9",
+      "title": "Quarterly Contribution Return and Report of Wages",
+      "kind": "combined",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every active employer, even without wages in the quarter",
+      "dueDate": {
+        "rule": "Due on the first day of the month after the quarter; late when not filed by the last day of that month (the next business day on a weekend or holiday)",
+        "dates": {
+          "2027Q1": "2027-04-30",
+          "2027Q2": "2027-08-02",
+          "2027Q3": "2027-11-01",
+          "2027Q4": "2028-01-31"
+        }
+      },
+      "electronic": "Required ($50 penalty for paper)",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [
+        "The adjustment form DE 9ADJ follows these amounts: A total subject wages; B UI taxable wages; C SDI taxable wages; D employer's UI contributions (UI rate x B); E employment training tax (ETT rate x B); F SDI withheld (SDI rate x C); G PIT withheld; H subtotal D + E + F + G (2022 guide p. 73). Those are the letters of the DE 9ADJ, not of the DE 9"
+      ],
+      "gaps": [
+        "The lines of the DE 9 itself are not in the guide any more, and https://edd.ca.gov/siteassets/files/pdf_pub_ctr/de9.pdf now leads to a video. A person can see them in e-Services for Business"
+      ],
+      "cites": [
+        {
+          "source": "us-ca-de44-2027",
+          "page": 73,
+          "what": "who, due and delinquent dates"
+        },
+        {
+          "source": "us-ca-de44-2027",
+          "page": 15,
+          "what": "calendar"
+        },
+        {
+          "source": "us-ca-de9adji",
+          "page": 1,
+          "what": "line J of the DE 9"
+        }
+      ]
+    },
+    {
+      "form": "DE 9C",
+      "title": "Quarterly Contribution Return and Report of Wages (Continuation)",
+      "kind": "combined",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every active employer",
+      "dueDate": {
+        "rule": "As the DE 9",
+        "dates": {
+          "2027Q1": "2027-04-30",
+          "2027Q2": "2027-08-02",
+          "2027Q3": "2027-11-01",
+          "2027Q4": "2028-01-31"
+        }
+      },
+      "electronic": "Required ($20 penalty for each employee on paper)",
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [
+        "Holds, for each employee: name, SSN, total subject wages, PIT wages, PIT withheld. The record layout is in wage-file.json"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ca-de44-2027",
+          "page": 74,
+          "what": "who, due dates, content"
+        }
+      ]
+    },
+    {
+      "form": "DE 9ADJ",
+      "title": "Quarterly Contribution and Wage Adjustment Form",
+      "kind": "combined",
+      "edition": "Rev. 4 (1-23)",
+      "period": "when a DE 9 or DE 9C is corrected",
+      "whoFiles": "Employers that correct a filed report",
+      "dueDate": {
+        "rule": "Not a periodic return",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Total subject wages",
+          "enter": "Every line has the amounts as reported, as they should have been, and the difference",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "UI taxable wages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "SDI taxable wages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Employer UI contributions",
+          "enter": "",
+          "calculation": "UI rate x line B",
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Employment Training Tax",
+          "enter": "",
+          "calculation": "ETT rate x line B",
+          "page": 1
+        },
+        {
+          "number": "F",
+          "label": "SDI Withheld",
+          "enter": "Includes Paid Family Leave",
+          "calculation": "SDI rate x line C",
+          "page": 1
+        },
+        {
+          "number": "G",
+          "label": "California PIT withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "H",
+          "label": "Subtotal",
+          "enter": "",
+          "calculation": "Line D + E + F + G",
+          "page": 1
+        },
+        {
+          "number": "I",
+          "label": "Erroneous SDI deductions not refunded",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "J",
+          "label": "Less contributions and withholdings paid for the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "K",
+          "label": "Total Taxes Due or Overpaid",
+          "enter": "If a balance is due, also L, M and N",
+          "calculation": "Line H column 2 (as it should have been) + line I - line J",
+          "page": 1
+        },
+        {
+          "number": "L",
+          "label": "Penalty",
+          "enter": "Only when a balance is due",
+          "calculation": "15% of line K",
+          "page": 1
+        },
+        {
+          "number": "M",
+          "label": "Interest",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "N",
+          "label": "Total Due",
+          "enter": "",
+          "calculation": "Line K + line L + line M",
+          "page": 1
+        },
+        {
+          "number": "O",
+          "label": "SDI and PIT overpayments",
+          "enter": "For a credit of SDI or PIT: was it withheld from the wages, was it refunded to the employee, was the correct PIT on the Form W-2: yes or no",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A1",
+          "label": "Grand totals",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "A2",
+          "label": "Number of employees of each month",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "A3",
+          "label": "Total number of wage lines for all employees for the quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "B",
+          "label": "Wage Plan Code Corrections for All Employees",
+          "enter": "Number of employees, prior and correct plan code; blank when not all codes change",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "C1 to C6",
+          "label": "SSN, employee name, total subject wages, PIT wages, PIT withheld, plan code",
+          "enter": "As they should have been reported; only the wage lines to correct; 0.00 to remove an employee; no negative amounts",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "C7 to C9",
+          "label": "Previously reported name, SSN, plan code",
+          "enter": "Only for a correction of the name, SSN or plan code",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "A refund must be claimed within 3 years of the last timely date of the quarter, 6 months after an assessment becomes final, or 60 days from the overpayment, whichever is later [p. 1]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-ca-de9adj-2023",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-ca-de9adj-2023",
+          "page": 2,
+          "what": "wage lines"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "DE 88 (deposits) not copied",
+    "There is no yearly reconciliation: the fourth DE 9 and DE 9C end the year"
+  ]
+}

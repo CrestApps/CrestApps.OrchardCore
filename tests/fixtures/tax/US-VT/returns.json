@@ -1,0 +1,545 @@
+{
+  "jurisdiction": "US-VT",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-vt-c101-2017-10",
+      "agency": "Vermont Department of Labor",
+      "title": "C-101, Employer's Quarterly Wage and Contribution Report, with instructions",
+      "edition": "C-101 (10/17)",
+      "url": "https://labor.vermont.gov/sites/labor/files/doc_library/C-101-Form-and-Instructions_0.pdf",
+      "sha256": "e470b88b1adbde0245ee14a5c7cb5148b85eb552f2da59a0cfe897971349e037",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-vt-wht434",
+      "agency": "Vermont Department of Taxes",
+      "title": "Form WHT-434, Annual Withholding Reconciliation",
+      "edition": "Rev. 12/20",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/WHT-434.pdf",
+      "sha256": "43a8acef9808965859e0bc0bd97322d53277fa9b8e985014bc0f6c83b3f4b8c8",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-vt-wht436-2025",
+      "agency": "Vermont Department of Taxes",
+      "title": "WHT-436, Quarterly Withholding Reconciliation",
+      "edition": "Rev. 10/25",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/WHT-436-2025.pdf",
+      "sha256": "279e702dedd9f62dec5eeef76dc5851dfedffd14dbccea2fb5d0ad7f5867a02a",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-vt-wht436-instr",
+      "agency": "Vermont Department of Taxes",
+      "title": "Form WHT-436 Instructions",
+      "edition": "Rev. 06/24",
+      "url": "https://tax.vermont.gov/sites/tax/files/documents/WHT-436%20Instr.pdf",
+      "sha256": "b7f9e3cdaf2aa89be8a729df5a59534d7fe5089538cefe33a47d28973f208618",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "WHT-434",
+      "title": "Annual Withholding Reconciliation",
+      "kind": "reconciliation",
+      "edition": "Rev. 12/20",
+      "period": "yearly",
+      "whoFiles": "Every employer with a Vermont withholding account, with the W-2s and 1099s",
+      "dueDate": {
+        "rule": "The last day of January",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Account closed",
+          "enter": "Date",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Third-party sick pay",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Aggregate cost of employer-sponsored health coverage",
+          "enter": "From the W-2s",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1",
+          "label": "Number of W-2s",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Vermont wages",
+          "enter": "Total of the W-2s",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Vermont tax withheld on the W-2s",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Number of 1099s",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Nonwage payments",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Vermont tax withheld on the 1099s",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Total Vermont tax withheld",
+          "enter": "",
+          "calculation": "Line 3 + line 6",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-vt-wht434",
+          "page": 1,
+          "what": "form"
+        }
+      ]
+    },
+    {
+      "form": "WHT-436",
+      "title": "Quarterly Withholding Reconciliation and Required Contributions",
+      "kind": "combined",
+      "edition": "Rev. 10/25; its table has the health care premium up to December 31, 2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer with an account, for every quarter, even without tax",
+      "dueDate": {
+        "rule": "April 25, July 25, October 25 and January 25; the next business day on a weekend or holiday",
+        "dates": {
+          "2026Q1": "2026-04-27",
+          "2026Q2": "2026-07-27",
+          "2026Q3": "2026-10-26",
+          "2026Q4": "2027-01-25"
+        }
+      },
+      "electronic": "myVTax; required for semi-weekly payers",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Number of employees as of the last day of this quarter",
+          "enter": "Full-time and part-time; required",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "1",
+          "label": "Total Vermont wages paid this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Total Vermont tax withheld from wages this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Total nonwage payments subject to withholding this quarter",
+          "enter": "Pensions, annuities and the like",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Total Vermont tax withheld from nonwage payments this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Total Vermont tax withheld this quarter",
+          "enter": "",
+          "calculation": "Line 2 + line 4",
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "No Child Care Contribution is due",
+          "enter": "Box",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Total wages subject to Child Care Contribution",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Child Care Contributions due",
+          "enter": "",
+          "calculation": "Line 7 x 0.0044",
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Amount of Child Care Contributions contributed by employees",
+          "enter": "At most 25% of the contribution",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "No Health Care Contribution is due",
+          "enter": "Box",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Adjusted Uncovered FTE",
+          "enter": "Form HC-1, line D",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12",
+          "label": "Total Health Care Contributions Due",
+          "enter": "Form HC-1, line E",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "13",
+          "label": "Total due",
+          "enter": "",
+          "calculation": "Line 5 + 8 + 12",
+          "page": 2
+        },
+        {
+          "number": "14",
+          "label": "Vermont withholding tax and contributions already paid this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "15",
+          "label": "Refund",
+          "enter": "When line 14 is more than line 13",
+          "calculation": "Line 14 - line 13",
+          "page": 2
+        },
+        {
+          "number": "16",
+          "label": "TOTAL Withholding Tax, Child Care Contributions, and Health Care Contributions Due",
+          "enter": "When line 13 is more than line 14",
+          "calculation": "Line 13 - line 14",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Monthly payers pay by the 25th of the next month, semi-weekly payers electronically [instructions p. 1]"
+      ],
+      "gaps": [
+        "The dates for 2026 follow from the weekend rule; the form prints the 25th only"
+      ],
+      "cites": [
+        {
+          "source": "us-vt-wht436-2025",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-vt-wht436-instr",
+          "page": 1,
+          "what": "who and when"
+        },
+        {
+          "source": "us-vt-wht436-instr",
+          "page": 2,
+          "what": "parts I to V"
+        }
+      ]
+    },
+    {
+      "form": "HC-1",
+      "title": "Health Care Contributions Worksheet",
+      "kind": "combined",
+      "edition": "Rev. 10/25",
+      "period": "quarterly; kept three years, not sent",
+      "whoFiles": "Employers with 5 or more full-time equivalent employees aged 18 or older in the previous quarter",
+      "dueDate": {
+        "rule": "With Form WHT-436",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Section 1",
+          "label": "Total hours worked by all employees",
+          "enter": "Employers that pay no part of any health care coverage",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Section 2, 1",
+          "label": "Hours of employees offered coverage who did not accept and have no other coverage, or have Medicaid",
+          "enter": "Also full-time employees with individual coverage through the exchange",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Section 2, 2",
+          "label": "Hours of employees not eligible for the coverage offered",
+          "enter": "Seasonal and part-time employees can be left out under conditions",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A",
+          "label": "Total hours",
+          "enter": "Round down",
+          "calculation": "Section 1, or Section 2 lines 1 + 2",
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Unadjusted FTE count",
+          "enter": "Round down",
+          "calculation": "Line A / 520",
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Number of exempted FTEs",
+          "enter": "4",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Adjusted and reportable FTE count",
+          "enter": "0 when negative",
+          "calculation": "Line B - line C",
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Quarterly Health Care Contribution",
+          "enter": "$301.99 per FTE for the quarters of 2026; $296.89 in 2025",
+          "calculation": "Line D x the premium",
+          "page": 1
+        }
+      ],
+      "rules": [
+        "At most 520 hours for one employee in a quarter"
+      ],
+      "gaps": [
+        "The labels of sections 1 and 2 are shortened"
+      ],
+      "cites": [
+        {
+          "source": "us-vt-wht436-2025",
+          "page": 1,
+          "what": "worksheet"
+        }
+      ]
+    },
+    {
+      "form": "C-101",
+      "title": "Employer's Quarterly Wage and Contribution Report",
+      "kind": "unemployment",
+      "edition": "C-101 (10/17)",
+      "period": "quarterly",
+      "whoFiles": "Every employer",
+      "dueDate": {
+        "rule": "A field of the form; the next business day on a weekend or legal holiday",
+        "dates": null
+      },
+      "electronic": "Mandatory for all employers",
+      "linesFrom": "The instructions",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "2",
+          "label": "Employee's name",
+          "enter": "Last name, full first name, middle initial",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "3",
+          "label": "Total gross wages paid this quarter",
+          "enter": "Before deductions, with 401(k) contributions and cafeteria plan benefits; no negative wages",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "4",
+          "label": "H/S",
+          "enter": "Hourly or salaried",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "5",
+          "label": "Hourly rate",
+          "enter": "The predominant rate; skipped for salaried workers",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "6",
+          "label": "Gender",
+          "enter": "F or M",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "7",
+          "label": "Page number and total wages this page",
+          "enter": "",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "8",
+          "label": "Number of workers",
+          "enter": "For each month, in the payroll period which includes the 12th; zero when none",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "9",
+          "label": "Change in the business name or ownership, or no employees any more",
+          "enter": "Boxes",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "10",
+          "label": "Total gross wages paid to all employees",
+          "enter": "",
+          "calculation": "The sum of all pages",
+          "page": 3
+        },
+        {
+          "number": "11",
+          "label": "Total excess wages paid this quarter",
+          "enter": "Above the yearly taxable wage base per employee",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "12",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "Item 10 - item 11",
+          "page": 3
+        },
+        {
+          "number": "13",
+          "label": "Contribution due",
+          "enter": "",
+          "calculation": "Item 12 x your rate",
+          "page": 3
+        },
+        {
+          "number": "14",
+          "label": "Credit amount",
+          "enter": "As printed on the form",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "15",
+          "label": "Total due",
+          "enter": "0 when item 14 is more than item 13",
+          "calculation": "Item 13 - item 14",
+          "page": 3
+        }
+      ],
+      "rules": [
+        "Non-profit or governmental reimbursable employers leave out items 11 to 15 [p. 3]"
+      ],
+      "gaps": [
+        "The edition of 2017 is the one the department offers; the upload of 2026 asks for the hours worked and not for the hourly rate (see wage-file.json)"
+      ],
+      "cites": [
+        {
+          "source": "us-vt-c101-2017-10",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-vt-c101-2017-10",
+          "page": 2,
+          "what": "filing"
+        },
+        {
+          "source": "us-vt-c101-2017-10",
+          "page": 3,
+          "what": "items"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

@@ -12,8 +12,8 @@ using OrchardCore.Mvc.ModelBinding;
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
 /// <summary>
-/// What the federal forms need to know of an employer, with United States Payroll Filings on: the years it files Form
-/// 944 in place of Form 941.
+/// What the federal forms and the states' wage files need to know of an employer, with United States Payroll Filings on:
+/// the years it files Form 944 in place of Form 941, its industry code and its Texas county.
 /// </summary>
 internal sealed class EmployerUnitedStatesDisplayDriver : DisplayDriver<Employer>
 {
@@ -29,7 +29,12 @@ internal sealed class EmployerUnitedStatesDisplayDriver : DisplayDriver<Employer
     public override IDisplayResult Edit(Employer employer, BuildEditorContext context)
         => Initialize<EmployerUnitedStatesViewModel>("EmployerUnitedStates_Edit", model =>
         {
-            model.Form944Years = string.Join(", ", employer.GetUnitedStatesSettings().Form944Years.Select(year => year.ToString(CultureInfo.InvariantCulture)));
+            var settings = employer.GetUnitedStatesSettings();
+
+            model.Form944Years = string.Join(", ", settings.Form944Years.Select(year => year.ToString(CultureInfo.InvariantCulture)));
+            model.IndustryCode = settings.IndustryCode;
+            model.TexasCountyCode = settings.TexasCountyCode;
+            model.TexasEmployeesOutsideCounty = settings.TexasEmployeesOutsideCounty;
         }).Location(l => l.Zone("Content", "6").Card(_unitedStatesSource, "58"));
 
     public override async Task<IDisplayResult> UpdateAsync(Employer employer, UpdateEditorContext context)
@@ -56,6 +61,9 @@ internal sealed class EmployerUnitedStatesDisplayDriver : DisplayDriver<Employer
         var settings = employer.GetUnitedStatesSettings();
 
         settings.Form944Years = [.. years.Distinct().Order()];
+        settings.IndustryCode = string.IsNullOrWhiteSpace(model.IndustryCode) ? null : model.IndustryCode.Trim();
+        settings.TexasCountyCode = string.IsNullOrWhiteSpace(model.TexasCountyCode) ? null : model.TexasCountyCode.Trim();
+        settings.TexasEmployeesOutsideCounty = model.TexasEmployeesOutsideCounty;
         employer.Put(settings);
 
         return Edit(employer, context);

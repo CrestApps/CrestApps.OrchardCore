@@ -1,0 +1,678 @@
+{
+  "jurisdiction": "US-FL",
+  "status": "complete",
+  "gaps": [
+    "The document does not say how a line ends (carriage return, line feed).",
+    "The sample in the document is an image that its own text calls incomplete; the agency sends the text file by e-mail to people who ask (dorgta@floridarevenue.com).",
+    "Not stated: how a text field shorter than its length is filled. The sample shows text at the left followed by blanks.",
+    "The XML package for more than 20,000 employees was not read: https://floridarevenue.com/taxes/eservices/Pages/developerinfo.aspx"
+  ],
+  "pageNumbers": "PDF page numbers, not the numbers printed on the pages",
+  "sources": [
+    {
+      "id": "us-fl-rt-import-v7",
+      "agency": "Florida Department of Revenue",
+      "title": "Reemployment Tax Import File Specifications for Flat File Web Import",
+      "edition": "Version 7, July 2026",
+      "url": "https://floridarevenue.com/taxes/Documents/flRtImpSpecs.pdf",
+      "sha256": "3ed74cbe6855316c0a62a8aa5420890dbfb9d48a6ffa22496904e3456e24d0de",
+      "fetched": "2026-12-30",
+      "pages": 14,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-fl-rt-return-page",
+      "agency": "Florida Department of Revenue",
+      "title": "Reemployment Tax Return and Payment Information (web page)",
+      "edition": "Page read on 2026-12-30",
+      "url": "https://floridarevenue.com/taxes/taxesfees/Pages/rt_return_pay.aspx",
+      "sha256": "d1a39c2fa0c016997717b5f77c4f05ae989a75594d83750abb931351573a2eac",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "dueDates": {
+    "rule": "April 30, July 31, October 31 and January 31. The report is due on the first day of the month after the quarter and late when not sent by the last day of that month",
+    "source": "us-fl-rt-return-page",
+    "page": 1,
+    "note": "The page does not say what happens on a weekend. Electronic payment must be started by 5:00 p.m. Eastern time on the business day before."
+  },
+  "wages": {
+    "total": "Record 02, 48-58, the employee's gross wages in the quarter; record 01, 137-151, the employer's total [p. 5, 6]",
+    "excess": "Employer total only: record 01, 152-162 [p. 5]. Per employee it is not a field",
+    "taxable": "Record 02, 59-69 per employee and record 01, 163-177 for the employer [p. 6]",
+    "note": "Out-of-state wages are year to date: gross in 70-80, taxable in 81-91, the state in 92-93, FL when there are none and MU for several states [p. 6]"
+  },
+  "personWithoutWages": {
+    "leftOut": null,
+    "text": "Not stated. Record 02 is optional for Form RT-6, so a quarter without wages has records 00, 01, 03 and 99 [p. 4]."
+  },
+  "additions": {
+    "hours": false,
+    "weeks": false,
+    "occupationCode": false,
+    "county": false,
+    "plant": false,
+    "other": [
+      "Covered workers in each month of the quarter, in the pay period with the 12th (record 03) [p. 7]",
+      "Wages paid under a contract to an educational institution (record 02, 94-104) [p. 7]",
+      "Tax, interest, penalty and total due in the employer record (178-217) [p. 6]"
+    ]
+  },
+  "filing": [
+    "Electronic filing is required of an employer with 10 or more employees in any quarter of the state fiscal year before (July 1 to June 30); 25 dollars a report plus 1 dollar an employee up to 300 otherwise [web page]"
+  ],
+  "formats": [
+    {
+      "code": "FL-FLAT",
+      "name": "Flat file web import for Form RT-6 and Form RT-8A",
+      "kind": "fixedWidth",
+      "source": "us-fl-rt-import-v7",
+      "recordLength": null,
+      "recordLengthNote": "Every record type has its own length; a line that is shorter or longer is refused (error E000) [p. 9]",
+      "lineEnding": null,
+      "encoding": null,
+      "fileName": "A text file (.txt)",
+      "recordOrder": "00, 01, any number of 02, 03, 99. One employer in a file: records 00, 01, 03 and 99 occur once [p. 4, 9]",
+      "rules": [
+        "Amounts have two implied decimals: 12345 is 123.45. No decimal point [p. 4]",
+        "Numbers are padded with zeros at the left [p. 4]",
+        "None of these characters outside the e-mail address: ~ ! @ # $ % ^ & * ( ) _ - = ` { } [ ] \\ , . ; ‘ : “ < > ? [p. 4]",
+        "No hyphens in names [p. 6]",
+        "No blank lines and nothing after the trailer record [p. 9]",
+        "No amount may be negative [p. 5, 6]",
+        "Taxable wages = gross wages - excess wages; total tax due = tax + interest + penalty [error codes W135 and W140]",
+        "A file holds at most 20,000 employee records; more need the XML upload [p. 4, 9]",
+        "The filing quarter has a leading zero (01 to 04) [p. 5]"
+      ],
+      "records": [
+        {
+          "code": "00",
+          "name": "Header record",
+          "required": true,
+          "repeat": "one per file",
+          "length": 18,
+          "fields": [
+            {
+              "name": "Record Type",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": "00",
+              "text": "Must contain 00 (zero, zero) only.",
+              "page": 5
+            },
+            {
+              "name": "Submitter’s FEIN",
+              "start": 3,
+              "end": 11,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Federal Employer Identification Number. Cannot be a string of the same number.",
+              "page": 5
+            },
+            {
+              "name": "Employer RT #",
+              "start": 12,
+              "end": 18,
+              "length": 7,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Account number assigned by the State of Florida. Cannot be a string of the same number.",
+              "page": 5
+            }
+          ]
+        },
+        {
+          "code": "01",
+          "name": "Employer record",
+          "required": true,
+          "repeat": "one per file",
+          "length": 304,
+          "fields": [
+            {
+              "name": "Record Type",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": "01",
+              "text": "Must contain 01 (zero, one) only.",
+              "page": 5
+            },
+            {
+              "name": "Employer’s FEIN",
+              "start": 3,
+              "end": 11,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Federal Employer Identification Number. Cannot be a string of the same number.",
+              "page": 5
+            },
+            {
+              "name": "Employer RT #",
+              "start": 12,
+              "end": 18,
+              "length": 7,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Account number assigned by the State of Florida. Cannot be a string of the same number.",
+              "page": 5
+            },
+            {
+              "name": "Employer Name",
+              "start": 19,
+              "end": 75,
+              "length": 57,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Name of company.",
+              "page": 5
+            },
+            {
+              "name": "Mailing Address",
+              "start": 76,
+              "end": 97,
+              "length": 22,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Mailing address of company.",
+              "page": 5
+            },
+            {
+              "name": "City",
+              "start": 98,
+              "end": 119,
+              "length": 22,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "City in which company is located.",
+              "page": 5
+            },
+            {
+              "name": "State",
+              "start": 120,
+              "end": 121,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "State (abbreviated) in which company is located.",
+              "page": 5
+            },
+            {
+              "name": "Zip Code",
+              "start": 122,
+              "end": 130,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Location address. Must contain nine digits (ZIP+4). May be padded with 9s if the last four digits are not available.",
+              "page": 5
+            },
+            {
+              "name": "Filing Year",
+              "start": 131,
+              "end": 134,
+              "length": 4,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Tax year. Only current and prior filing quarters are accepted.",
+              "page": 5
+            },
+            {
+              "name": "Filing Quarter",
+              "start": 135,
+              "end": 136,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Filing quarter. Only current and prior filing quarters are accepted. Must contain a leading zero",
+              "page": 5
+            },
+            {
+              "name": "Gross Wages",
+              "start": 137,
+              "end": 151,
+              "length": 15,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Employer gross wages paid this quarter. Cannot be a negative amount.",
+              "page": 5
+            },
+            {
+              "name": "Excess Wages",
+              "start": 152,
+              "end": 162,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Wages exceed the taxable amount paid to each employee during the calendar year. Cannot be a negative amount.",
+              "page": 5
+            },
+            {
+              "name": "Taxable Wages",
+              "start": 163,
+              "end": 177,
+              "length": 15,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Wages subject to tax. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Tax Due",
+              "start": 178,
+              "end": 188,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "The total of taxable wages multiplied by the tax rate. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Interest Due",
+              "start": 189,
+              "end": 197,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Total amount of interest due. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Penalty Due",
+              "start": 198,
+              "end": 206,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Penalty due with return. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Total Tax Due",
+              "start": 207,
+              "end": 217,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "The sum of the tax due, interest, and penalty. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Contact Name",
+              "start": 218,
+              "end": 244,
+              "length": 27,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Individual who represents the company for this submission.",
+              "page": 6
+            },
+            {
+              "name": "Contact Phone #",
+              "start": 245,
+              "end": 254,
+              "length": 10,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Phone number for the individual representing the company.",
+              "page": 6
+            },
+            {
+              "name": "Contact Email",
+              "start": 255,
+              "end": 304,
+              "length": 50,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Email address for the individual representing the company.",
+              "page": 6
+            }
+          ]
+        },
+        {
+          "code": "02",
+          "name": "Employee/Social record",
+          "required": "Optional for Form RT-6, required for the correction Form RT-8A [p. 4]",
+          "repeat": "one per employee",
+          "length": 104,
+          "fields": [
+            {
+              "name": "Record Type",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": "02",
+              "text": "Must contain 02 (zero, two) only.",
+              "page": 6
+            },
+            {
+              "name": "Employee SSN",
+              "start": 3,
+              "end": 11,
+              "length": 9,
+              "type": "N",
+              "justify": null,
+              "fill": "zero",
+              "use": null,
+              "value": null,
+              "text": "Employee Social Security Number (SSN) must contain nine digits. Do not suppress leading zeroes. Every employee, regardless of age, is required to have a valid SSN. Please refer to “Note on Social Security Numbers” for the rules on valid Social Security Numbers.",
+              "page": 6
+            },
+            {
+              "name": "Employee First Name",
+              "start": 12,
+              "end": 26,
+              "length": 15,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "The employee’s first name. Dashes and hyphens should be excluded.",
+              "page": 6
+            },
+            {
+              "name": "Middle Initial",
+              "start": 27,
+              "end": 27,
+              "length": 1,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Employee’s middle initial.",
+              "page": 6
+            },
+            {
+              "name": "Employee Last Name",
+              "start": 28,
+              "end": 47,
+              "length": 20,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Employee’s last name. Dashes and hyphens should be excluded.",
+              "page": 6
+            },
+            {
+              "name": "Employee’s Gross Wages",
+              "start": 48,
+              "end": 58,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Total amount of wages earned during the quarter. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Taxable Wages",
+              "start": 59,
+              "end": 69,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Wage amount that is considered taxable. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Employee’s Out- of-State Gross Wages",
+              "start": 70,
+              "end": 80,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "The year-to-date gross wages earned in other states. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Out-of-State Taxable Wages",
+              "start": 81,
+              "end": 91,
+              "length": 11,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Year-to-date taxable wages earned in other states. Cannot be a negative amount.",
+              "page": 6
+            },
+            {
+              "name": "Tax State",
+              "start": 92,
+              "end": 93,
+              "length": 2,
+              "type": "A",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "State in which wages were earned. If no out-of-state wages were provided, use FL. If multiple states were provided, use “MU.”",
+              "page": 6
+            },
+            {
+              "name": "Employee’s Contracted to Educational Institutions Wages",
+              "start": 94,
+              "end": 104,
+              "length": 11,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Total wages paid under a contract to an educational institution. Cannot be a negative amount.",
+              "page": 7
+            }
+          ]
+        },
+        {
+          "code": "03",
+          "name": "Total record",
+          "required": true,
+          "repeat": "one per file",
+          "length": 23,
+          "fields": [
+            {
+              "name": "Record Type",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": "03",
+              "text": "Must contain 03 (zero, three) only.",
+              "page": 7
+            },
+            {
+              "name": "Covered Workers 1st Month",
+              "start": 3,
+              "end": 9,
+              "length": 7,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Total number of covered full- and part- time employees who performed services or received pay for this period including the 12th of each month.",
+              "page": 7
+            },
+            {
+              "name": "Covered Workers 2nd Month",
+              "start": 10,
+              "end": 16,
+              "length": 7,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Total number of covered full- and part- time employees who performed services or received pay for this period including the 12th of each month.",
+              "page": 7
+            },
+            {
+              "name": "Covered Workers 3rd Month",
+              "start": 17,
+              "end": 23,
+              "length": 7,
+              "type": "AN",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "Total number of covered full- and part- time employees who performed services or received pay for this period including the 12th of each month.",
+              "page": 7
+            }
+          ]
+        },
+        {
+          "code": "99",
+          "name": "Trailer record",
+          "required": true,
+          "repeat": "one per file",
+          "length": 10,
+          "fields": [
+            {
+              "name": "Record Type",
+              "start": 1,
+              "end": 2,
+              "length": 2,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": "99",
+              "text": "It must contain 99 (nine, nine) only.",
+              "page": 7
+            },
+            {
+              "name": "Submission Date",
+              "start": 3,
+              "end": 10,
+              "length": 8,
+              "type": "N",
+              "justify": null,
+              "fill": null,
+              "use": null,
+              "value": null,
+              "text": "The date the file is submitted in YYYYMMDD format.",
+              "page": 7
+            }
+          ]
+        }
+      ],
+      "samples": [
+        {
+          "page": 7,
+          "lines": [
+            "001234567891234567",
+            "9920170428"
+          ],
+          "note": "First and last line of the image in the document; the employer line is cut off in the image and the employee lines cannot be copied to the exact position."
+        }
+      ]
+    },
+    {
+      "code": "XML",
+      "name": "Reemployment Tax XML package (Direct File)",
+      "kind": "xml",
+      "source": "us-fl-rt-return-page",
+      "note": "Required for more than 20,000 employee records. Not read.",
+      "records": []
+    }
+  ]
+}

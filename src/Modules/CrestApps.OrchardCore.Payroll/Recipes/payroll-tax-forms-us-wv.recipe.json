@@ -1,0 +1,266 @@
+{
+  "name": "PayrollTaxFormsUSWV",
+  "displayName": "Payroll tax forms: West Virginia",
+  "description": "Adds the payroll returns of West Virginia to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-WV-IT101Q",
+          "DisplayName": "West Virginia Form WV/IT-101Q (quarter)",
+          "Description": "Employer's Quarterly Return of Income Tax Withheld. Lines from: West Virginia Tax Division, WV/IT-101Q, Employer's Quarterly Return of Income Tax Withheld, rtL049 v.38.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-WV",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: The last day of the month after the quarter. Electronic filing: Required above ten employees.",
+          "FilingUrl": "https://tax.wv.gov/Documents/Withholding/it101q.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 Number of employees who received wages, tips and other compensation for the quarter",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Wages, tips and other compensation for the quarter",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 Total WV income tax withheld from wages, tips and other compensation for the quarter",
+              "Level": "Filing",
+              "Formula": "TAX('US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 WV liability",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 WV liability",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 WV liability",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "7",
+              "Label": "7 Total WV liability for quarter (must equal line 3)",
+              "Level": "Filing",
+              "Formula": "[4] + [5] + [6]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "8",
+              "Label": "8 Total payments for the quarter",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-WV', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "9",
+              "Label": "9 Balance due",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [7] - [8])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "10",
+              "Label": "10 Overpayment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [8] - [7])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-WV",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-WV-IT103",
+          "DisplayName": "West Virginia Form WV/IT-103 (year)",
+          "Description": "Withholding Year End Reconciliation. Lines from: West Virginia Tax Division, WV/IT-103, West Virginia Withholding Year End Reconciliation, 2025, rtL103 v.3.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-WV",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31. Electronic filing: Required above ten employees; $25 for each statement not filed electronically. Type these lines when they apply, because the records can't tell them: Contractors.",
+          "FilingUrl": "https://tax.wv.gov/Documents/Withholding/2025/it103.2025.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "Q1",
+              "Label": "Q1 Tax of quarter 1",
+              "Level": "Filing",
+              "Formula": "ROUND(MONTHTAX(1, 'US-WV-SIT') + MONTHTAX(2, 'US-WV-SIT') + MONTHTAX(3, 'US-WV-SIT'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q2",
+              "Label": "Q2 Tax of quarter 2",
+              "Level": "Filing",
+              "Formula": "ROUND(MONTHTAX(4, 'US-WV-SIT') + MONTHTAX(5, 'US-WV-SIT') + MONTHTAX(6, 'US-WV-SIT'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q3",
+              "Label": "Q3 Tax of quarter 3",
+              "Level": "Filing",
+              "Formula": "ROUND(MONTHTAX(7, 'US-WV-SIT') + MONTHTAX(8, 'US-WV-SIT') + MONTHTAX(9, 'US-WV-SIT'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Q4",
+              "Label": "Q4 Tax of quarter 4",
+              "Level": "Filing",
+              "Formula": "ROUND(MONTHTAX(10, 'US-WV-SIT') + MONTHTAX(11, 'US-WV-SIT') + MONTHTAX(12, 'US-WV-SIT'), 0)",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "A",
+              "Label": "A Total for the year",
+              "Level": "Filing",
+              "Formula": "[Q1] + [Q2] + [Q3] + [Q4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Statements",
+              "Label": "Statements Number of W-2 withholding tax statements transmitted",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Contractors",
+              "Label": "Contractors Number of 1099 withholding tax statements transmitted",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "B",
+              "Label": "B Total WV tax shown as withheld by all statements transmitted",
+              "Level": "Filing",
+              "Formula": "TAX('US-WV-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-WV",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

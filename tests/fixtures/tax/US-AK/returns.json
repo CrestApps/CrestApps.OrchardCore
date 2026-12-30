@@ -1,0 +1,167 @@
+{
+  "jurisdiction": "US-AK",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ak-tq01c-2026",
+      "agency": "Alaska Department of Labor and Workforce Development, Employment Security Tax",
+      "title": "TQ01C, Alaska Quarterly Contribution Report, 2026",
+      "edition": "TQ01C (2/26)",
+      "url": "https://labor.alaska.gov/estax/forms/TQ01C-26.pdf",
+      "sha256": "b695f649489f51ee259978e4cdc2587afad32304f45419ee17e0245dcc539707",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "TQ01C",
+      "title": "Alaska Quarterly Contribution Report",
+      "kind": "unemployment",
+      "edition": "TQ01C (2/26), for 2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer, even if no wages are paid for the quarter",
+      "dueDate": {
+        "rule": "A field of the form, no printed rule",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "For each month, the number of workers who worked during or received pay for the payroll period which includes the 12th of the month",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total reportable wages paid this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Less excess wages over the taxable wage base",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Taxable wages paid this quarter",
+          "enter": "",
+          "calculation": "Line 2 - line 3",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Employer's contribution",
+          "enter": "",
+          "calculation": "Employer's rate x line 4",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Employee's contribution",
+          "enter": "Rate printed for 2026: 0.50%",
+          "calculation": "Employee's rate x line 4",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Total contributions due",
+          "enter": "",
+          "calculation": "Line 5 + line 6 (total rate x line 4)",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Amount remitted",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Wages reported to other states?",
+          "enter": "Yes",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Employee's Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Employee's name",
+          "enter": "Last, first, middle initial; not more than once",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Reportable wages paid this quarter",
+          "enter": "No negative wages",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Full occupational title or code",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Geographic code",
+          "enter": "See the area map",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "15",
+          "label": "Total number of pages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "16",
+          "label": "Total reportable wages - all pages",
+          "enter": "Same total as in block 2",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [
+        "The 2026 taxable wage base printed on the form is $54,200",
+        "Corrections on Form TADJ"
+      ],
+      "gaps": [
+        "The instructions (page 2 of the paper form) are not in the file; the calculations of lines 5 to 7 follow the rate boxes of the form",
+        "The form for 2027 was not found"
+      ],
+      "cites": [
+        {
+          "source": "us-ak-tq01c-2026",
+          "page": 1,
+          "what": "form"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "Alaska has no income tax: no withholding return"
+  ]
+}

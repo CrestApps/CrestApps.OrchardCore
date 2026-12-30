@@ -1,0 +1,88 @@
+{
+  "name": "PayrollTaxFormsUSIN",
+  "displayName": "Payroll tax forms: Indiana",
+  "description": "Adds the payroll returns of Indiana to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-IN-WH3",
+          "DisplayName": "Indiana Form WH-3 (year)",
+          "Description": "Annual Withholding Reconciliation Form. Lines from: Indiana Department of Revenue, New & Small Business Owners handbook, Last revised: July 2026.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-IN",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 after the year; the next business day on a weekend or holiday. Electronic filing: Required above 25 statements (W-2, W-2G, 1099-R). The return also asks for the county tax of each county: the employer's tax liabilities list them.",
+          "FilingUrl": "https://www.in.gov/dor/files/new-small-business-handbook.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "TaxWithheld",
+              "Label": "TaxWithheld State tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-IN-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "CountyTaxWithheld",
+              "Label": "CountyTaxWithheld County tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-IN-CIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "SubtotAmountDue",
+              "Label": "SubtotAmountDue State and county total",
+              "Level": "Filing",
+              "Formula": "[TaxWithheld] + [CountyTaxWithheld]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-IN",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

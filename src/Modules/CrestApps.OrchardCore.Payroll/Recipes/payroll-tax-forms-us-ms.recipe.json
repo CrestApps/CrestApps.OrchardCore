@@ -1,0 +1,98 @@
+{
+  "name": "PayrollTaxFormsUSMS",
+  "displayName": "Payroll tax forms: Mississippi",
+  "description": "Adds the payroll returns of Mississippi to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-MS-89140",
+          "DisplayName": "Mississippi Form 89-140 (year)",
+          "Description": "Annual Information Return. Lines from: Mississippi Department of Revenue, Form 89-140, Annual Information Return, Rev. 1/25.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-MS",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 for W-2s, February 28 for 1099s; the next working day.",
+          "FilingUrl": "https://www.dor.ms.gov/sites/default/files/tax-forms/business/89140248.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "2",
+              "Label": "2 Number of Forms",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-MS-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "3",
+              "Label": "3 MS Taxable Wages",
+              "Level": "Filing",
+              "Formula": "TAXABLE('US-MS-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 MS Tax Withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-MS-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 MS Tax Remitted",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-MS', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-MS",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,571 @@
+{
+  "jurisdiction": "US-OR",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-or-132",
+      "agency": "Oregon Department of Revenue",
+      "title": "Form 132, Oregon Employee Detail Report",
+      "edition": "150-206-523 (2022)",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-132_206-523_2022.pdf",
+      "sha256": "559348160ebd0bf7be5ec520798c479176372e8203ed50fc3fb6ccd0c2c5d427",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-or-combined-2026",
+      "agency": "Oregon Department of Revenue",
+      "title": "Oregon Combined Payroll Tax booklet, 150-211-155-2",
+      "edition": "2026",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/combined-payroll_211-155-2_2026.pdf",
+      "sha256": "3a06a60b0bc4413162f674405fe79b6009704adce7f80c1d66415d9d5e7b65e8",
+      "fetched": "2026-12-29",
+      "pages": 32,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-or-oq",
+      "agency": "Oregon Department of Revenue",
+      "title": "Form OQ, Oregon Quarterly Tax Report",
+      "edition": "150-206-521 (Rev. 08-18-22)",
+      "url": "https://www.oregon.gov/dor/forms/FormsPubs/form-oq_206-521_2022.pdf",
+      "sha256": "a084b8888c1fa141dc78c73233885d5117b7f7f22abd97c123101dacd6b63ba5",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "OQ",
+      "title": "Oregon Quarterly Tax Report",
+      "kind": "combined",
+      "edition": "Form Rev. 08-18-22, instructions 2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer with Oregon payroll; zero without payroll",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1a",
+          "label": "Subject wages, state income tax withholding",
+          "enter": "Zero when there was no payroll",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2a",
+          "label": "Total tax amount, state income tax withholding",
+          "enter": "The Oregon tax withheld this quarter",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3a",
+          "label": "Tax pre-paid this quarter",
+          "enter": "With credits used",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4a",
+          "label": "Total due",
+          "enter": "Zero when negative",
+          "calculation": "2a - 3a",
+          "page": 1
+        },
+        {
+          "number": "1b",
+          "label": "Subject wages, statewide transit tax",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2b",
+          "label": "Total tax amount, statewide transit tax",
+          "enter": "The transit tax withheld",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3b",
+          "label": "Tax pre-paid this quarter",
+          "enter": "With credits used",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4b",
+          "label": "Total due",
+          "enter": "Zero when negative",
+          "calculation": "2b - 3b",
+          "page": 1
+        },
+        {
+          "number": "5a",
+          "label": "Subject wages, TriMet",
+          "enter": "Wages for work in the district",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6a",
+          "label": "Tax rate, TriMet",
+          "enter": "0.008237 for 2026 and beyond",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7a",
+          "label": "Total tax amount",
+          "enter": "Round down to the cent",
+          "calculation": "5a x 6a",
+          "page": 1
+        },
+        {
+          "number": "8a",
+          "label": "Tax pre-paid this quarter",
+          "enter": "With credits used",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9a",
+          "label": "Total due",
+          "enter": "Zero when negative",
+          "calculation": "7a - 8a",
+          "page": 1
+        },
+        {
+          "number": "5b",
+          "label": "Subject wages, Lane Transit",
+          "enter": "Wages for work in the district",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6b",
+          "label": "Tax rate, Lane Transit",
+          "enter": "0.0080 for 2026 and beyond",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "7b",
+          "label": "Total tax amount",
+          "enter": "Round down to the cent",
+          "calculation": "5b x 6b",
+          "page": 1
+        },
+        {
+          "number": "8b",
+          "label": "Tax pre-paid this quarter",
+          "enter": "With credits used",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9b",
+          "label": "Total due",
+          "enter": "Zero when negative",
+          "calculation": "7b - 8b",
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Subtotal",
+          "enter": "",
+          "calculation": "4a + 4b + 9a + 9b",
+          "page": 1
+        },
+        {
+          "number": "11a-11c",
+          "label": "State tax withheld in the first, second and third month",
+          "enter": "Monthly depositors only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "11d",
+          "label": "Total for quarter",
+          "enter": "Must equal box 4a, as the booklet prints it",
+          "calculation": "11a + 11b + 11c",
+          "page": 1
+        },
+        {
+          "number": "12a-12c",
+          "label": "Workers covered for unemployment insurance, for each month",
+          "enter": "On the payroll of the period with the 12th of the month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12d",
+          "label": "Total for quarter",
+          "enter": "",
+          "calculation": "12a + 12b + 12c",
+          "page": 1
+        },
+        {
+          "number": "13a",
+          "label": "Subject wages, unemployment insurance",
+          "enter": "Equals the total of Form 132, column G, excess wages included",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "14a",
+          "label": "Excess wages",
+          "enter": "Above the wage base: $56,700 in 2026",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "15a",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "13a - 14a",
+          "page": 2
+        },
+        {
+          "number": "16a",
+          "label": "UI tax rate",
+          "enter": "The employer's rate of the year",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "19a",
+          "label": "Total tax",
+          "enter": "Round to the cent",
+          "calculation": "15a x 16a",
+          "page": 2
+        },
+        {
+          "number": "20a",
+          "label": "UI tax pre-paid this quarter",
+          "enter": "With credits",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "21a",
+          "label": "Penalty and interest",
+          "enter": "More than 10 days late: $11 for each employee, at least $100, at most $2,800; interest on the unpaid tax",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "22a",
+          "label": "Total due",
+          "enter": "Zero when negative",
+          "calculation": "19a - 20a + 21a",
+          "page": 2
+        },
+        {
+          "number": "13b",
+          "label": "Subject wages, Paid Leave",
+          "enter": "Equals the total of Form 132, column H, excess wages included",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "14b",
+          "label": "Excess wages",
+          "enter": "Above the wage base: $184,500 in 2026",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "15b",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "13b - 14b",
+          "page": 2
+        },
+        {
+          "number": "16b",
+          "label": "Paid Leave contribution rate",
+          "enter": "0.01",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "17",
+          "label": "Paid Leave employer contributions",
+          "enter": "Large employers, and small ones with an assistance grant; else blank",
+          "calculation": "15b x 16b x 0.40",
+          "page": 2
+        },
+        {
+          "number": "18",
+          "label": "Paid Leave employee contributions",
+          "enter": "Every employer",
+          "calculation": "15b x 16b x 0.60",
+          "page": 2
+        },
+        {
+          "number": "19b",
+          "label": "Total contributions",
+          "enter": "",
+          "calculation": "17 + 18",
+          "page": 2
+        },
+        {
+          "number": "20b",
+          "label": "Contributions pre-paid this quarter",
+          "enter": "With credits",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "21b",
+          "label": "Penalty and interest",
+          "enter": "More than 10 days late; interest of 0.015 a month on the unpaid part",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "22b",
+          "label": "Total due",
+          "enter": "Zero when negative",
+          "calculation": "19b - 20b + 21b",
+          "page": 2
+        },
+        {
+          "number": "23",
+          "label": "Out-of-state employees",
+          "enter": "Worked only outside Oregon",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "24",
+          "label": "Paid Leave replacement workers",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "25",
+          "label": "Special payroll tax offset",
+          "enter": "Never added to 19a or 32",
+          "calculation": "15a x the quarterly rate: 0.00135 for each quarter of 2026",
+          "page": 2
+        },
+        {
+          "number": "26",
+          "label": "Amount applied to UI trust fund",
+          "enter": "",
+          "calculation": "19a - 25",
+          "page": 2
+        },
+        {
+          "number": "27",
+          "label": "Hours worked by paid workers subject to workers' compensation law",
+          "enter": "Whole hours, rounded down",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "28",
+          "label": "WBF assessment rate",
+          "enter": "0.018 for 2026",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "29",
+          "label": "Total assessment",
+          "enter": "Round down to the cent",
+          "calculation": "27 x 28",
+          "page": 2
+        },
+        {
+          "number": "30",
+          "label": "Assessment prepaid",
+          "enter": "With credits",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "31",
+          "label": "Total WBF assessment due",
+          "enter": "Zero when negative",
+          "calculation": "29 - 30",
+          "page": 2
+        },
+        {
+          "number": "32",
+          "label": "Total payment due",
+          "enter": "",
+          "calculation": "10 + 22a + 22b + 31",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "One form for income tax withholding, statewide transit tax, both transit districts, unemployment insurance, Paid Leave and the Workers' Benefit Fund",
+        "Semiweekly and one-banking-day depositors add Schedule B [instructions p. 14]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-or-oq",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-or-oq",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 5,
+          "what": "due dates"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 14,
+          "what": "boxes 1 to 4, 11"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 15,
+          "what": "boxes 3b to 20a"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 16,
+          "what": "boxes 13b to 26"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 17,
+          "what": "boxes 27 to 32"
+        }
+      ]
+    },
+    {
+      "form": "132",
+      "title": "Oregon Employee Detail Report",
+      "kind": "combined",
+      "edition": "2022, instructions 2026",
+      "period": "quarterly, with Form OQ",
+      "whoFiles": "Every employer with hours or wages to report",
+      "dueDate": {
+        "rule": "With Form OQ",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "a",
+          "label": "Social Security number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "b",
+          "label": "First initial and last name",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "c",
+          "label": "Whole hours worked",
+          "enter": "Rounded up; 520 for a full-time employee whose hours are not tracked",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "d",
+          "label": "State income tax withholding",
+          "enter": "Whole dollars",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "e",
+          "label": "Statewide transit tax subject wages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "f",
+          "label": "Statewide transit tax withholding",
+          "enter": "To the cent",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "g",
+          "label": "Unemployment subject wages",
+          "enter": "To the dollar, excess wages included",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "h",
+          "label": "Paid Leave subject wages",
+          "enter": "Excess wages included",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Totals C to H",
+          "label": "Column totals",
+          "enter": "",
+          "calculation": "Sum of all pages",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-or-132",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 17,
+          "what": "columns a to c"
+        },
+        {
+          "source": "us-or-combined-2026",
+          "page": 18,
+          "what": "columns d to h and totals"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The yearly reconciliation (Form OR-WR) was not found at the address tried; a person can look at https://www.oregon.gov/dor/forms/"
+  ]
+}

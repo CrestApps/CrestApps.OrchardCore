@@ -1,0 +1,304 @@
+{
+  "name": "PayrollTaxFormsUSVA",
+  "displayName": "Payroll tax forms: Virginia",
+  "description": "Adds the payroll returns of Virginia to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-VA-VA5",
+          "DisplayName": "Virginia Form VA-5 (quarter)",
+          "Description": "Employer's Return of Virginia Income Tax Withheld. Lines from: Virginia Department of Taxation, Form VA-5, Employer's Return of Virginia Income Tax Withheld (monthly), Rev. 09/26.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-VA",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: Monthly and seasonal: the 25th day of the following month; quarterly: the last day of the month after the quarter. Electronic filing: Required. For employers who file by the quarter. A monthly filer sends the same lines for each month. Type these lines when they apply, because the records can't tell them: 2, 4, 5.",
+          "FilingUrl": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-5-monthly-any.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 VA income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-VA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Previous period(s) adjustments",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "3",
+              "Label": "3 Adjusted total",
+              "Level": "Filing",
+              "Formula": "[1] + [2]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "5",
+              "Label": "5 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "6",
+              "Label": "6 Total amount due",
+              "Level": "Filing",
+              "Formula": "[3] + [4] + [5]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-VA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-VA-VA16",
+          "DisplayName": "Virginia Form VA-16 (quarter)",
+          "Description": "Employer's Quarterly Reconciliation and Return. Lines from: Virginia Department of Taxation, Form VA-16, Employer's Quarterly Reconciliation and Return of Virginia Income Tax Withheld, Rev. 09/26.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-VA",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: April 30, July 31, October 31 and January 31. Electronic filing: Required. Type these lines when they apply, because the records can't tell them: 2, 6, 7, 8.",
+          "FilingUrl": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-16-any.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "1",
+              "Label": "1 VA income tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-VA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "2",
+              "Label": "2 Previous period(s) adjustments",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "3",
+              "Label": "3 Adjusted total",
+              "Level": "Filing",
+              "Formula": "[1] + [2]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "4",
+              "Label": "4 Payments made during this period",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-VA', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "5",
+              "Label": "5 Balance of tax due this quarter",
+              "Level": "Filing",
+              "Formula": "[3] - [4]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "6",
+              "Label": "6 Penalty",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "7",
+              "Label": "7 Interest",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "8",
+              "Label": "8 Payment for month following this period",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "9",
+              "Label": "9 Total amount due",
+              "Level": "Filing",
+              "Formula": "[5] + [6] + [7] + [8]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-VA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-VA-VA6",
+          "DisplayName": "Virginia Form VA-6 (year)",
+          "Description": "Employer's Annual or Final Summary. Lines from: Virginia Department of Taxation, Form VA-6, Employer's Annual or Final Summary of Virginia Income Tax Withheld Return, Rev. 09/26.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-VA",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 after the year; within 30 days after the last month with wages when the business ends. Electronic filing: Required. Lines 1 to 12 are what was paid for each month, by the lines the employer's filing frequency uses: line 13 is every payment of the year.",
+          "FilingUrl": "https://www.tax.virginia.gov/sites/default/files/taxforms/withholding/any/va-6-any.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "13",
+              "Label": "13 Total payments",
+              "Level": "Filing",
+              "Formula": "DEPOSITS('US-VA', 'Withholding')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "14",
+              "Label": "14 Total VA tax withheld",
+              "Level": "Filing",
+              "Formula": "TAX('US-VA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "15",
+              "Label": "15 Additional payment",
+              "Level": "Filing",
+              "Formula": "GREATEST(0, [14] - [13])",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "16",
+              "Label": "16 Total number of statements",
+              "Level": "Filing",
+              "Formula": "PEOPLE('US-VA-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-VA",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

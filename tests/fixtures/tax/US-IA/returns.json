@@ -1,0 +1,167 @@
+{
+  "jurisdiction": "US-IA",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ia-44095-2025",
+      "agency": "Iowa Department of Revenue",
+      "title": "44-095, Iowa Withholding Quarterly Tax Return, with instructions",
+      "edition": "44-095a (06/04/2025)",
+      "url": "https://revenue.iowa.gov/media/2262/download?inline=",
+      "sha256": "151d0fe58c8b6311eebc4e1b9f1365ba7acad5d24616d995f808ae6d3aaf2405",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ia-filing-frequency",
+      "agency": "Iowa Department of Revenue",
+      "title": "Filing Frequency and Return Due Dates (web page)",
+      "edition": null,
+      "url": "https://revenue.iowa.gov/taxes/file-my-taxes/business-taxes/filing-frequency-return-due-dates",
+      "sha256": "b25f4cdfcb3ce09dcb9809f7860b384fa51e3e2f694b1bd125ca9884b23c861b",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "44-095",
+      "title": "Iowa Withholding Quarterly Tax Return",
+      "kind": "withholding",
+      "edition": "44-095a (06/04/2025)",
+      "period": "quarterly",
+      "whoFiles": "Every withholding agent, even without tax",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "GovConnectIowa; required for semimonthly payers",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total tax withheld this quarter",
+          "enter": "Exact dollars and cents",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Monthly deposits or overpayments",
+          "enter": "Deposits of the first two months, other payments and overpayments of earlier periods",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3a",
+          "label": "New Jobs Credit",
+          "enter": "With the certificate number",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3b",
+          "label": "Supplemental Jobs Credit",
+          "enter": "With the certificate number",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3c",
+          "label": "Accelerated Career Education Credit",
+          "enter": "With the certificate number",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3d",
+          "label": "Targeted Jobs Credit",
+          "enter": "With the certificate number",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Total credits",
+          "enter": "",
+          "calculation": "3a + 3b + 3c + 3d",
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Balance due",
+          "enter": "",
+          "calculation": "Line 1 - (line 2 + line 3)",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Penalty",
+          "enter": "5% for late filing and 5% for late payment when less than 90% was paid in time",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Interest",
+          "enter": "On line 4, each part of a month is a month",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Total amount due or overpaid",
+          "enter": "",
+          "calculation": "Line 4 + 5 + 6",
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Overpayment",
+          "enter": "Refund or carryforward",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "Month 1, 2, 3",
+          "label": "Tax liability for each month and total liability for the quarter",
+          "enter": "Monthly depositors only",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Below $6,000 a year: quarterly payment; above: monthly; above $120,000: semimonthly, six payments a quarter, the last by the 10th after the quarter [web page]"
+      ],
+      "gaps": [
+        "The name of line 3 is ours for the row \"Total credits\"; the labels of the semimonthly part were not copied"
+      ],
+      "cites": [
+        {
+          "source": "us-ia-44095-2025",
+          "page": 1,
+          "what": "instructions"
+        },
+        {
+          "source": "us-ia-44095-2025",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-ia-filing-frequency",
+          "page": 1,
+          "what": "frequencies"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not found",
+    "No yearly reconciliation return is named in the documents read; the W-2s are in w2-states.json"
+  ]
+}

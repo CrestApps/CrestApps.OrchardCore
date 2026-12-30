@@ -1,0 +1,335 @@
+{
+  "jurisdiction": "US-DC",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-dc-fr900a-instr-2026",
+      "agency": "DC Office of Tax and Revenue",
+      "title": "2026 FR-900A MyTax.DC.gov Instructions",
+      "edition": "v1.0",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_FR900A_Instructions%20v1.0_Final.pdf",
+      "sha256": "362536d53a080942e6baffdd23c11e015c65a7665c2f64654f9b27942c6365d3",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-dc-fr900q-2026",
+      "agency": "District of Columbia Office of Tax and Revenue",
+      "title": "2026 FR-900Q Employer/Payor Withholding Tax Reporting Instructions",
+      "edition": "REV 09/2025",
+      "url": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_FR900Q_Instructions%20v1.0_Final.pdf",
+      "sha256": "56b032964e2e805ae9147aac6cf8002a65c430bc1766aeceb383471d5fec97d3",
+      "fetched": "2026-12-29",
+      "pages": 4,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-dc-uc30",
+      "agency": "District of Columbia Department of Employment Services",
+      "title": "Form UC30, Employer's Quarterly Contribution and Wage Report",
+      "edition": "undated form",
+      "url": "https://does.dc.gov/sites/default/files/dc/sites/does/page_content/attachments/Form%20DOES%20-%20UC30_%20Employer%27s%20Quarterly%20Contribution%20and%20Wage%20Report%20%28Fillable%20PDF%29.pdf",
+      "sha256": "f6c7946894ccf5e1448cb74c0dc83001882e24d7b764c1cfe1f2063e04b77a6f",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-dc-ui-handbook-2022-01",
+      "agency": "District of Columbia Department of Employment Services",
+      "title": "Unemployment Insurance Handbook for Employers",
+      "edition": "January 2022",
+      "url": "https://does.dc.gov/sites/default/files/dc/sites/does/publication/attachments/UI%20Tax%20Employer%20Handbook%20-%20January%202022.pdf",
+      "sha256": "a371f59670456e2512ade0f471ae06985805580057c29065609e7834c86fb501",
+      "fetched": "2026-12-30",
+      "pages": 32,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "FR-900Q",
+      "title": "Employer/Payor Withholding Tax - Quarterly Return",
+      "kind": "withholding",
+      "edition": "2026 v1.0",
+      "period": "quarterly",
+      "whoFiles": "Employers who withhold DC income tax and are not yearly depositors",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter: April 30, July 31, October 31, January 31",
+        "dates": null
+      },
+      "electronic": "Required for tax years from 2023",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "DC income tax withheld",
+          "enter": "Zero when none; one amount for each month when deposits are monthly",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "2",
+          "label": "Total payments",
+          "enter": "Zero when none",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "3",
+          "label": "Balance due",
+          "enter": "",
+          "calculation": "Line 1 - line 2",
+          "page": 3
+        },
+        {
+          "number": "4",
+          "label": "Overpayment",
+          "enter": "Applied to the next period or refunded",
+          "calculation": "When line 2 is more than line 1",
+          "page": 3
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The instructions print the lines, not the form; the subtraction on line 3 is our reading"
+      ],
+      "cites": [
+        {
+          "source": "us-dc-fr900q-2026",
+          "page": 3,
+          "what": "due dates and lines"
+        },
+        {
+          "source": "us-dc-fr900q-2026",
+          "page": 3,
+          "what": "line 4"
+        }
+      ]
+    },
+    {
+      "form": "FR-900A",
+      "title": "Employer/Payor Withholding Tax - Annual Return",
+      "kind": "withholding",
+      "edition": "2026 v1.0",
+      "period": "yearly",
+      "whoFiles": "Employers on a yearly deposit basis, even when nothing was withheld",
+      "dueDate": {
+        "rule": "January 31 (January 31, 2027 for 2026); the deposit January 20",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "DC income tax withheld this year on wages",
+          "enter": "Zero when none",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "2",
+          "label": "Total payments",
+          "enter": "Zero when none",
+          "calculation": null,
+          "page": 3
+        },
+        {
+          "number": "3",
+          "label": "Balance due",
+          "enter": "",
+          "calculation": "Line 1 - line 2",
+          "page": 3
+        },
+        {
+          "number": "4",
+          "label": "Overpayment",
+          "enter": "Applied to the next period or refunded",
+          "calculation": "When line 2 is more than line 1",
+          "page": 3
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-dc-fr900a-instr-2026",
+          "page": 3,
+          "what": "lines"
+        },
+        {
+          "source": "us-dc-fr900a-instr-2026",
+          "page": 3,
+          "what": "line 4"
+        },
+        {
+          "source": "us-dc-fr900a-instr-2026",
+          "page": 3,
+          "what": "due date"
+        },
+        {
+          "source": "us-dc-fr900a-instr-2026",
+          "page": 3,
+          "what": "deposit"
+        }
+      ]
+    },
+    {
+      "form": "DOES-UC30",
+      "title": "Employer's Quarterly Contribution and Wage Report",
+      "kind": "unemployment",
+      "edition": "rev 03/19",
+      "period": "quarterly",
+      "whoFiles": "Employers with employees who worked in the District, also without wages",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31, also when that is not a business day",
+        "dates": null
+      },
+      "electronic": "From 250 employees on the form of 2019; from five employees in the handbook of January 2022 (p. 13)",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total number of covered workers",
+          "enter": "For each month, in the payroll period that includes the 12th",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total wages paid",
+          "enter": "The total of item 14; 0 when none",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Non-taxable wages",
+          "enter": "Above $9,000 per employee and calendar year; wages reported to another state count toward it",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "Item 2 - item 3",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Contribution due",
+          "enter": "",
+          "calculation": "Item 4 x your tax rate",
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Plus admin. assessment due",
+          "enter": "",
+          "calculation": "Item 4 x 0.2%",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Plus interest due",
+          "enter": "1.5% a month or part of a month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Plus penalty due",
+          "enter": "10%, not less than $100",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Minus approved credit",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Equals total remittance amount",
+          "enter": "",
+          "calculation": "Item 5 + 6 + 7 + 8 - 9",
+          "page": 1
+        },
+        {
+          "number": "11",
+          "label": "Status changes",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "12",
+          "label": "Sale or transfer of the business, or last wages",
+          "enter": "Dates",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "13",
+          "label": "Any other change in status",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "14",
+          "label": "Employee wage information: Social Security number, name, total hours worked, total gross wages paid",
+          "enter": "",
+          "calculation": "",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Self-insured employers leave out items 3 to 10 [p. 1]"
+      ],
+      "gaps": [
+        "The upload layouts are in a document at essp.does.dc.gov, which this session may not open"
+      ],
+      "cites": [
+        {
+          "source": "us-dc-uc30",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-dc-uc30",
+          "page": 2,
+          "what": "wage page"
+        },
+        {
+          "source": "us-dc-uc30",
+          "page": 3,
+          "what": "instructions"
+        },
+        {
+          "source": "us-dc-ui-handbook-2022-01",
+          "page": 8,
+          "what": "due dates"
+        },
+        {
+          "source": "us-dc-ui-handbook-2022-01",
+          "page": 13,
+          "what": "electronic filing"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The paid family leave return was not searched"
+  ]
+}

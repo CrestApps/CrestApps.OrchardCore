@@ -19,8 +19,10 @@
 
   <ItemGroup>
     <!-- The agencies payroll taxes are paid to in the United States and their deposit rules, each with its source. -->
-    <EmbeddedResource Include="UnitedStates\new-hire-reporting.json" LogicalName="CrestApps.OrchardCore.Payroll.Core.UnitedStates.new-hire-reporting.json" />
     <EmbeddedResource Include="UnitedStates\tax-agencies.json" LogicalName="CrestApps.OrchardCore.Payroll.Core.UnitedStates.tax-agencies.json" />
+    <!-- The days each state gives to report a new hire, each with its source. -->
+    <EmbeddedResource Include="UnitedStates\new-hire-reporting.json" LogicalName="CrestApps.OrchardCore.Payroll.Core.UnitedStates.new-hire-reporting.json" />
+    <EmbeddedResource Include="Resources\state-wage-files.json" LogicalName="CrestApps.OrchardCore.Payroll.Core.state-wage-files.json" />
   </ItemGroup>
 
   <ItemGroup>

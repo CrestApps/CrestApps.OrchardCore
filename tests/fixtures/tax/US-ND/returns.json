@@ -1,0 +1,92 @@
+{
+  "jurisdiction": "US-ND",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-nd-306",
+      "agency": "North Dakota Office of State Tax Commissioner",
+      "title": "Form 306, Income Tax Withholding Return",
+      "edition": "SFN 28229 (8-2022)",
+      "url": "https://www.tax.nd.gov/sites/www/files/documents/forms/business/it-withholding/form-306-web.pdf",
+      "sha256": "78b0ccf6f0c8c6244a9801ca0a18471732edbf0e99628bded43676bca01f5479",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "306",
+      "title": "Income Tax Withholding Return",
+      "kind": "withholding",
+      "edition": "SFN 28229 (8-2022)",
+      "period": "quarterly; yearly for yearly filers",
+      "whoFiles": "Every employer, even when no compensation was paid",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31; yearly filers January 31",
+        "dates": null
+      },
+      "electronic": "Required when $1,000 or more was withheld in the previous calendar year",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total North Dakota income tax withheld this period",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1a",
+          "label": "North Dakota tax originally reported",
+          "enter": "Amended return only",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total tax due or (refund)",
+          "enter": "",
+          "calculation": "Line 1; on an amended return line 1 - line 1a",
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Penalty and interest",
+          "enter": "Two amounts and their total",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Total due with return",
+          "enter": "",
+          "calculation": "Line 2 + line 3",
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "That line 2 equals line 1 on an original return is our reading; the instructions give the subtraction for amended returns only"
+      ],
+      "cites": [
+        {
+          "source": "us-nd-306",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-nd-306",
+          "page": 2,
+          "what": "instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The yearly transmittal (Form 307, named on p. 2 of Form 306) was not found; a person can look at https://www.tax.nd.gov/forms",
+    "The unemployment contribution return was not searched"
+  ]
+}

@@ -215,6 +215,61 @@ Employers in the United States report each new employee to the state, and each o
 
 The hire date comes from the person's staff profile; the page says how many employees have none. The report **New hires**, under **Reports**, has the same list to export.
 
+## State returns
+
+The payroll returns of 40 states and the District of Columbia are tax forms too, so you prepare and file them the same way as the federal ones. Under **Configuration** → **Recipes**, run **Payroll tax forms:** followed by the state's name, for each state you withhold or pay unemployment tax in. The state's returns then appear in the list when you prepare a filing, for an employer registered in that state.
+
+| Kind | What it reports | States |
+|---|---|---|
+| Quarterly withholding | Wages, tax withheld, deposits and what is due | Alabama, Arizona, Colorado, Connecticut, District of Columbia, Georgia, Hawaii, Illinois, Iowa, Louisiana, Maine, Minnesota, Missouri, Nebraska, North Dakota, Ohio, Oklahoma, Pennsylvania, Rhode Island, South Carolina, Virginia, West Virginia |
+| Yearly reconciliation | The year's tax withheld against what was paid and what the Forms W-2 show | Alabama, Arizona, Colorado, Connecticut, District of Columbia, Hawaii, Idaho, Indiana, Kansas, Kentucky, Louisiana, Maryland, Minnesota, Mississippi, Montana, Nebraska, New Jersey, North Carolina, Ohio, Pennsylvania, Rhode Island, South Carolina, Vermont, Virginia, West Virginia |
+| Quarterly unemployment | Covered workers of each month, wages, wages above the wage base, taxable wages and the tax at your rate | Alaska (TQ01C), Arkansas (DWS-ARK-209B), District of Columbia (DOES-UC30), Florida (RT-6), Illinois (UI-3/40), Maine (ME UC-1), Missouri (MODES-4), Montana (UI-5), Nebraska (UI-11T), Pennsylvania (UC-2), South Dakota (Form 21), Utah (33H), Vermont (C-101) |
+| Combined quarterly return | Withholding with unemployment or the state's other payroll programs on one form | California (DE 9), New Mexico (TRD-41431), New York (NYS-45), Oregon (OQ), Vermont (WHT-436) |
+| Paid leave | Wages, employees and contributions | Connecticut |
+
+Before you file one:
+
+1. Read the notes on the filing. An unemployment return says when the employer has no rate for the state: add it on the employer, under **Assigned rates**.
+2. Type the lines the records can't tell, such as a penalty, interest or a credit from an earlier period. The filing's instructions list them. See [Type an amount on a draft](#type-an-amount-on-a-draft).
+3. Compare the draft with the agency's current form. Each form names the document its lines were read from and links to it, and agencies change their forms.
+4. File it with the agency, then mark it filed.
+
+These returns are not included, so prepare them from your own figures:
+
+- **Monthly and semi-weekly returns.** A form covers a quarter or a year. Record what you pay as [deposits](#liabilities-and-deposits).
+- **New Jersey's Form NJ-927 and Wisconsin's Forms WT-6 and WT-7.** Their current lines weren't found in a document we could read.
+- **Lists by county or school district,** such as Indiana's county amounts and Ohio's school district returns.
+- **States without a return here,** because their documents couldn't be read.
+
+## State unemployment wage files
+
+States take a quarterly list of every employee's wages as a file. The site writes the state's own layout for:
+
+| State | File | Format to choose |
+| --- | --- | --- |
+| California | ICESA file of the DE 9C report (guide DE 8300) | **State wage file (text)** |
+| Florida | Flat file of Form RT-6 | **State wage file (text)** |
+| Michigan | ICESA file for MiUI | **State wage file (text)** |
+| Texas | ICESA file for QuickFile | **State wage file (text)** |
+| New York | Form NYS-45 Web File, part C | **State wage file (CSV)** |
+| Washington | Unemployment (EAMS), and a second file for Paid Leave and WA Cares | **State wage file (CSV)** |
+
+1. On the employer, enter the federal EIN, the full address, a contact with a phone number and an email address, a registration for the state with the account number its unemployment agency gave, and the unemployment tax rate. For Texas, also enter the **Industry code (NAICS)** and the **Texas county code** on the **United States** card.
+2. Run **United States Payroll: a state's quarterly wage file** from **Tools** → **Recipes**. It adds a draft data pipeline for California.
+3. For another state, open the pipeline's first step and set the parameter **File** to `US-FL`, `US-MI`, `US-NY`, `US-TX`, `US-WA` or `US-WA-PFML` (Washington's Paid Leave and WA Cares), and choose the format of the table in the second step.
+4. The last quarter that ended is written. Set the parameters **Year** and **Quarter** for another one, and **EmployerId** for one employer: Florida, Michigan, New York and Washington take one employer in a file.
+5. Add a delivery step that keeps the file private, publish the pipeline and run it. Send the file on the agency's own site.
+
+Only a user who may see full tax ids gets the social security numbers, and each one read is recorded. Washington's Paid Leave file also has dates of birth, which needs the permission to view sensitive staff data.
+
+The file is refused, with every problem named, when something it needs is missing: a social security number, an account number, a rate, or the hours that Washington asks for. A negative amount is refused too: correct the quarter it was reported in. A person with nothing to report in the quarter is left out.
+
+What the files don't have, so add it on the agency's site when it applies to you: branch, unit or location codes, occupation codes, seasonal and officer indicators, Florida wages under a contract with an educational institution, and interest or penalties. Texas has announced a new layout (TxUS) without a start date; the site writes the current one. An employer who paid nobody in the quarter files the agency's no payroll report on its site.
+
+:::caution Check a file before you rely on it
+The layouts were read from each agency's own document, and no agency has tested these files. Use the agency's test upload or its error report for your first one.
+:::
+
 ## Contractors and Form 1099-NEC
 
 Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least the form's reporting threshold in the year, or withheld on, has a 1099-NEC with a PDF. The threshold is the yearly value *ReportingThreshold* of the form (see [Yearly values](tax-forms.md#yearly-values)): 600 before 2026 and 2,000 from 2026. A reported contractor with no tax id on file gets the note `{name}: no tax id on file.` on the filing. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.

@@ -1,0 +1,401 @@
+{
+  "jurisdiction": "US-IN",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-in-handbook-2026",
+      "agency": "Indiana Department of Revenue",
+      "title": "New & Small Business Owners handbook",
+      "edition": "Last revised: July 2026",
+      "url": "https://www.in.gov/dor/files/new-small-business-handbook.pdf",
+      "sha256": "9ee67c6354d0c45de33e8f9b753683ab6a59e52f72b7f2c3ff9f9e1d5160f8a1",
+      "fetched": "2026-12-29",
+      "pages": 38,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-intime-withholding-guide",
+      "agency": "Indiana Department of Revenue",
+      "title": "INTIME Guide for Withholding Tax Filers",
+      "edition": null,
+      "url": "https://www.in.gov/dor/files/guide-withholding-intime.pdf",
+      "sha256": "d88a02c292c220cb1df9bb58a9ae3646cecb6708758a08c34d76f80d5f7892a6",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-wh1-xml-rules",
+      "agency": "Indiana Department of Revenue",
+      "title": "WH-1 XML Business Rules",
+      "edition": null,
+      "url": "https://www.in.gov/dor/files/business-rules-wh1-xml.pdf",
+      "sha256": "f68d0e7be489538a1d9e68ca52ab8aa29ecc367e63d54305f29faedb93993ba0",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-wh3-xml-rules",
+      "agency": "Indiana Department of Revenue",
+      "title": "WH-3 XML Business Rules",
+      "edition": null,
+      "url": "https://www.in.gov/dor/files/business-rules-wh3-xml.pdf",
+      "sha256": "7e3a71b96314da8ec14f87af63385481abdd0fe8db78d34b33d51710e3e8a30b",
+      "fetched": "2026-12-30",
+      "pages": 4,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-in-uc5a-2026-12",
+      "agency": "Indiana Department of Workforce Development",
+      "title": "Quarterly Wage and Employment Report, State Form 54256 / DWD Form UC-5A",
+      "edition": "R7 / 12-26",
+      "url": "https://forms.in.gov/Download.aspx?id=8065",
+      "sha256": "43705b8ed59a11fd5989807705837767b0ea75bfbb01408810e5eafe3a95b60f",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "WH-1",
+      "title": "Withholding Tax Voucher",
+      "kind": "withholding",
+      "edition": null,
+      "period": "monthly, or yearly for the smallest employers",
+      "whoFiles": "Every employer that withholds Indiana state or county tax",
+      "dueDate": {
+        "rule": "Average monthly tax of $83.33 or less: yearly, by January 30 of the following year; $1,000 or less: 30 days after the end of the month; more than $1,000: 20 days after the end of the month",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "Elements named in the department's XML business rules; the printed line numbers were not found",
+      "lines": [
+        {
+          "number": "TaxWithheld",
+          "label": "State tax withheld",
+          "enter": "Never negative",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "CountyTaxWithheld",
+          "label": "County tax withheld",
+          "enter": "Never negative",
+          "calculation": "The sum of the county amounts (CountyWithheldAmt)",
+          "page": 1
+        },
+        {
+          "number": "CountyWithheldAmt",
+          "label": "Amount withheld for each county",
+          "enter": "One for each county",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "PaymentAmount",
+          "label": "Payment",
+          "enter": "Never negative",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Account: state ID plus location number, with the FEIN of the same account [WH-1 rules p. 1-3]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-in-handbook-2026",
+          "page": 21,
+          "what": "filing frequencies and due dates"
+        },
+        {
+          "source": "us-in-wh1-xml-rules",
+          "page": 1,
+          "what": "elements"
+        },
+        {
+          "source": "us-in-wh1-xml-rules",
+          "page": 2,
+          "what": "elements"
+        }
+      ]
+    },
+    {
+      "form": "WH-3",
+      "title": "Annual Withholding Reconciliation Form",
+      "kind": "reconciliation",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Every Indiana employer; one for each location that files separately",
+      "dueDate": {
+        "rule": "January 31 after the year; the next business day on a weekend or holiday",
+        "dates": null
+      },
+      "electronic": "Required above 25 statements (W-2, W-2G, 1099-R)",
+      "linesFrom": "Elements named in the department's XML business rules",
+      "lines": [
+        {
+          "number": "TaxWithheld",
+          "label": "State tax withheld",
+          "enter": "Must equal the state tax of all wage statements",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "CountyTaxWithheld",
+          "label": "County tax withheld",
+          "enter": "Must equal the county tax of all wage statements",
+          "calculation": "The sum of the county amounts",
+          "page": 2
+        },
+        {
+          "number": "CountyWithheldAmt",
+          "label": "Amount withheld for each county",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "SubtotAmountDue",
+          "label": "State and county total",
+          "enter": "",
+          "calculation": "TaxWithheld + CountyTaxWithheld",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "No payment goes with a WH-3; a payment uses the WH-1U [WH-3 rules p. 1]",
+        "When a WH-3 is amended the WH-1s are amended first"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-in-handbook-2026",
+          "page": 21,
+          "what": "who and when"
+        },
+        {
+          "source": "us-in-wh3-xml-rules",
+          "page": 1,
+          "what": "no payment"
+        },
+        {
+          "source": "us-in-wh3-xml-rules",
+          "page": 2,
+          "what": "elements"
+        },
+        {
+          "source": "us-in-intime-withholding-guide",
+          "page": 11,
+          "what": "deadline"
+        }
+      ]
+    },
+    {
+      "form": "UC-5A (State Form 54256)",
+      "title": "Quarterly Wage and Employment Report",
+      "kind": "unemployment",
+      "edition": "R7 / 12-26 on page 1; pages 2 and 3 still print R6 / 4-23",
+      "period": "quarterly",
+      "whoFiles": "Every liable employer, even without wages (parts A to F, C = 0)",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31",
+        "dates": null
+      },
+      "electronic": "Required, unless waived before",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "A",
+          "label": "Quarter and year",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Total employees",
+          "enter": "All pages",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Total payroll",
+          "enter": "All pages",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "D",
+          "label": "Contact name and telephone number",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "E",
+          "label": "Employer name, SUTA account number, FEIN",
+          "enter": "One page for each FEIN",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "F",
+          "label": "Page of pages; totals",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "G",
+          "label": "Social Security number",
+          "enter": "Or ITIN",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "H",
+          "label": "Employee's last name",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "I",
+          "label": "Employee's first name",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "J",
+          "label": "MI",
+          "enter": "Blank when none",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "K",
+          "label": "Start date",
+          "enter": "mm/dd/yy",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "L",
+          "label": "SOC code",
+          "enter": "Standard Occupational Classification",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "M",
+          "label": "ZIP code",
+          "enter": "Where the employee works",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "N",
+          "label": "Type",
+          "enter": "FE full-time, PE part-time, FR and PR registered apprentice, FI and PI intern, FO and PO other work-based learning (F full-time, P part-time)",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "O",
+          "label": "Employee's gross wages",
+          "enter": "Not only the taxable part",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "P",
+          "label": "M1",
+          "enter": "Y when active in the payroll period with the 12th of the first month, else N",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "Q",
+          "label": "M2",
+          "enter": "Second month",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "R",
+          "label": "M3",
+          "enter": "Third month",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "S",
+          "label": "Job title",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "T",
+          "label": "RUN",
+          "enter": "Reporting unit number; blank with one location",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "U",
+          "label": "Hours paid",
+          "enter": "In the quarter",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "V",
+          "label": "Seasonal code",
+          "enter": "Two digits, approved seasonal employers only",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "The form has no taxable wages and no contribution: the department computes them"
+      ],
+      "gaps": [
+        "The rule in the line above follows from the form's fields, it is not printed"
+      ],
+      "cites": [
+        {
+          "source": "us-in-uc5a-2026-12",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-in-uc5a-2026-12",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-in-uc5a-2026-12",
+          "page": 3,
+          "what": "instructions, due dates"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The printed WH-1 and WH-3 are only in INTIME (https://intime.dor.in.gov); the XML schemas can be downloaded from https://www.in.gov/dor/i-am-a/business-corp/withholding/"
+  ]
+}

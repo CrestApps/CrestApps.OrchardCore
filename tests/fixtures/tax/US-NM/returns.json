@@ -1,0 +1,230 @@
+{
+  "jurisdiction": "US-NM",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-nm-trd41431-2026",
+      "agency": "New Mexico Taxation and Revenue Department",
+      "title": "TRD-41431, Workers' Compensation Fee Return and Employees' Quarterly Wage and Withholding Report",
+      "edition": "Rev. 01/01/2026",
+      "url": "https://klvg4oyd4j.execute-api.us-west-2.amazonaws.com/prod/PublicFiles/34821a9573ca43e7b06dfad20f5183fd/95e739f2-10f6-48ab-876b-918d890ffd63/trd-41431.pdf",
+      "sha256": "90b4bf2565a269823d0876bafe2c92a8de6ac56c4f83d44a39e22c09a4ae4feb",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "TRD-41431",
+      "title": "Workers' Compensation Fee Return and Employees' Quarterly Wage and Withholding Report",
+      "kind": "combined",
+      "edition": "Rev. 01/01/2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer",
+      "dueDate": {
+        "rule": "The 25th day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Column 1",
+          "label": "Employee's SSN or ITIN",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Column 2",
+          "label": "Employee's name",
+          "enter": "Last name, first name, middle initial",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Column 3",
+          "label": "Total quarterly gross wages for this report period",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Column 4",
+          "label": "State income tax withheld for this report period",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "Column 5",
+          "label": "Workers' compensation fee due",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "1",
+          "label": "Column totals of this page",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Column totals from all Schedule A pages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Total number of covered workers to whom the workers' compensation fee applies",
+          "enter": "Employed on the last working day of the quarter",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Total number of non-covered workers to whom the workers' compensation fee does not apply",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Total quarterly workers' compensation fee per employee",
+          "enter": "$4.80 from July 1, 2025 to June 30, 2028: employer $2.55, employee $2.25",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Workers' compensation fee due",
+          "enter": "",
+          "calculation": "Line 3 x line 5",
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Payments",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Fee due",
+          "enter": "When line 6 is more than line 7",
+          "calculation": "Line 6 - line 7",
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Penalty",
+          "enter": "2% a month, at most 20%",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Interest",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Workers' compensation fee, penalty, and interest due",
+          "enter": "",
+          "calculation": "Line 8 + 9 + 10",
+          "page": 2
+        },
+        {
+          "number": "12",
+          "label": "Amount to be refunded",
+          "enter": "When line 7 is more than line 6",
+          "calculation": "Line 7 - line 6",
+          "page": 2
+        }
+      ],
+      "rules": [
+        "It replaces two earlier forms, RPD-41054 and TRD-31109, from January 1, 2026 [p. 4]",
+        "No withholding tax is paid with it: that goes with Form TRD-41414 [p. 1, 5]",
+        "It does not replace the yearly W-2 filing [p. 5]"
+      ],
+      "gaps": [
+        "Whether January 25 moves to the next business day is not in this document"
+      ],
+      "cites": [
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 2,
+          "what": "form"
+        },
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 4,
+          "what": "due date"
+        },
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 5,
+          "what": "who files, fee table"
+        },
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 11,
+          "what": "lines 9 to 12"
+        },
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 13,
+          "what": "penalty"
+        }
+      ]
+    },
+    {
+      "form": "TRD-41414",
+      "title": "Wage Withholding Tax Return",
+      "kind": "withholding",
+      "edition": null,
+      "period": null,
+      "whoFiles": "Every employer that withholds New Mexico tax",
+      "dueDate": {
+        "rule": "Not in the document read",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines, period and due date not found; a person can look at https://www.tax.newmexico.gov/forms-publications/"
+      ],
+      "cites": [
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 1,
+          "what": "named"
+        },
+        {
+          "source": "us-nm-trd41431-2026",
+          "page": 5,
+          "what": "named"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment wage and contribution report was not found"
+  ]
+}

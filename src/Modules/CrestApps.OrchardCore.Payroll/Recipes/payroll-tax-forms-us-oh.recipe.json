@@ -1,0 +1,366 @@
+{
+  "name": "PayrollTaxFormsUSOH",
+  "displayName": "Payroll tax forms: Ohio",
+  "description": "Adds the payroll returns of Ohio to the tax forms, with each line's formula. Compare them with the agency's current form before filing.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "payroll"
+  ],
+  "tags": [
+    "payroll",
+    "taxes"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.TaxForms",
+        "CrestApps.OrchardCore.Payroll.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxForms",
+      "Forms": [
+        {
+          "Name": "US-OH-IT501",
+          "DisplayName": "Ohio Form IT 501 (quarter)",
+          "Description": "Return for Income Tax Withheld. Lines from: Ohio Department of Taxation, Ohio and School District Employer Withholding Tax Due Dates, 2025-2026, Rev. 3/26.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-OH",
+          "Period": "Quarter",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: Quarterly payers: the last day of the month after the quarter; monthly payers: the 15th of the following month. Electronic filing: Required. For employers who file by the quarter.",
+          "FilingUrl": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/Due_Dates_2025-2026.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "WHTotalTax",
+              "Label": "WHTotalTax Total Ohio tax withheld for the period",
+              "Level": "Filing",
+              "Formula": "TAX('US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-OH",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        },
+        {
+          "Name": "US-OH-IT941",
+          "DisplayName": "Ohio Form IT 941 (year)",
+          "Description": "Employer's Annual Reconciliation of Income Tax Withheld. Lines from: Ohio Department of Taxation, 2026 Ohio Employer and School District Withholding Tax Filing Guidelines, Rev. 11/25.",
+          "Source": "Payroll",
+          "Jurisdiction": "US-OH",
+          "Period": "Year",
+          "HasRecipientStatements": false,
+          "StatementPerJurisdiction": false,
+          "RecipientCondition": null,
+          "MissingTaxIdNote": null,
+          "Enabled": true,
+          "Values": [],
+          "FilingInstructions": "Due: January 31 of the following year; 15 days after the business is sold or closed. Electronic filing: Required. Type these lines when they apply, because the records can't tell them: PriorYearPaid.",
+          "FilingUrl": "https://dam.assets.ohio.gov/image/upload/tax.ohio.gov/employer_withholding/2025-2026%20NYP%20Updates/2026_OH_Employer_School_District_Withholding_Tax_Filing_Guidelines.pdf",
+          "Checks": [],
+          "Fields": [
+            {
+              "Number": "PriorYearPaid",
+              "Label": "PriorYearPaid Payment for, or credit carried over from, the previous year",
+              "Level": "Filing",
+              "Formula": "",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": true
+            },
+            {
+              "Number": "Withheld.1",
+              "Label": "Withheld.1 Ohio tax withheld, January",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(1, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.2",
+              "Label": "Withheld.2 Ohio tax withheld, February",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(2, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.3",
+              "Label": "Withheld.3 Ohio tax withheld, March",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(3, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.4",
+              "Label": "Withheld.4 Ohio tax withheld, April",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(4, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.5",
+              "Label": "Withheld.5 Ohio tax withheld, May",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(5, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.6",
+              "Label": "Withheld.6 Ohio tax withheld, June",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(6, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.7",
+              "Label": "Withheld.7 Ohio tax withheld, July",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(7, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.8",
+              "Label": "Withheld.8 Ohio tax withheld, August",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(8, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.9",
+              "Label": "Withheld.9 Ohio tax withheld, September",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(9, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.10",
+              "Label": "Withheld.10 Ohio tax withheld, October",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(10, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.11",
+              "Label": "Withheld.11 Ohio tax withheld, November",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(11, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld.12",
+              "Label": "Withheld.12 Ohio tax withheld, December",
+              "Level": "Filing",
+              "Formula": "MONTHTAX(12, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Withheld",
+              "Label": "Withheld Ohio tax withheld, year",
+              "Level": "Filing",
+              "Formula": "[Withheld.1] + [Withheld.2] + [Withheld.3] + [Withheld.4] + [Withheld.5] + [Withheld.6] + [Withheld.7] + [Withheld.8] + [Withheld.9] + [Withheld.10] + [Withheld.11] + [Withheld.12]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.1",
+              "Label": "Payroll.1 Ohio gross payroll, January",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(1, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.2",
+              "Label": "Payroll.2 Ohio gross payroll, February",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(2, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.3",
+              "Label": "Payroll.3 Ohio gross payroll, March",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(3, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.4",
+              "Label": "Payroll.4 Ohio gross payroll, April",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(4, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.5",
+              "Label": "Payroll.5 Ohio gross payroll, May",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(5, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.6",
+              "Label": "Payroll.6 Ohio gross payroll, June",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(6, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.7",
+              "Label": "Payroll.7 Ohio gross payroll, July",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(7, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.8",
+              "Label": "Payroll.8 Ohio gross payroll, August",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(8, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.9",
+              "Label": "Payroll.9 Ohio gross payroll, September",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(9, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.10",
+              "Label": "Payroll.10 Ohio gross payroll, October",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(10, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.11",
+              "Label": "Payroll.11 Ohio gross payroll, November",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(11, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll.12",
+              "Label": "Payroll.12 Ohio gross payroll, December",
+              "Level": "Filing",
+              "Formula": "MONTHTAXABLE(12, 'US-OH-SIT')",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            },
+            {
+              "Number": "Payroll",
+              "Label": "Payroll Ohio gross payroll, year",
+              "Level": "Filing",
+              "Formula": "[Payroll.1] + [Payroll.2] + [Payroll.3] + [Payroll.4] + [Payroll.5] + [Payroll.6] + [Payroll.7] + [Payroll.8] + [Payroll.9] + [Payroll.10] + [Payroll.11] + [Payroll.12]",
+              "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never",
+              "CanBeCorrected": false
+            }
+          ],
+          "Statement": {},
+          "Properties": {
+            "PayrollTaxFormSettings": {
+              "Workers": "Employees",
+              "PeopleJurisdiction": "US-OH",
+              "ListJurisdictionAmounts": false,
+              "PayCodeFieldPrefix": null
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

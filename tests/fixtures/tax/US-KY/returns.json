@@ -1,0 +1,171 @@
+{
+  "jurisdiction": "US-KY",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-ky-42a003-2026-03",
+      "agency": "Kentucky Department of Revenue",
+      "title": "42A003, Withholding Kentucky Income Tax, Instructions for Employers",
+      "edition": "42A003 (3-26), revised March 2026",
+      "url": "https://revenue.ky.gov/Forms/42A003-March%202026.pdf",
+      "sha256": "2bc039610feedfed3678f66ada7c08e989d4cba634b991d72758af5c34dea46b",
+      "fetched": "2026-12-30",
+      "pages": 15,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-k1-guide",
+      "agency": "Kentucky Department of Revenue",
+      "title": "File a K-1 Withholding Return, User Guide",
+      "edition": null,
+      "url": "https://revenue.ky.gov/Documents/User%20Guide%20-%20Withholding%20K1.pdf",
+      "sha256": "d5da2d9e75c2db0ba29443faca771f21e64d9b900f29e2b6f8b85a819533dd65",
+      "fetched": "2026-12-30",
+      "pages": 23,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ky-k3-guide",
+      "agency": "Kentucky Department of Revenue",
+      "title": "File a K-3 Withholding Return, User Guide",
+      "edition": null,
+      "url": "https://revenue.ky.gov/Documents/User%20Guide%20-%20Withholding%20K3.pdf",
+      "sha256": "2635fe9bf4561c30ce97ec2c5a5b654787d96405404a2664f7c7bc55477afc2f",
+      "fetched": "2026-12-30",
+      "pages": 24,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "K-1",
+      "title": "Employer's Return of Income Tax Withheld",
+      "kind": "withholding",
+      "edition": null,
+      "period": "twice a month, monthly or quarterly, except the last period of the year",
+      "whoFiles": "Employers withholding $400 or more a year: $400 to $1,999 quarterly, $2,000 to $49,999 monthly, $50,000 or more twice a month; also without tax",
+      "dueDate": {
+        "rule": "Quarterly: April 30, July 31, October 31; monthly: the 15th of the following month; twice a month: the 25th for days 1 to 15, the 10th of the following month for the rest",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "Pictures of the MyTaxes screens in the user guide",
+      "lines": [
+        {
+          "number": "33",
+          "label": "Total amount due",
+          "enter": "",
+          "calculation": "Computed by MyTaxes",
+          "page": 8
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "Only the last line is on the pictures; the others need a look in https://mytaxes.ky.gov or the paper form"
+      ],
+      "cites": [
+        {
+          "source": "us-ky-42a003-2026-03",
+          "page": 7,
+          "what": "yearly and quarterly"
+        },
+        {
+          "source": "us-ky-42a003-2026-03",
+          "page": 8,
+          "what": "due dates, monthly and twice monthly"
+        },
+        {
+          "source": "us-ky-k1-guide",
+          "page": 8,
+          "what": "screen"
+        }
+      ]
+    },
+    {
+      "form": "K-3",
+      "title": "Employer's Return of Income Tax Withheld (with annual reconciliation)",
+      "kind": "combined",
+      "edition": null,
+      "period": "last period of the year; yearly for employers under $400",
+      "whoFiles": "Every employer, even without tax",
+      "dueDate": {
+        "rule": "January 31",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "Pictures of the MyTaxes screens in the user guide; the letters are ours",
+      "lines": [
+        {
+          "number": "K-3, a",
+          "label": "Employees/payees for period",
+          "enter": "",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "K-3, b",
+          "label": "Total wages/distributions paid",
+          "enter": "",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "K-3, c",
+          "label": "Income tax withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "Annual, a",
+          "label": "Total employees/payees for year",
+          "enter": "",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "Annual, b",
+          "label": "Total wages/distributions for year",
+          "enter": "",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "Annual, c",
+          "label": "Total income tax withheld on W-2s",
+          "enter": "Tax paid for the earlier periods plus the tax of the last period should agree",
+          "calculation": null,
+          "page": 8
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "The pictures show only the first lines of each tab"
+      ],
+      "cites": [
+        {
+          "source": "us-ky-42a003-2026-03",
+          "page": 7,
+          "what": "yearly and quarterly"
+        },
+        {
+          "source": "us-ky-42a003-2026-03",
+          "page": 8,
+          "what": "monthly and twice monthly"
+        },
+        {
+          "source": "us-ky-k3-guide",
+          "page": 8,
+          "what": "screens"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The unemployment contribution return was not searched"
+  ]
+}

@@ -1,0 +1,378 @@
+{
+  "jurisdiction": "US-ID",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-id-910-instructions",
+      "agency": "Idaho State Tax Commission",
+      "title": "Form 910 Instructions, Idaho Withholding Payment (EIN00009)",
+      "edition": "04-24-2025, with the 2026 due dates",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00009/EIN00009_04-24-2025.pdf",
+      "sha256": "e0265b2ff533fc12507707a1937bca2edd650fc21f6605f7c6024184017a4824",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-967-instructions",
+      "agency": "Idaho State Tax Commission",
+      "title": "Form 967 Instructions, Annual Withholding Report (EIN00041)",
+      "edition": "06-25-2025",
+      "url": "https://tax.idaho.gov/wp-content/uploads/forms/EIN00041/EIN00041_06-25-2025.pdf",
+      "sha256": "08b0124bd8929cc9f51847ce43a12ab24fe3bc71c1f22224f458b4784a297702",
+      "fetched": "2026-12-29",
+      "pages": 2,
+      "effectiveFrom": "2025-06-25",
+      "effectiveTo": null
+    },
+    {
+      "id": "us-id-epb00668-2025",
+      "agency": "Idaho State Tax Commission",
+      "title": "2025 W-2 E-Filing Guide (EPB00668)",
+      "edition": "10/02/2025",
+      "url": "https://tax.idaho.gov/document-mngr/pubs_epb00668/",
+      "sha256": "ddc811fd3238a5264963bda0f8af2745c267a924174156e05d1a0a6e28d7ba7d",
+      "fetched": "2026-12-30",
+      "pages": 16,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-id-ui-amended",
+      "agency": "Idaho Department of Labor",
+      "title": "Amended Unemployment Insurance Tax Report Form",
+      "edition": "read 2026-12-30",
+      "url": "https://www.labor.idaho.gov/dnn/Portals/0/Publications/Business/taxreport.pdf",
+      "sha256": "009ddd3cd6c9168dbda72802ab0951016ab7a4fcc1d2337fb59fff7c5734271e",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "910",
+      "title": "Idaho Withholding Payment",
+      "kind": "payment",
+      "edition": "04-24-2025 with the dates of 2026",
+      "period": "semimonthly, monthly, quarterly or yearly, by filing frequency",
+      "whoFiles": "Every employer with a withholding account; a zero payment when nothing was withheld",
+      "dueDate": {
+        "rule": "Monthly: the 20th of the following month; semimonthly: the 20th for days 1 to 15 and the 5th of the following month for the rest; quarterly: the last day of the month after the quarter; yearly: January 31. The next business day",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01",
+          "2026Y": "2027-02-01"
+        }
+      },
+      "electronic": "Payments of $100,000 or more: ACH debit or credit",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "Payment amount",
+          "label": "Payment Amount",
+          "enter": "Idaho income tax withheld in the period, whole dollars",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "Yearly filers of Form 910 also file Form 967 [p. 2]"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-id-910-instructions",
+          "page": 1,
+          "what": "due date table 2026"
+        },
+        {
+          "source": "us-id-910-instructions",
+          "page": 2,
+          "what": "payment amount"
+        }
+      ]
+    },
+    {
+      "form": "967",
+      "title": "Idaho Annual Withholding Report",
+      "kind": "reconciliation",
+      "edition": "Instructions 06-25-2025",
+      "period": "yearly",
+      "whoFiles": "Every employer that withheld tax or had an account for any part of the year",
+      "dueDate": {
+        "rule": "The last day of January, with the W-2s; 1099s may follow until the last day of February",
+        "dates": null
+      },
+      "electronic": "From 10 information returns",
+      "linesFrom": "Instructions; the labels follow their text",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Idaho taxable wages shown on the W-2s",
+          "enter": "Whole dollars",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "2",
+          "label": "Total Idaho tax withheld on the W-2s (box 17) and 1099s",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "3",
+          "label": "Total Idaho income tax withholding payments made during the calendar year",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "4",
+          "label": "Remaining tax due or overpayment",
+          "enter": "",
+          "calculation": "Line 2 - line 3",
+          "page": 2
+        },
+        {
+          "number": "5",
+          "label": "Penalty on the balance due",
+          "enter": "Zero when line 4 is zero or a credit",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Interest",
+          "enter": "",
+          "calculation": "Tax due x daily rate x days late",
+          "page": 2
+        },
+        {
+          "number": "7",
+          "label": "Total",
+          "enter": "",
+          "calculation": "Line 4 + 5 + 6",
+          "page": 2
+        },
+        {
+          "number": "8",
+          "label": "Number of W-2s submitted",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "9",
+          "label": "Number of 1099s with Idaho income tax withheld",
+          "enter": "Box for the Combined Federal/State Filing Program",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Total number of statements submitted",
+          "enter": "",
+          "calculation": "Line 8 + line 9",
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Penalty for late filing of W-2s and 1099s",
+          "enter": "$2 a month for each statement, $10 to $2,000",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12a",
+          "label": "Tax due",
+          "enter": "",
+          "calculation": "Line 7 + line 11",
+          "page": 2
+        },
+        {
+          "number": "12b",
+          "label": "Refund",
+          "enter": "Never both 12a and 12b",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "The electronic form is the RV record: see w2-states.json"
+      ],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-id-967-instructions",
+          "page": 1,
+          "what": "who files and when"
+        },
+        {
+          "source": "us-id-967-instructions",
+          "page": 2,
+          "what": "lines"
+        },
+        {
+          "source": "us-id-epb00668-2025",
+          "page": 9,
+          "what": "RV record, the electronic form"
+        },
+        {
+          "source": "us-id-epb00668-2025",
+          "page": 10,
+          "what": "RV record"
+        }
+      ]
+    },
+    {
+      "form": null,
+      "title": "Amended Unemployment Insurance Tax Report Form",
+      "kind": "unemployment",
+      "edition": null,
+      "period": "when a quarter is corrected; one form per quarter",
+      "whoFiles": "Employers that correct a filed report",
+      "dueDate": {
+        "rule": "As soon as the error is found",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Gross Wages Paid in Quarter",
+          "enter": "Lines 1 to 4: as reported, net change, as corrected",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Wages in Excess of the taxable wage base",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Taxable Wages",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Tax Due",
+          "enter": "",
+          "calculation": "Line 3 x rate",
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Total Prior Payments Applied to Tax Due",
+          "enter": "Without penalty and interest",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "6",
+          "label": "Credit",
+          "enter": "When line 5 is more than line 4",
+          "calculation": "Line 5 - line 4",
+          "page": 1
+        },
+        {
+          "number": "7",
+          "label": "Additional Tax Due",
+          "enter": "When line 5 is less than line 4",
+          "calculation": "Line 4 - line 5",
+          "page": 1
+        },
+        {
+          "number": "8",
+          "label": "Late Payment Penalty",
+          "enter": "The greater of 4% of line 7 or $20 for each month or part of a month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "9",
+          "label": "Total Balance Due or Total Credit",
+          "enter": "",
+          "calculation": "Line 6 + 7 + 8",
+          "page": 1
+        },
+        {
+          "number": "10",
+          "label": "Employee's SSN",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Employee's Name",
+          "enter": "Last, first",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12",
+          "label": "Total gross wages as reported",
+          "enter": "0 when the employee was left out",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "13",
+          "label": "Total gross wages as corrected",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "14",
+          "label": "Totals of columns 12 and 13",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "15",
+          "label": "Difference",
+          "enter": "",
+          "calculation": "Column 13 total - column 12 total",
+          "page": 2
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-id-ui-amended",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-id-ui-amended",
+          "page": 2,
+          "what": "employees"
+        },
+        {
+          "source": "us-id-ui-amended",
+          "page": 3,
+          "what": "instructions"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "The quarterly unemployment report itself is filed in the Employer Portal; only the amended report was found as a form"
+  ]
+}

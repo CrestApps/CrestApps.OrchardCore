@@ -62,6 +62,57 @@ public static class PayrollFilingSums
     public static decimal Taxable(IEnumerable<PayStatement> statements, params string[] patterns)
         => TaxLines(statements, patterns).Sum(line => line.TaxableWages ?? 0);
 
+    /// <summary>
+    /// Gets the wages the taxes whose codes match any of the patterns apply to, those above a wage base included.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="patterns">The tax codes; * matches any characters.</param>
+    /// <returns>The wages.</returns>
+    public static decimal Subject(IEnumerable<PayStatement> statements, params string[] patterns)
+        => TaxLines(statements, patterns).Sum(line => line.SubjectWages ?? line.TaxableWages ?? 0);
+
+    /// <summary>Gets the statements paid in a month.</summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="month">A day of the month.</param>
+    /// <returns>The statements.</returns>
+    public static IEnumerable<PayStatement> PaidIn(IEnumerable<PayStatement> statements, DateOnly month)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+
+        return statements.Where(statement => statement.PayDate.Year == month.Year && statement.PayDate.Month == month.Month);
+    }
+
+    /// <summary>Gets the statements with a tax line whose code matches any of the patterns.</summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="patterns">The tax codes; * matches any characters.</param>
+    /// <returns>The statements.</returns>
+    public static IReadOnlyList<PayStatement> WithTax(IEnumerable<PayStatement> statements, params string[] patterns)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+
+        return [.. statements.Where(statement => HasTax([statement], patterns))];
+    }
+
+    /// <summary>
+    /// Gets the hours of the earnings, each once: an overtime premium has none, and pay for an earlier period repeats
+    /// them.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="codes">The pay codes, by id.</param>
+    /// <returns>The hours, or <see langword="null"/> when no earning has any.</returns>
+    public static decimal? Hours(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        ArgumentNullException.ThrowIfNull(codes);
+
+        var lines = statements
+            .SelectMany(statement => statement.Lines)
+            .Where(line => line.Type == PayLineType.Earning && line.Hours is not null && string.IsNullOrEmpty(line.RetroFor) && codes.GetValueOrDefault(line.PayCodeId ?? string.Empty) is not { PremiumPerHour: > 0 })
+            .ToList();
+
+        return lines.Count == 0 ? null : lines.Sum(line => line.Hours.Value);
+    }
+
     /// <summary>Gets whether the statements have a tax line whose code matches any of the patterns.</summary>
     /// <param name="statements">The statements.</param>
     /// <param name="patterns">The tax codes; * matches any characters.</param>

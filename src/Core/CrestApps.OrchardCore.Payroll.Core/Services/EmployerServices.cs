@@ -284,6 +284,23 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
             context.Result.Fail(new ValidationResult(S["A year of Form 944 has four digits, from 2006 on."], [nameof(UnitedStatesEmployerSettings.Form944Years)]));
         }
 
+        var unitedStates = item.GetUnitedStatesSettings();
+
+        if (!string.IsNullOrEmpty(unitedStates.IndustryCode) && !(unitedStates.IndustryCode.Length == 6 && unitedStates.IndustryCode.All(char.IsAsciiDigit)))
+        {
+            context.Result.Fail(new ValidationResult(S["The industry code has six digits."], [nameof(UnitedStatesEmployerSettings.IndustryCode)]));
+        }
+
+        if (!string.IsNullOrEmpty(unitedStates.TexasCountyCode) && !(unitedStates.TexasCountyCode.Length == 3 && unitedStates.TexasCountyCode.All(char.IsAsciiDigit)))
+        {
+            context.Result.Fail(new ValidationResult(S["A Texas county code has three digits, such as 201 for Harris."], [nameof(UnitedStatesEmployerSettings.TexasCountyCode)]));
+        }
+
+        if (unitedStates.TexasEmployeesOutsideCounty < 0)
+        {
+            context.Result.Fail(new ValidationResult(S["The number of employees outside the county can't be below zero."], [nameof(UnitedStatesEmployerSettings.TexasEmployeesOutsideCounty)]));
+        }
+
         // The T4's box 45 takes one of the CRA's five dental benefits codes.
         if (item.GetCanadaSettings().DentalBenefitsCode is { } dental && !CanadaEmployerSettings.IsDentalBenefitsCode(dental))
         {

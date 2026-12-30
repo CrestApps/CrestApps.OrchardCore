@@ -1,0 +1,830 @@
+{
+  "jurisdiction": "US-ME",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-me-941me-2025",
+      "agency": "Maine Revenue Services",
+      "title": "Form 941ME, Employer's Return of Maine Income Tax Withholding, 2025",
+      "edition": "2025",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/25_941ME_ff.pdf",
+      "sha256": "7861d454bc3a1d0dc8cf920532be4965d6fbb93e23dd7ca261cec01bc2db90e4",
+      "fetched": "2026-12-30",
+      "pages": 3,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-me-941me-instr-2026",
+      "agency": "Maine Revenue Services",
+      "title": "2026 Form 941ME Instructions",
+      "edition": "Revised December 2025",
+      "url": "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_941ME_instructions.pdf",
+      "sha256": "63bb232510a3d6ca5be0d8073ad8783515d8087b7625737a0bb877fc65f862bf",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-me-pfml-bulk-spec",
+      "agency": "Maine Department of Labor",
+      "title": "File Formatting Specifications for Electronic Transmittal of Quarterly Wage Reporting, Paid Family & Medical Leave (ME PFML-1)",
+      "edition": null,
+      "url": "https://www.maine.gov/paidleave/docs/2025/employerresources/bulkuploadInstructions.pdf",
+      "sha256": "5c391ac1a2a2b884505343d72b7ac8ddc5752e12e73f7878cd682b5c1fcc8ec5",
+      "fetched": "2026-12-30",
+      "pages": 21,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-me-pfml-faq-2026",
+      "agency": "Maine Department of Labor",
+      "title": "Paid Family and Medical Leave: employer FAQ",
+      "edition": "July 2026",
+      "url": "https://www.maine.gov/paidleave/docs/2026/employers/faq/employerFAQenglish.pdf",
+      "sha256": "10c6b972b5daae6ba82c0a9b6a5123ae3346d028c3f65fc841d0740df201b2b9",
+      "fetched": "2026-12-29",
+      "pages": 22,
+      "effectiveFrom": "2025-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-me-uc1-instructions-2026",
+      "agency": "Maine Department of Labor",
+      "title": "ME UC-1 instructions",
+      "edition": "2026",
+      "url": "https://www.maine.gov/unemployment/docs/2026/employers/2026_ME_UC1_instructions.pdf",
+      "sha256": "4fa191a6a63e8adc2df53a86f1db16506559455171f46586f9ef63a9ac910a8d",
+      "fetched": "2026-12-29",
+      "pages": 8,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    }
+  ],
+  "returns": [
+    {
+      "form": "941ME",
+      "title": "Employer's Return of Maine Income Tax Withholding",
+      "kind": "withholding",
+      "edition": "Form of 2025 with the instructions of 2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer or payer with a Maine withholding account",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter; the next business day",
+        "dates": {
+          "2026Q1": "2026-04-30",
+          "2026Q2": "2026-07-31",
+          "2026Q3": "2026-11-02",
+          "2026Q4": "2027-02-01"
+        }
+      },
+      "electronic": "Required for every employer, unless waived",
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Total Maine income tax withheld for this quarter",
+          "enter": "Agrees with Schedule 2, line 6 of all pages; on an amended return line 7",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2a",
+          "label": "Payments made",
+          "enter": "Semiweekly payments from Schedule 1, line 5; on an amended return also other payments",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2b",
+          "label": "If amended, overpayment on original return or as previously adjusted",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2c",
+          "label": "Line 2a minus line 2b",
+          "enter": "",
+          "calculation": "Line 2a - line 2b",
+          "page": 1
+        },
+        {
+          "number": "3a",
+          "label": "Amount due with this return",
+          "enter": "",
+          "calculation": "Line 1 - line 2c, when line 1 is more",
+          "page": 1
+        },
+        {
+          "number": "3b",
+          "label": "Overpayment to be refunded",
+          "enter": "",
+          "calculation": "Line 2c - line 1, when line 2c is more",
+          "page": 1
+        },
+        {
+          "number": "4",
+          "label": "Certifications of an amended return",
+          "enter": "Boxes and an explanation",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "A",
+          "label": "Waiver to exclude nonwage withholding from Schedule 2",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "B",
+          "label": "Amended return",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "C",
+          "label": "Close the withholding account",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "5",
+          "label": "Total payment amount (Schedule 1)",
+          "enter": "Date of wages and amount paid, one line for each semiweekly payment",
+          "calculation": "Subtotals A + B + C",
+          "page": 2
+        },
+        {
+          "number": "6",
+          "label": "Total tax withheld, column C (Schedule 2)",
+          "enter": "Name, SSN and tax withheld of each person",
+          "calculation": "Sum of column C",
+          "page": 3
+        },
+        {
+          "number": "7",
+          "label": "Total correct tax, column D (Schedule 2)",
+          "enter": "Amended returns only",
+          "calculation": "Sum of column D",
+          "page": 3
+        }
+      ],
+      "rules": [
+        "Semiweekly payments: wages paid Wednesday to Friday, due the following Wednesday; Saturday to Tuesday, the following Friday [instructions p. 5]",
+        "The yearly reconciliation W-3ME is no longer filed for tax years after 2023 [web page]"
+      ],
+      "gaps": [
+        "The 2026 form itself was not downloaded; the line numbers of its 2026 instructions are the same"
+      ],
+      "cites": [
+        {
+          "source": "us-me-941me-2025",
+          "page": 1,
+          "what": "form, 2025"
+        },
+        {
+          "source": "us-me-941me-2025",
+          "page": 2,
+          "what": "Schedule 1"
+        },
+        {
+          "source": "us-me-941me-2025",
+          "page": 3,
+          "what": "Schedule 2"
+        },
+        {
+          "source": "us-me-941me-instr-2026",
+          "page": 4,
+          "what": "due dates 2026"
+        },
+        {
+          "source": "us-me-941me-instr-2026",
+          "page": 5,
+          "what": "line instructions 2026"
+        },
+        {
+          "source": "us-me-941me-instr-2026",
+          "page": 6,
+          "what": "Schedule 2"
+        }
+      ]
+    },
+    {
+      "form": "ME PFML-1",
+      "title": "Paid Leave quarterly wage report (bulk file)",
+      "kind": "leave",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer of the program, or its administrator",
+      "dueDate": {
+        "rule": "The last day of the month after the quarter",
+        "dates": null
+      },
+      "electronic": "Maine Paid Leave Portal",
+      "linesFrom": "Fields of the 290-character file with their positions; the blank positions are left out",
+      "lines": [
+        {
+          "number": "A 1",
+          "label": "Record Identifier",
+          "enter": "A/N | Enter “A” | Must be 'A'",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 2-5",
+          "label": "Reporting Year",
+          "enter": "N | Enter the 4-digit year for which this report applies. | Must be a valid year between the program start date and the current filing period",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 6-14",
+          "label": "Transmitter’s Federal Employer ID #",
+          "enter": "N | Transmitter’s federal employer ID number. | Must be a valid FEIN format. On the portal, this must match the FEIN of the logged in TPA. Over FTP, this must match a registered TPA.",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 15-18",
+          "label": "Agency Entity Code",
+          "enter": "A/N | Constant “PFML” | Must be 'PFML'",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 19-20",
+          "label": "Period Covered",
+          "enter": "N | \"03\", \"06\", \"09\", \"12\" | Must be one of the four (4) quarters listed. Can only be filed for the current quarter if the reports indicate business closure.",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 24-73",
+          "label": "Transmitter Name",
+          "enter": "A/N | Enter the name of the organization submitting the file. | Required text",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 74-113",
+          "label": "Transmitter Street Address",
+          "enter": "A/N | Enter the street address of the organization submitting the file. | Required text",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 114-138",
+          "label": "Transmitter City",
+          "enter": "A/N | Enter the city of the organization submitting the file. | Required text",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 139-140",
+          "label": "Transmitter State",
+          "enter": "A/N | Enter the standard two-character alpha postal abbreviation | Required text",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "A 154-158",
+          "label": "Transmitter ZIP Code",
+          "enter": "A/N | Enter a valid zip code (see Page 4). Alphanumeric. | Required text",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "A 159-163",
+          "label": "Transmitter ZIP Code Extension",
+          "enter": "A/N | Enter the four-digit extension of the US zip code, with hyphen in position 159. For Canadian zip codes, enter last two characters. If not applicable, enter spaces. | Optional text",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "A 164-193",
+          "label": "Transmitter Contact",
+          "enter": "A/N | Name of individual from transmitter organization, who is responsible for the accuracy and completeness of the report. | Required text",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "A 194-203",
+          "label": "Transmitter Contact Telephone Number",
+          "enter": "N | Telephone number at which the transmitter contact can be telephoned. Numeric only. Omit hyphens and parenthesis. | Required 10-digit number",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "A 204-207",
+          "label": "Telephone Extension/Box",
+          "enter": "A/N | Enter transmitter telephone extension or message box. | Optional text",
+          "calculation": null,
+          "page": 8
+        },
+        {
+          "number": "E 1",
+          "label": "Record Identifier",
+          "enter": "A/N | Enter “E” | Must be 'E'",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 2-5",
+          "label": "Reporting Year",
+          "enter": "N | Enter year for which this report is being prepared. Numeric only. | Must match the year given in the 'A' record",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 6-14",
+          "label": "Employer Federal Employer ID Number",
+          "enter": "N | Enter Federal EIN for the employer. Numeric only. Omit hyphens, prefixes & suffixes. | Must be a valid FEIN format. If they are not registered or have not authorized the TPA, we will accept the file but inform the TPA. There can be no two employer entries with the same FEIN in one file.",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 24-73",
+          "label": "Employer Name",
+          "enter": "A/N | Enter the first 50 positions of the employer’s name exactly as the employer is registered with Maine Paid Family Leave. | Required text",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 74-113",
+          "label": "Employer Street Address",
+          "enter": "A/N | The street address of the employer. | Required text",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 114-138",
+          "label": "Employer City",
+          "enter": "A/N | The city of employer’s mailing address. | Required text",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 139-140",
+          "label": "Employer State",
+          "enter": "A | Enter the standard two-character alpha postal abbreviation of the employer’s address. | Required text",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 149-153",
+          "label": "Zip Code Extension",
+          "enter": "A/N | Enter four-digit extension of US zip code, with hyphen in position 149. For Canadian zip codes, enter last two characters. If not applicable, enter spaces. | Optional text",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 154-158",
+          "label": "Zip Code",
+          "enter": "A/N | Enter a valid zip code (see Page 4). Alphanumeric. | Required text",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 167-170",
+          "label": "Agency Entity Code",
+          "enter": "A/N | Enter “PFML” | Must be 'PFML'",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 173-182",
+          "label": "MPL Account Number",
+          "enter": "N | Optional since we will accept unregistered employers in the file. | If the account number is provided it must correspond to the employer's FEIN. If it is blank, this field is ignored.",
+          "calculation": null,
+          "page": 9
+        },
+        {
+          "number": "E 187",
+          "label": "Amended Wage Report",
+          "enter": "N | \"0\" indicates that the report is an original report. \"1\" indicates that the report is an amended report. | If we already have an original Wage Report, it must be marked amended. If we do not have an original Wage Report, it must be marked original.",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 188-189",
+          "label": "Period Covered",
+          "enter": "N | Enter the last month of the calendar quarter to which the report applies. “03” = First quarter “06” = Second quarter “09” = Third quarter “12” = Fourth Quarter | Must be one of the four given periods",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 190",
+          "label": "No Wages",
+          "enter": "N | “0” = Indicates that the E record will not be followed by S, employee records that report wages. “1” = Indicates that the E record will be followed by S, employee records with reported wages. | Must be '0' or '1'. If they enter '0' there must not be any employee records. If they enter '1' there must be employee records following.",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 191",
+          "label": "Did you have at least 15 covered employees for 20 or more weeks between 10/1/<PRIORYEAR> and 9/30<CURRENTYEAR>",
+          "enter": "N | \"0\" indicates fewer than 15 covered employees. \"1\" indicates there were 15 covered employees or more. | Must be '0' or '1'. '0' indicates 'No', '1' indicates 'Yes'",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 201-230",
+          "label": "Employer Contact",
+          "enter": "A | Name of individual contact at employer | Required text",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 231-260",
+          "label": "Employer Email",
+          "enter": "A/N | Contact email address of employer | Required text",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 261-270",
+          "label": "Employer Phone",
+          "enter": "N | Contact phone number of employer | Required text",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 271-274",
+          "label": "Employer Phone Ext.",
+          "enter": "A/N | Contact phone extension of employer | Optional text",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 282",
+          "label": "Is this your final Wage Report?",
+          "enter": "N | '0' indicates that it is not the employer's final Wage Report. '1' indicates that this is the employer's final Wage Report. A cease date will be required. | Must be '0' or '1'. 0 indicates 'No', 1 indicates 'Yes'",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "E 283-290",
+          "label": "Cease Date",
+          "enter": "A/N | Cease date of employer activity | Must be an 8 digit number indicating a valid date within the filing period. If location 282 is ‘0’, leave Cease Date blank.",
+          "calculation": null,
+          "page": 10
+        },
+        {
+          "number": "S 1",
+          "label": "Record Identifier",
+          "enter": "A/N | Enter “S” | Must be 'S'",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 2-10",
+          "label": "Social Security Number / ITIN",
+          "enter": "N | Employee’s/Individual’s social security number. If not known, enter zeros. Numeric only. Omit hyphens. | Must be a valid SSN / ITIN. There can be no duplicate IDs for employees under the same employer record, except for multiple ‘applied for’ SSNs.",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 11-30",
+          "label": "Employee/Individual Last Name",
+          "enter": "A/N | Enter employee/individual last name. The spelling should agree with the spelling of the name on the individual’s social security card. | Required text. Can not contain numbers or symbols.",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 31-42",
+          "label": "Employee/Individual First Name",
+          "enter": "A/N | Enter employee/individual first name. The spelling should agree with the spelling of the name on the individual’s social security card. | Required text. Can not contain numbers or symbols.",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 46-51",
+          "label": "Reporting Quarter and Year",
+          "enter": "N | Enter the last month and year for the calendar quarter for which this report applies, e.g. “032013” for January- March of 2013. | Must match the quarter and year given in 'A' record",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 64-77",
+          "label": "Total Wages Paid This Quarter",
+          "enter": "N | Quarterly wages paid. Money field*. The sum of amounts entered in this location for all related S records must equal T record locations 27-40 and F record locations 41-55. | Must be numeric, with implied decimal place. Last two digits are cents.",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 143-146",
+          "label": "Agency Entity Code",
+          "enter": "A/N | Enter “PFML” | Must be 'PFML'",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "S 147-155",
+          "label": "Employer's FEIN",
+          "enter": "N | The FEIN of this individual's employer. | Must match the FEIN for the employer and total records surrounding this employee.",
+          "calculation": null,
+          "page": 11
+        },
+        {
+          "number": "T 1",
+          "label": "Record Identifier",
+          "enter": "A/N | Enter “T” | Must be 'T'",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "T 2-8",
+          "label": "Total Number of S Records",
+          "enter": "N | The total number of “S” records reported. The total number of “S” records since the last “E” record. Numeric only. | Must match the number of 'S' records between this T record and the preceding E record",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "T 9-12",
+          "label": "Agency Entity Code",
+          "enter": "A/N | Enter “PFML.” | Must be 'PFML'",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "T 13-21",
+          "label": "Employer's FEIN",
+          "enter": "N | The employer's FEIN. | Must match the FEIN in the corresponding \"E\" record.",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "T 27-40",
+          "label": "Total Wages Paid This Quarter.",
+          "enter": "N | Total quarterly wages paid. Sum of all “S” records Location 64 – 77 since the last “E” record. Money field* | Must equal the sum of all employee wages between this T record and the preceding E record.",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "F 1",
+          "label": "Record Identifier",
+          "enter": "A/N | Enter “F” | Must be 'F'",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "F 2-11",
+          "label": "Total Number of S Records in File",
+          "enter": "N | The total number of “S” records reported in the entire file. Numeric only. Must agree with the total count of all S records. | Must equal the sum of all 'S' records for all employers.",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "F 12-21",
+          "label": "Total Number of E Records in File",
+          "enter": "N | The total number of “E” records included in the entire file. Numeric only. | Must equal the total number of all 'E' records.",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "F 22-25",
+          "label": "Agency Entity Code",
+          "enter": "A/N | Enter “PFML” | Must be 'PFML'",
+          "calculation": null,
+          "page": 12
+        },
+        {
+          "number": "F 41-55",
+          "label": "Total Wages in File",
+          "enter": "N | Total wages in file. This field must equal total of all S Record Locations 64-77 in the file. Money field*. | Must equal the total wages reported by all employers.",
+          "calculation": null,
+          "page": 12
+        }
+      ],
+      "rules": [
+        "Order: A, then for each employer E, its S records and T; one F at the end [p. 4, 6]",
+        "Each record 290 characters, ended by LF, CR or CR+LF; none before the first record [p. 4]",
+        "Text at the left with blanks; numbers at the right with zeros; money with two decimals and no point, never negative [p. 4]",
+        "SSN zeros when applied for [p. 4]",
+        "Not registered or not authorized employers are accepted, with a notice [p. 9]",
+        "An amended report replaces the earlier one completely: E 187 = 1 [p. 3, 10]",
+        "E 190 = 0 without wages, then no S records [p. 10]",
+        "The department computes the premium from the wages; the file has no premium amount [p. 11, 12]",
+        "E 191: at least 15 covered employees in 20 or more weeks between October 1 and September 30 [p. 10]"
+      ],
+      "gaps": [
+        "Postal codes for foreign addresses: see p. 5"
+      ],
+      "cites": [
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 3,
+          "what": "due date"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 4,
+          "what": "record length, delimiter, fields"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 6,
+          "what": "records"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 7,
+          "what": "layout"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 8,
+          "what": "layout"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 9,
+          "what": "layout"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 10,
+          "what": "layout"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 11,
+          "what": "layout"
+        },
+        {
+          "source": "us-me-pfml-bulk-spec",
+          "page": 12,
+          "what": "layout"
+        },
+        {
+          "source": "us-me-pfml-faq-2026",
+          "page": 9,
+          "what": "due date"
+        }
+      ]
+    },
+    {
+      "form": "ME UC-1",
+      "title": "Unemployment Contributions Quarterly Report",
+      "kind": "unemployment",
+      "edition": "Instructions of 2026, rev. 02/09/2026",
+      "period": "quarterly",
+      "whoFiles": "Every employer, also without employees or wages; seasonal employers file two",
+      "dueDate": {
+        "rule": "April 30, July 31, October 31 and January 31",
+        "dates": null
+      },
+      "electronic": "Recommended: ReEmployME",
+      "linesFrom": "The instructions; the form itself was not read",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of full-time and part-time workers",
+          "enter": "For each month, in the payroll period which includes the 12th; zero when none",
+          "calculation": null,
+          "page": 6
+        },
+        {
+          "number": "2",
+          "label": "No longer used",
+          "enter": "",
+          "calculation": null,
+          "page": 6
+        },
+        {
+          "number": "3",
+          "label": "Unemployment Contributions Gross Wages Paid this quarter",
+          "enter": "Zero when none",
+          "calculation": "Line 15 of Schedule 2",
+          "page": 6
+        },
+        {
+          "number": "4",
+          "label": "Excess wages",
+          "enter": "Wages of the quarter above $12,000 a year per employee",
+          "calculation": null,
+          "page": 6
+        },
+        {
+          "number": "5",
+          "label": "Taxable wages",
+          "enter": "",
+          "calculation": "Line 3 - line 4",
+          "page": 6
+        },
+        {
+          "number": "6a",
+          "label": "UC rate",
+          "enter": "Reduced by the CSSF rate",
+          "calculation": null,
+          "page": 6
+        },
+        {
+          "number": "6b",
+          "label": "UC contributions due",
+          "enter": "",
+          "calculation": "Line 5 x line 6a",
+          "page": 6
+        },
+        {
+          "number": "7a",
+          "label": "Competitive Skills Scholarship Fund Assessment, rate",
+          "enter": "0.14%; 0 for a direct reimbursable employer",
+          "calculation": null,
+          "page": 6
+        },
+        {
+          "number": "7b",
+          "label": "Competitive Skills Scholarship Fund Assessment due",
+          "enter": "",
+          "calculation": "Line 5 x line 7a",
+          "page": 6
+        },
+        {
+          "number": "7c",
+          "label": "Unemployment Program Administrative Fund Assessment, rate",
+          "enter": "0.16%; 0 for a direct reimbursable employer",
+          "calculation": null,
+          "page": 6
+        },
+        {
+          "number": "7d",
+          "label": "Unemployment Program Administrative Fund Assessment due",
+          "enter": "",
+          "calculation": "Line 5 x line 7c",
+          "page": 6
+        },
+        {
+          "number": "8",
+          "label": "Total contributions due",
+          "enter": "",
+          "calculation": "Line 6b + 7b + 7d",
+          "page": 6
+        },
+        {
+          "number": "11",
+          "label": "Schedule 2: employee's last name, first name, and middle initial",
+          "enter": "",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "12",
+          "label": "Schedule 2: SSN",
+          "enter": "All nine digits",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "13",
+          "label": "Schedule 2: UC Gross Wages Paid",
+          "enter": "",
+          "calculation": null,
+          "page": 7
+        },
+        {
+          "number": "14",
+          "label": "Schedule 2: total of the page",
+          "enter": "",
+          "calculation": "The sum of column 13",
+          "page": 7
+        },
+        {
+          "number": "15",
+          "label": "Schedule 2: total of all pages",
+          "enter": "On the last page only",
+          "calculation": "The sum of line 14",
+          "page": 7
+        }
+      ],
+      "rules": [],
+      "gaps": [
+        "Lines 9 and 10 are not in the instructions"
+      ],
+      "cites": [
+        {
+          "source": "us-me-uc1-instructions-2026",
+          "page": 3,
+          "what": "due dates, interest"
+        },
+        {
+          "source": "us-me-uc1-instructions-2026",
+          "page": 6,
+          "what": "lines"
+        },
+        {
+          "source": "us-me-uc1-instructions-2026",
+          "page": 7,
+          "what": "Schedule 2"
+        }
+      ]
+    }
+  ],
+  "gaps": []
+}

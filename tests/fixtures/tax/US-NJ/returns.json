@@ -1,0 +1,336 @@
+{
+  "jurisdiction": "US-NJ",
+  "status": "partial",
+  "pageNumbers": "PDF page numbers; 1 for a web page",
+  "sources": [
+    {
+      "id": "us-nj-efw2-2026-08",
+      "agency": "New Jersey Division of Taxation / Division of Revenue and Enterprise Services",
+      "title": "NJ-EFW2, Specifications for Reporting W-2 Information via Electronic File",
+      "edition": "08/2026",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/2026/nj_efw2.pdf",
+      "sha256": "d55c2bd962fcb92f3b4252c2dd36a96029fb88cb75a00af40f73c157cf654a7b",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-nj-nj927-online-draft-2009",
+      "agency": "New Jersey Department of Labor and Workforce Development",
+      "title": "NJ927, Employer's Quarterly Report, online form (draft with first quarter 2009 test data)",
+      "edition": "2009 draft",
+      "url": "https://www.nj.gov/labor/forms_pdfs/ea/On-Line20NJ92720Draft.pdf",
+      "sha256": "bd2804bc181ae53229d2b3fd7002c4c7250e0447fb67cb13565f9d3ddf8d31b2",
+      "fetched": "2026-12-30",
+      "pages": 2,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-njw3m-2007",
+      "agency": "New Jersey Division of Taxation",
+      "title": "NJ-W-3M, Gross Income Tax Reconciliation of Tax Withheld",
+      "edition": "10-07",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njw3m.pdf",
+      "sha256": "91cf4488e1428a7856124a6e266cf3c7ffcf04c7a05a1d55af629a77b0d6efe1",
+      "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-nj-njwt-2025",
+      "agency": "New Jersey Division of Taxation",
+      "title": "NJ-WT, New Jersey Income Tax Withholding Instructions",
+      "edition": "September 2025",
+      "url": "https://www.nj.gov/treasury/taxation/pdf/current/njwt.pdf",
+      "sha256": "0fbd45b2c7e9f5d8858ed4008c1436739e7a3ba655a823516ca4be8041cf01e9",
+      "fetched": "2026-12-29",
+      "pages": 28,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
+  ],
+  "returns": [
+    {
+      "form": "NJ-927",
+      "title": "Employer's Quarterly Report",
+      "kind": "combined",
+      "edition": null,
+      "period": "quarterly",
+      "whoFiles": "Every employer except domestic employers, even when nothing was withheld; weekly payers (prior year liability of $10,000 or more) use NJ-927-W",
+      "dueDate": {
+        "rule": "The 30th day of the month after the quarter: April 30, July 30, October 30, January 30; the next business day on a weekend or holiday",
+        "dates": null
+      },
+      "electronic": "Required",
+      "linesFrom": "A 2009 draft of the online form: a person must compare it with the current one",
+      "lines": [
+        {
+          "number": "",
+          "label": "GIT amount withheld each month: Month 1, 2, 3",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "01",
+          "label": "Wages subject to gross income tax",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "02",
+          "label": "Total GIT amount due this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "03",
+          "label": "Total GIT remitted this quarter, plus credits",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "04",
+          "label": "GIT balance due",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "05",
+          "label": "GIT overpayment amount",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "06",
+          "label": "GIT payment amount",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "07",
+          "label": "Count of all full-time and part-time covered workers",
+          "enter": "For the pay period with the 12th day of each month",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "08",
+          "label": "Total of all wages paid subject to UI, DI, WF and FLI",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "09",
+          "label": "Wages in excess of the first (wage base)",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "10",
+          "label": "Taxable wages UI and WF",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "11",
+          "label": "Taxable wages subject to DI",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "12",
+          "label": "Taxable wages subject to FLI",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "13",
+          "label": "Total UI and WF contributions",
+          "enter": "",
+          "calculation": "Rate shown beside the line",
+          "page": 2
+        },
+        {
+          "number": "14",
+          "label": "Total DI contributions",
+          "enter": "",
+          "calculation": "Rate shown beside the line",
+          "page": 2
+        },
+        {
+          "number": "15",
+          "label": "Total FLI contributions",
+          "enter": "",
+          "calculation": "Rate shown beside the line",
+          "page": 2
+        },
+        {
+          "number": "16",
+          "label": "Payments received for this quarter",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "17",
+          "label": "Balance due: UI, WF, DI and FLI",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "18",
+          "label": "Payment amount: UI, WF, DI and FLI",
+          "enter": "",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "19",
+          "label": "Count of covered workers insured under a private plan for TDI",
+          "enter": "12th day of each month",
+          "calculation": null,
+          "page": 2
+        },
+        {
+          "number": "20",
+          "label": "Count of covered workers insured under a private plan for FLI",
+          "enter": "12th day of each month",
+          "calculation": null,
+          "page": 2
+        }
+      ],
+      "rules": [
+        "The 2009 draft has one wage base for all; New Jersey now has another base for the workers' DI and FLI, so the current lines can differ",
+        "Form NJ-500: monthly payment by the 15th when the first or second month of the quarter has more than $500 withheld [NJ-WT p. 13]"
+      ],
+      "gaps": [
+        "Current NJ-927 lines: only in the online filing service of the state, which needs the FEIN and PIN (NJ-WT p. 12)"
+      ],
+      "cites": [
+        {
+          "source": "us-nj-njwt-2025",
+          "page": 12,
+          "what": "who and when"
+        },
+        {
+          "source": "us-nj-njwt-2025",
+          "page": 13,
+          "what": "what it reports, NJ-500"
+        },
+        {
+          "source": "us-nj-njwt-2025",
+          "page": 14,
+          "what": "weekly payers"
+        },
+        {
+          "source": "us-nj-nj927-online-draft-2009",
+          "page": 1,
+          "what": "lines 1 to 7"
+        },
+        {
+          "source": "us-nj-nj927-online-draft-2009",
+          "page": 2,
+          "what": "lines 8 to 20"
+        }
+      ]
+    },
+    {
+      "form": "NJ-W-3M",
+      "title": "Gross Income Tax Reconciliation of Tax Withheld",
+      "kind": "reconciliation",
+      "edition": "10-07, the edition the division offers",
+      "period": "yearly",
+      "whoFiles": "Every employer, with the W-2s",
+      "dueDate": {
+        "rule": "The form prints \"no later than February 15\"; the package for 2026 is due February 17, 2027",
+        "dates": {
+          "2026": "2027-02-17"
+        }
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [
+        {
+          "number": "1",
+          "label": "Number of employees",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "2",
+          "label": "Total gross wages, pension and annuity income and gambling winnings",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        },
+        {
+          "number": "3",
+          "label": "Total amount withheld",
+          "enter": "",
+          "calculation": null,
+          "page": 1
+        }
+      ],
+      "rules": [],
+      "gaps": [],
+      "cites": [
+        {
+          "source": "us-nj-njw3m-2007",
+          "page": 1,
+          "what": "form"
+        },
+        {
+          "source": "us-nj-efw2-2026-08",
+          "page": 1,
+          "what": "due date for 2026"
+        }
+      ]
+    },
+    {
+      "form": "NJ-927-H",
+      "title": "Domestic Employer's Annual Report",
+      "kind": "combined",
+      "edition": null,
+      "period": "yearly",
+      "whoFiles": "Domestic (household) employers",
+      "dueDate": {
+        "rule": "January 31 for the prior calendar year",
+        "dates": null
+      },
+      "electronic": null,
+      "linesFrom": "form",
+      "lines": [],
+      "rules": [],
+      "gaps": [
+        "Lines not found"
+      ],
+      "cites": [
+        {
+          "source": "us-nj-njwt-2025",
+          "page": 14,
+          "what": "household employers"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    "WR-30 (wages of each worker) is in wage-file.json"
+  ]
+}
