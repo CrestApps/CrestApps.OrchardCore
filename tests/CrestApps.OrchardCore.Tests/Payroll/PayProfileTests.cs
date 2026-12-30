@@ -316,6 +316,28 @@ public sealed class PayProfileTests
         Assert.Empty(nobodyRows);
     }
 
+    /// <summary>
+    /// SEC-A12: a scheduled report view stored every employer's rows for its owner and gave them to a reader of one
+    /// employer, because Payroll never said its rows depend on the reader.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EmployeesDataSet_SaysItsRowsAreTheReadersOwn_WhetherTheReaderSeesOneEmployerOrAll(bool everyEmployer)
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+        var (contoso, _) = await AddEmployersAsync(harness);
+        var permission = everyEmployer ? PayrollPermissions.ViewPayrollReports : PayrollPermissionTemplates.For(PayrollPermissions.ViewPayrollReports, contoso.ItemId);
+        var context = new DataSourceContext { User = CalendarTestHarness.User("reader", permission.Name) };
+
+        // Act
+        await ReadAsync(harness, context);
+
+        // Assert
+        Assert.True(CrestApps.OrchardCore.Reports.DataSources.ReportRowScope.IsRestricted(context));
+    }
+
     [Fact]
     public async Task Deployment_WritesNothingWithoutAUser_LeavesTaxIdsOut_AndWritesThemOnlyWhenAskedByOneWhoMaySeeThem()
     {
@@ -747,6 +769,9 @@ public sealed class PayProfileTests
     }
 
     private static Task<string[]> ReadAsync(CalendarTestHarness harness, ClaimsPrincipal user)
+        => ReadAsync(harness, new DataSourceContext { User = user });
+
+    private static Task<string[]> ReadAsync(CalendarTestHarness harness, DataSourceContext context)
         => harness.RunAsync(async services =>
         {
             var source = new PayrollDataSource([ActivatorUtilities.CreateInstance<EmployeesDataSet>(services)]);
@@ -755,7 +780,7 @@ public sealed class PayProfileTests
                 DataSet = PayrollConstants.EmployeesDataSetName,
                 Fields = new HashSet<string>(StringComparer.Ordinal),
                 MaxRows = 100,
-                Context = new DataSourceContext { User = user },
+                Context = context,
             }, 100, TestContext.Current.CancellationToken);
             var fields = table.Fields.Select(field => field.Name).ToList();
 

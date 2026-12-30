@@ -1,9 +1,9 @@
-using System.Globalization;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -89,7 +89,7 @@ public sealed class PayrollFilingsController : Controller
             NewDeposit = new TaxDepositViewModel
             {
                 Period = chosen?.Key,
-                Amount = chosen?.Balance.ToString("0.00", CultureInfo.InvariantCulture),
+                Amount = chosen?.Balance,
                 PaidOn = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
             },
             OpenPeriods = [.. periods.Where(candidate => candidate.Balance > 0).Select(candidate => new SelectListItem(
@@ -97,6 +97,7 @@ public sealed class PayrollFilingsController : Controller
                 candidate.Key,
                 candidate == chosen))],
             Suggestions = employer is null ? [] : await _liabilities.SuggestSchedulesAsync(employer.ItemId, chosenYear, HttpContext.RequestAborted),
+            Currency = employer?.Currency,
             Employers = PayrollEmployerPicker.Options(employers, employer?.ItemId),
             EmployerFilter = await _picker.BuildAsync(employers, employer, PayrollEmployerFilterDisplayTypes.Field),
             Periods = periods,
@@ -118,6 +119,14 @@ public sealed class PayrollFilingsController : Controller
         if (!await _scope.AuthorizeAsync(User, PayrollPermissions.ManagePayrollFilings, employer.ItemId))
         {
             return Forbid();
+        }
+
+        // An amount that can't be read is refused as such, never recorded as 0 or another number.
+        if (ModelState.GetFieldValidationState(nameof(PayrollLiabilitiesViewModel.NewDeposit) + "." + nameof(model.Amount)) == ModelValidationState.Invalid)
+        {
+            await _notifier.ErrorAsync(H["Enter the amount as a number, such as 1250.00."]);
+
+            return RedirectToAction(nameof(Liabilities), new { employerId = employer.ItemId, year = model.Year > 0 ? model.Year : (int?)null, period = model.Period });
         }
 
         var deposit = await _deposits.NewAsync();
@@ -144,7 +153,7 @@ public sealed class PayrollFilingsController : Controller
             deposit.PeriodEnd = model.PeriodEnd ?? default;
         }
 
-        deposit.Amount = decimal.TryParse(model.Amount?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) ? amount : 0;
+        deposit.Amount = model.Amount ?? 0;
         deposit.PaidOn = model.PaidOn ?? default;
         deposit.Reference = string.IsNullOrWhiteSpace(model.Reference) ? null : model.Reference.Trim();
         deposit.RecordedBy = User.Identity?.Name;

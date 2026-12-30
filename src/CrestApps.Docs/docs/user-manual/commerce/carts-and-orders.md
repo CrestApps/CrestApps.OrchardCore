@@ -119,7 +119,7 @@ Refunding an order that bought [gift cards](gift-cards.md#refunds-and-cancellati
 2. For a paid order, leave **Refund everything paid** ticked to give the money back, and **Put the items back in stock** ticked to return what it sold to stock.
 3. Click **Cancel order** and confirm.
 
-What a Pay Later order still owes is canceled, so the customer isn't reminded to pay it. A promotion code the order used can be used again. Refunding everything paid includes putting back what a gift card, store credit or points paid. Gift cards the order bought are turned off when nobody has spent from them, the points it earned are taken back, and so is a [referral reward](store-credit-and-rewards.md#when-the-customer-is-rewarded) it earned someone. A canceled order can't be reopened.
+What a Pay Later order still owes is canceled, so the customer isn't reminded to pay it. A promotion code the order used can be used again. Refunding everything paid includes putting back what a gift card, store credit or points paid. Gift cards the order bought are turned off when nobody has spent from them, the points it earned are taken back, and so is a [referral reward](store-credit-and-rewards.md#when-the-customer-is-rewarded) it earned someone. A canceled order can't be reopened or paid, even from a payment page the customer still has open. If a payment was already on its way and arrives afterward, the order stays canceled and the payment is listed under **Commerce** → **Payment issues** for you to refund.
 
 ### Send the confirmation again
 
@@ -281,7 +281,8 @@ Under **Settings** → **Commerce** → **Orders**, turn on **Email buyers who l
 A guest has no account to sign in to, so they reach their order through a **link**:
 
 - The confirmation page and the confirmation email give a guest a link that opens their order: what they bought, the total, the billing address, and a **Pay now** button when something is still owed. A link works for 60 days. A changed or expired link shows *This order link no longer works* and nothing about any order.
-- **Track your order** (`/orders/track` on your site) asks for the order number and the email the order was placed with, and opens the paid order's page, with its shipments and where each parcel is. Both must match, and tries are limited, so a number alone shows nothing. **Find my order** links to it.
+- **Track your order** (`/orders/track` on your site) asks for the order number and the email the order was placed with. When both match a paid order, the order's link is emailed to that address; the link opens the order's page, with its shipments and where each parcel is. The page answers the same way whether or not they matched, and tries are limited, so a number and an email alone open nothing. **Find my order** links to it.
+- When your site can't send email, **Track your order** and **Find my order** say so, and ask the buyer to use the link in their confirmation email or to contact you.
 - **Find my order** (`/orders/find` on your site) asks for an email and emails a link to each order placed with it in the last year. It always answers the same way, whether or not there are orders, so it never tells anyone who has bought from you. It is limited to a few requests per visitor and per email.
 - A guest's order page ends with *Create an account with the same email to see this order and future ones in your account*, with a **Create an account** link, when your site lets visitors register. When a guest later creates an account with the same email and confirms it, their guest orders join the account and appear under **My orders**. See [Customers](customers.md#guests-who-create-an-account).
 

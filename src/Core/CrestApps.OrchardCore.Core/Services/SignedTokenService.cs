@@ -32,7 +32,7 @@ public sealed class SignedTokenService
     /// Initializes a new instance of the <see cref="SignedTokenService"/> class.
     /// </summary>
     /// <param name="dataProtectionProvider">The tenant's data protection provider.</param>
-    /// <param name="clock">The clock that sets and checks the expiry.</param>
+    /// <param name="clock">The clock that sets the expiry and checks it again after the protector's own check.</param>
     public SignedTokenService(
         IDataProtectionProvider dataProtectionProvider,
         IClock clock)

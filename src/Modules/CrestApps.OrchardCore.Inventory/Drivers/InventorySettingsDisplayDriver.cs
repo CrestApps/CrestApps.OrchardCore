@@ -91,6 +91,7 @@ public sealed class InventorySettingsDisplayDriver : SiteDisplayDriver<Inventory
                 LocationId = location.LocationId,
                 Name = location.Name,
                 Address = location.Address,
+                ShowToShoppers = location.ShowToShoppers,
                 IsDefault = location.LocationId == InventoryConstants.DefaultLocationId,
             })
             .ToList();

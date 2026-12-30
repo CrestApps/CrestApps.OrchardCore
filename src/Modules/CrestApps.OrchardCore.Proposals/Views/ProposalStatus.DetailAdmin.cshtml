@@ -113,6 +113,7 @@
 
         @if (Model.CanClose)
         {
+            <script asp-name="crestapps-browser" at="Foot"></script>
             <details class="mt-3" data-proposal-close>
                 <summary>@T["Close without an agreement"]</summary>
                 <form action="@Url.Action("Close", "ProposalsAdmin", new { area = ProposalsConstants.Features.Area, id = Model.Estimate.ItemId })" method="post" asp-antiforgery="true" class="mt-2 no-multisubmit">
@@ -122,7 +123,7 @@
                         <span class="hint" id="proposal-close-hint">@T["The client reads it in the e-mail that tells them. Nothing is made of what they signed; the signature and the signed copy are kept."]</span>
                     </div>
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-outline-danger" data-title="@T["Close without an agreement"]" data-message="@T["Close this signed proposal without an agreement? The client is told by e-mail, and this can't be undone."]" data-url-af="RemoveUrl">@T["Close without an agreement"]</button>
+                        <button type="submit" class="btn btn-outline-danger" data-confirm-title="@T["Close without an agreement"]" data-confirm="@T["Close this signed proposal without an agreement? The client is told by e-mail, and this can't be undone."]">@T["Close without an agreement"]</button>
                     </div>
                 </form>
             </details>

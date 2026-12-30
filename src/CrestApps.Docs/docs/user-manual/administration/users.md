@@ -130,7 +130,7 @@ To target a cohort from a feature that uses audiences, such as required learning
 <YouTube video="users-roles" title="Video of the sign-in page that offers an emailed code" start={295} end={320} />
 
 
-With the **Sign in with an email code** feature on, the login page offers **Email me a sign-in code instead**. The user clicks **Email me a code** after entering their email, and gets a six-digit code, which they type on the next page to sign in, without a password.
+With the **Sign in with an email code** feature on, the login page offers **Email me a sign-in code instead**. The user clicks **Email me a code** after entering their email, and gets an eight-digit code, which they type on the next page to sign in, without a password.
 
 - A code works once, for ten minutes and five tries. A new code replaces the last one.
 - A few codes can be sent to an email, and from one visitor, every fifteen minutes.
@@ -138,3 +138,12 @@ With the **Sign in with an email code** feature on, the login page offers **Emai
 - Users who are disabled, locked out or use two-factor authentication sign in with their password as before.
 
 Your site's email must be set up in Orchard Core's email settings for the codes to be sent.
+
+### Let a person's sign-ins work again
+
+After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. Turning on two-factor authentication doesn't resume them: that person uses **Forgot password** to set a new password from the mailbox, and keeps two-factor authentication. If they can't do that, for example because they no longer reach the mailbox, their page under **Access Control** → **Users** shows **Sign-ins paused**.
+
+1. Make sure the password, external logins and passkeys all belong to the account's owner. Whoever set or added them can sign in once you resume them, and setting a new password removes only the old password. If you aren't sure, leave them paused.
+2. Select **Resume sign-ins**, then **Resume**.
+
+You need permission to edit the user, and you can't do this for your own account.

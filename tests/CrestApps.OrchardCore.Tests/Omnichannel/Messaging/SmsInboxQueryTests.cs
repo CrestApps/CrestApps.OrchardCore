@@ -481,6 +481,34 @@ public sealed class SmsInboxQueryTests
         Assert.Equal(4, inbox.Rows.Count);
     }
 
+    // The open customer was added back to the unread list without asking whether the search, or the tab, leaves them out.
+    // Nobody is assigned to the open conversation, so it is not on the "mine" tab.
+    [Theory]
+    [InlineData(null, null, true)]
+    [InlineData("+13105550001", null, true)]
+    [InlineData("+17025550199", null, false)]
+    [InlineData(null, "mine", false)]
+    public async Task BuildInboxAsync_UnreadOnly_KeepsTheOpenCustomerOnlyWhenTheSearchAndTheTabDo(string search, string show, bool kept)
+    {
+        await using var harness = await Harness.CreateAsync();
+        var open = Personal("open", ownerId: "agent-1");
+        (open.ContactAddress, open.IsRead) = ("+13105550001", true);
+        var waiting = Personal("waiting", ownerId: "agent-1");
+        (waiting.ContactAddress, waiting.IsRead) = ("+17025550199", false);
+        await harness.SeedAsync(open, waiting);
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewAllConversations);
+        var agent = new AgentProfile { ItemId = "agent-1", UserId = "user-1", QueueIds = ["queue-1"] };
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), agent, show, null, unreadOnly: true, 1, open.GetCustomerKey(),
+            new MessagingInboxNarrowing(null, null, null) { Search = search },
+            includeFilterOptions: false,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(kept, inbox.Rows.Any(row => row.Conversation.ItemId == "open"));
+    }
+
     [Fact]
     public async Task BuildInboxAsync_Favorites_IgnoresUnreadOnly()
     {

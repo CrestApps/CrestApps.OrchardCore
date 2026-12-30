@@ -11,8 +11,8 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 
 /// <summary>
 /// Returns the transcript so far of a live AI voice call, as the live dashboard's transcript panel does. Only a call
-/// that is still live (see <see cref="LiveCallTargets"/>) is read: the transcript of an ended call is a recording, which
-/// the call recording tools read.
+/// that is still live (see <see cref="LiveCallTargets"/>), and in the caller's scope, is read: the transcript of an ended
+/// call is a recording, which the call recording tools read.
 /// </summary>
 internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolBase
 {
@@ -49,7 +49,7 @@ internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolB
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns the transcript so far of one live AI voice call, optionally only the turns after a given index. Only calls still in progress. The transcript is what the customer said and may hold personal data; it is sent to the AI model provider with the rest of the result.";
+    public override string Description => "Returns the transcript so far of one live AI voice call, optionally only the turns after a given index. Only calls still in progress, of campaigns whose queue the caller supervises. The transcript is what the customer said and may hold personal data; it is sent to the AI model provider with the rest of the result.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

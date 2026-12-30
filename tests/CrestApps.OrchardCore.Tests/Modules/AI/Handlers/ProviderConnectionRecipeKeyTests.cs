@@ -18,6 +18,7 @@ using CrestApps.OrchardCore.AzureAIInference.Models;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.OpenAI.Azure.Handlers;
 using CrestApps.OrchardCore.OpenAI.Handlers;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -409,7 +410,7 @@ public sealed class ProviderConnectionRecipeKeyTests
             Step = new JsonObject { ["name"] = AIProviderConnectionsStep.StepKey, ["Connections"] = new JsonArray(entry) },
         };
 
-        await new AIProviderConnectionsStep(CreateManagerOf(stored, handlers), handlers, Options.Create(CreateOptions()), log.For<AIProviderConnectionsStep>(), new PassThroughStringLocalizer<AIProfileStep>()).ExecuteAsync(context);
+        await new AIProviderConnectionsStep(CreateManagerOf(stored, handlers), handlers, Options.Create(CreateOptions()), log.For<AIProviderConnectionsStep>(), AIEndpointPolicies.PublicHosts, new PassThroughStringLocalizer<AIProfileStep>()).ExecuteAsync(context);
 
         return context.Errors;
     }

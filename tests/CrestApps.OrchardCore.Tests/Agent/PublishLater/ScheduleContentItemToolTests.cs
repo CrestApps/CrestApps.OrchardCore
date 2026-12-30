@@ -180,7 +180,10 @@ public sealed class ScheduleContentItemToolTests
         // Assert
         Assert.StartsWith("Nothing was scheduled", result, StringComparison.Ordinal);
         Assert.Contains("The title is required.", result, StringComparison.Ordinal);
-        harness.Session.Verify(session => session.CancelAsync(), Times.Once);
+        harness.Session.Verify(session => session.ResetAsync(), Times.Once);
+
+        // A canceled session would save nothing of the rest of the chat message.
+        harness.Session.Verify(session => session.CancelAsync(), Times.Never);
         harness.ContentManager.Verify(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>()), Times.Never);
     }
 
@@ -222,6 +225,7 @@ public sealed class ScheduleContentItemToolTests
 
             ContentManager.Setup(manager => manager.GetAsync("item-1", It.IsAny<VersionOptions>())).ReturnsAsync(ContentItem);
             ContentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).ReturnsAsync(new ContentValidateResult());
+            ContentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).ReturnsAsync(true);
 
             var contentDefinitionManager = new Mock<IContentDefinitionManager>();
             contentDefinitionManager.Setup(manager => manager.GetTypeDefinitionAsync("Page")).ReturnsAsync(typeDefinition);

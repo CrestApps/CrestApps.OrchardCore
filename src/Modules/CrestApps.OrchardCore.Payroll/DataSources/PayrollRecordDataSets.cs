@@ -36,6 +36,9 @@ public abstract class PayrollRecordDataSet<TRow> : RecordDataSet<TRow>, IPayroll
     {
         ArgumentNullException.ThrowIfNull(query);
 
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query.Context);
+
         var (from, to) = DataConditions.DateRange(query.Conditions ?? [], "PayDate");
 
         return (

@@ -149,6 +149,9 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
 
     protected override async IAsyncEnumerable<StateWageRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var user = query?.Context?.User;
         var scope = await _reader.GetScopeAsync(user, PayrollPermissions.ExportPayrollData, cancellationToken);
 

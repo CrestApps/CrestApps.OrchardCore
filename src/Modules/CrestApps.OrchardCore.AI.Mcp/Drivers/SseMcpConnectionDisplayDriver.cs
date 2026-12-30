@@ -76,6 +76,10 @@ internal sealed class SseMcpConnectionDisplayDriver : ConnectionAuthDisplayDrive
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["The endpoint must be a valid HTTP or HTTPS URL."]);
         }
+        else if (!IsAllowedEndpoint(model.Endpoint))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Endpoint), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
+        }
 
         var metadata = connection.GetOrCreate<SseMcpConnectionMetadata>();
         var currentAddress = metadata.Endpoint?.ToString();

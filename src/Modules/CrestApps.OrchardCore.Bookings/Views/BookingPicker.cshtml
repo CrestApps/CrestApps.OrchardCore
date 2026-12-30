@@ -230,7 +230,7 @@
                 fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
                     .then(response => response.json())
                     .then(result => {
-                        message.textContent = result.message;
+                        message.textContent = result.message || form.dataset.error;
                         message.className = 'small mt-1 ' + (result.succeeded ? 'text-success' : 'text-danger');
                     })
                     .catch(() => {

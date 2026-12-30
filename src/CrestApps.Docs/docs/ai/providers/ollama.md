@@ -66,6 +66,26 @@ To configure the Ollama connection manually, add the following settings to `apps
 
 `Features` describes what the model can do. Which deployment actually serves chat, utility, embedding and the rest is decided by the deployment slots under **Configuration** → **Artificial Intelligence** → **Settings**, so a single deployment can back several slots. See [Model capabilities](../model-capabilities.md) for the full list of features and slots.
 
+### An Ollama server on the site's own network
+
+The site refuses to connect to an AI server on its own network, such as `http://localhost:11434` or `http://ollama:11434` inside Docker, also when the connection comes from `appsettings.json`. Allow it with:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "AI": {
+        "Egress": {
+          "AllowPrivateNetwork": true
+        }
+      }
+    }
+  }
+}
+```
+
+In the development environment, `localhost` works without it. See [Tool instances](../tool-instances.md) for what the setting allows.
+
 ## Aspire
 
 If you are running this project with Aspire, Ollama is configured automatically and you do not need to add the `appsettings.json` section manually.

@@ -73,4 +73,18 @@ internal sealed class TeamTimeOffPolicy : ManagedTeamsPolicy
             _ => "The current user manages no such worker. Name one worker of a team they manage by workerId, or by a workerName only one person has.",
         };
     }
+
+    /// <inheritdoc/>
+    protected override async ValueTask<string> GetRecordRefusalAsync(AIToolAccessContext context, CancellationToken cancellationToken)
+    {
+        return context.ToolName switch
+        {
+            AdjustTimeOffBalanceTool.ToolName => await GetOwnWorkerRefusalAsync(context, cancellationToken),
+
+            // Canceling gives the days back, which is no decision on the request.
+            DecideTimeOffRequestTool.ToolName when !string.Equals(WorkforceAdminTools.Read(context.Arguments, "decision"), "Cancel", StringComparison.OrdinalIgnoreCase) => await GetOwnRecordsRefusalAsync(context, "requestIds",
+                async id => (await context.Services.GetRequiredService<ITimeOffRequestService>().FindAsync(id, cancellationToken))?.WorkerId, cancellationToken),
+            _ => null,
+        };
+    }
 }

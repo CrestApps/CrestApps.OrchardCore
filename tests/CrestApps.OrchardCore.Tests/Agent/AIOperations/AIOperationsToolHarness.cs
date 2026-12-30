@@ -18,6 +18,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.AccessChanges;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.ServiceIdentity;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIConfiguration;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using Microsoft.AspNetCore.Authorization;

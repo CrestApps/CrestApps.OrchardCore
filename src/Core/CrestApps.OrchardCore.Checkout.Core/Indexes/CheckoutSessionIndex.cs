@@ -52,4 +52,11 @@ public sealed class CheckoutSessionIndex : MapIndex
     /// The UTC time the session completed, when applicable.
     /// </summary>
     public DateTime? CompletedUtc { get; set; }
+
+    /// <summary>
+    /// A hash of the network the checkout's payment was begun from (<see cref="CheckoutSessionIndexProvider.HashNetwork(string)"/>),
+    /// so the card-testing protection can find the live checkouts of a network it just blocked. Empty for a checkout that
+    /// began no payment, and for one begun through a proxy every buyer shares, which is never blocked as a network.
+    /// </summary>
+    public string ClientNetworkHash { get; set; }
 }

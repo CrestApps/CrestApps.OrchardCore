@@ -127,6 +127,16 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
     }
 
     /// <summary>
+    /// Whether an address the connection sends to may be saved. The server calls the address with the connection's
+    /// credentials, so it is kept off the site's own network, unless the host allows a private network.
+    /// </summary>
+    /// <param name="address">The posted address.</param>
+    /// <returns><see langword="true"/> when the address may be saved; otherwise <see langword="false"/>.</returns>
+    protected bool IsAllowedEndpoint(string address)
+        => _serviceProvider.GetService<IAIEndpointPolicy>()?.IsAllowed(address) ??
+            AIEgress.IsAllowedEndpoint(address, isDevelopment: false, options: null);
+
+    /// <summary>
     /// Applies the posted authentication fields onto the stored metadata: the fields of other authentication types are
     /// cleared, the fields of the chosen type are validated, and each secret is protected, replaced by the name of an
     /// Orchard Core secret or, when left blank, kept. A stored secret was entered for the stored server, so it is not kept
@@ -300,6 +310,12 @@ public abstract class ConnectionAuthDisplayDriverBase<TModel> : DisplayDriver<TM
         else if (!Uri.TryCreate(model.OAuth2TokenEndpoint, UriKind.Absolute, out _))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2TokenEndpoint), S["Invalid token endpoint URL."]);
+        }
+        else if (!IsAllowedEndpoint(model.OAuth2TokenEndpoint))
+        {
+            // The server posts the client's credentials here and sends the token it answers with to the connection, so
+            // it is held to the same rule as the connection's own endpoint.
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.OAuth2TokenEndpoint), S["This address is on the site's own network. Use a public address, or ask the host to allow a private network for AI connections."]);
         }
 
         if (string.IsNullOrWhiteSpace(model.OAuth2ClientId))

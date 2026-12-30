@@ -64,6 +64,9 @@ public sealed class TaxLiabilitiesDataSet : RecordDataSet<TaxLiabilityRow>, IPay
 
     protected override async IAsyncEnumerable<TaxLiabilityRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var scope = await _reader.GetScopeAsync(query?.Context?.User, PayrollPermissions.ExportPayrollData, cancellationToken);
 
         if (scope.IsEmpty)
@@ -169,6 +172,9 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
     /// <returns>The rows.</returns>
     protected async IAsyncEnumerable<WageRecordRow> RecordsAsync(DataSourceQuery query, Func<PayrollFilingPerson, bool> keep, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var user = query?.Context?.User;
         var scope = await _reader.GetScopeAsync(user, PayrollPermissions.ExportPayrollData, cancellationToken);
 

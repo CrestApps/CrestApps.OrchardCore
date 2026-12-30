@@ -45,7 +45,7 @@
 | `arrange_slide_elements` | CrestApps.Core.AI.Documents | - | Anyone |
 | `ask` | NLWeb | Read | Permission `QueryNLWeb` |
 | `ask_pdf` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
-| `assignTimeOffPolicy` | Workforce | Write | Permission `ManageTimeOffPolicies` |
+| `assignTimeOffPolicy` | Workforce | Write | Policy `WorkerTimeOffPoliciesPolicy` |
 | `auditSeoPage` | Seo | Write | Policy `AuditSeoPagePolicy` |
 | `bookAppointment` | Scheduling | Write | Anyone |
 | `buyShipmentLabel` | Shipping | External | Permission `FulfillOrders` |
@@ -328,8 +328,8 @@
 | `getIntradayStatus` | Workforce.ContactCenter | Read | Permission `ManageWorkforceForecasts` |
 | `getInvoice` | Invoicing | Read | Permission `ViewInvoices` |
 | `getKnowledgeArticle` | KnowledgeBase | Read | Permission `View_KnowledgeArticle` |
-| `getLinkForContentItem` | AI.Agent | Read | Permission `ViewContent` |
-| `getLiveAIVoiceCallTranscript` | ContactCenter | Read | Permission `MonitorContactCenter` |
+| `getLinkForContentItem` | AI.Agent | Read | Policy `LinkContentItemPolicy` |
+| `getLiveAIVoiceCallTranscript` | ContactCenter | Read | Policy `LiveAIVoiceCallPolicy` |
 | `getMarketingSegment` | Marketing | Read | Permission `ManageMarketing` |
 | `getMediaFile` | AI.Agent | Read | Policy `ManageMediaPathPolicy` |
 | `getMenuTree` | AI.Agent | Read | Policy `ViewMenuPolicy` |

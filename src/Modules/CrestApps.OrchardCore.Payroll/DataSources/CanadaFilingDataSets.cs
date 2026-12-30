@@ -113,6 +113,9 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
     /// <inheritdoc />
     protected override async IAsyncEnumerable<T4SlipRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var user = query?.Context?.User;
         var scope = await _reader.GetScopeAsync(user, PayrollPermissions.ExportPayrollData, cancellationToken);
 
@@ -209,6 +212,9 @@ public sealed class Rl1SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
     /// <inheritdoc />
     protected override async IAsyncEnumerable<T4SlipRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        // The rows are the reader's employers' only, so a stored result of this read is that reader's alone.
+        ReportRowScope.MarkRestricted(query?.Context);
+
         var scope = await _reader.GetScopeAsync(query?.Context?.User, PayrollPermissions.ExportPayrollData, cancellationToken);
 
         if (scope.IsEmpty)

@@ -92,8 +92,8 @@ public sealed class SiteResourceServiceTests
         var service = CreateService(documentManager);
 
         // Act
-        var frontEnd = await service.GetPageResourcesAsync(isAdmin: false, "TheBlogTheme");
-        var admin = await service.GetPageResourcesAsync(isAdmin: true, "TheAdmin");
+        var frontEnd = await service.GetPageResourcesAsync(isAdmin: false, "TheBlogTheme", TestContext.Current.CancellationToken);
+        var admin = await service.GetPageResourcesAsync(isAdmin: true, "TheAdmin", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["early", "late"], frontEnd.Select(entry => entry.Resource.Name));
@@ -113,9 +113,9 @@ public sealed class SiteResourceServiceTests
         var service = CreateService(documentManager);
 
         // Act
-        var blog = await service.GetPageResourcesAsync(isAdmin: false, "TheBlogTheme");
-        var agency = await service.GetPageResourcesAsync(isAdmin: false, "TheAgencyTheme");
-        var unknown = await service.GetPageResourcesAsync(isAdmin: false, null);
+        var blog = await service.GetPageResourcesAsync(isAdmin: false, "TheBlogTheme", TestContext.Current.CancellationToken);
+        var agency = await service.GetPageResourcesAsync(isAdmin: false, "TheAgencyTheme", TestContext.Current.CancellationToken);
+        var unknown = await service.GetPageResourcesAsync(isAdmin: false, null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["blog-only", "every-theme"], blog.Select(entry => entry.Resource.Name).Order());
@@ -139,7 +139,7 @@ public sealed class SiteResourceServiceTests
             new SiteResource { ItemId = "4", Name = "blog-only", Themes = ["TheBlogTheme"] },
             new SiteResource { ItemId = "5", Name = "OFFERED", Type = SiteResourceType.Script, Enabled = false });
         await documentManager.UpdateAsync(document);
-        var offered = await CreateService(documentManager).GetPageResourcesAsync(isAdmin: false, "TheAgencyTheme");
+        var offered = await CreateService(documentManager).GetPageResourcesAsync(isAdmin: false, "TheAgencyTheme", TestContext.Current.CancellationToken);
 
         // Act
         var withheld = SiteResourceService.GetWithheld(document.Records.Values, offered);
@@ -159,7 +159,7 @@ public sealed class SiteResourceServiceTests
         var service = CreateService(documentManager, new ReplacingHandler(draft, "/draft/brand.css"));
 
         // Act
-        var entries = await service.GetPageResourcesAsync(isAdmin: false, "TheBlogTheme");
+        var entries = await service.GetPageResourcesAsync(isAdmin: false, "TheBlogTheme", TestContext.Current.CancellationToken);
 
         // Assert
         var entry = Assert.Single(entries);
@@ -195,7 +195,7 @@ public sealed class SiteResourceServiceTests
             _url = url;
         }
 
-        public Task ResolvingAsync(SiteResourcesResolvingContext context)
+        public Task ResolvingAsync(SiteResourcesResolvingContext context, CancellationToken cancellationToken = default)
         {
             context.Entries.RemoveAll(entry => entry.Resource.Name == _resource.Name);
             context.Entries.Add(new SiteResourceEntry(_resource, _url));

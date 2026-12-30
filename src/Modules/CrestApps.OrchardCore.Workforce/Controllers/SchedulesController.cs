@@ -35,7 +35,7 @@ namespace CrestApps.OrchardCore.Workforce.Controllers;
 /// the change log.
 /// </summary>
 [Feature(WorkforceConstants.Features.ShiftPlanning)]
-public sealed class SchedulesController : Controller
+public sealed partial class SchedulesController : Controller
 {
     private const int CoverageIntervalMinutes = 30;
 
@@ -418,10 +418,11 @@ public sealed class SchedulesController : Controller
     /// <param name="workerId">Who takes it, for <c>reassign</c>.</param>
     /// <param name="reason">Why, for the change log and the worker.</param>
     /// <param name="workerAsked">Whether the worker asked for it, so no predictability pay is owed.</param>
+    /// <param name="clock">The clock.</param>
     /// <returns>The shift page, or the planner board once removed.</returns>
     [HttpPost]
     [Admin("workforce/schedules/published-shift/{periodId}/{id}", "WorkforceSchedulesPublishedShift")]
-    public async Task<IActionResult> PublishedShift(string periodId, string id, string operation, string start, string end, string workerId, string reason, bool workerAsked)
+    public async Task<IActionResult> PublishedShift(string periodId, string id, string operation, string start, string end, string workerId, string reason, bool workerAsked, [FromServices] IClock clock)
     {
         var (period, team, denied) = await AuthorizePeriodAsync(periodId);
 
@@ -433,6 +434,11 @@ public sealed class SchedulesController : Controller
         if (await FindPublishedAsync(period, id) is not { } published)
         {
             return NotFound();
+        }
+
+        if (await RefusePublishedShiftChangeAsync(published.Event, published.Data, operation == "reassign" ? workerId : null, clock, periodId, id) is { } refused)
+        {
+            return refused;
         }
 
         var shifts = HttpContext.RequestServices.GetRequiredService<IShiftService>();
@@ -920,64 +926,6 @@ public sealed class SchedulesController : Controller
 
     private static int WeekOf(SchedulePeriod period, DateOnly date)
         => Math.Max(0, (date.DayNumber - period.StartDate.DayNumber) / 7);
-
-    private async Task AddCoverageAsync(ScheduleBoardViewModel model, SchedulePeriod period, Team team)
-    {
-        if (model.Days.Count == 0)
-        {
-            return;
-        }
-
-        var timeZoneId = await TimeZoneOfAsync(team);
-        var intervals = await _coverageService.ComputeAsync(new CoverageQuery
-        {
-            TeamId = team.ItemId,
-            From = model.Days[0],
-            To = model.Days[^1],
-            IntervalMinutes = CoverageIntervalMinutes,
-            ScenarioId = period.PrimaryScenarioId,
-        }, HttpContext.RequestAborted);
-
-        foreach (var day in model.Days)
-        {
-            model.Coverage[day] = new ScheduleDayCoverageViewModel();
-        }
-
-        foreach (var interval in intervals.Where(interval => interval.Target > 0 || interval.Minimum > 0))
-        {
-            var local = CalendarTime.ToLocal(interval.StartUtc, timeZoneId);
-            var day = DateOnly.FromDateTime(local);
-
-            if (!model.Coverage.TryGetValue(day, out var coverage))
-            {
-                continue;
-            }
-
-            coverage.HasRequirement = true;
-
-            if (interval.Scheduled < interval.Minimum)
-            {
-                coverage.ShortIntervals++;
-
-                if (interval.Minimum - interval.Scheduled > coverage.WorstShort)
-                {
-                    coverage.WorstShort = interval.Minimum - interval.Scheduled;
-                    coverage.WorstShortAt = TimeOnly.FromDateTime(local);
-                }
-            }
-
-            if (interval.Gap > 0)
-            {
-                coverage.UnderTargetIntervals++;
-            }
-
-            if (interval.Gap > coverage.WorstGap)
-            {
-                coverage.WorstGap = interval.Gap;
-                coverage.WorstAt = TimeOnly.FromDateTime(local);
-            }
-        }
-    }
 
     private async Task PopulateShiftAsync(DraftShiftEditViewModel model, SchedulePeriod period, Team team, IEnumerable<ActivityCode> codes)
     {

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // string is no safer: an apostrophe ends the string, so the handler is a syntax error and the form submits with no
 // question asked ("Cancel this order? This can't be undone." did exactly that in English), and a quote in a record's
 // title can add script. Text reaches a script through a data-* attribute instead: data-url-af="RemoveUrl" with
-// data-title/data-message in the admin, this.dataset.confirm with data-confirm elsewhere.
+// data-title/data-message in the admin, data-confirm with the crestapps-browser resource elsewhere.
 const modulesDirectory = join('src', 'Modules');
 
 function readViews() {
