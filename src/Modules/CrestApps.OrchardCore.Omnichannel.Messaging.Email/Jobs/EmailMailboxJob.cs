@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
-using CrestApps.OrchardCore.Omnichannel.Messaging.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -22,12 +21,6 @@ public sealed class EmailMailboxJob : ExclusiveJob
 
     /// <inheritdoc/>
     public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
-
-    /// <inheritdoc/>
-    protected override string LockName => MessagingJobLocks.Conversations;
-
-    /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => MessagingJobLocks.Timeout;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

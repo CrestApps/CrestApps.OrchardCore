@@ -224,7 +224,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core
     {
         public const string Conversations = "Messaging.Conversations";
         public static readonly System.TimeSpan Expiration;
-        public static readonly System.TimeSpan Timeout;
     }
     public static class MessagingPermissions
     {

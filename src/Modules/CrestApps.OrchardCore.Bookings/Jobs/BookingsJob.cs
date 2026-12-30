@@ -22,13 +22,13 @@ public sealed class BookingsJob : ExclusiveJob
     public const string Name = "Bookings";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
+    public override TimeSpan LockExpiration => CheckoutJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => CheckoutJobLocks.PaidOrders;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     private const int BatchSize = 50;
 

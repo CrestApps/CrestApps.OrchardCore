@@ -45,15 +45,14 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
     public const string Name = "SmsOwedReplyRecovery";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMilliseconds(_leaseMilliseconds);
+    public override TimeSpan LockExpiration => AIConversationJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => AIConversationJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
-    private const int _leaseMilliseconds = 300_000;
     private const int _batchSize = 100;
     private const int _maxConversationsPerInvocation = 200;
 
@@ -95,7 +94,7 @@ public sealed class SmsOwedReplyRecoveryJob : ExclusiveJob
 
         // Stop before the lock lease can expire; the remainder is picked up on the next scheduled run. Each recovered
         // conversation runs a full reply generation (settle + AI + "typing"), so the budget is charged per item.
-        var deadline = clock.UtcNow.AddMilliseconds(_leaseMilliseconds * 0.6);
+        var deadline = clock.UtcNow.Add(AIConversationJobLocks.Expiration * 0.6);
 
         // Only conversations whose unanswered customer message arrived after this moment are eligible.
         var owedReplyCutoff = clock.UtcNow.AddMinutes(-_maxOwedReplyAgeMinutes);

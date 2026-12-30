@@ -36,13 +36,13 @@ public sealed class StrandedVoiceCallRecoveryJob : ExclusiveJob
     public const string Name = "StrandedVoiceCallRecovery";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(2);
+    public override TimeSpan LockExpiration => AIConversationJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => AIConversationJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     private const int MaxCallsPerRun = 50;
 

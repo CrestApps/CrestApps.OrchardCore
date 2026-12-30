@@ -18,13 +18,13 @@ public sealed class GeocodeJob : ExclusiveJob
     public const string Name = "Geocode";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
+    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
 
     /// <inheritdoc/>
     protected override string LockName => GeoConstants.GeocodeJobLock;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => TimeSpan.FromMinutes(20);
+    protected override bool TakesTurns => true;
 
     private const int BatchSize = 50;
 

@@ -146,7 +146,7 @@ public sealed class VisitRiskJob : ExclusiveJob
     protected override string LockName => DispatchConstants.VisitJobsLock;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => 2 * LockExpiration;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
@@ -184,7 +184,7 @@ public sealed class VisitReminderJob : ExclusiveJob
     protected override string LockName => DispatchConstants.VisitJobsLock;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => 2 * LockExpiration;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

@@ -24,13 +24,13 @@ public sealed class AIConversationPrivacyJob : ExclusiveJob
     public const string Name = "AIConversationPrivacy";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(5);
+    public override TimeSpan LockExpiration => AIConversationJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => AIConversationJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

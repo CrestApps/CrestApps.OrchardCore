@@ -32,7 +32,7 @@ public sealed class ProductSearchIndexJob : ExclusiveJob
     protected override string LockName => ProductsConstants.SearchRecordJobsLock;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => TimeSpan.FromMinutes(20);
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

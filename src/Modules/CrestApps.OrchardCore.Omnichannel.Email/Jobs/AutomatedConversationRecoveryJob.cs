@@ -21,15 +21,13 @@ public sealed class AutomatedConversationRecoveryJob : ExclusiveJob
     public const string Name = "AutomatedConversationRecovery";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMilliseconds(LeaseMilliseconds);
+    public override TimeSpan LockExpiration => AIConversationJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => AIConversationJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
-
-    private const int LeaseMilliseconds = 300_000;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
@@ -53,7 +51,7 @@ public sealed class AutomatedConversationRecoveryJob : ExclusiveJob
         try
         {
             // Stop well before the lease ends; whatever is left is picked up by the next run.
-            await recovery.RecoverAsync(clock.UtcNow.AddMilliseconds(LeaseMilliseconds * 0.6), cancellationToken);
+            await recovery.RecoverAsync(clock.UtcNow.Add(AIConversationJobLocks.Expiration * 0.6), cancellationToken);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

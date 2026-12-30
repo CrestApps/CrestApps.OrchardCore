@@ -40,7 +40,7 @@ public sealed class QueueTreatmentJob : ExclusiveJob
     protected override string LockName => ContactCenterJobLocks.Routing;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => ContactCenterJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

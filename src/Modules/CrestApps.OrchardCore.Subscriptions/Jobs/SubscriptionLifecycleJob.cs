@@ -34,13 +34,13 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
     public const string Name = "SubscriptionLifecycle";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(2);
+    public override TimeSpan LockExpiration => CheckoutJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => CheckoutJobLocks.PaidOrders;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     private readonly ILogger _logger;
 
@@ -73,16 +73,21 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
 
         var now = clock.UtcNow;
 
-        await ExpireLapsedAsync(subscriptionManager, lifecycleService, run, now, cancellationToken);
-        await RenewDueAsync(subscriptionManager, lifecycleService, providerResolver, run, now, cancellationToken);
+        // It stops before other jobs could take the lock. The next run goes on with the agreements that are left.
+        var deadline = now + (LockExpiration * 0.6);
+
+        await ExpireLapsedAsync(subscriptionManager, lifecycleService, clock, run, now, deadline, cancellationToken);
+        await RenewDueAsync(subscriptionManager, lifecycleService, providerResolver, clock, run, now, deadline, cancellationToken);
     }
 
     // A past-due agreement whose grace window ran out is over. Leaving it past due would give away the plan.
     private async Task ExpireLapsedAsync(
         ISubscriptionManager subscriptionManager,
         ISubscriptionLifecycleService lifecycleService,
+        IClock clock,
         MeasuredTaskRun run,
         DateTime now,
+        DateTime deadline,
         CancellationToken cancellationToken)
     {
         var lapsed = await subscriptionManager.GetLapsedAsync(now, cancellationToken);
@@ -91,6 +96,13 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
         {
             if (cancellationToken.IsCancellationRequested)
             {
+                return;
+            }
+
+            if (clock.UtcNow > deadline)
+            {
+                run.BudgetExceeded();
+
                 return;
             }
 
@@ -118,8 +130,10 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
         ISubscriptionManager subscriptionManager,
         ISubscriptionLifecycleService lifecycleService,
         ICheckoutPaymentProviderResolver providerResolver,
+        IClock clock,
         MeasuredTaskRun run,
         DateTime now,
+        DateTime deadline,
         CancellationToken cancellationToken)
     {
         var due = await subscriptionManager.GetDueForRenewalAsync(now, cancellationToken);
@@ -128,6 +142,13 @@ public sealed class SubscriptionLifecycleJob : ExclusiveJob
         {
             if (cancellationToken.IsCancellationRequested)
             {
+                return;
+            }
+
+            if (clock.UtcNow > deadline)
+            {
+                run.BudgetExceeded();
+
                 return;
             }
 

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -34,13 +35,13 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
     public const string Name = "CheckoutReconciliation";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(1);
+    public override TimeSpan LockExpiration => CheckoutJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => CheckoutJobLocks.PaidOrders;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     private static readonly TimeSpan _minimumAge = TimeSpan.FromMinutes(2);
 
@@ -123,10 +124,22 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
         // has a person look at a payment whose outcome stays unknown.
         var resolution = serviceProvider.GetService<IPaymentResolutionService>();
 
+        // Each asks a payment provider, which can be slow. The run stops before other jobs could take the lock. The order
+        // changes with each run, so the ones that stay pending don't keep the others from being looked at.
+        var deadline = now + (LockExpiration * 0.6);
+        Random.Shared.Shuffle(CollectionsMarshal.AsSpan(sessionIds));
+
         foreach (var sessionId in sessionIds)
         {
             if (cancellationToken.IsCancellationRequested)
             {
+                break;
+            }
+
+            if (_clock.UtcNow > deadline)
+            {
+                run.BudgetExceeded();
+
                 break;
             }
 
@@ -180,7 +193,7 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
             run.AddItems(await resolution.PostWaitingReturnsAsync(cancellationToken), "returns_posted");
         }
 
-        expired += await ExpireAbandonedAsync(sessionStore, expiresBefore, engine, logger, run, cancellationToken);
+        expired += await ExpireAbandonedAsync(sessionStore, expiresBefore, deadline, engine, logger, run, cancellationToken);
 
         if (sessionIds.Count > 0 || expired > 0)
         {
@@ -192,9 +205,10 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
     // pending intent, a subscription waiting on confirmation. Releasing those after the configured lifetime
     // is what keeps the provider's side from filling with the site's forgotten checkouts. The engine refuses
     // to expire anything that actually collected money, so this can never close a paid purchase.
-    private static async Task<int> ExpireAbandonedAsync(
+    private async Task<int> ExpireAbandonedAsync(
         ICheckoutSessionStore sessionStore,
         DateTime before,
+        DateTime deadline,
         ICheckoutEngine engine,
         ILogger logger,
         MeasuredTaskRun run,
@@ -210,6 +224,13 @@ public sealed class CheckoutReconciliationJob : ExclusiveJob
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
+                    return expired;
+                }
+
+                if (_clock.UtcNow > deadline)
+                {
+                    run.BudgetExceeded();
+
                     return expired;
                 }
 

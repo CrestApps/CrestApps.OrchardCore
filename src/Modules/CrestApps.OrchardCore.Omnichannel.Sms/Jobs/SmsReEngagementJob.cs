@@ -49,15 +49,14 @@ public sealed class SmsReEngagementJob : ExclusiveJob
     public const string Name = "SmsReEngagement";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMilliseconds(_leaseMilliseconds);
+    public override TimeSpan LockExpiration => AIConversationJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => AIConversationJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
-    private const int _leaseMilliseconds = 300_000;
     private const int _batchSize = 100;
     private const int _maxConversationsPerInvocation = 200;
 
@@ -100,7 +99,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
         var clock = serviceProvider.GetRequiredService<IClock>();
         var conversationGate = serviceProvider.GetRequiredService<IAutomatedConversationGate>();
 
-        var deadline = clock.UtcNow.AddMilliseconds(_leaseMilliseconds * 0.6);
+        var deadline = clock.UtcNow.Add(AIConversationJobLocks.Expiration * 0.6);
 
         long documentId = 0;
         var processedCount = 0;
@@ -394,6 +393,12 @@ public sealed class SmsReEngagementJob : ExclusiveJob
                 return MessagingTelemetry.ReEngagementResults.NoContent;
             }
 
+            // Composing takes a while, and the no-response timeout doesn't take this lock: it may have closed the conversation.
+            if (!await IsStillWaitingAsync(services, activity.ItemId, cancellationToken))
+            {
+                return null;
+            }
+
             // The nudge leaves through the provider that owns the endpoint's number, as the conversation's replies do.
             var result = await SmsAutomatedSend.SendAsync(services.GetRequiredService<ISmsProviderRouter>(), new SmsMessage
             {
@@ -422,7 +427,7 @@ public sealed class SmsReEngagementJob : ExclusiveJob
             await chatSessionManager.SaveAsync(chatSession, CancellationToken.None);
 
             // The text went out, so the transcript records it now, before the activity write below and while the lock is
-            // held: nothing that happens to the activity can then make the next run send the same text again.
+            // held: a conflict on the activity can then not undo it, and the next follow-up counts from this text.
             await services.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
 
             await RecordAttemptAsync(services, activity.ItemId, now);
@@ -434,6 +439,20 @@ public sealed class SmsReEngagementJob : ExclusiveJob
 
             return MessagingTelemetry.ReEngagementResults.Sent;
         }
+    }
+
+    // In a scope of its own, because the session of this one keeps the activity it read before.
+    private static async Task<bool> IsStillWaitingAsync(IServiceProvider serviceProvider, string activityId, CancellationToken cancellationToken)
+    {
+        var waiting = false;
+
+        await ScopedWork.RunAsync(serviceProvider, async services =>
+        {
+            var activity = await services.GetRequiredService<IOmnichannelActivityStore>().FindByIdAsync(activityId, cancellationToken);
+            waiting = activity?.Status == ActivityStatus.AwaitingCustomerAnswer;
+        });
+
+        return waiting;
     }
 
     // Other jobs change the same activity at the same time, such as the no-response timeout. The attempt is added to

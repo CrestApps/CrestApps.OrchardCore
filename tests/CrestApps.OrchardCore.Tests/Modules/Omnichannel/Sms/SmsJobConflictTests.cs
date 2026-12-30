@@ -46,6 +46,7 @@ public sealed class SmsJobConflictTests
     private readonly List<string> _sent = [];
     private readonly Mock<ISubjectFlowSettingsService> _flowSettings = new();
     private Func<string, Task> _whileSending = _ => Task.CompletedTask;
+    private Func<Task> _whileWritingTheText = () => Task.CompletedTask;
     private Func<IServiceProvider, string, Task> _whileReadingTheConversation = (_, _) => Task.CompletedTask;
 
     [Fact]
@@ -112,6 +113,25 @@ public sealed class SmsJobConflictTests
             Assert.Equal(ActivityStatus.AwaitingCustomerAnswer, first.Status);
             Assert.Equal(1, first.ReEngagementAttempts);
             Assert.Equal(ActivityStatus.Failed, (await FindAsync(store, "second")).Status);
+        });
+    }
+
+    [Fact]
+    public async Task TheTimeoutClosesTheConversationWhileTheFollowUpIsWritten_NothingIsSent()
+    {
+        await AutomatedActivityScanHarness.WithStoreAsync("timeout-before-send", async store =>
+        {
+            // Arrange
+            await using var provider = CreateProvider(store);
+            await SeedAsync(store, "first");
+            _whileWritingTheText = () => ChangeAsync(store, "first", activity => activity.Status = ActivityStatus.Failed);
+
+            // Act
+            await RunJobAsync(provider, new SmsReEngagementJob());
+
+            // Assert
+            Assert.Empty(_sent);
+            Assert.Equal(0, (await FindAsync(store, "first")).ReEngagementAttempts);
         });
     }
 
@@ -236,16 +256,26 @@ public sealed class SmsJobConflictTests
         => new() { SubjectContentType = SubjectType, NoResponseTimeoutInMinutes = 60 };
 
     // The transcript is saved with the session of its scope, as the real store does.
-    private static IAIChatSessionPromptStore CreatePromptStore(IServiceProvider services)
+    private IAIChatSessionPromptStore CreatePromptStore(IServiceProvider services)
     {
+        var reads = 0;
         var session = services.GetRequiredService<ISession>();
         var prompts = new Mock<IAIChatSessionPromptStore>();
         prompts
             .Setup(store => store.GetPromptsAsync(It.IsAny<string>()))
-            .Returns(async (string sessionId) => (IReadOnlyList<AIChatSessionPrompt>)(await PromptsAsync(session))
-                .Where(prompt => prompt.SessionId == sessionId)
-                .OrderBy(prompt => prompt.CreatedUtc)
-                .ToArray());
+            .Returns(async (string sessionId) =>
+            {
+                // The follow-up reads the transcript once to see whether one is due, and again to write the text.
+                if (++reads == 2)
+                {
+                    await _whileWritingTheText();
+                }
+
+                return (IReadOnlyList<AIChatSessionPrompt>)(await PromptsAsync(session))
+                    .Where(prompt => prompt.SessionId == sessionId)
+                    .OrderBy(prompt => prompt.CreatedUtc)
+                    .ToArray();
+            });
         prompts
             .Setup(store => store.CreateAsync(It.IsAny<AIChatSessionPrompt>(), It.IsAny<CancellationToken>()))
             .Returns(async (AIChatSessionPrompt prompt, CancellationToken token) => await session.SaveAsync(prompt, cancellationToken: token));

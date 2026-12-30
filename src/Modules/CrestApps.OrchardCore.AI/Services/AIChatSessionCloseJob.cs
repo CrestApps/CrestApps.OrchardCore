@@ -40,7 +40,7 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
     protected override string LockName => AIConversationJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => AIConversationJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     private static readonly TimeSpan _defaultInactivityTimeout = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromMinutes(5);
@@ -73,6 +73,9 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
         var logger = serviceProvider.GetRequiredService<ILogger<AIChatSessionCloseJob>>();
 
         var utcNow = clock.UtcNow;
+
+        // A model processes each conversation. The run stops, and saves, before other jobs could take the lock.
+        var deadline = utcNow + (AIConversationJobLocks.Expiration * 0.6);
         var profiles = await profileManager.GetAsync(AIProfileType.Chat, cancellationToken);
 
         foreach (var profile in profiles)
@@ -82,8 +85,15 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
                 break;
             }
 
-            await CloseInactiveSessionsAsync(run, closer, sessionStore, promptStore, profile, utcNow, logger, cancellationToken);
-            await RetryPendingProcessingAsync(run, serviceProvider, sessionStore, promptStore, postCloseProcessor, profile, utcNow, logger, cancellationToken);
+            if (clock.UtcNow > deadline)
+            {
+                run.BudgetExceeded();
+
+                break;
+            }
+
+            await CloseInactiveSessionsAsync(run, clock, deadline, closer, sessionStore, promptStore, profile, utcNow, logger, cancellationToken);
+            await RetryPendingProcessingAsync(run, clock, deadline, serviceProvider, sessionStore, promptStore, postCloseProcessor, profile, utcNow, logger, cancellationToken);
         }
 
         await storeCommitter.CommitAsync(cancellationToken);
@@ -97,6 +107,8 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
 
     private static async Task CloseInactiveSessionsAsync(
         MeasuredTaskRun run,
+        IClock clock,
+        DateTime deadline,
         AIChatSessionCloser closer,
         IAIChatSessionStore sessionStore,
         IAIChatSessionPromptStore promptStore,
@@ -110,7 +122,7 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
 
         foreach (var chatSession in inactiveSessions)
         {
-            if (cancellationToken.IsCancellationRequested)
+            if (cancellationToken.IsCancellationRequested || clock.UtcNow > deadline)
             {
                 break;
             }
@@ -132,6 +144,8 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
 
     private static async Task RetryPendingProcessingAsync(
         MeasuredTaskRun run,
+        IClock clock,
+        DateTime deadline,
         IServiceProvider serviceProvider,
         IAIChatSessionStore sessionStore,
         IAIChatSessionPromptStore promptStore,
@@ -149,7 +163,7 @@ public sealed class AIChatSessionCloseJob : ExclusiveJob
 
         foreach (var chatSession in pendingSessions)
         {
-            if (cancellationToken.IsCancellationRequested)
+            if (cancellationToken.IsCancellationRequested || clock.UtcNow > deadline)
             {
                 break;
             }

@@ -22,13 +22,13 @@ public sealed class MessagingRoutedReassignmentJob : ExclusiveJob
     public const string Name = "MessagingRoutedReassignment";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(2);
+    public override TimeSpan LockExpiration => MessagingJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => MessagingJobLocks.Conversations;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => MessagingJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.

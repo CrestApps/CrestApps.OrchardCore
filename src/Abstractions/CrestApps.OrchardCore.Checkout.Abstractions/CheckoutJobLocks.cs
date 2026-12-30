@@ -13,13 +13,7 @@ public static class CheckoutJobLocks
     public const string PaidOrders = "Checkout.PaidOrders";
 
     /// <summary>
-    /// The longest a job that shares the lock can hold it.
+    /// How long every job that shares the lock can hold it. The long ones stop before that, and go on in their next run.
     /// </summary>
     public static readonly TimeSpan Expiration = TimeSpan.FromMinutes(10);
-
-    /// <summary>
-    /// How long a job waits for the others: longer than two of them can hold the lock, so none skips its turn. Waiting
-    /// doesn't pile up, since a job isn't queued again while its run waits.
-    /// </summary>
-    public static readonly TimeSpan Timeout = 2 * Expiration + TimeSpan.FromSeconds(30);
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Jobs;
 using CrestApps.OrchardCore.Testing;
@@ -8,7 +9,10 @@ using Moq;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Builders;
 using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Jobs;
+using OrchardCore.Jobs.Models;
 using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Abstractions.Jobs;
 
@@ -76,6 +80,65 @@ public sealed class ExclusiveJobTests
         // Assert
         Assert.True(waits);
         Assert.Equal(["first", "second"], order);
+    }
+
+    /// <summary>
+    /// A run that waits counts against the limit of its server, so waiting ones could keep urgent jobs of any site from
+    /// starting.
+    /// </summary>
+    [Fact]
+    public async Task ARun_ThatFindsTheSharedLockTaken_LeavesItsPlace_AndIsQueuedAgain()
+    {
+        // Arrange
+        var now = new DateTime(2026, 12, 30, 10, 0, 0, DateTimeKind.Utc);
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock.Setup(value => value.TryAcquireLockAsync("Job:Shared", It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>())).ReturnsAsync((null, false));
+        var request = new JobRequest();
+        var parameters = new JsonObject { ["File"] = "a" };
+        var manager = new Mock<IJobManager>();
+        manager
+            .Setup(value => value.EnqueueAsync("SharedLock", parameters, It.IsAny<Action<JobRequest>>()))
+            .Callback((string _, object _, Action<JobRequest> configure) => configure(request))
+            .ReturnsAsync(new JobRun());
+        await using var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(distributedLock.Object)
+            .AddSingleton(manager.Object)
+            .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == now))
+            .BuildServiceProvider();
+        var ran = false;
+        var job = new SharedLockJob(() =>
+        {
+            ran = true;
+
+            return Task.CompletedTask;
+        });
+        var context = new Mock<JobExecutionContext>();
+        context.SetupGet(value => value.ServiceProvider).Returns(services);
+        context.SetupGet(value => value.Run).Returns(new JobRun
+        {
+            JobName = "SharedLock",
+            Parameters = parameters,
+            ScheduleId = "schedule",
+            DeduplicationKey = "Schedule:schedule",
+            Trigger = "Schedule",
+        });
+
+        // Act
+        await job.ExecuteAsync(context.Object, TestContext.Current.CancellationToken);
+        var next = new JobRun();
+        request.Alter(next);
+
+        // Assert
+        Assert.False(ran);
+        distributedLock.Verify(value => value.TryAcquireLockAsync("Job:Shared", It.Is<TimeSpan>(timeout => timeout <= TimeSpan.FromSeconds(5)), TimeSpan.FromMinutes(1)));
+        Assert.InRange(request.DueUtc.Value, now.AddSeconds(10), now.AddSeconds(20));
+        Assert.Equal("schedule", request.ScheduleId);
+        Assert.Equal("Schedule", request.Trigger);
+
+        // The key of the schedule goes on the run, as asking for it would return the run that is still executing.
+        Assert.Null(request.DeduplicationKey);
+        Assert.Equal("Schedule:schedule", next.DeduplicationKey);
     }
 
     [Fact]
@@ -266,7 +329,7 @@ public sealed class ExclusiveJobTests
 
         protected override string LockName => "Shared";
 
-        protected override TimeSpan LockTimeout => TimeSpan.FromSeconds(30);
+        protected override bool TakesTurns => true;
 
         protected override Task ExecuteAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
             => _work();

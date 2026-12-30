@@ -19,13 +19,13 @@ public sealed class AbandonedOrdersJob : ExclusiveJob
     public const string Name = "AbandonedOrders";
 
     /// <inheritdoc/>
-    public override TimeSpan LockExpiration => TimeSpan.FromMinutes(10);
+    public override TimeSpan LockExpiration => CheckoutJobLocks.Expiration;
 
     /// <inheritdoc/>
     protected override string LockName => CheckoutJobLocks.PaidOrders;
 
     /// <inheritdoc/>
-    protected override TimeSpan LockTimeout => CheckoutJobLocks.Timeout;
+    protected override bool TakesTurns => true;
 
     /// <summary>
     /// Describes the job: its title and what it does, as the admin shows them, and when it runs by default.
