@@ -150,12 +150,18 @@ public sealed class PayrollTaxFormTests
         // The driver adds no error of its own: the value without a name and the field that reads itself are the handler's.
         Assert.Equal(0, updater.ModelState.ErrorCount);
 
+        form.Put(new PayrollTaxFormSettings { DueMonths = 13, DueDay = 32 });
+
         await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());
 
         var errors = await harness.RunAsync(async services => (await services.GetRequiredService<ITaxFormManager>().ValidateAsync(form)).Errors.Select(error => error.ErrorMessage).ToList());
 
         Assert.Contains(errors, error => error.Contains("yearly value", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.Contains("reads itself", StringComparison.Ordinal));
+
+        // What Payroll keeps on the form has rules too.
+        Assert.Contains(errors, error => error.Contains("0 to 12 months", StringComparison.Ordinal));
+        Assert.Contains(errors, error => error.Contains("from 1 to 31", StringComparison.Ordinal));
     }
 
     [Fact]

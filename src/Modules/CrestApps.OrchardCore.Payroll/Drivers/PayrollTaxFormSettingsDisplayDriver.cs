@@ -2,11 +2,9 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Taxation.Models;
-using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
-using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -17,13 +15,6 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxForm>
 {
     private static readonly LocalizationSource _payrollSource = LocalizationSource.Create<PayrollTaxFormSettingsDisplayDriver>("Payroll");
-
-    internal readonly IStringLocalizer S;
-
-    public PayrollTaxFormSettingsDisplayDriver(IStringLocalizer<PayrollTaxFormSettingsDisplayDriver> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
 
     public override IDisplayResult Edit(TaxForm form, BuildEditorContext context)
         => Initialize<PayrollTaxFormSettingsViewModel>("PayrollTaxFormSettings_Edit", model =>
@@ -50,16 +41,7 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (model.DueMonths is < 0 or > 12)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DueMonths), S["Enter 0 to 12 months."]);
-        }
-
-        if (model.DueDay is < 1 or > 31)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DueDay), S["Enter a day from 1 to 31."]);
-        }
-
+        // Which months and days are allowed is PayrollTaxFormValidator's rule, as for a recipe.
         form.Put(new PayrollTaxFormSettings
         {
             Workers = Enum.TryParse<PayrollTaxFormWorkers>(model.Workers, out var workers) ? workers : PayrollTaxFormWorkers.Employees,

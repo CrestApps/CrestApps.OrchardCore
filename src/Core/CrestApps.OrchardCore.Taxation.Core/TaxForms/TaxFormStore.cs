@@ -145,6 +145,7 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
     private readonly TaxFormStore _store;
     private readonly TaxFormFunctionCatalog _functions;
     private readonly TaxFormSourceOptions _sources;
+    private readonly IEnumerable<ITaxFormValidator> _validators;
     private readonly IClock _clock;
 
     internal readonly IStringLocalizer S;
@@ -153,13 +154,15 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
     /// <param name="store">The store.</param>
     /// <param name="functions">The functions of the formulas.</param>
     /// <param name="sources">The tax form sources.</param>
+    /// <param name="validators">What checks the settings a source's module keeps on a form.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxFormHandler(TaxFormStore store, TaxFormFunctionCatalog functions, IOptions<TaxFormSourceOptions> sources, IClock clock, IStringLocalizer<TaxFormHandler> stringLocalizer)
+    public TaxFormHandler(TaxFormStore store, TaxFormFunctionCatalog functions, IOptions<TaxFormSourceOptions> sources, IEnumerable<ITaxFormValidator> validators, IClock clock, IStringLocalizer<TaxFormHandler> stringLocalizer)
     {
         _store = store;
         _functions = functions;
         _sources = sources.Value;
+        _validators = validators;
         _clock = clock;
         S = stringLocalizer;
     }
@@ -302,6 +305,11 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
         if (!string.IsNullOrEmpty(form.FilingUrl) && (!Uri.TryCreate(form.FilingUrl, UriKind.Absolute, out var filingUrl) || (filingUrl.Scheme != Uri.UriSchemeHttps && filingUrl.Scheme != Uri.UriSchemeHttp)))
         {
             context.Result.Fail(new ValidationResult(S["The address of the agency's page starts with https://."], [nameof(TaxForm.FilingUrl)]));
+        }
+
+        foreach (var (setting, message) in _validators.Where(validator => string.Equals(validator.Source, form.Source, StringComparison.OrdinalIgnoreCase)).SelectMany(validator => validator.Validate(form)))
+        {
+            context.Result.Fail(new ValidationResult(message, [setting]));
         }
 
         if (_sources.Sources.Any(source => string.Equals(source.Name, form.Source, StringComparison.OrdinalIgnoreCase))

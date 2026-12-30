@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using CrestApps.Core;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Deployments;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Recipes.Models;
@@ -184,7 +186,7 @@ public sealed class CanadaRecordOfEmploymentTests
     [Fact]
     public async Task TheExportStep_WritesTheRecordsOfTheEmployersAUserMayExport_AndTheRecipeStepReadsThemBack()
     {
-        await using var harness = await CanadaPayrollFilingsTests.CreateHarnessAsync(services => services.AddRecordsOfEmploymentCore());
+        await using var harness = await CanadaPayrollFilingsTests.CreateHarnessAsync(services => services.AddRecordsOfEmploymentCore().TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecordOfEmployment>, RecordOfEmploymentHandler>()));
         var (_, employer) = await CanadaPayrollFilingsTests.SeedAsync(harness, quebec: false);
 
         var id = await harness.RunAsync(async services =>

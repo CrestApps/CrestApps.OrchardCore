@@ -373,7 +373,8 @@ public sealed class RecordOfEmploymentHandler : CatalogEntryHandlerBase<RecordOf
 public static class RecordOfEmploymentServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the store, the manager, the handler and what works a record out.
+    /// Adds the store, the manager and what works a record out. The feature that carries the recipe step registers
+    /// <see cref="RecordOfEmploymentHandler"/>, so the rules come with the step.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -385,7 +386,6 @@ public static class RecordOfEmploymentServiceCollectionExtensions
         services.TryAddScoped<RecordsOfEmployment>();
         services.TryAddScoped<IRecordOfEmploymentManager, RecordOfEmploymentManager>();
         services.TryAddScoped<ICatalogManager<RecordOfEmployment>>(serviceProvider => serviceProvider.GetRequiredService<IRecordOfEmploymentManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecordOfEmployment>, RecordOfEmploymentHandler>());
 
         return services;
     }

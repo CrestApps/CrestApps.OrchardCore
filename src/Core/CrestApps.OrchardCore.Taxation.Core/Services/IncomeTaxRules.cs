@@ -137,6 +137,40 @@ public sealed class IncomeTaxRuleManager : CatalogManager<IncomeTaxRule>, IIncom
 }
 
 /// <summary>
+/// Tells the modules that listen that an income tax rule was added or changed.
+/// </summary>
+public sealed class IncomeTaxRuleObserversHandler : CatalogEntryHandlerBase<IncomeTaxRule>
+{
+    private readonly IServiceProvider _services;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="IncomeTaxRuleObserversHandler"/> class.
+    /// </summary>
+    /// <param name="services">The services: an observer can use the rule manager, which has this handler, so observers
+    /// are resolved when a rule is saved.</param>
+    public IncomeTaxRuleObserversHandler(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    /// <inheritdoc />
+    public override Task CreatedAsync(CreatedContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
+        => TellAsync(context.Model, added: true, cancellationToken);
+
+    /// <inheritdoc />
+    public override Task UpdatedAsync(UpdatedContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
+        => TellAsync(context.Model, added: false, cancellationToken);
+
+    private async Task TellAsync(IncomeTaxRule rule, bool added, CancellationToken cancellationToken)
+    {
+        foreach (var observer in _services.GetServices<IIncomeTaxRuleObserver>())
+        {
+            await observer.SavedAsync(rule, added, cancellationToken);
+        }
+    }
+}
+
+/// <summary>
 /// Stamps income tax rules and checks them: a code, a jurisdiction, a known method with what it needs, rates from 0 to
 /// 100, amounts of zero or more, a share of another tax with its multiplier, and no two versions of one tax in effect
 /// on the same day.

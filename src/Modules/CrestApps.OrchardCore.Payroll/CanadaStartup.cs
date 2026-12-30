@@ -49,6 +49,7 @@ public sealed class CanadaStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmployerTaxAgencyConfigurator, CanadaTaxAgencies>());
         services.AddDisplayDriver<TaxLiabilityPeriod, CanadaRemittanceDisplayDriver>();
         services.AddRecordsOfEmploymentCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecordOfEmployment>, RecordOfEmploymentHandler>());
         services.AddDataMigration<RecordsOfEmploymentMigrations>()
             .AddIndexProvider<RecordOfEmploymentIndexProvider>();
         services.AddDisplayDriver<RecordOfEmployment, RecordOfEmploymentDisplayDriver>();

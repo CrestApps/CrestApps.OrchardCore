@@ -311,8 +311,9 @@ public sealed class MissingTaxTests
                 services.AddSingleton(clock.Object);
                 services.AddSingleton(Mock.Of<global::OrchardCore.DisplayManagement.Notify.INotifier>());
                 services.AddSingleton(Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>());
-                services.AddSingleton<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<IncomeTaxRuleChangeHandler>>(new Telephony.Doubles.PassThroughHtmlLocalizer<IncomeTaxRuleChangeHandler>());
-                services.AddScoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleChangeHandler>();
+                services.AddSingleton<Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<IncomeTaxRuleChangeObserver>>(new Telephony.Doubles.PassThroughHtmlLocalizer<IncomeTaxRuleChangeObserver>());
+                services.AddScoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleObserversHandler>();
+                services.AddScoped<IIncomeTaxRuleObserver, IncomeTaxRuleChangeObserver>();
                 services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => site.Today.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), TimeSpan.Zero));
             });
 

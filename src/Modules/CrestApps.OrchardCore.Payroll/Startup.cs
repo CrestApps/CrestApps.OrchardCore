@@ -169,7 +169,7 @@ public sealed class PayrollStartup : StartupBase
 
         services.AddScoped<PayrollNames>();
         services.AddScoped<PayrollEmployerPicker>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleChangeHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxRuleObserver, IncomeTaxRuleChangeObserver>());
         services.AddDisplayDriver<PayTaxCheck, PayTaxCheckDisplayDriver>();
         services.AddDisplayDriver<NewHireRow, NewHireRowDisplayDriver>();
         services.AddScoped<PayStubService>();

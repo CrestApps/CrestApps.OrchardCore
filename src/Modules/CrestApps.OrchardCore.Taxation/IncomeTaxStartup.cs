@@ -40,6 +40,7 @@ public sealed class IncomeTaxStartup : StartupBase
         // The rules live in their own YesSql collection, created with the tenant's store.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TaxationConstants.IncomeTaxCollectionName));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<IncomeTaxRule>, IncomeTaxRuleObserversHandler>());
         services.AddDataMigration<IncomeTaxMigrations>()
             .AddIndexProvider<IncomeTaxRuleIndexProvider>();
         services.AddDisplayDriver<IncomeTaxRule, IncomeTaxRuleDisplayDriver>();

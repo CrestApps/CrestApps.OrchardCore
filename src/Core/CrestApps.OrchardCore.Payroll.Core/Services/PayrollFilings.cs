@@ -899,6 +899,7 @@ public static class PayrollFilingsServiceCollectionExtensions
             global::OrchardCore.Localization.LocalizationSource.Create<PayrollFilingService>("Pay statements: the forms an employer files with the final statements of a quarter or a year, such as Forms 941 and W-2 or the T4."),
             global::OrchardCore.Localization.LocalizationSource.Create<PayrollFilingService>("Pay codes"));
         services.AddTaxFormFunctions<PayrollTaxFormFunctions>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITaxFormValidator, PayrollTaxFormValidator>());
 
         return services;
     }

@@ -139,6 +139,30 @@ public class ValidationOwnershipArchitectureTests
             "Type a number of zero or more, with a dot for decimals.",
             "Amounts and percents are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
         (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerUnitedStatesDisplayDriver.cs",
+            "nameof(model.Form944Years)",
+            "The years are typed as text separated by commas; a recipe carries them as numbers, whose range the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerCanadaDisplayDriver.cs",
+            "nameof(EmployerCanadaViewModel.PublicHolidays)",
+            "The holidays are typed one date per line; a recipe carries them as dates."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerCanadaDisplayDriver.cs",
+            "Enter the amount as a number with a dot for decimals, such as 1200.50.",
+            "The amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose order the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerCanadaDisplayDriver.cs",
+            "nameof(EmployerCanadaViewModel.Levies)",
+            "The rates and amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/RecordOfEmploymentDisplayDriver.cs",
+            "Type a whole number of one or more, or leave it empty to count every pay period.",
+            "The number of periods is typed as text and empty means all; a recipe carries the number."),
+        (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/RecordOfEmploymentDisplayDriver.cs",
+            "Type a number of zero or more, with a dot for decimals.",
+            "Hours and amounts are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers."),
+        (
             "src/Core/CrestApps.OrchardCore.Taxation.Core/Drivers/IncomeTaxRuleSourceDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",
             "Rates, amounts and wage bases are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),

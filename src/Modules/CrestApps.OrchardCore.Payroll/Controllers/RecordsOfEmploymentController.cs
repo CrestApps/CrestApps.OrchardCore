@@ -262,6 +262,17 @@ public sealed class RecordsOfEmploymentController : Controller
         record.French = issued.French;
         record.PreparedBy = User.Identity?.Name;
 
+        if (!await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, string.Empty))
+        {
+            // There is no form to show the reasons on: they are the same whatever the amended record says.
+            foreach (var error in ModelState.Values.SelectMany(state => state.Errors))
+            {
+                await _notifier.ErrorAsync(H["The amended record can't be added: {0}", error.ErrorMessage]);
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
+
         await _manager.CreateAsync(record);
         await _notifier.SuccessAsync(H["An amended record has been added with the issued one's figures. Correct them, then send it."]);
 

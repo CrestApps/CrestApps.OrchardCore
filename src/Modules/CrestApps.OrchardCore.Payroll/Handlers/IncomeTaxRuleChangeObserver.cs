@@ -1,7 +1,6 @@
-using CrestApps.Core.Handlers;
-using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +12,7 @@ namespace CrestApps.OrchardCore.Payroll.Handlers;
 /// When an income tax rule for a past pay date is added or changed, opens the check of the pay it applies to and tells
 /// who saved it.
 /// </summary>
-internal sealed class IncomeTaxRuleChangeHandler : CatalogEntryHandlerBase<IncomeTaxRule>
+internal sealed class IncomeTaxRuleChangeObserver : IIncomeTaxRuleObserver
 {
     private readonly IServiceProvider _services;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -23,14 +22,14 @@ internal sealed class IncomeTaxRuleChangeHandler : CatalogEntryHandlerBase<Incom
     internal readonly IHtmlLocalizer H;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="IncomeTaxRuleChangeHandler"/> class.
+    /// Initializes a new instance of the <see cref="IncomeTaxRuleChangeObserver"/> class.
     /// </summary>
-    /// <param name="services">The services: what opens the checks works taxes out with the rules, whose manager has this
-    /// handler, so it is resolved when a rule is saved.</param>
+    /// <param name="services">The services: what opens the checks works taxes out with the rules, so it is resolved when
+    /// a rule is saved.</param>
     /// <param name="httpContextAccessor">Says whether a person saved the rule.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
-    public IncomeTaxRuleChangeHandler(IServiceProvider services, IHttpContextAccessor httpContextAccessor, INotifier notifier, IHtmlLocalizer<IncomeTaxRuleChangeHandler> htmlLocalizer)
+    public IncomeTaxRuleChangeObserver(IServiceProvider services, IHttpContextAccessor httpContextAccessor, INotifier notifier, IHtmlLocalizer<IncomeTaxRuleChangeObserver> htmlLocalizer)
     {
         _services = services;
         _httpContextAccessor = httpContextAccessor;
@@ -39,14 +38,7 @@ internal sealed class IncomeTaxRuleChangeHandler : CatalogEntryHandlerBase<Incom
     }
 
     /// <inheritdoc />
-    public override Task CreatedAsync(CreatedContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
-        => OpenAsync(context.Model, added: true, cancellationToken);
-
-    /// <inheritdoc />
-    public override Task UpdatedAsync(UpdatedContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
-        => OpenAsync(context.Model, added: false, cancellationToken);
-
-    private async Task OpenAsync(IncomeTaxRule rule, bool added, CancellationToken cancellationToken)
+    public async Task SavedAsync(IncomeTaxRule rule, bool added, CancellationToken cancellationToken = default)
     {
         var opened = await _services.GetRequiredService<IMissingTaxService>().OpenReviewsAsync(rule, added, cancellationToken);
 
