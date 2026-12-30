@@ -5,7 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Payroll.Core.Services;
 
 /// <summary>
-/// Loads what a filing is prepared from: the employer's final statements with pay dates in the period, the people's
+/// Loads what a filing is prepared from: the employer's final statements with pay dates in the period (a tax
+/// that corrects an earlier pay with that pay), the people's
 /// profiles and work sites, the pay codes and the deposits.
 /// </summary>
 internal static class PayrollFilingContexts
@@ -23,12 +24,7 @@ internal static class PayrollFilingContexts
     public static async Task<PayrollFilingContext> ForPeriodAsync(IServiceProvider services, Employer employer, PayrollFiling filing, DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var employerId = employer.ItemId;
-        var fromDay = PayrollFilingDays.Day(from);
-        var toDay = PayrollFilingDays.Day(to);
-        var statements = (await services.GetRequiredService<PayStatementStore>().ListAsync(index => index.EmployerId == employerId && index.PayDay >= fromDay && index.PayDay <= toDay, cancellationToken))
-            .Where(statement => statement.Status is not PayStatementStatus.Draft)
-            .OrderBy(statement => statement.PayDate)
-            .ToList();
+        var statements = await services.GetRequiredService<PayStatementStore>().ListByTaxDayAsync(employerId, from, to, cancellationToken);
         var manager = services.GetRequiredService<IPayProfileManager>();
         var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
         var workJurisdictions = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);

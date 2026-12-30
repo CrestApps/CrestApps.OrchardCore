@@ -41,11 +41,12 @@ internal sealed class PayrollMigrations : DataMigration
     {
         await PayrollIndexSchema.CreateAsync(SchemaBuilder);
         await PayrollFilingIndexSchema.CreateAsync(SchemaBuilder);
+        await PayTaxReviewIndexSchema.CreateAsync(SchemaBuilder);
         await _seeder.SeedAsync();
         await _policySeeder.SeedAsync();
         await _taxIdHasher.EnsureKeyAsync();
 
-        return 12;
+        return 13;
     }
 
     // Pay profiles and pay items.
@@ -210,5 +211,13 @@ internal sealed class PayrollMigrations : DataMigration
         });
 
         return 12;
+    }
+
+    // The reviews of past pay that a changed tax rule applies to.
+    public async Task<int> UpdateFrom12Async()
+    {
+        await PayTaxReviewIndexSchema.CreateAsync(SchemaBuilder);
+
+        return 13;
     }
 }

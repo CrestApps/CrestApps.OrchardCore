@@ -1,0 +1,55 @@
+@model NewHiresViewModel
+@using System.Globalization
+@inject Microsoft.Extensions.Options.IOptions<PayrollEmployerOptions> EmployerOptions
+
+<zone Name="Title">
+    <breadcrumb name="PayrollNewHires" title="@T["New hires"]" />
+</zone>
+
+<form method="get" class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 align-items-end">
+            @await DisplayAsync(Model.EmployerFilter)
+            <div class="col-6 col-md-3">
+                <label for="from" class="form-label">@T["Hired from"]</label>
+                <input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="to" class="form-label">@T["Hired to"]</label>
+                <input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-secondary mt-2">@T["Show"]</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (string.IsNullOrEmpty(Model.EmployerId))
+{
+    <div class="alert alert-info">@(EmployerOptions.Value.MultipleEmployers ? T["Choose the employer whose hires you want to see."] : T["Set up your company under 'Payroll' > 'Management' > 'Company' first."])</div>
+}
+else
+{
+    <p class="hint">@T["Employers in the United States report each new employee to the state, and each one who comes back after 60 days or more. Report them on the state's site, then mark them here: nothing is sent from this page."]</p>
+
+    @if (Model.WithoutHireDate > 0)
+    {
+        <div class="alert alert-warning">@T.Plural(Model.WithoutHireDate, "1 employee has no hire date, so they aren't in this list. Add it on their staff profile.", "{0} employees have no hire date, so they aren't in this list. Add it on their staff profiles.")</div>
+    }
+
+    <form method="post" class="no-multisubmit" data-list-management>
+        <admin-list name="PayrollNewHires" context="Model.List"
+                    show-select-all="false"
+                    empty-message="@T["<strong>Nobody was hired in these days.</strong>"]">
+            <admin-list-list item-css-class="list-group-item" />
+            <admin-list-grid>
+                <admin-list-column name="Name" position="20" title="@T["Person"]" />
+                <admin-list-column name="Details" position="30" title="@T["Report"]" width="auto" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
+            </admin-list-grid>
+        </admin-list>
+    </form>
+}
+
+<script asp-name="list-management-ui" at="Foot"></script>

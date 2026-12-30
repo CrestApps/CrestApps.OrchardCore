@@ -6,6 +6,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Localization;
+using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -33,6 +34,8 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
             model.PeopleJurisdiction = settings.PeopleJurisdiction;
             model.ListJurisdictionAmounts = settings.ListJurisdictionAmounts;
             model.PayCodeFieldPrefix = settings.PayCodeFieldPrefix;
+            model.DueMonths = settings.DueMonths;
+            model.DueDay = settings.DueDay;
         }).Location(l => l.Zone("Content", "2").Card(_payrollSource, "20"))
         .RenderWhen(() => Task.FromResult(IsPayroll(form)));
 
@@ -47,12 +50,24 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        if (model.DueMonths is < 0 or > 12)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DueMonths), S["Enter 0 to 12 months."]);
+        }
+
+        if (model.DueDay is < 1 or > 31)
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DueDay), S["Enter a day from 1 to 31."]);
+        }
+
         form.Put(new PayrollTaxFormSettings
         {
             Workers = Enum.TryParse<PayrollTaxFormWorkers>(model.Workers, out var workers) ? workers : PayrollTaxFormWorkers.Employees,
             PeopleJurisdiction = string.IsNullOrWhiteSpace(model.PeopleJurisdiction) ? null : model.PeopleJurisdiction.Trim().ToUpperInvariant(),
             ListJurisdictionAmounts = model.ListJurisdictionAmounts,
             PayCodeFieldPrefix = string.IsNullOrWhiteSpace(model.PayCodeFieldPrefix) ? null : model.PayCodeFieldPrefix.Trim(),
+            DueMonths = model.DueMonths,
+            DueDay = model.DueDay,
         });
 
         return Edit(form, context);

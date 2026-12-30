@@ -1,0 +1,11 @@
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+@model ShapeViewModel<RecordOfEmployment>
+
+@if (Model.Value.Status == RecordOfEmploymentStatus.Issued)
+{
+    <a asp-action="Amend" asp-controller="RecordsOfEmployment" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-title="@T["Amend"]" data-message="@T["Add a record that amends this one? It starts with the same figures."]" data-url-af="RemoveUrl UnsafeUrl">@T["Amend"]</a>
+}
+else
+{
+    <a asp-action="Delete" asp-controller="RecordsOfEmployment" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the record? It hasn't been issued."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>
+}

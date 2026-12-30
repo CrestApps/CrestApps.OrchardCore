@@ -1,0 +1,27 @@
+@model RecordOfEmploymentPageViewModel
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+<zone Name="Title">
+    <breadcrumb name="PayrollRecordsOfEmploymentEdit" title="@T["Record of employment of {0}", Model.DisplayName]">
+        <breadcrumb-item id="PayrollRecordsOfEmployment" action="Index" controller="RecordsOfEmployment" area="CrestApps.OrchardCore.Payroll">@T["Records of employment"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post">
+    @Html.ValidationSummary()
+    @* An issued record is shown as it was sent. *@
+    <fieldset disabled="@(Model.Record.Status == RecordOfEmploymentStatus.Issued)">
+        @await DisplayAsync(Model.Editor)
+    </fieldset>
+
+    <div class="action-bar-bottom">
+        @if (Model.Record.Status == RecordOfEmploymentStatus.Draft)
+        {
+            <button class="btn btn-primary" type="submit">@T["Save"]</button>
+            <button class="btn btn-secondary action-bar-secondary" type="submit" name="action" value="recalculate">@T["Save and work out again"]</button>
+            <button class="btn btn-secondary action-bar-secondary" type="submit" name="action" value="issue">@T["Save and mark as issued"]</button>
+        }
+        <button class="btn btn-secondary action-bar-secondary" type="submit" formnovalidate asp-action="Download" asp-route-id="@Model.Record.ItemId">@T["Download the file"]</button>
+        <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

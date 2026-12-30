@@ -570,7 +570,7 @@ public sealed class CanadaPayrollFilingsTests
         yield return new DataBatch(fields, [[.. fields.Select(field => row[field.Name])]]);
     }
 
-    private static async Task<(PayRunTests.Setup Setup, Employer Employer)> SeedAsync(CalendarTestHarness harness, bool quebec)
+    internal static async Task<(PayRunTests.Setup Setup, Employer Employer)> SeedAsync(CalendarTestHarness harness, bool quebec)
     {
         var setup = await PayRunTests.SetUpAsync(harness);
 
@@ -643,12 +643,13 @@ public sealed class CanadaPayrollFilingsTests
         return (setup, employer);
     }
 
-    private static async Task<CalendarTestHarness> CreateHarnessAsync()
+    internal static async Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null)
     {
         var harness = await PayRunTests.CreateHarnessAsync(services =>
         {
             services.AddPayrollFilingsCore();
             services.AddTaxFormFunctions<CanadaTaxFormFunctions>();
+            configure?.Invoke(services);
         });
 
         await PayrollTaxFormRecipes.SeedAsync(harness, PayrollTaxFormRecipes.Canada);

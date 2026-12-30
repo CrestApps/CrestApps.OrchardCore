@@ -96,7 +96,7 @@ internal static class PayrollJourney
                     statement.StaffMemberId = person.ItemId;
                     statement.ProfileId = profile.ItemId;
                     statement.Status = PayStatementStatus.Paid;
-                    statement.Currency = "USD";
+                    statement.Currency = employer.Currency;
                     statement.Gross = statement.Lines.Where(line => line.Type == PayLineType.Earning).Sum(line => line.Amount);
                     statement.Snapshot = new PayStatementSnapshot { EmployeeName = person.DisplayName };
                     await store.CreateAsync(statement);

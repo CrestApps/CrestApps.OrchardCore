@@ -253,6 +253,11 @@ public static class PayCalculationOrder
     /// <summary>Cuts deductions when net pay is too small.</summary>
     public const int NetCheck = 800;
 
+    /// <summary>
+    /// The taxes recorded for earlier pay, taken from the net pay that is left.
+    /// </summary>
+    public const int TaxAdjustments = 850;
+
     /// <summary>Retro pay: the difference earlier statements owe since a rate went up.</summary>
     public const int RetroPay = 110;
 

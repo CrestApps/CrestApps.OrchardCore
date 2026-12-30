@@ -3,6 +3,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
@@ -50,6 +51,9 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private readonly ILocalClock _localClock;
     private readonly IncomeTaxCoverageOptions _coverage;
     private readonly bool _multipleEmployers;
+    private readonly IEnumerable<IEmployerTaxValueProvider> _taxValueProviders;
+    private readonly DepositScheduleNames _scheduleNames;
+    private readonly IEnumerable<IMerchantTaxRegistrationStore> _salesTaxRegistrations;
     private IReadOnlyList<IncomeTaxRule> _rules;
 
     internal readonly IStringLocalizer S;
@@ -66,8 +70,12 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IOptions<PayrollEmployerOptions> employerOptions,
         IOptions<IncomeTaxCoverageOptions> coverage,
         ILocalClock localClock,
-        IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
+        DepositScheduleNames scheduleNames,
+        IEnumerable<IMerchantTaxRegistrationStore> salesTaxRegistrations,
+        IStringLocalizer<EmployerDisplayDriver> stringLocalizer,
+        IEnumerable<IEmployerTaxValueProvider> taxValueProviders = null)
     {
+        _taxValueProviders = taxValueProviders ?? [];
         _coverage = coverage?.Value ?? new IncomeTaxCoverageOptions();
         _localClock = localClock;
         _multipleEmployers = employerOptions?.Value.MultipleEmployers ?? false;
@@ -79,6 +87,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         _categories = categories?.Value ?? new IncomeTaxCategoryOptions();
         _localizerFactory = localizerFactory;
         _clock = clock;
+        _scheduleNames = scheduleNames;
+        _salesTaxRegistrations = salesTaxRegistrations;
         S = stringLocalizer;
     }
 
@@ -213,6 +223,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                     AccountId = row.AccountId?.Trim(),
                     DepositFrequency = string.IsNullOrWhiteSpace(row.DepositFrequency) ? null : row.DepositFrequency.Trim(),
                     Categories = [.. (row.Categories ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)],
+                    CombinedReturnRegistrationId = string.IsNullOrWhiteSpace(row.CombinedReturnRegistrationId) ? null : row.CombinedReturnRegistrationId.Trim(),
                 };
                 registrations.Add(registration);
             }
@@ -297,12 +308,14 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                         AccountId = registration.AccountId,
                         DepositFrequency = registration.DepositFrequency,
                         Categories = string.Join(", ", registration.Categories ?? []),
+                        CombinedReturnRegistrationId = registration.CombinedReturnRegistrationId,
                     });
                 }
 
                 model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
                 model.DepositOptions = DepositOptions(employer);
                 model.CategoryOptions = CategoryOptions(employer);
+                model.CombinedReturnOptions = await CombinedReturnOptionsAsync(employer);
             }).Location(l => l.Zone("Content", "1").Card(_taxRegistrationsSource, "30")),
             Initialize<EmployerViewModel>("EmployerTaxValues_Edit", async model =>
             {
@@ -442,6 +455,12 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             .Distinct(StringComparer.Ordinal);
         var editors = new List<EmployerTaxValueEditor>();
 
+        // What a country pack works out for a tax without a rate here, such as a levy entered on the Canada card.
+        var worked = _taxValueProviders
+            .SelectMany(provider => provider.List(employer, today))
+            .GroupBy(value => value.TaxCode, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => (decimal?)group.First().Value, StringComparer.OrdinalIgnoreCase);
+
         foreach (var code in codes)
         {
             var rule = rules.GetValueOrDefault(code)?.FirstOrDefault();
@@ -457,7 +476,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                     IncomeTaxPayerValueKinds.Multiplier => rule.ShareMultiplier,
                     IncomeTaxPayerValueKinds.HourlyAmount => rule.HourlyAmount,
                     IncomeTaxPayerValueKinds.PaidShare => 0m,
-                    _ => rule?.Rate,
+                    _ => worked.GetValueOrDefault(code) ?? rule?.Rate,
                 },
                 [.. rows.Select(rate => new EmployerTaxValueRow
                 {
@@ -521,16 +540,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 
     private List<SelectListItem> DepositOptions(Employer employer)
     {
-        List<SelectListItem> options =
-        [
-            new(S["Monthly"], DepositSchedules.Monthly),
-            new(S["Semi-weekly (US)"], DepositSchedules.SemiWeekly),
-            new(S["Quarterly"], DepositSchedules.Quarterly),
-            new(S["Quarterly, by the 15th (Canada)"], DepositSchedules.QuarterlyMidMonth),
-            new(S["Twice a month (Canada)"], DepositSchedules.TwiceMonthly),
-            new(S["Four times a month (Canada)"], DepositSchedules.FourTimesMonthly),
-            new(S["Once a year"], DepositSchedules.Annual),
-        ];
+        var options = _scheduleNames.Options();
 
         // A schedule saved by a recipe that isn't one of these stays choosable.
         foreach (var frequency in employer.Registrations.Select(registration => registration.DepositFrequency))
@@ -539,6 +549,24 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             {
                 options.Add(new SelectListItem(frequency, frequency));
             }
+        }
+
+        return options;
+    }
+
+    // The registrations of a state: a combined return is a state's.
+    private async Task<List<SelectListItem>> CombinedReturnOptionsAsync(Employer employer)
+    {
+        var used = employer.Registrations.Select(registration => registration.CombinedReturnRegistrationId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+        var options = new List<SelectListItem>();
+        var states = (await _jurisdictions.GetAllAsync()).Where(jurisdiction => jurisdiction.Level == JurisdictionLevel.State).Select(jurisdiction => jurisdiction.ItemId).ToHashSet(StringComparer.Ordinal);
+
+        foreach (var store in _salesTaxRegistrations ?? [])
+        {
+            options.AddRange((await store.GetAllAsync())
+                .Where(registration => used.Contains(registration.ItemId) || (registration.IsActive && !string.IsNullOrEmpty(registration.JurisdictionId) && states.Contains(registration.JurisdictionId)))
+                .OrderBy(registration => registration.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(registration => new SelectListItem(string.IsNullOrEmpty(registration.Name) ? registration.JurisdictionId : registration.Name, registration.ItemId)));
         }
 
         return options;

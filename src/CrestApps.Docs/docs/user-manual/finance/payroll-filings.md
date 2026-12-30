@@ -12,7 +12,7 @@ Payroll works out what you owe and prepares the forms; you deposit the money and
 | --- | --- |
 | **Menu** | **Payroll** → **Liabilities and filings** |
 | **Permission** | Manage payroll filings (for every employer, or for one) |
-| **Feature** | Payroll; the United States forms come with United States Payroll Filings, and the Canadian slips with Canada Payroll Filings |
+| **Feature** | Payroll; the United States forms come with United States Payroll Filings, and the Canadian slips with Canada Payroll Filings; electronic filing comes with Tax E-Filing |
 
 <AskYourAdmin />
 
@@ -25,14 +25,28 @@ The video prepares a quarterly form, marks it as filed, amends it and prepares t
 <YouTube video="payroll-liabilities-and-deposits" title="Video overview of tax liabilities and deposits" />
 
 1. Open **Payroll** → **Liabilities and filings** → **Liabilities**, choose the year (with Multiple Employers on, the employer first), and choose **Show**.
-2. Each row is a deposit period of the agency the taxes are paid to: what the employees' and the employer's taxes owe, what you deposited, and what is left with its due date. A tax another agency collects is in that agency's row, such as a province's tax in the CRA's (CA). Withholding follows the **Deposits** schedule of the employer's registration: monthly, semi-weekly, quarterly or yearly, or for a Canadian remitter quarterly by the 15th, twice a month or four times a month. US unemployment taxes are by quarter. Backup withholding from contractors' payments is its own row, **Withholding from other payments**: record its deposits with that choice under **Taxes**.
+2. Each row is a deposit period of the agency the taxes are paid to: what the employees' and the employer's taxes owe, what you deposited, and what is left with its due date. A tax another agency collects is in that agency's row, such as a province's tax in the CRA's (CA). Withholding follows the **Deposits** schedule of the employer's registration: monthly, semi-weekly, quarterly or yearly, one a state has of its own, or for a Canadian remitter quarterly by the 15th, twice a month or four times a month. US unemployment taxes are by quarter. Backup withholding from contractors' payments is its own row, **Withholding from other payments**: record its deposits with that choice under **Taxes**.
 
 <YouTube video="payroll-liabilities-and-deposits" title="Video of deposit schedules" start={92} end={136} />
-3. After you make a deposit, enter it under **Record a deposit**: the jurisdiction, the taxes, the period's first and last days as shown in the list, the amount, the day you paid and the confirmation number. The row shows it as paid once the deposits cover it. A deposit counts toward a row only when its **Period from** is the row's first day. The deposits are listed under the form: choose **Delete** in a deposit's menu to remove a wrong one.
+3. After you make a deposit, choose **Record a deposit** on its row. The form below the list opens with the period and the amount left filled in: enter the day you paid and the confirmation number, then choose **Record**. The row shows it as paid once the deposits cover it. For a period that isn't in the list, open **Enter another period** and give the jurisdiction, the taxes and the period's first and last days. The deposits are listed under the form: choose **Delete** in a deposit's menu to remove a wrong one.
 
 <YouTube video="payroll-liabilities-and-deposits" title="Video of recording a deposit" start={188} end={252} />
 
 A deposit counted in a filed return can't be deleted; amend the return instead.
+
+The due date follows the agency's rules, and a mark on the row says when one of them changed it:
+
+- **Next working day**: the taxes of a deposit period came to 100,000 or more. From then on, a monthly depositor is a semi-weekly one for the rest of the year and the next.
+- **With the return**: the taxes are small enough to be paid with the quarter's return.
+- **Carried over**: federal unemployment tax of 500 or less waits for a later quarter, or for the year's return.
+
+A state's paid leave or other agency with its own bill has its own row. A few of them show an amount with no due date: follow their bill.
+
+**Deposit schedules** at the top adds up the taxes an agency looks back to and says which schedule they come to for the year. When your deposits follow another one, check it with the agency, then change **Deposits** on the employer's registration. Pay from before this site ran the payroll isn't counted, and the card says so.
+
+### See what is due
+
+With Calendars on, the deposits left to make and the forms left to file are on your calendar on the day they are due. A deposit leaves it once it is recorded, and a form once it is marked as filed. You also get a notification 5 days before; choose how you get it in your profile under **Payroll taxes due**.
 
 The forms are tax forms you can change or add to under **Commerce** → **Taxation** → **Tax forms**: see [Tax forms](tax-forms.md).
 
@@ -159,6 +173,47 @@ Here is how a yearly return is prepared:
 <YouTube video="payroll-filings" title="Video of the yearly returns" start={249} end={297} />
 
 For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. The file holds boxes 1 to 7 and 10 and codes D to H of box 12. A wage statement with anything else, such as code TA, TP or TT, box 14b or box 11, makes the file refuse and name the people and boxes: file those another way, such as on the Social Security Administration's site. The file's layout has not been checked against the administration's specification for tax year 2026, so check a file with them before you rely on it. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
+
+### File a form through electronic filing
+
+With **Tax E-Filing** turned on, a filing's page has an **Electronic filing** card. It keeps the file you filed, the agency's answer and the confirmation number with the form.
+
+1. Open the draft once its period is over. In the **Electronic filing** card, choose how to file it in **File as**, then choose **File electronically**. The manual channel sends nothing: it writes the file for you.
+2. Choose **Download** and file the form on the agency's site, such as with the figures in the file. The file has the boxes of the form and how many people it covers, not their names or tax IDs.
+3. When the agency answers, choose whether it **Accepted it** or **Rejected it**, enter **Filed on** and the **Confirmation number**, and choose **Record the answer**. An accepted form is marked as filed. After a rejection, correct the draft and file it again.
+
+The file needs the account ID of the employer's registration with the agency: without it, the page asks you to add it.
+
+### A state's combined return
+
+Some states have one return for sales tax and the income tax you withhold. On the company, under **Tax registrations**, choose the state's sales tax registration in **Withholding return**. Its [tax return](tax-returns.md) then has a line with the wages and the tax withheld in the period. The choice is shown only when the site has a sales tax registration of a state. A payroll whose withholding has a return of its own keeps **Its own return**.
+
+## Find pay that went out without its taxes
+
+When a tax rule was missing or wrong at the time people were paid, **Missing taxes** finds the pay it touches and lets you decide what to do about it.
+
+1. Open **Payroll** → **Liabilities and filings** → **Missing taxes**, choose the **Employer** (with Multiple Employers on), the pay dates **Paid from** and **Paid to**, and choose **Check**. The final pay statements of these dates are worked out again with the income tax rules in effect now. Each pay with a missing or different tax is listed; with nothing listed, the taxes are what the rules come to.
+2. Open a pay to see each tax: what it is by the rules now, what is recorded, what is already in open pay runs and what is missing.
+3. Check the pay you want to decide about, and choose a **Decision**:
+   - **Take the employee's share from their pay in an open pay run**. Choose the **Pay run**, and enter the **Number of pays** to spread it: this run takes the first part, and the rest stays listed for the next runs. Never more than the person's net pay is taken. The employer's share is recorded with it.
+   - **Record it in an open pay run, and the employer pays the employee's share**.
+   - **Record it in a correction run of its own, and the employer pays the employee's share**. A pay run of type **Correction** is added for you to calculate, approve and process.
+   - **Leave it as it is**. Say why in the **Note**.
+4. Choose **Save the decision**. Who decided, when and the note are kept on the pay's page under **Decisions**.
+
+A correction counts toward the deposit period and the return of the pay it corrects, so a period you had already paid can show an amount left. When a return of that period was filed, the page names it: amend it here and file the corrected form with the agency. Once the year of the pay is over, an employee's income tax can no longer be taken from later pay; the page says so. When the employer pays a tax the employee owed, that amount can itself be taxable pay. It isn't worked out for you, so ask your tax adviser.
+
+When someone adds or changes an income tax rule for pay that went out already, **Pay runs** and **Liabilities** say that the pay needs a check, with a link that opens **Missing taxes** with the dates filled in. Decide about the pay listed, then choose **Mark as done**.
+
+## Report new hires to the state
+
+Employers in the United States report each new employee to the state, and each one who comes back after 60 days or more.
+
+1. Open **Payroll** → **Liabilities and filings** → **New hires**. It lists the people hired in the last 90 days, the ones still to report first, with the day the state wants each report by. A late one says **Late**. For a state whose day isn't on the site, it says **Ask the state for the date**.
+2. Open a person to see what the state's form asks for: their name, address, Social Security number and hire date, and your company's name, address and employer identification number. Something that is missing says where to add it. The Social Security number shows its last digits, and **Show the full number**, to people who may view tax IDs; each view is recorded.
+3. Report the hire on the state's site. Then enter **Reported on** and the **Confirmation number**, and choose **Mark as reported**. Nothing is sent from this page. **Not reported yet** takes the mark back.
+
+The hire date comes from the person's staff profile; the page says how many employees have none. The report **New hires**, under **Reports**, has the same list to export.
 
 ## State returns
 

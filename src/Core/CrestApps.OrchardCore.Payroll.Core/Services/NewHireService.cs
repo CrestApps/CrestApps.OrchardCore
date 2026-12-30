@@ -1,0 +1,155 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Staff.Services;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Payroll.Core.Services;
+
+/// <summary>
+/// The default <see cref="INewHireService"/>: the hires come from Staff, whose history says who left and came back.
+/// </summary>
+public sealed class NewHireService : INewHireService
+{
+    private readonly IPayProfileManager _profiles;
+    private readonly IStaffDirectory _staff;
+    private readonly IStaffHistoryService _history;
+    private readonly ILocalClock _localClock;
+    private readonly IServiceProvider _services;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NewHireService"/> class.
+    /// </summary>
+    /// <param name="profiles">The pay profiles.</param>
+    /// <param name="staff">The staff directory.</param>
+    /// <param name="history">The employment history.</param>
+    /// <param name="localClock">The site's clock.</param>
+    /// <param name="services">The services, for where people work.</param>
+    public NewHireService(IPayProfileManager profiles, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IServiceProvider services)
+    {
+        _profiles = profiles;
+        _staff = staff;
+        _history = history;
+        _localClock = localClock;
+        _services = services;
+    }
+
+    /// <inheritdoc />
+    public async Task<NewHireList> ListAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(employer);
+
+        var profiles = (await _profiles.ListByEmployersAsync([employer.ItemId], cancellationToken))
+            .Where(profile => profile.WorkerType == PayWorkerType.Employee && !string.IsNullOrEmpty(profile.StaffMemberId))
+            .ToList();
+        var staff = await _staff.GetAsync(profiles.Select(profile => profile.StaffMemberId), cancellationToken);
+        var hires = new List<NewHire>();
+        var withoutHireDate = 0;
+
+        foreach (var profile in profiles)
+        {
+            if (!staff.TryGetValue(profile.StaffMemberId, out var person))
+            {
+                continue;
+            }
+
+            var history = await _history.ListAsync(person.ItemId, 1000, cancellationToken);
+            var days = new Dictionary<DateTime, DateOnly>();
+
+            foreach (var changed in history.Select(entry => entry.ChangedUtc).Distinct())
+            {
+                days[changed] = DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(changed, DateTimeKind.Utc)))).DateTime);
+            }
+
+            var found = UnitedStatesNewHires.FindHires(person, history, changed => days[changed]).Where(hire => hire.HiredOn >= from && hire.HiredOn <= to).ToList();
+
+            if (found.Count == 0 && person.HireDate is not null)
+            {
+                continue;
+            }
+
+            var (state, abroad) = await StateAsync(profile, employer, cancellationToken);
+
+            // The list is the one United States law asks for.
+            if (abroad)
+            {
+                continue;
+            }
+
+            if (person.HireDate is null)
+            {
+                withoutHireDate++;
+            }
+
+            hires.AddRange(found.Select(hire => new NewHire
+            {
+                Profile = profile,
+                Name = string.IsNullOrWhiteSpace(profile.LegalName) ? person.DisplayName : profile.LegalName,
+                HiredOn = hire.HiredOn,
+                LeftOn = hire.LeftOn,
+                Jurisdiction = state,
+                DueDate = UnitedStatesNewHires.DueDate(state, hire.HiredOn),
+                Report = (profile.NewHireReports ?? []).FirstOrDefault(report => report.HiredOn == hire.HiredOn),
+            }));
+        }
+
+        return new NewHireList
+        {
+            Hires = [.. hires.OrderBy(hire => hire.HiredOn).ThenBy(hire => hire.Name, StringComparer.CurrentCultureIgnoreCase)],
+            WithoutHireDate = withoutHireDate,
+        };
+    }
+
+    /// <inheritdoc />
+    public async Task MarkReportedAsync(NewHire hire, DateOnly? reportedOn, string reference, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(hire);
+
+        var profile = hire.Profile;
+
+        profile.NewHireReports = [.. (profile.NewHireReports ?? []).Where(report => report.HiredOn != hire.HiredOn)];
+
+        if (reportedOn is { } day)
+        {
+            hire.Report = new NewHireReport
+            {
+                HiredOn = hire.HiredOn,
+                ReportedOn = day,
+                Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim(),
+                ReportedBy = user?.Identity?.Name,
+            };
+            profile.NewHireReports.Add(hire.Report);
+        }
+        else
+        {
+            hire.Report = null;
+        }
+
+        await _profiles.UpdateAsync(profile, cancellationToken: cancellationToken);
+    }
+
+    // The state whose unemployment insurance covers the person, else the first state of the place they work.
+    private async Task<(string State, bool Abroad)> StateAsync(EmployeePayProfile profile, Employer employer, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(profile.UnemploymentJurisdiction))
+        {
+            return (profile.UnemploymentJurisdiction, !IsUnitedStates(profile.UnemploymentJurisdiction));
+        }
+
+        var places = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken);
+
+        if (places.Count == 0)
+        {
+            places = [.. employer.Registrations.Select(registration => registration.Jurisdiction).Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))];
+
+            // Only the country is known from the employer's own accounts.
+            return (null, places.Count > 0 && !places.Any(IsUnitedStates));
+        }
+
+        return (places.FirstOrDefault(place => IsUnitedStates(place) && place.Split('-').Length == 2), !places.Any(IsUnitedStates));
+    }
+
+    private static bool IsUnitedStates(string jurisdiction)
+        => jurisdiction.Equals("US", StringComparison.OrdinalIgnoreCase) || jurisdiction.StartsWith("US-", StringComparison.OrdinalIgnoreCase);
+}

@@ -1,0 +1,6 @@
+@model ShapeViewModel<PayTaxCheck>
+@using System.Globalization
+@inject CrestApps.OrchardCore.Payroll.Services.PayrollNames Names
+
+<a asp-action="Details" asp-controller="MissingTaxes" asp-route-employerId="@Model.Value.EmployerId" asp-route-id="@Model.Value.StatementId" asp-route-payDate="@Model.Value.PayDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@(Model.Value.EmployeeName ?? await Names.StaffAsync(Model.Value.StaffMemberId))</a>
+<span class="text-muted small ms-1">@T["paid {0}", Model.Value.PayDate.ToString("d", CultureInfo.CurrentCulture)]</span>

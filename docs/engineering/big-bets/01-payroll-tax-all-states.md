@@ -671,18 +671,24 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 
 - **01-P7-1 Employees who change province, start late or stop contributing** (size M; needs 01-P1-4)
   - Build: CPP and QPP proration, and the T4127 factors for a person who moves between Quebec and another province.
+  - Built (2026-12-30): dates on the `CA` election, the months the maximums are for, and the other plan's contributions counted. Checked against results of the CRA's online calculator (PDOC, version 2026-12-03; `tests/fixtures/tax/CA/2026/pdoc.json`), because T4127 couldn't be read. EI shared between Quebec and another province is our reading: PDOC has no such case.
 - **01-P7-2 Commission employees and small bonuses** (size M; needs 01-P1-4)
   - Build: the TD1X and TP-1015.R.13.1 methods, and the special rate for a year's pay under the CRA's limit, once the exact test is read in T4127.
+  - Built: TD1X and the small bonus rate, checked against PDOC. Open: TP-1015.R.13.1, which Revenu Québec's site refused, and the CPP exemption by days for a person paid only when they sell.
 - **01-P7-3 Employer levies** (size M; needs 01-P1-4, 01-P2-9)
   - Build: Ontario, British Columbia, Manitoba and Newfoundland and Labrador employer health taxes with their exemptions; Quebec labour standards and training contributions.
+  - Built: `CanadaLevies`, with every rate and exemption entered by the employer. Open: shipped figures for each province, once someone opens its guide.
 - **01-P7-4 Remittance statement and deposit rules** (size S; needs 01-P6-1)
   - Build: the figures of a PD7A and of Revenu Québec's remittance slip, the remitter type suggestion, and due dates moved off weekends and public holidays.
+  - Built: `CanadaRemittances`, `CanadaTaxAgencies` in the tax calendar's model. The remitter amounts, the public holidays and whether dates move are entered by the employer, because the T4001 guide couldn't be read. Open: those figures shipped, and the due dates of the provinces' levies.
 - **01-P7-5 Record of Employment** (size L; needs 01-P1-4)
   - Build: insurable hours and earnings by period, the last day paid, reasons for separation, and the payroll extract XML version 2.0 for ROE Web.
   - Checks: valid against `PayrollExtractXmlV2.xsd`; weekly, two-weekly and semi-monthly pay; vacation pay paid out.
+  - Built: the record, its screens and `RoeXml`. Open: the check against `PayrollExtractXmlV2.xsd`, which couldn't be downloaded. A site can add it under **File schemas**, and each file is then checked.
 - **01-P7-6 RL-1 file and T4 corrections** (size L; needs 01-P0-8)
   - Build: RL-1 XML from Revenu Québec's documents; amended and cancelled T4 and RL-1 slips. The T4 file is checked against the CRA's schema.
   - Checks: Revenu Québec's certification cases, run by the registered person. Revenu Québec's site says more than 50 RL-1 slips must be sent online with authorized software.
+  - Built: amended and cancelled T4 and RL-1 slips, and the T4 file's report types. Open: the T4 file's check against the CRA's schema (same screen), and the RL-1 file, which needs Revenu Québec's documents for developers, a transmitter number, slip number ranges and the certification.
 
 ### Phase 8: keeping it current
 

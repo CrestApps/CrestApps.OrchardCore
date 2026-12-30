@@ -35,3 +35,17 @@
         <span class="hint">@T["The start of the name a pay code keeps for a field that pay codes report to, such as W2: for W2:12D. Leave it empty to use the form's name and a colon."]</span>
     </div>
 </div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DueMonths" class="ocat-label">@T["Due, months after the period"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DueMonths" type="number" min="0" max="12" class="form-control" />
+        <span class="hint">@T["1 for the month after the quarter or the year. It puts the form on the payroll calendar until it is filed. Left empty, a United States form is due the month after, and another form has no date."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DueDay" class="ocat-label">@T["Due, day of that month"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DueDay" type="number" min="1" max="31" class="form-control" />
+        <span class="hint">@T["Leave it empty for the month's last day."]</span>
+    </div>
+</div>

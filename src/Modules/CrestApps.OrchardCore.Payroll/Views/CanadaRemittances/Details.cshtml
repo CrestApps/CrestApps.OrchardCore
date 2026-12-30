@@ -1,0 +1,103 @@
+@model CanadaRemittanceViewModel
+@using System.Globalization
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+@{
+    var period = Model.Period;
+    var remittance = Model.Remittance;
+    var isQuebec = period.Jurisdiction == CanadaTaxAgencies.Quebec;
+    string Money(decimal amount) => amount.ToString("N2", CultureInfo.CurrentCulture);
+    string Day(DateOnly day) => day.ToString("d", CultureInfo.CurrentCulture);
+}
+
+<zone Name="Title">
+    <breadcrumb name="PayrollCanadaRemittance" title="@T["Remittance figures"]">
+        <breadcrumb-item id="PayrollLiabilities" action="Liabilities" controller="PayrollFilings" area="CrestApps.OrchardCore.Payroll">@T["Liabilities"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<p class="hint">@(isQuebec
+    ? T["What the final statements owe Revenu Québec for one remitting period, to copy to the remittance slip or its online service. Payroll never moves the money."]
+    : T["What the final statements owe the CRA for one remitting period, to copy to the PD7A remittance voucher or your online payment. Payroll never moves the money."])</p>
+
+<div class="card mb-3" data-canada-remittance="@period.Jurisdiction">
+    <div class="card-header">@(period.AgencyName ?? period.Jurisdiction)</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-4">@T["Employer"]</dt>
+            <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.Employer.LegalName) ? Model.Employer.Name : Model.Employer.LegalName)</dd>
+            <dt class="col-sm-4">@T["Account number"]</dt>
+            <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.Account) ? T["Not entered on the registration"].Value : Model.Account)</dd>
+            <dt class="col-sm-4">@T["Remitting period"]</dt>
+            <dd class="col-sm-8">@T["{0} to {1}", Day(period.PeriodStart), Day(period.PeriodEnd)] (@Model.Schedule)</dd>
+            <dt class="col-sm-4">@T["Due"]</dt>
+            <dd class="col-sm-8">@Day(period.DueDate)</dd>
+            <dt class="col-sm-4">@T["Gross payroll in the period"]</dt>
+            <dd class="col-sm-8" data-gross-payroll>@Money(remittance.GrossPayroll)</dd>
+            <dt class="col-sm-4">@T["Employees in the last pay"]</dt>
+            <dd class="col-sm-8" data-employees>@remittance.Employees.ToString(CultureInfo.CurrentCulture)@(remittance.LastPayDate is { } last ? " (" + Day(last) + ")" : string.Empty)</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Amounts"]</div>
+    <div class="card-body table-responsive">
+        <table class="table table-sm mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@T["Contribution or tax"]</th>
+                    <th scope="col" class="text-end">@T["Employees"]</th>
+                    <th scope="col" class="text-end">@T["Employer"]</th>
+                    <th scope="col" class="text-end">@T["Total"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in remittance.Lines)
+                {
+                    <tr data-remittance-line="@line.Name">
+                        <th scope="row" class="fw-normal">@(line.Name switch
+                        {
+                            CanadaRemittanceLines.Pension => isQuebec ? T["Quebec Pension Plan (QPP and QPP2)"] : T["Canada Pension Plan (CPP and CPP2)"],
+                            CanadaRemittanceLines.EmploymentInsurance => T["Employment insurance (EI)"],
+                            CanadaRemittanceLines.ParentalInsurance => T["Quebec parental insurance plan (QPIP)"],
+                            CanadaRemittanceLines.HealthServicesFund => T["Health services fund"],
+                            CanadaRemittanceLines.IncomeTax => isQuebec ? T["Quebec income tax"] : T["Income tax, federal and provincial"],
+                            _ => T["Other"],
+                        })</th>
+                        <td class="text-end">@Money(line.Employees)</td>
+                        <td class="text-end">@Money(line.Employer)</td>
+                        <td class="text-end">@Money(line.Total)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th scope="row">@T["Total owed"]</th>
+                    <td class="text-end">@Money(remittance.Lines.Sum(line => line.Employees))</td>
+                    <td class="text-end">@Money(remittance.Lines.Sum(line => line.Employer))</td>
+                    <td class="text-end fw-semibold" data-remittance-total>@Money(remittance.Total)</td>
+                </tr>
+                @if (period.Deposited != 0)
+                {
+                    <tr>
+                        <th scope="row" colspan="3" class="fw-normal">@T["Already remitted"]</th>
+                        <td class="text-end">@Money(period.Deposited)</td>
+                    </tr>
+                    <tr>
+                        <th scope="row" colspan="3">@T["Left to remit"]</th>
+                        <td class="text-end fw-semibold">@Money(period.Balance)</td>
+                    </tr>
+                }
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<div class="action-bar-bottom">
+    @if (period.Balance > 0)
+    {
+        <a asp-action="Liabilities" asp-controller="PayrollFilings" asp-route-employerId="@Model.Employer.ItemId" asp-route-year="@Model.Year" asp-route-period="@period.Key" asp-fragment="record-deposit" class="btn btn-primary">@T["Record the remittance"]</a>
+    }
+    <a asp-action="Liabilities" asp-controller="PayrollFilings" asp-route-employerId="@Model.Employer.ItemId" asp-route-year="@Model.Year" class="btn btn-secondary">@T["Back to liabilities"]</a>
+</div>

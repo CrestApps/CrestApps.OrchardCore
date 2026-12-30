@@ -158,7 +158,10 @@ public static class PayrollFilingSums
             .Sum(line => line.Amount);
     }
 
-    /// <summary>Gets the deposits made to a jurisdiction, of one group of taxes or of all.</summary>
+    /// <summary>
+    /// Gets the deposits made to a jurisdiction, of one group of taxes or of all. A deposit to an agency of its own (such
+    /// as a state's paid leave division) counts only under that agency's code.
+    /// </summary>
     /// <param name="deposits">The deposits.</param>
     /// <param name="jurisdiction">The jurisdiction, such as US.</param>
     /// <param name="group">The group, or <see langword="null"/> for all.</param>
@@ -168,7 +171,7 @@ public static class PayrollFilingSums
         ArgumentNullException.ThrowIfNull(deposits);
 
         return deposits
-            .Where(deposit => string.Equals(deposit.Jurisdiction, jurisdiction, StringComparison.OrdinalIgnoreCase)
+            .Where(deposit => string.Equals(string.IsNullOrEmpty(deposit.Agency) ? deposit.Jurisdiction : deposit.Agency, jurisdiction, StringComparison.OrdinalIgnoreCase)
                 && (string.IsNullOrEmpty(group) || string.Equals(deposit.Group, group, StringComparison.OrdinalIgnoreCase)))
             .Sum(deposit => deposit.Amount);
     }

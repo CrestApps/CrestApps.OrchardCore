@@ -44,6 +44,9 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.PaymentThreshold),
         nameof(IncomeTaxRule.WeeklyMaximum),
         nameof(IncomeTaxRule.ResidentCredit),
+        nameof(IncomeTaxRule.ProratedByMonths),
+        nameof(IncomeTaxRule.MaximumSharedWith),
+        nameof(IncomeTaxRule.ThresholdIncomeOf),
     ];
 
     /// <summary>
@@ -55,6 +58,8 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.ShareMultiplier),
         nameof(IncomeTaxRule.PayerValue),
         nameof(IncomeTaxRule.YearlyMaximum),
+        nameof(IncomeTaxRule.ProratedByMonths),
+        nameof(IncomeTaxRule.MaximumSharedWith),
     ];
 
     /// <summary>
@@ -196,6 +201,9 @@ public static class IncomeTaxRuleSources
         yield return (nameof(IncomeTaxRule.SupplementalExcessThreshold), rule.SupplementalExcessThreshold is not null, () => rule.SupplementalExcessThreshold = null);
         yield return (nameof(IncomeTaxRule.SupplementalRates), rule.SupplementalRates is { Count: > 0 }, () => rule.SupplementalRates = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase));
         yield return (nameof(IncomeTaxRule.PaymentThreshold), rule.PaymentThreshold is not null, () => rule.PaymentThreshold = null);
+        yield return (nameof(IncomeTaxRule.ProratedByMonths), rule.ProratedByMonths, () => rule.ProratedByMonths = false);
+        yield return (nameof(IncomeTaxRule.MaximumSharedWith), rule.MaximumSharedWith is { Count: > 0 }, () => rule.MaximumSharedWith = []);
+        yield return (nameof(IncomeTaxRule.ThresholdIncomeOf), rule.ThresholdIncomeOf is { Count: > 0 }, () => rule.ThresholdIncomeOf = []);
         yield return (nameof(IncomeTaxRule.WeeklyMaximum), rule.WeeklyMaximum is not null, () => rule.WeeklyMaximum = null);
         yield return (nameof(IncomeTaxRule.HourlyAmount), rule.HourlyAmount is not null, () => rule.HourlyAmount = null);
         yield return (nameof(IncomeTaxRule.QuarterlyAmount), rule.QuarterlyAmount is not null, () => rule.QuarterlyAmount = null);

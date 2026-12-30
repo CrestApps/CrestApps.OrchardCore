@@ -313,6 +313,9 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 case ElectionFieldKind.Amount when !string.IsNullOrEmpty(value) && !decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out _):
                     context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["{0} needs a number, with a dot for decimals.", _localizerFactory.Localize(field.Label).Value]);
                     continue;
+                case ElectionFieldKind.Date when !string.IsNullOrEmpty(value) && !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _):
+                    context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["{0} needs a date.", _localizerFactory.Localize(field.Label).Value]);
+                    continue;
                 case ElectionFieldKind.Choice when !string.IsNullOrEmpty(value) && field.Choices.All(choice => choice.Value != value):
                     context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["Choose one of the choices of {0}.", _localizerFactory.Localize(field.Label).Value]);
                     continue;

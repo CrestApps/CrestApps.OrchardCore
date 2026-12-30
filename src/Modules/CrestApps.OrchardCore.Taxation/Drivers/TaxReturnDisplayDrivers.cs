@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement;
@@ -160,75 +159,8 @@ internal sealed class TaxReturnDisplayDriver : DisplayDriver<TaxReturn>
 /// </summary>
 internal sealed class TaxReturnEFilingDisplayDriver : DisplayDriver<TaxReturn>
 {
-    private readonly IEFilingService _eFiling;
-    private readonly IEFileSubmissionManager _submissions;
-    private readonly IStringLocalizerFactory _localizerFactory;
-    private readonly IAuthorizationService _authorizationService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly ILocalClock _localClock;
-    private readonly IDisplayManager<EFileSubmissionRequest> _requestDisplayManager;
-
-    public TaxReturnEFilingDisplayDriver(
-        IEFilingService eFiling,
-        IEFileSubmissionManager submissions,
-        IStringLocalizerFactory localizerFactory,
-        IAuthorizationService authorizationService,
-        IHttpContextAccessor httpContextAccessor,
-        ILocalClock localClock,
-        IDisplayManager<EFileSubmissionRequest> requestDisplayManager)
-    {
-        _eFiling = eFiling;
-        _submissions = submissions;
-        _localizerFactory = localizerFactory;
-        _authorizationService = authorizationService;
-        _httpContextAccessor = httpContextAccessor;
-        _localClock = localClock;
-        _requestDisplayManager = requestDisplayManager;
-    }
-
-    public override async Task<IDisplayResult> DisplayAsync(TaxReturn taxReturn, BuildDisplayContext context)
-    {
-        if (context.DisplayType != TaxReturnDisplayDriver.DetailAdmin)
-        {
-            return null;
-        }
-
-        var target = await _eFiling.FindTargetAsync(TaxationConstants.TaxReturnEFileTargetType, taxReturn.ItemId);
-        var submissions = await _submissions.ListAsync(TaxationConstants.TaxReturnEFileTargetType, taxReturn.ItemId);
-
-        if (target is null)
-        {
-            return null;
-        }
-
-        var options = _eFiling.GetOptions(target);
-        var transportNames = options
-            .Select(option => option.Transport)
-            .DistinctBy(transport => transport.Name)
-            .ToDictionary(transport => transport.Name, transport => _localizerFactory.Localize(transport.DisplayName).Value);
-        var canFile = await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TaxationPermissions.FileTaxReturns);
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-
-        return Initialize<TaxReturnEFilingViewModel>("TaxReturnEFiling_DetailAdmin", async model =>
-        {
-            // The submit form is built from drivers, so a pack adds the choices its format or channel needs.
-            if (canFile && string.IsNullOrEmpty(target.NotFileableReason) && options.Count > 0)
-            {
-                model.SubmitEditor = await _requestDisplayManager.BuildEditorAsync(new EFileSubmissionRequest { Target = target }, context.Updater, isNew: true);
-            }
-
-            model.Return = taxReturn;
-            model.Submissions = submissions;
-            model.NotFileableReason = target.NotFileableReason;
-            model.TransportNames = transportNames;
-            model.Today = today;
-            model.CanFile = canFile;
-            model.Options =
-            [
-                .. options.Select(option => new SelectListItem(
-                    $"{_localizerFactory.Localize(option.Format.DisplayName).Value} · {_localizerFactory.Localize(option.Transport.DisplayName).Value}",
-                    $"{option.Format.Name}|{option.Transport.Name}")),
-            ];
-        }).Location(TaxReturnDisplayDriver.DetailAdmin, "Content:20");
-    }
+    public override IDisplayResult Display(TaxReturn taxReturn, BuildDisplayContext context)
+        => context.DisplayType == TaxReturnDisplayDriver.DetailAdmin
+            ? View("TaxReturnEFiling_DetailAdmin", taxReturn).Location(TaxReturnDisplayDriver.DetailAdmin, "Content:20")
+            : null;
 }

@@ -211,9 +211,11 @@ public sealed class EFilingController : Controller
         => _targets.FirstOrDefault(provider => provider.TargetType == target.Type) is { } provider
             && await provider.CanFileAsync(User, target);
 
-    // A tax return goes back to its page; another kind of document to the tax returns.
-    private RedirectToActionResult BackTo(EFileTarget target)
-        => target.Type == TaxationConstants.TaxReturnEFileTargetType
-            ? RedirectToAction(nameof(TaxReturnsController.Details), "TaxReturns", new { id = target.Id })
-            : RedirectToAction(nameof(TaxReturnsController.Index), "TaxReturns");
+    // The document's own page: its provider says which, and a tax return has the one of this module.
+    private ActionResult BackTo(EFileTarget target)
+        => !string.IsNullOrEmpty(target.Url)
+            ? LocalRedirect(Url.Content(target.Url))
+            : target.Type == TaxationConstants.TaxReturnEFileTargetType
+                ? RedirectToAction(nameof(TaxReturnsController.Details), "TaxReturns", new { id = target.Id })
+                : RedirectToAction(nameof(TaxReturnsController.Index), "TaxReturns");
 }

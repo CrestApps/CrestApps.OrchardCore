@@ -1,0 +1,9 @@
+@model ShapeViewModel<NewHireRow>
+@using System.Globalization
+
+@{
+    var hire = Model.Value.Hire;
+}
+
+<a asp-action="Details" asp-controller="NewHires" asp-route-employerId="@hire.Profile.EmployerId" asp-route-id="@hire.Profile.ItemId" asp-route-hiredOn="@hire.HiredOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@hire.Name</a>
+<span class="text-muted small ms-1">@(hire.LeftOn is null ? T["hired {0}", hire.HiredOn.ToString("d", CultureInfo.CurrentCulture)] : T["hired again {0}", hire.HiredOn.ToString("d", CultureInfo.CurrentCulture)])</span>

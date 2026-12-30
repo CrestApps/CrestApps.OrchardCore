@@ -143,6 +143,11 @@ public sealed class PayRunResult
     /// </summary>
     public PayStatement Statement { get; set; }
 
+    /// <summary>
+    /// Gets or sets the run the work was done in, when the caller didn't give it.
+    /// </summary>
+    public PayRun Run { get; set; }
+
     /// <summary>Gets the errors; none when the move succeeded.</summary>
     public IList<string> Errors { get; } = [];
 

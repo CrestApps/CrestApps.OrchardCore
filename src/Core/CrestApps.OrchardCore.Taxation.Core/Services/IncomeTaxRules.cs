@@ -287,10 +287,15 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         rule.IncomeKinds = [.. (rule.IncomeKinds ?? []).Distinct()];
         rule.ExclusiveGroup = string.IsNullOrWhiteSpace(rule.ExclusiveGroup) ? null : rule.ExclusiveGroup.Trim().ToUpperInvariant();
         rule.ElectionsFrom = string.IsNullOrWhiteSpace(rule.ElectionsFrom) ? null : rule.ElectionsFrom.Trim().ToUpperInvariant();
-        rule.DeductedTaxCodes = [.. (rule.DeductedTaxCodes ?? [])
-            .Where(code => !string.IsNullOrWhiteSpace(code))
-            .Select(code => code.Trim().ToUpperInvariant())
-            .Distinct(StringComparer.Ordinal)];
+        rule.DeductedTaxCodes = Codes(rule.DeductedTaxCodes);
+        rule.MaximumSharedWith = Codes(rule.MaximumSharedWith);
+        rule.ThresholdIncomeOf = Codes(rule.ThresholdIncomeOf);
+
+        static List<string> Codes(List<string> codes)
+            => [.. (codes ?? [])
+                .Where(code => !string.IsNullOrWhiteSpace(code))
+                .Select(code => code.Trim().ToUpperInvariant())
+                .Distinct(StringComparer.Ordinal)];
     }
 
     /// <inheritdoc />
@@ -585,7 +590,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
 
         foreach (var rule in await _rules.ListAsync(cancellationToken))
         {
-            if (rule.AppliesOn(date) && (rule.UsesElections || rule.ExemptionAllowance is not null))
+            if (rule.AppliesOn(date) && (rule.UsesElections || rule.ProratedByMonths || rule.ExemptionAllowance is not null))
             {
                 var jurisdiction = string.IsNullOrWhiteSpace(rule.ElectionsFrom) ? rule.Jurisdiction : rule.ElectionsFrom;
 
@@ -619,8 +624,8 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             var rule = rules[index];
             var others = lines.ConvertAll(pair => pair.Line);
             var line = rule.ShareOfTaxCode is not null
-                ? Share(rule, request, others)
-                : await CalculateRuleAsync(rule, WithholdingMethod(rule), request, others, OtherStatesWages(rule, all, request), cancellationToken);
+                ? Share(rule, request, others, YearlyMaximum(rule, all, request))
+                : await CalculateRuleAsync(rule, WithholdingMethod(rule), request, others, new YearLimits(OtherStatesWages(rule, all, request), YearlyMaximum(rule, all, request)), cancellationToken);
 
             if (line is not null)
             {
@@ -1277,6 +1282,49 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             : (request.PayerValues ?? []).FirstOrDefault(value => string.Equals(value?.TaxCode, rule.TaxCode, StringComparison.OrdinalIgnoreCase))?.Value;
     }
 
+    // The limits of a year that depend on more than the rule: the wages other states' unemployment insurance took, and the
+    // most the tax comes to for this person.
+    private readonly record struct YearLimits(decimal OtherStatesWages, decimal? Maximum);
+
+    // The months of the pay date's year a person owes a tax for: all of them, but for a tax prorated by months.
+    private static ContributionMonths MonthsOwed(IncomeTaxRule rule, IncomeTaxRequest request)
+        => rule.ProratedByMonths ? ContributionMonths.Of(CertificateOf(rule, request), request.PayDate.Year) : ContributionMonths.AllYear;
+
+    // The most a tax comes to in a year for this person, before what was taken of it: the rule's maximum for the months it is
+    // owed, less what taxes that share it took, each turned into this rule's rate.
+    private static decimal? YearlyMaximum(IncomeTaxRule rule, IReadOnlyList<IncomeTaxRule> all, IncomeTaxRequest request)
+    {
+        if (rule.YearlyMaximum is not { } maximum)
+        {
+            return null;
+        }
+
+        maximum *= MonthsOwed(rule, request).Share;
+
+        foreach (var code in rule.MaximumSharedWith ?? [])
+        {
+            var taken = request.ToDate(code).YearTax;
+            var rate = RateOf(code);
+
+            if (taken != 0 && rate > 0)
+            {
+                maximum -= taken * RateOf(rule.TaxCode) / rate;
+            }
+        }
+
+        return Math.Round(Math.Max(0, maximum), 2, MidpointRounding.AwayFromZero);
+
+        // The rate of a tax on the pay date; a share's is its part of the tax it is a share of.
+        decimal RateOf(string code)
+        {
+            var found = all.FirstOrDefault(other => other.Enabled && other.AppliesOn(request.PayDate) && string.Equals(other.TaxCode, code, StringComparison.OrdinalIgnoreCase));
+
+            return found?.ShareOfTaxCode is { } of && !string.Equals(of, code, StringComparison.OrdinalIgnoreCase)
+                ? RateOf(of) * (found.ShareMultiplier ?? 1m)
+                : found?.Rate ?? 0m;
+        }
+    }
+
     // What was taken of a tax earlier: from the person, and by the payer in their place, which counts toward its limits too.
     private static IncomeTaxToDate ToDate(IncomeTaxRule rule, IncomeTaxRequest request)
     {
@@ -1342,7 +1390,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         => _withholdingMethods.FirstOrDefault(method => string.Equals(method.Name, rule.Method, StringComparison.OrdinalIgnoreCase));
 
     // A share of another tax of the same payment, such as an employer's share of a contribution, within its maximum.
-    private static IncomeTaxLine Share(IncomeTaxRule rule, IncomeTaxRequest request, IEnumerable<IncomeTaxLine> lines)
+    private static IncomeTaxLine Share(IncomeTaxRule rule, IncomeTaxRequest request, IEnumerable<IncomeTaxLine> lines, decimal? yearlyMaximum)
     {
         var of = lines.Where(line => string.Equals(line.TaxCode, rule.ShareOfTaxCode, StringComparison.OrdinalIgnoreCase)).ToList();
 
@@ -1357,7 +1405,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             : rule.ShareMultiplier ?? 1m;
         var tax = Math.Round(of.Sum(line => line.Amount), 2, MidpointRounding.AwayFromZero) * multiplier;
 
-        if (rule.YearlyMaximum is { } maximum)
+        if (yearlyMaximum is { } maximum)
         {
             tax = Math.Min(tax, Math.Max(0, maximum - request.ToDate(rule.TaxCode).YearTax));
         }
@@ -1365,7 +1413,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         return Line(rule, of.Sum(line => line.TaxableIncome), tax, of.Sum(line => line.FlatIncome), of.Sum(line => line.SubjectIncome));
     }
 
-    private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, decimal otherStatesWages, CancellationToken cancellationToken)
+    private async Task<IncomeTaxLine> CalculateRuleAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, YearLimits limits, CancellationToken cancellationToken)
     {
         // The payer's own rate or amount, the value it has for the tax's code on the pay date.
         if (rule.PayerValue is IncomeTaxPayerValueKinds.Rate or IncomeTaxPayerValueKinds.HourlyAmount && PayerValueFor(rule, request) is { } value)
@@ -1373,10 +1421,10 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             rule = rule.WithPayerValue(value);
         }
 
-        return await CalculateAsync(rule, withholding, request, others, otherStatesWages, cancellationToken);
+        return await CalculateAsync(rule, withholding, request, others, limits, cancellationToken);
     }
 
-    private async Task<IncomeTaxLine> CalculateAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, decimal otherStatesWages, CancellationToken cancellationToken)
+    private async Task<IncomeTaxLine> CalculateAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, YearLimits limits, CancellationToken cancellationToken)
     {
         // The election of the rule's jurisdiction, or of the one it reads its election from (a city's tax that takes the
         // state certificate's exemptions).
@@ -1390,6 +1438,12 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         var regular = Math.Round(IncomeOf(request.Income, rule) * share, 2, MidpointRounding.AwayFromZero);
         var supplemental = Math.Round(IncomeOf(request.SupplementalIncome, rule) * share, 2, MidpointRounding.AwayFromZero);
         var subject = regular + supplemental;
+
+        // Outside the months the person owes it, there is no tax and nothing to report.
+        if (!MonthsOwed(rule, request).Includes(request.PayDate.Month))
+        {
+            return null;
+        }
 
         // Once a quarter, for someone still paid at its end.
         if (rule.QuarterlyAmount is { } quarterly)
@@ -1482,9 +1536,14 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         // A threshold taxes only the part of the year's income over it.
         if (rule.WageThreshold is { } threshold)
         {
-            var before = IncomeOf(request.YearIncome, rule);
+            // Owed for some months only: the threshold is their part of the year's, on the income of those months.
+            var months = MonthsOwed(rule, request);
+            var before = months.Count < 12 && rule.ThresholdIncomeOf is { Count: > 0 } codes
+                ? codes.Sum(code => request.ToDate(code).YearTaxableIncome)
+                : IncomeOf(request.YearIncome, rule);
             var total = regular + supplemental;
 
+            threshold *= months.Share;
             regular = Math.Max(0, before + total - threshold) - Math.Max(0, before - threshold);
             supplemental = 0;
             reported = regular;
@@ -1493,7 +1552,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         // A wage base taxes only the income left under it this year: regular income first, then supplemental.
         if (rule.WageBase is { } wageBase)
         {
-            var room = Math.Max(0, wageBase - toDate.YearTaxableIncome - otherStatesWages);
+            var room = Math.Max(0, wageBase - toDate.YearTaxableIncome - limits.OtherStatesWages);
 
             regular = Math.Min(regular, room);
             supplemental = Math.Min(supplemental, room - regular);
@@ -1504,7 +1563,8 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
         // cents as the CRA and Revenu Québec do (3,500 ÷ 26 = 134.61).
         if (rule.YearlyExemption is { } exemption && exemption > 0)
         {
-            var exempt = Math.Truncate(exemption / periods * 100m) / 100m;
+            // An earlier pay of the same period already used its part.
+            var exempt = Math.Max(0, (Math.Truncate(exemption / periods * 100m) / 100m) - toDate.PeriodTaxableIncome);
             var fromRegular = Math.Min(regular, exempt);
 
             regular -= fromRegular;
@@ -1580,7 +1640,7 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             tax = Math.Min(tax, Math.Max(0, (weeklyMaximum * 52m / periods) - toDate.PeriodTax));
         }
 
-        if (rule.YearlyMaximum is { } maximum)
+        if (limits.Maximum is { } maximum)
         {
             tax = Math.Min(tax, Math.Max(0, maximum - toDate.YearTax));
         }
@@ -1827,6 +1887,7 @@ public static class IncomeTaxCoreServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<IncomeTaxRule>>(serviceProvider => serviceProvider.GetRequiredService<IIncomeTaxRuleManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IIncomeTaxProvider, IncomeTaxRulesProvider>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITaxTableUsage, IncomeTaxRuleTableUsage>());
+        services.TryAddScoped<IIncomeTaxRulesEndingService, IncomeTaxRulesEndingService>();
 
         // Any jurisdiction gets the usual withholding fields until a country pack gives its own form.
         services.AddElectionFieldSet(GenericElectionFields.Create());

@@ -26,3 +26,20 @@
         <span class="hint">@T["The most tax taken in a calendar year; empty for no limit. Amounts take a dot for decimals."]</span>
     </div>
 </div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaximumSharedWith">
+    <label asp-for="MaximumSharedWith" class="ocat-label">@T["Taxes that share the maximum"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MaximumSharedWith" class="form-control text-uppercase" placeholder="CA-QC-QPP" />
+        <span asp-validation-for="MaximumSharedWith" class="text-danger"></span>
+        <span class="hint">@T["The tax codes, apart by commas, of taxes on the same earnings that count toward the yearly maximum, each at this rule's rate, such as the Quebec Pension Plan for the CPP of a person who moved in the year. Empty for none."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end">
+        <div class="form-check">
+            <input asp-for="ProratedByMonths" type="checkbox" class="form-check-input" />
+            <label asp-for="ProratedByMonths" class="form-check-label">@T["Owed for some months of a year"]</label>
+            <span class="hint dashed">@T["A person can start or stop paying it in a year: the maximum and the threshold are then for the months between the dates on their certificate, and nothing is taken outside them."]</span>
+        </div>
+    </div>
+</div>

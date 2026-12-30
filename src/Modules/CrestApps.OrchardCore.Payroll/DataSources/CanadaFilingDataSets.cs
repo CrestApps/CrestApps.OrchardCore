@@ -14,25 +14,27 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Payroll.DataSources;
 
 /// <summary>
-/// A T4 slip of a filing, with what the T4 XML file needs.
+/// A T4 or RL-1 slip of a filing, with what the T4 XML file needs.
 /// </summary>
 /// <param name="Filing">The filing.</param>
 /// <param name="Person">The person's slip.</param>
 /// <param name="Employer">The employer.</param>
 /// <param name="Profile">The person's pay profile.</param>
 /// <param name="Sin">The full social insurance number, encrypted for the T4 XML file format, or <see langword="null"/>.</param>
-public sealed record T4SlipRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Sin);
+/// <param name="SlipType">What the slip is to the agency (<see cref="CanadaSlipTypes"/>).</param>
+public sealed record T4SlipRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Sin, string SlipType);
 
 /// <summary>
 /// One row per T4 slip of each employer's current T4 filing (a person employed in two provinces has two): the employer,
 /// the person's name and address, their social insurance number encrypted for the T4 XML file format (only for those who
 /// may see full tax ids, and never readable in a preview or another file), the province of employment and the boxes,
-/// with the T4 Summary's employer amounts. Write them as the CRA's T4 XML file with the T4 XML file format.
+/// with the T4 Summary's employer amounts. The slips of an amended filing say whether each is amended, cancelled, original
+/// or unchanged. Write them as the CRA's T4 XML file with the T4 XML file format.
 /// </summary>
 public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
 {
     /// <summary>The parameter that reads the draft (a first filing being prepared, or an amendment).</summary>
-    public const string DraftParameter = "Draft";
+    public const string DraftParameter = CanadaSlipFilings.DraftParameter;
 
     /// <summary>The field of the social insurance number, encrypted: only the T4 XML file format reads it.</summary>
     public const string ProtectedSinField = "ProtectedSin";
@@ -73,6 +75,7 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
         var boxes = S["Boxes"].Value;
 
         AddField("RecordId", S["Record ID"], DataFieldType.Text, row => string.IsNullOrEmpty(row.Person.Jurisdiction) ? $"{row.Filing.ItemId}:{row.Person.ProfileId}" : $"{row.Filing.ItemId}:{row.Person.ProfileId}:{row.Person.Jurisdiction}", person).Identifier();
+        AddField("SlipType", S["Slip type"], DataFieldType.Text, row => row.SlipType, person);
         AddField("Year", S["Year"], DataFieldType.Integer, row => row.Filing.Year, employerGroup);
         AddField("BusinessNumber", S["Business number (RP)"], DataFieldType.Text, row => CanadaFilingSums.PayrollAccount(row.Employer), employerGroup);
         AddField("EmployerName", S["Employer name"], DataFieldType.Text, row => row.Employer?.LegalName ?? row.Employer?.Name, employerGroup);
@@ -89,8 +92,8 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
         AddField("DentalBenefitsCode", S["Dental benefits code (45)"], DataFieldType.Integer, row => row.Employer.GetCanadaSettings().DentalBenefitsCode, employerGroup);
         AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Person.StaffMemberId, person);
         AddField(ProtectedSinField, S["Social insurance number (encrypted for the T4 XML file)"], DataFieldType.Text, row => row.Sin, person);
-        AddField("FirstName", S["Given name"], DataFieldType.Text, row => Names(row.Person.Name).First, person);
-        AddField("LastName", S["Surname"], DataFieldType.Text, row => Names(row.Person.Name).Last, person);
+        AddField("FirstName", S["Given name"], DataFieldType.Text, row => CanadaFilingSums.Names(row.Person.Name).First, person);
+        AddField("LastName", S["Surname"], DataFieldType.Text, row => CanadaFilingSums.Names(row.Person.Name).Last, person);
         AddField("Address", S["Address"], DataFieldType.Text, row => row.Profile?.HomeAddress?.AddressLine1, person);
         AddField("City", S["City"], DataFieldType.Text, row => row.Profile?.HomeAddress?.City, person);
         AddField("Province", S["Province"], DataFieldType.Text, row => row.Profile?.HomeAddress?.Region?.ToUpperInvariant(), person);
@@ -118,13 +121,141 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
             yield break;
         }
 
-        // One filing an employer and a year: the one filed, or the draft when the Draft parameter asks for it.
+        var filings = CanadaSlipFilings.Current(await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds], cancellationToken), CanadaTaxForms.FormT4, query);
+
+        foreach (var filing in filings)
+        {
+            var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
+            var mayReveal = user is not null && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId);
+
+            var corrected = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
+
+            foreach (var (type, person, _) in CanadaSlips.List(filing, corrected))
+            {
+                var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
+                var sin = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"T4 slips {filing.Year}", cancellationToken) : null;
+
+                yield return new T4SlipRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, sin), type);
+            }
+        }
+    }
+
+    // Box 10: the province of employment the slip was prepared for, from the statements.
+    private static string ProvinceOfEmployment(T4SlipRow row)
+        => row.Person.Jurisdiction is { Length: > 3 } jurisdiction ? jurisdiction[3..].ToUpperInvariant() : null;
+}
+
+/// <summary>
+/// One row per RL-1 slip of each employer's current RL-1 filing: the employer's identification number, the person's name
+/// and address, the last digits of their social insurance number, whether the slip is original, amended, cancelled or unchanged, and
+/// the boxes. Revenu Québec's XML file isn't made here: it needs a transmitter number, slip numbers and an authorization
+/// Revenu Québec gives.
+/// </summary>
+public sealed class Rl1SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
+{
+    /// <summary>The boxes, and the names of their fields.</summary>
+    public static readonly IReadOnlyList<string> Boxes = ["A", "B.A", "B.B", "C", "E", "G", "H", "I"];
+
+    private readonly IPayrollFilingManager _filings;
+    private readonly IEmployerManager _employers;
+    private readonly IPayProfileManager _profiles;
+    private readonly PayrollReportReader _reader;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="Rl1SlipsDataSet"/> class.
+    /// </summary>
+    /// <param name="filings">The filings.</param>
+    /// <param name="employers">The employers.</param>
+    /// <param name="profiles">The pay profiles.</param>
+    /// <param name="reader">The report reader.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public Rl1SlipsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, PayrollReportReader reader, IStringLocalizer<Rl1SlipsDataSet> stringLocalizer)
+        : base(new DataSetDescriptor("Rl1Slips", stringLocalizer["RL-1 slips"], stringLocalizer["One row per RL-1 slip of each employer's current RL-1 filing: whether it is original, amended, cancelled or unchanged, the person's name and address, the last digits of their social insurance number and the boxes."]))
+    {
+        _filings = filings;
+        _employers = employers;
+        _profiles = profiles;
+        _reader = reader;
+
+        var S = stringLocalizer;
+        var employerGroup = S["Employer"].Value;
+        var person = S["Employee"].Value;
+        var boxes = S["Boxes"].Value;
+
+        AddField("RecordId", S["Record ID"], DataFieldType.Text, row => $"{row.Filing.ItemId}:{row.Person.ProfileId}", person).Identifier();
+        AddField("SlipType", S["Slip type"], DataFieldType.Text, row => row.SlipType, person);
+        AddField("Year", S["Year"], DataFieldType.Integer, row => row.Filing.Year, employerGroup);
+        AddField("IdentificationNumber", S["Revenu Québec identification number"], DataFieldType.Text, row => CanadaFilingSums.QuebecAccount(row.Employer), employerGroup);
+        AddField("EmployerName", S["Employer name"], DataFieldType.Text, row => row.Employer?.LegalName ?? row.Employer?.Name, employerGroup);
+        AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Person.StaffMemberId, person);
+        AddField("SinEnding", S["Social insurance number, last digits"], DataFieldType.Text, row => row.Person.TaxIdHint, person);
+        AddField("FirstName", S["Given name"], DataFieldType.Text, row => CanadaFilingSums.Names(row.Person.Name).First, person);
+        AddField("LastName", S["Surname"], DataFieldType.Text, row => CanadaFilingSums.Names(row.Person.Name).Last, person);
+        AddField("Address", S["Address"], DataFieldType.Text, row => row.Profile?.HomeAddress?.AddressLine1, person);
+        AddField("City", S["City"], DataFieldType.Text, row => row.Profile?.HomeAddress?.City, person);
+        AddField("Province", S["Province"], DataFieldType.Text, row => row.Profile?.HomeAddress?.Region?.ToUpperInvariant(), person);
+        AddField("PostalCode", S["Postal code"], DataFieldType.Text, row => row.Profile?.HomeAddress?.PostalCode, person);
+
+        foreach (var box in Boxes)
+        {
+            AddField("Box" + box.Replace(".", string.Empty, StringComparison.Ordinal), S["Box {0}", box], DataFieldType.Decimal, row => row.Person.Boxes.GetValueOrDefault(box), boxes);
+        }
+    }
+
+    /// <inheritdoc />
+    public override async Task<bool> CanReadAsync(DataSourceContext context, CancellationToken cancellationToken = default)
+        => !(await _reader.GetScopeAsync(context?.User, PayrollPermissions.ExportPayrollData, cancellationToken)).IsEmpty;
+
+    /// <inheritdoc />
+    protected override async IAsyncEnumerable<T4SlipRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var scope = await _reader.GetScopeAsync(query?.Context?.User, PayrollPermissions.ExportPayrollData, cancellationToken);
+
+        if (scope.IsEmpty)
+        {
+            yield break;
+        }
+
+        foreach (var filing in CanadaSlipFilings.Current(await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds], cancellationToken), CanadaTaxForms.FormRl1, query))
+        {
+            var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
+            var corrected = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
+
+            foreach (var (type, person, _) in CanadaSlips.List(filing, corrected))
+            {
+                var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
+
+                yield return new T4SlipRow(filing, person, employer, profile, null, type);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// Chooses the filing whose slips a data set gives.
+/// </summary>
+internal static class CanadaSlipFilings
+{
+    /// <summary>The parameter that reads the draft (a first filing being prepared, or an amendment).</summary>
+    public const string DraftParameter = "Draft";
+
+    /// <summary>
+    /// Gets one filing of a form for each employer and year: the one filed last, or the draft when the parameter asks for
+    /// it or nothing is filed.
+    /// </summary>
+    /// <param name="filings">The filings.</param>
+    /// <param name="form">The form.</param>
+    /// <param name="query">The query.</param>
+    /// <returns>The filings, by year.</returns>
+    public static IEnumerable<PayrollFiling> Current(IEnumerable<PayrollFiling> filings, string form, DataSourceQuery query)
+    {
         var draft = query?.Parameters is { } parameters
             && parameters.TryGetValue(DraftParameter, out var value)
             && bool.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), out var wanted)
             && wanted;
-        var filings = (await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds], cancellationToken))
-            .Where(filing => filing.Form == CanadaTaxForms.FormT4 && filing.Status != PayrollFilingStatus.Amended)
+
+        return filings
+            .Where(filing => filing.Form == form && filing.Status != PayrollFilingStatus.Amended)
             .GroupBy(filing => (filing.EmployerId, filing.Year))
             .Select(group =>
             {
@@ -133,37 +264,8 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
 
                 return draft ? prepared ?? filed : filed ?? prepared;
             })
-            .Where(filing => filing is not null);
-
-        foreach (var filing in filings.OrderBy(filing => filing.Year))
-        {
-            var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
-            var mayReveal = user is not null && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId);
-
-            foreach (var person in filing.People)
-            {
-                var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
-                var sin = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"T4 slips {filing.Year}", cancellationToken) : null;
-
-                yield return new T4SlipRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, sin));
-            }
-        }
-    }
-
-    // Box 10: the province of employment the slip was prepared for, from the statements.
-    private static string ProvinceOfEmployment(T4SlipRow row)
-        => row.Person.Jurisdiction is { Length: > 3 } jurisdiction ? jurisdiction[3..].ToUpperInvariant() : null;
-
-    private static (string First, string Last) Names(string name)
-    {
-        var words = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
-        return words.Length switch
-        {
-            0 => (null, null),
-            1 => (null, words[0]),
-            _ => (string.Join(' ', words[..^1]), words[^1]),
-        };
+            .Where(filing => filing is not null)
+            .OrderBy(filing => filing.Year);
     }
 }
 
@@ -176,14 +278,17 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
 public sealed class T4XmlDataFileFormat : IDataFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
+    private readonly IAgencyXmlSchemaService _schemas;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="T4XmlDataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the social insurance numbers.</param>
-    public T4XmlDataFileFormat(IDataProtectionProvider dataProtection)
+    /// <param name="schemas">The agencies' schema files, to check the file with the CRA's.</param>
+    public T4XmlDataFileFormat(IDataProtectionProvider dataProtection, IAgencyXmlSchemaService schemas = null)
     {
         _dataProtection = dataProtection;
+        _schemas = schemas;
     }
 
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<T4XmlDataFileFormat>("CRA T4 XML (T4 slips and summary)");
@@ -241,7 +346,20 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
         var year = rows.Max(YearOf);
         var businessNumber = rows.Where(row => YearOf(row) == year).Select(row => Text(row, "BusinessNumber")).FirstOrDefault(number => !string.IsNullOrEmpty(number));
 
-        rows = [.. rows.Where(row => YearOf(row) == year && Text(row, "BusinessNumber") == businessNumber)];
+        rows = [.. rows.Where(row => YearOf(row) == year && Text(row, "BusinessNumber") == businessNumber && Text(row, "SlipType") != CanadaSlipTypes.Unchanged)];
+
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("The amended T4 filing has no slip that differs from the filed one, so there is nothing to send.");
+        }
+
+        // An amended return replaces and cancels slips; a slip the CRA has none of yet goes in a return of its own.
+        var isAmended = rows.Any(row => Text(row, "SlipType") is CanadaSlipTypes.Amended or CanadaSlipTypes.Cancelled);
+
+        if (isAmended && rows.Any(row => Text(row, "SlipType") is not (CanadaSlipTypes.Amended or CanadaSlipTypes.Cancelled)))
+        {
+            throw new InvalidOperationException("The T4 XML file holds original slips or amended and cancelled ones, not both: filter the rows by 'Slip type' and make a file of each.");
+        }
 
         if (!CanadaFilingSums.IsPayrollAccount(businessNumber))
         {
@@ -306,7 +424,8 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             Text(row, "ProvinceOfEmployment"),
             null,
             CanadaT4Xml.SlipAmounts.ToDictionary(field => field.Box, field => Money(row, "Box" + field.Box), StringComparer.Ordinal),
-            dental)).ToList();
+            dental,
+            Text(row, "SlipType") ?? CanadaSlipTypes.Original)).ToList();
         var summary = new Dictionary<string, decimal>(StringComparer.Ordinal)
         {
             ["19"] = Money(first, "EmployerEi"),
@@ -314,7 +433,14 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             ["27A"] = Money(first, "EmployerCpp2"),
         };
 
-        await stream.WriteAsync(Encoding.UTF8.GetBytes(CanadaT4Xml.Write(employer, slips, year, summary)), cancellationToken);
+        var xml = CanadaT4Xml.Write(employer, slips, year, summary);
+
+        if (_schemas is not null && await _schemas.CheckAsync(AgencyXmlSchemaKinds.T4, xml) is { Count: > 0 } errors)
+        {
+            throw new InvalidOperationException("The T4 XML file doesn't follow the schema this site was given: " + string.Join(" ", errors));
+        }
+
+        await stream.WriteAsync(Encoding.UTF8.GetBytes(xml), cancellationToken);
 
         return rows.Count;
     }

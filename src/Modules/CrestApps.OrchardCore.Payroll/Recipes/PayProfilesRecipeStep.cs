@@ -113,6 +113,12 @@ internal sealed class PayProfilesRecipeStep : NamedRecipeStepHandler
             profile.DefaultAllocation = incoming.DefaultAllocation ?? new PayInputAllocation();
             profile.RetroPayFrom = incoming.RetroPayFrom;
 
+            // A file that says nothing about reported hires keeps what was marked here.
+            if (incoming.NewHireReports is { Count: > 0 })
+            {
+                profile.NewHireReports = incoming.NewHireReports;
+            }
+
             if (taxId is not null)
             {
                 await _service.SetTaxIdAsync(profile, taxId);

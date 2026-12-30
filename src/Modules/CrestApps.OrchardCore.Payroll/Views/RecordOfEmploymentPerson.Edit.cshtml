@@ -1,0 +1,66 @@
+@model RecordOfEmploymentViewModel
+@using CrestApps.OrchardCore.Payroll.Core.Canada
+
+@if (Model.IsNew)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="ProfileId">
+        <label asp-for="ProfileId" class="ocat-label ocat-label-required">@T["Person"]</label>
+        <div class="ocat-end">
+            <select asp-for="ProfileId" asp-items="Model.Profiles" class="form-select">
+                <option value="">@T["Choose…"]</option>
+            </select>
+            <span asp-validation-for="ProfileId" class="text-danger"></span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="ocat-wrapper">
+        <label class="ocat-label">@T["Person"]</label>
+        <div class="ocat-end"><p class="form-control-plaintext mb-0">@Model.PersonName</p></div>
+    </div>
+}
+<div class="ocat-limited-wrapper" asp-validation-class-for="FirstDayWorked">
+    <label asp-for="FirstDayWorked" class="ocat-label">@T["First day worked"]</label>
+    <div class="ocat-limited">
+        <input asp-for="FirstDayWorked" type="date" class="form-control" />
+        <span asp-validation-for="FirstDayWorked" class="text-danger"></span>
+        @if (Model.IsNew)
+        {
+            <span class="hint">@T["Empty for the hire date, or the day after the last issued record."]</span>
+        }
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="LastDayPaid">
+    <label asp-for="LastDayPaid" class="ocat-label">@T["Last day paid"]</label>
+    <div class="ocat-limited">
+        <input asp-for="LastDayPaid" type="date" class="form-control" />
+        <span asp-validation-for="LastDayPaid" class="text-danger"></span>
+        @if (Model.IsNew)
+        {
+            <span class="hint">@T["Empty for the day the person left, or the end of their last pay period."]</span>
+        }
+    </div>
+</div>
+@if (!Model.IsNew)
+{
+    <div class="ocat-limited-wrapper">
+        <label class="ocat-label">@T["Final pay period ends"]</label>
+        <div class="ocat-limited"><p class="form-control-plaintext mb-0">@Model.Record.FinalPeriodEnd.ToString("d", System.Globalization.CultureInfo.CurrentCulture)</p></div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="Occupation" class="ocat-label">@T["Occupation"]</label>
+        <div class="ocat-end"><input asp-for="Occupation" class="form-control" maxlength="40" /></div>
+    </div>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="SerialNumber" class="ocat-label">@T["Serial number"]</label>
+        <div class="ocat-limited">
+            <input asp-for="SerialNumber" class="form-control" maxlength="20" autocomplete="off" />
+            <span class="hint">@T["The number ROE Web gives the record once it is issued. Enter it before you mark the record as issued, so it can be amended."]</span>
+        </div>
+    </div>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="AmendsSerialNumber" class="ocat-label">@T["Amends serial number"]</label>
+        <div class="ocat-limited"><input asp-for="AmendsSerialNumber" class="form-control" maxlength="20" autocomplete="off" /></div>
+    </div>
+}

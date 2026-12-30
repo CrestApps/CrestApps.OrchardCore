@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Settings;
@@ -289,7 +290,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
     {
         var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job), PayStatementLine>();
 
-        foreach (var input in context.Inputs)
+        foreach (var input in context.Inputs.Where(input => input.TaxAdjustment is null))
         {
             var code = context.Code(input.PayCodeId);
 
@@ -666,7 +667,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
                     AccountId = registration.AccountId,
                     Categories = [.. registration.Categories ?? []],
                 })],
-            PayerValues = EmployerTaxValues.On(context.Employer, context.PayDate),
+            PayerValues = PayerValuesOf(context),
             EarnerId = context.Profile?.StaffMemberId,
             IncomeKind = context.Profile?.WorkerType == PayWorkerType.Contractor ? IncomeKind.Contractor : IncomeKind.Employment,
             ContractorWithholding = context.Profile is { WorkerType: PayWorkerType.Contractor } profile && WithholdsOnContractor(profile),
@@ -827,6 +828,27 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Sum(line => line.Hours.Value);
 
         return hours > 0 ? hours : null;
+    }
+
+    // The rates under Assigned rates, then what a country pack works out for a tax without one.
+    private List<IncomeTaxPayerValue> PayerValuesOf(PayCalculationContext context)
+    {
+        var values = EmployerTaxValues.On(context.Employer, context.PayDate);
+
+        if (context.Employer is null)
+        {
+            return values;
+        }
+
+        foreach (var value in _services.GetServices<IEmployerTaxValueProvider>().SelectMany(provider => provider.List(context.Employer, context.PayDate)))
+        {
+            if (!values.Exists(existing => string.Equals(existing.TaxCode, value.TaxCode, StringComparison.OrdinalIgnoreCase)))
+            {
+                values.Add(value);
+            }
+        }
+
+        return values;
     }
 
     private static IncomeTaxPayerFacts FactsOf(Employer employer, DateOnly payDate)

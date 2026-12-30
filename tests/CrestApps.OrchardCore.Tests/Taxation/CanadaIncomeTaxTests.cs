@@ -225,8 +225,9 @@ public sealed class CanadaIncomeTaxTests
 
         var amounts = await AmountsAsync(harness, request);
 
-        // CPP up to 4,230.45; CPP2 on 77,000 − 74,600; EI up to 1,123.07; the employer's EI within 1,572.30.
-        Assert.Equal((30.45m, 30.45m, 96.00m, 96.00m, 3.07m, 4.30m, 779.18m, 429.72m),
+        // CPP up to 4,230.45; CPP2 on 77,000 − 74,600; EI up to 1,123.07; the employer's EI within 1,572.30. The tax is
+        // the CRA calculator's (pdoc.json, on-max-almost): its credit counts the year's maximum of CPP and EI, now reached.
+        Assert.Equal((30.45m, 30.45m, 96.00m, 96.00m, 3.07m, 4.30m, 758.16m, 417.89m),
             (amounts["CA-CPP"], amounts["CA-CPP-ER"], amounts["CA-CPP2"], amounts["CA-CPP2-ER"], amounts["CA-EI"], amounts["CA-EI-ER"], amounts["CA-FIT"], amounts["CA-ON-PIT"]));
 
         // Once at the maximums nothing more is taken.

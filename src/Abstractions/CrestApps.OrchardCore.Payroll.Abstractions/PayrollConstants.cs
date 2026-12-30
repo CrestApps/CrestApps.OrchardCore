@@ -101,9 +101,24 @@ public static class PayrollConstants
     public const string TaxDepositsRecipeStepName = "PayrollTaxDeposits";
 
     /// <summary>
+    /// The name of the recipe step of Canadian records of employment.
+    /// </summary>
+    public const string RecordsOfEmploymentRecipeStepName = "PayrollRecordsOfEmployment";
+
+    /// <summary>
     /// The notification type telling a person a tax form of theirs is ready, such as a wage statement.
     /// </summary>
     public const string TaxFormReadyNotificationType = "TaxFormReady";
+
+    /// <summary>
+    /// The kind of document a payroll filing is to e-filing (<c>EFileTarget.Type</c>).
+    /// </summary>
+    public const string FilingEFileTargetType = "PayrollFiling";
+
+    /// <summary>
+    /// The notification type of the reminder that payroll taxes or forms are due.
+    /// </summary>
+    public const string PayrollTaxDueNotificationType = "PayrollTaxDue";
 
     /// <summary>
     /// The name of the pipeline step that saves rows as the inputs of a pay run.

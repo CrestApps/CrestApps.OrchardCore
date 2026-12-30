@@ -29,6 +29,9 @@
                         }
                     </select>
                     break;
+                case CrestApps.OrchardCore.Taxation.Services.ElectionFieldKind.Date:
+                    <input class="form-control" type="date" id="election-@field.Name" name="@name" value="@value" />
+                    break;
                 default:
                     <input class="form-control" id="election-@field.Name" name="@name" value="@value" inputmode="@(field.Kind == CrestApps.OrchardCore.Taxation.Services.ElectionFieldKind.Text ? "text" : "decimal")" />
                     break;

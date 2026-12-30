@@ -119,6 +119,18 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
         new TaxFormUpgrade { Form = CanadaTaxForms.FormT4, Values = ["MaximumInsurableEarnings", "MaximumPensionableEarnings"] },
     ];
 
+    /// <summary>What the forms a site got with version 2 lack.</summary>
+    public static readonly IReadOnlyList<TaxFormUpgrade> Version3 =
+    [
+        new TaxFormUpgrade
+        {
+            Form = CanadaTaxForms.FormRl1,
+            Fields = ["LabourStandards", "WorkforceSkills"],
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal) { ["Owed"] = "[B.A] + [B.B] + [E] + [H] + [QPP.Employer] + [QPP2.Employer] + [QPIP.Employer] + [HSF]" },
+            Description = "The RL-1 slip of each employee paid Quebec source deductions in a year, and the RL-1 Summary: the slips' totals, the employer's QPP, QPP2 and QPIP and its health services fund contribution, what is owed, the remittances to Revenu Québec and the balance.",
+        },
+    ];
+
     public CanadaTaxFormsMigrations(TaxFormRecipeSeeder seeder)
     {
         _seeder = seeder;
@@ -128,7 +140,7 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
     {
         await _seeder.SeedAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName);
 
-        return 2;
+        return 3;
     }
 
     // The maximums of the T4 are marked as set each year.
@@ -137,5 +149,26 @@ internal sealed class CanadaTaxFormsMigrations : DataMigration
         await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version2);
 
         return 2;
+    }
+
+    // The RL-1 Summary gets Quebec's labour standards and training contributions.
+    public async Task<int> UpdateFrom2Async()
+    {
+        await _seeder.UpgradeAsync(typeof(UnitedStatesTaxFormsMigrations).Assembly.GetName().Name, RecipeFileName, Version3);
+
+        return 3;
+    }
+}
+
+/// <summary>
+/// Creates the table of records of employment.
+/// </summary>
+internal sealed class RecordsOfEmploymentMigrations : DataMigration
+{
+    public async Task<int> CreateAsync()
+    {
+        await RecordOfEmploymentIndexSchema.CreateAsync(SchemaBuilder);
+
+        return 1;
     }
 }

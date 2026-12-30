@@ -1,0 +1,71 @@
+@model MissingTaxesViewModel
+@using System.Globalization
+@inject Microsoft.Extensions.Options.IOptions<PayrollEmployerOptions> EmployerOptions
+
+<zone Name="Title">
+    <breadcrumb name="PayrollMissingTaxes" title="@T["Missing taxes"]" />
+</zone>
+
+<form method="get" class="card text-bg-theme mb-3 position-sticky action-bar">
+    <div class="card-body">
+        <div class="row gx-2 align-items-end">
+            @await DisplayAsync(Model.EmployerFilter)
+            <div class="col-6 col-md-3">
+                <label for="from" class="form-label">@T["Paid from"]</label>
+                <input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" />
+            </div>
+            <div class="col-6 col-md-3">
+                <label for="to" class="form-label">@T["Paid to"]</label>
+                <input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" />
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-secondary mt-2">@T["Check"]</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (string.IsNullOrEmpty(Model.EmployerId))
+{
+    <div class="alert alert-info">@(EmployerOptions.Value.MultipleEmployers ? T["Choose the employer whose pay you want to check."] : T["Set up your company under 'Payroll' > 'Management' > 'Company' first."])</div>
+}
+else
+{
+    <p class="hint">@T["The final pay statements of these dates are worked out again with the income tax rules in effect now. Pay is listed when a tax is missing or different. Nothing is corrected by itself: you decide."]</p>
+
+    @foreach (var review in Model.Reviews.Where(review => review.Causes.Count > 0))
+    {
+        <div class="alert alert-warning" data-pay-tax-review>
+            <p class="fw-semibold mb-1">@T["Check the pay from {0} to {1}: a tax rule for those dates was added or changed.", review.From.ToString("d", CultureInfo.CurrentCulture), review.To.ToString("d", CultureInfo.CurrentCulture)]</p>
+            <ul class="mb-2">
+                @foreach (var cause in review.Causes.OrderBy(cause => cause.TaxCode, StringComparer.OrdinalIgnoreCase))
+                {
+                    <li class="text-break">@(cause.Added ? T["{0} ({1}) was added, for pay from {2}.", cause.Name, cause.TaxCode, cause.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)] : T["{0} ({1}) was changed, for pay from {2}.", cause.Name, cause.TaxCode, cause.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)])</li>
+                }
+            </ul>
+            <form asp-action="Close" asp-route-employerId="@Model.EmployerId" asp-route-id="@review.ItemId" method="post" class="no-multisubmit">
+                <button type="submit" class="btn btn-sm btn-secondary">@T["Mark as done"]</button>
+            </form>
+        </div>
+    }
+
+    <form method="post" class="no-multisubmit" data-list-management>
+        <admin-list name="PayrollMissingTaxes" context="Model.List"
+                    show-select-all="false"
+                    empty-message="@T["<strong>Nothing is missing.</strong> The taxes of every pay of these dates are what the rules come to."]">
+            <admin-list-list item-css-class="list-group-item" />
+            <admin-list-grid>
+                <admin-list-column name="Name" position="20" title="@T["Pay"]" />
+                <admin-list-column name="Details" position="30" title="@T["Missing"]" width="auto" />
+                <admin-list-column type="Actions" title="@T["Actions"]" />
+            </admin-list-grid>
+        </admin-list>
+    </form>
+
+    @if (Model.Choice is not null)
+    {
+        <partial name="_MissingTaxChoice" model="Model.Choice" view-data='new ViewDataDictionary(ViewData) { TemplateInfo = { HtmlFieldPrefix = "Choice" } }' />
+    }
+}
+
+<script asp-name="list-management-ui" at="Foot"></script>

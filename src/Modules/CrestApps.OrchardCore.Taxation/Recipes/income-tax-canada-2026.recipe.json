@@ -847,7 +847,15 @@
             "QppBaseMaximum": 3768.3,
             "EiQuebecMaximum": 895.7,
             "QpipMaximum": 442.9,
-            "QuebecAbatement": 0.165
+            "QuebecAbatement": 0.165,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.1,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163,
+            "EiQuebecRate": 0.013,
+            "QpipRate": 0.0043
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -871,6 +879,10 @@
           "Rate": 5.95,
           "YearlyExemption": 3500,
           "YearlyMaximum": 4230.45,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -893,6 +905,10 @@
           "ShareOfTaxCode": "CA-CPP",
           "ShareMultiplier": 1,
           "YearlyMaximum": 4230.45,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP-ER"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -915,6 +931,14 @@
           "Rate": 4,
           "WageThreshold": 74600,
           "YearlyMaximum": 416,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP2"
+          ],
+          "ThresholdIncomeOf": [
+            "CA-CPP",
+            "CA-QC-QPP"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -937,6 +961,10 @@
           "ShareOfTaxCode": "CA-CPP2",
           "ShareMultiplier": 1,
           "YearlyMaximum": 416,
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-QC-QPP2-ER"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -958,6 +986,9 @@
           ],
           "Rate": 1.63,
           "YearlyMaximum": 1123.07,
+          "MaximumSharedWith": [
+            "CA-EI-QC"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -981,6 +1012,9 @@
           "ShareMultiplier": 1.4,
           "PayerValue": "Multiplier",
           "YearlyMaximum": 1572.3,
+          "MaximumSharedWith": [
+            "CA-EI-QC-ER"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -1000,6 +1034,9 @@
           "CollectedBy": "CA",
           "Rate": 1.3,
           "YearlyMaximum": 895.7,
+          "MaximumSharedWith": [
+            "CA-EI"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -1021,6 +1058,9 @@
           "ShareMultiplier": 1.4,
           "PayerValue": "Multiplier",
           "YearlyMaximum": 1253.98,
+          "MaximumSharedWith": [
+            "CA-EI-ER"
+          ],
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
         },
@@ -1040,6 +1080,11 @@
           "Rate": 6.3,
           "YearlyExemption": 3500,
           "YearlyMaximum": 4479.3,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP"
+          ],
           "SourceId": "ca-tp1015f-2026-01",
           "Evidence": "Entered"
         },
@@ -1059,6 +1104,11 @@
           "ShareOfTaxCode": "CA-QC-QPP",
           "ShareMultiplier": 1,
           "YearlyMaximum": 4479.3,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP-ER"
+          ],
           "SourceId": "ca-tp1015f-2026-01",
           "Evidence": "Entered"
         },
@@ -1078,6 +1128,15 @@
           "Rate": 4,
           "WageThreshold": 74600,
           "YearlyMaximum": 416,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP2"
+          ],
+          "ThresholdIncomeOf": [
+            "CA-CPP",
+            "CA-QC-QPP"
+          ],
           "SourceId": "ca-tp1015f-2026-01",
           "Evidence": "Entered"
         },
@@ -1097,6 +1156,11 @@
           "ShareOfTaxCode": "CA-QC-QPP2",
           "ShareMultiplier": 1,
           "YearlyMaximum": 416,
+          "ElectionsFrom": "CA",
+          "ProratedByMonths": true,
+          "MaximumSharedWith": [
+            "CA-CPP2-ER"
+          ],
           "SourceId": "ca-tp1015f-2026-01",
           "Evidence": "Entered"
         },
@@ -1208,8 +1272,16 @@
             "SupplementalCreditRate": 0.25,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1239,8 +1311,16 @@
             "IncomeTaxReductionRate": 0.0356,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1270,8 +1350,16 @@
             "IncomeTaxReductionRate": 0.0356,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-123",
           "Evidence": "Entered"
@@ -1301,8 +1389,16 @@
             "BasicAmountReductionEnd": 400000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1329,8 +1425,16 @@
             "BasicAmount": 13664,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1357,8 +1461,16 @@
             "BasicAmount": 11188,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1385,8 +1497,16 @@
             "BasicAmount": 15000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-123",
           "Evidence": "Entered"
@@ -1413,8 +1533,16 @@
             "BasicAmount": 11932,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1441,8 +1569,16 @@
             "BasicAmount": 18198,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1469,8 +1605,16 @@
             "BasicAmount": 19659,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1504,8 +1648,16 @@
             "DependantTaxReductionPerDependant": 554,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1532,8 +1684,16 @@
             "BasicAmount": 15000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1560,8 +1720,16 @@
             "BasicAmount": 15000,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-123",
           "Evidence": "Entered"
@@ -1588,8 +1756,16 @@
             "BasicAmount": 20381,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"
@@ -1620,8 +1796,16 @@
             "CanadaEmploymentAmount": 1501,
             "CppRate": 0.0595,
             "CppBaseRate": 0.0495,
+            "QppRate": 0.063,
+            "QppBaseRate": 0.053,
             "CppBaseMaximum": 3519.45,
-            "EiMaximum": 1123.07
+            "EiMaximum": 1123.07,
+            "LumpSumThreshold": 5000,
+            "LumpSumRate": 0.05,
+            "PensionExemption": 3500,
+            "SecondPensionRate": 0.04,
+            "SecondPensionMaximum": 416,
+            "EiRate": 0.0163
           },
           "SourceId": "ca-t4127-122",
           "Evidence": "Entered"

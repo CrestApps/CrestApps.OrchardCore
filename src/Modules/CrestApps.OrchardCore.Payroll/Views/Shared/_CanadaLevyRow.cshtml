@@ -1,0 +1,58 @@
+@model CanadaLevyRowEditor
+
+@*
+    One levy and year on the employer's Canada card. The card draws the saved rows with it, and its template with the key
+    __KEY__, which the add button replaces.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var id = "CanadaLevy_" + Model.Key + "_";
+    var row = Model.Row;
+}
+
+<tr data-repeater-row>
+    <td class="px-0 py-3">
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <div class="row g-2">
+            <div class="col-12 col-lg-8">
+                <label for="@(id)TaxCode" class="form-label">@T["Levy"]</label>
+                <select id="@(id)TaxCode" name="@(name)TaxCode" class="form-select form-select-sm">
+                    <option value="">@T["Choose a levy"]</option>
+                    @foreach (var tax in Model.Taxes)
+                    {
+                        <option value="@tax.Value" selected="@(tax.Value == row.TaxCode)">@tax.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="@(id)Year" class="form-label">@T["Year"]</label>
+                <input id="@(id)Year" name="@(name)Year" value="@row.Year" type="number" min="2000" max="2100" class="form-control form-control-sm" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="@(id)Rate" class="form-label">@T["Rate"]</label>
+                <div class="input-group input-group-sm">
+                    <input id="@(id)Rate" name="@(name)Rate" value="@row.Rate" class="form-control" inputmode="decimal" />
+                    <span class="input-group-text">%</span>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="@(id)Exemption" class="form-label">@T["Exemption of the year"]</label>
+                <input id="@(id)Exemption" name="@(name)Exemption" value="@row.Exemption" class="form-control form-control-sm" inputmode="decimal" aria-describedby="@(id)Hint" />
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="@(id)EstimatedPayroll" class="form-label">@T["Estimated payroll of the year"]</label>
+                <input id="@(id)EstimatedPayroll" name="@(name)EstimatedPayroll" value="@row.EstimatedPayroll" class="form-control form-control-sm" inputmode="decimal" aria-describedby="@(id)Hint" />
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="@(id)Credit" class="form-label">@T["Taken off the year's levy"]</label>
+                <input id="@(id)Credit" name="@(name)Credit" value="@row.Credit" class="form-control form-control-sm" inputmode="decimal" aria-describedby="@(id)Hint" />
+            </div>
+            <div class="col">
+                <span id="@(id)Hint" class="hint">@T["The exemption, the company's part when it shares one, and what is taken off, such as training spending, are spread over the year's pays by the estimated payroll. The year's form works out what the actual payroll owes."]</span>
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+        </div>
+    </td>
+</tr>

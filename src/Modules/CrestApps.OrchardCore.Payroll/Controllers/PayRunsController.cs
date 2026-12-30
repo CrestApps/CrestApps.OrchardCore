@@ -546,7 +546,7 @@ public sealed class PayRunsController : Controller
             CanPrepare = await _scope.AuthorizeAsync(User, PayrollPermissions.PreparePayRuns, run.EmployerId),
             CanProcess = await _scope.AuthorizeAsync(User, PayrollPermissions.ProcessPayRuns, run.EmployerId),
             Inputs = [.. (await _inputs.ListByRunAsync(run.ItemId)).OrderBy(input => NameOf(input.StaffMemberId), StringComparer.CurrentCultureIgnoreCase)
-                .Select(input => (input, NameOf(input.StaffMemberId), codes.GetValueOrDefault(input.PayCodeId)?.Code ?? input.PayCodeId))],
+                .Select(input => (input, NameOf(input.StaffMemberId), input.PayCodeId is null ? null : codes.GetValueOrDefault(input.PayCodeId)?.Code ?? input.PayCodeId))],
             Issues = [.. run.Issues.Select(issue => (issue, NameOf(issue.StaffMemberId)))],
             StaffOptions = [.. staffNames.OrderBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase).Select(pair => new SelectListItem(pair.Value, pair.Key))],
             CodeOptions = [.. codes.Values.Where(code => code.Enabled).OrderBy(code => code.Code, StringComparer.OrdinalIgnoreCase).Select(code => new SelectListItem($"{code.Code} · {code.Name}", code.ItemId))],

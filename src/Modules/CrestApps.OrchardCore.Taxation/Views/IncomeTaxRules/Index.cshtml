@@ -12,6 +12,8 @@
     <breadcrumb name="IncomeTaxRules" title="@T["Income tax rules"]" />
 </zone>
 
+@await Component.InvokeAsync("IncomeTaxRulesEnding", new { onRulesPage = true })
+
 @* The form is necessary to generate an antiforgery token for delete actions. *@
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="true">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">

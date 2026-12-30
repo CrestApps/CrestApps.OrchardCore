@@ -306,6 +306,60 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         {
             context.Result.Fail(new ValidationResult(S["Choose one of the five dental benefits codes."], [nameof(CanadaEmployerSettings.DentalBenefitsCode)]));
         }
+
+        ValidateCanadaLevies(context, item);
+        ValidateCanadaRemittances(context, item);
+    }
+
+    // The amounts the remitter types start at go up from quarterly to twice a month.
+    private void ValidateCanadaRemittances(ValidatingContext<Employer> context, Employer item)
+    {
+        if (item.GetCanadaSettings().Remittances is not { } rules)
+        {
+            return;
+        }
+
+        var amounts = new[] { rules.QuarterlyUpTo, rules.MonthlyUpTo, rules.TwiceMonthlyUpTo }.Where(amount => amount is not null).Select(amount => amount.Value).ToList();
+
+        if (rules.MonthlyUpTo is null != rules.TwiceMonthlyUpTo is null || (rules.QuarterlyUpTo is not null && rules.MonthlyUpTo is null))
+        {
+            context.Result.Fail(new ValidationResult(S["Enter the average monthly amounts of the monthly and the twice-monthly remitter types together, or neither."], [nameof(CanadaEmployerSettings.Remittances)]));
+        }
+        else if (amounts.Any(amount => amount < 0) || amounts.Zip(amounts.Skip(1)).Any(pair => pair.First >= pair.Second))
+        {
+            context.Result.Fail(new ValidationResult(S["The average monthly amounts of the remitter types go up: quarterly, then monthly, then twice a month."], [nameof(CanadaEmployerSettings.Remittances)]));
+        }
+    }
+
+    // One set of figures for each levy and year, with the payroll estimate an exemption or a credit is spread over.
+    private void ValidateCanadaLevies(ValidatingContext<Employer> context, Employer item)
+    {
+        var levies = item.GetCanadaSettings().Levies ?? [];
+
+        foreach (var levy in levies)
+        {
+            if (!CanadaLevies.TaxCodes.Contains(levy.TaxCode, StringComparer.OrdinalIgnoreCase))
+            {
+                context.Result.Fail(new ValidationResult(S["Choose the tax of each employer levy."], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+            else if (levy.Year is < 2000 or > 2100)
+            {
+                context.Result.Fail(new ValidationResult(S["Enter the year the figures of {0} are for.", levy.TaxCode], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+            else if (levy.Rate is < 0 or > 100 || levy.Exemption < 0 || levy.Credit < 0 || levy.EstimatedPayroll < 0)
+            {
+                context.Result.Fail(new ValidationResult(S["The figures of {0} for {1} can't be below zero, and its rate is a percent up to 100.", levy.TaxCode, levy.Year], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+            else if ((levy.Exemption > 0 || levy.Credit > 0) && levy.EstimatedPayroll is null or 0)
+            {
+                context.Result.Fail(new ValidationResult(S["Enter the estimated payroll of {0} for {1}: the exemption and the credit are spread over the year's pays with it.", levy.TaxCode, levy.Year], [nameof(CanadaEmployerSettings.Levies)]));
+            }
+        }
+
+        foreach (var repeated in levies.GroupBy(levy => (levy.TaxCode?.ToUpperInvariant(), levy.Year)).Where(group => group.Key.Item1 is not null && group.Count() > 1))
+        {
+            context.Result.Fail(new ValidationResult(S["{0} has figures for {1} more than once. Keep one.", repeated.Key.Item1, repeated.Key.Year], [nameof(CanadaEmployerSettings.Levies)]));
+        }
     }
 
     // An exception names where, why and until when: it lets a run go on without a tax that may be owed.

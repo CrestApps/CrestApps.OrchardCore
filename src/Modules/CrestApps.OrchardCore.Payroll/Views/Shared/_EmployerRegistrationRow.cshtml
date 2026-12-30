@@ -40,6 +40,18 @@
             }
         </select>
     </td>
+    @if (Model.Editor.CombinedReturnOptions.Count > 0)
+    {
+        <td>
+            <select name="@(name)CombinedReturnRegistrationId" class="form-select form-select-sm" aria-label="@T["Withholding return"]">
+                <option value="">@T["Its own return"]</option>
+                @foreach (var item in Model.Editor.CombinedReturnOptions)
+                {
+                    <option value="@item.Value" selected="@string.Equals(item.Value, row.CombinedReturnRegistrationId, StringComparison.Ordinal)">@T["With {0}", item.Text]</option>
+                }
+            </select>
+        </td>
+    }
     <td class="text-end">
         <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </td>

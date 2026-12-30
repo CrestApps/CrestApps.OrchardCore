@@ -293,6 +293,14 @@
   "note": "Only two Quebec publishers could be read. Every figure in facts is printed in the source named with it; web search results and news pages were left out. These figures are not enough to compute any source deduction for 2027: no tax rate, credit rate or official formula was read.",
   "documents": [
     {
+      "id": "pdoc-2027",
+      "title": "Payroll Deductions Online Calculator, edition for January 1, 2027",
+      "status": "unavailable",
+      "address": "https://apps.cra-arc.gc.ca/ebci/rhpd/",
+      "reason": "The calculator (version 2026-12-03) says that its January 2027 edition is available. It gives results for a pay, not the rates, amounts and formulas a rule needs, so no 2027 rule was entered from it.",
+      "checked": "2026-12-30"
+    },
+    {
       "id": "t4127-124",
       "title": "T4127 Payroll Deductions Formulas, 124th edition, effective January 1, 2027",
       "status": "unavailable",

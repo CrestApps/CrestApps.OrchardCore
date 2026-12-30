@@ -34,6 +34,18 @@ public class PayrollLiabilitiesViewModel
 
     [BindNever]
     public AdminListContext DepositList { get; set; }
+
+    /// <summary>
+    /// Gets or sets the periods with an amount left, to record a deposit for.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> OpenPeriods { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the deposit schedules the employer's earlier taxes come to.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<TaxLookbackSuggestion> Suggestions { get; set; } = [];
 }
 
 /// <summary>
@@ -42,6 +54,13 @@ public class PayrollLiabilitiesViewModel
 public class TaxDepositViewModel
 {
     public string EmployerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the key of the period the deposit is for, or nothing when the period is typed.
+    /// </summary>
+    public string Period { get; set; }
+
+    public int Year { get; set; }
 
     public string Jurisdiction { get; set; }
 
@@ -88,6 +107,11 @@ public class PayrollFilingsIndexViewModel
 /// </summary>
 public class PayrollFilingDetailsViewModel
 {
+    /// <summary>
+    /// Gets or sets a value indicating whether the site files documents electronically, so the page shows the e-filing card.
+    /// </summary>
+    public bool EFiling { get; set; }
+
     [BindNever]
     public PayrollFiling Filing { get; set; }
 

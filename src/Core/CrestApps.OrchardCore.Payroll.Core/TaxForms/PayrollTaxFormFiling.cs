@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
@@ -62,6 +63,39 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
 
     /// <inheritdoc />
     public bool HasPersonStatements => Form.HasRecipientStatements;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    public int? DueMonths
+        => Form.GetPayrollSettings().DueMonths ?? (Form.Jurisdiction == "US" || Form.Jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true ? 1 : null);
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    public int? DueDay => Form.GetPayrollSettings().DueDay;
+
+    /// <inheritdoc />
+    public bool IsExpected(Employer employer, int year, IReadOnlyCollection<EmployeePayProfile> paid)
+    {
+        ArgumentNullException.ThrowIfNull(paid);
+
+        var filesForm944 = employer?.GetUnitedStatesSettings().Form944Years.Contains(year) == true;
+
+        // One of the two for the employees that aren't farm workers, as the employer's settings say.
+        if ((filesForm944 && string.Equals(Name, UnitedStatesTaxForms.Form941, StringComparison.OrdinalIgnoreCase))
+            || (!filesForm944 && string.Equals(Name, UnitedStatesTaxForms.Form944, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        return Form.GetPayrollSettings().Workers switch
+        {
+            PayrollTaxFormWorkers.Employees => paid.Any(profile => profile.WorkerType != PayWorkerType.Contractor),
+            PayrollTaxFormWorkers.Contractors => paid.Any(profile => profile.WorkerType == PayWorkerType.Contractor),
+            PayrollTaxFormWorkers.NonfarmEmployees => paid.Any(profile => profile.WorkerType != PayWorkerType.Contractor && !profile.FarmWorker),
+            PayrollTaxFormWorkers.FarmEmployees => paid.Any(profile => profile.WorkerType != PayWorkerType.Contractor && profile.FarmWorker),
+            _ => true,
+        };
+    }
 
     /// <inheritdoc />
     public async Task PrepareAsync(PayrollFilingContext context, CancellationToken cancellationToken = default)

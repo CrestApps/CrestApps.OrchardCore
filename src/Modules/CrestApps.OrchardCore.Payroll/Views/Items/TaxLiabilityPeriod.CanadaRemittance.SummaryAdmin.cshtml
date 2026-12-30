@@ -1,0 +1,3 @@
+@model ShapeViewModel<TaxLiabilityPeriod>
+
+<a asp-action="Details" asp-controller="CanadaRemittances" asp-route-employerId="@Model.Value.EmployerId" asp-route-year="@Model.Value.PeriodStart.Year" asp-route-period="@Model.Value.Key" class="btn btn-secondary btn-sm">@T["Remittance figures"]</a>
