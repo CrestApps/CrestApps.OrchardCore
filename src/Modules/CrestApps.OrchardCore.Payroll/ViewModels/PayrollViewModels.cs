@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Addresses.Core.Editing;
+using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -297,6 +298,19 @@ public class EmployerCanadaViewModel
     public int? DentalBenefitsCode { get; set; }
 
     public IList<CanadaLevyRow> Levies { get; set; } = [];
+
+    [BindNever]
+    public CanadaRemittanceRules Remittances { get; set; }
+
+    public bool MovesToWorkingDay { get; set; }
+
+    public string PublicHolidays { get; set; }
+
+    public string QuarterlyUpTo { get; set; }
+
+    public string MonthlyUpTo { get; set; }
+
+    public string TwiceMonthlyUpTo { get; set; }
 
     [BindNever]
     public IList<SelectListItem> LevyTaxes { get; set; } = [];

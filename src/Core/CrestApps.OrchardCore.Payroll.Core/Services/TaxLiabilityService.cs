@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -24,6 +25,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     private readonly ILocalClock _localClock;
     private readonly IPayProfileManager _profiles;
     private readonly IEnumerable<ITaxLiabilityContributor> _contributors;
+    private readonly IEnumerable<IEmployerTaxAgencyConfigurator> _configurators;
     private readonly List<TaxAgency> _agencies;
 
     /// <summary>Initializes a new instance of the <see cref="TaxLiabilityService"/> class.</summary>
@@ -36,6 +38,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     /// <param name="localClock">The site's clock, for its day.</param>
     /// <param name="profiles">The pay profiles, for the farm workers.</param>
     /// <param name="contributors">What adds taxes no pay statement has a line for.</param>
+    /// <param name="configurators">What gives the agencies the rules an employer entered.</param>
     public TaxLiabilityService(
         PayStatementStore statements,
         IEmployerManager employers,
@@ -45,7 +48,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         TaxDepositCalendar calendar,
         ILocalClock localClock,
         IPayProfileManager profiles,
-        IEnumerable<ITaxLiabilityContributor> contributors)
+        IEnumerable<ITaxLiabilityContributor> contributors,
+        IEnumerable<IEmployerTaxAgencyConfigurator> configurators)
     {
         _statements = statements;
         _employers = employers;
@@ -55,6 +59,7 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         _localClock = localClock;
         _profiles = profiles;
         _contributors = contributors;
+        _configurators = configurators;
         _agencies = [.. agencies.SelectMany(provider => provider.List())];
     }
 
@@ -67,6 +72,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         {
             return [];
         }
+
+        Configure(employer);
 
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
         var codes = new Dictionary<string, (TaxAgency Agency, bool ByEmployer)>(StringComparer.Ordinal);
@@ -110,6 +117,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return [];
         }
 
+        Configure(employer);
+
         // A deposit is due within a year of the pay it is for, a small amount carried to the year's end included.
         var first = new DateOnly(from.Year - 1, 1, 1);
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
@@ -150,6 +159,8 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return [];
         }
 
+        Configure(employer);
+
         var codes = new Dictionary<string, (TaxAgency Agency, bool ByEmployer)>(StringComparer.Ordinal);
         var taxes = new Dictionary<TaxAgency, List<TaxDepositDay>>();
         var first = new DateOnly(year - 2, 1, 1);
@@ -168,7 +179,13 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
                 ? (first, new DateOnly(year - 2, 12, 31))
                 : (new DateOnly(year - 2, 7, 1), new DateOnly(year - 1, 6, 30));
             var current = ScheduleOf(employer, agency);
-            var total = days.Where(day => day.Day >= from && day.Day <= to).Sum(day => day.Employee + day.Employer);
+            var counted = days.Where(day => day.Day >= from && day.Day <= to).ToList();
+            var total = counted.Sum(day => day.Employee + day.Employer);
+
+            if (agency.Lookback.MonthlyAverage && counted.Count > 0)
+            {
+                total = Math.Round(total / counted.Select(day => (day.Day.Year, day.Day.Month)).Distinct().Count(), 2, MidpointRounding.AwayFromZero);
+            }
 
             // Nothing to say about a tax the employer never had, such as backup withholding.
             if (days.Count == 0 && agency.Group != TaxLiabilityGroups.Withholding)
@@ -238,6 +255,14 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             var amount = amountMinor * unit;
 
             AddDay(taxes, byFarmWorker ? FarmAgencyOf(tax.Agency) : tax.Agency, new TaxDepositDay(day, tax.ByEmployer ? 0 : amount, tax.ByEmployer ? amount : 0, currency));
+        }
+    }
+
+    private void Configure(Employer employer)
+    {
+        foreach (var configurator in _configurators)
+        {
+            configurator.Configure(employer, _agencies);
         }
     }
 

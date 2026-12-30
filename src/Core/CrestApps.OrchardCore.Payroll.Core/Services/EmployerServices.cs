@@ -291,6 +291,27 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         }
 
         ValidateCanadaLevies(context, item);
+        ValidateCanadaRemittances(context, item);
+    }
+
+    // The amounts the remitter types start at go up from quarterly to twice a month.
+    private void ValidateCanadaRemittances(ValidatingContext<Employer> context, Employer item)
+    {
+        if (item.GetCanadaSettings().Remittances is not { } rules)
+        {
+            return;
+        }
+
+        var amounts = new[] { rules.QuarterlyUpTo, rules.MonthlyUpTo, rules.TwiceMonthlyUpTo }.Where(amount => amount is not null).Select(amount => amount.Value).ToList();
+
+        if (rules.MonthlyUpTo is null != rules.TwiceMonthlyUpTo is null || (rules.QuarterlyUpTo is not null && rules.MonthlyUpTo is null))
+        {
+            context.Result.Fail(new ValidationResult(S["Enter the average monthly amounts of the monthly and the twice-monthly remitter types together, or neither."], [nameof(CanadaEmployerSettings.Remittances)]));
+        }
+        else if (amounts.Any(amount => amount < 0) || amounts.Zip(amounts.Skip(1)).Any(pair => pair.First >= pair.Second))
+        {
+            context.Result.Fail(new ValidationResult(S["The average monthly amounts of the remitter types go up: quarterly, then monthly, then twice a month."], [nameof(CanadaEmployerSettings.Remittances)]));
+        }
     }
 
     // One set of figures for each levy and year, with the payroll estimate an exemption or a credit is spread over.

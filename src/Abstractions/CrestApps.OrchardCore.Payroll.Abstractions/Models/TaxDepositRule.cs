@@ -88,6 +88,12 @@ public sealed class TaxDepositLookback
     public string Period { get; set; } = TaxLookbackPeriods.JulyToJune;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the bands are compared with the average of the period's months that had
+    /// taxes instead of their total.
+    /// </summary>
+    public bool MonthlyAverage { get; set; }
+
+    /// <summary>
     /// Gets or sets the schedules by the period's taxes, from the lowest amount.
     /// </summary>
     public IList<TaxDepositLookbackBand> Bands { get; set; } = [];

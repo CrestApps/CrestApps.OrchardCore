@@ -49,6 +49,12 @@ public sealed class TaxAgency
     public string Holidays { get; set; } = TaxHolidays.Weekends;
 
     /// <summary>
+    /// Gets or sets days that don't count as working days besides those of <see cref="Holidays"/>, such as the public
+    /// holidays an employer entered.
+    /// </summary>
+    public IList<DateOnly> PublicHolidays { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets a value indicating whether a deposit due on a day that isn't a working day is due the next one. When
     /// the agency isn't known to allow it, the date stays, which is never late.
     /// </summary>

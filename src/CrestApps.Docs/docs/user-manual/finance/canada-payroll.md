@@ -51,6 +51,17 @@ Here is how the employer is registered:
 
 Provincial and territorial tax, and EI, are collected by the CRA under your CA registration. Quebec tax, QPP and QPIP are collected by Revenu Québec under your CA-QC registration.
 
+### Enter the provinces' employer levies
+
+Some provinces tax the employer on its payroll: Ontario, British Columbia, Manitoba and Newfoundland and Labrador, and Quebec for labour standards and workforce skills. Payroll works them out from figures you enter, because the rates and exemptions depend on your payroll.
+
+1. Run **Canada Payroll: employer levies of the provinces** from **Tools** → **Recipes**. It adds a rule for each levy, turned off. Under **Commerce** → **Taxation** → **Income tax rules**, turn on the ones you owe.
+2. On the employer's card **Canada**, choose **Add levy**. Choose the levy and enter the **Year** and your **Rate**, from the province's notice or guide.
+3. If you have an exemption, or something is taken off the levy such as training spending, enter it with your **Estimated payroll of the year**. Payroll spreads it over the year's pays.
+4. Save. Do this again for each year: a pay run stops when a levy whose rule is on has no figures for its year.
+
+What each pay adds is an estimate. What you owe for the year follows the actual payroll. Quebec's two contributions are on the RL-1 Summary. For the others, add a registration for the province on the employer, then prepare the province's return under **Filings**: it has the payroll, the exemption, the levy due, what the pays added and what is left to pay.
+
 ## Enter each person's claims
 
 The province of employment is where the person works: the jurisdictions of their work site team (choose it on the pay profile; its province is on the team's **Payroll** card) or, when the profile has no work site team, the employer's **Where people work**. It is never where they live: a person whose work site names no province, or several, can't be paid until it names one. On the pay profile, enter the social insurance number (a number that fails its check digit is refused) and add the **Tax elections** the person gave you:
@@ -96,6 +107,15 @@ Here is how the withholding shows on a pay statement:
 
 Open **Payroll** → **Liabilities and filings** → **Liabilities**. The CRA's row (CA) holds federal and provincial tax, CPP and EI, both shares. Revenu Québec's row (CA-QC) holds Quebec tax, QPP and QPIP, both shares, and the health services fund. Each row follows the remitter type of the registration, with its due date. After you remit, record the deposit under **Record a deposit** with the jurisdiction CA or CA-QC.
 
+Choose **Remittance figures** on a row for what the remittance asks for: each contribution and the tax, from the employees and from the employer, the gross payroll of the period and the number of people in its last pay. Copy them to the CRA's PD7A voucher, Revenu Québec's slip or your online payment.
+
+The employer's card **Canada** has the parts of the agencies' remittance rules you enter yourself, from their guides:
+
+- **Move due dates off weekends and public holidays**, with the **Public holidays** the agencies recognize, one date per line. Without it, a due date stays on the weekend, which is never late.
+- **Average monthly amount of each remitter type**. With the amounts for monthly and twice a month, **Deposit schedules** on the **Liabilities** page says which remitter type your average month of two years before comes to. The agency decides the type.
+
+A province's employer levy has a row of its own. It has no due date until you add a registration for the province with the levy's agency code, such as CA-ON-EHT, and its deposit frequency.
+
 Here is how a deposit is recorded:
 
 <YouTube video="payroll-canada" title="Video of remitting the source deductions" start={422} end={454} />
@@ -108,15 +128,37 @@ Here is how a deposit is recorded:
 4. To file the T4 by Internet file transfer, run **Canada Payroll: T4 slips as a T4 XML file** from **Tools** → **Recipes**. Then publish the pipeline it adds, with a delivery step that keeps the file private, such as an SFTP server. Only a user who may see full tax ids gets the social insurance numbers in the file. The T4 slips data set carries them encrypted, so a preview or a CSV never shows them. The file is refused when a slip has no province of employment, a number fails its check digit, or the employer has no dental benefits code or contact.
 5. Mark each filing as filed. People then see their slips under **Tax forms** in **My pay**.
 
+### Correct slips you filed
+
+1. Correct the pay first, then open the filing and choose **Amend**. The new filing works the slips out again.
+2. It shows a table for each slip that changed, with every box as filed and as it is now, and one for each slip to cancel. A person who had no slip before is in the notes. Slips that didn't change aren't sent again.
+3. For the T4 XML file, run the pipeline with the **Draft** parameter while the amendment is a draft. The file marks each slip as amended or cancelled and leaves the unchanged ones out. New slips go in a file of their own: filter the rows by **Slip type**.
+
 Here is how the slips are prepared:
 
 <YouTube video="payroll-canada" title="Video of the T4 and RL-1 slips" start={454} end={522} />
 
+## Prepare a record of employment
+
+When someone's pay stops, prepare their record of employment for Service Canada.
+
+1. Open **Payroll** → **Liabilities and filings** → **Records of employment** and choose **Add record of employment**.
+2. Choose the **Person**. Leave **First day worked** and **Last day paid** empty to use their hire date and the end of their last pay period. Choose **Prepare**.
+3. Check the insurable hours and earnings of each pay period and correct what the pay statements can't tell. Vacation pay paid out when they leave is under **Paid because the person left**.
+4. Enter the **Reason code**, whether the person is expected back, and how many pay periods the totals of hours and earnings count. Service Canada's guide has the codes and the numbers for each pay frequency.
+5. Choose **Save**, then **Download the file** for a payroll extract you can upload to ROE Web, or copy the figures there.
+6. Once ROE Web issues the record, enter its **Serial number** and choose **Save and mark as issued**. To correct an issued record, choose **Amend** in its menu.
+
+:::warning
+The payroll extract file was written without Service Canada's schema, which couldn't be downloaded when this was made. Add the schema under **Payroll** → **Management** → **File schemas**: the file is then checked with it before you download it. The same page takes the CRA's T4 schema.
+:::
+
 ## Not covered yet
 
-- The Record of Employment (ROE) is not prepared.
+- RL-1 slips have no file for Revenu Québec, only the slips, their data set and PDFs. The file needs Revenu Québec's documents for software developers, a transmitter number and a certification.
 - Direct deposit pays US dollar ACH files only: pay Canadian employees by check until a Canadian (CPA Standard 005) provider exists.
 - Quebec income tax on commissions follows no TP-1015.R.13.1: they are taxed as regular pay or as a bonus. The Revenu Québec guide with that method couldn't be read when this was written.
 - For a person paid only when they make a sale, the CPP exemption is for the pay period, not for the days since the last payment as the CRA's calculator has it.
 - The rules for 2027 are not included. The CRA's calculator has a 2027 edition, but its formulas (T4127) and Revenu Québec's (TP-1015.F) for 2027 couldn't be read when this was written.
-- Quebec employer contributions to the labour standards and the workforce skills development fund are not worked out.
+- The rates and exemptions of the provinces' employer levies, the amounts of the remitter types and the public holidays of the agencies are not included: you enter them.
+- The returns of the provinces' employer levies give the figures to copy. They don't follow the layout of a province's form.

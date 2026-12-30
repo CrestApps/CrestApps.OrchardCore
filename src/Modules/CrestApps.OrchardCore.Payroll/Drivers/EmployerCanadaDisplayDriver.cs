@@ -42,6 +42,14 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
                 EstimatedPayroll = levy.EstimatedPayroll is { } estimate ? Text(estimate) : null,
                 Credit = levy.Credit == 0 ? null : Text(levy.Credit),
             })];
+
+            var rules = settings.Remittances ?? new CanadaRemittanceRules();
+
+            model.MovesToWorkingDay = rules.MovesToWorkingDay;
+            model.PublicHolidays = string.Join(Environment.NewLine, (rules.PublicHolidays ?? []).Order().Select(day => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            model.QuarterlyUpTo = rules.QuarterlyUpTo is { } quarterly ? Text(quarterly) : null;
+            model.MonthlyUpTo = rules.MonthlyUpTo is { } monthly ? Text(monthly) : null;
+            model.TwiceMonthlyUpTo = rules.TwiceMonthlyUpTo is { } twiceMonthly ? Text(twiceMonthly) : null;
             model.LevyTaxes =
             [
                 new SelectListItem(S["Ontario Employer Health Tax"], CanadaLevies.Ontario),
@@ -64,9 +72,46 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
 
         settings.DentalBenefitsCode = model.DentalBenefitsCode;
         settings.Levies = ReadLevies(model.Levies, context);
+        settings.Remittances = ReadRemittances(model, context);
         employer.Put(settings);
 
         return Edit(employer, context);
+    }
+
+    private CanadaRemittanceRules ReadRemittances(EmployerCanadaViewModel model, UpdateEditorContext context)
+    {
+        var rules = new CanadaRemittanceRules { MovesToWorkingDay = model.MovesToWorkingDay };
+
+        foreach (var text in (model.PublicHolidays ?? string.Empty).Split(['\r', '\n', ',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+            {
+                if (!rules.PublicHolidays.Contains(day))
+                {
+                    rules.PublicHolidays.Add(day);
+                }
+            }
+            else
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(EmployerCanadaViewModel.PublicHolidays), S["'{0}' isn't a date. Enter one date per line, such as 2026-07-01.", text]);
+            }
+        }
+
+        rules.QuarterlyUpTo = Read(model.QuarterlyUpTo, nameof(EmployerCanadaViewModel.QuarterlyUpTo));
+        rules.MonthlyUpTo = Read(model.MonthlyUpTo, nameof(EmployerCanadaViewModel.MonthlyUpTo));
+        rules.TwiceMonthlyUpTo = Read(model.TwiceMonthlyUpTo, nameof(EmployerCanadaViewModel.TwiceMonthlyUpTo));
+
+        return rules;
+
+        decimal? Read(string text, string name)
+        {
+            if (!TryRead(text, required: false, out var amount))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, name, S["Enter the amount as a number with a dot for decimals, such as 1200.50."]);
+            }
+
+            return amount;
+        }
     }
 
     /// <summary>

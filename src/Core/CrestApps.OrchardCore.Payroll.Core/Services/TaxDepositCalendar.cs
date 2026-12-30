@@ -31,6 +31,7 @@ public sealed class TaxDepositCalendar
         ArgumentNullException.ThrowIfNull(agency);
 
         return day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
+            && !agency.PublicHolidays.Contains(day)
             && agency.Holidays switch
             {
                 TaxHolidays.FederalTax => !UnitedStatesTaxHolidays.IsHoliday(day),

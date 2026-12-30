@@ -41,7 +41,9 @@ else
                 {
                     <li class="list-group-item">
                         <div class="fw-semibold">@suggestion.Agency.Name (@suggestion.Agency.Jurisdiction)</div>
-                        <div>@T["The taxes of the pay from {0} to {1} come to {2}: {3}.", suggestion.From.ToString("d", CultureInfo.CurrentCulture), suggestion.To.ToString("d", CultureInfo.CurrentCulture), suggestion.Taxes.ToString("N2", CultureInfo.CurrentCulture), ScheduleNames.Get(suggestion.Schedule)]</div>
+                        <div>@(suggestion.Agency.Lookback?.MonthlyAverage == true
+                            ? T["The taxes of the pay from {0} to {1} come to {2} a month on average: {3}.", suggestion.From.ToString("d", CultureInfo.CurrentCulture), suggestion.To.ToString("d", CultureInfo.CurrentCulture), suggestion.Taxes.ToString("N2", CultureInfo.CurrentCulture), ScheduleNames.Get(suggestion.Schedule)]
+                            : T["The taxes of the pay from {0} to {1} come to {2}: {3}.", suggestion.From.ToString("d", CultureInfo.CurrentCulture), suggestion.To.ToString("d", CultureInfo.CurrentCulture), suggestion.Taxes.ToString("N2", CultureInfo.CurrentCulture), ScheduleNames.Get(suggestion.Schedule)])</div>
                         @if (suggestion.Differs)
                         {
                             <div class="text-warning-emphasis">@T["The deposits here follow another schedule: {0}. Check it with the agency, and change it on the employer's registration if it is wrong.", ScheduleNames.Get(suggestion.Current)]</div>
