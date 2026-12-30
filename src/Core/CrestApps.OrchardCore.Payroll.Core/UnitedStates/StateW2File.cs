@@ -239,7 +239,7 @@ public static class StateW2File
         var parts = token[1..].Split(':', 2);
         var argument = parts.Length > 1 ? parts[1] : null;
         var people = scope.People;
-        var local = people[0].Localities.FirstOrDefault();
+        var local = people[0].Localities is [var first, ..] ? first : null;
 
         decimal Box(string box)
             => people.Sum(person => person.Person.Boxes.GetValueOrDefault(box));
