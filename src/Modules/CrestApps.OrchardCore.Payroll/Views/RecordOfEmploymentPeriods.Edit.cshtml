@@ -43,7 +43,7 @@
                 @for (var i = 0; i < Model.Periods.Count; i++)
                 {
                     var period = Model.Record.Periods[i];
-                    var days = T["{0} to {1}", period.Start.ToString("d", culture), period.End.ToString("d", culture)].Value;
+                    var days = T.GetString("{0} to {1}", period.Start.ToString("d", culture), period.End.ToString("d", culture)).Value;
                     <tr>
                         <th scope="row" class="fw-normal">@(i + 1). @days</th>
                         <td><input asp-for="Periods[i].Hours" class="form-control form-control-sm" inputmode="decimal" aria-label="@T["Insurable hours, {0}", days]" /></td>

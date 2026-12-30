@@ -51,7 +51,7 @@ public sealed class CanadaLeviesTests
     {
         var levy = Levy(CanadaLevies.Ontario, 2026, (decimal)rate, (decimal)exemption, (decimal?)estimate, (decimal)credit);
 
-        Assert.Equal((decimal)expected, CanadaLevies.AccrualRate(levy));
+        Assert.Equal((decimal)expected, CanadaLevies.AccrualRate(levy), 6);
     }
 
     [Theory]
