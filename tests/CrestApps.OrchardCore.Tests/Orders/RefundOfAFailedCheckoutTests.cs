@@ -79,8 +79,29 @@ public sealed class RefundOfAFailedCheckoutTests
         Assert.Equal((PaymentIssueKinds.PaymentNotApplied, "pi_1", 40m), (issue.Kind, issue.ProviderReference, issue.Amount));
     }
 
+    /// <summary>
+    /// A payment whose refund was turned down without anybody being told, by an earlier version or because the issue couldn't be
+    /// saved, is still money the store holds: canceling the checkout lists it.
+    /// </summary>
+    [Fact]
+    public async Task ARefundTurnedDownThatNobodyWasToldOf_IsListed_WhenTheCheckoutIsCanceled()
+    {
+        // Arrange
+        var engine = await CreateEngineAsync(RefundStatus.Failed, savesTheFirstIssue: false);
+
+        // Act
+        await engine.TryCompleteAsync("page-1", TestContext.Current.CancellationToken);
+        _issues.Clear();
+        _clock.UtcNow = _now.AddHours(1);
+        await engine.CancelAsync("page-1", "The store canceled the order.", TestContext.Current.CancellationToken);
+
+        // Assert
+        var issue = Assert.Single(_issues);
+        Assert.Equal((PaymentIssueKinds.PaymentNotApplied, "pi_1", 40m), (issue.Kind, issue.ProviderReference, issue.Amount));
+    }
+
     // The engine with the order's own handler, for a checkout whose first payment was taken and whose second is declined.
-    private async Task<DefaultCheckoutEngine> CreateEngineAsync(RefundStatus refundAnswer)
+    private async Task<DefaultCheckoutEngine> CreateEngineAsync(RefundStatus refundAnswer, bool savesTheFirstIssue = true)
     {
         var sessions = new InMemoryCheckoutSessionStore();
         var session = new CheckoutSession { SessionId = "page-1", ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = "order-1", Status = CheckoutSessionStatus.PaymentPending, Currency = "USD" };
@@ -120,7 +141,7 @@ public sealed class RefundOfAFailedCheckoutTests
         recorder
             .Setup(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
             .Callback<PaymentIssue, CancellationToken>((issue, _) => _issues.Add(issue))
-            .ReturnsAsync(true);
+            .ReturnsAsync((PaymentIssue issue, CancellationToken _) => savesTheFirstIssue || issue.Kind != PaymentIssueKinds.RefundFailed);
 
         var orders = new Mock<IOrderStore>();
         orders

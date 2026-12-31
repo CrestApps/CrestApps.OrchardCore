@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
 using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -479,7 +480,7 @@ public sealed class CheckoutEditPaymentReleaseTests
 
         var session = new Mock<ISession>();
 
-        return (new CheckoutPaymentReleaseService(sessions, attempts, resolver.Object, locks, session.Object, NullLogger<CheckoutPaymentReleaseService>.Instance), attempts, session);
+        return (new CheckoutPaymentReleaseService(sessions, attempts, resolver.Object, locks, session.Object, new TestClock(DateTime.UtcNow), NullLogger<CheckoutPaymentReleaseService>.Instance), attempts, session);
     }
 
     // A payment-step section that adds to the total when the step is applied, as a ticked order bump does.

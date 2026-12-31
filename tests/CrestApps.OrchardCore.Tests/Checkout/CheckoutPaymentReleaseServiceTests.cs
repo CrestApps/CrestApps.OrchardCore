@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Transactions.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,6 +23,8 @@ namespace CrestApps.OrchardCore.Tests.Checkout;
 public sealed class CheckoutPaymentReleaseServiceTests
 {
     private const string ProviderKey = "test-provider";
+
+    private static readonly DateTime _now = new(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public async Task ReleaseAsync_WithALivePayment_CancelsItAtTheProviderAndSetsItAside()
@@ -205,6 +208,30 @@ public sealed class CheckoutPaymentReleaseServiceTests
     }
 
     /// <summary>
+    /// A payment just begun, with no answer from its provider, may have reached it all the same: a time-out says nothing. For
+    /// two minutes it is left alone, as when the buyer pays another way, so they aren't charged for it and the new total.
+    /// </summary>
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public async Task ReleaseAsync_WhenAPaymentGotNoAnswerFromItsGoneProvider_WaitsTwoMinutes(int minutesAgo, bool setAside)
+    {
+        // Arrange
+        var (service, attempts, _) = Create(attemptState: PaymentAttemptState.Created);
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.ProviderKey = "turned-off";
+        attempt.ProviderReference = null;
+        attempt.CreatedUtc = _now.AddMinutes(-minutesAgo);
+
+        // Act
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(setAside ? CheckoutPaymentReleaseResult.Released : CheckoutPaymentReleaseResult.PaymentInProgress, result);
+        Assert.Equal(setAside, attempt.IsSuperseded);
+    }
+
+    /// <summary>
     /// A charge that was sent and never answered may have been taken, whatever became of its provider since.
     /// </summary>
     [Fact]
@@ -266,6 +293,7 @@ public sealed class CheckoutPaymentReleaseServiceTests
             resolver.Object,
             distributedLock.Object,
             new Mock<ISession>().Object,
+            new TestClock(_now),
             NullLogger<CheckoutPaymentReleaseService>.Instance);
 
         return (service, attempts, provider);

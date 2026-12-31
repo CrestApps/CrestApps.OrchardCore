@@ -215,19 +215,24 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
     // payment stays open and the next sweep tries again.
     private async Task RecordTakenAsync(PaymentAttempt attempt, PaymentVerificationResult taken, CancellationToken cancellationToken)
     {
-        if (_paymentIssues is not null && !await _paymentIssues.RecordAsync(new PaymentIssue
+        if (_paymentIssues is not null)
         {
-            Kind = PaymentIssueKinds.RefundFailed,
-            Message = S["The sale was voided, but the card on the reader had been charged already. Refund this payment in the Stripe dashboard."],
-            ReferenceType = "CheckoutSession",
-            ReferenceId = attempt.SessionId,
-            ProviderKey = attempt.ProviderKey,
-            ProviderReference = taken.TransactionId,
-            Amount = taken.Amount + taken.TaxAmount,
-            Currency = attempt.Currency,
-        }, cancellationToken))
-        {
-            return;
+            if (!await _paymentIssues.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.RefundFailed,
+                Message = S["The sale was voided, but the card on the reader had been charged already. Refund this payment in the Stripe dashboard."],
+                ReferenceType = "CheckoutSession",
+                ReferenceId = attempt.SessionId,
+                ProviderKey = attempt.ProviderKey,
+                ProviderReference = taken.TransactionId,
+                Amount = taken.Amount + taken.TaxAmount,
+                Currency = attempt.Currency,
+            }, cancellationToken))
+            {
+                return;
+            }
+
+            attempt.ReportedIssues = [.. attempt.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
         }
 
         attempt.State = PaymentAttemptState.Succeeded;

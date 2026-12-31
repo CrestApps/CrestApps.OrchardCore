@@ -135,13 +135,7 @@ public sealed partial class DefaultCheckoutEngine
                 return CheckoutPaymentReleaseResult.PaymentInProgress;
             }
 
-            // An attempt still Created, with no reference, is one whose begin may have ended without the provider's
-            // answer (a server error, a timeout): the provider may have charged it anyway. Until the provider can be
-            // expected to find it, nothing is set aside.
-            if (other.State == PaymentAttemptState.Created &&
-                string.IsNullOrEmpty(other.ProviderReference) &&
-                other.CreatedUtc != default &&
-                _clock.UtcNow - other.CreatedUtc < _unansweredBeginWindow)
+            if (MayHaveReachedProvider(other, _clock.UtcNow))
             {
                 return CheckoutPaymentReleaseResult.PaymentInProgress;
             }
@@ -213,6 +207,15 @@ public sealed partial class DefaultCheckoutEngine
 
         return CheckoutPaymentReleaseResult.Released;
     }
+
+    // An attempt still Created, with no reference, is one whose begin may have ended without the provider's answer (a server
+    // error, a timeout): the provider may have charged it anyway. Until the provider can be expected to find it, nothing is set
+    // aside.
+    internal static bool MayHaveReachedProvider(PaymentAttempt attempt, DateTime utcNow)
+        => attempt.State == PaymentAttemptState.Created &&
+            string.IsNullOrEmpty(attempt.ProviderReference) &&
+            attempt.CreatedUtc != default &&
+            utcNow - attempt.CreatedUtc < _unansweredBeginWindow;
 
     private async Task SetAsideForAnotherMethodAsync(PaymentAttempt attempt, List<PaymentAttempt> existingAttempts, CancellationToken cancellationToken)
     {

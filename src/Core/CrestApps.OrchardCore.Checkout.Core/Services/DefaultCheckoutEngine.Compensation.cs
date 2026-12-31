@@ -128,7 +128,7 @@ public sealed partial class DefaultCheckoutEngine
     {
         CheckoutTelemetry.RecordCompensation(attempt.ProviderKey, CheckoutTelemetry.CompensationFailed);
 
-        await _paymentIssues.RecordAsync(new PaymentIssue
+        var recorded = await _paymentIssues.RecordAsync(new PaymentIssue
         {
             Kind = PaymentIssueKinds.RefundFailed,
             Message = "Refund this payment in the payment provider's dashboard: the checkout could not be completed and the automatic refund failed.",
@@ -140,6 +140,14 @@ public sealed partial class DefaultCheckoutEngine
             Amount = attempt.ConfirmedAmount > 0m ? attempt.ConfirmedAmount : attempt.ExpectedAmount,
             Currency = attempt.Currency,
         }, cancellationToken);
+
+        if (recorded)
+        {
+            // Whoever cancels this checkout later doesn't list the same payment again.
+            attempt.ReportedIssues = [.. attempt.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
+
+            await _attemptStore.UpdateAsync(attempt, cancellationToken);
+        }
     }
 
     // Whether the provider only records a promise to pay later, so its "succeeded" payment moved no money.

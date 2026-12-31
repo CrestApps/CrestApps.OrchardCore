@@ -469,16 +469,22 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         // One issue per payment, each with its own amount and reference, so staff refund each charge where it was taken.
         foreach (var attempt in collected)
         {
+            // Staff were told already, when its refund was turned down.
+            if (attempt.ReportedIssues?.Contains(PaymentIssueKinds.RefundFailed) == true)
+            {
+                continue;
+            }
+
             var refunds = await GetRefundsAsync(attempt, cancellationToken);
 
             // A refund made here names the payment it gives back: another sale can have the same transaction id, such as a
             // counter card's approval code. It counts once the money is back, or waits for staff to give it back by hand.
             var ownRefunds = refunds.Where(refund => string.Equals(refund.OriginalAttemptId, attempt.ItemId, StringComparison.Ordinal)).ToList();
 
-            // A checkout that failed asked for its payments back then, and listed one whose refund it couldn't ask for or was
-            // turned down at once. One without a transaction, or whose refund was turned down later, is named nowhere yet.
+            // A checkout that failed asked for its payments back then, and listed one it couldn't ask for. One without a
+            // transaction, or whose refund was turned down since, is named nowhere yet.
             if (session.Status == CheckoutSessionStatus.Failed && !string.IsNullOrEmpty(attempt.TransactionId) &&
-                !ownRefunds.Exists(refund => refund.Status is RefundStatus.Failed or RefundStatus.Canceled && !(refund.CompletedUtc <= session.ModifiedUtc)))
+                !ownRefunds.Exists(refund => refund.Status is RefundStatus.Failed or RefundStatus.Canceled))
             {
                 continue;
             }

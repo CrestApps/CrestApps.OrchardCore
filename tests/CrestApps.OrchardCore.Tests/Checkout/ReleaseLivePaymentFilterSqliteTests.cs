@@ -139,7 +139,7 @@ public sealed class ReleaseLivePaymentFilterSqliteTests : IAsyncLifetime
         var resolver = new Mock<ICheckoutPaymentProviderResolver>();
         resolver.Setup(value => value.GetProvider(ProviderKey)).Returns(provider.Object);
 
-        var releaser = new CheckoutPaymentReleaseService(sessions, new PaymentAttemptStore(session, _clock), resolver.Object, _lock, session, NullLogger<CheckoutPaymentReleaseService>.Instance);
+        var releaser = new CheckoutPaymentReleaseService(sessions, new PaymentAttemptStore(session, _clock), resolver.Object, _lock, session, _clock, NullLogger<CheckoutPaymentReleaseService>.Instance);
         var httpContext = new DefaultHttpContext
         {
             RequestServices = new ServiceCollection().AddSingleton(sessions).AddSingleton<ICheckoutPaymentReleaseService>(releaser).BuildServiceProvider(),

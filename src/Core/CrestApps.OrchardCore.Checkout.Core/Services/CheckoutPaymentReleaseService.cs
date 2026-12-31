@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
@@ -26,6 +27,7 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
+    private readonly IClock _clock;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -36,6 +38,7 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
     /// <param name="providerResolver">The payment provider resolver.</param>
     /// <param name="distributedLock">The lock the checkout engine also takes for the session.</param>
     /// <param name="session">The YesSql session, committed while the lock is held.</param>
+    /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public CheckoutPaymentReleaseService(
         ICheckoutSessionStore sessionStore,
@@ -43,6 +46,7 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
         ICheckoutPaymentProviderResolver providerResolver,
         IDistributedLock distributedLock,
         ISession session,
+        IClock clock,
         ILogger<CheckoutPaymentReleaseService> logger)
     {
         _sessionStore = sessionStore;
@@ -50,6 +54,7 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
         _providerResolver = providerResolver;
         _distributedLock = distributedLock;
         _session = session;
+        _clock = clock;
         _logger = logger;
     }
 
@@ -163,6 +168,11 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
             if (DefaultCheckoutEngine.ReachedProvider(attempt))
             {
                 return CheckoutPaymentReleaseResult.ProviderUnavailable;
+            }
+
+            if (DefaultCheckoutEngine.MayHaveReachedProvider(attempt, _clock.UtcNow))
+            {
+                return CheckoutPaymentReleaseResult.PaymentInProgress;
             }
 
             await SetAsideAsync(attempt);
