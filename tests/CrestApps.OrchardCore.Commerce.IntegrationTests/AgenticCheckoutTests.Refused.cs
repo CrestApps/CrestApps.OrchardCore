@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell.Scope;
 
@@ -94,7 +95,9 @@ public sealed partial class AgenticCheckoutTests
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
-        // Act: the agent hangs up while the store waits for the lock of its allowance.
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // Act: the agent hangs up while the store waits for the lock of its allowance, and the store notices.
         _fixture.Locks.Refuses = key =>
         {
             if (!key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal))
@@ -102,10 +105,16 @@ public sealed partial class AgenticCheckoutTests
                 return false;
             }
 
-            agent.Dispose();
-            Thread.Sleep(TimeSpan.FromSeconds(1));
+            var request = ShellScope.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+            request.Response.OnCompleted(() =>
+            {
+                ended.TrySetResult();
 
-            return true;
+                return Task.CompletedTask;
+            });
+            agent.Dispose();
+
+            return request.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(30));
         };
 
         try
@@ -115,23 +124,14 @@ public sealed partial class AgenticCheckoutTests
                 line_items = new[] { new { id = sku, quantity = 1 } },
                 currency = "usd",
             }));
-
-            // Assert: the store finishes on its own.
-            for (var waits = 0; waits < 50; waits++)
-            {
-                if ((await ListAgentOrdersAsync()).Any(order => order.Status == OrderStatus.Canceled && !orders.Any(earlier => earlier.ItemId == order.ItemId)))
-                {
-                    break;
-                }
-
-                await Task.Delay(100, TestContext.Current.CancellationToken);
-            }
+            await ended.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         }
         finally
         {
             _fixture.Locks.Refuses = null;
         }
 
+        // Assert: the store finished on its own.
         Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
         Assert.Equal(held, await CountHeldUnitsAsync(sku));
     }
