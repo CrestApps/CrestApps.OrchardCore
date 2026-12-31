@@ -336,6 +336,62 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task ANewCheckout_MakesNoOrder_WhenTheAgentStoppedWaitingWhileItWasPriced()
+    {
+        // Arrange
+        using var agent = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var items = new Mock<IAgentItemResolver>();
+        items.Setup(resolver => resolver.ResolveAsync("mug", It.IsAny<CancellationToken>()))
+            .Callback(agent.Cancel)
+            .ReturnsAsync(new AgentItem("mug", "mug-item", null));
+
+        var services = CreateServices(Mock.Of<IAgentCheckoutStore>(), Mock.Of<ISession>(), new LocalLock(NullLogger<LocalLock>.Instance), items.Object, StartsStoreCheckouts);
+
+        // Act
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => services.GetRequiredService<AgentCheckoutService>().CreateAsync(
+            new AgentCheckoutContext { PlatformId = PlatformId, Protocol = AgenticCommerceConstants.Protocols.Ucp, OwnsUnitOfWork = true },
+            new AgentCheckoutInput { Lines = [new AgentCheckoutLineInput { ItemId = "mug", Quantity = 1 }] },
+            agent.Token));
+
+        // Assert
+        Mock.Get(services.GetRequiredService<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderService>()).VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACheckoutThatEnds_DoesNotKeepWhoItWasCountedFor(bool isCanceled)
+    {
+        // Arrange
+        var checkout = new AgentCheckout
+        {
+            ItemId = "checkout-1",
+            PlatformId = AgentCommerceToolBase.AssistantPlatformId,
+            Status = AgentCheckoutStatus.Incomplete,
+            Lines = [],
+            Signals = new() { ["ip"] = "203.0.113.7" },
+            ExpiresUtc = _now.AddHours(isCanceled ? 1 : -1),
+        };
+        checkout.SetProperty(AgentCheckout.ShopperProperty, AgentCheckoutAllowance.GetShopperKey(CreateAssistantContext("203.0.113.7")));
+
+        var store = new Mock<IAgentCheckoutStore>();
+        store.Setup(value => value.FindByIdAsync("checkout-1", It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var service = CreateServices(store.Object, Mock.Of<ISession>(), new LocalLock(NullLogger<LocalLock>.Instance), Mock.Of<IAgentItemResolver>()).GetRequiredService<AgentCheckoutService>();
+        var context = CreateAssistantContext("203.0.113.7");
+
+        // Act
+        var result = isCanceled
+            ? await service.CancelAsync(context, "checkout-1", intentTrace: null, TestContext.Current.CancellationToken)
+            : await service.GetAsync(context, "checkout-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Checkout.IsTerminal);
+        Assert.Empty(result.Checkout.Signals);
+        Assert.Null(result.Checkout.GetProperty(AgentCheckout.ShopperProperty));
+    }
+
     private async Task OpenByAssistantAsync(string shopper, int count, AgenticCommerceSettings settings)
     {
         await using var session = _store.CreateSession();

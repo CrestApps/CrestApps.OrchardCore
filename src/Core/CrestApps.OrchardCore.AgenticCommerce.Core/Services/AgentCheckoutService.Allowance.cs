@@ -27,11 +27,9 @@ public sealed partial class AgentCheckoutService
             return await OpenWithinAllowanceAsync(checkout, await SyncAsync(checkout, context, cancellationToken), context, settings, cancellationToken);
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
-
         try
         {
-            return await OpenWithinAllowanceAsync(checkout, await SyncAsync(checkout, context, CancellationToken.None), context, settings, CancellationToken.None);
+            return await OpenWithinAllowanceAsync(checkout, await SyncAsync(checkout, context, cancellationToken), context, settings, CancellationToken.None);
         }
         catch
         {
@@ -131,6 +129,14 @@ public sealed partial class AgentCheckoutService
         }
     }
 
+    // What the agent observed about the buyer was for the risk check, and who the checkout counts for is needed only while it
+    // is open. Neither is kept after it ends.
+    private static void ForgetTheRequest(AgentCheckout checkout)
+    {
+        checkout.Signals = [];
+        checkout.SetProperty(AgentCheckout.ShopperProperty, null);
+    }
+
     // The lock of the checkout isn't waited for: when none can be taken, that is why the checkout was refused.
     private static async Task<bool> HasPaymentBegunAsync(IServiceProvider services, string storeCheckoutId)
         => !string.IsNullOrEmpty(storeCheckoutId) &&
@@ -142,7 +148,7 @@ public sealed partial class AgentCheckoutService
     // assistant's tool, inside a chat turn) is never committed under it: a commit would detach the documents it loaded,
     // and its later save would add second copies of them. Its hold is committed, and checked, with its own unit of work,
     // where a conflict fails that whole save instead.
-    private async Task<bool> CommitStockHoldAsync(AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
+    private async Task<bool> CommitStockHoldAsync(AgentCheckoutContext context, List<AgentCheckoutMessage> messages)
     {
         if (context is { OwnsUnitOfWork: false })
         {
@@ -151,7 +157,8 @@ public sealed partial class AgentCheckoutService
 
         try
         {
-            await _session.SaveChangesAsync(cancellationToken);
+            // Not canceled halfway, so it is always known whether the order is stored.
+            await _session.SaveChangesAsync(CancellationToken.None);
 
             return true;
         }

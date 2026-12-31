@@ -403,7 +403,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             checkout.Status = AgentCheckoutStatus.Canceled;
             checkout.IntentTrace = intentTrace;
-            checkout.Signals = [];
+            ForgetTheRequest(checkout);
             checkout.ModifiedUtc = _clock.UtcNow;
 
             return new AgentCheckoutResult
@@ -604,7 +604,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             }
 
             checkout.Status = AgentCheckoutStatus.Expired;
-            checkout.Signals = [];
+            ForgetTheRequest(checkout);
             checkout.ModifiedUtc = _clock.UtcNow;
         }
     }
@@ -874,9 +874,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         checkout.PaymentMessage = null;
         checkout.EscalationUrl = null;
         checkout.Authentication = null;
-
-        // What the agent observed about the buyer was for the risk check; it isn't kept after the payment settles.
-        checkout.Signals = [];
+        ForgetTheRequest(checkout);
     }
 
     // Applies what the agent asked for to the store checkout, then returns where the checkout stands.
@@ -1002,6 +1000,8 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
     private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         // The store checkout of the old items is replaced: it releases what it held, and the new order cancels the old
         // one, as a buyer who changes their cart and checks out again does.
         await ReleaseAsync(checkout, previous, cancellationToken);
@@ -1022,7 +1022,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
-        if (!await CommitStockHoldAsync(context, messages, cancellationToken))
+        if (!await CommitStockHoldAsync(context, messages))
         {
             return null;
         }

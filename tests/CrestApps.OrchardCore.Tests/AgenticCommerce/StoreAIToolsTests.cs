@@ -273,20 +273,40 @@ public sealed class StoreAIToolsTests
 
     [Theory]
     [InlineData("203.0.113.7", false, false, "203.0.113.7")]
-    [InlineData("203.0.113.7", true, false, "user:staff-1")]
+    [InlineData("203.0.113.7", true, false, "203.0.113.7")]
+    [InlineData("2001:db8:1:2::7", false, false, "2001:db8:1::/48")]
     [InlineData("10.0.0.4", true, false, "user:staff-1")]
     [InlineData("10.0.0.4", false, false, null)]
     [InlineData(null, false, false, null)]
     [InlineData("203.0.113.7", true, true, null)]
     public async Task StartStoreCheckout_NamesTheShopperItCountsFor(string address, bool isSignedIn, bool isAnotherCaller, string expected)
     {
-        // Arrange: a shopper counts by their account or their network, unless the request is somebody else's or every
-        // visitor may share its network.
+        // Arrange: a shopper counts by their network, or by their account when every visitor may share it, unless the request
+        // is somebody else's.
         var harness = new CartHarness
         {
             RequestUser = isSignedIn ? _staff : new ClaimsPrincipal(new ClaimsIdentity()),
             RequestAddress = address,
             PublishedCaller = isAnotherCaller ? new ClaimsPrincipal(new ClaimsIdentity()) : null,
+        };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(expected, harness.CheckoutContext.ClientAddress);
+    }
+
+    [Theory]
+    [InlineData(AIApiKeyKind.Browser, "203.0.113.7")]
+    [InlineData(AIApiKeyKind.Server, null)]
+    public async Task StartStoreCheckout_CountsVisitorsWithTheSitesBrowserKeyByTheirNetwork(AIApiKeyKind kind, string expected)
+    {
+        // Arrange: a visitor's browser sends a browser key itself; a server key is sent by a server, for anyone.
+        var harness = new CartHarness
+        {
+            RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Kind = kind, AllowedProfileIds = ["profile-1"] }, []),
+            RequestAddress = "203.0.113.7",
         };
 
         // Act

@@ -3,7 +3,10 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
+using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Core.Throttling;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -107,12 +110,21 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
         }.ToJsonString(JsonOptions);
     }
 
-    // Who the checkout counts for: the signed-in shopper, or the visitor's network. Null when the request isn't the
-    // shopper's own, such as on a phone call, or every visitor may share its network.
+    // Who the checkout counts for: the shopper's network, signed in or not, as for the cart's own checkout. An IPv6 network is
+    // as wide as one site is usually given. The account counts only where every visitor may share the network. Null when the
+    // request isn't the shopper's own, such as on a phone call, or nobody can be told apart.
     private static string GetShopper(IServiceProvider services)
-        => GetCallerRequest(services) is { } request &&
-            ClientNetworkKey.ForShopper(request, signedInByUser: true) is { } shopper &&
+        => (GetCallerRequest(services) ?? GetBrowserKeyRequest(services)) is { } request &&
+            ClientNetworkKey.SiteOf(ClientNetworkKey.ForShopper(request)) is { } shopper &&
             !string.Equals(shopper, ClientNetworkKey.Unknown, StringComparison.Ordinal)
             ? shopper
+            : null;
+
+    // Every visitor sends the same browser key, but each from their own browser. Any other key is sent by a server.
+    private static HttpContext GetBrowserKeyRequest(IServiceProvider services)
+        => services.GetService<IHttpContextAccessor>()?.HttpContext is { } request &&
+            request.User.HasClaim(claim => claim.Type == AIApiKeys.ProfileClaimType) &&
+            IsSameUser(AIToolCallerPrincipal.Get(services), request.User)
+            ? request
             : null;
 }
