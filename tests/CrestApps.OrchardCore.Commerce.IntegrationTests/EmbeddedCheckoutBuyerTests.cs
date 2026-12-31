@@ -34,88 +34,39 @@ public sealed partial class EmbeddedCheckoutBuyerTests
         _fixture = fixture;
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheFrameStartsAgain(bool signsInLater)
-    {
-        // Arrange
-        var link = await CreateCheckoutAsync();
-        var userName = "customer" + Guid.NewGuid().ToString("N")[..8];
-        var userId = await _fixture.InTenantAsync(services => OrchardTestHost.CreateUserAsync(services, userName));
-
-        using var browser = await _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);
-
-        if (!signsInLater)
-        {
-            await SignInAsync(browser, userName);
-        }
-
-        var page = await browser.GetStringAsync(link, TestContext.Current.CancellationToken);
-
-        if (signsInLater)
-        {
-            await SignInAsync(browser, userName);
-        }
-
-        var first = await ReadSessionAsync(link);
-        var state = JsonNode.Parse(ConfigPattern().Match(page).Groups[1].Value)["stateUrl"].GetValue<string>();
-
-        await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(first.SessionId, "It ran out.", TestContext.Current.CancellationToken));
-
-        // Act
-        using var answer = await browser.GetAsync(state, TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
-
-        var second = await ReadSessionAsync(link);
-
-        Assert.NotEqual(first.SessionId, second.SessionId);
-        Assert.Equal(userId, second.OwnerId);
-    }
-
     /// <summary>
-    /// The address of the frame's call names nobody: only the browser that holds the checkout has its buyer.
+    /// The new store checkout is the buyer's whichever browser makes the frame's call.
     /// </summary>
-    [Fact]
-    public async Task ABrowserThatDoesNotHoldTheCheckout_IsNotTheBuyers()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABuyerWhoIsSignedIn_KeepsTheCheckoutTheFrameStartsAgain(bool inTheirBrowser)
     {
         // Arrange
         var link = await CreateCheckoutAsync();
+        var (userId, buyer) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+        var (_, other) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
 
-        using var guest = await _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);
-        var state = JsonNode.Parse(ConfigPattern().Match(await guest.GetStringAsync(link, TestContext.Current.CancellationToken)).Groups[1].Value)["stateUrl"].GetValue<string>();
-        var first = await ReadSessionAsync(link);
-
-        await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(first.SessionId, "It ran out.", TestContext.Current.CancellationToken));
-
-        var (_, browser) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
-
-        // Act
-        using (browser)
+        using (buyer)
+        using (other)
         {
-            using var answer = await browser.GetAsync(state, TestContext.Current.CancellationToken);
+            var page = await buyer.GetStringAsync(link, TestContext.Current.CancellationToken);
+            var state = JsonNode.Parse(ConfigPattern().Match(page).Groups[1].Value)["stateUrl"].GetValue<string>();
+            var first = await ReadSessionAsync(link);
+
+            await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(first.SessionId, "It ran out.", TestContext.Current.CancellationToken));
+
+            // Act
+            using var answer = await (inTheirBrowser ? buyer : other).GetAsync(state, TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+
+            var second = await ReadSessionAsync(link);
+
+            Assert.NotEqual(first.SessionId, second.SessionId);
+            Assert.Equal(userId, second.OwnerId);
         }
-
-        // Assert
-        var second = await ReadSessionAsync(link);
-
-        Assert.NotEqual(first.SessionId, second.SessionId);
-        Assert.Null(second.OwnerId);
-    }
-
-    private static async Task SignInAsync(HttpClient browser, string userName)
-    {
-        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
-        {
-            ["LoginForm.UserName"] = userName,
-            ["LoginForm.Password"] = TestSiteLogin.Password,
-            ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(await browser.GetStringAsync("Login", TestContext.Current.CancellationToken)),
-        });
-        using var signedIn = await browser.PostAsync("Login", content, TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
     }
 
     [GeneratedRegex("id=\"agent-embedded-checkout-config\">(.*?)</script>", RegexOptions.Singleline)]

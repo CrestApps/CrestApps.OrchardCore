@@ -1,10 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
-using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Core.Http;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,19 +21,16 @@ public sealed class EmbeddedCheckoutController : Controller
     private const int MaxBodyBytes = 16 * 1024;
 
     private readonly EmbeddedCheckoutService _embedded;
-    private readonly ICheckoutSessionStore _sessions;
     private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmbeddedCheckoutController"/> class.
     /// </summary>
     /// <param name="embedded">The embedded checkout service.</param>
-    /// <param name="sessions">The store checkout store.</param>
     /// <param name="clock">The clock.</param>
-    public EmbeddedCheckoutController(EmbeddedCheckoutService embedded, ICheckoutSessionStore sessions, IClock clock)
+    public EmbeddedCheckoutController(EmbeddedCheckoutService embedded, IClock clock)
     {
         _embedded = embedded;
-        _sessions = sessions;
         _clock = clock;
     }
 
@@ -50,7 +45,7 @@ public sealed class EmbeddedCheckoutController : Controller
         Response.Headers.CacheControl = "no-store";
 
         if (await _embedded.FindCheckoutAsync(token, HttpContext.RequestAborted) is not { } checkout ||
-            await _embedded.GetCheckoutJsonAsync(checkout, await HoldsCheckoutAsync(checkout) ? User : null, HttpContext.RequestAborted) is not { } json)
+            await _embedded.GetCheckoutJsonAsync(checkout, HttpContext.RequestAborted) is not { } json)
         {
             return NotFound();
         }
@@ -99,10 +94,4 @@ public sealed class EmbeddedCheckoutController : Controller
 
         return AgentRequestBody.Parse(Encoding.UTF8.GetBytes(body)) is JsonObject json && json["credential"] is JsonValue value && value.TryGetValue<string>(out var credential) ? credential : null;
     }
-
-    // Whoever is signed in here is the buyer only in the browser that holds the checkout; its address alone names nobody.
-    private async Task<bool> HoldsCheckoutAsync(AgentCheckout checkout)
-        => !string.IsNullOrEmpty(checkout.CheckoutSessionId) &&
-            await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is { } session &&
-            await _sessions.GetAsync(session.SessionId, session.Status, HttpContext.RequestAborted) is not null;
 }

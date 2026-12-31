@@ -147,9 +147,14 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
 
         // Behind a proxy whose forwarded address no one applied, a signed-in shopper counts on their own and a guest isn't
         // counted. A key without rights signs in too, but its user is every visitor who uses it, so it is a guest there.
-        return ClientNetworkKey.IsUnappliedPrivateProxy(httpContext) && AIToolCallerPrincipal.IsApplication(httpContext.User)
-            ? null
-            : ClientNetworkKey.ForShopper(httpContext);
+        if (ClientNetworkKey.IsUnappliedPrivateProxy(httpContext) && AIToolCallerPrincipal.IsApplication(httpContext.User))
+        {
+            return null;
+        }
+
+        // A customer who signed in to an assistant with their store account calls from the assistant's address, which its
+        // other customers share, so they count on their own. On the store's own pages the network counts, as in the cart.
+        return ClientNetworkKey.ForShopper(httpContext, signedInByUser: !IsShoppersPage && GetCallerUserId(services) is not null);
     }
 
     // A chat turn or a web request saves what its tools did when it ends, and a commit in the middle would detach what it

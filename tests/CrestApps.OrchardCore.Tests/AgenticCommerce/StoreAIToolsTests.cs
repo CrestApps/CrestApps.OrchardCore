@@ -390,6 +390,23 @@ public sealed class StoreAIToolsTests
     }
 
     /// <summary>
+    /// An assistant a customer signs in to with their store account calls from its own address, which all its customers
+    /// share, so each counts on their own.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_ForAPersonWhoSignedInToTheirAssistant_CountsThem()
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = _staff };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal("user:staff-1", Assert.Single(harness.Attempts).Key);
+    }
+
+    /// <summary>
     /// Behind a proxy whose forwarded address no one applied, every visitor has the proxy's address. A browser key's user is
     /// all of its visitors, so nobody is counted there, as no guest is.
     /// </summary>
