@@ -26,15 +26,11 @@ namespace CrestApps.OrchardCore.Payroll.DataSources;
 public abstract class StateWageFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
-    private readonly ILocalClock _localClock;
-    private readonly FileTaxIdReader _taxIds;
     private readonly bool _csv;
 
-    private protected StateWageFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock, bool csv, FileTaxIdReader taxIds)
+    private protected StateWageFileFormat(IDataProtectionProvider dataProtection, bool csv)
     {
         _dataProtection = dataProtection;
-        _localClock = localClock;
-        _taxIds = taxIds;
         _csv = csv;
     }
 
@@ -90,12 +86,13 @@ public abstract class StateWageFileFormat
             throw new InvalidOperationException($"The wage file of {name} is {(_csv ? "a fixed-width text file: use the format 'State wage file (text)'" : "a CSV file: use the format 'State wage file (CSV)'")}.");
         }
 
-        if (_taxIds is not null)
+        if (FileFormatServices.Get<FileTaxIdReader>() is { } taxIds)
         {
-            await _taxIds.ReadAsync(read, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
+            await taxIds.ReadAsync(read, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
         }
 
-        var created = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+        var localClock = FileFormatServices.Get<ILocalClock>() ?? throw new InvalidOperationException("A wage file is written in the scope of a site, whose day it carries.");
+        var created = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime);
         var employers = rows.GroupBy(row => row.Text("EmployerId") ?? string.Empty, StringComparer.Ordinal).Select(group => ToEmployer(group.First(), [.. group.Select(ToPerson)])).ToList();
         var (text, people) = StateWageFileWriter.Write(layout, new StateWageReport(year, quarter, created, employers));
 

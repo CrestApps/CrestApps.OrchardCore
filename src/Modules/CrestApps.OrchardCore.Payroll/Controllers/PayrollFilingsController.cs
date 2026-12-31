@@ -250,7 +250,7 @@ public sealed class PayrollFilingsController : Controller
 
     [HttpPost]
     [Admin("payroll/filings/prepare", "PayrollFilingsPrepare")]
-    public async Task<IActionResult> Prepare(string employerId, string form, int year, int quarter)
+    public async Task<IActionResult> Prepare(string employerId, string form, int year, int quarter, [FromServices] IPayrollTaxDueService taxDue)
     {
         if (string.IsNullOrEmpty(employerId) || await _employers.FindByIdAsync(employerId) is not { } employer)
         {
@@ -279,6 +279,11 @@ public sealed class PayrollFilingsController : Controller
         }
 
         await _notifier.SuccessAsync(H["The filing has been prepared from the final statements."]);
+
+        if ((await _service.FormsForAsync(employer, HttpContext.RequestAborted)).FirstOrDefault(candidate => candidate.Name == result.Filing.Form) is { } prepared && !taxDue.Expects(employer, prepared, quarter))
+        {
+            await _notifier.WarningAsync(H["This employer isn't expected to file this form for the period: the form's settings leave out the quarter, or are for employers who deposit on another schedule. Check it before you file."]);
+        }
 
         return RedirectToAction(nameof(Details), new { id = result.Filing.ItemId });
     }

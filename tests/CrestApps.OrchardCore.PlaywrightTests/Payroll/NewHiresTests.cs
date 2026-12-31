@@ -57,7 +57,7 @@ public sealed class NewHiresTests : IClassFixture<PayrollSiteFixture>
 
         await Assertions.Expect(row).ToContainTextAsync("Report by " + hiredOn.AddDays(20).ToString("d", culture));
         await CheckAsync(page, "payroll-new-hires");
-        await row.GetByRole(AriaRole.Link, new() { Name = "Open", Exact = true }).ClickAsync();
+        await page.FollowPrivateAsync(row.GetByRole(AriaRole.Link, new() { Name = "Open", Exact = true }));
 
         // The page has what the state asks for, with the end of the tax ID only.
         await Assertions.Expect(page.Page.Locator("dl")).ToContainTextAsync("12-3456789");

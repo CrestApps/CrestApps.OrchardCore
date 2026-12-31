@@ -11,22 +11,31 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 internal static class PayRunPaymentIssues
 {
     /// <summary>
-    /// Lists the people whose net pay can't be paid with the features that are on.
+    /// Lists the people whose net pay can't be paid with the features that are on, and what the employer still lacks to pay.
     /// </summary>
     /// <param name="services">The services.</param>
+    /// <param name="employer">The employer.</param>
     /// <param name="statements">The run's statements.</param>
+    /// <param name="only">The people calculated now, or <see langword="null"/> for everyone.</param>
     /// <param name="S">The localizer.</param>
-    /// <returns>A warning for each person and way to pay.</returns>
-    public static IEnumerable<PayRunIssue> Of(IServiceProvider services, IEnumerable<PayStatement> statements, IStringLocalizer S)
+    /// <returns>A warning for each person and way to pay, and for each thing the employer lacks.</returns>
+    public static IEnumerable<PayRunIssue> Of(IServiceProvider services, Employer employer, IReadOnlyCollection<PayStatement> statements, HashSet<string> only, IStringLocalizer S)
     {
-        var methods = services.GetServices<IPayStatementPaymentMethod>().Select(method => method.Method).ToHashSet();
+        var methods = services.GetServices<IPayStatementPaymentMethod>().DistinctBy(method => method.Method).ToDictionary(method => method.Method);
 
         // A deposit with no feature to make it is paid by check.
-        return statements.SelectMany(statement => (statement.Payments ?? [])
-            .Where(payment => payment.Amount > 0 && !methods.Contains(payment.Method) && !methods.Contains(NetPayMethod.Check))
+        var lacking = statements.SelectMany(statement => statement.Payments ?? [])
+            .Where(payment => payment.Amount > 0)
+            .Select(payment => (methods.GetValueOrDefault(payment.Method) ?? methods.GetValueOrDefault(NetPayMethod.Check))?.ProblemOf(employer))
+            .Where(problem => !string.IsNullOrEmpty(problem))
+            .Distinct(StringComparer.Ordinal)
+            .Select(problem => new PayRunIssue { Message = problem });
+
+        return lacking.Concat(statements.Where(statement => only is null || only.Contains(statement.StaffMemberId)).SelectMany(statement => (statement.Payments ?? [])
+            .Where(payment => payment.Amount > 0 && !methods.ContainsKey(payment.Method) && !methods.ContainsKey(NetPayMethod.Check))
             .Select(payment => payment.Method)
             .Distinct()
-            .Select(method => new PayRunIssue { StaffMemberId = statement.StaffMemberId, Message = NotOn(method, S) }));
+            .Select(method => new PayRunIssue { StaffMemberId = statement.StaffMemberId, Message = NotOn(method, S) })));
     }
 
     /// <summary>

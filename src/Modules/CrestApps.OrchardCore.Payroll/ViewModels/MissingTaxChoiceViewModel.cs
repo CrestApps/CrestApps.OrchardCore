@@ -36,6 +36,12 @@ public class MissingTaxChoiceViewModel
     [BindNever]
     public int Count { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether only the employer's own taxes are missing, so there is no employee's share.
+    /// </summary>
+    [BindNever]
+    public bool EmployerOnly { get; set; }
+
     [BindNever]
     public IList<SelectListItem> Runs { get; set; } = [];
 }

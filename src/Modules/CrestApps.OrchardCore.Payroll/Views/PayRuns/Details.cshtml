@@ -32,7 +32,7 @@
 
 <div class="card mb-3">
     <div class="card-header d-flex align-items-center">
-        <span class="me-auto">@(EmployerOptions.Value.MultipleEmployers ? T["{0} · {1} · run {2}", Model.EmployerName, run.Type, run.Number] : T["{0} · run {1}", run.Type, run.Number])</span>
+        <span class="me-auto">@(EmployerOptions.Value.MultipleEmployers ? T["{0} · {1} · run {2}", Model.EmployerName, Names.RunType(run.Type), run.Number] : T["{0} · run {1}", Names.RunType(run.Type), run.Number])</span>
         <span class="badge @(run.Status is PayRunStatus.Approved or PayRunStatus.Paid ? "text-bg-success" : "ta-badge") fw-normal">@StatusText(run.Status)</span>
     </div>
     <div class="card-body">

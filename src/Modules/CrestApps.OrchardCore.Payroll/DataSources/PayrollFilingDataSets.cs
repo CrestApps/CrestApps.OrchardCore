@@ -146,17 +146,14 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
 public sealed class Efw2DataFileFormat : IDataFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
-    private readonly FileTaxIdReader _taxIds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Efw2DataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the social security numbers.</param>
-    /// <param name="taxIds">Reads the tax ids.</param>
-    public Efw2DataFileFormat(IDataProtectionProvider dataProtection, FileTaxIdReader taxIds = null)
+    public Efw2DataFileFormat(IDataProtectionProvider dataProtection)
     {
         _dataProtection = dataProtection;
-        _taxIds = taxIds;
     }
 
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<Efw2DataFileFormat>("SSA EFW2 (W-2 wage records: boxes 1 to 7 and 10, codes D to H)");
@@ -188,9 +185,9 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
             return 0;
         }
 
-        if (_taxIds is not null)
+        if (FileFormatServices.Get<FileTaxIdReader>() is { } taxIds)
         {
-            await _taxIds.ReadAsync(rows, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
+            await taxIds.ReadAsync(rows, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
         }
 
         // Every person needs their full number: a row without it is the publisher not seeing tax ids, or a profile

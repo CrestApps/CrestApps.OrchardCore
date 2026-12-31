@@ -286,6 +286,32 @@ public sealed class MissingTaxTests
     }
 
     [Fact]
+    public async Task ARuleChangedBeforeAFinalPaysDate_OpensTheCheckToThatDay()
+    {
+        await using var site = await Site.CreateAsync();
+
+        // The run was processed ahead of its pay date.
+        await site.Harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<PayStatementStore>();
+            var statement = await store.FindByIdAsync(FirstStatementId);
+
+            statement.PayDate = _nextPayDate;
+            await store.UpdateAsync(statement);
+        });
+        await site.ChangeRuleAsync(rule =>
+        {
+            rule.EffectiveFrom = _nextPayDate;
+            rule.Rate = 6.3m;
+        });
+
+        var review = Assert.Single(await site.ReviewsAsync(openOnly: true));
+
+        Assert.Equal(_nextPayDate, review.To);
+        Assert.Contains(review.Causes, cause => cause.EffectiveFrom == _nextPayDate);
+    }
+
+    [Fact]
     public async Task ARunAlreadyCalculated_IsCalculatedAgainWithTheAdjustment()
     {
         await using var site = await Site.CreateAsync();

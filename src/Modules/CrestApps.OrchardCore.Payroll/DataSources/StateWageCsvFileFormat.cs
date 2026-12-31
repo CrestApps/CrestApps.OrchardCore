@@ -15,7 +15,6 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
 using OrchardCore.DataSources.Files;
 using OrchardCore.Localization;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Payroll.DataSources;
 
@@ -31,10 +30,8 @@ public sealed class StateWageCsvFileFormat : StateWageFileFormat, IDataFileForma
     /// Initializes a new instance of the <see cref="StateWageCsvFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider.</param>
-    /// <param name="localClock">The local clock.</param>
-    /// <param name="taxIds">Reads the social security numbers.</param>
-    public StateWageCsvFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock, FileTaxIdReader taxIds = null)
-        : base(dataProtection, localClock, csv: true, taxIds)
+    public StateWageCsvFileFormat(IDataProtectionProvider dataProtection)
+        : base(dataProtection, csv: true)
     {
     }
 

@@ -15,6 +15,15 @@ public interface IPayStatementPaymentMethod
     NetPayMethod Method { get; }
 
     /// <summary>
+    /// Says why an employer can't pay this way yet, such as having no account to pay from, so it is told before the run is
+    /// processed.
+    /// </summary>
+    /// <param name="employer">The employer.</param>
+    /// <returns>The problem, or <see langword="null"/> when there is none.</returns>
+    string ProblemOf(Employer employer)
+        => null;
+
+    /// <summary>
     /// Pays a payment: creates the disbursement or the check, once (a second call for the same payment finds it).
     /// </summary>
     /// <param name="context">The statement, the payment and who is paid.</param>

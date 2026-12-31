@@ -1,6 +1,9 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CrestApps.Core.Models;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -229,29 +232,94 @@ internal sealed class PayrollFilingsDeploymentStepSchema : DeploymentStepSchemaD
 }
 
 /// <summary>
-/// Imports tax deposits, matched by id.
+/// Imports tax deposits, matched by id. A deposit of an employer the site doesn't have is refused.
 /// </summary>
 internal sealed class TaxDepositsRecipeStep : CatalogRecipeStep<TaxDeposit>
 {
     public const string EntriesName = "Deposits";
 
-    public TaxDepositsRecipeStep(ITaxDepositManager manager)
+    private readonly IEmployerManager _employers;
+
+    internal readonly IStringLocalizer S;
+
+    public TaxDepositsRecipeStep(ITaxDepositManager manager, IEmployerManager employers, IStringLocalizer<TaxDepositsRecipeStep> stringLocalizer)
         : base(PayrollConstants.TaxDepositsRecipeStepName, EntriesName, manager)
     {
+        _employers = employers;
+        S = stringLocalizer;
+    }
+
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(TaxDeposit entry)
+    {
+        var result = await base.ValidateAsync(entry);
+
+        if (!string.IsNullOrEmpty(entry.EmployerId) && await _employers.FindByIdAsync(entry.EmployerId) is null)
+        {
+            result.Fail(new ValidationResult(S["The tax deposit {0} is of an employer this site doesn't have ({1}): import the employers first.", entry.ItemId, entry.EmployerId], [nameof(TaxDeposit.EmployerId)]));
+        }
+
+        return result;
     }
 }
 
 /// <summary>
-/// Imports filings, matched by id.
+/// Imports filings, matched by id, or by employer, form and period without one. A second filing of a form and period is
+/// refused, unless one of the two amends the other, and so is one of an employer the site doesn't have.
 /// </summary>
 internal sealed class PayrollFilingsRecipeStep : CatalogRecipeStep<PayrollFiling>
 {
     public const string EntriesName = "Filings";
 
-    public PayrollFilingsRecipeStep(IPayrollFilingManager manager)
+    private readonly IPayrollFilingManager _filings;
+    private readonly IEmployerManager _employers;
+
+    internal readonly IStringLocalizer S;
+
+    public PayrollFilingsRecipeStep(IPayrollFilingManager manager, IEmployerManager employers, IStringLocalizer<PayrollFilingsRecipeStep> stringLocalizer)
         : base(PayrollConstants.FilingsRecipeStepName, EntriesName, manager)
     {
+        _filings = manager;
+        _employers = employers;
+        S = stringLocalizer;
     }
+
+    protected override async ValueTask<PayrollFiling> FindExistingAsync(string id, JsonObject data)
+    {
+        if (!string.IsNullOrEmpty(id))
+        {
+            return await base.FindExistingAsync(id, data);
+        }
+
+        var described = data.Deserialize<PayrollFiling>(CatalogDeploymentSerializer.Options);
+
+        return described.Status != PayrollFilingStatus.Amended && await FindCurrentAsync(described) is { } current && string.Equals(current.AmendsId ?? string.Empty, described.AmendsId ?? string.Empty, StringComparison.Ordinal)
+            ? current
+            : null;
+    }
+
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(PayrollFiling entry)
+    {
+        var result = await base.ValidateAsync(entry);
+
+        if (!string.IsNullOrEmpty(entry.EmployerId) && await _employers.FindByIdAsync(entry.EmployerId) is null)
+        {
+            result.Fail(new ValidationResult(S["The filing {0} of {1} is of an employer this site doesn't have ({2}): import the employers first.", entry.Form, entry.Period, entry.EmployerId], [nameof(PayrollFiling.EmployerId)]));
+        }
+
+        if (entry.Status != PayrollFilingStatus.Amended
+            && await _filings.FindByIdAsync(entry.ItemId) is null
+            && await FindCurrentAsync(entry) is { } current
+            && current.AmendsId != entry.ItemId
+            && entry.AmendsId != current.ItemId)
+        {
+            result.Fail(new ValidationResult(S["The employer already has a filing {0} of {1} under another id.", entry.Form, entry.Period], [nameof(PayrollFiling.Form)]));
+        }
+
+        return result;
+    }
+
+    private async ValueTask<PayrollFiling> FindCurrentAsync(PayrollFiling filing)
+        => string.IsNullOrEmpty(filing.EmployerId) || string.IsNullOrEmpty(filing.Form) ? null : await _filings.FindCurrentAsync(filing.EmployerId, filing.Form, filing.Year, filing.Quarter);
 }
 
 /// <summary>
@@ -324,7 +392,7 @@ internal sealed class PayrollFilingsRecipeStepSchema : IRecipeStep
                     .Items(new JsonSchemaBuilder()
                         .Type(SchemaValueType.Object)
                         .Properties(
-                            ("ItemId", Text("The filing's 26-character id.")),
+                            ("ItemId", Text("The filing's 26-character id. Without one, the employer's current filing of the form and period is updated.")),
                             ("EmployerId", Text("The employer.")),
                             ("Form", Text("The form, such as US-941 or US-W2.")),
                             ("Year", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The year the filing is for.")),

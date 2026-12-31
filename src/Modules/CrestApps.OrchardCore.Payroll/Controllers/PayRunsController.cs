@@ -551,7 +551,9 @@ public sealed class PayRunsController : Controller
             Inputs = [.. (await _inputs.ListByRunAsync(run.ItemId)).OrderBy(input => NameOf(input.StaffMemberId), StringComparer.CurrentCultureIgnoreCase)
                 .Select(input => (input, NameOf(input.StaffMemberId), input.PayCodeId is null ? null : codes.GetValueOrDefault(input.PayCodeId)?.Code ?? input.PayCodeId))],
             Issues = [.. run.Issues.Select(issue => (issue, NameOf(issue.StaffMemberId)))],
-            StaffOptions = [.. staffNames.OrderBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase).Select(pair => new SelectListItem(pair.Value, pair.Key))],
+            StaffOptions = [.. PayRunPeople.Of(run, profiles).Select(profile => profile.StaffMemberId).Distinct(StringComparer.Ordinal)
+                .Select(staffMemberId => new SelectListItem(NameOf(staffMemberId), staffMemberId))
+                .OrderBy(option => option.Text, StringComparer.CurrentCultureIgnoreCase)],
             CodeOptions = [.. codes.Values.Where(code => code.Enabled).OrderBy(code => code.Code, StringComparer.OrdinalIgnoreCase).Select(code => new SelectListItem($"{code.Code} · {code.Name}", code.ItemId))],
             Statements = new AdminListContext<PayStatement>
             {

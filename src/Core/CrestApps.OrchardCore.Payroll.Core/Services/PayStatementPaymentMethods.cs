@@ -60,15 +60,19 @@ public sealed class DirectDepositPaymentMethod : IPayStatementPaymentMethod
     public NetPayMethod Method => NetPayMethod.BankAccount;
 
     /// <inheritdoc />
+    public string ProblemOf(Employer employer)
+        => string.IsNullOrEmpty(employer?.FundingBankAccountId) ? S["The employer has no account to pay from: choose one under its 'Funding account'."] : null;
+
+    /// <inheritdoc />
     public async Task<PayStatementPaymentResult> PayAsync(PayStatementPaymentContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var result = new PayStatementPaymentResult();
 
-        if (string.IsNullOrEmpty(context.Employer?.FundingBankAccountId))
+        if (ProblemOf(context.Employer) is { } problem)
         {
-            result.Errors.Add(S["The employer has no account to pay from: choose one under its 'Funding account'."]);
+            result.Errors.Add(problem);
 
             return result;
         }
@@ -165,15 +169,19 @@ public sealed class PaycheckPaymentMethod : IPayStatementPaymentMethod
     public NetPayMethod Method => NetPayMethod.Check;
 
     /// <inheritdoc />
+    public string ProblemOf(Employer employer)
+        => string.IsNullOrEmpty(employer?.FundingBankAccountId) ? S["The employer has no account to pay from: choose one under its 'Funding account'."] : null;
+
+    /// <inheritdoc />
     public async Task<PayStatementPaymentResult> PayAsync(PayStatementPaymentContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
         var result = new PayStatementPaymentResult();
 
-        if (string.IsNullOrEmpty(context.Employer?.FundingBankAccountId))
+        if (ProblemOf(context.Employer) is { } problem)
         {
-            result.Errors.Add(S["The employer has no account to pay from: choose one under its 'Funding account'."]);
+            result.Errors.Add(problem);
 
             return result;
         }

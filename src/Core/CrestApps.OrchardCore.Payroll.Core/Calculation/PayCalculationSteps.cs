@@ -269,9 +269,26 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
             if (amount is null)
             {
                 // 0 hours are entered to say that a pay is for none, and need no rate.
-                if (input.Hours is not 0)
+                if (input.Hours is null or 0)
                 {
-                    context.Warnings.Add(S["{0} hours of {1} have no pay rate: enter one on the staff member's 'Pay' card.", input.Hours ?? 0, code.Code]);
+                    continue;
+                }
+
+                if (SalariedHours.ArePaidBySalary(context, input, code))
+                {
+                    AddPaidBySalary(context, input, code);
+                }
+                else if (!context.IncludeSalary && context.Pay.PayBasis == StaffPayBasis.Salary && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind)
+                {
+                    // Hours entered with an amount say what it is for.
+                    if (context.GrossUp is null && !context.Inputs.Any(other => other.Amount is > 0))
+                    {
+                        context.Warnings.Add(S["{0} hours of {1} add no pay: this run pays no salaries. Enter an amount to pay for them.", input.Hours, code.Code]);
+                    }
+                }
+                else
+                {
+                    context.Warnings.Add(S["{0} hours of {1} have no pay rate: enter one on the staff member's 'Pay' card.", input.Hours, code.Code]);
                 }
 
                 continue;
@@ -310,6 +327,21 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
         {
             line.Amount = context.Round(line.Amount);
         }
+    }
+
+    // Hours the salary pays, such as leave: listed on the statement, with nothing on top of the salary.
+    private static void AddPaidBySalary(PayCalculationContext context, PayInput input, PayCode code)
+    {
+        var line = context.Lines.FirstOrDefault(candidate => candidate.Type == PayLineType.Memo && candidate.PayCodeId == code.ItemId);
+
+        if (line is null)
+        {
+            line = new PayStatementLine { Type = PayLineType.Memo, PayCodeId = code.ItemId, Description = code.Name, Hours = 0 };
+            context.Lines.Add(line);
+        }
+
+        line.Hours += input.Hours;
+        line.Sources.Add(new PayInputReference(input.SourceKind, input.SourceId));
     }
 
     private static void AddItems(PayCalculationContext context)

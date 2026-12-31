@@ -652,7 +652,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             }
 
             run.Totals = Totals(drafts);
-            run.Issues = [.. issues, .. PayRunPaymentIssues.Of(_services, drafts.Where(draft => only is null || only.Contains(draft.StaffMemberId)), S)];
+            run.Issues = [.. issues, .. PayRunPaymentIssues.Of(_services, employer, drafts, only, S)];
             run.Version = UniqueId.GenerateId();
             run.Status = PayRunStatus.Calculated;
             run.CalculatedUtc = _clock.UtcNow;
@@ -980,16 +980,8 @@ public sealed partial class DefaultPayRunService : IPayRunService
         }
     }
 
-    // The profiles a run pays: the people named, or every active profile of the employer on the schedule.
     private async Task<IReadOnlyList<EmployeePayProfile>> ProfilesAsync(PayRun run, CancellationToken cancellationToken)
-    {
-        var profiles = await _profiles.ListByEmployersAsync([run.EmployerId], cancellationToken);
-
-        return run.StaffMemberIds.Count > 0
-            ? [.. profiles.Where(profile => run.StaffMemberIds.Contains(profile.StaffMemberId))]
-            : [.. profiles.Where(profile => profile.PayScheduleId == run.PayScheduleId && profile.Status == PayProfileStatus.Active
-                && (run.Type != PayRunType.Contractor || profile.WorkerType == PayWorkerType.Contractor))];
-    }
+        => PayRunPeople.Of(run, await _profiles.ListByEmployersAsync([run.EmployerId], cancellationToken));
 
     // Cancels the run's pending approval. Approvals commits the cancellation, so the run is read again: the caller goes
     // on with the run this returns.

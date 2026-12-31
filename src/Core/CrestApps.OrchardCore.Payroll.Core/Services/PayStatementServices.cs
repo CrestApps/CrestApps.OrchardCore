@@ -168,8 +168,22 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
             .OrderBy(index => index.PayDay)
             .FirstOrDefaultAsync(cancellationToken);
 
-        return first is null ? null : new DateOnly(first.PayDay / 10000, first.PayDay / 100 % 100, first.PayDay % 100);
+        return DayOf(first);
     }
+
+    /// <summary>
+    /// Finds the last pay date of an employer's final statements: a day to come when a run was processed ahead of it.
+    /// </summary>
+    /// <param name="employerId">The employer.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The pay date, or <see langword="null"/> when nothing was paid.</returns>
+    public async Task<DateOnly?> LastPayDateAsync(string employerId, CancellationToken cancellationToken = default)
+        => DayOf(await Session.QueryIndex<PayrollPayStatementIndex>(index => index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), collection: CollectionName)
+            .OrderByDescending(index => index.PayDay)
+            .FirstOrDefaultAsync(cancellationToken));
+
+    private static DateOnly? DayOf(PayrollPayStatementIndex index)
+        => index is null ? null : new DateOnly(index.PayDay / 10000, index.PayDay / 100 % 100, index.PayDay % 100);
 
     private static bool IsVoided(PayStatement statement)
         => !string.IsNullOrEmpty(statement.VoidOf) || !string.IsNullOrEmpty(statement.VoidedBy);

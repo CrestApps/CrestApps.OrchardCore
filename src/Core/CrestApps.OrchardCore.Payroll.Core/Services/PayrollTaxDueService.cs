@@ -66,6 +66,20 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
     }
 
     /// <inheritdoc />
+    public bool Expects(Employer employer, IPayrollFilingForm form, int quarter)
+    {
+        ArgumentNullException.ThrowIfNull(employer);
+        ArgumentNullException.ThrowIfNull(form);
+
+        return form.IsFiledFor(quarter, ScheduleOf(employer, form));
+    }
+
+    private string ScheduleOf(Employer employer, IPayrollFilingForm form)
+        => TaxLiabilityService.ScheduleOf(employer, _agencies.SelectMany(provider => provider.List())
+            .FirstOrDefault(agency => agency.Code is null && agency.Group == TaxLiabilityGroups.Withholding && string.Equals(agency.Jurisdiction, form.Jurisdiction, StringComparison.OrdinalIgnoreCase))
+            ?? new TaxAgency { Jurisdiction = form.Jurisdiction });
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<PayrollTaxDue>> ListAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(employer);
@@ -80,13 +94,9 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         var people = await _profiles.ListByEmployersAsync([employer.ItemId], cancellationToken);
         var paidIn = new Dictionary<(DateOnly First, DateOnly Last), List<EmployeePayProfile>>();
 
-        var agencies = _agencies.SelectMany(provider => provider.List()).Where(agency => agency.Code is null).ToList();
-
         foreach (var form in (await _filings.FormsForAsync(employer, cancellationToken)).Where(form => form.DueMonths is not null))
         {
-            var agency = agencies.Find(agency => agency.Group == TaxLiabilityGroups.Withholding && string.Equals(agency.Jurisdiction, form.Jurisdiction, StringComparison.OrdinalIgnoreCase))
-                ?? new TaxAgency { Jurisdiction = form.Jurisdiction };
-            var schedule = TaxLiabilityService.ScheduleOf(employer, agency);
+            var schedule = ScheduleOf(employer, form);
 
             for (var year = from.Year - 1; year <= to.Year; year++)
             {

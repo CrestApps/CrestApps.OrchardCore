@@ -37,7 +37,7 @@ public sealed class FindMissingTaxesTests : IClassFixture<PayrollSiteFixture>
 
         // Act: Liabilities says that pay needs a look, and links to it.
         await page.GotoPrivateAsync("Admin/payroll/liabilities");
-        await page.Page.Locator("[data-open-pay-tax-reviews]").GetByRole(AriaRole.Link, new() { Name = "Missing taxes" }).ClickAsync();
+        await page.FollowPrivateAsync(page.Page.Locator("[data-open-pay-tax-reviews]").GetByRole(AriaRole.Link, new() { Name = "Missing taxes" }));
 
         await Assertions.Expect(page.Page.Locator("[data-pay-tax-review]").First).ToContainTextAsync("Social Security");
 
@@ -46,7 +46,7 @@ public sealed class FindMissingTaxesTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(row).ToContainTextAsync("Decide");
         await CheckAsync(page, "payroll-missing-taxes");
 
-        await row.GetByRole(AriaRole.Link, new() { Name = "Open", Exact = true }).ClickAsync();
+        await page.FollowPrivateAsync(row.GetByRole(AriaRole.Link, new() { Name = "Open", Exact = true }));
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "US-SS-EE" })).ToContainTextAsync("124.00");
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "US-MED-ER" })).ToContainTextAsync("29.00");
         await Assertions.Expect(page.Page.Locator("tr", new() { HasText = "US-FUTA" })).ToContainTextAsync("12.00");

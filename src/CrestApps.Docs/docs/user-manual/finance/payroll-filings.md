@@ -201,11 +201,13 @@ When a tax rule was missing or wrong at the time people were paid, **Missing tax
    - **Record it in an open pay run, and the employer pays the employee's share**.
    - **Record it in a correction run of its own, and the employer pays the employee's share**. A pay run of type **Correction** is added for you to calculate, approve and process.
    - **Leave it as it is**. Say why in the **Note**.
+
+   When only the employer's own tax is missing, such as a state's unemployment fund, there is no employee's share: record it in an open pay run or in a correction run of its own.
 4. Choose **Save the decision**. Who decided, when and the note are kept on the pay's page under **Decisions**.
 
 A correction counts toward the deposit period and the return of the pay it corrects, so a period you had already paid can show an amount left. When a return of that period was filed, the page names it: amend it here and file the corrected form with the agency. Once the year of the pay is over, an employee's income tax can no longer be taken from later pay; the page says so. When the employer pays a tax the employee owed, that amount can itself be taxable pay. It isn't worked out for you, so ask your tax adviser.
 
-When someone adds or changes an income tax rule for pay that went out already, **Pay runs** and **Liabilities** say that the pay needs a check, with a link that opens **Missing taxes** with the dates filled in. Decide about the pay listed, then choose **Mark as done**.
+When someone adds or changes an income tax rule for pay that went out already, **Pay runs** and **Liabilities** say that the pay needs a check, with a link that opens **Missing taxes** with the dates filled in. That covers a run processed ahead of its pay date too. Decide about the pay listed, then choose **Mark as done**.
 
 ## Report new hires to the state
 

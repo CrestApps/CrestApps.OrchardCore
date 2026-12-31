@@ -29,20 +29,26 @@ else
                     <th scope="col">@T["Jurisdiction"]</th>
                     <th scope="col">@T["From"]</th>
                     <th scope="col">@T["Election"]</th>
-                    <th scope="col">@T["Entered"]</th>
+                    <th scope="col" class="d-none d-md-table-cell">@T["Entered"]</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var (election, text) in Model.History)
                 {
+                    var entered = (election.EnteredUtc == default ? string.Empty : (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(election.EnteredUtc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture) + " ") + election.EnteredBy;
+
                     <tr>
                         <td>@election.Jurisdiction</td>
                         <td>@election.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)</td>
-                        <td>@text</td>
-                        <td class="small text-muted">@if (election.EnteredUtc != default)
-                        {
-                            @((await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(election.EnteredUtc, DateTimeKind.Utc))).DateTime.ToString("g", CultureInfo.CurrentCulture))
-                        } @election.EnteredBy</td>
+                        <td class="text-break">
+                            @text
+                            @* A phone has no room for the column. *@
+                            @if (!string.IsNullOrWhiteSpace(entered))
+                            {
+                                <div class="d-md-none small text-body-secondary">@T["Entered {0}", entered]</div>
+                            }
+                        </td>
+                        <td class="d-none d-md-table-cell small text-muted">@entered</td>
                     </tr>
                 }
             </tbody>

@@ -73,6 +73,12 @@ public sealed class PayTaxCheck
         => Taxes.Where(tax => tax.Payer == PayLinePayer.Employer).Sum(tax => tax.Missing);
 
     /// <summary>
+    /// Gets whether what is left to decide is about the employer's own taxes alone, so nothing can be taken from the person.
+    /// </summary>
+    public bool IsOfEmployerOnly
+        => Taxes.Where(tax => tax.CanCorrect && tax.Open != 0).All(tax => tax.Payer == PayLinePayer.Employer);
+
+    /// <summary>
     /// Gets whether something is left to decide: it can be corrected, no open pay run does it and it isn't left as it is.
     /// </summary>
     public bool IsOpen

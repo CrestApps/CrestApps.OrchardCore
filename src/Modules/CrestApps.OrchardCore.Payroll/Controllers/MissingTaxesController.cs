@@ -85,7 +85,8 @@ public sealed class MissingTaxesController : Controller
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         var reviews = employer is null ? [] : await _missing.ListReviewsAsync([employer.ItemId], openOnly: true, HttpContext.RequestAborted);
         var first = from ?? (reviews.Count > 0 ? reviews.Min(review => review.From) : new DateOnly(today.Year, 1, 1));
-        var last = to ?? today;
+        // A check covers pay to come that is final already.
+        var last = to ?? (reviews.Count > 0 && reviews.Max(review => review.To) is var checkedTo && checkedTo > today ? checkedTo : today);
         var checks = employer is null || last < first ? [] : await _missing.FindAsync(employer, first, last, HttpContext.RequestAborted);
         var open = checks.Count(check => check.IsOpen);
 
@@ -104,6 +105,7 @@ public sealed class MissingTaxesController : Controller
                 From = first,
                 To = last,
                 Count = open,
+                EmployerOnly = checks.Where(check => check.IsOpen).All(check => check.IsOfEmployerOnly),
                 Runs = await RunsAsync(employer.ItemId, checks.Where(check => check.IsOpen).Max(check => check.PayDate)),
             },
         });
@@ -151,6 +153,7 @@ public sealed class MissingTaxesController : Controller
                 From = check.PayDate,
                 To = check.PayDate,
                 Count = 1,
+                EmployerOnly = check.IsOfEmployerOnly,
                 Runs = await RunsAsync(employer.ItemId, check.PayDate),
             },
         });

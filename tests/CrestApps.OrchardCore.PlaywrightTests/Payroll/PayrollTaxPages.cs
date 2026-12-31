@@ -75,6 +75,23 @@ internal static class PayrollTaxPages
         return await page.ConfirmPasswordAsync() ? await page.GotoAsync(path) : response;
     }
 
+    /// <summary>
+    /// Follows a link to a page with someone's pay, and confirms the password when the site asks for it, which goes on to
+    /// the page.
+    /// </summary>
+    /// <param name="page">The browser page.</param>
+    /// <param name="link">The link.</param>
+    /// <returns>A task.</returns>
+    public static async Task FollowPrivateAsync(this SitePage page, ILocator link)
+    {
+        // The mark is gone once another document has replaced this one.
+        await page.Page.EvaluateAsync("() => { window.crestAppsBeforeSubmit = true; }");
+        await link.ClickAsync();
+        await page.Page.WaitForFunctionAsync("() => !window.crestAppsBeforeSubmit && document.readyState === 'complete'");
+        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.ConfirmPasswordAsync();
+    }
+
     // Confirms the password when the page asks for it, and says whether it did.
     private static async Task<bool> ConfirmPasswordAsync(this SitePage page)
     {

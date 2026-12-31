@@ -54,8 +54,7 @@ public sealed class CanadaPayrollJourneyTests
         await SaveAsync(page);
 
         await PayrollJourney.OpenAsync(page, $"Admin/payroll/liabilities?employerId={ids.EmployerId}&year=2026", "canada-liabilities");
-        await page.Page.Locator("[data-list-management] .item").First.GetByRole(AriaRole.Link, new() { Name = "Remittance figures" }).ClickAsync();
-        await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.FollowPrivateAsync(page.Page.Locator("[data-list-management] .item").First.GetByRole(AriaRole.Link, new() { Name = "Remittance figures" }));
 
         // Assert
         await Assertions.Expect(page.Page.Locator("[data-remittance-total]")).ToHaveTextAsync("1,676.58");

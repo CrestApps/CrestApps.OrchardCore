@@ -120,6 +120,17 @@ internal static class SalariedHours
     public static bool IsPaidOut(PayStatementLine line)
         => (line.Sources ?? []).Any(source => source.SourceKind == PayrollConstants.TimeOffPayoutSourceKind);
 
+    /// <summary>
+    /// Gets whether the salary of the pay covers hours that have no rate of their own: leave taken and regular hours are
+    /// part of it, overtime and leave paid out instead of taken aren't.
+    /// </summary>
+    /// <param name="context">The calculation, with its salary.</param>
+    /// <param name="input">The hours.</param>
+    /// <param name="code">Their pay code.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool ArePaidBySalary(PayCalculationContext context, PayInput input, PayCode code)
+        => code.Class == PayCodeClass.Earning && !IsOvertime(code) && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind && IsSalaried(context);
+
     // Whether the pay has the salary of its period. An amount with a salary code on a run that pays no salaries, entered or
     // grossed up, such as a missed part of one, is for no more hours.
     private static bool IsSalaried(PayCalculationContext context)

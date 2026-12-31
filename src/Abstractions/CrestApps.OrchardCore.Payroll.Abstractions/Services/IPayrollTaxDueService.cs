@@ -17,4 +17,14 @@ public interface IPayrollTaxDueService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>What is due, by day.</returns>
     Task<IReadOnlyList<PayrollTaxDue>> ListAsync(Employer employer, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets whether the calendar expects a form from an employer for a quarter: a form may be for some quarters, or for
+    /// employers that deposit on some schedules, only.
+    /// </summary>
+    /// <param name="employer">The employer.</param>
+    /// <param name="form">The form.</param>
+    /// <param name="quarter">The quarter, 1 to 4, or 0 for a yearly form.</param>
+    /// <returns>Whether it does.</returns>
+    bool Expects(Employer employer, IPayrollFilingForm form, int quarter);
 }

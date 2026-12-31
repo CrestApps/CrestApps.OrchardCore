@@ -204,20 +204,14 @@ internal static class CanadaSlipFilings
 public sealed class T4XmlDataFileFormat : IDataFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
-    private readonly IAgencyXmlSchemaService _schemas;
-    private readonly FileTaxIdReader _taxIds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="T4XmlDataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the social insurance numbers.</param>
-    /// <param name="schemas">The agencies' schema files, to check the file with the CRA's.</param>
-    /// <param name="taxIds">Reads the social insurance numbers.</param>
-    public T4XmlDataFileFormat(IDataProtectionProvider dataProtection, IAgencyXmlSchemaService schemas = null, FileTaxIdReader taxIds = null)
+    public T4XmlDataFileFormat(IDataProtectionProvider dataProtection)
     {
         _dataProtection = dataProtection;
-        _schemas = schemas;
-        _taxIds = taxIds;
     }
 
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<T4XmlDataFileFormat>("CRA T4 XML (T4 slips and summary)");
@@ -287,9 +281,9 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             throw new InvalidOperationException("The T4 XML file needs the employer's CRA business number with its payroll program account (such as 123456789RP0001) on its CA registration.");
         }
 
-        if (_taxIds is not null)
+        if (FileFormatServices.Get<FileTaxIdReader>() is { } taxIds)
         {
-            await _taxIds.ReadAsync(rows, T4SlipsDataSet.ProtectedSinField, cancellationToken);
+            await taxIds.ReadAsync(rows, T4SlipsDataSet.ProtectedSinField, cancellationToken);
         }
 
         var sins = rows.ToDictionary(row => row, row => FileTaxIds.Unprotect(_dataProtection, Text(row, T4SlipsDataSet.ProtectedSinField)));
@@ -367,7 +361,7 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
 
         var xml = CanadaT4Xml.Write(employer, slips, year, summary);
 
-        if (_schemas is not null && await _schemas.CheckAsync(AgencyXmlSchemaKinds.T4, xml, cancellationToken) is { Count: > 0 } errors)
+        if (FileFormatServices.Get<IAgencyXmlSchemaService>() is { } schemas && await schemas.CheckAsync(AgencyXmlSchemaKinds.T4, xml, cancellationToken) is { Count: > 0 } errors)
         {
             throw new InvalidOperationException("The T4 XML file doesn't follow the schema this site was given: " + string.Join(" ", errors));
         }

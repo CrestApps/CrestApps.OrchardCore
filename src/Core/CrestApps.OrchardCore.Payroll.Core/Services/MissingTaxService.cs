@@ -222,18 +222,16 @@ public sealed class MissingTaxService : IMissingTaxService
         ArgumentNullException.ThrowIfNull(rule);
 
         var today = await TodayAsync();
-
-        if (rule.EffectiveFrom > today)
-        {
-            return [];
-        }
-
-        var last = rule.EffectiveTo is { } end && end < today ? end : today;
         var opened = new List<string>();
 
         foreach (var employer in await _reviews.ListEmployersOfAsync(rule, cancellationToken))
         {
-            if (await _statements.FirstPayDateAsync(employer.ItemId, rule.EffectiveFrom, last, cancellationToken) is not { } first)
+            // A run is often processed days before its pay date: that pay is final too.
+            var last = await _statements.LastPayDateAsync(employer.ItemId, cancellationToken) is { } paid && paid > today ? paid : today;
+
+            last = rule.EffectiveTo is { } end && end < last ? end : last;
+
+            if (last < rule.EffectiveFrom || await _statements.FirstPayDateAsync(employer.ItemId, rule.EffectiveFrom, last, cancellationToken) is not { } first)
             {
                 continue;
             }

@@ -15,7 +15,6 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
 using OrchardCore.DataSources.Files;
 using OrchardCore.Localization;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Payroll.DataSources;
 
@@ -30,10 +29,8 @@ public sealed class StateWageTextFileFormat : StateWageFileFormat, IDataFileForm
     /// Initializes a new instance of the <see cref="StateWageTextFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider.</param>
-    /// <param name="localClock">The local clock.</param>
-    /// <param name="taxIds">Reads the social security numbers.</param>
-    public StateWageTextFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock, FileTaxIdReader taxIds = null)
-        : base(dataProtection, localClock, csv: false, taxIds)
+    public StateWageTextFileFormat(IDataProtectionProvider dataProtection)
+        : base(dataProtection, csv: false)
     {
     }
 
