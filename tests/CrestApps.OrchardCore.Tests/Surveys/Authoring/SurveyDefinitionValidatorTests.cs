@@ -1,8 +1,11 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Conditions;
+using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Core.Translations;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Tests.Surveys.Authoring;
 
@@ -55,6 +58,81 @@ public sealed partial class SurveyDefinitionValidatorTests
         };
 
         Assert.Contains("ending-liquid", await CodesAsync(definition));
+    }
+
+    private static async Task<IReadOnlyList<string>> WarningsAsync(SurveyDefinition definition)
+    {
+        var context = await Validator().ValidateAsync(null, definition, TestContext.Current.CancellationToken);
+
+        return context.Messages.Where(message => !message.IsError).Select(message => message.Code).ToList();
+    }
+
+    // A response stores the ids of the picked choices, so a rule that names a choice's value or text never holds.
+    [Theory]
+    [InlineData("blue", false)]
+    [InlineData("2", true)]
+    [InlineData("Sky blue", true)]
+    public async Task ValidateAsync_ARuleOnAChoice_NamesItById(string value, bool error)
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[0].Questions[0].Choices[1].Value = "2";
+        definition.Pages[0].Questions[0].Choices[1].Text = "Sky blue";
+        definition.Pages[1].Visibility = RuntimeSurveys.ShowWhen("q1", ConditionOperator.Is, value);
+
+        Assert.Equal(error, (await CodesAsync(definition)).Contains("unknown-rule-choice"));
+    }
+
+    [Theory]
+    [InlineData("q1", ConditionOperator.Contains, true)]
+    [InlineData("q1", ConditionOperator.GreaterThan, true)]
+    [InlineData("q1", ConditionOperator.CountAtLeast, false)]
+    [InlineData("q2", ConditionOperator.Contains, false)]
+    public async Task ValidateAsync_ARuleThatComparesTheTextOfAChoice_IsAWarning(string source, ConditionOperator comparison, bool warning)
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[1].Visibility = RuntimeSurveys.ShowWhen(source, comparison, "1");
+
+        Assert.Equal(warning, (await WarningsAsync(definition)).Contains("rule-choice-operator"));
+    }
+
+    // A rating or yes/no question with a list of choices still stores its number or true/false.
+    [Theory]
+    [InlineData(ConditionOperator.LessThan, "3")]
+    [InlineData(ConditionOperator.Is, "true")]
+    public async Task ValidateAsync_ARuleOnAnAnswerThatIsNoChoice_IsFine(ConditionOperator comparison, string value)
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[0].Questions[1].Choices = [new SurveyChoice { Id = "c1", Value = "1", Text = "Poor" }];
+        definition.Pages[1].Visibility = RuntimeSurveys.ShowWhen("q2", comparison, value);
+
+        Assert.DoesNotContain("rule-choice-operator", await WarningsAsync(definition));
+        Assert.DoesNotContain("unknown-rule-choice", await CodesAsync(definition));
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task ValidateAsync_AnEndingNobodyReaches_IsAWarning(bool branch, bool condition, bool warning)
+    {
+        // Arrange: a screened-out ending is reached from a branch, or by a condition of its own.
+        var definition = AuthoringDefinitions.TwoPages();
+        var ending = new SurveyEnding { Id = "e2", Name = "screened", Title = "Thank you for your time" };
+        definition.Endings.Add(ending);
+        var rule = RuntimeSurveys.ShowWhen("q1", ConditionOperator.Is, "red");
+
+        if (branch)
+        {
+            definition.Pages[0].Branches.Add(new SurveyBranch { Id = "b1", Rule = rule.Rule, TargetKind = BranchTargetKind.Ending, TargetId = "e2" });
+        }
+
+        if (condition)
+        {
+            ending.Condition = rule;
+        }
+
+        // Act & Assert
+        Assert.Equal(warning, (await WarningsAsync(definition)).Contains("ending-unreachable"));
     }
 
     [Fact]
@@ -279,6 +357,26 @@ public sealed partial class SurveyDefinitionValidatorTests
         definition.Pages[0].Questions[0].Scoring.CorrectChoiceIds = ["purple"];
 
         Assert.Contains("unknown-key-choice", await CodesAsync(definition));
+    }
+
+    [Theory]
+    [InlineData("Coffee comes from a [[bean|seed]].", false)]
+    [InlineData("Coffee comes from a bean.", true)]
+    public async Task ValidateAsync_AQuestionWithBlanks_HasItsRightAnswersInItsText(string text, bool warned)
+    {
+        // Arrange
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Scoring.Enabled = true;
+        definition.Pages[0].Questions.Add(new SurveyQuestion { Id = "q-blanks", Name = "blanks", ControlType = SurveyControlNames.FillInBlanks, Title = "Fill in", Settings = new JsonObject { ["Text"] = text } });
+        using var services = ControlsTestServices.Build();
+        using var scope = services.CreateScope();
+        var validator = new SurveyDefinitionValidator(ControlsTestServices.Registry(scope.ServiceProvider), [], new NullSurveyFormulaValidator(), new AuthoringLocalizer<SurveyDefinitionValidator>());
+
+        // Act
+        var context = await validator.ValidateAsync(null, definition, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(warned, context.Messages.Any(message => message.Code == "no-key" && message.QuestionId == "q-blanks"));
     }
 
     [Fact]

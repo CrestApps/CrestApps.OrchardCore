@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Banking.AchOrigination;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -43,7 +44,7 @@ internal sealed class UnconfirmedAchFileNotifier
 
         if (!string.IsNullOrEmpty(userId) && ShellScope.Current is not null)
         {
-            ShellScope.AddDeferredTask(scope => SendAsync(scope.ServiceProvider, S, fileId, fileName, pipeline, userId, reason));
+            DeferredWork.AddEvenWhenUndone("unconfirmed_ach_file", scope => SendAsync(scope.ServiceProvider, S, fileId, fileName, pipeline, userId, reason));
         }
     }
 
@@ -61,7 +62,7 @@ internal sealed class UnconfirmedAchFileNotifier
 
         if (!string.IsNullOrEmpty(userId) && ShellScope.Current is not null)
         {
-            ShellScope.AddDeferredTask(scope => SendAsync(scope.ServiceProvider, S, fileId, fileName, pipeline, userId, null, isDelivered: false));
+            DeferredWork.AddEvenWhenUndone("unconfirmed_ach_file", scope => SendAsync(scope.ServiceProvider, S, fileId, fileName, pipeline, userId, null, isDelivered: false));
         }
     }
 

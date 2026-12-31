@@ -48,7 +48,7 @@ They are set by the **Set Conversation Variables** task, by a starting handler, 
 
 The template values are `Variables`, `Conversation` (an `AIConversationTemplateModel`), `Session`, `Profile`, `Contact` and each entry of `Values`.
 
-`IAIProfileTextRenderer` renders the instructions, and the opening message and prompt template of a profile too. It allows the standard Liquid filters and `date`, `format_date`, `local`, `utc` and `t`. Orchard Core's other filters, such as `users_by_name` and `query`, are not available: a person who may edit profiles would otherwise read records they have no permission for. Instructions that use another filter, or don't parse, are used as written and the reason is logged.
+`IAIProfileTextRenderer` renders the instructions, and the opening message and prompt template of a profile too. It allows the standard Liquid filters and `date`, `format_date`, `local`, `utc` and `t`. No model knows what day it is, so instructions that depend on it say it: `Today is {{ "now" | date: "%A, %Y-%m-%d" }}.` uses the site's clock and the reader's time zone. Write the month as a number: `%B` gives the month of the culture's own calendar, which is a Hijri month for Arabic (Saudi Arabia). Orchard Core's other filters, such as `users_by_name` and `query`, are not available: a person who may edit profiles would otherwise read records they have no permission for. Instructions that use another filter, or don't parse, are used as written and the reason is logged.
 
 ## Tools on automated conversations
 

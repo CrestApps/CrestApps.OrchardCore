@@ -43,7 +43,7 @@ In the page editor, under **Branches**, select **Add branch**, set the rule (and
 
 <YouTube video="surveys-settings-and-endings" title="Video of the endings of a survey" start={229} end={289} />
 
-In **Survey settings** → **Endings**, each ending has a **Title**, a **Code**, a **Message**, an optional **Redirect to**, an **Outcome** (**Completed** or **Screened out**) and **Use this ending when**. **Add ending** adds another. After the last page, the first ending whose rule holds is used, else the **Default ending**: the round button in front of an ending marks it.
+In **Survey settings** → **Endings**, each ending has a **Title**, a **Code**, a **Message**, an optional **Redirect to**, an **Outcome** (**Completed** or **Screened out**) and **Use this ending when**. **Add ending** adds another. A **Screened out** ending is for people the survey does not look for: send them to it with a branch on the page that asks. After the last page, the first ending whose rule holds is used, else the **Default ending**: the round button in front of an ending marks it.
 
 ## Variables and quotas
 
@@ -65,4 +65,4 @@ A page's **Question order** can be **Shuffled (pinned questions keep their place
 
 <YouTube video="surveys-logic" title="Video of the Logic Overview" start={293} end={329} />
 
-Select **Logic** in the survey's menu to open **Logic overview**, which reads the rules of the draft in plain words, with the **Problems to fix before publishing**.
+Select **Logic** in the survey's menu to open **Logic overview**, which reads the rules of the draft in plain words, with the **Problems to fix before publishing**. It also says how respondents reach each ending, and names an ending nobody reaches.

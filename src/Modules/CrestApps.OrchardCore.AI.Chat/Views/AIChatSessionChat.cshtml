@@ -153,7 +153,7 @@
             }
 
             <div id="@placeholderHtmlId" class="text-center p-3 @((sessionPrompts.Count > 0 || addInitialPrompt) ? "d-none" : string.Empty)">
-                <h1 class="mb-3">
+                <h2 class="h1 mb-3">
                     @if (isReadOnly)
                     {
                         @T["This conversation has no messages."]
@@ -162,7 +162,7 @@
                     {
                         @(addInitialPrompt || string.IsNullOrEmpty(Model.Profile?.WelcomeMessage) ? T["What do you want to know?"] : Model.Profile?.WelcomeMessage)
                     }
-                </h1>
+                </h2>
             </div>
 
             <div id="@chatAppHtmlId"></div>
@@ -349,8 +349,14 @@
     .ai-chat-panel {
         border-radius: var(--ta-radius, var(--bs-border-radius));
     }
+    /* The panel around the message box shows its focus, on the inside because the page clips what is outside. The outline
+       is for high contrast modes, which draw no shadows. */
+    .ai-chat-prompt-container:has(.chat-user-prompt-input:focus) {
+        box-shadow: inset 0 0 0 2px var(--bs-primary);
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;
+        outline: 2px solid transparent;
     }
 </style>

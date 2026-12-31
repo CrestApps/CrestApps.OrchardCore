@@ -147,6 +147,8 @@ A site with every feature on has all 57 agents, more than one profile should car
 | Contact center assistant | `CrmAgent`, `OmnichannelSetupAgent`, `MessagingAgent`, `ContactCenterSetupAgent`, `ContactCenterSupervisorAgent`, `TelephonyAgent`, `WorkforcePlanningAgent`, `StaffAgent`, `SkillsAgent`, `ReportsAgent` | 10 |
 | Operations assistant | `CalendarAgent`, `CalendarAdminAgent`, `FieldServiceAgent`, `FieldServiceSetupAgent`, `WorkforceSchedulingAgent`, `TimeOffAgent`, `TimeAndAttendanceAgent`, `WorkforceSetupAgent`, `StaffAgent`, `SkillsAgent`, `PlacesAgent`, `ReportsAgent` | 12 |
 
+The first ready-made assistant is the **Office assistant** profile template of the **AI.Agent** module (04-P0-10 of [the office work plan](../../big-bets/04-ai-does-office-work.md)). It carries the agents for a business's daily work and no direct tools, because it is what the office evaluation measures.
+
 Each assistant also gets the direct tools above, which keeps every preset under 25 entries. How the widget reaches more than one assistant is decision D2 in the README; the three options are one assistant with every agent (relying on the orchestrator's scoping, to be measured by test R3 in [03-testing.md](03-testing.md)), the widget choosing the assistant from the admin section the user is in (the page context is already sent with each message), or a switch in the widget.
 
 Options that would shrink the roster further, not applied here because each agent was sized against the 25-tool limit: `TimeOffAgent` into `WorkforceSchedulingAgent`, `PointOfSaleAgent` into `StoreSetupAgent`, `ContentTransferAgent` into `DeploymentAgent`, `WebhooksAgent` into `AIIntegrationsAgent`, `SkillsAgent` into `StaffAgent`. Each needs two or three tools folded or dropped first.

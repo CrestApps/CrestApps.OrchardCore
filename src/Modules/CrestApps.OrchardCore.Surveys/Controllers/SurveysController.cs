@@ -539,8 +539,8 @@ public sealed class SurveysController : Controller
             if (page.Visibility is { Mode: not VisibilityMode.Always } visibility)
             {
                 logic.Lines.Add(visibility.Mode == VisibilityMode.ShowWhen
-                    ? S["The page shows when {0}.", describer.Describe(visibility.Rule)]
-                    : S["The page hides when {0}.", describer.Describe(visibility.Rule)]);
+                    ? S["The page shows when {0}.", describer.Describe(visibility.Rule, visibility.Formula)]
+                    : S["The page hides when {0}.", describer.Describe(visibility.Rule, visibility.Formula)]);
             }
 
             foreach (var question in page.Questions.Where(question => question.Visibility is { Mode: not VisibilityMode.Always }))
@@ -548,8 +548,8 @@ public sealed class SurveysController : Controller
                 var title = string.IsNullOrWhiteSpace(question.Title) ? question.Name : question.Title;
 
                 logic.Lines.Add(question.Visibility.Mode == VisibilityMode.ShowWhen
-                    ? S["“{0}” shows when {1}.", title, describer.Describe(question.Visibility.Rule)]
-                    : S["“{0}” hides when {1}.", title, describer.Describe(question.Visibility.Rule)]);
+                    ? S["“{0}” shows when {1}.", title, describer.Describe(question.Visibility.Rule, question.Visibility.Formula)]
+                    : S["“{0}” hides when {1}.", title, describer.Describe(question.Visibility.Rule, question.Visibility.Formula)]);
             }
 
             foreach (var branch in page.Branches)
@@ -558,7 +558,7 @@ public sealed class SurveysController : Controller
                     ? definition.Endings.FirstOrDefault(ending => ending.Id == branch.TargetId)?.Title ?? S["an ending"]
                     : definition.Pages.FirstOrDefault(other => other.Id == branch.TargetId)?.Title ?? S["a later page"];
 
-                logic.Lines.Add(S["When {0}, the survey goes to {1}.", describer.Describe(branch.Rule), target]);
+                logic.Lines.Add(S["When {0}, the survey goes to {1}.", describer.Describe(branch.Rule, branch.Formula), target]);
             }
 
             if (logic.Lines.Count == 0)
@@ -571,11 +571,7 @@ public sealed class SurveysController : Controller
 
         foreach (var ending in definition.Endings)
         {
-            var title = string.IsNullOrWhiteSpace(ending.Title) ? ending.Name : ending.Title;
-
-            model.Endings.Add(ending.IsDefault
-                ? S["“{0}” is the default ending.", title]
-                : S["“{0}” ends the survey when {1}.", title, describer.Describe(ending.Condition?.Rule)]);
+            model.Endings.Add(describer.Describe(ending));
         }
 
         model.Problems = (await _validator.ValidateAsync(survey, definition, HttpContext.RequestAborted)).Messages;

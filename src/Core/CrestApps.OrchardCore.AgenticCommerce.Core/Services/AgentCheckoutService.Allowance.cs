@@ -36,7 +36,7 @@ public sealed partial class AgentCheckoutService
             }
         }
 
-        await ReleaseAsync(checkout, await GetSessionAsync(checkout, cancellationToken), cancellationToken);
+        await ReleaseAsync(checkout, await GetSessionAsync(checkout, cancellationToken), messages: [], cancellationToken);
 
         return allowance.IsBusy
             ? AgentCheckoutResult.Fail(AgentCheckoutFailure.Busy, S["Another checkout is being opened for this platform. Try again in a moment."])

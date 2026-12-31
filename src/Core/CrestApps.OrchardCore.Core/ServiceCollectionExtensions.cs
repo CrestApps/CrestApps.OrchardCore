@@ -4,8 +4,10 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
+using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.SourceAccess;
+using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Modules;
@@ -53,6 +55,26 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddSensitiveValueProtector(this IServiceCollection services)
     {
         services.TryAddSingleton<ISensitiveValueProtector, DataProtectionSensitiveValueProtector>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the <see cref="IRedactorProvider"/> a feature erases personal data from its logs with, such as the phone
+    /// numbers and e-mail addresses classified with <see cref="LogDataClassifications.AddressSet"/>. Services ask for it
+    /// with the key <see cref="LogDataClassifications.RedactorProviderKey"/>.
+    /// </summary>
+    /// <remarks>
+    /// Used instead of <c>AddRedaction</c>, which also adds its redactors to the tenant's list of <see cref="Redactor"/>
+    /// services. Orchard Core's Users Audit Trail fills that list with redactors of its own and keys it by type name, so a
+    /// second one of a type fails its settings page and loses the events of created and updated users. The provider has a
+    /// key because the tenant's own <see cref="IRedactorProvider"/> belongs to whoever registers it first, and may erase
+    /// nothing.
+    /// </remarks>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddLogRedaction(this IServiceCollection services)
+    {
+        services.TryAddKeyedSingleton<IRedactorProvider, LogRedactorProvider>(LogDataClassifications.RedactorProviderKey);
 
         return services;
     }

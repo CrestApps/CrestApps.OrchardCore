@@ -1,13 +1,15 @@
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Transactions.Models;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
 /// Setting aside the payment attempts a checkout no longer needs: one begun for another total, one begun for an
-/// obligation the invoice no longer has, and one begun with another payment method.
+/// obligation the invoice no longer has, one begun with another payment method, and those of a checkout that is canceled.
 /// </summary>
 public sealed partial class DefaultCheckoutEngine
 {
@@ -227,6 +229,9 @@ public sealed partial class DefaultCheckoutEngine
     // is ever kept for a checkout that ended.
     private async Task ReleaseEndedAsync(CheckoutSession session, CancellationToken cancellationToken)
     {
+        // The caller can have read a payment while it was open that succeeded since and was listed for a refund.
+        await ReloadPaymentsAsync(session.SessionId, cancellationToken);
+
         var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
 
         if (attempts?.Any(attempt => attempt.IsOpen()) != true)
@@ -234,8 +239,7 @@ public sealed partial class DefaultCheckoutEngine
             return;
         }
 
-        await CancelAttemptsAsync(session, "The checkout ended before the payment was confirmed.", voidOnly: false, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        await CancelAndSaveAttemptsAsync(session, "The checkout ended before the payment was confirmed.", cancellationToken);
     }
 
     // Cancels what the customer began and didn't pay, and says whether nothing is left open. Nothing is touched when money
@@ -320,6 +324,122 @@ public sealed partial class DefaultCheckoutEngine
         }
 
         return allClosed;
+    }
+
+    // What keeps a checkout from being canceled.
+    private enum CancelRule
+    {
+        // Nothing does.
+        Always,
+
+        // Money that was taken, or that the provider doesn't confirm can't be.
+        UnlessPaid,
+
+        // That too, and a payment whose provider was turned off.
+        WhenNothingCanBePaid,
+    }
+
+    private async Task<bool> MayCancelAsync(CheckoutSession session, string reason, CancelRule rule, CancellationToken cancellationToken)
+        => rule switch
+        {
+            CancelRule.UnlessPaid => await TryVoidUnlessPaidAsync(session, reason, cancellationToken),
+            CancelRule.WhenNothingCanBePaid => await TryVoidAttemptsAsync(session, reason, cancellationToken),
+            _ => true,
+        };
+
+    // Only the provider knows of a payment the buyer just made, and it refuses to void one that was taken or is on its way. A
+    // payment whose provider was turned off can't be asked about, and isn't waited for.
+    private async Task<bool> TryVoidUnlessPaidAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
+        => await TryVoidAttemptsAsync(session, reason, cancellationToken) ||
+            (await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken) ?? []).All(attempt =>
+                attempt.State != PaymentAttemptState.Succeeded &&
+                !attempt.IsInFlight() &&
+                (!attempt.IsOpen() || _providerResolver.GetProvider(attempt.ProviderKey) is null));
+
+    // Reads the checkout as it is stored, with the session's lock held. What the caller read before waiting for the lock is
+    // forgotten first, since YesSql answers with that copy: a checkout that completed meanwhile would be canceled and its
+    // payment listed for a refund, and one that was canceled would be completed.
+    private async Task<CheckoutSession> ReadStoredAsync(string sessionId, bool withPayments, CancellationToken cancellationToken)
+    {
+        if (await _sessionStore.GetAsync(sessionId, cancellationToken) is not { } known)
+        {
+            return null;
+        }
+
+        if (withPayments)
+        {
+            await ReloadPaymentsAsync(sessionId, cancellationToken);
+        }
+
+        _session.Detach(known);
+
+        return await _sessionStore.GetAsync(sessionId, cancellationToken);
+    }
+
+    private async Task ReloadPaymentsAsync(string sessionId, CancellationToken cancellationToken)
+    {
+        foreach (var attempt in await _attemptStore.GetBySessionAsync(sessionId, cancellationToken) ?? [])
+        {
+            await _attemptStore.ReloadAsync(attempt.ItemId, cancellationToken);
+        }
+    }
+
+    // Ends the checkout. A payment that succeeded is left as it is, and nothing looks at a canceled checkout again, so what
+    // the handlers record about it is committed with the cancellation: one that fails keeps the checkout from being canceled.
+    private async Task EndAsCanceledAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
+    {
+        var canceling = new CheckoutFlowCancelingContext(new CheckoutFlow(session), reason);
+
+        try
+        {
+            foreach (var handler in _handlers)
+            {
+                await handler.CancelingAsync(canceling, cancellationToken);
+            }
+        }
+        catch
+        {
+            // What a handler wrote before this one failed isn't saved with whatever the caller saves next.
+            await _session.CancelAsync();
+
+            throw;
+        }
+
+        session.Status = CheckoutSessionStatus.Canceled;
+        session.ModifiedUtc = _clock.UtcNow;
+
+        await _sessionStore.SaveAsync(session, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
+    }
+
+    // Cancels the payments still open of a checkout that is canceled, after everything else: a provider can take long, fail or
+    // commit on its own. It has a unit of work of its own, since a payment that changes at the same moment leaves a session that
+    // saves nothing any more, and whoever canceled the checkout goes on with theirs. That one just committed and holds no copy of
+    // the payments, so they aren't read in it here either. The sweep cancels what stays open.
+    private async Task CancelOpenPaymentsAsync(CheckoutSession session, string reason)
+    {
+        try
+        {
+            if (ShellScope.Current is null)
+            {
+                await CancelAndSaveAttemptsAsync(session, reason, CancellationToken.None);
+
+                return;
+            }
+
+            await ShellScope.UsingChildScopeAsync(scope => ActivatorUtilities.CreateInstance<DefaultCheckoutEngine>(scope.ServiceProvider)
+                .CancelAndSaveAttemptsAsync(session, reason, CancellationToken.None));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The open payments of canceled checkout '{SessionId}' couldn't be canceled right away; the sweep will finish it.", session.SessionId);
+        }
+    }
+
+    private async Task CancelAndSaveAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
+    {
+        await CancelAttemptsAsync(session, reason, voidOnly: false, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken);
     }
 
     private async Task SupersedeAsync(PaymentAttempt attempt, CancellationToken cancellationToken)
