@@ -155,8 +155,8 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
 
         await using (locker)
         {
-            // The tool calls of a chat message share one session, which returned the shipment as an earlier call read it.
-            // It is let go of and read again, so a label bought since is seen.
+            // The session returns the shipment as it was read before the lock. It is let go of and read again, so a label bought
+            // since is seen.
             services.GetRequiredService<ISession>().Detach(shipment, ShippingConstants.CollectionName);
             (shipment, error) = await FindShipmentAsync(services, arguments, cancellationToken);
 
@@ -257,8 +257,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             labelUrl = label.LabelUrl,
             shipmentShipped = outcome == ShipmentLabelOutcome.Shipped,
 
-            // The tool calls of a chat message share one session, and one whose commit failed saves nothing more, so what has
-            // to be done now is left to the next message.
+            // What has to be done now is left to the next message, once the shipment was read again.
             message = outcome switch
             {
                 ShipmentLabelOutcome.NotSaved => $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; read the shipment again with getOrderFulfillment and enter it with shipShipment in your next message. Do not buy another label.",

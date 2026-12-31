@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Core.Signatures;
 using CrestApps.OrchardCore.Webhooks.Models;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
@@ -19,6 +20,7 @@ namespace CrestApps.OrchardCore.Shipping.Services;
 public sealed class EasyPostTrackingUpdater
 {
     private const int MaxEvents = 50;
+    private const string DeliveredStatus = "Delivered";
     private const string SignaturePrefix = "hmac-sha256-hex=";
 
     // EasyPost signs the body with HMAC-SHA256, sent as "hmac-sha256-hex=<lowercase hex>".
@@ -29,6 +31,8 @@ public sealed class EasyPostTrackingUpdater
     private readonly IClock _clock;
     private readonly ISession _session;
     private readonly IDistributedLock _distributedLock;
+    private readonly ShipmentSaver _saver;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EasyPostTrackingUpdater"/> class.
@@ -38,18 +42,24 @@ public sealed class EasyPostTrackingUpdater
     /// <param name="clock">The clock.</param>
     /// <param name="session">The session an update is committed with.</param>
     /// <param name="distributedLock">The lock a shipment's label is bought under.</param>
+    /// <param name="saver">Saves the shipments that were delivered.</param>
+    /// <param name="logger">The logger.</param>
     public EasyPostTrackingUpdater(
         IShipmentStore shipments,
         IShipmentService shipmentService,
         IClock clock,
         ISession session,
-        IDistributedLock distributedLock)
+        IDistributedLock distributedLock,
+        ShipmentSaver saver,
+        ILogger<EasyPostTrackingUpdater> logger)
     {
         _shipments = shipments;
         _shipmentService = shipmentService;
         _clock = clock;
         _session = session;
         _distributedLock = distributedLock;
+        _saver = saver;
+        _logger = logger;
     }
 
     /// <summary>
@@ -72,7 +82,7 @@ public sealed class EasyPostTrackingUpdater
     }
 
     /// <summary>
-    /// Applies a tracker update and commits it.
+    /// Applies a tracker update and commits it, then delivers a shipment whose parcel arrived.
     /// </summary>
     /// <remarks>
     /// EasyPost sends the first update as soon as it sells a label, and the label's tracking number is saved before its
@@ -80,7 +90,8 @@ public sealed class EasyPostTrackingUpdater
     /// </remarks>
     /// <param name="update">The update.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns><see langword="false"/> when the shipment is still being shipped and the update has to be sent again.</returns>
+    /// <returns><see langword="false"/> when the shipment is still being shipped, or couldn't be delivered, and the update has to be sent
+    /// again.</returns>
     public async Task<bool> TryApplyAndSaveAsync(JsonObject update, CancellationToken cancellationToken = default)
     {
         if (GetTrackingNumber(update) is not { } trackingNumber || await _shipments.FindByTrackingNumberAsync(trackingNumber, cancellationToken) is not { } shipment)
@@ -104,13 +115,53 @@ public sealed class EasyPostTrackingUpdater
             {
                 await _session.SaveChangesAsync(cancellationToken);
             }
+
+            return await TryDeliverAsync(trackingNumber);
+        }
+    }
+
+    // Delivers a shipment whose parcel arrived. Its tracking is saved already, so a shipment handler that fails doesn't lose
+    // what the carrier said, and the update sent again tries this again. From here on nothing stops for an aborted request: the
+    // buyer may be emailed.
+    private async Task<bool> TryDeliverAsync(string trackingNumber)
+    {
+        // Read again: the commit detached the copy the tracking was saved with.
+        var shipment = await _shipments.FindByTrackingNumberAsync(trackingNumber, CancellationToken.None);
+
+        if (shipment?.TrackingStatus != DeliveredStatus || shipment.Status is not (ShipmentStatus.Pending or ShipmentStatus.Shipped))
+        {
+            return true;
         }
 
-        return true;
+        try
+        {
+            // A parcel that arrived has left, though nobody marked its shipment shipped, such as one whose shipping failed after
+            // its label was bought. No later update would tell that it arrived.
+            if (shipment.Status == ShipmentStatus.Pending)
+            {
+                await _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None);
+            }
+
+            if (shipment.Status == ShipmentStatus.Shipped)
+            {
+                await _shipmentService.DeliverAsync(shipment, CancellationToken.None);
+            }
+
+            return await _saver.TrySaveAsync(shipment);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The carrier delivered the parcel of shipment '{ShipmentId}', but marking the shipment delivered stopped with an error.", shipment.ItemId);
+
+            await _session.ResetAsync();
+            await _saver.KeepShippedEmailAsync(shipment);
+
+            return false;
+        }
     }
 
     /// <summary>
-    /// Applies a tracker update. Returns whether a shipment was found for it.
+    /// Records what a tracker update says on its shipment. Returns whether it said anything new.
     /// </summary>
     public async Task<bool> ApplyAsync(JsonObject update, CancellationToken cancellationToken = default)
     {
@@ -157,24 +208,7 @@ public sealed class EasyPostTrackingUpdater
 
         shipment.ModifiedUtc = _clock.UtcNow;
 
-        var delivered = status == "delivered";
-
-        // A parcel that arrived has left, though nobody marked its shipment shipped, such as one whose shipping failed after
-        // its label was bought. No later update would tell that it arrived.
-        if (delivered && shipment.Status == ShipmentStatus.Pending)
-        {
-            await _shipmentService.ShipAsync(shipment, details: null, cancellationToken);
-        }
-
-        // Delivered moves the shipment on, which saves it; anything else just records where it is.
-        if (delivered && shipment.Status == ShipmentStatus.Shipped)
-        {
-            await _shipmentService.DeliverAsync(shipment, cancellationToken);
-        }
-        else
-        {
-            await _shipments.UpdateAsync(shipment, cancellationToken);
-        }
+        await _shipments.UpdateAsync(shipment, cancellationToken);
 
         return true;
     }

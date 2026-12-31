@@ -163,6 +163,11 @@ public sealed class ShipmentLabelRecorder
                 return ShipmentLabelOutcome.NotSaved;
             }
 
+            if (shipment.Status != ShipmentStatus.Pending)
+            {
+                return ShipmentLabelOutcome.AlreadyLeft;
+            }
+
             var result = await _shipmentService.ShipAsync(shipment, new ShipmentDetails(label.Carrier, label.TrackingNumber, label.TrackingUrl, shipment.Note), CancellationToken.None);
 
             if (!result.Succeeded)

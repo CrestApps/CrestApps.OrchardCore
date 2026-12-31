@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
@@ -51,7 +52,19 @@ internal abstract class ShippingAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        return await InvokeAsync(arguments, services, caller, cancellationToken);
+        if (ShellScope.Current is null)
+        {
+            return await InvokeAsync(arguments, services, caller, cancellationToken);
+        }
+
+        // The tool calls of a chat message share one scope. YesSql cancels a session whose commit failed, which then drops every
+        // save without a word, so each call has a session of its own: a label isn't paid for and lost because an earlier call,
+        // of any module, collided with another change.
+        object result = null;
+
+        await ShellScope.UsingChildScopeAsync(async scope => result = await InvokeAsync(arguments, scope.ServiceProvider, caller, cancellationToken));
+
+        return result;
     }
 
     /// <summary>

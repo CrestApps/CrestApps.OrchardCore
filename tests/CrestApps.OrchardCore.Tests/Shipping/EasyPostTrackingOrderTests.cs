@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
@@ -84,38 +85,7 @@ public sealed class EasyPostTrackingOrderTests
         Assert.Equal("In transit", Assert.Single(shipment.TrackingEvents).Message);
     }
 
-    /// <summary>
-    /// A label was bought, its shipment couldn't be marked shipped, and nobody did it by hand. The carrier's last word is that
-    /// the parcel arrived, and the shipment stayed on its way for good once it was marked shipped.
-    /// </summary>
-    [Fact]
-    public async Task ApplyAsync_AParcelDeliveredBeforeItsShipmentWasMarkedShipped_IsShippedAndDelivered()
-    {
-        // Arrange
-        var shipment = new Shipment { ItemId = "s1", TrackingNumber = "9400", Status = ShipmentStatus.Pending };
-        var steps = new List<ShipmentStatus>();
-        var service = new Mock<IShipmentService>();
-        service.Setup(value => value.ShipAsync(shipment, null, It.IsAny<CancellationToken>())).Returns(() => MoveAsync(ShipmentStatus.Shipped));
-        service.Setup(value => value.DeliverAsync(shipment, It.IsAny<CancellationToken>())).Returns(() => MoveAsync(ShipmentStatus.Delivered));
-
-        // Act
-        var applied = await CreateUpdater(shipment, service: service.Object).ApplyAsync(JsonNode.Parse(Delivered) as JsonObject, TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.True(applied);
-        Assert.Equal([ShipmentStatus.Shipped, ShipmentStatus.Delivered], steps);
-        Assert.Equal("Delivered", shipment.TrackingStatus);
-
-        Task<ShipmentResult> MoveAsync(ShipmentStatus status)
-        {
-            shipment.Status = status;
-            steps.Add(status);
-
-            return Task.FromResult(ShipmentResult.Success(shipment));
-        }
-    }
-
-    private static EasyPostTrackingUpdater CreateUpdater(Shipment shipment, Mock<IShipmentStore> store = null, IShipmentService service = null)
+    private static EasyPostTrackingUpdater CreateUpdater(Shipment shipment, Mock<IShipmentStore> store = null)
     {
         store ??= new Mock<IShipmentStore>();
         store.Setup(value => value.FindByTrackingNumberAsync("9400", It.IsAny<CancellationToken>())).ReturnsAsync(shipment);
@@ -123,6 +93,15 @@ public sealed class EasyPostTrackingOrderTests
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
 
-        return new EasyPostTrackingUpdater(store.Object, service ?? Mock.Of<IShipmentService>(), clock.Object, Mock.Of<global::YesSql.ISession>(), Mock.Of<IDistributedLock>());
+        var session = Mock.Of<global::YesSql.ISession>();
+
+        return new EasyPostTrackingUpdater(
+            store.Object,
+            Mock.Of<IShipmentService>(),
+            clock.Object,
+            session,
+            Mock.Of<IDistributedLock>(),
+            new ShipmentSaver(session, Mock.Of<global::YesSql.IStore>(), NullLogger<ShipmentSaver>.Instance),
+            NullLogger<EasyPostTrackingUpdater>.Instance);
     }
 }

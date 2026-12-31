@@ -34,8 +34,9 @@ internal static class ShipmentLabels
 
     /// <summary>
     /// Gets what to ship a waiting shipment with, for a caller that may leave out what doesn't change: the tracking given or,
-    /// when none is, the shipment's own, such as its label's. A carrier or a number given alone is never joined with the
-    /// other one the shipment has, which belongs to another parcel.
+    /// when none is, the shipment's own. A carrier or a number given alone is joined with the other one the shipment has only
+    /// when it is the shipment's own too; otherwise it is another parcel's. A label's tracking is replaced only by another
+    /// tracking number.
     /// </summary>
     /// <param name="shipment">The waiting shipment.</param>
     /// <param name="carrier">The carrier given, if any.</param>
@@ -47,7 +48,12 @@ internal static class ShipmentLabels
     {
         ArgumentNullException.ThrowIfNull(shipment);
 
-        return string.IsNullOrWhiteSpace(carrier) && string.IsNullOrWhiteSpace(trackingNumber)
+        var sameCarrier = string.IsNullOrWhiteSpace(carrier) || string.Equals(carrier.Trim(), shipment.Carrier, StringComparison.OrdinalIgnoreCase);
+        var sameParcel = string.IsNullOrWhiteSpace(trackingNumber)
+            ? sameCarrier || !string.IsNullOrEmpty(shipment.LabelUrl)
+            : sameCarrier && string.Equals(trackingNumber.Trim(), shipment.TrackingNumber, StringComparison.OrdinalIgnoreCase);
+
+        return sameParcel
             ? new ShipmentDetails(shipment.Carrier, shipment.TrackingNumber, trackingUrl, note ?? shipment.Note)
             : new ShipmentDetails(carrier, trackingNumber, trackingUrl, note ?? shipment.Note);
     }

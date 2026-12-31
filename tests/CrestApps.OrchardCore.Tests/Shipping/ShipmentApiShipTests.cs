@@ -19,14 +19,18 @@ namespace CrestApps.OrchardCore.Tests.Shipping;
 public sealed class ShipmentApiShipTests
 {
     [Theory]
-    [InlineData(null, null, "USPS", "94001")]
-    [InlineData("UPS", "1Z999", "UPS", "1Z999")]
-    [InlineData(null, "1Z999", null, "1Z999")]
-    [InlineData("UPS", null, "UPS", null)]
-    public async Task ShipAsync_KeepsTheTrackingTheShipmentHas_UnlessItIsGiven(string carrier, string number, string expectedCarrier, string expectedNumber)
+    [InlineData(false, null, null, "USPS", "94001")]
+    [InlineData(false, "UPS", "1Z999", "UPS", "1Z999")]
+    [InlineData(false, null, "1Z999", null, "1Z999")]
+    [InlineData(false, "UPS", null, "UPS", null)]
+    [InlineData(false, "usps", null, "USPS", "94001")]
+    [InlineData(false, null, "94001", "USPS", "94001")]
+    [InlineData(true, "UPS", null, "USPS", "94001")]
+    [InlineData(true, null, "1Z999", null, "1Z999")]
+    public async Task ShipAsync_KeepsTheTrackingTheShipmentHas_UnlessItIsGiven(bool label, string carrier, string number, string expectedCarrier, string expectedNumber)
     {
         // Arrange
-        var shipment = new Shipment { ItemId = "shipment-1", OrderId = "order-1", Number = 1, Carrier = "USPS", TrackingNumber = "94001", Note = "Fragile" };
+        var shipment = new Shipment { ItemId = "shipment-1", OrderId = "order-1", Number = 1, Carrier = "USPS", TrackingNumber = "94001", Note = "Fragile", LabelUrl = label ? "https://labels.example.com/1.pdf" : null };
         var shipments = new Mock<IShipmentStore>();
         shipments.Setup(store => store.FindByIdAsync("shipment-1", It.IsAny<CancellationToken>())).ReturnsAsync(shipment);
         ShipmentDetails details = null;

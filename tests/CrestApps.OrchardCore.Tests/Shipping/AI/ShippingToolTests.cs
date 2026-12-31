@@ -16,10 +16,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Entities;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
+using YesSql;
 using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Shipping.AI;
@@ -120,6 +124,64 @@ public sealed class ShippingToolTests
         // Assert
         Assert.StartsWith("Nothing was done: shipment 1 has a label that was paid for", result, StringComparison.Ordinal);
         Assert.Empty(_shipmentService.Invocations);
+    }
+
+    /// <summary>
+    /// A chat message makes its tool calls in one scope. YesSql cancels a session whose commit failed and then drops every save
+    /// without a word, so a call after one that collided said that it was done, and nothing was saved.
+    /// </summary>
+    [Fact]
+    public async Task ACallAfterOneThatCollided_IsReallySaved()
+    {
+        // Arrange: the first session's commit fails, and it saves nothing after that.
+        var sessions = 0;
+        var saved = 0;
+
+        _shipment.Status = ShipmentStatus.Shipped;
+        _shipmentService.Setup(service => service.DeliverAsync(_shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(_shipment));
+
+        ShellContext shell = null;
+        var shells = new Mock<IShellHost>();
+        shells.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
+
+        await using var provider = Build(configure: services => services.AddSingleton(shells.Object).AddScoped(_ =>
+        {
+            var collides = Interlocked.Increment(ref sessions) == 1;
+            var canceled = false;
+            var session = new Mock<YesSqlSession>();
+            session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(() =>
+            {
+                if (collides && !canceled)
+                {
+                    canceled = true;
+
+                    return Task.FromException(new ConcurrencyException(new Document()));
+                }
+
+                saved += canceled ? 0 : 1;
+
+                return Task.CompletedTask;
+            });
+
+            return session.Object;
+        }));
+        shell = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = provider, IsActivated = true };
+
+        var arguments = new Dictionary<string, object> { ["shipmentId"] = "shipment-1", ["status"] = "delivered" };
+        string first = null;
+        string second = null;
+
+        // Act
+        await new ShellScope(shell).UsingAsync(async scope =>
+        {
+            first = await InvokeAsync(UpdateShipmentStatusTool.TheName, scope.ServiceProvider, new(arguments));
+            second = await InvokeAsync(UpdateShipmentStatusTool.TheName, scope.ServiceProvider, new(arguments));
+        }, activateShell: false);
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", first, StringComparison.Ordinal);
+        Assert.Contains("Shipment 1 was delivered.", second, StringComparison.Ordinal);
+        Assert.Equal(1, saved);
     }
 
     [Fact]
@@ -360,14 +422,14 @@ public sealed class ShippingToolTests
             ["idempotencyKey"] = key ?? $"label-{quoteId}-{amount}",
         };
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, Action<IServiceCollection> configure = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
         services.AddSingleton(_shipments.Object);
         services.AddSingleton(_shipmentService.Object);
         services.AddSingleton(Mock.Of<global::YesSql.IStore>());
-        services.AddSingleton<ShipmentSaver>();
+        services.AddScoped<ShipmentSaver>();
         services.AddSingleton<ShipmentLabelRecorder>();
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
@@ -377,6 +439,7 @@ public sealed class ShippingToolTests
         services.AddSingleton(new SignedTokenService(new EphemeralDataProtectionProvider(), Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 16, 0, 0, 0, DateTimeKind.Utc))));
         services.AddSingleton(CreateSiteService());
         services.AddSingleton<IDistributedCache>(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())));
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

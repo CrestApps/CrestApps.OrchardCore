@@ -434,6 +434,83 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         Assert.Equal(ShipmentStatus.Shipped, (await new ShipmentStore(check).FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken)).Status);
     }
 
+    /// <summary>
+    /// A label was bought, its shipment couldn't be marked shipped, and nobody did it by hand. When the carrier delivers the
+    /// parcel, the shipment is shipped and delivered. While a shipment handler still fails, what the carrier said and that the
+    /// buyer was emailed are kept, and the update EasyPost sends again finishes it.
+    /// </summary>
+    /// <param name="commitFails">Whether the first try fails when it is committed rather than in a handler.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AParcelDeliveredBeforeItsShipmentWasMarkedShipped_IsShippedAndDelivered_OnceNothingFails(bool commitFails)
+    {
+        // Arrange
+        var delivered = JsonNode.Parse("""
+            {"description":"tracker.updated","result":{"tracking_code":"94001","status":"delivered","tracking_details":[
+              {"datetime":"2026-11-20T11:00:00Z","message":"Delivered","status":"delivered"}]}}
+            """) as JsonObject;
+        var emailed = new DateTime(2026, 11, 20, 11, 30, 0, DateTimeKind.Utc);
+        var failing = true;
+
+        await EditAsync(shipment => shipment.TrackingNumber = "94001");
+
+        async Task<bool> SendAsync()
+        {
+            await using var session = _store.CreateSession();
+            var store = new ShipmentStore(session);
+            var service = new Mock<IShipmentService>();
+            service.Setup(value => value.ShipAsync(It.IsAny<Shipment>(), null, It.IsAny<CancellationToken>())).Returns(async (Shipment shipment, ShipmentDetails _, CancellationToken token) =>
+            {
+                shipment.Status = ShipmentStatus.Shipped;
+                shipment.ShippedEmailSentUtc ??= emailed;
+
+                if (failing && commitFails)
+                {
+                    await ChangeNoteAsync();
+                }
+                else if (failing)
+                {
+                    throw new InvalidOperationException("A handler of the shipment failed.");
+                }
+
+                await store.UpdateAsync(shipment, token);
+
+                return ShipmentResult.Success(shipment);
+            });
+            service.Setup(value => value.DeliverAsync(It.IsAny<Shipment>(), It.IsAny<CancellationToken>())).Returns(async (Shipment shipment, CancellationToken token) =>
+            {
+                shipment.Status = ShipmentStatus.Delivered;
+                await store.UpdateAsync(shipment, token);
+
+                return ShipmentResult.Success(shipment);
+            });
+
+            return await CreateUpdater(session, service.Object).TryApplyAndSaveAsync(delivered, TestContext.Current.CancellationToken);
+        }
+
+        async Task<Shipment> ReadAsync()
+        {
+            await using var check = _store.CreateSession();
+
+            return Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+        }
+
+        // Act
+        var first = await SendAsync();
+        var afterFirst = await ReadAsync();
+
+        failing = false;
+
+        var second = await SendAsync();
+        var afterSecond = await ReadAsync();
+
+        // Assert
+        Assert.Equal((false, true), (first, second));
+        Assert.Equal((ShipmentStatus.Pending, "Delivered", emailed), (afterFirst.Status, afterFirst.TrackingStatus, afterFirst.ShippedEmailSentUtc));
+        Assert.Equal((ShipmentStatus.Delivered, "Delivered", emailed), (afterSecond.Status, afterSecond.TrackingStatus, afterSecond.ShippedEmailSentUtc));
+    }
+
     // Someone else edits the shipment.
     private Task ChangeNoteAsync()
         => EditAsync(shipment => shipment.Note = "Fragile");
@@ -452,13 +529,22 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     private async Task<bool> ApplyTrackingUpdateAsync()
     {
         await using var session = _store.CreateSession();
-        var updater = new EasyPostTrackingUpdater(new ShipmentStore(session), Mock.Of<IShipmentService>(), new TestClock(new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc)), session, _lock);
 
-        return await updater.TryApplyAndSaveAsync(JsonNode.Parse("""
+        return await CreateUpdater(session, Mock.Of<IShipmentService>()).TryApplyAndSaveAsync(JsonNode.Parse("""
             {"description":"tracker.created","result":{"tracking_code":"94001","status":"pre_transit","tracking_details":[
               {"datetime":"2026-11-20T11:59:00Z","message":"Label created","status":"pre_transit"}]}}
             """) as JsonObject, TestContext.Current.CancellationToken);
     }
+
+    private EasyPostTrackingUpdater CreateUpdater(ISession session, IShipmentService shipmentService)
+        => new(
+            new ShipmentStore(session),
+            shipmentService,
+            new TestClock(new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc)),
+            session,
+            _lock,
+            new ShipmentSaver(session, _store, NullLogger<ShipmentSaver>.Instance),
+            NullLogger<EasyPostTrackingUpdater>.Instance);
 
     private async Task BuyAsync(AbortingCarrier carrier, ShipmentLabelViewModel quoted)
     {

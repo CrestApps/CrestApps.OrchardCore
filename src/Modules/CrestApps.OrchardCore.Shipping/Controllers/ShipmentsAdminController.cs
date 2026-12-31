@@ -89,11 +89,11 @@ public sealed class ShipmentsAdminController : Controller
             return NotFound();
         }
 
-        // The page may be from before the shipment's label was bought, with no tracking number and the carrier it had then. That
-        // would clear the label's tracking, so only another number replaces it.
-        var details = !string.IsNullOrEmpty(shipment.LabelUrl) && string.IsNullOrWhiteSpace(model?.TrackingNumber)
-            ? new ShipmentDetails(shipment.Carrier, shipment.TrackingNumber, shipment.TrackingUrl, shipment.Note)
-            : new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note);
+        // Staff may clear the tracking they entered. A label's is kept until another number replaces it: the page may be from
+        // before the label was bought, with the fields as they were then.
+        var details = string.IsNullOrEmpty(shipment.LabelUrl)
+            ? new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note)
+            : ShipmentLabels.GetShipDetails(shipment, model?.Carrier, model?.TrackingNumber, model?.TrackingUrl);
         var result = await _shipmentService.ShipAsync(shipment, details, HttpContext.RequestAborted);
 
         await SaveAndNotifyAsync(result, H["Shipment {0} is on its way.", shipment.Number]);
