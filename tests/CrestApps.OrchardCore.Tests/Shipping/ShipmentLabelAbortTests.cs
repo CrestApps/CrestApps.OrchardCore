@@ -435,6 +435,62 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// YesSql deletes a document whatever its version, so a shipment that left, or got its label, after it was read was removed.
+    /// </summary>
+    /// <param name="changed">Whether someone changed the shipment after it was read.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AShipmentIsRemoved_OnlyAsItWasRead(bool changed)
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var store = new ShipmentStore(session);
+        var shipment = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+        var service = new DefaultShipmentService(
+            store,
+            Mock.Of<IOrderStore>(),
+            SiteServiceFactory.Create(new ShippingSettings()),
+            [],
+            new TestClock(new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc)));
+
+        if (changed)
+        {
+            await EditAsync(entry => entry.LabelUrl = "https://labels.example.com/1.pdf");
+        }
+
+        // Act
+        var result = await new ShipmentSaver(session, _store, NullLogger<ShipmentSaver>.Instance).TryDeleteAsync(service, shipment);
+
+        // Assert
+        await using var check = _store.CreateSession();
+
+        Assert.Equal(changed ? null : ShipmentError.None, result?.Error);
+        Assert.Equal(changed ? 1 : 0, (await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken)).Count);
+    }
+
+    /// <summary>
+    /// A Shipping tool commits the chat message's session before it works in one of its own. That has to let go of what was only
+    /// read, or a later tool would save the order as it was before the shipping.
+    /// </summary>
+    [Fact]
+    public async Task ACommit_LetsGoOfWhatTheSessionOnlyRead()
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var store = new ShipmentStore(session);
+        var before = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+        // Act
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await ChangeNoteAsync();
+        var after = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((null, "Fragile"), (before.Note, after.Note));
+    }
+
+    /// <summary>
     /// A label was bought, its shipment couldn't be marked shipped, and nobody did it by hand. When the carrier delivers the
     /// parcel, the shipment is shipped and delivered. While a shipment handler still fails, what the carrier said and that the
     /// buyer was emailed are kept, and the update EasyPost sends again finishes it.

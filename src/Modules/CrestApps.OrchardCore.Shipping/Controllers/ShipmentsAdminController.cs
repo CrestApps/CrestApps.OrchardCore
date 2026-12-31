@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Shipping.Controllers;
 
@@ -22,6 +23,7 @@ public sealed class ShipmentsAdminController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ShipmentSaver _saver;
+    private readonly IDistributedLock _distributedLock;
 
     internal readonly IHtmlLocalizer H;
 
@@ -32,6 +34,7 @@ public sealed class ShipmentsAdminController : Controller
         IAuthorizationService authorizationService,
         INotifier notifier,
         ShipmentSaver saver,
+        IDistributedLock distributedLock,
         IHtmlLocalizer<ShipmentsAdminController> htmlLocalizer)
     {
         _orders = orders;
@@ -40,6 +43,7 @@ public sealed class ShipmentsAdminController : Controller
         _authorizationService = authorizationService;
         _notifier = notifier;
         _saver = saver;
+        _distributedLock = distributedLock;
         H = htmlLocalizer;
     }
 
@@ -114,21 +118,55 @@ public sealed class ShipmentsAdminController : Controller
     [HttpPost]
     [Admin("shipping/shipments/{shipmentId}/delete", "ShipmentsDelete")]
     public async Task<IActionResult> Delete(string shipmentId, bool withLabel = false)
-        => await ChangeAsync(
-            shipmentId,
-            (shipment, ct) => _shipmentService.DeleteAsync(shipment, ct),
-            number => H["Shipment {0} was removed, and its items put back.", number],
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, ShippingPermissions.FulfillOrders))
+        {
+            return Forbid();
+        }
+
+        if (string.IsNullOrEmpty(shipmentId))
+        {
+            return NotFound();
+        }
+
+        // Nothing is removed while a label is being bought for it: the lock is taken before the shipment is read, and let go of
+        // once the change is saved.
+        var (locker, locked) = await ShipmentLabels.TryLockAsync(_distributedLock, shipmentId);
+
+        if (!locked)
+        {
+            if (await FindAsync(shipmentId) is not { } busy)
+            {
+                return NotFound();
+            }
+
+            await _notifier.WarningAsync(H["A label is being bought for this shipment right now, so it wasn't removed. Check the shipment before you remove it."]);
+
+            return BackToOrder(busy.OrderId);
+        }
+
+        await using (locker)
+        {
+            if (await FindAsync(shipmentId) is not { } shipment)
+            {
+                return NotFound();
+            }
 
             // The page asks before it removes a label that was paid for. One from before the label was bought didn't.
-            shipment => withLabel || string.IsNullOrEmpty(shipment.LabelUrl)
-                ? null
-                : H["Shipment {0} has a label that was paid for now, so it wasn't removed. Remove it again if you don't need the label.", shipment.Number]);
+            if (!withLabel && !string.IsNullOrEmpty(shipment.LabelUrl))
+            {
+                await _notifier.WarningAsync(H["Shipment {0} has a label that was paid for now, so it wasn't removed. Remove it again if you don't need the label.", shipment.Number]);
 
-    private async Task<IActionResult> ChangeAsync(
-        string shipmentId,
-        Func<Models.Shipment, CancellationToken, Task<ShipmentResult>> change,
-        Func<int, LocalizedHtmlString> success,
-        Func<Models.Shipment, LocalizedHtmlString> refuse = null)
+                return BackToOrder(shipment.OrderId);
+            }
+
+            await NotifyAsync(await _saver.TryDeleteAsync(_shipmentService, shipment), H["Shipment {0} was removed, and its items put back.", shipment.Number]);
+
+            return BackToOrder(shipment.OrderId);
+        }
+    }
+
+    private async Task<IActionResult> ChangeAsync(string shipmentId, Func<Models.Shipment, CancellationToken, Task<ShipmentResult>> change, Func<int, LocalizedHtmlString> success)
     {
         if (!await _authorizationService.AuthorizeAsync(User, ShippingPermissions.FulfillOrders))
         {
@@ -140,13 +178,6 @@ public sealed class ShipmentsAdminController : Controller
         if (shipment is null)
         {
             return NotFound();
-        }
-
-        if (refuse?.Invoke(shipment) is { } refusal)
-        {
-            await _notifier.WarningAsync(refusal);
-
-            return BackToOrder(shipment.OrderId);
         }
 
         var result = await change(shipment, HttpContext.RequestAborted);
@@ -161,17 +192,17 @@ public sealed class ShipmentsAdminController : Controller
 
     // Saves what was done before it is said to be done.
     private async Task SaveAndNotifyAsync(ShipmentResult result, LocalizedHtmlString success)
+        => await NotifyAsync(result.Succeeded && !await _saver.TrySaveAsync(result.Shipment) ? null : result, success);
+
+    // No result says that someone else changed the shipment or its order first.
+    private async Task NotifyAsync(ShipmentResult result, LocalizedHtmlString success)
     {
-        switch (result.Error)
+        switch (result?.Error)
         {
+            case null:
+                await _notifier.ErrorAsync(H["The shipment or its order changed at the same moment. Nothing was recorded; check the shipment and try again."]);
+                break;
             case ShipmentError.None:
-                if (!await _saver.TrySaveAsync(result.Shipment))
-                {
-                    await _notifier.ErrorAsync(H["The shipment or its order changed at the same moment. Nothing was recorded; check the shipment and try again."]);
-
-                    return;
-                }
-
                 await _notifier.SuccessAsync(success);
                 break;
             case ShipmentError.OrderNotPaid:

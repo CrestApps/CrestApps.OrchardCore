@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -121,7 +123,26 @@ public sealed class ShipmentsAdminControllerTests
         Assert.Equal(removed ? NotifyType.Success : NotifyType.Warning, Assert.Single(notifier.Entries).Type);
     }
 
-    private static ShipmentsAdminController CreateController(Mock<IShipmentStore> shipments, Mock<IShipmentService> service, RecordingNotifier notifier, ISession session)
+    [Fact]
+    public async Task Delete_WhileALabelIsBeingBought_RemovesNothing()
+    {
+        // Arrange
+        var shipments = new Mock<IShipmentStore>();
+        shipments.Setup(store => store.FindByIdAsync("shipment-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Shipment { ItemId = "shipment-1", OrderId = "order-1", Number = 1 });
+        var service = new Mock<IShipmentService>();
+        var notifier = new RecordingNotifier();
+        using var controller = CreateController(shipments, service, notifier, Mock.Of<ISession>(), Mock.Of<IDistributedLock>());
+
+        // Act
+        var answer = await controller.Delete("shipment-1");
+
+        // Assert
+        Assert.Equal("OrdersDetail", Assert.IsType<RedirectToRouteResult>(answer).RouteName);
+        Assert.Empty(service.Invocations);
+        Assert.Equal(NotifyType.Warning, Assert.Single(notifier.Entries).Type);
+    }
+
+    private static ShipmentsAdminController CreateController(Mock<IShipmentStore> shipments, Mock<IShipmentService> service, RecordingNotifier notifier, ISession session, IDistributedLock distributedLock = null)
         => new(
             Mock.Of<IOrderStore>(),
             shipments.Object,
@@ -129,6 +150,7 @@ public sealed class ShipmentsAdminControllerTests
             TestSecurity.Granting(ShippingPermissions.FulfillOrders),
             notifier,
             new ShipmentSaver(session, Mock.Of<IStore>(), NullLogger<ShipmentSaver>.Instance),
+            distributedLock ?? new LocalLock(NullLogger<LocalLock>.Instance),
             new PassThroughHtmlLocalizer<ShipmentsAdminController>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User("pat") } },

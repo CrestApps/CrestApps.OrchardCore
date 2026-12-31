@@ -646,7 +646,19 @@ public sealed class FulfillmentSender
 
     private async Task ReleaseAsync(FulfillmentRequest request, Shipment shipment)
     {
-        var deleted = await _shipments.DeleteAsync(shipment, CancellationToken.None);
+        ShipmentResult deleted;
+
+        try
+        {
+            deleted = await _shipments.DeleteAsync(shipment, CancellationToken.None);
+        }
+        catch (ConcurrencyException)
+        {
+            // Someone changed the shipment at this moment. The outcome isn't saved, and the request is looked at again.
+            _sessionUnusable = true;
+
+            return;
+        }
 
         if (deleted.Succeeded)
         {
@@ -683,7 +695,10 @@ public sealed class FulfillmentSender
         catch (ConcurrencyException)
         {
             _sessionUnusable = true;
+        }
 
+        if (_sessionUnusable)
+        {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning("The fulfillment request '{RequestId}' of order '{OrderNumber}' was changed by another worker; its outcome {Status} ({ExternalOrderId}) was not saved.", request.ItemId, request.OrderNumber, status, request.ExternalOrderId);

@@ -206,6 +206,27 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
         Assert.Single(_harness.Attention);
     }
 
+    /// <summary>
+    /// Someone changes the shipment as a refused request frees its units. The session saves nothing more, so the request stays as
+    /// it was stored, to be looked at again, and nobody is asked to look at an outcome that wasn't saved.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_WhenTheShipmentChangesAsItIsReleased_SavesNothingAndAsksNobodyYet()
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _harness.ReleaseCollides = true;
+        _provider.OnSubmit = _ => Task.FromResult(FulfillmentSubmitResult.Refused("The address is not valid."));
+
+        // Act
+        await _harness.SendAsync(Partner);
+
+        // Assert
+        Assert.Empty(_harness.Attention);
+        Assert.Equal(FulfillmentRequestStatus.Sending, Assert.Single(await _harness.LoadRequestsAsync()).Status);
+        Assert.Single(await _harness.LoadShipmentsAsync());
+    }
+
     [Fact]
     public async Task SendAsync_PartnerFailsUnexpectedly_KeepsTheShipmentAndSendingAgainReusesIt()
     {

@@ -32,6 +32,8 @@ public interface IShipmentService
     /// <summary>
     /// Removes a shipment that hasn't left, putting its units back.
     /// </summary>
+    /// <exception cref="YesSql.ConcurrencyException">The shipment changed since the session read it. Nothing more is saved with
+    /// the session.</exception>
     Task<ShipmentResult> DeleteAsync(Shipment shipment, CancellationToken cancellationToken = default);
 }
 

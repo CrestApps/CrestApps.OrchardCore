@@ -51,6 +51,34 @@ public sealed class ShipmentSaver
     }
 
     /// <summary>
+    /// Removes a shipment and commits it.
+    /// </summary>
+    /// <param name="shipmentService">The service that removes it.</param>
+    /// <param name="shipment">The shipment.</param>
+    /// <returns>The result, or <see langword="null"/> when the shipment or its order changed at the same moment, so nothing was
+    /// saved.</returns>
+    public async Task<ShipmentResult> TryDeleteAsync(IShipmentService shipmentService, Shipment shipment)
+    {
+        ArgumentNullException.ThrowIfNull(shipmentService);
+
+        try
+        {
+            var result = await shipmentService.DeleteAsync(shipment, CancellationToken.None);
+
+            if (result.Succeeded)
+            {
+                await _session.SaveChangesAsync(CancellationToken.None);
+            }
+
+            return result;
+        }
+        catch (ConcurrencyException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Remembers that the buyer was emailed, and which tracking number, on a shipment whose shipping wasn't saved, so they
     /// aren't told again when it is shipped after all.
     /// </summary>

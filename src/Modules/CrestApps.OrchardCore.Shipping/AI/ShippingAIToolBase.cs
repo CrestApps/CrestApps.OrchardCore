@@ -13,6 +13,8 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
+using YesSql;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
 
@@ -27,6 +29,11 @@ internal abstract class ShippingAIToolBase : AIFunction
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+
+    /// <summary>
+    /// What the model is told when nothing was saved because someone else changed the same thing.
+    /// </summary>
+    protected const string ChangedMessage = "Nothing was saved: the order or the shipment changed at the same moment. Read it again with getOrderFulfillment and retry in your next message.";
 
     private HashSet<string> _argumentNames;
 
@@ -60,6 +67,17 @@ internal abstract class ShippingAIToolBase : AIFunction
         // The tool calls of a chat message share one scope. YesSql cancels a session whose commit failed, which then drops every
         // save without a word, so each call has a session of its own: a label isn't paid for and lost because an earlier call,
         // of any module, collided with another change.
+        // What the earlier calls changed is written first, which also lets go of what they read: a later call of another module
+        // reads the order as this one leaves it.
+        try
+        {
+            await services.GetRequiredService<YesSqlSession>().SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyException)
+        {
+            return "Nothing was done: an earlier change in this message conflicted with someone else's and was not saved. Read the order again and retry in your next message.";
+        }
+
         object result = null;
 
         await ShellScope.UsingChildScopeAsync(async scope => result = await InvokeAsync(arguments, scope.ServiceProvider, caller, cancellationToken));
@@ -134,7 +152,7 @@ internal abstract class ShippingAIToolBase : AIFunction
     protected static async Task<string> CommitAsync(IServiceProvider services, Shipment shipment)
         => await services.GetRequiredService<ShipmentSaver>().TrySaveAsync(shipment)
             ? null
-            : "Nothing was saved: the order or the shipment changed at the same moment. Read it again with getOrderFulfillment and retry in your next message.";
+            : ChangedMessage;
 
     /// <summary>
     /// Turns a shipment service refusal into the sentence the order page shows.

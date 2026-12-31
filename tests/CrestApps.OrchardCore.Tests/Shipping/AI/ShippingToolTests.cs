@@ -126,6 +126,20 @@ public sealed class ShippingToolTests
         Assert.Empty(_shipmentService.Invocations);
     }
 
+    [Fact]
+    public async Task DeleteShipment_RefusesWhileALabelIsBeingBought()
+    {
+        // Arrange
+        _locks.Available = false;
+
+        // Act
+        var result = await InvokeAsync(DeleteShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1" });
+
+        // Assert
+        Assert.StartsWith("Nothing was done: a label is being bought for shipment 1 right now.", result, StringComparison.Ordinal);
+        Assert.Empty(_shipmentService.Invocations);
+    }
+
     /// <summary>
     /// A chat message makes its tool calls in one scope. YesSql cancels a session whose commit failed and then drops every save
     /// without a word, so a call after one that collided said that it was done, and nothing was saved.
@@ -133,9 +147,9 @@ public sealed class ShippingToolTests
     [Fact]
     public async Task ACallAfterOneThatCollided_IsReallySaved()
     {
-        // Arrange: the first session's commit fails, and it saves nothing after that.
+        // Arrange: the message's own session is the first. The commit of the first call's fails, and it saves nothing after that.
         var sessions = 0;
-        var saved = 0;
+        var saved = new List<int>();
 
         _shipment.Status = ShipmentStatus.Shipped;
         _shipmentService.Setup(service => service.DeliverAsync(_shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(_shipment));
@@ -146,19 +160,22 @@ public sealed class ShippingToolTests
 
         await using var provider = Build(configure: services => services.AddSingleton(shells.Object).AddScoped(_ =>
         {
-            var collides = Interlocked.Increment(ref sessions) == 1;
+            var number = Interlocked.Increment(ref sessions);
             var canceled = false;
             var session = new Mock<YesSqlSession>();
             session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(() =>
             {
-                if (collides && !canceled)
+                if (number == 2 && !canceled)
                 {
                     canceled = true;
 
                     return Task.FromException(new ConcurrencyException(new Document()));
                 }
 
-                saved += canceled ? 0 : 1;
+                if (!canceled)
+                {
+                    saved.Add(number);
+                }
 
                 return Task.CompletedTask;
             });
@@ -181,7 +198,7 @@ public sealed class ShippingToolTests
         // Assert
         Assert.StartsWith("Nothing was saved", first, StringComparison.Ordinal);
         Assert.Contains("Shipment 1 was delivered.", second, StringComparison.Ordinal);
-        Assert.Equal(1, saved);
+        Assert.Equal([1, 1, 3], saved);
     }
 
     [Fact]

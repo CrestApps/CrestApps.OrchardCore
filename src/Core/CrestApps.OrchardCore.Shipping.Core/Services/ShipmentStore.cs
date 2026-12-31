@@ -64,4 +64,13 @@ public sealed class ShipmentStore : DocumentCatalog<Shipment, ShipmentIndex>, IS
 
         return shipments.ToArray();
     }
+
+    // YesSql deletes a document whatever its version. Saved first, one that left, or got its label, since it was read is
+    // refused with a concurrency error instead of deleted, and nobody changes it between this and the commit.
+    protected override async ValueTask DeletingAsync(Shipment record)
+    {
+        await base.DeletingAsync(record);
+        await UpdateAsync(record);
+        await Session.FlushAsync();
+    }
 }

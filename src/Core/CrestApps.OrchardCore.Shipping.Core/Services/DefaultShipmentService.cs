@@ -118,7 +118,17 @@ public sealed class DefaultShipmentService : IShipmentService
 
         var (order, all) = await LoadAsync(shipment, cancellationToken);
 
-        await _shipments.DeleteAsync(shipment, cancellationToken);
+        // The caller may hold a copy from before a commit. The session's own is the one whose version is checked.
+        var current = (await _shipments.ListByOrderAsync(shipment.OrderId, cancellationToken)).FirstOrDefault(entry => entry.ItemId == shipment.ItemId);
+
+        if (current?.Status != ShipmentStatus.Pending)
+        {
+            return ShipmentResult.Fail(ShipmentError.InvalidStatus);
+        }
+
+        current.ModifiedUtc = _clock.UtcNow;
+
+        await _shipments.DeleteAsync(current, cancellationToken);
 
         if (order is not null)
         {
