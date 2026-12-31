@@ -180,11 +180,7 @@ internal sealed class RestrictedTypesReindexStep : IResumableStep
 
         foreach (var contentType in contentTypes)
         {
-            if (FindChange(context, contentType) is not { } key)
-            {
-                continue;
-            }
-
+            // Locked before its changes become one. A request that indexes the type writes only how far its own change is.
             var (locker, locked) = await TryLockAsync(_distributedLock, contentType, _stepLockTimeout);
 
             if (!locked)
@@ -193,6 +189,11 @@ internal sealed class RestrictedTypesReindexStep : IResumableStep
             }
 
             await using var held = locker;
+
+            if (FindChange(context, contentType) is not { } key)
+            {
+                continue;
+            }
 
             try
             {

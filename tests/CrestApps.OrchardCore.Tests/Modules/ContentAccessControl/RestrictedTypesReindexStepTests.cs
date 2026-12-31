@@ -255,6 +255,32 @@ public sealed class RestrictedTypesReindexStepTests
         Assert.Empty(document.Pending);
     }
 
+    /// <summary>
+    /// The request that indexes the type writes only how far its own change is, so the other change has to stay.
+    /// </summary>
+    [Fact]
+    public async Task TwoChangesOfAType_AreBothKept_WhileSomethingElseIndexesIt()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync((Page, 5));
+        var document = new ResumableStepsDocument();
+        await RequestAsync(document, Page, 1, new RestrictedTypeChange(new ReindexProgress(LastId: 3)));
+        await RequestAsync(document, Page, 2);
+        var asked = document.Pending[RestrictedTypesReindexStep.StepName].Data.ToDictionary();
+        var held = await _lock.AcquireLockAsync(RestrictedTypesReindexStep.StepName + "|" + Page);
+
+        // Act
+        await RunAsync(harness, document);
+        var whileHeld = document.Pending[RestrictedTypesReindexStep.StepName].Data.ToDictionary();
+        await held.DisposeAsync();
+        await RunAsync(harness, document);
+
+        // Assert
+        Assert.Equal(asked, whileHeld);
+        Assert.Equal(5, await CountRowsAsync(harness));
+        Assert.Empty(document.Pending);
+    }
+
     [Fact]
     public async Task AChangeARequestIsDoneWith_IsDropped()
     {
