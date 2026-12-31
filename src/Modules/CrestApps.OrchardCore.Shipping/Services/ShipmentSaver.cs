@@ -55,15 +55,16 @@ public sealed class ShipmentSaver
     /// </summary>
     /// <param name="shipmentService">The service that removes it.</param>
     /// <param name="shipment">The shipment.</param>
+    /// <param name="withLabel">Whether a label that was paid for may be lost with it.</param>
     /// <returns>The result, or <see langword="null"/> when the shipment or its order changed at the same moment, so nothing was
     /// saved.</returns>
-    public async Task<ShipmentResult> TryDeleteAsync(IShipmentService shipmentService, Shipment shipment)
+    public async Task<ShipmentResult> TryDeleteAsync(IShipmentService shipmentService, Shipment shipment, bool withLabel = false)
     {
         ArgumentNullException.ThrowIfNull(shipmentService);
 
         try
         {
-            var result = await shipmentService.DeleteAsync(shipment, CancellationToken.None);
+            var result = await shipmentService.DeleteAsync(shipment, withLabel, CancellationToken.None);
 
             if (result.Succeeded)
             {

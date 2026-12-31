@@ -153,14 +153,7 @@ public sealed class ShipmentsAdminController : Controller
             }
 
             // The page asks before it removes a label that was paid for. One from before the label was bought didn't.
-            if (!withLabel && !string.IsNullOrEmpty(shipment.LabelUrl))
-            {
-                await _notifier.WarningAsync(H["Shipment {0} has a label that was paid for now, so it wasn't removed. Remove it again if you don't need the label.", shipment.Number]);
-
-                return BackToOrder(shipment.OrderId);
-            }
-
-            await NotifyAsync(await _saver.TryDeleteAsync(_shipmentService, shipment), H["Shipment {0} was removed, and its items put back.", shipment.Number]);
+            await NotifyAsync(await _saver.TryDeleteAsync(_shipmentService, shipment, withLabel), H["Shipment {0} was removed, and its items put back.", shipment.Number]);
 
             return BackToOrder(shipment.OrderId);
         }
@@ -210,6 +203,9 @@ public sealed class ShipmentsAdminController : Controller
                 break;
             case ShipmentError.NothingToShip:
                 await _notifier.ErrorAsync(H["Enter how many of each item go in the shipment."]);
+                break;
+            case ShipmentError.HasLabel:
+                await _notifier.WarningAsync(H["The shipment has a label that was paid for now, so it wasn't removed. Remove it again if you don't need the label."]);
                 break;
             case ShipmentError.TooMany:
                 await _notifier.ErrorAsync(H["That's more than is left to ship. Lower the quantities."]);

@@ -234,6 +234,7 @@ internal static class ShipmentApiEndpoints
             ShipmentError.OrderNotPaid => "Only a paid order is shipped.",
             ShipmentError.NothingToShip => "The shipment would hold nothing.",
             ShipmentError.TooMany => "That's more than the order has left to ship.",
+            ShipmentError.HasLabel => "The shipment has a label that was paid for.",
             ShipmentError.InvalidStatus => "The shipment can't change that way from where it is.",
             _ => "The shipment couldn't be changed.",
         };

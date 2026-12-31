@@ -55,7 +55,7 @@ The card shows what each partner answered, why, and which items it was sent.
 | **Waiting to be sent** | The partner was busy, or the order is queued by **Send paid orders automatically** and has not gone yet. Your store sends it, or tries again, in a few minutes. |
 | **Needs attention** | The order was not sent, or it is not certain it arrived. The card says why. |
 
-The items sent to a partner also appear in the order's **Shipments** card as a pending shipment noted "Sent to *partner*", so they aren't shipped twice. When the partner refuses the order, that shipment is removed and the items can be shipped another way.
+The items sent to a partner also appear in the order's **Shipments** card as a pending shipment noted "Sent to *partner*", so they aren't shipped twice. When the partner refuses the order, that shipment is removed and the items can be shipped another way. A shipment you bought a label for stays, so the label isn't lost.
 
 When the card says it is not known whether the partner created the order, look for the order number in your account with the partner before you click **Send again**. Your store asks you to confirm, so the order isn't made twice.
 

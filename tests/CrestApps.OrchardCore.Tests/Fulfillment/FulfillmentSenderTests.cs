@@ -207,6 +207,36 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Staff bought a label for the shipment a request reserves. When the partner refuses the order, the shipment and the label
+    /// that was paid for stay, and a person is asked.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_PartnerRefusesAShipmentThatHasALabel_KeepsTheLabelAndAsksAPerson()
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _provider.OnSubmit = async _ =>
+        {
+            var reserved = Assert.Single(await _harness.LoadShipmentsAsync());
+
+            reserved.LabelUrl = "https://labels.example.com/1.pdf";
+            await _harness.SaveShipmentAsync(reserved);
+
+            return FulfillmentSubmitResult.Refused("The address is not valid.");
+        };
+
+        // Act
+        var result = await _harness.SendAsync(Partner);
+
+        // Assert
+        var kept = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Equal("https://labels.example.com/1.pdf", kept.LabelUrl);
+        Assert.Equal((FulfillmentRequestStatus.NeedsAttention, kept.ItemId), (result.Request.Status, result.Request.ShipmentId));
+        Assert.Single(_harness.Attention);
+    }
+
+    /// <summary>
     /// Someone changes the shipment as a refused request frees its units. The session saves nothing more, so the request stays as
     /// it was stored, to be looked at again, and nobody is asked to look at an outcome that wasn't saved.
     /// </summary>

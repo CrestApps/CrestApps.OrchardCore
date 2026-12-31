@@ -118,16 +118,39 @@ public sealed class ShipmentServiceTests
 
         var packing = (await service.CreateAsync(_order, [new("mug", 1)], new ShipmentDetails(null, null), ship: false, TestContext.Current.CancellationToken)).Shipment;
 
-        Assert.True((await service.DeleteAsync(packing, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.True((await service.DeleteAsync(packing, cancellationToken: TestContext.Current.CancellationToken)).Succeeded);
         Assert.Equal(1, (await service.GetRemainingAsync(_order, TestContext.Current.CancellationToken))["mug"]);
 
         var sent = (await service.CreateAsync(_order, [new("cap", 3), new("mug", 1)], new ShipmentDetails("UPS", "1Z222"), ship: true, TestContext.Current.CancellationToken)).Shipment;
 
         // A shipment that left can't be removed, only returned.
-        Assert.Equal(ShipmentError.InvalidStatus, (await service.DeleteAsync(sent, TestContext.Current.CancellationToken)).Error);
+        Assert.Equal(ShipmentError.InvalidStatus, (await service.DeleteAsync(sent, cancellationToken: TestContext.Current.CancellationToken)).Error);
         Assert.True((await service.ReturnAsync(sent, TestContext.Current.CancellationToken)).Succeeded);
         Assert.Equal(OrderFulfillmentStatus.Unfulfilled, _order.FulfillmentStatus);
         Assert.Equal(new Dictionary<string, int> { ["cap"] = 3, ["mug"] = 1 }, await service.GetRemainingAsync(_order, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    /// A label that was paid for goes with its shipment, so removing one takes a caller that says so.
+    /// </summary>
+    [Fact]
+    public async Task RemovingAShipmentWithALabel_TakesSayingSo()
+    {
+        // Arrange
+        var service = CreateService();
+        var shipment = (await service.CreateAsync(_order, [new("cap", 2)], details: null, ship: false, TestContext.Current.CancellationToken)).Shipment;
+
+        shipment.LabelUrl = "https://labels.example.com/1.pdf";
+
+        // Act
+        var refused = await service.DeleteAsync(shipment, cancellationToken: TestContext.Current.CancellationToken);
+        var kept = await _shipments.FindByIdAsync(shipment.ItemId, TestContext.Current.CancellationToken);
+        var removed = await service.DeleteAsync(shipment, withLabel: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((ShipmentError.HasLabel, ShipmentError.None), (refused.Error, removed.Error));
+        Assert.NotNull(kept);
+        Assert.Null(await _shipments.FindByIdAsync(shipment.ItemId, TestContext.Current.CancellationToken));
     }
 
     [Fact]

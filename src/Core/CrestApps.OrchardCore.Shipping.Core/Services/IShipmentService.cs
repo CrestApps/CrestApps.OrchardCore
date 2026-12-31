@@ -32,9 +32,14 @@ public interface IShipmentService
     /// <summary>
     /// Removes a shipment that hasn't left, putting its units back.
     /// </summary>
+    /// <param name="shipment">The shipment.</param>
+    /// <param name="withLabel">Whether a label that was paid for may be lost with it. Otherwise a shipment that has one is refused
+    /// with <see cref="ShipmentError.HasLabel"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result.</returns>
     /// <exception cref="YesSql.ConcurrencyException">The shipment changed since the session read it. Nothing more is saved with
     /// the session.</exception>
-    Task<ShipmentResult> DeleteAsync(Shipment shipment, CancellationToken cancellationToken = default);
+    Task<ShipmentResult> DeleteAsync(Shipment shipment, bool withLabel = false, CancellationToken cancellationToken = default);
 }
 
 public sealed record ShipmentLineRequest(string LineId, int Quantity);
@@ -83,4 +88,9 @@ public enum ShipmentError
     /// The shipment can't change that way from where it is, such as delivering one that hasn't left.
     /// </summary>
     InvalidStatus = 4,
+
+    /// <summary>
+    /// The shipment has a label that was paid for, which removing it would lose.
+    /// </summary>
+    HasLabel = 5,
 }

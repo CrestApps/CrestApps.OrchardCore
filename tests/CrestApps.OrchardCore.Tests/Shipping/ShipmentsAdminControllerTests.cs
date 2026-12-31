@@ -111,7 +111,9 @@ public sealed class ShipmentsAdminControllerTests
         var shipments = new Mock<IShipmentStore>();
         shipments.Setup(store => store.FindByIdAsync("shipment-1", It.IsAny<CancellationToken>())).ReturnsAsync(shipment);
         var service = new Mock<IShipmentService>();
-        service.Setup(value => value.DeleteAsync(shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(shipment));
+        service.Setup(value => value.DeleteAsync(shipment, true, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(shipment));
+        service.Setup(value => value.DeleteAsync(shipment, false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(labelUrl is null ? ShipmentResult.Success(shipment) : ShipmentResult.Fail(ShipmentError.HasLabel));
         var notifier = new RecordingNotifier();
         using var controller = CreateController(shipments, service, notifier, Mock.Of<ISession>());
 
@@ -119,7 +121,7 @@ public sealed class ShipmentsAdminControllerTests
         await controller.Delete("shipment-1", withLabel);
 
         // Assert
-        service.Verify(value => value.DeleteAsync(shipment, It.IsAny<CancellationToken>()), removed ? Times.Once : Times.Never);
+        service.Verify(value => value.DeleteAsync(shipment, withLabel, It.IsAny<CancellationToken>()), Times.Once);
         Assert.Equal(removed ? NotifyType.Success : NotifyType.Warning, Assert.Single(notifier.Entries).Type);
     }
 

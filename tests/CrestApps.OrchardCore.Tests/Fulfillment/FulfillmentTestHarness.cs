@@ -134,7 +134,7 @@ internal sealed class FulfillmentTestHarness : IAsyncDisposable
             .Setup(s => s.CreateAsync(It.IsAny<Order>(), It.IsAny<IEnumerable<ShipmentLineRequest>>(), It.IsAny<ShipmentDetails>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns((Order order, IEnumerable<ShipmentLineRequest> lines, ShipmentDetails details, bool ship, CancellationToken token) => shipments.CreateAsync(order, lines, details, ship, token));
         service
-            .Setup(s => s.DeleteAsync(It.IsAny<Shipment>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.DeleteAsync(It.IsAny<Shipment>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns(async () =>
             {
                 await session.CancelAsync();

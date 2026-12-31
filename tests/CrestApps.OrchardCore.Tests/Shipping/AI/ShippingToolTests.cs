@@ -116,14 +116,14 @@ public sealed class ShippingToolTests
     public async Task DeleteShipment_ThatHasALabel_IsLeftToAPerson()
     {
         // Arrange
-        _shipment.LabelUrl = "https://labels.example.com/1.pdf";
+        _shipmentService.Setup(service => service.DeleteAsync(_shipment, false, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Fail(ShipmentError.HasLabel));
 
         // Act
         var result = await InvokeAsync(DeleteShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1" });
 
         // Assert
-        Assert.StartsWith("Nothing was done: shipment 1 has a label that was paid for", result, StringComparison.Ordinal);
-        Assert.Empty(_shipmentService.Invocations);
+        Assert.StartsWith("Nothing was done: the shipment has a label that was paid for", result, StringComparison.Ordinal);
+        _shipmentService.Verify(service => service.DeleteAsync(It.IsAny<Shipment>(), true, It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

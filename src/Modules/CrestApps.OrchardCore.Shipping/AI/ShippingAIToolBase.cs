@@ -164,6 +164,7 @@ internal abstract class ShippingAIToolBase : AIFunction
         {
             ShipmentError.OrderNotPaid => "Nothing was done: only a paid order can be shipped.",
             ShipmentError.NothingToShip => "Nothing was done: say how many of each line go in the shipment.",
+            ShipmentError.HasLabel => "Nothing was done: the shipment has a label that was paid for, and removing the shipment loses it. Someone who no longer needs the label can remove the shipment on the order's page.",
             ShipmentError.TooMany => "Nothing was done: that's more than is left to ship. Lower the quantities; getOrderFulfillment says what is left.",
             _ => "Nothing was done: the shipment can't change that way now. Read the order again with getOrderFulfillment.",
         };

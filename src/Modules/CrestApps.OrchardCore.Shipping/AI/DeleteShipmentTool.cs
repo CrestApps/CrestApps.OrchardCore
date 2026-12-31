@@ -74,12 +74,7 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
 
     private static async Task<object> DeleteAsync(Shipment shipment, IServiceProvider services)
     {
-        // Its label was paid for and goes with it, which a person confirms on the order's page.
-        if (!string.IsNullOrEmpty(shipment.LabelUrl))
-        {
-            return $"Nothing was done: shipment {shipment.Number} has a label that was paid for, and removing the shipment loses it. Someone who no longer needs the label can remove the shipment on the order's page.";
-        }
-
+        // A label that was paid for goes with its shipment, which only a person confirms, on the order's page.
         var result = await services.GetRequiredService<ShipmentSaver>().TryDeleteAsync(services.GetRequiredService<IShipmentService>(), shipment);
 
         if (result is null)
@@ -89,7 +84,9 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
 
         if (!result.Succeeded)
         {
-            return $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())}; only a shipment that has not left can be removed.";
+            return result.Error == ShipmentError.HasLabel
+                ? Explain(result.Error)
+                : $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())}; only a shipment that has not left can be removed.";
         }
 
         return Json(new

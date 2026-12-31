@@ -107,7 +107,7 @@ public sealed class DefaultShipmentService : IShipmentService
     public Task<ShipmentResult> ReturnAsync(Shipment shipment, CancellationToken cancellationToken = default)
         => ChangeAsync(shipment, null, ShipmentStatus.Returned, (entry, now) => entry.ReturnedUtc = now, (handler, context) => handler.ReturnedAsync(context), cancellationToken);
 
-    public async Task<ShipmentResult> DeleteAsync(Shipment shipment, CancellationToken cancellationToken = default)
+    public async Task<ShipmentResult> DeleteAsync(Shipment shipment, bool withLabel = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(shipment);
 
@@ -124,6 +124,11 @@ public sealed class DefaultShipmentService : IShipmentService
         if (current?.Status != ShipmentStatus.Pending)
         {
             return ShipmentResult.Fail(ShipmentError.InvalidStatus);
+        }
+
+        if (!withLabel && !string.IsNullOrEmpty(current.LabelUrl))
+        {
+            return ShipmentResult.Fail(ShipmentError.HasLabel);
         }
 
         current.ModifiedUtc = _clock.UtcNow;

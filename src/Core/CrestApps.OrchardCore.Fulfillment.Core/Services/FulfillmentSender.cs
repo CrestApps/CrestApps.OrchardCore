@@ -650,7 +650,7 @@ public sealed class FulfillmentSender
 
         try
         {
-            deleted = await _shipments.DeleteAsync(shipment, CancellationToken.None);
+            deleted = await _shipments.DeleteAsync(shipment, withLabel: false, CancellationToken.None);
         }
         catch (ConcurrencyException)
         {
@@ -666,7 +666,7 @@ public sealed class FulfillmentSender
         }
         else if (_logger.IsEnabled(LogLevel.Warning))
         {
-            // Shipped by hand meanwhile: it stays, and so does the link to it.
+            // Shipped by hand, or given a label that was paid for: it stays, and so does the link to it.
             _logger.LogWarning("The shipment '{ShipmentId}' of order '{OrderNumber}' could not be released: {Error}.", shipment.ItemId, request.OrderNumber, deleted.Error);
         }
     }

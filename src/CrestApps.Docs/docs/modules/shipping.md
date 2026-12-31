@@ -74,7 +74,7 @@ This video shows the shipping screens in the admin:
 - **`IShipmentService`** (Core), in the caller's unit of work:
   - `GetRemainingAsync(order)`: units of each good not in a shipment, ignoring returned ones.
   - `CreateAsync(order, lines, details, ship)`: only for a paid order, never more than is left; pending, or shipped at once.
-  - `ShipAsync`, `DeliverAsync` (shipped only), `ReturnAsync` (shipped or delivered; its units can be shipped again), `DeleteAsync` (pending only; it throws YesSql's `ConcurrencyException` for a shipment that changed since the session read it).
+  - `ShipAsync`, `DeliverAsync` (shipped only), `ReturnAsync` (shipped or delivered; its units can be shipped again), `DeleteAsync` (pending only; one with a label is refused with `ShipmentError.HasLabel` unless the caller passes `withLabel`; it throws YesSql's `ConcurrencyException` for a shipment that changed since the session read it).
   - Each change sets `Order.FulfillmentStatus` (`OrderFulfillmentStatus`: `Unfulfilled`, `PartiallyFulfilled`, `Fulfilled`, from the units in shipments that left; `null` for an order without goods).
   - A tracking link must be `http` or `https`; an empty one is made from the carrier's template in `ShippingSettings.Carriers` (`{0}` is the escaped number).
 - **`IShipmentEventHandler`** (`CreatedAsync`, `ShippedAsync`, `DeliveredAsync`, `ReturnedAsync`, with `ShipmentEventHandlerBase`) runs in the same unit of work. Shipping registers:
