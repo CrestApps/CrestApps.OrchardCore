@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { dropsFail, whenAnOffenderShrinks } from './ratchet-policy.js';
 
 // Script written inline in a Razor view cannot be linted, tested, cached or covered by a strict Content Security
 // Policy, and it is where localized text gets pasted into JavaScript string literals: '@T["..."]' is HTML-encoded, so
@@ -8,10 +9,12 @@ import { describe, expect, it } from 'vitest';
 // Assets/js/ as a resource, configured through data-* attributes or one JSON block.
 //
 // This is a ratchet, not a bar. The baseline next to this file records, per view, the inline script lines and the
-// localized strings quoted inside script that were there when the rule was set. A view may go below its numbers (and
-// then has to lower them, so the gain is kept), never above; a view that is not listed may have neither.
+// localized strings quoted inside script that were there when the rule was set. A view may go below its numbers, never
+// above; a view that is not listed may have neither. Whether a view that went below fails the test until its numbers are
+// lowered is one switch for every ratchet, in tests/ratchets.json.
 //
-// After moving script out of views, lower the baseline with:
+// After moving script out of views, lower this baseline and every other ratchet with ./tests/lower-ratchets.ps1, or this
+// one alone with:
 //     UPDATE_INLINE_SCRIPT_BASELINE=1 npx vitest run tests/js/lint/inline-scripts-ratchet.test.js
 // The update only lowers numbers and drops views that reached zero; it never raises one.
 const repositoryRoot = join(__dirname, '..', '..', '..');
@@ -196,6 +199,12 @@ describe('inline scripts in views', () => {
             ...stale(baseline.localizedStrings, actual.localizedStrings, 'quoted localized strings'),
         ];
 
-        expect(offenders, 'Run UPDATE_INLINE_SCRIPT_BASELINE=1 npx vitest run tests/js/lint/inline-scripts-ratchet.test.js').toEqual([]);
+        if (offenders.length > 0 && !dropsFail(whenAnOffenderShrinks(), process.env.GITHUB_REF)) {
+            console.warn(`Run ./tests/lower-ratchets.ps1 to keep these gains:\n${offenders.join('\n')}`);
+
+            return;
+        }
+
+        expect(offenders, 'Run ./tests/lower-ratchets.ps1').toEqual([]);
     });
 });
