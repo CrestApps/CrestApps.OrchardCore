@@ -105,7 +105,7 @@ The price comes from the plan through `IProductSnapshotResolver`, so a future pr
 
 ### Buying without an account
 
-When the visitor is not signed in, the account step collects their details and the account is created **before** any money moves, then signed in once the purchase completes. If the checkout fails, that account is deleted again — after verifying the password matches, so only the account this checkout created is ever removed. Creating it after payment would leave a paying customer with no account whenever account creation failed; leaving it behind on a failure would let a visitor accumulate accounts by abandoning checkouts.
+When the visitor is not signed in, the account step collects their details and the account is created **before** any money moves. The browser they bought with is signed in once the purchase completes there. When it completes without them, such as in the reconciliation sweep, the account is ready for their next visit. If the checkout fails, that account is deleted again — after verifying the password matches, so only the account this checkout created is ever removed. Creating it after payment would leave a paying customer with no account whenever account creation failed; leaving it behind on a failure would let a visitor accumulate accounts by abandoning checkouts.
 
 Turn on **Allow guest sign-up** in the subscription settings to let somebody buy without creating an account at all.
 

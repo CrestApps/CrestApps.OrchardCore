@@ -24,10 +24,11 @@ internal sealed class AgentCheckoutIndexProvider : IndexProvider<AgentCheckout>
                 ItemId = checkout.ItemId,
                 PlatformId = checkout.PlatformId,
 
-                // Only unregistered platforms share their part of the allowance by the origin of their profile.
+                // Only unregistered platforms share their part of the allowance by the origin of their profile, and only the
+                // store's own assistant has one for each shopper.
                 PlatformOrigin = checkout.PlatformId?.StartsWith(AgentPlatform.UnregisteredIdPrefix, StringComparison.Ordinal) == true
                     ? AgentPlatformAddress.GetOriginKey(checkout.GetProperty(AgentCheckout.ProfileUrlProperty))
-                    : null,
+                    : checkout.GetProperty(AgentCheckout.ShopperProperty),
                 Protocol = checkout.Protocol,
                 IsTerminal = checkout.IsTerminal,
                 CheckoutSessionId = checkout.CheckoutSessionId,
