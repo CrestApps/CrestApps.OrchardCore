@@ -137,9 +137,9 @@ internal sealed class OrderAccountHarness
 {
     private readonly ServiceProvider _services;
 
-    public OrderAccountHarness(bool canSend = true, bool sendSucceeds = true, IUser existing = null, string baseUrl = "https://shop.example.test", IAttemptLimiter limiter = null, string orderId = "order-1")
+    public OrderAccountHarness(bool canSend = true, bool sendSucceeds = true, IUser existing = null, string baseUrl = "https://shop.example.test", IAttemptLimiter limiter = null, string orderId = "order-1", string customerEmail = "pat@example.test")
     {
-        Order = new Order { ItemId = orderId, OrderNumber = "261112-ABC123", CustomerEmail = "pat@example.test", Status = OrderStatus.Paid, Currency = "USD" };
+        Order = new Order { ItemId = orderId, OrderNumber = "261112-ABC123", CustomerEmail = customerEmail, Status = OrderStatus.Paid, Currency = "USD" };
 
         var clock = Mock.Of<IClock>(value => value.UtcNow == OrderAccountCreationTests.Now);
         var claims = new OrderAccountClaims(SignedLinkDoubles.Tokens(new EphemeralDataProtectionProvider(), clock));

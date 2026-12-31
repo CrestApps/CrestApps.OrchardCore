@@ -35,7 +35,8 @@ public static class OrderConstants
 
         /// <summary>
         /// Accounts created from an order, and passwords chosen for them, per network: 5 per hour. From a network every
-        /// visitor may share (<see cref="OrderCreateAccountProxy"/>) it counts each order and each account by itself.
+        /// visitor may share (<see cref="OrderCreateAccountProxy"/>) it counts each e-mail address on an order and each new
+        /// account by itself.
         /// </summary>
         public const string OrderCreateAccount = "order-create-account";
 

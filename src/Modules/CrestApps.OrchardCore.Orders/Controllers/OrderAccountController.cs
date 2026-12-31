@@ -98,7 +98,9 @@ public sealed class OrderAccountController : Controller
             return LocalRedirect(back);
         }
 
-        if (!await TryCountAsync("order:" + order.ItemId))
+        // By the address on the order, not by the order: anyone can type somebody else's on as many orders as they like, and
+        // each attempt can send it an e-mail.
+        if (!await TryCountAsync("email:" + order.CustomerEmail.Trim().ToUpperInvariant()))
         {
             await _notifier.ErrorAsync(H["Too many attempts. Wait a few minutes, then try again."]);
 
@@ -284,8 +286,9 @@ public sealed class OrderAccountController : Controller
         return LocalRedirect(Url.Content("~/"));
     }
 
-    // Counts by network. On a network every visitor may share, a guest counts by the order or the account the request names,
-    // and everybody there together against a much higher limit, since a request can name any account.
+    // Counts by network. On a network every visitor may share, a guest counts by the address the account is for, or by the
+    // account the request names, and everybody there together against a much higher limit, since a request can name any
+    // account.
     private async Task<bool> TryCountAsync(string guestKey)
         => (await _limiter.AcquireForShopperAndSharedNetworkAsync(
             OrderConstants.AttemptPolicies.OrderCreateAccount,

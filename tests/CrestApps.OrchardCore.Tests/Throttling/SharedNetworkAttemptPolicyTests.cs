@@ -29,9 +29,11 @@ public sealed class SharedNetworkAttemptPolicyTests
     [InlineData("500", "00:20:00", null, null, null, 1000, 30)]
     [InlineData("2147483647", null, null, null, null, int.MaxValue, 30)]
 
-    // The shopper's policy holds back for a shorter time, by its block or, without one, by its window.
-    [InlineData(null, null, "00:05:00", null, null, 100, 5)]
-    [InlineData(null, null, "00:00:00", null, null, 100, 10)]
+    // The shopper's policy holds back for a shorter time, by its block or, without one, by its window: so does the shared one,
+    // which lets through as many an hour as before, or as many as a shopper when that is more.
+    [InlineData(null, null, "00:15:00", null, null, 50, 15)]
+    [InlineData(null, null, "00:00:00", null, null, 34, 10)]
+    [InlineData(null, null, "00:01:00", null, null, 10, 1)]
     [InlineData("500", null, "00:00:00", null, null, 500, 10)]
 
     // Turned off, so nobody is limited.

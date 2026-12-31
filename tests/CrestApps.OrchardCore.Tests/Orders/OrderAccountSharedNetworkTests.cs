@@ -25,7 +25,7 @@ public sealed class OrderAccountSharedNetworkTests
     {
         // Arrange
         var guest = new OrderAccountHarness(limiter: _limiter, orderId: "order-a");
-        var other = new OrderAccountHarness(limiter: _limiter, orderId: "order-b");
+        var other = new OrderAccountHarness(limiter: _limiter, orderId: "order-b", customerEmail: "ben@example.test");
 
         // Act
         for (var i = 0; i < 6; i++)
@@ -35,9 +35,35 @@ public sealed class OrderAccountSharedNetworkTests
 
         await CreateAsync(other, proxy);
 
-        // Assert: the guest is still held to five, by their order, so the address on it isn't sent more e-mails.
+        // Assert: the guest is still held to five.
         Assert.Equal(5, guest.EmailsSent);
         Assert.Equal(1, other.EmailsSent);
+    }
+
+    /// <summary>
+    /// The link goes to the address on the order, which anyone can type. It gets five an hour, however many orders name it.
+    /// </summary>
+    [Theory]
+    [InlineData(UnappliedProxy)]
+    [InlineData(SocketProxy)]
+    public async Task TheAddressOnSeveralOrders_IsSentFiveLinks(string proxy)
+    {
+        // Arrange
+        var orders = new[] { "pat@example.test", " PAT@example.test", "Pat@Example.Test " }
+            .Select((email, i) => new OrderAccountHarness(limiter: _limiter, orderId: "order-" + i, customerEmail: email))
+            .ToArray();
+
+        // Act
+        foreach (var order in orders)
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                await CreateAsync(order, proxy);
+            }
+        }
+
+        // Assert
+        Assert.Equal(5, orders.Sum(order => order.EmailsSent));
     }
 
     [Theory]

@@ -15,8 +15,9 @@ internal sealed class SharedNetworkPolicyOptions
 
     /// <summary>
     /// Makes sure that no shared network's policy refuses what its shopper's policy, counted for everybody there, would let
-    /// through: it lets through as many over its own window, and holds them back no longer. A policy a tenant configured
-    /// itself is left as it is.
+    /// through: it lets through as many over its own window, and holds them back no longer. A window made shorter for that
+    /// takes its share of the attempts, so the network has no more of them an hour than registered, unless the shopper's
+    /// policy has. A policy a tenant configured itself is left as it is.
     /// </summary>
     /// <param name="options">The policies, with the tenant's configuration applied.</param>
     /// <param name="isConfigured">Whether the tenant's configuration names a policy.</param>
@@ -40,16 +41,18 @@ internal sealed class SharedNetworkPolicyOptions
             }
 
             var heldBack = shopper.BlockDuration > TimeSpan.Zero ? shopper.BlockDuration : shopper.Window;
+            double permitLimit = shared.PermitLimit;
 
             if (shared.Window > heldBack)
             {
+                permitLimit = Math.Ceiling(permitLimit * (heldBack / shared.Window));
                 shared.Window = heldBack;
             }
 
             // The shopper's windows that can begin within one of the network's.
             var windows = Math.Ceiling(shared.Window / shopper.Window);
 
-            shared.PermitLimit = (int)Math.Min(int.MaxValue, Math.Max(shared.PermitLimit, shopper.PermitLimit * windows));
+            shared.PermitLimit = (int)Math.Min(int.MaxValue, Math.Max(permitLimit, shopper.PermitLimit * windows));
         }
     }
 }
