@@ -22,7 +22,8 @@ function parseVersion(version) {
     return match.slice(1).map(Number);
 }
 
-// The overrides only use caret ranges of a released version (^1.2.3 or ^0.2.3).
+// Besides a dependency of the root package ("$name"), the overrides only use caret ranges of a released version (^1.2.3 or
+// ^0.2.3).
 function satisfies(version, range) {
     if (!range.startsWith('^')) {
         throw new Error(`Unsupported override range '${range}'. Use a caret range, or teach this test the new form.`);
@@ -60,14 +61,36 @@ function resolveFrom(packages, path, name) {
     }
 }
 
+// An override written as "$name" asks for what the root package itself depends on.
+function resolveRange(packages, range) {
+    if (!range.startsWith('$')) {
+        return range;
+    }
+
+    const { dependencies, devDependencies } = packages[''] ?? {};
+    const resolved = { ...devDependencies, ...dependencies }[range.slice(1)];
+
+    if (!resolved) {
+        throw new Error(`The override '${range}' names no dependency of the root package.`);
+    }
+
+    return resolved;
+}
+
 function findIgnoredOverrides(overrides, packages) {
     const ignored = [];
 
-    const check = (path, name, range, parent) => {
-        const version = path && packages[path].version;
+    const check = (path, name, override, parent) => {
+        const copy = path ? packages[path] : null;
+        const range = resolveRange(packages, override);
 
-        if (!version || !satisfies(version, range)) {
-            ignored.push(`${name} ${range}${parent ? ` for ${parent}` : ''}: ${version ?? 'missing'}`);
+        // A local package ("file:folder") has no version in the lockfile: each copy has to be a link to its folder.
+        const isHonored = range.startsWith('file:')
+            ? copy?.link === true && copy.resolved === range.slice('file:'.length)
+            : copy?.version && satisfies(copy.version, range);
+
+        if (!isHonored) {
+            ignored.push(`${name} ${override}${parent ? ` for ${parent}` : ''}: ${copy?.version ?? copy?.resolved ?? 'missing'}`);
         }
     };
 
@@ -116,5 +139,21 @@ describe('npm overrides', () => {
         ]);
         expect(findIgnoredOverrides({ parent: { child: '^1.0.0' } }, { 'node_modules/parent': { version: '1.0.0' } }))
             .toEqual(['child ^1.0.0 for node_modules/parent: missing']);
+    });
+
+    it('are reported when a copy is not the local package that the root package names', () => {
+        const overrides = { local: '$local', parent: { local: '$local' } };
+        const packages = {
+            '': { dependencies: { local: 'file:shims/local' } },
+            'node_modules/local': { resolved: 'shims/local', link: true },
+            'node_modules/a/node_modules/local': { version: '1.2.3' },
+            'node_modules/b/node_modules/local': { resolved: 'shims/other', link: true },
+            'node_modules/parent': { version: '1.0.0' },
+        };
+
+        expect(findIgnoredOverrides(overrides, packages)).toEqual(['local $local: 1.2.3', 'local $local: shims/other']);
+        expect(findIgnoredOverrides({ local: '$local' }, { '': { devDependencies: { local: '^1.0.0' } }, 'node_modules/local': { version: '0.9.0' } }))
+            .toEqual(['local $local: 0.9.0']);
+        expect(() => findIgnoredOverrides({ local: '$other' }, packages)).toThrow("The override '$other' names no dependency of the root package.");
     });
 });
