@@ -55,7 +55,7 @@ The **Report views** list shows each view's schedule and when it last refreshed.
 <YouTube video="report-builder-views" title="Video of the Report Views list: its badges, Edit and Delete" start={160} end={184} />
 
 :::warning[A scheduled view reads data with its owner's access]
-A scheduled view refreshes on its own, with the access of the person who owns it. Everyone who uses the view sees what the owner may see. Schedule only views whose data everyone who can use the view may see.
+A scheduled view refreshes on its own, with the access of the person who owns it. A view that reads content items or saved queries keeps its stored result for its owner. For everyone else it runs live, with their own access, so a report can take longer for them. Many other views show everyone what the owner may see, so schedule only views whose data everyone who can use the view may see.
 :::
 
 Next: [Share and run reports](share-and-run.md).

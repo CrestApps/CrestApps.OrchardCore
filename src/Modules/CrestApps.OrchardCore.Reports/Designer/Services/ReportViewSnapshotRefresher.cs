@@ -4,6 +4,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -38,6 +39,8 @@ public sealed class ReportViewSnapshotRefresher
     private readonly IDistributedLock _distributedLock;
     private readonly ReportQueryLimits _limits;
     private readonly IClock _clock;
+    private readonly ILocalClock _localClock;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -52,6 +55,8 @@ public sealed class ReportViewSnapshotRefresher
     /// <param name="distributedLock">The lock that keeps one view from being refreshed twice at once.</param>
     /// <param name="limits">The configured size limits.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="localClock">The tenant local clock.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ReportViewSnapshotRefresher(
@@ -63,6 +68,8 @@ public sealed class ReportViewSnapshotRefresher
         IDistributedLock distributedLock,
         IOptions<ReportQueryLimits> limits,
         IClock clock,
+        ILocalClock localClock,
+        IHttpContextAccessor httpContextAccessor,
         ILogger<ReportViewSnapshotRefresher> logger,
         IStringLocalizer<ReportViewSnapshotRefresher> stringLocalizer)
     {
@@ -74,6 +81,8 @@ public sealed class ReportViewSnapshotRefresher
         _distributedLock = distributedLock;
         _limits = limits.Value;
         _clock = clock;
+        _localClock = localClock;
+        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -310,7 +319,28 @@ public sealed class ReportViewSnapshotRefresher
 
         var context = new DataSourceContext { User = owner };
 
-        return (await _runner.RunAsync(view, context, maxRows, cancellationToken), context);
+        var httpContext = _httpContextAccessor.HttpContext;
+
+        if (httpContext is null)
+        {
+            return (await _runner.RunAsync(view, context, maxRows, cancellationToken), context);
+        }
+
+        // The local clock keeps the time zone it finds first, so the view's days don't follow the owner's time zone.
+        await _localClock.GetLocalTimeZoneAsync();
+
+        // A saved query looks at the user of the request, so the owner is that user while the view runs.
+        var requestUser = httpContext.User;
+        httpContext.User = owner;
+
+        try
+        {
+            return (await _runner.RunAsync(view, context, maxRows, cancellationToken), context);
+        }
+        finally
+        {
+            httpContext.User = requestUser;
+        }
     }
 
     // When a data set returned only the owner's rows, the stored result is the owner's alone. A data set that leaves out the

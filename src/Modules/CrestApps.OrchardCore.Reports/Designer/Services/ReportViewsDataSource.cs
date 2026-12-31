@@ -122,7 +122,7 @@ public sealed class ReportViewsDataSource : IDataSource
             // refresh. A view whose first refresh has not happened yet runs too.
             // A result whose rows depended on the owner's access is the owner's alone; any other reader runs the view, so
             // the data sets apply that reader's own row restrictions.
-            var rowsRestricted = snapshot?.RowsRestricted != false;
+            var rowsRestricted = snapshot?.RowsRestricted != false || ReportViewRunner.ReadsReaderRows(plan);
 
             if (snapshot?.RefreshedUtc is not null &&
                 ReportViewSnapshotData.Matches(snapshot, ReportViewRunner.DescribeFields(plan)) &&
