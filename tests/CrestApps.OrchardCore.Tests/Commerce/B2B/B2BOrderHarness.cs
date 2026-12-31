@@ -177,6 +177,10 @@ internal sealed class B2BOrderHarness
     public Task ActivateAsync(CheckoutSession session)
         => ActivatorUtilities.CreateInstance<B2BCheckoutHandler>(_services).ActivatingAsync(new CheckoutFlowActivatingContext(session));
 
+    // Completes the checkout's flow, as the engine does once it is paid.
+    public Task CompleteAsync(CheckoutSession session)
+        => ActivatorUtilities.CreateInstance<B2BCheckoutHandler>(_services).CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
     private (int Count, IReadOnlyList<Order> Orders) Page(OrderQuery query)
     {
         Order[] matches = [.. _orders.Where(order =>

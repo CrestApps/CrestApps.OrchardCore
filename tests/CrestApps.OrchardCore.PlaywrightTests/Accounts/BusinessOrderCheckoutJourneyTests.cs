@@ -80,11 +80,12 @@ public sealed class BusinessOrderCheckoutJourneyTests
         // Arrange
         await using var guest = await OpenAsync(viewportName);
         var account = await BusinessAccount.CreateAsync(_site, monthlyBudget: 500m);
-        var order = await AddOrderToPayAsync(account, "FAB-301", 640m);
+        var order = await AddOrderToPayAsync(account, "FAB-301", 640m, purchaseOrderNumber: "PO-7781");
 
         // Act 1: the payer can't go on without the approval.
         await OpenPayLinkAsync(guest, order.ItemId);
         await Expect(guest.Page.Locator(".alert-warning")).ToContainTextAsync("An account admin has to approve this order first: Fabrikam Ltd asks for it on orders like this one.");
+        await Expect(guest.Page.GetByText("Purchase order PO-7781")).ToBeVisibleAsync();
         await CheckAsync(guest, "business-pay-link-approval");
         await ContinueAsync(guest);
         await Expect(guest.Page.Locator("main")).ToContainTextAsync("This order needs an account admin's approval");
@@ -218,8 +219,12 @@ public sealed class BusinessOrderCheckoutJourneyTests
         => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, async services => await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, TestContext.Current.CancellationToken));
 
     // An order the store sent the account's buyer to pay.
-    private Task<Order> AddOrderToPayAsync(BusinessAccount account, string number, decimal total, string currency = "USD")
-        => AddOrderAsync(account, number, OrderStatus.Draft, total, currency, (order, now) => order.Invoice = new OrderInvoice { CreatedBy = "Store", SentUtc = now });
+    private Task<Order> AddOrderToPayAsync(BusinessAccount account, string number, decimal total, string currency = "USD", string purchaseOrderNumber = null)
+        => AddOrderAsync(account, number, OrderStatus.Draft, total, currency, (order, now) =>
+        {
+            order.PurchaseOrderNumber = purchaseOrderNumber;
+            order.Invoice = new OrderInvoice { CreatedBy = "Store", SentUtc = now };
+        });
 
     private Task<Order> AddPaidOrderAsync(BusinessAccount account, string number, decimal total, string currency)
         => AddOrderAsync(account, number, OrderStatus.Paid, total, currency, (order, now) =>

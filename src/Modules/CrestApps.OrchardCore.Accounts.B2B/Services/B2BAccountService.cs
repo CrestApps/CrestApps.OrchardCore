@@ -43,7 +43,7 @@ public sealed class B2BAccountService
     /// <summary>
     /// Returns the account an order belongs to, when it's on, and the buyer whose limits the order has, or nulls. The order
     /// itself decides, whoever pays it: the account it was placed for, else the one its buyer buys for, and only an order
-    /// that has neither belongs to the account of its payer. Its limits are those of the buyer who placed it, but an admin
+    /// that has neither belongs to the account of its payer. An order placed for an account that is off now has none. Its limits are those of the buyer who placed it, but an admin
     /// of the account who pays it needs nobody's approval. The buyer is <see langword="null"/> when neither the one who
     /// placed the order nor the payer buys for the account; the account's budget holds for the order then too.
     /// </summary>
@@ -52,9 +52,9 @@ public sealed class B2BAccountService
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<(B2BAccount Account, AccountBuyer Buyer)> GetForOrderAsync(Order order, string payerId, CancellationToken cancellationToken = default)
     {
-        var account = await FindEnabledAsync(order?.AccountId, cancellationToken) ??
-            await GetForUserAsync(order?.UserId, cancellationToken) ??
-            await GetForUserAsync(payerId, cancellationToken);
+        var account = string.IsNullOrEmpty(order?.AccountId)
+            ? await GetForUserAsync(order?.UserId, cancellationToken) ?? await GetForUserAsync(payerId, cancellationToken)
+            : await _store.FindByIdAsync(order.AccountId, cancellationToken) is { IsEnabled: true } placedFor ? placedFor : null;
 
         if (account is null)
         {
@@ -76,7 +76,4 @@ public sealed class B2BAccountService
 
         return (account, account?.FindBuyer(userId));
     }
-
-    private async Task<B2BAccount> FindEnabledAsync(string accountId, CancellationToken cancellationToken)
-        => !string.IsNullOrEmpty(accountId) && await _store.FindByIdAsync(accountId, cancellationToken) is { IsEnabled: true } account ? account : null;
 }

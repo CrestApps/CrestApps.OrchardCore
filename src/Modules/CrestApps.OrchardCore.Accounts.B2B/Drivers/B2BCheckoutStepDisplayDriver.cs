@@ -30,7 +30,7 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             return null;
         }
 
-        var (approval, reason) = await _step.GetApprovalAsync(flow.Session);
+        var (order, reason) = await _step.GetApprovalAsync(flow.Session);
 
         return Initialize<B2BCheckoutStepViewModel>("B2BCheckoutStep", model =>
         {
@@ -38,8 +38,9 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
             model.IsPaidByABuyer = B2BCheckoutStepService.IsPaidByABuyer(account, flow.Session);
             model.IsRequired = model.IsPaidByABuyer && account.Terms?.RequirePurchaseOrder == true;
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
+            model.GivenPurchaseOrderNumber = model.IsPaidByABuyer ? null : order?.PurchaseOrderNumber;
             model.ApprovalReason = reason;
-            model.Approval = approval;
+            model.Approval = order?.Approval;
         }).Location("Content:5");
     }
 
@@ -73,6 +74,12 @@ public class B2BCheckoutStepViewModel
     /// Gets or sets whether the payer buys for the account, rather than a guest or someone else with the order's pay link.
     /// </summary>
     public bool IsPaidByABuyer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the purchase order number the order's buyer gave it, which someone else who pays the order sees and can't
+    /// change, or none.
+    /// </summary>
+    public string GivenPurchaseOrderNumber { get; set; }
 
     public bool IsRequired { get; set; }
 

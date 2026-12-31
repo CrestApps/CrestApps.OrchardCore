@@ -86,7 +86,7 @@
         @if (approval.Status == OrderApprovalStatus.Pending)
         {
             @* The reason can name a business account's limits, so the page opened from the order's link doesn't show it. *@
-            @(Model.InAccount ? T["Waiting for approval: {0}. We'll email you when it's decided.", approval.Reason] : T["Waiting for approval. We'll email you when it's decided."])
+            @(Model.InAccount && !approval.HidesReasonFromBuyer ? T["Waiting for approval: {0}. We'll email you when it's decided.", approval.Reason] : T["Waiting for approval. We'll email you when it's decided."])
         }
         else if (approval.Status == OrderApprovalStatus.Approved)
         {

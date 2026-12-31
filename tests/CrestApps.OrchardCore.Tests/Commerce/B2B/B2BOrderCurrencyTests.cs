@@ -99,8 +99,10 @@ public sealed class B2BOrderCurrencyTests
     [Fact]
     public async Task AnOrderThatCostsNothing_NeedsNoApproval_InAnyCurrency()
     {
-        // Arrange
+        // Arrange: part of the month's spending can't be converted.
         var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+
+        harness.Add(new Order { ItemId = "paid", Status = OrderStatus.Paid, Currency = "EUR", Subtotal = 40m, Total = 40m, PaidUtc = DateTime.UtcNow });
 
         // Act
         var accepted = await harness.BeginPaymentAsync(harness.Checkout("order-a", "buyer-a", 0m, currency: "EUR"));

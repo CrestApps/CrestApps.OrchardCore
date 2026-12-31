@@ -89,7 +89,14 @@ public sealed class B2BApprovalService
     /// store's currency: an order in one that can't be converted into it needs approval, and so does an order for an account
     /// with a budget once part of what it spent this month can't be.
     /// </summary>
-    public async Task<string> GetReasonAsync(B2BAccount account, AccountBuyer buyer, decimal total, string currency, string excludeOrderId = null, CancellationToken cancellationToken = default)
+    /// <param name="account">The account the order belongs to.</param>
+    /// <param name="buyer">The buyer whose limits the order has, or <see langword="null"/> when the account doesn't know them.</param>
+    /// <param name="total">What the order comes to.</param>
+    /// <param name="currency">The currency of the total.</param>
+    /// <param name="excludeOrderId">The order itself, which isn't counted as spent.</param>
+    /// <param name="forBuyer">Whether the reason speaks to the buyer, rather than to others about them.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<string> GetReasonAsync(B2BAccount account, AccountBuyer buyer, decimal total, string currency, string excludeOrderId = null, bool forBuyer = true, CancellationToken cancellationToken = default)
     {
         if (account is null || buyer?.Role == AccountMemberRole.Admin || (buyer?.OrderLimit is null && account.MonthlyBudget is null))
         {
@@ -105,7 +112,9 @@ public sealed class B2BApprovalService
 
         if (buyer?.OrderLimit is { } limit && amount > limit)
         {
-            return S["it's over your order limit of {0}", ProductPriceFormatter.Format(limit, storeCurrency)];
+            return forBuyer
+                ? S["it's over your order limit of {0}", ProductPriceFormatter.Format(limit, storeCurrency)]
+                : S["it's over {0}'s order limit of {1}", buyer.UserName ?? buyer.Email, ProductPriceFormatter.Format(limit, storeCurrency)];
         }
 
         if (account.MonthlyBudget is { } budget)
@@ -117,7 +126,8 @@ public sealed class B2BApprovalService
                 return S["it takes {0} past its monthly budget of {1}, with {2} spent this month", account.Name, ProductPriceFormatter.Format(budget, storeCurrency), ProductPriceFormatter.Format(spent.Amount, storeCurrency)];
             }
 
-            if (spent.NotConverted.Count > 0)
+            // An order that costs nothing takes nothing from the budget, whatever was spent.
+            if (amount > 0m && spent.NotConverted.Count > 0)
             {
                 return S["{0} also spent {1} this month, which can't be converted to {2}, the currency of its monthly budget", account.Name, FormatNotConverted(spent), storeCurrency];
             }
@@ -213,17 +223,20 @@ public sealed class B2BApprovalService
         return new B2BMonthSpending { Amount = spent, NotConverted = notConverted };
     }
 
-    // What a canceled order takes from the month's budget. One paid this month, what the store kept of it, unless it was only
-    // promised. One that wasn't, what its payment holds while that payment may still take the money: it then pays the order
+    // What a canceled order takes from the month's budget. One paid this month, what the store kept of it: not what was only
+    // promised, put on the account's terms (its invoice ends with the order) or returned by the payer's bank. One that wasn't, what its payment holds while that payment may still take the money: it then pays the order
     // (OrderPayability). A payment that was declined holds nothing, so a buyer who checks the same cart out again isn't
     // stopped by it; begun again, it is checked again first.
     private async Task<(decimal Amount, string Currency)?> GetCommittedCanceledAsync(Order order, DateTime monthStart, CancellationToken cancellationToken)
     {
         if (order.PaidUtc is { } paidUtc)
         {
-            var kept = (order.Total ?? order.Subtotal) - order.RefundedAmount;
+            var onTerms = (order.Tenders ?? []).Where(tender => string.Equals(tender.ProviderKey, B2BAccountsConstants.TermsTenderKey, StringComparison.Ordinal)).Sum(tender => tender.Amount);
+            var kept = (order.Total ?? order.Subtotal) - onTerms - order.RefundedAmount;
 
-            return paidUtc >= monthStart && order.IsPaymentCollected && kept > 0m ? (kept, order.Currency) : null;
+            return paidUtc >= monthStart && order.IsPaymentCollected && order.ReturnedPaymentAttemptIds is not { Count: > 0 } && kept > 0m
+                ? (kept, order.Currency)
+                : null;
         }
 
         if (order.BudgetHold is not { } held || Since(held.HeldUtc, order) < monthStart || OrderPayability.IsClosed(order))
@@ -312,6 +325,9 @@ public sealed class B2BApprovalService
             Currency = currency,
             RequestedUtc = _clock.UtcNow,
             RequestedBy = buyerName,
+
+            // It can name the account's limits and what it spent, which the page of someone who doesn't buy for it leaves out.
+            HidesReasonFromBuyer = account.FindBuyer(order.UserId) is null,
         };
 
         // An order to pay, so it's kept when its checkout ends, and paid from the buyer's orders once approved.

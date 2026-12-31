@@ -159,8 +159,9 @@ public sealed class B2BOrderAccountTests
         // Act
         var accepted = await harness.BeginPaymentAsync(session);
 
-        // Assert
+        // Assert: not those of a payer who buys for another account either, whose admins couldn't approve it.
         Assert.Null(await harness.Step.GetB2BAccountAsync(session, TestContext.Current.CancellationToken));
+        Assert.Null(await harness.Step.GetB2BAccountAsync(harness.CheckoutBy("order-b", "other-buyer", 60m, payerId: "other-buyer"), TestContext.Current.CancellationToken));
         Assert.False(accepted.IsRefused);
     }
 
@@ -213,5 +214,93 @@ public sealed class B2BOrderAccountTests
         // Assert
         Assert.DoesNotContain(session.Steps, step => step.Key == B2BCheckoutStepService.StepKey);
         Assert.False((await harness.BeginPaymentAsync(session)).IsRefused);
+    }
+
+    [Fact]
+    public async Task AColleagueWhoPays_IsntToldTheBuyersLimit_AndTheAdminsAreToldWhoseItIs()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.OrderLimits = [new BuyerOrderLimit { UserId = "buyer-a", Limit = 50m }]);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 60m, payerId: "buyer-b");
+
+        // Act
+        var (_, reason) = await harness.Step.GetApprovalAsync(session, TestContext.Current.CancellationToken);
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.DoesNotContain("50", reason);
+        Assert.Contains("ana's order limit of $50", harness.Order("order-a").Approval.Reason);
+        Assert.Equal("ben", harness.Order("order-a").Approval.RequestedBy);
+    }
+
+    [Theory]
+    [InlineData("buyer-a", false)]
+    [InlineData("someone-who-left", true)]
+    public async Task TheReasonOfAnApproval_IsKeptFromABuyerTheAccountDoesntHave(string buyerId, bool hidden)
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", buyerId, 160m, payerId: null);
+
+        // Act
+        await harness.Step.SaveAsync(session, null, requestApproval: true, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(hidden, harness.Order("order-a").Approval.HidesReasonFromBuyer);
+    }
+
+    [Fact]
+    public async Task ACheckoutWithoutTheStep_GetsIt_WhenItsPaymentNeedsApproval()
+    {
+        // Arrange: a checkout opened before the order was the account's.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 160m, payerId: null);
+
+        // Act
+        var first = await harness.BeginPaymentAsync(session);
+        var second = await harness.BeginPaymentAsync(session);
+
+        // Assert: the checkout is saved with the step, once.
+        Assert.True(first.IsRefused);
+        Assert.True(first.InvoiceChanged);
+        Assert.Single(session.Steps, step => step.Key == B2BCheckoutStepService.StepKey);
+        Assert.True(second.IsRefused);
+        Assert.False(second.InvoiceChanged);
+    }
+
+    [Fact]
+    public async Task ANumberTheBuyerChanged_StaysWhenSomeoneElsePays()
+    {
+        // Arrange: the checkout was opened when the order had another number.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 60m, payerId: null);
+
+        harness.Order("order-a").PurchaseOrderNumber = "PO-7";
+        await harness.ActivateAsync(session);
+        harness.Order("order-a").PurchaseOrderNumber = "PO-8";
+
+        // Act
+        await harness.CompleteAsync(session);
+        var untouched = harness.Order("order-a").PurchaseOrderNumber;
+        await harness.Step.SaveAsync(session, "PO-9", TestContext.Current.CancellationToken);
+        await harness.CompleteAsync(session);
+
+        // Assert
+        Assert.Equal("PO-8", untouched);
+        Assert.Equal("PO-8", harness.Order("order-a").PurchaseOrderNumber);
+    }
+
+    [Fact]
+    public async Task ANumberSomeoneElseGives_IsKeptOnAnOrderWithoutOne()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+        var session = harness.CheckoutBy("order-a", "buyer-a", 60m, payerId: null);
+
+        // Act
+        await harness.Step.SaveAsync(session, "PO-9", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("PO-9", harness.Order("order-a").PurchaseOrderNumber);
     }
 }

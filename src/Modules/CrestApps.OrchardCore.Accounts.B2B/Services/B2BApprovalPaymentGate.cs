@@ -99,6 +99,12 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             return false;
         }
 
+        // A checkout opened before its order was the account's, or by someone who signed in since, may not have the step yet.
+        if (await _step.GetB2BAccountAsync(session, cancellationToken) is { } account && _step.AddStep(session, account, order))
+        {
+            context.InvoiceChanged = true;
+        }
+
         context.Refuse(S["This order needs approval first: {0}. Ask for it in the 'Business account' step.", reason]);
 
         return true;

@@ -240,7 +240,7 @@ internal static class OrderApiMapper
             order.CreatedUtc,
             order.PaidUtc);
 
-    public static ApiOrder ToApi(Order order, bool isOwed, string payUrl)
+    public static ApiOrder ToApi(Order order, bool isOwed, string payUrl, bool forStaff = false)
     {
         var currency = order.Currency;
 
@@ -262,7 +262,7 @@ internal static class OrderApiMapper
                 ? new ApiOrderQuote(ToCamel(quote.Status.ToString()), quote.Message, quote.RequestedUtc, quote.SentUtc, quote.ExpiresUtc, quote.RespondedUtc)
                 : null,
             order.Approval is { } approval
-                ? new ApiOrderApproval(ToCamel(approval.Status.ToString()), approval.Reason, ApiMoney.From(approval.Amount, approval.Currency ?? currency), approval.RequestedBy, approval.RequestedUtc, approval.DecidedBy, approval.DecidedUtc, approval.Note)
+                ? new ApiOrderApproval(ToCamel(approval.Status.ToString()), approval.HidesReasonFromBuyer && !forStaff ? null : approval.Reason, ApiMoney.From(approval.Amount, approval.Currency ?? currency), approval.RequestedBy, approval.RequestedUtc, approval.DecidedBy, approval.DecidedUtc, approval.Note)
                 : null,
             order.CustomerId,
             order.CustomerName,

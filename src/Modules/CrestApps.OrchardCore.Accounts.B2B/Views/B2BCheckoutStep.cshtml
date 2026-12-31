@@ -28,13 +28,20 @@
     </div>
 }
 
-<div class="mb-3" asp-validation-class-for="PurchaseOrderNumber">
-    <label asp-for="PurchaseOrderNumber" class="form-label">@T["Purchase order number"]</label>
-    @if (Model.IsRequired)
-    {
-        <span class="text-danger" aria-hidden="true">*</span>
-    }
-    <input asp-for="PurchaseOrderNumber" class="form-control" maxlength="64" autocomplete="off" aria-required="@(Model.IsRequired ? "true" : "false")" />
-    <span asp-validation-for="PurchaseOrderNumber" class="text-danger"></span>
-    <span class="hint">@(Model.IsRequired ? T["Your account's reference for this order. It's printed on the invoice."] : Model.IsPaidByABuyer ? T["Optional. Your account's reference for this order, printed on the invoice."] : T["Optional. The account's reference for this order, printed on the invoice."])</span>
-</div>
+@if (!string.IsNullOrEmpty(Model.GivenPurchaseOrderNumber))
+{
+    <p class="mb-3">@T["Purchase order {0}", Model.GivenPurchaseOrderNumber]</p>
+}
+else
+{
+    <div class="mb-3" asp-validation-class-for="PurchaseOrderNumber">
+        <label asp-for="PurchaseOrderNumber" class="form-label">@T["Purchase order number"]</label>
+        @if (Model.IsRequired)
+        {
+            <span class="text-danger" aria-hidden="true">*</span>
+        }
+        <input asp-for="PurchaseOrderNumber" class="form-control" maxlength="64" autocomplete="off" aria-required="@(Model.IsRequired ? "true" : "false")" />
+        <span asp-validation-for="PurchaseOrderNumber" class="text-danger"></span>
+        <span class="hint">@(Model.IsRequired ? T["Your account's reference for this order. It's printed on the invoice."] : Model.IsPaidByABuyer ? T["Optional. Your account's reference for this order, printed on the invoice."] : T["Optional. The account's reference for this order, printed on the invoice."])</span>
+    </div>
+}

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Accounts.B2B;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -134,5 +135,47 @@ public sealed class B2BReplacedOrderBudgetTests
 
         // Assert
         Assert.False(second.IsRefused);
+    }
+
+    [Fact]
+    public async Task ACanceledOrderWhosePaymentTheBankReturned_DoesntCount()
+    {
+        // Arrange
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+
+        harness.Add(new Order { ItemId = "returned", Status = OrderStatus.Paid, Subtotal = 60m, Total = 60m, PaidUtc = DateTime.UtcNow, ReturnedPaymentAttemptIds = ["attempt-1"] });
+        harness.Cancel("returned", OrderCancelReason.CanceledByStore);
+
+        // Act
+        var second = await harness.BeginPaymentAsync(harness.Checkout("order-b", "buyer-a", 60m));
+
+        // Assert
+        Assert.False(second.IsRefused);
+    }
+
+    [Theory]
+    [InlineData(40, true)]
+    [InlineData(41, false)]
+    public async Task ACanceledOrderOnTheAccountsTerms_CountsForItsDeposit(int deposit, bool fits)
+    {
+        // Arrange: 100 in all, whose rest was put on account; 60 more is asked of a budget of 100.
+        var harness = new B2BOrderHarness(part => part.MonthlyBudget = 100m);
+
+        harness.Add(new Order
+        {
+            ItemId = "on-account",
+            Status = OrderStatus.Paid,
+            Subtotal = 100m,
+            Total = 100m,
+            PaidUtc = DateTime.UtcNow,
+            Tenders = [new OrderTender { ProviderKey = B2BAccountsConstants.TermsTenderKey, Amount = 100m - deposit }],
+        });
+        harness.Cancel("on-account", OrderCancelReason.CanceledByStore);
+
+        // Act
+        var second = await harness.BeginPaymentAsync(harness.Checkout("order-b", "buyer-a", 60m));
+
+        // Assert
+        Assert.Equal(fits, !second.IsRefused);
     }
 }
