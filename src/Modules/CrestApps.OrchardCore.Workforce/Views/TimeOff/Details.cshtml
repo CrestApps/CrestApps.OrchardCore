@@ -54,9 +54,10 @@
 {
     <div class="card text-bg-theme mb-3">
         <div class="card-body">
-            <h5 class="card-title">@(request.IsOpen ? T["Decide"] : T["Plans changed?"])</h5>
+            <h2 class="card-title h5">@(request.IsOpen ? T["Decide"] : T["Plans changed?"])</h2>
             <form method="post" class="no-multisubmit d-flex flex-wrap gap-2 align-items-center">
-                <input type="text" name="note" class="form-control w-auto" placeholder="@T["Note to the worker (optional)"]" aria-label="@T["Note"]" />
+                @* Several lines: in a one-line field, Enter would press Approve, or cancel the approved time off. *@
+                <textarea name="note" class="form-control" rows="2" placeholder="@T["Note to the worker (optional)"]" aria-label="@T["Note"]"></textarea>
                 @if (request.IsOpen)
                 {
                     <button type="submit" formaction="@Url.Action("Approve", new { id = request.ItemId })" class="btn btn-success">@T["Approve"]</button>
@@ -79,7 +80,7 @@
     <div class="col-lg-6">
         <div class="card text-bg-theme h-100">
             <div class="card-body">
-                <h5 class="card-title">@T["Days"]</h5>
+                <h2 class="card-title h5">@T["Days"]</h2>
                 <table class="table table-sm mb-0">
                     <tbody>
                         @foreach (var day in request.Days)
@@ -113,7 +114,7 @@
     <div class="col-lg-6">
         <div class="card text-bg-theme mb-3">
             <div class="card-body">
-                <h5 class="card-title">@T["Shifts on these days"]</h5>
+                <h2 class="card-title h5">@T["Shifts on these days"]</h2>
                 @if (Model.Shifts.Count == 0)
                 {
                     <p class="mb-0 text-muted">@T["No published shifts."]</p>
@@ -131,7 +132,7 @@
         </div>
         <div class="card text-bg-theme">
             <div class="card-body">
-                <h5 class="card-title">@T["Others off then"]</h5>
+                <h2 class="card-title h5">@T["Others off then"]</h2>
                 @if (Model.OthersOff.Count == 0)
                 {
                     <p class="mb-0 text-muted">@T["Nobody else on the team has time off or a request on these days."]</p>

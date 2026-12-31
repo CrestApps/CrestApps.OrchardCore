@@ -529,7 +529,7 @@
 			app.sendMessage();
 		}
 		async function restoreRevision(number) {
-			if (busy || !await confirmAction("", format(strings.restoreConfirm, number))) return;
+			if (busy || !await confirmAction(strings.restoreTitle, format(strings.restoreConfirm, number), { okText: strings.restoreButton })) return;
 			busy = true;
 			updateButtons();
 			try {
