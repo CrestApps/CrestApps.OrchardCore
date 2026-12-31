@@ -44,6 +44,15 @@ public sealed class PayAdjustmentsTests
 
         Assert.Equal(60m, Assert.Single(again.Lines).Amount);
 
+        // So did another run for the same days, when these are paid a second time.
+        var second = Context(rates: [(new DateOnly(2020, 1, 1), 20m), (new DateOnly(2026, 10, 1), 22m)]);
+
+        second.History = [earlier];
+        second.LaterStatements = [retro];
+        await Step<RetroPayCalculationStep>().ExecuteAsync(second, TestContext.Current.CancellationToken);
+
+        Assert.Equal(60m, Assert.Single(second.Lines).Amount);
+
         // A cut is never taken back, and a bonus run pays no retro.
         var cut = Context(rates: [(new DateOnly(2020, 1, 1), 20m), (new DateOnly(2026, 10, 1), 18m)]);
         var bonusRun = Context(rates: [(new DateOnly(2020, 1, 1), 20m), (new DateOnly(2026, 10, 1), 22m)]);

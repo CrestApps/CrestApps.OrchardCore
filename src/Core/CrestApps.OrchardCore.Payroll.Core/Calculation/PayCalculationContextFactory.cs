@@ -136,8 +136,8 @@ public sealed class PayCalculationContextFactory
         // re-pricing and the regular pay a bonus paid alone is withheld on with. Pay already worked out needs none.
         var earliest = inputs.Where(input => input.EarnedFrom is not null).Select(input => input.EarnedFrom.Value).DefaultIfEmpty(request.PayDate).Min();
         var from = new DateOnly(Math.Min(request.PayDate.Year, earliest.Year), 1, 1);
-        var history = request.Lines is null
-            ? await HistoryAsync(profile, from, request.PeriodStart, cancellationToken)
+        var statements = request.Lines is null
+            ? await StatementsAsync(profile, from, cancellationToken)
             : [];
 
         var context = new PayCalculationContext
@@ -157,7 +157,8 @@ public sealed class PayCalculationContextFactory
             IncludePayItems = request.Regular,
             IncludeSalary = request.Regular || request.PaidSalaries,
             Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
-            History = history,
+            History = [.. statements.Where(statement => statement.PeriodEnd < request.PeriodStart)],
+            LaterStatements = [.. statements.Where(statement => statement.PeriodEnd >= request.PeriodStart)],
             SalaryPeriods = schedule?.ExtraPayPeriod == ExtraPayPeriodRule.DivideByPayDates ? PayDatesIn(schedule, request.PayDate.Year) : null,
             MinimumHourlyWage = settings?.MinimumHourlyWage,
             MaximumTipCredit = settings?.MaximumTipCredit,
@@ -200,8 +201,8 @@ public sealed class PayCalculationContextFactory
         return accumulators;
     }
 
-    // The person's final statements with the employer whose period ended before this one, from a day on.
-    private async Task<List<PayStatement>> HistoryAsync(EmployeePayProfile profile, DateOnly from, DateOnly before, CancellationToken cancellationToken)
+    // The person's final statements with the employer, paid from a day on.
+    private async Task<List<PayStatement>> StatementsAsync(EmployeePayProfile profile, DateOnly from, CancellationToken cancellationToken)
     {
         if (_services.GetService<Services.PayStatementStore>() is not { } store)
         {
@@ -213,7 +214,7 @@ public sealed class PayCalculationContextFactory
         var fromDay = (from.Year * 10000) + (from.Month * 100) + from.Day;
 
         return [.. (await store.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.PayDay >= fromDay, cancellationToken))
-            .Where(statement => statement.Status is PayStatementStatus.Final or PayStatementStatus.Paid && statement.PeriodEnd < before)];
+            .Where(statement => statement.Status is PayStatementStatus.Final or PayStatementStatus.Paid)];
     }
 
     /// <summary>

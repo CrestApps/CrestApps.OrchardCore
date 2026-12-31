@@ -39,6 +39,7 @@ public sealed class RetroPayCalculationStep : IPayCalculationStep
         }
 
         var paidBack = context.History
+            .Concat(context.LaterStatements)
             .SelectMany(statement => statement.Lines)
             .Where(line => !string.IsNullOrEmpty(line.RetroFor))
             .GroupBy(line => (line.RetroFor, line.PayCodeId))

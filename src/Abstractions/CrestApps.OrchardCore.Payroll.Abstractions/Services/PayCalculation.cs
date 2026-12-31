@@ -67,6 +67,12 @@ public sealed class PayCalculationContext
     public IList<PayStatement> History { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the person's final statements with the employer whose period didn't end before this one, such as
+    /// another run's for the same days: retro pay they paid isn't owed again.
+    /// </summary>
+    public IList<PayStatement> LaterStatements { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the number a year's salary is divided by for one pay, or <see langword="null"/> for the usual
     /// number of the frequency.
     /// </summary>
