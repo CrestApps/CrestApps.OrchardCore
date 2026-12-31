@@ -139,6 +139,14 @@ public class ValidationOwnershipArchitectureTests
             "You need the permission to manage tax returns",
             "It is what the person at the editor may change, not what an employer may hold; a recipe runs as nobody and may set the link."),
         (
+            "src/Modules/CrestApps.OrchardCore.TaxBandits/Drivers/TaxBanditsEmployerDisplayDriver.cs",
+            "nameof(model.Signer)",
+            "The kind of business and the title are posted as one choice of a list, which the editor splits; a recipe carries the two values, which TaxBanditsReturnWriter checks before a return is sent."),
+        (
+            "src/Modules/CrestApps.OrchardCore.TaxBandits/Drivers/TaxBanditsEmployerDisplayDriver.cs",
+            "nameof(model.Pin)",
+            "The PIN is typed only in the editor and is protected before it is kept; a recipe names the secret that holds it, never the PIN."),
+        (
             "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",
             "Amounts and percents are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),

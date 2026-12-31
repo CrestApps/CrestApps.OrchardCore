@@ -21,6 +21,7 @@ public sealed class Startup : StartupBase
             })
             .AddStandardResilienceHandler(options =>
             {
+                options.Retry.DisableForUnsafeHttpMethods();
                 options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(25);
                 options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(55);
                 options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
