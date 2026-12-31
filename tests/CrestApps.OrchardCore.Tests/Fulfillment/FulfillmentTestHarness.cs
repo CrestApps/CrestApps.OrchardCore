@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Shipping.Indexes;
 using CrestApps.OrchardCore.Shipping.Migrations;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -45,6 +46,8 @@ internal sealed class FulfillmentTestHarness : IAsyncDisposable
     public List<FakeProvider> Providers { get; } = [];
 
     public List<FulfillmentRequest> Attention { get; } = [];
+
+    public RecordingLogger<FulfillmentSender> Logger { get; } = new();
 
     public bool LockAvailable { get; set; } = true;
 
@@ -120,7 +123,7 @@ internal sealed class FulfillmentTestHarness : IAsyncDisposable
             [handler.Object],
             clock.Object,
             distributedLock.Object,
-            NullLogger<FulfillmentSender>.Instance)
+            Logger)
         {
             SubmitTimeout = SubmitTimeout,
         };

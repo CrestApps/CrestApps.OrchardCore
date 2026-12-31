@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Fulfillment.Models;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
+using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Tests.Fulfillment;
 
@@ -300,14 +301,15 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
 
     /// <summary>
     /// Staff remove the reserved shipment while the partner takes the order. The partner has the order, so the request says so, with
-    /// the partner's number for it, and its units are reserved again unless staff packed them themselves: nothing is shipped twice.
+    /// the partner's number for it. What staff didn't pack themselves is reserved again, and the log says how many items they did pack.
     /// </summary>
-    /// <param name="packed">Whether staff packed the units in a shipment of their own.</param>
-    /// <param name="note">The note of the shipment the units are in afterwards.</param>
+    /// <param name="firstPacked">How many of the two units of the first line staff packed themselves.</param>
+    /// <param name="secondPacked">How many of the one unit of the second line staff packed themselves.</param>
     [Theory]
-    [InlineData(false, "Sent to Fake, order partner-1")]
-    [InlineData(true, "Packed by hand")]
-    public async Task SendAsync_WhenTheShipmentIsRemovedWhileThePartnerAccepts_KeepsTheOutcomeAndTheUnitsReserved(bool packed, string note)
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(2, 1)]
+    public async Task SendAsync_WhenTheShipmentIsRemovedWhileThePartnerAccepts_KeepsTheOutcomeAndReservesWhatIsLeft(int firstPacked, int secondPacked)
     {
         // Arrange
         await _harness.RecordAsync();
@@ -320,9 +322,9 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
             await store.DeleteAsync(reserved, TestContext.Current.CancellationToken);
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-            if (packed)
+            if (firstPacked + secondPacked > 0)
             {
-                await _harness.SaveShipmentAsync(new Shipment { ItemId = "by-hand", OrderId = _harness.Order.ItemId, Number = 2, Note = "Packed by hand", Lines = reserved.Lines });
+                await _harness.SaveShipmentAsync(new Shipment { ItemId = "by-hand", OrderId = _harness.Order.ItemId, Number = 1, Lines = [new ShipmentLine { LineId = "l1", Quantity = firstPacked }, new ShipmentLine { LineId = "l2", Quantity = secondPacked }] });
             }
 
             return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
@@ -333,14 +335,27 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
 
         // Assert
         var request = Assert.Single(await _harness.LoadRequestsAsync());
+        var made = (await _harness.LoadShipmentsAsync()).Where(shipment => shipment.ItemId != "by-hand").ToArray();
+        var warnings = _harness.Logger.Entries.Where(entry => entry.Level == LogLevel.Warning).ToArray();
 
         Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1"), (request.Status, request.ExternalOrderId));
+        Assert.Equal(
+            new[] { ("l1", 2 - firstPacked), ("l2", 1 - secondPacked) }.Where(line => line.Item2 > 0),
+            made.SelectMany(shipment => shipment.Lines).Select(line => (line.LineId, line.Quantity)));
+        Assert.All(made, shipment => Assert.Equal((ShipmentStatus.Pending, "Sent to Fake, order partner-1", request.ShipmentId), (shipment.Status, shipment.Note, shipment.ItemId)));
 
-        var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
+        if (firstPacked + secondPacked == 0)
+        {
+            Assert.Empty(warnings);
+        }
+        else
+        {
+            var warning = Assert.Single(warnings);
 
-        Assert.Equal((ShipmentStatus.Pending, note), (shipment.Status, shipment.Note));
-        Assert.Equal([("l1", 2), ("l2", 1)], shipment.Lines.Select(line => (line.LineId, line.Quantity)));
-        Assert.Equal(!packed, request.ShipmentId == shipment.ItemId);
+            Assert.Contains($"'{_harness.Order.OrderNumber}'", warning.Message, StringComparison.Ordinal);
+            Assert.Contains("'partner-1'", warning.Message, StringComparison.Ordinal);
+            Assert.Contains($" {firstPacked + secondPacked} of its items", warning.Message, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

@@ -52,22 +52,31 @@ public sealed partial class FulfillmentSender
         return sent;
     }
 
-    // Staff removed the shipment while the partner took the order. Its units are reserved again, or they would be shipped twice.
+    // Staff removed the shipment while the partner took the order. What isn't packed elsewhere is reserved again, or staff could
+    // ship it too.
     private async Task ReserveAgainAsync(FulfillmentRequest sent, Shipment removed, string note)
     {
-        var order = await _orders.FindByIdAsync(sent.OrderId, CancellationToken.None);
-        var lines = removed.Lines.Select(line => new ShipmentLineRequest(line.LineId, line.Quantity));
-        var created = order is null ? null : await _shipments.CreateAsync(order, lines, new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: note), ship: false, CancellationToken.None);
+        var missing = removed.Lines.Sum(line => line.Quantity);
 
-        if (created?.Succeeded == true)
+        if (await _orders.FindByIdAsync(sent.OrderId, CancellationToken.None) is { } order)
         {
-            sent.ShipmentId = created.Shipment.ItemId;
-            await _store.UpdateAsync(sent, CancellationToken.None);
-            await _store.CommitAsync(CancellationToken.None);
+            var left = await _shipments.GetRemainingAsync(order, CancellationToken.None);
+            var lines = removed.Lines.Select(line => new ShipmentLineRequest(line.LineId, Math.Min(line.Quantity, left.GetValueOrDefault(line.LineId))));
+            var created = await _shipments.CreateAsync(order, lines, new ShipmentDetails(Carrier: null, TrackingNumber: null, Note: note), ship: false, CancellationToken.None);
+
+            if (created.Succeeded)
+            {
+                missing -= created.Shipment.Lines.Sum(line => line.Quantity);
+                sent.ShipmentId = created.Shipment.ItemId;
+
+                await _store.UpdateAsync(sent, CancellationToken.None);
+                await _store.CommitAsync(CancellationToken.None);
+            }
         }
-        else if (_logger.IsEnabled(LogLevel.Warning))
+
+        if (missing > 0 && _logger.IsEnabled(LogLevel.Warning))
         {
-            _logger.LogWarning("The shipment of order '{OrderNumber}' was removed while {Provider} accepted it as order '{ExternalOrderId}', and its items could not be reserved again: {Error}.", sent.OrderNumber, sent.ProviderName, sent.ExternalOrderId, created?.Error);
+            _logger.LogWarning("The shipment of order '{OrderNumber}' was removed while {Provider} accepted it as order '{ExternalOrderId}'. {Missing} of its items could not be reserved again.", sent.OrderNumber, sent.ProviderName, sent.ExternalOrderId, missing);
         }
     }
 
