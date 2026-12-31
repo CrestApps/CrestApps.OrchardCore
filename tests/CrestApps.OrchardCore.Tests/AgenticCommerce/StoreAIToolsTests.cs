@@ -286,6 +286,32 @@ public sealed class StoreAIToolsTests
     }
 
     /// <summary>
+    /// A client can drop its request while the checkout is made. The server uses a request's context again, so the key's
+    /// user must not end up on the next request.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_WhoseRequestEndedMeanwhile_LeavesTheNextRequestAlone()
+    {
+        // Arrange
+        var harness = new CartHarness
+        {
+            RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = AIApiKeyKind.Server, Roles = ["Staff"] }, ["Staff"]),
+            WhileCheckingOut = httpContext =>
+            {
+                httpContext.Uninitialize();
+                httpContext.Initialize(new DefaultHttpContext().Features);
+            },
+        };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.NotNull(harness.CheckoutContext);
+        Assert.False(harness.HttpContext.User.Identity.IsAuthenticated);
+    }
+
+    /// <summary>
     /// The page a shopper has open runs a WebMCP call. When they are signed in, the checkout, its order and its prices are
     /// theirs, as in a chat.
     /// </summary>
@@ -528,6 +554,8 @@ public sealed class StoreAIToolsTests
 
         public ClaimsPrincipal UserAtCheckout { get; private set; }
 
+        public Action<DefaultHttpContext> WhileCheckingOut { get; init; }
+
         public bool HasRequest { get; init; } = true;
 
         public bool HasCart { get; init; } = true;
@@ -644,6 +672,7 @@ public sealed class StoreAIToolsTests
                 {
                     CheckoutContext = context;
                     UserAtCheckout = httpContext.User;
+                    WhileCheckingOut?.Invoke(httpContext);
                 })
                 .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
 

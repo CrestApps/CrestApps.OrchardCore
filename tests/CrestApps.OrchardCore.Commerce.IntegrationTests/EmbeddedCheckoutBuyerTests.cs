@@ -75,6 +75,36 @@ public sealed partial class EmbeddedCheckoutBuyerTests
         Assert.Equal(userId, second.OwnerId);
     }
 
+    /// <summary>
+    /// The address of the frame's call names nobody: only the browser that holds the checkout has its buyer.
+    /// </summary>
+    [Fact]
+    public async Task ABrowserThatDoesNotHoldTheCheckout_IsNotTheBuyers()
+    {
+        // Arrange
+        var link = await CreateCheckoutAsync();
+
+        using var guest = await _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);
+        var state = JsonNode.Parse(ConfigPattern().Match(await guest.GetStringAsync(link, TestContext.Current.CancellationToken)).Groups[1].Value)["stateUrl"].GetValue<string>();
+        var first = await ReadSessionAsync(link);
+
+        await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(first.SessionId, "It ran out.", TestContext.Current.CancellationToken));
+
+        var (_, browser) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        using (browser)
+        {
+            using var answer = await browser.GetAsync(state, TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        var second = await ReadSessionAsync(link);
+
+        Assert.NotEqual(first.SessionId, second.SessionId);
+        Assert.Null(second.OwnerId);
+    }
+
     private static async Task SignInAsync(HttpClient browser, string userName)
     {
         using var content = new FormUrlEncodedContent(new Dictionary<string, string>

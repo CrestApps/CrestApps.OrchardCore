@@ -12,6 +12,9 @@ using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Controllers;
 
@@ -28,6 +31,8 @@ public sealed class AgentHandoffController : Controller
     private readonly GuestSessionTokenManager _guestTokens;
     private readonly ICheckoutEngine _engine;
     private readonly IAttemptLimiter _limiter;
+    private readonly ISession _session;
+    private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentHandoffController"/> class.
@@ -39,6 +44,8 @@ public sealed class AgentHandoffController : Controller
     /// <param name="guestTokens">The guest session tokens.</param>
     /// <param name="engine">The checkout engine.</param>
     /// <param name="limiter">The attempt limiter, which limits how often an anonymous link asks the provider.</param>
+    /// <param name="session">The unit of work.</param>
+    /// <param name="logger">The logger.</param>
     public AgentHandoffController(
         AgentSiteUrls urls,
         IAgentCheckoutStore checkouts,
@@ -46,8 +53,12 @@ public sealed class AgentHandoffController : Controller
         IOrderStore orders,
         GuestSessionTokenManager guestTokens,
         ICheckoutEngine engine,
-        IAttemptLimiter limiter)
+        IAttemptLimiter limiter,
+        ISession session,
+        ILogger<AgentHandoffController> logger)
     {
+        _session = session;
+        _logger = logger;
         _limiter = limiter;
         _urls = urls;
         _checkouts = checkouts;
@@ -120,7 +131,11 @@ public sealed class AgentHandoffController : Controller
             session.GuestTokenHash = userId is null ? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId) : null;
 
             await _sessions.SaveAsync(session, HttpContext.RequestAborted);
-            await AddToAccountAsync(checkout.OrderId, session);
+
+            if (claim)
+            {
+                await AddToAccountAsync(checkout.OrderId, session);
+            }
 
             claimed = true;
         }
@@ -166,16 +181,32 @@ public sealed class AgentHandoffController : Controller
     // isn't written here: the agent's calls change it, under a lock of their own.
     private async Task AddToAccountAsync(string orderId, CheckoutSession session)
     {
-        if (string.IsNullOrEmpty(session.OwnerId) ||
-            session.Status != CheckoutSessionStatus.Pending ||
-            await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { UserId: null or "" } order)
+        if (string.IsNullOrEmpty(session.OwnerId) || session.Status != CheckoutSessionStatus.Pending)
+        {
+            return;
+        }
+
+        // The claim is committed first, so an order the agent's call changes in the same moment can't undo it.
+        await _session.SaveChangesAsync(HttpContext.RequestAborted);
+
+        if (await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { UserId: null or "" } order)
         {
             return;
         }
 
         order.UserId = session.OwnerId;
 
-        await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+        try
+        {
+            await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+            await _session.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch (ConcurrencyException exception)
+        {
+            await _session.CancelAsync();
+
+            _logger.LogWarning(exception, "Order '{OrderId}' changed while its buyer took over the checkout, so it isn't in their account.", orderId);
+        }
     }
 
     // Completing asks the payment provider, and the link is anonymous: whoever holds it is held to the limit a checkout's

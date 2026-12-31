@@ -3,6 +3,8 @@ using System.Text.Json;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Http.Features.Authentication;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -85,7 +87,11 @@ public abstract class AgentCommerceToolBase : AIFunction
             return await work();
         }
 
-        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+        // Changed on the request's own feature, not on the context: the work can outlast a request the client dropped, and
+        // the server uses the context again for another one.
+        var authentication = httpContext.Features.GetRequiredFeature<IHttpAuthenticationFeature>();
+
+        authentication.User = new ClaimsPrincipal(new ClaimsIdentity());
 
         try
         {
@@ -93,7 +99,7 @@ public abstract class AgentCommerceToolBase : AIFunction
         }
         finally
         {
-            httpContext.User = requestUser;
+            authentication.User = requestUser;
         }
     }
 

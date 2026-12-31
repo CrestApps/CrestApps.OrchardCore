@@ -254,7 +254,8 @@ public sealed class EmbeddedCheckoutService
     /// <see langword="null"/> when it is gone or its platform can't embed it any more.
     /// </summary>
     /// <param name="checkout">The agent checkout.</param>
-    /// <param name="buyer">The user of the frame's request, who buys when the checkout names nobody.</param>
+    /// <param name="buyer">The user of the browser that holds the checkout, who buys when the checkout names nobody, or
+    /// <see langword="null"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     public async Task<JsonObject> GetCheckoutJsonAsync(AgentCheckout checkout, ClaimsPrincipal buyer, CancellationToken cancellationToken = default)
     {

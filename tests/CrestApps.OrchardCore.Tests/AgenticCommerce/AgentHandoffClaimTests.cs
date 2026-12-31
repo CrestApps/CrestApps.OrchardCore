@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.AgenticCommerce;
 using CrestApps.OrchardCore.AgenticCommerce.Controllers;
 using CrestApps.OrchardCore.AgenticCommerce.Core;
@@ -8,6 +9,8 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +18,8 @@ using Microsoft.AspNetCore.Routing;
 using Moq;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
+using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
 
@@ -171,6 +176,58 @@ public sealed class AgentHandoffClaimTests
         Assert.Equal(CheckoutConstants.RouteNames.Confirmation, Assert.IsType<RedirectToRouteResult>(result).RouteName);
     }
 
+    /// <summary>
+    /// The agent's call can change the order in the moment a signed-in buyer presses Continue. The checkout is theirs all
+    /// the same; only the order's user is left as it was.
+    /// </summary>
+    [Fact]
+    public async Task Continue_WhenTheOrderChangesAtTheSameMoment_StillGivesTheCheckout()
+    {
+        // Arrange: whatever is saved together with the order fails.
+        var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-1", OrderId = "order-1" };
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+        var pending = new List<string>();
+        var saved = new List<string>();
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(session);
+        sessions.Setup(store => store.SaveAsync(session, It.IsAny<CancellationToken>())).Callback(() => pending.Add("claim")).Returns(Task.CompletedTask);
+
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Order { ItemId = "order-1" });
+        orders.Setup(store => store.UpdateAsync(It.IsAny<Order>(), It.IsAny<CancellationToken>())).Callback(() => pending.Add("order")).Returns(ValueTask.CompletedTask);
+
+        var unitOfWork = new Mock<ISession>();
+        unitOfWork.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(() =>
+        {
+            if (pending.Contains("order"))
+            {
+                return Task.FromException(new ConcurrencyException(new Document()));
+            }
+
+            saved.AddRange(pending);
+            pending.Clear();
+
+            return Task.CompletedTask;
+        });
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, checkout.ItemId, TimeSpan.FromDays(2));
+        var controller = CreateController(checkouts.Object, sessions.Object, orders: orders.Object, unitOfWork: unitOfWork.Object);
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "buyer-1")], "Test"));
+
+        // Act
+        var result = await controller.ContinuePost(token);
+
+        // Assert
+        Assert.Equal(CheckoutConstants.RouteNames.Step, Assert.IsType<RedirectToRouteResult>(result).RouteName);
+        Assert.Equal("buyer-1", session.OwnerId);
+        Assert.Equal(["claim"], saved);
+        unitOfWork.Verify(value => value.CancelAsync(), Times.Once());
+    }
+
     // A checkout the buyer's first browser already claimed: it has a guest token, and only that browser holds it.
     private (IAgentCheckoutStore Checkouts, ICheckoutSessionStore Sessions, string Token) Claimed(CheckoutSessionStatus status, bool ownedByThisBrowser)
     {
@@ -192,7 +249,7 @@ public sealed class AgentHandoffClaimTests
         return (checkouts.Object, sessions.Object, token);
     }
 
-    private AgentHandoffController CreateController(IAgentCheckoutStore checkouts, ICheckoutSessionStore sessions, bool withEmbeddedCheckout = false)
+    private AgentHandoffController CreateController(IAgentCheckoutStore checkouts, ICheckoutSessionStore sessions, bool withEmbeddedCheckout = false, IOrderStore orders = null, ISession unitOfWork = null)
     {
         var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
 
@@ -208,10 +265,12 @@ public sealed class AgentHandoffClaimTests
             new AgentSiteUrls(accessor, Mock.Of<ISiteService>(), new SignedTokenService(_protection, _clock)),
             checkouts,
             sessions,
-            Mock.Of<CrestApps.OrchardCore.Orders.Core.Services.IOrderStore>(),
+            orders ?? Mock.Of<IOrderStore>(),
             new GuestSessionTokenManager(accessor, _protection, _clock),
             Mock.Of<ICheckoutEngine>(),
-            Mock.Of<CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.Throttling.AttemptLimitResult(true, 1, TimeSpan.Zero))));
+            Mock.Of<CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.Throttling.AttemptLimitResult(true, 1, TimeSpan.Zero))),
+            unitOfWork ?? Mock.Of<ISession>(),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<AgentHandoffController>.Instance);
 
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
         controller.Url = Mock.Of<IUrlHelper>();
