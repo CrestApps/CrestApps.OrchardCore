@@ -185,7 +185,7 @@ Coupons can travel in a deployment plan: add the **Coupons** step to export ever
 
 <YouTube video="coupons-and-discounts" title="What the buyer sees at checkout" start={281} end={314} />
 
-On the **Payment** step of the checkout, the buyer types the code in **Promotion code** and clicks **Apply**. The order summary updates before they pay, and the box lists each code with what it took off, for example *$10 off*. A buyer can add up to five codes, and remove each one. An automatic discount needs nothing from the buyer. See [Apply a promotion code](checkout.md#apply-a-promotion-code) for the messages a buyer can see.
+On the **Payment** step of the checkout, the buyer types the code in **Promotion code** and clicks **Apply** or presses Enter. The order summary updates before they pay, and the box lists each code with what it took off, for example *$10 off*. A buyer can add up to five codes, and remove each one. An automatic discount needs nothing from the buyer. See [Apply a promotion code](checkout.md#apply-a-promotion-code) for the messages a buyer can see.
 
 ## If you see an error when saving
 

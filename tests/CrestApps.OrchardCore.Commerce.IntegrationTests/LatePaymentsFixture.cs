@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
@@ -16,6 +18,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -47,6 +50,11 @@ public sealed class LatePaymentsFixture : IAsyncLifetime
     /// </summary>
     public LedgerRecorder Ledger { get; } = new();
 
+    /// <summary>
+    /// Gets what keeps checkouts from completing.
+    /// </summary>
+    public UnfulfillableCheckouts Unfulfillable { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         _host = await OrchardTestHost.StartAsync(new OrchardTestHostOptions
@@ -56,6 +64,7 @@ public sealed class LatePaymentsFixture : IAsyncLifetime
             RunBackgroundTasks = false,
             ConfigureOrchard = builder => builder.ConfigureServices(services => services
                 .AddSingleton<ICheckoutPaymentProvider>(Bank)
+                .AddSingleton<ICheckoutHandler>(Unfulfillable)
                 .AddSingleton<ITransactionEventHandler>(Ledger)
                 .AddSingleton<ITransactionPaymentHandler>(Ledger)),
         });
@@ -74,6 +83,13 @@ public sealed class LatePaymentsFixture : IAsyncLifetime
     /// </summary>
     public Task RunTaskAsync(string name)
         => InTenantAsync(services => services.GetServices<IBackgroundTask>().Single(task => task.GetType().Name == name)
+            .DoWorkAsync(services, TestContext.Current.CancellationToken));
+
+    /// <summary>
+    /// Runs the task that reconciles checkouts once, as it runs when the payments of a moment ago are old enough for it.
+    /// </summary>
+    public Task ReconcileCheckoutsAsync()
+        => InTenantAsync(services => new CheckoutReconciliationBackgroundTask(new LaterClock(services.GetRequiredService<IClock>(), TimeSpan.FromMinutes(5)))
             .DoWorkAsync(services, TestContext.Current.CancellationToken));
 
     /// <summary>
@@ -146,6 +162,47 @@ public sealed class LatePaymentsFixture : IAsyncLifetime
             await _host.DisposeAsync();
         }
     }
+}
+
+/// <summary>
+/// Fails the completion of the checkouts that pay the transactions a test names, as a plan whose user name was taken does.
+/// </summary>
+public sealed class UnfulfillableCheckouts : CheckoutHandlerBase
+{
+    /// <summary>
+    /// Gets the transactions, by identifier.
+    /// </summary>
+    public ConcurrentDictionary<string, bool> TransactionIds { get; } = [];
+
+    public override Task CompletingAsync(CheckoutFlowCompletingContext context)
+        => context.Flow.Session is CheckoutSession { ReferenceId: { } id } && TransactionIds.ContainsKey(id)
+            ? throw new InvalidOperationException("The user name was taken.")
+            : Task.CompletedTask;
+}
+
+/// <summary>
+/// The clock of the site, ahead by some time.
+/// </summary>
+internal sealed class LaterClock : IClock
+{
+    private readonly IClock _clock;
+    private readonly TimeSpan _ahead;
+
+    public LaterClock(IClock clock, TimeSpan ahead)
+    {
+        _clock = clock;
+        _ahead = ahead;
+    }
+
+    public DateTime UtcNow => _clock.UtcNow + _ahead;
+
+    public ITimeZone GetTimeZone(string timeZoneId) => _clock.GetTimeZone(timeZoneId);
+
+    public ITimeZone[] GetTimeZones() => _clock.GetTimeZones();
+
+    public ITimeZone GetSystemTimeZone() => _clock.GetSystemTimeZone();
+
+    public DateTimeOffset ConvertToTimeZone(DateTimeOffset dateTimeOffset, ITimeZone timeZone) => _clock.ConvertToTimeZone(dateTimeOffset, timeZone);
 }
 
 /// <summary>

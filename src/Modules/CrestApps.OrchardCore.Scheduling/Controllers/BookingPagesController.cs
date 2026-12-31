@@ -306,7 +306,7 @@ public sealed class BookingPagesController : Controller
         ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, retryAfter);
 
         model.Errors.Add(S.Plural(
-            Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes)),
+            ThrottlingServiceCollectionExtensions.GetMinutesToWait(retryAfter),
             "Your time isn't booked: too many bookings were made in a short time. Try again in 1 minute.",
             "Your time isn't booked: too many bookings were made in a short time. Try again in {0} minutes."));
 

@@ -134,7 +134,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
         <ul class="mb-0">
             @foreach (var (issue, staffName) in Model.Issues)
             {
-                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")@issue.Message</li>
+                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")<span style="white-space: pre-line">@issue.Message</span></li>
             }
         </ul>
     </div>
