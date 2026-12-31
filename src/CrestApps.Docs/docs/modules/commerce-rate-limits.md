@@ -88,7 +88,7 @@ policy off.
 | `payment-decline-event` | 1 per event within 3 days | Stripe failure events counted, so a redelivery counts nothing |
 | `payment-status` | 120 per 5 minutes | Status polls per network of a checkout the caller owns |
 | `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up; per checkout behind a private proxy no one applied |
-| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request. Behind a private proxy no one applied, only signed-in shoppers are counted, each by their account |
+| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote, a booking request or the store assistant's `startStoreCheckout` tool. A text, phone or email conversation with the assistant counts on its own, not by its provider's network. Behind a private proxy no one applied, only signed-in shoppers are counted, each by their account |
 | `booking-waitlist-join-network` | 60 per hour | Places asked for on a booking waitlist from one network (Bookings), apart from its checkouts |
 | `bank-account-add` | 20 per 5 minutes | Bank accounts added for one party on the storefront (Checkout for Bank Debits) |
 | `bank-account-check` | 20 per 5 minutes | Checks with small deposits asked for by one party (Checkout for Bank Debits) |

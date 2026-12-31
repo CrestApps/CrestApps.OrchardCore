@@ -1,7 +1,9 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.Core.AI.WebMcp.Models;
@@ -11,11 +13,14 @@ using CrestApps.OrchardCore.AgenticCommerce;
 using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
+using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.WebMcp.Services;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Core.Security;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.AI;
@@ -24,6 +29,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using CheckoutConstants = CrestApps.OrchardCore.Checkout.CheckoutConstants;
 
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
 
@@ -296,6 +302,64 @@ public sealed class StoreAIToolsTests
         Assert.Same(_staff, harness.UserAtCheckout);
     }
 
+    /// <summary>
+    /// A checkout holds stock, so the assistant's count under the same limit as every other checkout start: one network may
+    /// start only so many.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_CountsTheShoppersNetwork()
+    {
+        // Arrange
+        var harness = new CartHarness();
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal((CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, "203.0.113.9"), Assert.Single(harness.Attempts));
+        Assert.NotNull(harness.CheckoutContext);
+    }
+
+    [Fact]
+    public async Task StartStoreCheckout_OverTheLimit_StartsNothing()
+    {
+        // Arrange
+        var harness = new CartHarness { IsOverTheLimit = true };
+
+        // Act
+        var answer = await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal("Too many checkouts were started. Wait a while and try again.", answer);
+        Assert.Null(harness.CheckoutContext);
+    }
+
+    /// <summary>
+    /// The request that runs a text or phone customer's turn is their provider's, which every such customer shares. Each
+    /// conversation counts on its own, or one customer could stop the others.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StartStoreCheckout_InATextConversation_CountsTheConversation(bool hasRequest)
+    {
+        // Arrange
+        var harness = new CartHarness { HasRequest = hasRequest };
+
+        using var conversation = AIConversationScope.Begin(new AIConversationContext
+        {
+            Channel = AIConversationChannels.Sms,
+            Session = new AIChatSession { SessionId = "conversation-1" },
+        });
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        var (_, key) = Assert.Single(harness.Attempts);
+        Assert.Equal(ClientNetworkKey.ForAgentBuyer(AgentCommerceToolBase.AssistantPlatformId, "conversation-1"), key);
+    }
+
     [Fact]
     public async Task StartStoreCheckout_ASignedInCaller_OwnsTheCheckout()
     {
@@ -395,7 +459,7 @@ public sealed class StoreAIToolsTests
 
         public AgentCheckoutContext CheckoutContext { get; private set; }
 
-        public HttpContext HttpContext { get; private set; }
+        public DefaultHttpContext HttpContext { get; private set; }
 
         public ClaimsPrincipal UserAtCheckout { get; private set; }
 
@@ -404,6 +468,10 @@ public sealed class StoreAIToolsTests
         public bool HasCart { get; init; } = true;
 
         public bool ResponseStarted { get; init; }
+
+        public bool IsOverTheLimit { get; init; }
+
+        public List<(string Policy, string Key)> Attempts { get; } = [];
 
         public Mock<ICartService> Carts { get; } = new();
 
@@ -466,6 +534,7 @@ public sealed class StoreAIToolsTests
                 User = RequestUser,
             };
 
+            httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
             HttpContext = httpContext;
 
             if (ResponseStarted)
@@ -511,7 +580,15 @@ public sealed class StoreAIToolsTests
                 })
                 .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
 
+            var limiter = new Mock<IAttemptLimiter>();
+
+            limiter
+                .Setup(l => l.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Callback((string policy, string key, CancellationToken _) => Attempts.Add((policy, key)))
+                .ReturnsAsync(IsOverTheLimit ? new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(5)) : AttemptLimitResult.Unlimited);
+
             return new ServiceCollection()
+                .AddSingleton(limiter.Object)
                 .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = HasRequest ? httpContext : null })
                 .AddSingleton(Carts.Object)
                 .AddSingleton(resolver.Object)

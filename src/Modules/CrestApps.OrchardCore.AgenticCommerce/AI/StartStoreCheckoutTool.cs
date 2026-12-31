@@ -1,8 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
-using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
+using CrestApps.OrchardCore.AgenticCommerce.Models;
+using CrestApps.OrchardCore.AI.Core.Conversations;
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell.Scope;
@@ -78,6 +83,13 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
         }
 
         var services = arguments.Services;
+
+        // The order holds its stock, so a checkout counts under the same limit as every other checkout start.
+        if (await services.GetRequiredService<IAttemptLimiter>().AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, GetLimitKey(services), cancellationToken) is { Allowed: false })
+        {
+            return "Too many checkouts were started. Wait a while and try again.";
+        }
+
         var email = Read(arguments, "email");
         var shopperId = GetCallerUserId(services);
         var context = new AgentCheckoutContext
@@ -111,6 +123,13 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             ["problems"] = new JsonArray([.. view.Messages.Where(message => message.Type == AgentMessageType.Error && message.Code != AgentMessageCodes.Missing).Select(message => (JsonNode)message.Content)]),
         }.ToJsonString(JsonOptions);
     }
+
+    // The request that runs a text or phone customer's turn is their provider's, which all of them share, so each
+    // conversation counts on its own. Only the server opens a conversation. Anyone else counts by their network.
+    private static string GetLimitKey(IServiceProvider services)
+        => AIConversationScope.Current is { } conversation
+            ? ClientNetworkKey.ForAgentBuyer(AssistantPlatformId, conversation.Session?.SessionId ?? conversation.ActivityId)
+            : ClientNetworkKey.ForShopper(services.GetService<IHttpContextAccessor>()?.HttpContext);
 
     // A chat turn or a web request saves what its tools did when it ends, and a commit in the middle would detach what it
     // loaded. The call of an MCP client that keeps a session runs in a service scope of its own instead, which nothing
