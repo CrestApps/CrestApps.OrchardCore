@@ -1,0 +1,723 @@
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Migrations;
+using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Abstractions.Setup;
+using OrchardCore.Admin;
+using OrchardCore.Environment.Extensions;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Locking;
+using OrchardCore.Modules;
+using OrchardCore.Recipes.Models;
+using OrchardCore.Setup.Services;
+using YesSql;
+using YesSql.Provider.Sqlite;
+using YesSql.Sql;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Tests.Subscriptions;
+
+/// <summary>
+/// Issue 1808: a paid site was created and ran, but its job was never recorded as created. The claim on the job is
+/// committed before the site is set up, which makes the session forget the job; the rules checked during the setup read
+/// the buyer's jobs, so the session then tracked another copy, and saving the first one threw. These tests run the stores
+/// on a real SQLite session, because a store in memory has no such copies, and Orchard Core's real <see cref="ShellHost"/>.
+/// </summary>
+public sealed class TenantProvisioningSessionTests : IAsyncLifetime
+{
+    private const string SiteName = "bluebird";
+    private const string JobId = "job-1";
+
+    private static readonly DateTime _now = new(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly EphemeralDataProtectionProvider _protection = new();
+
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-sold-site-{Guid.NewGuid():N}.db");
+    private readonly InMemoryShellSettingsManager _tenants = new();
+    private readonly RecordingLifecycleHandler _lifecycle = new();
+    private IStore _store;
+    private ShellHost _shellHost;
+    private OrchardLikeSetupService _setup;
+
+    public async ValueTask InitializeAsync()
+    {
+        _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={_path};Pooling=False"));
+        _store.RegisterIndexes([new TenantProvisioningJobIndexProvider()], SubscriptionConstants.TenantProvisioningCollectionName);
+        _store.RegisterIndexes([new SubscriptionRecordIndexProvider()], SubscriptionConstants.SubscriptionCollectionName);
+        await _store.InitializeAsync(TestContext.Current.CancellationToken);
+        await _store.InitializeCollectionAsync(SubscriptionConstants.TenantProvisioningCollectionName, TestContext.Current.CancellationToken);
+        await _store.InitializeCollectionAsync(SubscriptionConstants.SubscriptionCollectionName, TestContext.Current.CancellationToken);
+
+        await using var session = _store.CreateSession();
+        var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await new TenantProvisioningJobMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+        await new SubscriptionRecordMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
+
+        _shellHost = new ShellHost(_tenants, Mock.Of<IShellContextFactory>(), new RunningShellTable(), Mock.Of<IExtensionManager>(), NullLogger<ShellHost>.Instance);
+        _setup = new OrchardLikeSetupService(_shellHost);
+
+        var store = new ShellSettings { Name = ShellSettings.DefaultShellName }.AsRunning();
+        await _tenants.SaveSettingsAsync(store);
+        await _shellHost.ReloadShellContextAsync(store, eventSource: false);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        TemporarySqliteDatabase.DisposeAndDelete(_store, _path);
+
+        return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// The defect of the issue needs a buyer: only then do the rules read the buyer's jobs, this one included.
+    /// </summary>
+    [Theory]
+    [InlineData("buyer-1")]
+    [InlineData(null)]
+    public async Task ProvisionAsync_WhenTheSiteIsCreated_RecordsItOnTheFirstAttempt(string ownerId)
+    {
+        // Arrange
+        await SeedAsync(ownerId);
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Succeeded, job.Status);
+        Assert.Equal(1, job.AttemptCount);
+        Assert.Equal("/" + SiteName, job.SiteUrl);
+        Assert.Equal(_now, job.CompletedUtc);
+        Assert.Null(job.ProtectedAdminPassword);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The error of a setup that failed was lost the same way, so staff saw a job that is being created and no reason.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSetupFails_RecordsTheError()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.Error = "The recipe failed.";
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
+        Assert.Contains("The recipe failed.", job.LastError);
+        Assert.NotNull(job.ProtectedAdminPassword);
+    }
+
+    /// <summary>
+    /// A purchase the store's rules refuse is still refused, and says why.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheRulesRefuseTheSite_RecordsTheErrorAndCreatesNothing()
+    {
+        // Arrange: a prefix of the buyer's choosing, which the store doesn't offer.
+        await SeedAsync("buyer-1", job => job.Prefix = "admin");
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(0, _setup.Runs);
+        Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
+        Assert.Contains("not allowed by the store's onboarding rules (Prefix: ", job.LastError);
+        Assert.Equal(_now.AddHours(1), job.NextAttemptUtc);
+    }
+
+    /// <summary>
+    /// The outcome is recorded whatever the setup did with the session: a query that reads the job, a commit, or both.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSetupReadsTheJobAndCommitsTheSession_StillRecordsTheSite()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.DuringSetup = async session =>
+        {
+            var jobs = CreateJobStore(session);
+
+            await jobs.GetOpenAsync(TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await jobs.GetAllAsync(TestContext.Current.CancellationToken);
+        };
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// What follows from the created site can commit the session and read the job too, such as a workflow with a Commit
+    /// Transaction task that runs because the subscription lapsed while its site was being built.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenAHandlerCommitsTheSessionAndReadsTheJob_StillRecordsTheSite()
+    {
+        // Arrange: the subscription was activated after the job was recorded, so the job doesn't name it yet.
+        await SeedAsync("buyer-1", job => job.SubscriptionId = null, subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = async () =>
+        {
+            await _setup.Session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await CreateJobStore(_setup.Session).GetByCheckoutSessionAsync("session-1", TestContext.Current.CancellationToken);
+        };
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Single(_lifecycle.Contexts);
+
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Succeeded, job.Status);
+        Assert.Equal("sub-1", job.SubscriptionId);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The process can die after Orchard saved the finished site and before the job was saved. The next attempt records that
+    /// site instead of reporting its name as taken, and doesn't set it up again.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_AfterACrashOnceTheSiteWasCreated_RecordsThatSite()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.AfterSetup = () => throw new OperationCanceledException("The host is stopping.");
+
+        await Assert.ThrowsAsync<OperationCanceledException>(ProvisionAsync);
+
+        var crashed = await LoadJobAsync();
+        var tenantId = _tenants.Saved[SiteName].TenantId;
+
+        // Act
+        _setup.AfterSetup = null;
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Running, crashed.Status);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal(1, _setup.Runs);
+        Assert.Equal(tenantId, _tenants.Saved[SiteName].TenantId);
+        Assert.Equal("/" + SiteName, (await LoadJobAsync()).SiteUrl);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A site that exists is never given up as "not created" because its subscription ended meanwhile: it is recorded, and
+    /// the subscription's handlers are told, which suspend it.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_AfterACrashOnceTheSiteWasCreated_WhenTheSubscriptionEndedSince_RecordsAndSuspendsTheSite()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription =>
+        {
+            subscription.Status = SubscriptionStatus.Expired;
+            subscription.CurrentPeriodEndUtc = _now.AddDays(-1);
+        });
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal("sub-1", Assert.Single(_lifecycle.Contexts).Subscription.ItemId);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A retry records only a site its own job finished: never one another job set up, one a person made under the name, or
+    /// one whose setup is still running.
+    /// </summary>
+    [Theory]
+    [InlineData("job-of-another-buyer", "job-of-another-buyer", false)]
+    [InlineData(null, null, false)]
+    [InlineData(JobId, JobId, true)]
+    public async Task ProvisionAsync_WhenTheSiteIsNotThisJobsOwn_NeverAdoptsIt(string savedBy, string setUpBy, bool initializing)
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        await AddTenantAsync(savedBy, setUpBy);
+
+        if (initializing)
+        {
+            Assert.True(_shellHost.TryGetSettings(SiteName, out var running));
+            running.AsInitializing();
+        }
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
+        Assert.Equal(0, _setup.Runs);
+        Assert.Empty((await LoadSubscriptionAsync()).Entitlements);
+    }
+
+    /// <summary>
+    /// A setup that fails leaves no trace that this job finished the site, so a person who finishes the leftover in the
+    /// setup wizard is not taken for it.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSetupFails_DoesNotMarkTheSiteAsSetUp()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.Error = "The recipe failed.";
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var leftover));
+        Assert.True(leftover.IsUninitialized());
+        Assert.Equal(JobId, leftover[SubscriptionConstants.ProvisioningJobSetting]);
+        Assert.Null(leftover[SubscriptionConstants.SetUpByJobSetting]);
+        Assert.Null(_tenants.Saved[SiteName][SubscriptionConstants.SetUpByJobSetting]);
+    }
+
+    /// <summary>
+    /// The stores the defect left with a running site and a job that failed because the site's own name is in use. The
+    /// subscription was saved without the job, and names the job that created the site, so the site is recorded on the next
+    /// attempt, and suspended when its subscription ended meanwhile. An abandoned job is queued for it by the upgrade.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active)]
+    [InlineData(TenantProvisioningStatus.Failed, SubscriptionStatus.Active)]
+    [InlineData(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired)]
+    [InlineData(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active)]
+    [InlineData(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Expired)]
+    public async Task ASiteLeftUnrecordedByTheDefect_IsRecorded_WhenItsSubscriptionNamesTheJob(TenantProvisioningStatus status, SubscriptionStatus subscriptionStatus)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(status, subscriptionStatus, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, _tenants.Saved[SiteName].TenantId)));
+
+        // Act
+        var queued = await UpgradeAsync();
+        var outcome = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(status == TenantProvisioningStatus.Abandoned ? 1 : 0, queued);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, outcome);
+        Assert.Equal(0, _setup.Runs);
+
+        var job = await LoadJobAsync();
+
+        Assert.Equal((TenantProvisioningStatus.Succeeded, "/" + SiteName, null), (job.Status, job.SiteUrl, job.LastError));
+        await AssertLinkedAsync();
+        Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? 0 : 1, _lifecycle.Contexts.Count);
+    }
+
+    /// <summary>
+    /// Told that the name is in use, staff may have removed the site and retried. The site is created again, and the
+    /// subscription, which names the removed one, gets the id of the new one: billing could not suspend it otherwise.
+    /// </summary>
+    [Fact]
+    public async Task ASiteCreatedAgainAfterStaffRemovedTheUnrecordedOne_IsLinkedByItsNewId()
+    {
+        // Arrange
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Active, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, "id-of-the-removed-site")));
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(1, _setup.Runs);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// An entitlement proves nothing when it names another job, or a tenant that was replaced since: an abandoned job stays
+    /// abandoned, and one that is still tried goes to staff.
+    /// </summary>
+    [Theory]
+    [InlineData("job-of-another-buyer", false)]
+    [InlineData(JobId, true)]
+    [InlineData(null, false)]
+    public async Task ASiteItsSubscriptionDoesNotProve_IsNotRecorded(string entitlementJob, bool replaced)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active, subscription =>
+        {
+            if (entitlementJob is not null)
+            {
+                subscription.Entitlements.Add(CreateEntitlement(entitlementJob, replaced ? "id-of-a-removed-site" : _tenants.Saved[SiteName].TenantId));
+            }
+        });
+
+        // Act
+        var queued = await UpgradeAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(0, queued);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, (await LoadJobAsync()).Status);
+    }
+
+    /// <summary>
+    /// A site with nothing to tell whether the job or a person finished it, and no retry changes that. It isn't adopted: the
+    /// job goes to staff at once and says what to do, and marking it as created links the site to its subscription.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active, "sold-site")]
+    [InlineData(TenantProvisioningStatus.Failed, SubscriptionStatus.Active, "sold-site")]
+    [InlineData(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired, "sold-site")]
+    [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active, null)]
+    public async Task ASiteNothingProvesTheJobFinished_GoesToStaff_WhoLinkItByMarkingTheJobAsCreated(TenantProvisioningStatus status, SubscriptionStatus subscriptionStatus, string featureProfile)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(status, subscriptionStatus, featureProfile: featureProfile);
+
+        // Act
+        await ProvisionAsync();
+
+        var abandoned = await LoadJobAsync();
+        var link = await MarkAsCreatedAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Abandoned, abandoned.Status);
+        Assert.Equal(2, abandoned.AttemptCount);
+        Assert.Contains("'Mark as created'", abandoned.LastError);
+        Assert.Equal(HandMadeSiteLink.Linked, link);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        await AssertLinkedAsync();
+        Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? 0 : 1, _lifecycle.Contexts.Count);
+    }
+
+    /// <summary>
+    /// Staff may have closed the job before the upgrade, for a site whose subscription had ended. The entitlement is there
+    /// already, but it acts only from now on.
+    /// </summary>
+    [Fact]
+    public async Task MarkingAStuckJobAsCreated_WhenItsSubscriptionEnded_SuspendsTheSite()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Expired, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, _tenants.Saved[SiteName].TenantId)));
+
+        // Act
+        var link = await MarkAsCreatedAsync();
+
+        // Assert
+        Assert.Equal(HandMadeSiteLink.Linked, link);
+        Assert.Single(_lifecycle.Contexts);
+        await AssertLinkedAsync();
+    }
+
+    // The job and the subscription of a site whose job could not be saved.
+    private Task SeedStuckAsync(TenantProvisioningStatus status, SubscriptionStatus subscriptionStatus, Action<Subscription> configureSubscription = null, string featureProfile = "sold-site")
+        => SeedAsync(
+            "buyer-1",
+            job =>
+            {
+                job.Status = status;
+                job.AttemptCount = status == TenantProvisioningStatus.Abandoned ? 5 : 1;
+                job.FeatureProfile = featureProfile;
+                job.LastError = status == TenantProvisioningStatus.Running ? null : $"The site name '{SiteName}' is already in use.";
+                job.ProtectedAdminPassword = status == TenantProvisioningStatus.Abandoned ? null : job.ProtectedAdminPassword;
+            },
+            subscription =>
+            {
+                subscription.Status = subscriptionStatus;
+                subscription.CurrentPeriodEndUtc = subscriptionStatus == SubscriptionStatus.Active ? _now.AddMonths(1) : _now.AddDays(-1);
+                configureSubscription?.Invoke(subscription);
+            });
+
+    private static SubscriptionEntitlement CreateEntitlement(string jobId, string tenantId)
+        => new()
+        {
+            Kind = SubscriptionConstants.EntitlementKinds.Tenant,
+            Value = SiteName,
+            Data = new Dictionary<string, string>
+            {
+                [SubscriptionConstants.EntitlementData.ProvisioningJobId] = jobId,
+                [SubscriptionConstants.EntitlementData.TenantId] = tenantId,
+            },
+        };
+
+    // What the upgrade does, in a session of its own.
+    private async Task<int> UpgradeAsync()
+    {
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var queued = await UnrecordedSiteUpgrade.QueueAbandonedAsync(session, jobs, CreateFollowUp(session, jobs), TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return queued;
+    }
+
+    // A tenant of the site's name that is set up, saved and finished by the given jobs.
+    private async Task AddTenantAsync(string savedBy, string setUpBy)
+    {
+        var tenant = new ShellSettings { Name = SiteName, RequestUrlPrefix = SiteName }.AsRunning();
+        tenant[SubscriptionConstants.ProvisioningJobSetting] = savedBy;
+        tenant[SubscriptionConstants.SetUpByJobSetting] = setUpBy;
+
+        await _shellHost.UpdateShellSettingsAsync(tenant);
+    }
+
+    // What the 'Mark as created' button does.
+    private async Task<HandMadeSiteLink> MarkAsCreatedAsync()
+    {
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var job = await jobs.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+        Assert.True(TenantProvisioningJobActions.CanMarkCreated(job));
+
+        TenantProvisioningJobActions.MarkCreated(job, "https://store.example/" + SiteName, _now);
+        var link = await CreateFollowUp(session, jobs).GrantHandMadeEntitlementAsync(job, "store.example", TestContext.Current.CancellationToken);
+        await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return link;
+    }
+
+    private async Task SeedAsync(string ownerId, Action<TenantProvisioningJob> configure = null, Action<Subscription> configureSubscription = null)
+    {
+        var job = new TenantProvisioningJob
+        {
+            ItemId = JobId,
+            OwnerId = ownerId,
+            TenantName = SiteName,
+            TenantTitle = "Bluebird Bakery",
+            Prefix = SiteName,
+            AdminUsername = "owner",
+            AdminEmail = "owner@example.com",
+            ProtectedAdminPassword = _protection
+                .CreateProtector(SubscriptionConstants.ProtectorPurposes.TenantOnboardingStep)
+                .Protect("Password!1"),
+            RecipeName = "Blog",
+            FeatureProfile = "sold-site",
+            CheckoutSessionId = "session-1",
+            SubscriptionId = "sub-1",
+            Status = TenantProvisioningStatus.Pending,
+            CreatedUtc = _now,
+        };
+        var subscription = new Subscription
+        {
+            ItemId = "sub-1",
+            OwnerId = ownerId,
+            CheckoutSessionId = "session-1",
+            Status = SubscriptionStatus.Active,
+            CurrentPeriodEndUtc = _now.AddMonths(1),
+        };
+
+        configure?.Invoke(job);
+        configureSubscription?.Invoke(subscription);
+
+        await using var session = _store.CreateSession();
+        await CreateJobStore(session).CreateAsync(job, TestContext.Current.CancellationToken);
+        await CreateSubscriptionStore(session).CreateAsync(subscription, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // One attempt in a session of its own, committed at its end, as a shell scope does.
+    private async Task<TenantProvisioningStatus> ProvisionAsync()
+    {
+        await using var session = _store.CreateSession();
+        _setup.Session = session;
+
+        var status = await CreateService(session).ProvisionAsync(JobId, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return status;
+    }
+
+    private async Task<TenantProvisioningJob> LoadJobAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        return await CreateJobStore(session).FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+    }
+
+    private async Task<Subscription> LoadSubscriptionAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        return await CreateSubscriptionStore(session).FindByIdAsync("sub-1", TestContext.Current.CancellationToken);
+    }
+
+    private async Task AssertLinkedAsync()
+    {
+        var entitlement = Assert.Single((await LoadSubscriptionAsync()).Entitlements);
+
+        Assert.Equal(SubscriptionConstants.EntitlementKinds.Tenant, entitlement.Kind);
+        Assert.Equal(SiteName, entitlement.Value);
+        Assert.Equal(JobId, entitlement.Data[SubscriptionConstants.EntitlementData.ProvisioningJobId]);
+        Assert.Equal(_tenants.Saved[SiteName].TenantId, entitlement.Data[SubscriptionConstants.EntitlementData.TenantId]);
+    }
+
+    private TenantProvisioningService CreateService(ISession session)
+    {
+        var clock = CreateClock();
+        var jobs = CreateJobStore(session);
+        var siteService = SiteServiceFactory.Create(new SubscriptionOnboardingSettings { AllowPrefixOnStoreHost = true });
+
+        return new TenantProvisioningService(
+            jobs,
+            siteService,
+            _shellHost,
+            _tenants,
+            _setup,
+            _protection,
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            SecretServices.Create(_protection),
+            session,
+            clock,
+            NullLogger<TenantProvisioningService>.Instance,
+            new TenantPurchaseRulesProvider(siteService, _shellHost, new HttpContextAccessor(), Options.Create(new AdminOptions()), new SoldSiteProfiles(), CreateCheckouts(), StoreRoutes.Create(), jobs),
+            CreateFollowUp(session, jobs));
+    }
+
+    private TenantProvisioningFollowUp CreateFollowUp(ISession session, TenantProvisioningJobStore jobs)
+        => new(
+            new SubscriptionManager(CreateSubscriptionStore(session), [], NullLogger<CatalogManager<Subscription>>.Instance),
+            jobs,
+            _shellHost,
+            CreateClock(),
+            [_lifecycle],
+            [],
+            NullLogger<TenantProvisioningFollowUp>.Instance);
+
+    private static TenantProvisioningJobStore CreateJobStore(ISession session)
+        => new(session, CreateClock());
+
+    private static SubscriptionStore CreateSubscriptionStore(ISession session)
+        => new(session, CreateClock());
+
+    private static IClock CreateClock()
+    {
+        var clock = new Mock<IClock>();
+        clock.SetupGet(value => value.UtcNow).Returns(_now);
+        clock.Setup(value => value.GetSystemTimeZone()).Returns(new Clock().GetSystemTimeZone());
+
+        return clock.Object;
+    }
+
+    private static ICheckoutSessionStore CreateCheckouts()
+    {
+        var checkout = new CheckoutSession { SessionId = "session-1" };
+        var step = new CheckoutFlowStep { Key = SubscriptionConstants.StepKey.TenantProvisioning };
+        step.Data["RecipeName"] = "Blog";
+        step.Data["FeatureProfile"] = "sold-site";
+        checkout.Steps.Add(step);
+
+        var store = new Mock<ICheckoutSessionStore>();
+        store.Setup(value => value.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        return store.Object;
+    }
+
+    /// <summary>
+    /// Finishes a tenant as Orchard Core's setup does: it saves a copy of the settings it was given as running once the
+    /// site is complete, and reloads the tenant from storage when the setup reports an error or throws.
+    /// </summary>
+    private sealed class OrchardLikeSetupService : ISetupService
+    {
+        private readonly IShellHost _shellHost;
+
+        public OrchardLikeSetupService(IShellHost shellHost)
+        {
+            _shellHost = shellHost;
+        }
+
+        public ISession Session { get; set; }
+
+        public string Error { get; set; }
+
+        public Func<ISession, Task> DuringSetup { get; set; }
+
+        public Action AfterSetup { get; set; }
+
+        public int Runs { get; private set; }
+
+        public Task<IEnumerable<RecipeDescriptor>> GetSetupRecipesAsync()
+            => Task.FromResult<IEnumerable<RecipeDescriptor>>([new RecipeDescriptor { Name = "Blog" }]);
+
+        public async Task<string> SetupAsync(SetupContext context)
+        {
+            Runs++;
+            context.ShellSettings.AsInitializing();
+
+            if (DuringSetup is not null)
+            {
+                await DuringSetup(Session);
+            }
+
+            if (Error is not null)
+            {
+                context.Errors["setup"] = Error;
+                context.ShellSettings.AsUninitialized();
+                await _shellHost.ReloadShellContextAsync(context.ShellSettings, eventSource: false);
+
+                return string.Empty;
+            }
+
+            await _shellHost.UpdateShellSettingsAsync(new ShellSettings(context.ShellSettings).AsRunning());
+            AfterSetup?.Invoke();
+
+            return string.Empty;
+        }
+    }
+
+    private sealed class RecordingLifecycleHandler : SubscriptionLifecycleHandlerBase
+    {
+        public List<SubscriptionLifecycleContext> Contexts { get; } = [];
+
+        public Func<Task> OnChanged { get; set; }
+
+        public override Task ChangedAsync(SubscriptionLifecycleContext context)
+        {
+            Contexts.Add(context);
+
+            return OnChanged is null ? Task.CompletedTask : OnChanged();
+        }
+    }
+
+    private sealed class SoldSiteProfiles : ITenantFeatureProfileCatalog
+    {
+        public Task<IReadOnlyCollection<string>> GetProfileIdsAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyCollection<string>>(["sold-site"]);
+    }
+}

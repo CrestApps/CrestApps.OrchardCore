@@ -94,38 +94,51 @@ public sealed class TenantProvisioningFollowUp
             return;
         }
 
-        job.SubscriptionId ??= subscription.ItemId;
-
-        if (subscription.Entitlements.Any(entitlement =>
-            entitlement.Kind == SubscriptionConstants.EntitlementKinds.Tenant &&
-            string.Equals(entitlement.Value, job.TenantName, StringComparison.OrdinalIgnoreCase)))
+        if (job.SubscriptionId is null)
         {
-            return;
+            job.SubscriptionId = subscription.ItemId;
+            await _jobStore.UpdateAsync(job, cancellationToken);
         }
-
-        var data = new Dictionary<string, string>
-        {
-            [SubscriptionConstants.EntitlementData.ProvisioningJobId] = job.ItemId,
-        };
 
         // The tenant's own id, so the entitlement can never reach a later site sold under the same name.
-        if (_shellHost.TryGetSettings(job.TenantName, out var created) && !string.IsNullOrEmpty(created.TenantId))
+        var tenantId = _shellHost.TryGetSettings(job.TenantName, out var created) ? created.TenantId : null;
+        var entitlement = subscription.Entitlements.FirstOrDefault(candidate => NamesSite(candidate, job));
+
+        if (entitlement is null)
         {
-            data[SubscriptionConstants.EntitlementData.TenantId] = created.TenantId;
+            var data = new Dictionary<string, string>
+            {
+                [SubscriptionConstants.EntitlementData.ProvisioningJobId] = job.ItemId,
+            };
+
+            if (!string.IsNullOrEmpty(tenantId))
+            {
+                data[SubscriptionConstants.EntitlementData.TenantId] = tenantId;
+            }
+
+            subscription.Entitlements.Add(new SubscriptionEntitlement
+            {
+                Kind = SubscriptionConstants.EntitlementKinds.Tenant,
+                Value = job.TenantName,
+                Data = data,
+            });
+
+            await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
+        }
+        else if (!string.IsNullOrEmpty(tenantId) &&
+            HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
+            !HasData(entitlement, SubscriptionConstants.EntitlementData.TenantId, tenantId))
+        {
+            // This job's site was recorded on the subscription but not on the job, and removed before the job was tried again.
+            entitlement.Data[SubscriptionConstants.EntitlementData.TenantId] = tenantId;
+
+            await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
         }
 
-        subscription.Entitlements.Add(new SubscriptionEntitlement
-        {
-            Kind = SubscriptionConstants.EntitlementKinds.Tenant,
-            Value = job.TenantName,
-            Data = data,
-        });
-
-        await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
-
         // The subscription stopped being current while the site was being built (it lapsed, was paused or was canceled
-        // outright), and the transition that did it found no site to suspend; nothing else would follow to suspend it. One
-        // still waiting for its first payment is being started by that payment, which released this job.
+        // outright), and the transition that did it found no site to suspend; nothing else would follow to suspend it. The
+        // same goes for an entitlement recorded while its job was not: it acts only once the job says the site was created.
+        // One still waiting for its first payment is being started by that payment, which released this job.
         if (!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete)
         {
             // Saved first: the site's entitlement acts only on a tenant its job records as created.
@@ -136,6 +149,39 @@ public sealed class TenantProvisioningFollowUp
                 _logger);
         }
     }
+
+    /// <summary>
+    /// Whether the site's subscription already names the tenant as created by this job. The entitlement is added once the
+    /// job's own setup finished the site, so it shows who did when the job itself could not be saved.
+    /// </summary>
+    /// <param name="job">The provisioning job, not recorded as created.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when an entitlement names the job and the id of the tenant of the site's name.</returns>
+    public async Task<bool> HasEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        if (string.IsNullOrEmpty(job.TenantName) ||
+            !_shellHost.TryGetSettings(job.TenantName, out var tenant) ||
+            string.IsNullOrEmpty(tenant.TenantId))
+        {
+            return false;
+        }
+
+        return (await FindSubscriptionsAsync(job, cancellationToken)).Any(subscription => subscription.Entitlements.Any(entitlement =>
+            NamesSite(entitlement, job) &&
+            HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
+            HasData(entitlement, SubscriptionConstants.EntitlementData.TenantId, tenant.TenantId)));
+    }
+
+    private static bool NamesSite(SubscriptionEntitlement entitlement, TenantProvisioningJob job)
+        => entitlement.Kind == SubscriptionConstants.EntitlementKinds.Tenant &&
+            string.Equals(entitlement.Value, job.TenantName, StringComparison.OrdinalIgnoreCase);
+
+    private static bool HasData(SubscriptionEntitlement entitlement, string key, string value)
+        => entitlement.Data is not null &&
+            entitlement.Data.TryGetValue(key, out var stored) &&
+            string.Equals(stored, value, StringComparison.Ordinal);
 
     /// <summary>
     /// Adds the entitlement naming a site an operator created by hand, once its job is marked as created, so that site is

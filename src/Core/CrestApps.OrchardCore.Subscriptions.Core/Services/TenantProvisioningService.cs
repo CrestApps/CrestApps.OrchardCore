@@ -139,8 +139,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
 
         // A site exists for as long as its subscription. One built after its subscription ended runs with nothing left to
-        // suspend it, since the transition that ended the subscription found no site.
-        if (TenantProvisioningPaymentRelease.HaveEnded(await _followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow))
+        // suspend it, since the transition that ended the subscription found no site. A site that is already there is not
+        // given up as never created: it is recorded, which suspends it.
+        if (TenantProvisioningPaymentRelease.HaveEnded(await _followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow) &&
+            !HasSetUpTenant(job, SubscriptionConstants.ProvisioningJobSetting))
         {
             TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow);
             await _jobStore.UpdateAsync(job, cancellationToken);
@@ -166,11 +168,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         await _session.SaveChangesAsync(cancellationToken);
 
         string failure;
-        var waitsForPerson = false;
+        var next = AfterFailure.Retry;
 
         try
         {
-            (failure, waitsForPerson) = await SetupAsync(job, cancellationToken);
+            (failure, next) = await SetupAsync(job, cancellationToken);
         }
         catch (OperationCanceledException exception)
         {
@@ -187,58 +189,25 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             failure = exception.Message;
         }
 
+        // The commit above made the session forget the job, and the setup reads jobs and can commit again, so the session may
+        // track another copy of it by now. Saving the one the setup was given would throw once the site already exists; the
+        // outcome is recorded on the copy the session tracks.
+        var featureProfile = job.FeatureProfile;
+
+        job = await _jobStore.FindByIdAsync(jobId, cancellationToken) ?? job;
+        job.FeatureProfile = featureProfile;
+
         var now = _clock.UtcNow;
 
         if (failure is null)
         {
             await CompleteAsync(job, now, cancellationToken);
-        }
-        else
-        {
-            // Logged here, not only recorded on the job. A setup that reports its failure as a message
-            // rather than an exception would otherwise leave nothing in the log at all, and the job keeps
-            // only the newest message — so the first attempt's reason, which is usually the real one, was
-            // overwritten by whatever the retry happened to hit.
-            _logger.LogError(
-                "Attempt {Attempt} to provision the tenant '{TenantName}' for job '{JobId}' failed: {Error}",
-                job.AttemptCount, job.TenantName, job.ItemId, failure);
-
-            job.LastError = failure;
-
-            if (waitsForPerson || IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))
-            {
-                // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
-                // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,
-                // and "remove it under Tenants, then retry" still works; it is checked again every hour meanwhile. A plan that
-                // names no feature profile, or one that doesn't exist, is a person's to fix the same way, and so is every other
-                // rule a site bought before the rule existed breaks: the customer paid, and nothing was tried yet.
-                job.AttemptCount = Math.Max(0, job.AttemptCount - 1);
-                job.NextAttemptUtc = now + _leftoverRecheck;
-                job.Status = TenantProvisioningStatus.Failed;
-            }
-            else if (job.AttemptCount >= MaxAttempts)
-            {
-                // The customer has paid, so this is not a failure the site can shrug off. It is escalated to
-                // a state a person has to resolve, and the secret is dropped rather than retained.
-                job.Status = TenantProvisioningStatus.Abandoned;
-                job.NextAttemptUtc = null;
-                job.ProtectedAdminPassword = null;
-            }
-            else
-            {
-                job.Status = TenantProvisioningStatus.Failed;
-            }
-        }
-
-        await _jobStore.UpdateAsync(job, cancellationToken);
-
-        if (failure is null)
-        {
             telemetry.SetOutcome(SubscriptionsTelemetry.ProvisioningSucceeded);
             SubscriptionsLog.TenantProvisioned(_logger, job.ItemId, job.AttemptCount, telemetry.Elapsed.TotalSeconds);
         }
         else
         {
+            await FailAsync(job, failure, next, now, cancellationToken);
             telemetry.Activity?.SetStatus(ActivityStatusCode.Error, "The site could not be created.");
             telemetry.SetOutcome(job.Status == TenantProvisioningStatus.Abandoned
                 ? SubscriptionsTelemetry.ProvisioningAbandoned
@@ -262,6 +231,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         // a customer's secret for the life of the record for no reason.
         job.ProtectedAdminPassword = null;
 
+        // Saved before what follows from it, and not again afterwards: a handler told about the subscription, such as a
+        // workflow, can commit the session too.
+        await _jobStore.UpdateAsync(job, cancellationToken);
+
         try
         {
             await _followUp.GrantEntitlementAsync(job, cancellationToken);
@@ -274,6 +247,47 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
     }
 
+    // Records why the attempt failed, and what becomes of the job.
+    private async Task FailAsync(TenantProvisioningJob job, string failure, AfterFailure next, DateTime now, CancellationToken cancellationToken)
+    {
+        // Logged here, not only recorded on the job. A setup that reports its failure as a message
+        // rather than an exception would otherwise leave nothing in the log at all, and the job keeps
+        // only the newest message — so the first attempt's reason, which is usually the real one, was
+        // overwritten by whatever the retry happened to hit.
+        _logger.LogError(
+            "Attempt {Attempt} to provision the tenant '{TenantName}' for job '{JobId}' failed: {Error}",
+            job.AttemptCount, job.TenantName, job.ItemId, failure);
+
+        job.LastError = failure;
+
+        if (next == AfterFailure.WaitForPerson ||
+            (next == AfterFailure.Retry && (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))))
+        {
+            // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
+            // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,
+            // and "remove it under Tenants, then retry" still works; it is checked again every hour meanwhile. A plan that
+            // names no feature profile, or one that doesn't exist, is a person's to fix the same way, and so is every other
+            // rule a site bought before the rule existed breaks: the customer paid, and nothing was tried yet.
+            job.AttemptCount = Math.Max(0, job.AttemptCount - 1);
+            job.NextAttemptUtc = now + _leftoverRecheck;
+            job.Status = TenantProvisioningStatus.Failed;
+        }
+        else if (next == AfterFailure.GiveUp || job.AttemptCount >= MaxAttempts)
+        {
+            // The customer has paid, so this is not a failure the site can shrug off. It is escalated to
+            // a state a person has to resolve, and the secret is dropped rather than retained.
+            job.Status = TenantProvisioningStatus.Abandoned;
+            job.NextAttemptUtc = null;
+            job.ProtectedAdminPassword = null;
+        }
+        else
+        {
+            job.Status = TenantProvisioningStatus.Failed;
+        }
+
+        await _jobStore.UpdateAsync(job, cancellationToken);
+    }
+
     // Whether the job's site name is held by an uninitialized tenant this job didn't create: the leftover of another
     // purchase, or of one made before jobs were recorded on the tenant.
     private bool IsBlockedByLeftover(TenantProvisioningJob job)
@@ -281,11 +295,40 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             existing.IsUninitialized() &&
             !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
 
-    // Returns why the site was not created, or a null error when it was, and whether only a person can change that: the site
-    // was refused before anything was set up, for the plan, the recipe or the onboarding rules. A setup that ran and failed
-    // may work on a retry.
-    private async Task<(string Error, bool WaitsForPerson)> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    // Whether the tenant of the job's site name is set up and names this job in the setting: the job that saved it, or the one
+    // whose own setup finished it. A tenant that is still initializing belongs to a setup that is running.
+    private bool HasSetUpTenant(TenantProvisioningJob job, string jobSetting)
+        => _shellHost.TryGetSettings(job.TenantName, out var existing) &&
+            (existing.IsRunning() || existing.IsDisabled()) &&
+            string.Equals(existing[jobSetting], job.ItemId, StringComparison.Ordinal);
+
+    // The outcome of an attempt whose site is there already, or null when no tenant this job saved is set up.
+    private async Task<(string Error, AfterFailure Next)?> FindSiteOfEarlierAttemptAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
+        var savedByJob = HasSetUpTenant(job, SubscriptionConstants.ProvisioningJobSetting);
+
+        // An earlier attempt of this job finished the site, and the process died, or the job could not be saved, before that
+        // was recorded. The tenant shows it, or, for a site sold before the tenant did, the subscription.
+        if (HasSetUpTenant(job, SubscriptionConstants.SetUpByJobSetting) ||
+            (savedByJob && await _followUp.HasEntitlementAsync(job, cancellationToken)))
+        {
+            return (null, AfterFailure.Retry);
+        }
+
+        // Nothing else tells this job's site from one a person finished in the setup wizard, after a setup of this job failed.
+        return savedByJob
+            ? ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is this customer's site, use 'Mark as created'.", AfterFailure.GiveUp)
+            : null;
+    }
+
+    // Returns why the site was not created, or a null error when it was, and what becomes of the job then.
+    private async Task<(string Error, AfterFailure Next)> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        if (await FindSiteOfEarlierAttemptAsync(job, cancellationToken) is { } outcome)
+        {
+            return outcome;
+        }
+
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
         // check. It cannot be resolved automatically without renaming the customer's site behind their back.
         //
@@ -301,7 +344,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             // A leftover waits for a person too, which the caller tells from the tenant itself.
             return (existing.IsUninitialized()
                 ? $"The site name '{job.TenantName}' is already in use by a tenant this job didn't create. If it is left over from another purchase, remove it under Tenants, then retry."
-                : $"The site name '{job.TenantName}' is already in use.", false);
+                : $"The site name '{job.TenantName}' is already in use.", AfterFailure.Retry);
         }
 
         // A sold site without a feature profile lets its buyer enable any feature the host has, including the ones
@@ -312,14 +355,14 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (string.IsNullOrWhiteSpace(requestedProfile))
         {
-            return ("The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding and publish it, then retry.", true);
+            return ("The site has no feature profile, so it was not created. Choose a feature profile on the plan's tenant onboarding and publish it, then retry.", AfterFailure.WaitForPerson);
         }
 
         var recipes = await _setupService.GetSetupRecipesAsync();
 
         if (!recipes.Any())
         {
-            return ("No setup recipes are available.", true);
+            return ("No setup recipes are available.", AfterFailure.WaitForPerson);
         }
 
         // The plan's recipe or nothing: falling back to another recipe would build a site the operator never offered.
@@ -327,7 +370,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (recipe is null)
         {
-            return ($"The setup recipe '{job.RecipeName}' is not available, so the site was not created.", true);
+            return ($"The setup recipe '{job.RecipeName}' is not available, so the site was not created.", AfterFailure.WaitForPerson);
         }
 
         // The recipe is compared with the one the plan named when it was bought, never with the job's own: a job
@@ -336,7 +379,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         if (string.IsNullOrEmpty(planRecipe))
         {
-            return ("The recipe the plan named can't be found on the checkout this site was bought with, so the site was not created.", true);
+            return ("The recipe the plan named can't be found on the checkout this site was bought with, so the site was not created.", AfterFailure.WaitForPerson);
         }
 
         // Checked again here, so a purchase recorded before a rule existed can't create a site on a reserved prefix,
@@ -361,14 +404,14 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         {
             return ("The site's address is not allowed by the store's onboarding rules (" +
                 string.Join(", ", errors.Select(error => $"{error.Field}: {error.Code}")) +
-                "), so it was not created. Correct the job, or the onboarding settings, then retry.", true);
+                "), so it was not created. Correct the job, or the onboarding settings, then retry.", AfterFailure.WaitForPerson);
         }
 
         var featureProfile = await ResolvePlanFeatureProfileAsync(job, profileNamedSince, rules, cancellationToken);
 
         if (featureProfile is null)
         {
-            return ("The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.", true);
+            return ("The site's feature profile isn't the one its plan named, or the plan's can't be read from the checkout, so the site was not created.", AfterFailure.WaitForPerson);
         }
 
         // Recorded only now that it is known to exist: a job without one waits for a person and is never abandoned.
@@ -410,11 +453,16 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             },
         };
 
+        // Proves later that this setup finished the site, and not a person with the setup wizard, who leaves the job's id on
+        // the tenant too. It is set in memory only: Orchard saves these settings once the site is complete, and reloads the
+        // tenant from storage when the setup fails.
+        registered[SubscriptionConstants.SetUpByJobSetting] = job.ItemId;
+
         await _setupService.SetupAsync(setupContext);
 
         return (setupContext.Errors.Count == 0
             ? null
-            : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}")), false);
+            : string.Join("; ", setupContext.Errors.Select(error => $"{error.Key}: {error.Value}")), AfterFailure.Retry);
     }
 
     // The profile the tenant gets is the plan's, read from the checkout as the recipe is, never the job's alone; and it is
@@ -541,5 +589,19 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
 
         return string.IsNullOrEmpty(job.Prefix) ? null : "/" + job.Prefix;
+    }
+
+    // What becomes of a job after an attempt that failed.
+    private enum AfterFailure
+    {
+        // The setup ran and failed, or the name was taken: another attempt may work, up to the last one.
+        Retry,
+
+        // The site was refused before anything was set up, for the plan, the recipe or the onboarding rules. Only a person can
+        // change that, so the job waits without counting its attempts.
+        WaitForPerson,
+
+        // No attempt can change the outcome, so the job is a person's to close.
+        GiveUp,
     }
 }

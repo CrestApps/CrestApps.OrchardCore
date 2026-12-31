@@ -143,6 +143,13 @@ public static class SubscriptionConstants
     public const string ProvisioningJobSetting = "SubscriptionProvisioningJobId";
 
     /// <summary>
+    /// The shell setting that names the provisioning job whose own setup finished a sold tenant. A retry of that job
+    /// records the site as created when an earlier attempt could not. <see cref="ProvisioningJobSetting"/> doesn't prove it:
+    /// a person who finishes the leftover of a failed setup in the setup wizard keeps that one.
+    /// </summary>
+    public const string SetUpByJobSetting = "SubscriptionSetUpByJobId";
+
+    /// <summary>
     /// The source of the expiry of a canceled subscription, or of a fixed term that billed every cycle, whose paid period
     /// ended long before the sweep found it: the backlog recorded before the sweep looked for them. It is expired without
     /// its workflow event.
