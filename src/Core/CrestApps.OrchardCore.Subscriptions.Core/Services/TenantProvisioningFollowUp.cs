@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Models;
 using OrchardCore.Modules;
 using OrchardCore.Workflows.Services;
 
@@ -81,21 +82,21 @@ public sealed class TenantProvisioningFollowUp
     /// <param name="job">The provisioning job whose site was created.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// Whether the site is as its subscription asks: <see langword="false"/> when the subscription isn't current and the site
-    /// could not be suspended, which the log explains.
+    /// The state the subscription's handlers were asked to bring the site to, or <see langword="null"/> when nobody had to be
+    /// asked. An error of theirs is only logged, so the caller checks what became of the site.
     /// </returns>
     /// <remarks>
     /// The site exists for as long as the subscription does. The entitlement lets the site be suspended when the customer
     /// stops paying, and keeps it from ever reaching a tenant this job did not create.
     /// </remarks>
-    public async Task<bool> GrantEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    public async Task<TenantState?> GrantEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
         var subscriptions = await FindSubscriptionsAsync(job, cancellationToken);
         var subscription = subscriptions.Count > 0 ? subscriptions[0] : null;
 
         if (subscription is null)
         {
-            return true;
+            return null;
         }
 
         if (job.SubscriptionId is null)
@@ -154,10 +155,10 @@ public sealed class TenantProvisioningFollowUp
                 new SubscriptionLifecycleContext(subscription, subscription.Status),
                 _logger);
 
-            return subscription.IsCurrent(_clock.UtcNow) || !_shellHost.TryGetSettings(job.TenantName, out var site) || !site.IsRunning();
+            return subscription.IsCurrent(_clock.UtcNow) ? TenantState.Running : TenantState.Disabled;
         }
 
-        return true;
+        return null;
     }
 
     /// <summary>

@@ -121,7 +121,7 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
 
             _nextLookForUnrecordedSitesUtc = utcNow + _unrecordedSitesInterval;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(exception, "The abandoned provisioning jobs could not be checked for sites that exist. They are checked again on the next run.");
         }

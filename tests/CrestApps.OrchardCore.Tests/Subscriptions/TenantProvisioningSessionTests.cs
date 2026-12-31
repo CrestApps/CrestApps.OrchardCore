@@ -79,7 +79,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         _shellHost = new ShellHost(_tenants, Mock.Of<IShellContextFactory>(), new RunningShellTable(), Mock.Of<IExtensionManager>(), NullLogger<ShellHost>.Instance);
         _setup = new OrchardLikeSetupService(_shellHost);
-        _lifecycle.Suspend = SuspendAsync;
+        _lifecycle.Apply = ApplyAsync;
 
         var store = new ShellSettings { Name = ShellSettings.DefaultShellName }.AsRunning();
         await _tenants.SaveSettingsAsync(store);
@@ -665,13 +665,13 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         // Arrange
         await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
         await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired);
-        _lifecycle.Suspend = null;
+        _lifecycle.Apply = FailToApplyAsync;
 
         // Act
         await ProvisionAsync();
         var open = await LoadJobAsync();
 
-        _lifecycle.Suspend = SuspendAsync;
+        _lifecycle.Apply = ApplyAsync;
         await ProvisionAsync();
 
         // Assert
@@ -679,6 +679,37 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Contains("could not be recorded with its subscription", open.LastError);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.True(_tenants.Saved[SiteName].IsDisabled());
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// Billing suspended the site during an earlier attempt, and the customer paid since, but the site can't be switched on.
+    /// Its owner isn't told that it is ready before it is.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSiteCannotBeSwitchedOnAgain_KeepsTheJobOpen_UntilItCan()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
+        await ProvisionAsync();
+        await SetSubscriptionStatusAsync(SubscriptionStatus.Active);
+        _lifecycle.OnChanged = null;
+        _lifecycle.Apply = FailToApplyAsync;
+
+        // Act
+        await ProvisionAsync();
+        var open = await LoadJobAsync();
+        var raisedWhileOpen = _raised.Count;
+
+        _lifecycle.Apply = ApplyAsync;
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal((TenantProvisioningStatus.Failed, 0), (open.Status, raisedWhileOpen));
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.True(_tenants.Saved[SiteName].IsRunning());
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
         await AssertLinkedAsync();
     }
 
@@ -946,7 +977,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
-        Assert.Equal(_tenants.Saved[SiteName].VersionId, (await LoadJobAsync()).SuspendedTenantVersionId);
+        Assert.Equal(statusByThen == SubscriptionStatus.Active, _tenants.Saved[SiteName].IsRunning());
+        Assert.Equal(statusByThen == SubscriptionStatus.Active ? null : _tenants.Saved[SiteName].VersionId, (await LoadJobAsync()).SuspendedTenantVersionId);
         Assert.Equal(told + 1, _lifecycle.Contexts.Count);
         Assert.Equal(statusByThen, _lifecycle.Contexts[^1].Subscription.Status);
         await AssertLinkedAsync();
@@ -972,11 +1004,13 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The sweep looks through the abandoned jobs once after the site starts. When that fails it goes on with the sites that
-    /// wait, and looks again on its next run.
+    /// The sweep looks through the abandoned jobs once after the site starts. When that fails, or times out, it goes on with
+    /// the sites that wait, and looks again on its next run.
     /// </summary>
-    [Fact]
-    public async Task TheSweep_WhenTheAbandonedJobsCannotBeRead_LooksAgainOnItsNextRun()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSweep_WhenTheAbandonedJobsCannotBeRead_LooksAgainOnItsNextRun(bool timesOut)
     {
         // Arrange
         await AddTenantAsync(savedBy: JobId, setUpBy: null);
@@ -988,7 +1022,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         var shell = CreateShell(services);
         shellHost
             .Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>()))
-            .ReturnsAsync(() => ++lookups == 1 ? throw new InvalidOperationException("The database doesn't answer.") : new ShellScope(shell));
+            .ReturnsAsync(() => ++lookups == 1 ? throw (timesOut ? new TaskCanceledException() : new InvalidOperationException("The database doesn't answer.")) : new ShellScope(shell));
 
         var sweep = new TenantProvisioningBackgroundTask(NullLogger<TenantProvisioningBackgroundTask>.Instance);
         var statuses = new List<TenantProvisioningStatus>();
@@ -1197,23 +1231,33 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         return await CreateJobStore(session).GetDueAsync(asOfUtc, TestContext.Current.CancellationToken);
     }
 
-    // Suspends the site as billing does, which also leaves the version on the job.
-    private async Task SuspendAsync()
+    // Suspends the site or switches it on again as billing does, which also keeps the version it left a suspended site in on
+    // the job.
+    private async Task ApplyAsync(SubscriptionLifecycleContext context)
     {
         Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
 
-        if (site.IsDisabled())
+        var job = ShellScope.Current is null ? null : await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+        var isCurrent = context.Subscription.IsCurrent(_now);
+
+        if (site.IsRunning() == isCurrent || (isCurrent && job?.SuspendedTenantVersionId != site.VersionId))
         {
             return;
         }
 
-        site.AsDisabled();
-        await _shellHost.UpdateShellSettingsAsync(site);
+        await _shellHost.UpdateShellSettingsAsync(isCurrent ? site.AsRunning() : site.AsDisabled());
 
-        if (ShellScope.Current is not null)
-        {
-            (await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken)).SuspendedTenantVersionId = site.VersionId;
-        }
+        job?.SuspendedTenantVersionId = isCurrent ? null : site.VersionId;
+    }
+
+    // What is left when billing can't save the tenant: it changed the one held in memory, and the error is only logged.
+    private Task FailToApplyAsync(SubscriptionLifecycleContext context)
+    {
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
+
+        _ = context.Subscription.IsCurrent(_now) ? site.AsRunning() : site.AsDisabled();
+
+        return Task.CompletedTask;
     }
 
     private async Task SetSubscriptionStatusAsync(SubscriptionStatus status)
@@ -1544,9 +1588,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         public List<SubscriptionLifecycleContext> Contexts { get; } = [];
 
-        // Suspends the site of a subscription that isn't current. Without it nothing does, as when that fails: the error is
-        // logged and goes no further.
-        public Func<Task> Suspend { get; set; }
+        // Brings the site to what the subscription asks.
+        public Func<SubscriptionLifecycleContext, Task> Apply { get; set; }
 
         public Func<Task> OnChanged { get; set; }
 
@@ -1554,10 +1597,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         {
             Contexts.Add(context);
 
-            if (Suspend is not null && !context.Subscription.IsCurrent(_now))
-            {
-                await Suspend();
-            }
+            await Apply(context);
 
             if (OnChanged is not null)
             {
