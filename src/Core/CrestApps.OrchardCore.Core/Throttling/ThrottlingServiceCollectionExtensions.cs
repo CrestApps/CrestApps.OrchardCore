@@ -95,8 +95,7 @@ public static class ThrottlingServiceCollectionExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(groupName);
         ArgumentNullException.ThrowIfNull(getKey);
 
-        // Two modules may share a group, such as the provider webhooks; the first registration stands.
-        if (options.GroupRateLimits.Any(limit => string.Equals(limit.GroupName, groupName, StringComparison.OrdinalIgnoreCase)))
+        if (options.HasGroupRateLimit(groupName))
         {
             return options;
         }
@@ -105,6 +104,38 @@ public static class ThrottlingServiceCollectionExtensions
 
         options.AddGroupRateLimit(groupName, httpContext => getKey(httpContext) is null
             ? RateLimitPartition.GetNoLimiter(groupName + ":unlimited")
+            : limited(httpContext));
+
+        return options;
+    }
+
+    /// <summary>
+    /// Adds a built-in group limit that counts by network, signed in or not, with a higher limit for a network that every
+    /// visitor may share: a loopback or private address (<see cref="ClientNetworkKey.IsUnappliedPrivateProxy(HttpContext)"/>),
+    /// or none at all, as from a proxy that connects over a Unix socket. It shows read-only under
+    /// <b>Tools &gt; Rate Limits</b>. Call it only from a startup that requires the Rate Limits feature.
+    /// </summary>
+    /// <param name="options">The rate limit options.</param>
+    /// <param name="groupName">The group the endpoints are tagged with.</param>
+    /// <param name="permitLimit">How many requests a network may make in the window.</param>
+    /// <param name="sharedNetworkPermitLimit">How many requests a network that every visitor may share may make in the window.</param>
+    /// <param name="window">The window.</param>
+    public static RateLimitsOptions AddNetworkGroupRateLimit(this RateLimitsOptions options, string groupName, int permitLimit, int sharedNetworkPermitLimit, TimeSpan window)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(groupName);
+
+        if (options.HasGroupRateLimit(groupName))
+        {
+            return options;
+        }
+
+        // A network is always of one kind, so the two never share a partition.
+        var limited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, permitLimit, window, ClientNetworkKey.NetworkOnly);
+        var sharedLimited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, sharedNetworkPermitLimit, window, ClientNetworkKey.NetworkOnly);
+
+        options.AddGroupRateLimit(groupName, httpContext => AttemptLimiterShopperExtensions.IsSharedNetwork(httpContext)
+            ? sharedLimited(httpContext)
             : limited(httpContext));
 
         return options;
@@ -128,6 +159,25 @@ public static class ThrottlingServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Marks a response as refused by a limit: the 429 status and a <c>Retry-After</c> header, with no body. For an endpoint
+    /// that answers a person with a page of the site; <see cref="WriteTooManyRequestsAsync"/> answers a script or an API client.
+    /// </summary>
+    /// <param name="httpContext">The request.</param>
+    /// <param name="retryAfter">How long to wait.</param>
+    /// <returns>The seconds to wait, as the header says them.</returns>
+    public static int SetTooManyRequests(HttpContext httpContext, TimeSpan retryAfter)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+
+        var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+
+        httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        httpContext.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+
+        return seconds;
+    }
+
+    /// <summary>
     /// Writes a 429 problem+json response with a <c>Retry-After</c> header.
     /// </summary>
     /// <param name="httpContext">The request.</param>
@@ -135,12 +185,8 @@ public static class ThrottlingServiceCollectionExtensions
     /// <param name="cancellationToken">The cancellation token.</param>
     public static async Task WriteTooManyRequestsAsync(HttpContext httpContext, TimeSpan retryAfter, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(httpContext);
+        var seconds = SetTooManyRequests(httpContext, retryAfter);
 
-        var seconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
-
-        httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-        httpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         httpContext.Response.ContentType = "application/problem+json";
 
         await httpContext.Response.WriteAsync(JsonSerializer.Serialize(new
@@ -155,6 +201,10 @@ public static class ThrottlingServiceCollectionExtensions
             retryAfter = seconds,
         }), cancellationToken);
     }
+
+    // Two modules may share a group, such as the provider webhooks; the first registration stands.
+    private static bool HasGroupRateLimit(this RateLimitsOptions options, string groupName)
+        => options.GroupRateLimits.Any(limit => string.Equals(limit.GroupName, groupName, StringComparison.OrdinalIgnoreCase));
 
     private static ValueTask WriteProblemAsync(Microsoft.AspNetCore.RateLimiting.OnRejectedContext context, CancellationToken cancellationToken)
     {
