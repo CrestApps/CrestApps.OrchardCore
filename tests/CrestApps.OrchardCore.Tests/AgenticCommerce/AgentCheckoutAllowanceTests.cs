@@ -251,6 +251,9 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
 
         // Assert
         Assert.True(seen?.OwnsUnitOfWork);
+
+        // It only reads for the page: a store checkout it starts belongs to the buyer of the one before (#1787).
+        Assert.False(seen.IsBuyersBrowser);
     }
 
     [Fact]
@@ -319,9 +322,17 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
     [InlineData(false)]
     public async Task WhenAnotherBuyerTookTheLastUnits_AnOwnerOfItsUnitOfWorkIsToldAtOnce(bool ownsUnitOfWork)
     {
-        // Arrange: the first commit, the new order's stock hold, loses to another buyer's.
+        // Arrange: the commit of the new order's stock hold loses to another buyer's. An owner of its unit of work commits
+        // once before that, to read the checkout as it is now.
         var session = new Mock<ISession>();
-        session.SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+        var commits = session.SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()));
+
+        if (ownsUnitOfWork)
+        {
+            commits.Returns(Task.CompletedTask);
+        }
+
+        commits
             .ThrowsAsync(new ConcurrencyException(new Document()))
             .Returns(Task.CompletedTask)
             .Returns(Task.CompletedTask);
