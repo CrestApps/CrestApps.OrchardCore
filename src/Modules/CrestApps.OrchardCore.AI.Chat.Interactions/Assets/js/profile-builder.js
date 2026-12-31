@@ -786,7 +786,7 @@ import { confirmAction } from '../../../CrestApps.OrchardCore.Resources/Assets/j
     }
 
     async function restoreRevision(number) {
-        if (busy || !(await confirmAction('', format(strings.restoreConfirm, number)))) {
+        if (busy || !(await confirmAction(strings.restoreTitle, format(strings.restoreConfirm, number), { okText: strings.restoreButton }))) {
             return;
         }
 

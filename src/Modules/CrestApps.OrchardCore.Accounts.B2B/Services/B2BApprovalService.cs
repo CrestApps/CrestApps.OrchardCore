@@ -344,7 +344,10 @@ public sealed class B2BApprovalService
         approval.Status = approve ? OrderApprovalStatus.Approved : OrderApprovalStatus.Rejected;
         approval.DecidedUtc = _clock.UtcNow;
         approval.DecidedBy = adminName;
-        approval.Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()[..Math.Min(note.Trim().Length, 1000)];
+
+        // The page counts a line break as one character, but the browser posts two.
+        var kept = note?.ReplaceLineEndings("\n").Trim();
+        approval.Note = string.IsNullOrEmpty(kept) ? null : kept[..Math.Min(kept.Length, 1000)];
 
         await _orderService.AddNoteAsync(order, approve ? S["{0} approved the order.", adminName] : S["{0} rejected the order.", adminName], OrderNoteKind.Event, adminName, cancellationToken);
 

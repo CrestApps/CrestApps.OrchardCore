@@ -9,9 +9,13 @@
 <div class="card text-bg-theme">
     <div class="card-body">
         <p>@T["Anyone with this secret address can see the calendar's events, so share it only with people you trust. Private events show as busy time. Add it to Google Calendar (Other calendars > From URL), Outlook (Add calendar > Subscribe from web) or a phone."]</p>
-        @if (string.IsNullOrEmpty(Model.FeedUrl))
+        @if (!Model.HasFeedAddress)
         {
             <p class="text-muted">@T["The calendar has no subscription address yet."]</p>
+        }
+        else if (string.IsNullOrEmpty(Model.FeedUrl))
+        {
+            <div class="alert alert-warning mb-3">@T["The calendar has a subscription address, but this site can't show it any more. Everyone who has the address can still use it. To share the calendar with someone else, make a new address, which stops the old one, or remove the address if nobody should use it."]</div>
         }
         else
         {
@@ -22,8 +26,8 @@
         }
         <form method="post" asp-action="Feed" asp-route-id="@Model.Id">
             <div class="action-bar-bottom">
-                <button type="submit" class="btn btn-primary">@(string.IsNullOrEmpty(Model.FeedUrl) ? T["Make an address"] : T["Make a new address"])</button>
-                @if (!string.IsNullOrEmpty(Model.FeedUrl))
+                <button type="submit" class="btn btn-primary">@(Model.HasFeedAddress ? T["Make a new address"] : T["Make an address"])</button>
+                @if (Model.HasFeedAddress)
                 {
                     <button type="submit" name="remove" value="true" class="btn btn-danger action-bar-secondary">@T["Remove the address"]</button>
                 }

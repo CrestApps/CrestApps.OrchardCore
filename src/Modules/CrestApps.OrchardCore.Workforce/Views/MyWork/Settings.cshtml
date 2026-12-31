@@ -5,6 +5,15 @@
     // Stored times are UTC; people read them in the site time zone.
     private async Task<DateTime> LocalAsync(DateTime utc)
         => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+
+    // What stands beside the button when the page is open on that device.
+    private Microsoft.AspNetCore.Mvc.Localization.LocalizedHtmlString StatusOf(WebPushDeviceStatus status)
+        => status switch
+        {
+            WebPushDeviceStatus.Notified => T["Push notifications are on for this device."],
+            WebPushDeviceStatus.SiteCannotSend => T["This device gets no notifications."],
+            _ => T["This device gets no notifications. The list below says why."],
+        };
 }
 <zone Name="Title">
     <breadcrumb name="MyWorkSettings" title="@T["Settings"]">
@@ -18,17 +27,43 @@
     <div class="card-body">
         <h2 class="h5">@T["Push notifications on this device"]</h2>
         <p class="small text-muted">@T["Get a notification on this phone or computer when your schedule changes, even when 'My work' is closed. On a phone, add 'My work' to your home screen first."]</p>
+        @if (string.IsNullOrEmpty(Model.PushPublicKey))
+        {
+            <div class="alert alert-warning">@T["This site can't send push notifications any more, so none of your devices gets them. Contact an administrator. Your notifications still show in 'My work'."]</div>
+        }
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" class="btn btn-success btn-sm" id="push-on" data-key="@Model.PushPublicKey">@T["Turn on"]</button>
-            <span class="small" id="push-status" role="status"></span>
+            @if (!string.IsNullOrEmpty(Model.PushPublicKey))
+            {
+                <button type="button" class="btn btn-success btn-sm" id="push-on" data-key="@Model.PushPublicKey">@T["Turn on"]</button>
+            }
+            @* A browser keeps its subscription when the site forgets or skips the device, so what is shown for this device comes from the list below. *@
+            <span class="small" id="push-status" role="status" data-push-removed="@T["Push notifications are off for this device: a newer one replaced it, or they were turned off. Turn them on to get them here again."]"></span>
         </div>
+        @if (!string.IsNullOrEmpty(Model.PushPublicKey))
+        {
+            <p class="small text-muted mt-3 mb-0">@T.Plural(Model.MaxDevices, "You can get notifications on one device. If you turn them on for another one, it replaces this one.", "You can get notifications on up to {0} devices. If you turn them on for one more, it replaces the one you added first.")</p>
+        }
         @if (Model.Devices.Count > 0)
         {
-            <ul class="list-group list-group-flush mt-3">
-                @foreach (var device in Model.Devices)
+            <ul class="list-group list-group-flush mt-2">
+                @foreach (var (device, status) in Model.Devices)
                 {
-                    <li class="list-group-item px-0 d-flex flex-wrap align-items-center gap-2">
-                        <span class="me-auto small">@(string.IsNullOrEmpty(device.UserAgent) ? T["A device"].Value : device.UserAgent)<br /><span class="text-muted">@T["Added {0}", (await LocalAsync(device.CreatedUtc)).ToString("d")]@if (device.LastSentUtc.HasValue) {<text> · </text>@T["last reached {0}", (await LocalAsync(device.LastSentUtc.Value)).ToString("g")]}</span></span>
+                    <li class="list-group-item px-0 d-flex flex-wrap align-items-center gap-2" data-push-device="@device.Endpoint" data-push-status="@StatusOf(status)">
+                        <span class="me-auto small">
+                            @(string.IsNullOrEmpty(device.UserAgent) ? T["A device"].Value : device.UserAgent)
+                            <br />
+                            <span class="text-muted">@T["Added {0}", (await LocalAsync(device.CreatedUtc)).ToString("d")]@if (device.LastSentUtc.HasValue) {<text> · </text>@T["last reached {0}", (await LocalAsync(device.LastSentUtc.Value)).ToString("g")]}</span>
+                            @if (status == WebPushDeviceStatus.OverLimit)
+                            {
+                                <br />
+                                <span class="text-warning-emphasis"><i class="fa-solid fa-bell-slash me-1" aria-hidden="true"></i>@T.Plural(Model.MaxDevices, "Gets no notifications: only your newest device does. To get them on this one instead, turn them on again from it.", "Gets no notifications: only your {0} newest devices do. To get them on this one instead, turn them on again from it.")</span>
+                            }
+                            else if (status == WebPushDeviceStatus.PushServiceNotAllowed)
+                            {
+                                <br />
+                                <span class="text-warning-emphasis"><i class="fa-solid fa-bell-slash me-1" aria-hidden="true"></i>@T["Gets no notifications: this site no longer sends them to this browser. Turn them on in another browser, or contact an administrator."]</span>
+                            }
+                        </span>
                         <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/my-work/push/unsubscribe")"><input type="hidden" name="endpoint" value="@device.Endpoint" /><button type="submit" class="btn btn-outline-danger btn-sm">@T["Turn off"]</button></form>
                     </li>
                 }
@@ -48,12 +83,20 @@
 <div class="card mb-3" id="calendar">
     <div class="card-body">
         <h2 class="h5">@T["My calendar app"]</h2>
-        <p class="small text-muted">@T["Subscribe to this address in Google Calendar, Outlook or your phone's calendar to see your shifts and time off there. Keep it private: anyone with it can see your schedule."]</p>
-        <div class="input-group">
-            <input type="text" class="form-control" value="@Model.FeedUrl" id="feed-url" readonly aria-label="@T["Calendar address"]" />
-            <button class="btn btn-outline-secondary" type="button" id="feed-copy">@T["Copy"]</button>
-        </div>
-        <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/my-work/feed/renew")" class="mt-2"><button type="submit" class="btn btn-link btn-sm p-0">@T["Replace this address (the old one stops working)"]</button></form>
+        @if (string.IsNullOrEmpty(Model.FeedUrl))
+        {
+            <div class="alert alert-warning">@T["You have a calendar address, but this site can't show it any more. A calendar app that has it still shows your shifts and time off. To add your schedule to another app, make a new address: the old one stops working then."]</div>
+            <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/my-work/feed/renew")"><button type="submit" class="btn btn-secondary btn-sm">@T["Make a new address"]</button></form>
+        }
+        else
+        {
+            <p class="small text-muted">@T["Subscribe to this address in Google Calendar, Outlook or your phone's calendar to see your shifts and time off there. Keep it private: anyone with it can see your schedule."]</p>
+            <div class="input-group">
+                <input type="text" class="form-control" value="@Model.FeedUrl" id="feed-url" readonly aria-label="@T["Calendar address"]" />
+                <button class="btn btn-outline-secondary" type="button" id="feed-copy">@T["Copy"]</button>
+            </div>
+            <form method="post" asp-antiforgery="true" action="@Url.Content("~/Admin/my-work/feed/renew")" class="mt-2"><button type="submit" class="btn btn-link btn-sm px-0">@T["Replace this address (the old one stops working)"]</button></form>
+        }
     </div>
 </div>
 
@@ -75,17 +118,17 @@
         };
 
         if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-            button.disabled = true;
-            status.textContent = messages.unsupported;
+            button?.setAttribute('disabled', '');
+            status.textContent = button ? messages.unsupported : '';
         } else {
             navigator.serviceWorker.ready.then(registration => registration.pushManager.getSubscription()).then(subscription => {
                 if (subscription) {
-                    status.textContent = messages.on;
+                    status.textContent = document.querySelector(`[data-push-device="${CSS.escape(subscription.endpoint)}"]`)?.dataset.pushStatus ?? status.dataset.pushRemoved;
                 }
             });
         }
 
-        button.addEventListener('click', async () => {
+        button?.addEventListener('click', async () => {
             try {
                 const permission = await Notification.requestPermission();
                 if (permission !== 'granted') {
@@ -109,7 +152,7 @@
             }
         });
 
-        document.getElementById('feed-copy').addEventListener('click', async event => {
+        document.getElementById('feed-copy')?.addEventListener('click', async event => {
             const input = document.getElementById('feed-url');
             input.select();
             try {

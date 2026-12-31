@@ -127,7 +127,7 @@ The connection names a folder of the media library (or the whole library); the d
 
 ### SQL Server
 
-The connection holds the server (`host`, `host,port`, `host\instance`), the database and the sign-in: a SQL login, the site's Windows account, a Microsoft Entra service principal, the host's managed identity, or the default Entra credential. It can ask for a read-only replica (`ApplicationIntent=ReadOnly`). Tables and views come from `INFORMATION_SCHEMA.TABLES`; fields come from the result's schema without reading rows, with the primary key as the identifier. Transient errors (timeouts, deadlocks, Azure SQL throttling) are marked so a later refresh retries.
+The connection holds the server (`host`, `host,port`, `host\instance`), the database and the sign-in: a SQL login, the site's Windows account, a Microsoft Entra service principal, the host's managed identity, or the default Entra credential. The three that sign in as the site's host (its Windows account, its managed identity and the default Entra credential) work on the default tenant only, unless the host sets `CrestApps:DataConnectors:SqlServer:AllowHostIdentity`. Elsewhere the editor doesn't offer them, a read or a check fails, and the editor warns about a connection saved with one of them until another sign-in is saved. The connection can ask for a read-only replica (`ApplicationIntent=ReadOnly`). Tables and views come from `INFORMATION_SCHEMA.TABLES`; fields come from the result's schema without reading rows, with the primary key as the identifier. Transient errors (timeouts, deadlocks, Azure SQL throttling) are marked so a later refresh retries.
 
 ## Configuration
 

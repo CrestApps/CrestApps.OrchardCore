@@ -141,16 +141,13 @@ public sealed class EmailSignInCodes
         var code = RandomNumberGenerator.GetInt32(0, 100_000_000).ToString("D8", System.Globalization.CultureInfo.InvariantCulture);
         var entry = new CodeEntry(Hash(userId, email, code), _clock.UtcNow + _lifetime, 0);
 
-        await _cache.SetStringAsync(CodeKey(userId), JsonSerializer.Serialize(entry), new DistributedCacheEntryOptions
-        {
-            AbsoluteExpiration = entry.ExpiresUtc,
-        }, cancellationToken);
+        await SetAsync(CodeKey(userId), entry, cancellationToken);
 
         return code;
     }
 
     /// <summary>
-    /// Checks a code, counting the try. A right code is used up.
+    /// Checks a code, counting the try. A right code is used up, unless it is given back (<see cref="GiveBackAsync"/>).
     /// </summary>
     /// <param name="userId">The account's id.</param>
     /// <param name="email">The account's own address now.</param>
@@ -204,22 +201,14 @@ public sealed class EmailSignInCodes
 
         await using (locker)
         {
-            var json = await _cache.GetStringAsync(key, cancellationToken);
-
-            if (string.IsNullOrEmpty(json) || JsonSerializer.Deserialize<CodeEntry>(json) is not { } entry || entry.ExpiresUtc <= _clock.UtcNow || entry.Attempts >= MaxAttempts)
+            if (await ReadAsync(key, cancellationToken) is not { Used: false } entry || entry.Attempts >= MaxAttempts)
             {
                 return EmailSignInCodeCheck.NoCode;
             }
 
-            await _cache.SetStringAsync(key, JsonSerializer.Serialize(entry with { Attempts = entry.Attempts + 1 }), new DistributedCacheEntryOptions
-            {
-                AbsoluteExpiration = entry.ExpiresUtc,
-            }, cancellationToken);
+            await SetAsync(key, entry with { Attempts = entry.Attempts + 1 }, cancellationToken);
 
-            var digits = new string([.. (code ?? string.Empty).Where(char.IsAsciiDigit)]);
-            var match = digits.Length == CodeLength && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(entry.Hash), Encoding.ASCII.GetBytes(Hash(userId, email, digits)));
-
-            if (!match)
+            if (!IsMatch(entry, userId, email, code))
             {
                 var accountNetwork = AccountNetworkKey(userId, network);
 
@@ -230,11 +219,71 @@ public sealed class EmailSignInCodes
                     : EmailSignInCodeCheck.Blocked;
             }
 
-            await _cache.RemoveAsync(key, cancellationToken);
+            // Kept as used, not removed, so it can be given back when what it proves can't be saved.
+            await SetAsync(key, entry with { Attempts = entry.Attempts + 1, Used = true }, cancellationToken);
 
             return EmailSignInCodeCheck.Right;
         }
     }
+
+    /// <summary>
+    /// Gives an account's right code back after what it proved could not be saved, so the owner can post the same code again
+    /// (#1800). Its tries and its lifetime stay as they are, so a code whose fifth try this was, or that expired, stays used
+    /// up. So does a newer code that replaced it, which may have been used for a sign-in that worked.
+    /// </summary>
+    /// <param name="userId">The account's id.</param>
+    /// <param name="email">The account's own address.</param>
+    /// <param name="code">The right code that was typed.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the same code works again.</returns>
+    public async Task<bool> GiveBackAsync(string userId, string email, string code, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(userId);
+
+        var key = CodeKey(userId);
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(key + ":lock", _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            return false;
+        }
+
+        await using (locker)
+        {
+            if (await ReadAsync(key, cancellationToken) is not { Used: true, Attempts: < MaxAttempts } entry || !IsMatch(entry, userId, email, code))
+            {
+                return false;
+            }
+
+            await SetAsync(key, entry with { Used = false }, cancellationToken);
+
+            return true;
+        }
+    }
+
+    private bool IsMatch(CodeEntry entry, string userId, string email, string code)
+    {
+        var digits = new string([.. (code ?? string.Empty).Where(char.IsAsciiDigit)]);
+
+        return digits.Length == CodeLength &&
+            CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(entry.Hash), Encoding.ASCII.GetBytes(Hash(userId, email, digits)));
+    }
+
+    // The account's code within its lifetime, or null.
+    private async Task<CodeEntry> ReadAsync(string key, CancellationToken cancellationToken)
+    {
+        var json = await _cache.GetStringAsync(key, cancellationToken);
+
+        return !string.IsNullOrEmpty(json) && JsonSerializer.Deserialize<CodeEntry>(json) is { } entry && entry.ExpiresUtc > _clock.UtcNow
+            ? entry
+            : null;
+    }
+
+    private Task SetAsync(string key, CodeEntry entry, CancellationToken cancellationToken)
+        => _cache.SetStringAsync(key, JsonSerializer.Serialize(entry), new DistributedCacheEntryOptions
+        {
+            AbsoluteExpiration = entry.ExpiresUtc,
+        }, cancellationToken);
 
     /// <summary>
     /// The id the code pages count and check an address under when no account a code can reach has it, so that path
@@ -264,5 +313,5 @@ public sealed class EmailSignInCodes
     private static string Normalize(string email)
         => (email ?? string.Empty).Trim().Normalize().ToUpperInvariant();
 
-    private sealed record CodeEntry(string Hash, DateTime ExpiresUtc, int Attempts);
+    private sealed record CodeEntry(string Hash, DateTime ExpiresUtc, int Attempts, bool Used = false);
 }

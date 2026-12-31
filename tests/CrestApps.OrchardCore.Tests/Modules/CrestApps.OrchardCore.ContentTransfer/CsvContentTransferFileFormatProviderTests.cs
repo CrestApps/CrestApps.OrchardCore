@@ -1,5 +1,7 @@
 using System.Text;
 using CrestApps.OrchardCore.ContentTransfer.FileFormats;
+using CrestApps.OrchardCore.ContentTransfer.Models;
+using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContentTransfer;
 
@@ -278,5 +280,82 @@ public sealed class CsvContentTransferFileFormatProviderTests
 
             return read;
         }
+    }
+
+    // #1800: a file larger than a spreadsheet can be is imported as CSV, so its rows are limited only when a site asks for it.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(3, true)]
+    [InlineData(2, false)]
+    public void GetRowCount_RefusesAFileWithMoreRowsThanTheSiteAllows(int maxCsvRows, bool isRead)
+    {
+        // Arrange
+        var provider = new CsvContentTransferFileFormatProvider(Options.Create(new ContentImportOptions { MaxCsvRows = maxCsvRows, MaxRows = 1 }));
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Title\nOne\nTwo\nThree\n"));
+        using var reader = provider.CreateReader(stream);
+
+        // Act: an import counts the rows; a file in another layout, such as a store's product export, is read whole instead.
+        var counted = Record.Exception(() => reader.GetRowCount());
+        var read = Record.Exception(() => reader.ReadRows().Count());
+
+        // Assert
+        var expected = isRead ? null : "The file has more than 2 rows, the most an import may have.";
+        Assert.Equal(expected, counted?.Message);
+        Assert.Equal(expected, read?.Message);
+    }
+
+    [Fact]
+    public void CreateReader_WithTheColumnLimitLifted_ReadsAFile()
+    {
+        // Arrange
+        var provider = new CsvContentTransferFileFormatProvider(Options.Create(new ContentImportOptions { MaxColumns = int.MaxValue }));
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Title,Body\nOne,Two\n"));
+
+        // Act
+        using var reader = provider.CreateReader(stream);
+
+        // Assert
+        Assert.Equal(["Title", "Body"], reader.GetColumnNames());
+    }
+
+    // A spreadsheet with a stray space far to the right is saved as CSV with thousands of empty columns.
+    [Fact]
+    public void CreateReader_ReadsAFileWhoseLinesEndInEmptyColumns()
+    {
+        // Arrange
+        var empty = new string(',', 3_000);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes($"Title,Body{empty} \nOne,Two{empty}\n"));
+
+        // Act
+        using var reader = new CsvContentTransferFileFormatProvider().CreateReader(stream);
+
+        // Assert
+        Assert.Equal(["Title", "Body"], reader.GetColumnNames());
+        Assert.Equal(["One", "Two"], Assert.Single(reader.ReadRows()));
+    }
+
+    // #1800: only a workbook's columns were limited, so a CSV file with any number of columns was read. The file of a file's
+    // failed rows, which has an 'Errors' column more each time its rows fail again, is read as well.
+    [Theory]
+    [InlineData(1_000, 0, true)]
+    [InlineData(1_001, 0, true)]
+    [InlineData(1_002, 0, false)]
+    [InlineData(1_000, 1, true)]
+    [InlineData(1_000, 2, true)]
+    [InlineData(1_000, 20, true)]
+    [InlineData(1_000, 21, false)]
+    [InlineData(1_001, 1, false)]
+    public void CreateReader_RefusesAFileWithMoreColumnsThanAnImportMayHave(int columns, int errorColumns, bool isRead)
+    {
+        // Arrange
+        var provider = new CsvContentTransferFileFormatProvider();
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(string.Join(',', Enumerable.Range(1, columns).Select(column => "C" + column).Concat(Enumerable.Repeat("Errors", errorColumns))) + "\n1\n"));
+
+        // Act
+        var exception = Record.Exception(() => provider.CreateReader(stream).Dispose());
+
+        // Assert
+        Assert.Equal(isRead, exception is null);
+        Assert.Equal(isRead ? null : "The file has more than 1000 columns, the most an import may have.", exception?.Message);
     }
 }

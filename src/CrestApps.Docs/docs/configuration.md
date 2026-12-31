@@ -1736,7 +1736,8 @@ for the full list.
 
 Keys: `ImportBatchSize` (default `100`), `ExportBatchSize` (`200`), `ExportQueueThreshold` (`500`),
 `MaxUploadFileSize` (`1073741824`), `MaxUploadChunkSize` (`26214400`), `TemporaryFileLifetime`
-(`01:00:00`), `RequireEditPermissionPerItem` (`true`: a row that updates an existing item also needs the uploader's
+(`01:00:00`), `MaxColumns` (`1000`: the most columns of a CSV or Excel file), `MaxCsvRows` (`0`, no limit: the most rows
+of a CSV file), `RequireEditPermissionPerItem` (`true`: a row that updates an existing item also needs the uploader's
 `EditContent` on it, and `PublishContent` when the import publishes; `false` lets the type's import permission update
 every item of the type). Which content types can be imported and exported is not set here: it is the **Allow bulk import** and **Allow bulk export** setting of each content type.
 
@@ -1755,6 +1756,7 @@ every item of the type). Which content types can be imported and exported is not
 ```text
 OrchardCore__CrestApps__ContentTransfer__MaxUploadFileSize=5368709120
 OrchardCore__Default__CrestApps__ContentTransfer__ImportBatchSize=50
+OrchardCore__CrestApps__ContentTransfer__MaxCsvRows=500000
 ```
 
 See [Content Transfer](modules/content-transfer.md).
