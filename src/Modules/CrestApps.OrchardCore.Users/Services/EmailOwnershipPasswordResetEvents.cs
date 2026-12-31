@@ -12,8 +12,9 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// mailbox, as a right code shows. The reset is recorded as the proof of the address, keeping the new password and, as
 /// every first proof does (<see cref="EmailOwnershipProof"/>), removing the external logins and passkeys nobody proved
 /// are the owner's, so whoever registered with the address can't sign back in through them once the hold ends. This is
-/// how an account a code can no longer sign in to (one that gained a protected role, or on a site with local sign-in
-/// off) gets its owner back in (review 4, Medium 4).
+/// how an account a code can no longer sign in to, such as one that gained a protected role, gets its owner back in
+/// (review 4, Medium 4). Where local sign-in is off the login page takes no password, so the owner is sent to an
+/// administrator instead (<see cref="PasswordResetPage"/>).
 /// <para>
 /// Only a reset from that link counts. Orchard Core's admin <b>Edit Password</b> page raises
 /// <see cref="PasswordResetAsync"/> too, and a password an administrator typed proves nothing about who reads the

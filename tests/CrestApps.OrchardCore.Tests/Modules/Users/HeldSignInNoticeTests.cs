@@ -68,6 +68,25 @@ public sealed class HeldSignInNoticeTests
         Assert.Equal(resetFeature && allowReset && !localLoginOff ? ResetOrAdministrator : AdministratorOnly, notice);
     }
 
+    // On a site with one external provider and the automatic redirect to it, the login page challenges the provider again at
+    // once unless it is told the sign-in failed. The browser went round until it gave up, and nobody saw the notice.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARefusal_KeepsTheLoginPageFromChallengingTheOnlyProviderAgain(bool localLoginOff)
+    {
+        // Arrange
+        var site = new HeldSite { ResetFeature = true, AllowReset = true, LocalLoginOff = localLoginOff };
+
+        // Act
+        var (result, _, _) = await site.RefuseAsync();
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToRouteResult>(result);
+        Assert.Equal("Login", redirect.RouteName);
+        Assert.Equal(true, redirect.RouteValues?["externalLoginError"]);
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
