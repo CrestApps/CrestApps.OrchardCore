@@ -152,15 +152,15 @@ internal static class SalariedHours
     }
 
     /// <summary>
-    /// Keeps a record payroll takes as a whole, such as a timesheet, offered to later runs while some of its hours are
-    /// unpaid: the lines that pay nothing for its other hours don't take it. A line that pays some of them does, so they
+    /// Keeps a record payroll takes as a whole, such as a timesheet, from being marked as paid while some of its hours are
+    /// unpaid: the lines that pay nothing for its other hours, or list its unpaid time, don't take it. A line that pays some of them does, so they
     /// aren't paid twice.
     /// </summary>
     /// <param name="context">The calculation, with its lines.</param>
     /// <param name="unpaid">The records with hours nothing pays.</param>
     public static void KeepOffered(PayCalculationContext context, IReadOnlySet<PayInputReference> unpaid)
     {
-        foreach (var line in context.Lines.Where(line => line.Type == PayLineType.Memo && line.Amount == 0))
+        foreach (var line in context.Lines.Where(line => line.Amount == 0 && (line.Type == PayLineType.Memo || context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Unpaid)))
         {
             line.Sources = [.. line.Sources.Where(source => !unpaid.Contains(source))];
         }

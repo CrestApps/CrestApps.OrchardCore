@@ -59,7 +59,7 @@ public sealed class PayRunWarningsTests
     {
         PayInput Of(string timesheet, string code, decimal? rate = null) => new() { SourceKind = "Timesheet", SourceId = timesheet, PayCodeId = code, Hours = 8, Rate = rate };
 
-        var context = await EarnAsync(includeSalary: true, Of("open", "REG"), Of("open", "OT"), Of("whole", "REG"), Of("paid", "REG"), Of("paid", "OT", 25));
+        var context = await EarnAsync(includeSalary: true, Of("open", "REG"), Of("open", "OT"), Of("open", "UNPAID"), Of("whole", "REG"), Of("paid", "REG"), Of("paid", "OT", 25));
         var regular = Assert.Single(context.Lines, line => line.PayCodeId == "REG");
 
         Assert.Equal(24m, regular.Hours);
@@ -125,6 +125,7 @@ public sealed class PayRunWarningsTests
                 new PayCode { ItemId = "BONUS", Code = "BONUS", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Bonus },
                 new PayCode { ItemId = "HOL", Code = "HOL", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Holiday, Multiplier = 1.5m },
                 new PayCode { ItemId = "REG15", Code = "REG15", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Regular, Multiplier = 1.5m },
+                new PayCode { ItemId = "UNPAID", Code = "UNPAID", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Unpaid },
                 new PayCode { ItemId = "PRED", Code = "PRED", Class = PayCodeClass.Earning, Kind = PayCodeKinds.PredictabilityPay },
                 new PayCode { ItemId = "TIPS", Code = "TIPS", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Tips },
                 new PayCode { ItemId = "EXPENSE", Code = "EXPENSE", Class = PayCodeClass.Reimbursement, Kind = PayCodeKinds.Reimbursement },
