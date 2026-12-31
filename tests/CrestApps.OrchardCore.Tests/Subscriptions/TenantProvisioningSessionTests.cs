@@ -57,6 +57,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     private readonly List<string> _raised = [];
     private Func<Task> _onRaised;
     private Action _onScope;
+    private CancellationToken _stopping = TestContext.Current.CancellationToken;
     private IStore _store;
     private ShellHost _shellHost;
     private OrchardLikeSetupService _setup;
@@ -643,6 +644,28 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.NotNull(open.ProtectedAdminPassword);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The store shuts down while a site is set up. The site exists once its setup returns, so it is still recorded.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheStoreStopsDuringTheSetup_RecordsTheSite()
+    {
+        // Arrange
+        using var stopping = new CancellationTokenSource();
+        _stopping = stopping.Token;
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _setup.AfterSetup = stopping.Cancel;
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Single(_lifecycle.Contexts);
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
         await AssertLinkedAsync();
     }
 
@@ -1262,7 +1285,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
                     await before();
                 }
 
-                status = await scope.ServiceProvider.GetRequiredService<ITenantProvisioningService>().ProvisionAsync(JobId, TestContext.Current.CancellationToken);
+                status = await scope.ServiceProvider.GetRequiredService<ITenantProvisioningService>().ProvisionAsync(JobId, _stopping);
                 await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
             },
             activateShell: false);

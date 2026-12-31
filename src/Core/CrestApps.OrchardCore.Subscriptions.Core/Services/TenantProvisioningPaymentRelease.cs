@@ -265,7 +265,7 @@ public sealed class TenantProvisioningPaymentRelease
 
     // Given up by this service before its site was paid for, rather than after failing to build a paid site.
     private static bool IsGivenUpUnpaid(TenantProvisioningJob job)
-        => job.LastError is EndedSubscriptionError or UnpayableError or StaffAbandonedError;
+        => job.LastError is EndedSubscriptionError or EndedSubscriptionOfSiteError or UnpayableError or StaffAbandonedError;
 
     // The transaction pays for the job's site: the site's own obligation of its checkout, or a payment of an installment plan
     // that replaced it (which carries no checkout of the site).

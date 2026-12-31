@@ -403,10 +403,13 @@ public sealed class DeferredPaymentReleaseTests
 
     /// <summary>
     /// Round 4 (Medium): canceling a subscription that waited for its first payment gave up its site, and a payment that
-    /// arrived afterwards was kept with nothing built and nothing recorded. It is recorded as a payment issue now.
+    /// arrived afterwards was kept with nothing built and nothing recorded. It is recorded as a payment issue now, also when
+    /// a site is there that its job couldn't record.
     /// </summary>
-    [Fact]
-    public async Task APaymentForASiteAlreadyGivenUp_IsRecordedAsAPaymentIssue()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APaymentForASiteAlreadyGivenUp_IsRecordedAsAPaymentIssue(bool siteExists)
     {
         // Arrange
         var planObligation = CheckoutObligations.Recurring(new BillingDurationKey(DurationType.Month, 1));
@@ -435,7 +438,14 @@ public sealed class DeferredPaymentReleaseTests
 
         await new TenantProvisioningSubscriptionEndedHandler(release).ChangedAsync(new SubscriptionLifecycleContext(subscription, SubscriptionStatus.Incomplete));
 
-        Assert.Equal(TenantProvisioningStatus.Abandoned, Assert.Single(jobs.Jobs).Status);
+        var job = Assert.Single(jobs.Jobs);
+
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+
+        if (siteExists)
+        {
+            TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _now, siteExists: true);
+        }
 
         // Act: the buyer pays the first cycle anyway.
         await new TenantProvisioningPaymentReceivedHandler(release).StatusChangedAsync(

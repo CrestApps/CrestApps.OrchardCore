@@ -182,51 +182,51 @@ internal sealed class TenantProvisioningRecorder
     /// <summary>
     /// Saves what came of the attempt, before anybody is told of it, in a unit of work of its own too. The attempt used to be
     /// saved with the session that claimed the job: the claim's commit made it forget the job, a query during the setup made
-    /// it track another copy, and saving the first one threw once the site already existed.
+    /// it track another copy, and saving the first one threw once the site already existed. It can't be canceled: the site
+    /// exists by now, and a store that shuts down has to know it.
     /// </summary>
     /// <param name="result">What came of the setup.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<ProvisioningOutcome> RecordAsync(ProvisioningResult result, CancellationToken cancellationToken)
+    public async Task<ProvisioningOutcome> RecordAsync(ProvisioningResult result)
     {
         var tried = new SaveState();
 
         try
         {
-            return await SaveOutcomeAgainAsync(result, tried, cancellationToken);
+            return await SaveOutcomeAgainAsync(result, tried);
         }
-        catch (Exception exception) when (tried.IsCreated && exception is not OperationCanceledException)
+        catch (Exception exception) when (tried.IsCreated)
         {
             _logger.LogError(exception, "The tenant for the provisioning job '{JobId}' was created but it could not be recorded with its subscription entitlement.", result.JobId);
         }
 
         // The site is never closed as created without its subscription, which could then not suspend it. The job says why it
         // is still open, and the next attempt finds the site and links it.
-        return await SaveOutcomeAgainAsync(result with { Failure = UnrecordedSites.Error, Next = ProvisioningNext.SiteExists, IsUnrecorded = true }, tried, cancellationToken);
+        return await SaveOutcomeAgainAsync(result with { Failure = UnrecordedSites.Error, Next = ProvisioningNext.SiteExists, IsUnrecorded = true }, tried);
     }
 
     // Saves the outcome, and once more when that fails: a conflict, such as a payment that renews the subscription at the same
     // moment, is gone then, and an outcome that was saved before the error is recognized.
-    private async Task<ProvisioningOutcome> SaveOutcomeAgainAsync(ProvisioningResult result, SaveState tried, CancellationToken cancellationToken)
+    private async Task<ProvisioningOutcome> SaveOutcomeAgainAsync(ProvisioningResult result, SaveState tried)
     {
         try
         {
-            return await SaveOutcomeAsync(result, tried, cancellationToken);
+            return await SaveOutcomeAsync(result, tried);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             _logger.LogError(exception, "The outcome of attempt {Attempt} for the provisioning job '{JobId}' could not be saved. Saving it is tried again.", result.Attempt, result.JobId);
         }
 
-        return await SaveOutcomeAsync(result, tried, cancellationToken);
+        return await SaveOutcomeAsync(result, tried);
     }
 
-    private async Task<ProvisioningOutcome> SaveOutcomeAsync(ProvisioningResult result, SaveState tried, CancellationToken cancellationToken)
+    private async Task<ProvisioningOutcome> SaveOutcomeAsync(ProvisioningResult result, SaveState tried)
     {
         ProvisioningOutcome outcome = null;
 
         await InOwnScopeAsync(async (jobStore, followUp, session) =>
         {
-            var job = await jobStore.FindByIdAsync(result.JobId, cancellationToken)
+            var job = await jobStore.FindByIdAsync(result.JobId, CancellationToken.None)
                 ?? throw new InvalidOperationException($"The provisioning job '{result.JobId}' no longer exists.");
             var isOwn = job.AttemptCount == result.Attempt;
 
@@ -241,7 +241,7 @@ internal sealed class TenantProvisioningRecorder
             // Orchard starts the new site once it is saved as finished, and an error there fails a setup whose site exists.
             var failure = result.Failure is not null &&
                 !result.IsUnrecorded &&
-                await followUp.InspectSiteAsync(job, cancellationToken) == SoldSiteState.CreatedByJob
+                await followUp.InspectSiteAsync(job, CancellationToken.None) == SoldSiteState.CreatedByJob
                     ? null
                     : result.Failure;
 
@@ -274,26 +274,26 @@ internal sealed class TenantProvisioningRecorder
             // Saved with the outcome that workflows are to be told of it, so a process that stops before they were still tells
             // them. Nobody is told that a site is ready once its subscription has ended: it is only recorded to be suspended.
             if (job.IsTerminal &&
-                (failure is not null || !TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow)))
+                (failure is not null || !TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, CancellationToken.None), _clock.UtcNow)))
             {
                 job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
             }
 
-            await jobStore.UpdateAsync(job, cancellationToken);
+            await jobStore.UpdateAsync(job, CancellationToken.None);
 
             tried.Status = job.Status;
             tried.Failure = failure;
 
             if (failure is null)
             {
-                await followUp.GrantEntitlementAsync(job, cancellationToken);
+                await followUp.GrantEntitlementAsync(job, CancellationToken.None);
                 tried.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
             }
 
-            await session.SaveChangesAsync(cancellationToken);
+            await session.SaveChangesAsync(CancellationToken.None);
 
             // A handler told of the subscription can fail on the database, which is logged and cancels this session.
-            job = await jobStore.FindByIdAsync(result.JobId, cancellationToken);
+            job = await jobStore.FindByIdAsync(result.JobId, CancellationToken.None);
 
             if (job?.Status != tried.Status)
             {
