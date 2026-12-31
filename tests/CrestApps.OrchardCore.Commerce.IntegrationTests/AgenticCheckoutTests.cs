@@ -14,9 +14,11 @@ using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.ContentManagement;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -317,6 +319,48 @@ public sealed partial class AgenticCheckoutTests
         Assert.Equal("completed", again.Json["status"].GetValue<string>());
 
         await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// The agent stops waiting while its items are priced again. The store finishes the request, so the agent's retry gets the same
+    /// answer: the total changed, and nothing is paid until the agent has seen the new one.
+    /// </summary>
+    [Fact]
+    public async Task AnAgentThatStoppedWaiting_IsToldThatTheTotalChanged_WhenItAsksAgain()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        await RemoveCurrencyAsync(id);
+
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _fixture.CanceledCheckouts.Once = () =>
+        {
+            var request = ShellScope.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+            request.Response.OnCompleted(() =>
+            {
+                ended.TrySetResult();
+
+                return Task.CompletedTask;
+            });
+            request.Abort();
+
+            Assert.True(request.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)));
+
+            return Task.CompletedTask;
+        };
+
+        var key = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<HttpRequestException>(() => agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"), key));
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+
+        // Act
+        var again = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"), key);
+
+        // Assert
+        Assert.NotEqual("completed", again.Json?["status"]?.GetValue<string>());
+        Assert.Contains("The total changed", again.ToString(), StringComparison.Ordinal);
+        Assert.Null(_fixture.CanceledCheckouts.Once);
     }
 
     /// <summary>

@@ -12,7 +12,8 @@ public sealed partial class AgentCheckoutService
 {
     // Pays the checkout. The store takes no payment for an order stored without a currency that isn't certain, or in a store
     // checkout that bills another one, such as one that was open while the store was updated. The items are priced again then, in
-    // a new store checkout, and the agent is asked to look at the new total before it pays that.
+    // a new store checkout, and the agent is asked to look at the new total before it pays that. The caller finishes what follows
+    // also when the agent stopped waiting, so its retry finds that answer.
     internal async Task PayInItsCurrencyAsync(AgentCheckout checkout, AgentCheckoutContext context, AgentCheckoutView view, AgentPayment payment, CancellationToken cancellationToken)
     {
         checkout.PaymentMessage = null;

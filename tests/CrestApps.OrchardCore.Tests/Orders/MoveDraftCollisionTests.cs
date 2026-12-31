@@ -62,7 +62,7 @@ public sealed class MoveDraftCollisionTests
             .ThrowsAsync(new ConcurrencyException(new Document()));
 
         var payments = new OrderPayments(_fixture.Payments, Mock.Of<IPaymentRefundStore>(), Mock.Of<ICheckoutPaymentProviderResolver>(), _fixture.Checkouts);
-        var services = new ServiceCollection().AddSingleton(new OrderOpenCheckouts(payments, _fixture.Checkouts, new ServiceCollection().AddSingleton(engine.Object).BuildServiceProvider())).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(new OrderOpenCheckouts(payments, _fixture.Checkouts, engine.Object)).BuildServiceProvider();
         var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
 
         _drafts = new DraftOrderService(carts.Object, Mock.Of<IOrderService>(MockBehavior.Strict), _fixture.Orders.Object, null, users.Object, services, null, new StubClock(OrderCurrencyFixture.Now), new PassThroughStringLocalizer<DraftOrderService>(), null);

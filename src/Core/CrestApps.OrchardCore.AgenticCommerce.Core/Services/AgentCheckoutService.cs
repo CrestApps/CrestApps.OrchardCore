@@ -306,7 +306,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return new AgentCheckoutResult
             {
                 Checkout = checkout,
-                View = await SyncAsync(checkout, context, cancellationToken),
+                View = await SyncAsync(checkout, context, CancellationToken.None),
             };
         }, cancellationToken);
 
@@ -387,7 +387,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         return new AgentCheckoutResult
         {
             Checkout = checkout,
-            View = await SyncAsync(checkout, context, cancellationToken),
+            View = await SyncAsync(checkout, context, CancellationToken.None),
         };
     }
 
@@ -533,11 +533,11 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             if (result.Checkout is not null)
             {
-                await _store.UpdateAsync(await GetTrackedAsync(result.Checkout, cancellationToken), cancellationToken);
+                await _store.UpdateAsync(await GetTrackedAsync(result.Checkout, CancellationToken.None), CancellationToken.None);
 
                 // Committed before the lock is released, so the next request for this checkout reads what this one
                 // did (a completed checkout, a payment in progress) and never pays again from a stale copy.
-                await _session.SaveChangesAsync(cancellationToken);
+                await _session.SaveChangesAsync(CancellationToken.None);
             }
 
             return result;

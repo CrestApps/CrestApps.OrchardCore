@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Orders.Services;
 
@@ -14,22 +15,22 @@ public sealed class OrderOpenCheckouts
 {
     private readonly OrderPayments _payments;
     private readonly ICheckoutSessionStore _checkouts;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly ICheckoutEngine _engine;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrderOpenCheckouts"/> class.
     /// </summary>
     /// <param name="payments">Lists every checkout the order was opened in.</param>
     /// <param name="checkouts">The checkouts, for the currency each one bills.</param>
-    /// <param name="serviceProvider">Finds the engine that closes a checkout, and the payment its buyer opened in it.</param>
+    /// <param name="engine">Closes a checkout, and the payment its buyer opened in it.</param>
     public OrderOpenCheckouts(
         OrderPayments payments,
         ICheckoutSessionStore checkouts,
-        IServiceProvider serviceProvider)
+        ICheckoutEngine engine)
     {
         _payments = payments;
         _checkouts = checkouts;
-        _serviceProvider = serviceProvider;
+        _engine = engine;
     }
 
     /// <summary>
@@ -59,8 +60,7 @@ public sealed class OrderOpenCheckouts
         return CloseAsync(draft, "The store changed the order.", exceptCurrency: null, cancellationToken);
     }
 
-    // Returns whether none is left, and whether one was closed. Each is closed in a scope of its own, so the caller's session goes on
-    // with the order as it read it.
+    // Returns whether none is left, and whether one was closed.
     private async Task<(bool IsClear, bool HasClosed)> CloseAsync(Order order, string reason, string exceptCurrency, CancellationToken cancellationToken)
     {
         var hasClosed = false;
@@ -73,8 +73,7 @@ public sealed class OrderOpenCheckouts
                 continue;
             }
 
-            if (await CheckoutScopes.RunAsync(_serviceProvider, services => services.GetRequiredService<ICheckoutEngine>().CloseUnpaidAsync(checkoutId, reason, cancellationToken))
-                is not { Status: CheckoutCompletionStatus.Canceled })
+            if (await CloseUnpaidAsync(checkoutId, reason, cancellationToken) is not { Status: CheckoutCompletionStatus.Canceled })
             {
                 return (false, hasClosed);
             }
@@ -84,4 +83,10 @@ public sealed class OrderOpenCheckouts
 
         return (true, hasClosed);
     }
+
+    // Closes a checkout in a scope of its own, so the caller's session goes on with the order as it read it.
+    private Task<CheckoutCompletionResult> CloseUnpaidAsync(string checkoutId, string reason, CancellationToken cancellationToken)
+        => ShellScope.Current is null
+            ? _engine.CloseUnpaidAsync(checkoutId, reason, cancellationToken)
+            : CheckoutScopes.RunAsync(ShellScope.Services, services => services.GetRequiredService<ICheckoutEngine>().CloseUnpaidAsync(checkoutId, reason, cancellationToken));
 }
