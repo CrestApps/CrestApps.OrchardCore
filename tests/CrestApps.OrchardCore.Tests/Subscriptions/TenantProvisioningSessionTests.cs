@@ -200,6 +200,79 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The same, when the site was created: it exists, so it is recorded although the job was closed for it meanwhile.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheJobWasAbandonedDuringTheSetup_RecordsTheSiteThatWasCreated()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.DuringSetup = async () =>
+        {
+            await using var other = _store.CreateSession();
+            var jobs = CreateJobStore(other);
+            var job = await jobs.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+            job.Status = TenantProvisioningStatus.Abandoned;
+            job.ProtectedAdminPassword = null;
+            await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
+            await other.SaveChangesAsync(TestContext.Current.CancellationToken);
+        };
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The sweep builds several sites with one session. A database error of the first cancels it, and the claim and the
+    /// outcome of the next one were lost.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheCallersSessionWasCancelled_RecordsTheSite()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+
+        // Act
+        var status = await ProvisionAsync(before: () => CurrentSession.CancelAsync());
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal(1, (await LoadJobAsync()).AttemptCount);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The outcome was saved, and only what followed it failed. The second try finds the attempt's own outcome, so it is
+    /// told once.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheScopeFailsAfterTheOutcomeWasSaved_StillTellsOfTheSite()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = () =>
+        {
+            ShellScope.RegisterBeforeDispose(_ => throw new InvalidOperationException("The connection was closed."));
+
+            return Task.CompletedTask;
+        };
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Single(_lifecycle.Contexts);
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
     /// A purchase the store's rules refuse is still refused, and says why.
     /// </summary>
     [Fact]
@@ -417,16 +490,23 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A person disabled the site, such as one whose job said that its name is in use. Showing the customer a site that
-    /// doesn't answer helps nobody, so staff decide; a job that was given up is not queued only to be given up again.
+    /// A person disabled the site, such as one whose job said that its name is in use, or billing did just before the process
+    /// stopped. Nothing tells which: billing's mark stays when a person switches the site on and off again. Showing the
+    /// customer a site that doesn't answer helps nobody, so staff decide; a job that was given up is not queued only to be
+    /// given up again.
     /// </summary>
     [Theory]
-    [InlineData(TenantProvisioningStatus.Failed)]
-    [InlineData(TenantProvisioningStatus.Abandoned)]
-    public async Task ASiteAPersonDisabled_GoesToStaff(TenantProvisioningStatus status)
+    [InlineData(TenantProvisioningStatus.Failed, null)]
+    [InlineData(TenantProvisioningStatus.Failed, "true")]
+    [InlineData(TenantProvisioningStatus.Abandoned, null)]
+    public async Task ASiteThatWasDisabled_GoesToStaff(TenantProvisioningStatus status, string billingMark)
     {
         // Arrange
-        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant => tenant.AsDisabled());
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant =>
+        {
+            tenant.AsDisabled();
+            tenant[SubscriptionConstants.SuspendedBySubscriptionSetting] = billingMark;
+        });
         await SeedStuckAsync(status, SubscriptionStatus.Active);
 
         // Act
@@ -443,30 +523,37 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Billing suspends a site while its job is being recorded, and that was not saved. The site is still the job's own, and
-    /// the job names the version billing left it in, without which billing never switches it on again. The handlers are
-    /// told also when the subscription is current by now, so they do.
+    /// Billing suspends a site while its job is being recorded, and that is not saved. Saved again, the job names the version
+    /// billing left the site in, without which billing never switches it on again.
     /// </summary>
-    [Theory]
-    [InlineData(SubscriptionStatus.Expired)]
-    [InlineData(SubscriptionStatus.Active)]
-    public async Task ASiteBillingDisabled_IsRecorded_AndCanBeSwitchedOnAgain(SubscriptionStatus subscriptionStatus)
+    [Fact]
+    public async Task ASiteBillingSuspendsWhileItIsRecorded_KeepsItsVersion_WhenTheOutcomeIsSavedAgain()
     {
         // Arrange
-        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant =>
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = async () =>
         {
-            tenant.AsDisabled();
-            tenant[SubscriptionConstants.SuspendedBySubscriptionSetting] = "true";
-        });
-        await SeedStuckAsync(TenantProvisioningStatus.Running, subscriptionStatus);
+            Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
+
+            if (site.IsDisabled())
+            {
+                return;
+            }
+
+            site.AsDisabled();
+            await _shellHost.UpdateShellSettingsAsync(site);
+            (await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken)).SuspendedTenantVersionId = site.VersionId;
+            await CurrentSession.CancelAsync();
+        };
 
         // Act
         var status = await ProvisionAsync();
 
         // Assert
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.True(_tenants.Saved[SiteName].IsDisabled());
         Assert.Equal(_tenants.Saved[SiteName].VersionId, (await LoadJobAsync()).SuspendedTenantVersionId);
-        Assert.Single(_lifecycle.Contexts);
+        Assert.Equal(2, _lifecycle.Contexts.Count);
         await AssertLinkedAsync();
     }
 
@@ -493,27 +580,87 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
     /// <summary>
     /// A database error while the site is linked to its subscription cancels the session, which then saves nothing and
-    /// doesn't say so. The outcome is saved again, and once the subscription keeps failing, without it: the customer who
-    /// paid gets the site, and the log tells the operator.
+    /// doesn't say so. The outcome is saved again at once.
     /// </summary>
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(int.MaxValue, false)]
-    public async Task ProvisionAsync_WhenTheOutcomeIsNotSaved_SavesItAgain(int failures, bool linked)
+    [Fact]
+    public async Task ProvisionAsync_WhenTheOutcomeIsNotSaved_SavesItAgain()
     {
         // Arrange
         await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
-        _lifecycle.OnChanged = () => _lifecycle.Contexts.Count <= failures ? CurrentSession.CancelAsync() : Task.CompletedTask;
+        _lifecycle.OnChanged = () => _lifecycle.Contexts.Count == 1 ? CurrentSession.CancelAsync() : Task.CompletedTask;
 
         // Act
         var status = await ProvisionAsync();
 
         // Assert
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
-        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
-        Assert.Equal(linked ? 1 : 0, (await LoadSubscriptionAsync()).Entitlements.Count);
         Assert.Equal(1, _setup.Runs);
         Assert.Single(_raised);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A site is never closed as created without its subscription, which could then not suspend it. While the two can't be
+    /// saved the job is retried and says why, nobody is told, and the attempt that can save them links the site.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSiteCannotBeLinked_KeepsTheJobOpen_UntilItCan()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
+
+        // Act
+        var status = await ProvisionAsync();
+        var open = await LoadJobAsync();
+        var raisedWhileOpen = _raised.Count;
+
+        _lifecycle.OnChanged = null;
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal((TenantProvisioningStatus.Failed, TenantProvisioningStatus.Failed, 0), (status, open.Status, raisedWhileOpen));
+        Assert.Contains("could not be recorded with its subscription", open.LastError);
+        Assert.NotNull(open.NextAttemptUtc);
+        Assert.NotNull(open.ProtectedAdminPassword);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.Equal(1, _setup.Runs);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The password is only kept for staff while they could still retry the job, which nothing is built for once its
+    /// subscription ended.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AJobLeftToStaff_KeepsThePasswordOnlyUntilItsSubscriptionEnds(bool endedBefore)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, endedBefore ? SubscriptionStatus.Expired : SubscriptionStatus.Active);
+        await ProvisionAsync();
+        var left = await LoadJobAsync();
+
+        // Act
+        await using (var session = _store.CreateSession())
+        {
+            var subscriptions = new SubscriptionManager(CreateSubscriptionStore(session), [], NullLogger<CatalogManager<Subscription>>.Instance);
+            var subscription = await subscriptions.FindByIdAsync("sub-1", TestContext.Current.CancellationToken);
+
+            subscription.Status = SubscriptionStatus.Expired;
+            await new TenantProvisioningPaymentRelease(CreateJobStore(session), [], subscriptions, [], null, CreateClock()).AbandonEndedAsync(subscription, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Assert
+        var ended = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Abandoned, left.Status);
+        Assert.Equal(endedBefore, left.ProtectedAdminPassword is null);
+        Assert.Null(ended.ProtectedAdminPassword);
+        Assert.Equal((left.Status, left.LastError), (ended.Status, ended.LastError));
     }
 
     /// <summary>
@@ -556,6 +703,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         var sweep = new TenantProvisioningBackgroundTask(NullLogger<TenantProvisioningBackgroundTask>.Instance);
         var statuses = new List<TenantProvisioningStatus>();
+        var lookupsAfterRun = new List<int>();
 
         // Act
         for (var run = 0; run < 3; run++)
@@ -569,11 +717,12 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
                 activateShell: false);
 
             statuses.Add((await LoadJobAsync()).Status);
+            lookupsAfterRun.Add(lookups);
         }
 
         // Assert
         Assert.Equal([TenantProvisioningStatus.Abandoned, TenantProvisioningStatus.Succeeded, TenantProvisioningStatus.Succeeded], statuses);
-        Assert.Equal(3, lookups);
+        Assert.Equal(lookupsAfterRun[1], lookupsAfterRun[2]);
         await AssertLinkedAsync();
     }
 
@@ -822,7 +971,10 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     // One attempt in a shell scope of its own, whose session is committed at its end.
-    private async Task<TenantProvisioningStatus> ProvisionAsync()
+    private Task<TenantProvisioningStatus> ProvisionAsync()
+        => ProvisionAsync(before: null);
+
+    private async Task<TenantProvisioningStatus> ProvisionAsync(Func<Task> before)
     {
         var shellHost = new Mock<IShellHost>();
         await using var services = CreateServices(shellHost.Object);
@@ -834,6 +986,11 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await new ShellScope(shell).UsingAsync(
             async scope =>
             {
+                if (before is not null)
+                {
+                    await before();
+                }
+
                 status = await scope.ServiceProvider.GetRequiredService<ITenantProvisioningService>().ProvisionAsync(JobId, TestContext.Current.CancellationToken);
                 await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
             },

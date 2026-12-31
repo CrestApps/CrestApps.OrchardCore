@@ -132,7 +132,7 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 
 ### A site that exists but isn't recorded
 
-The error *The site ... is set up, but nothing shows that this job finished it* means that the site is there and running, and that the customer can't see it yet. This happens to a site somebody finished by hand in its setup screen, and to a few sites sold with a preview version of 3.0.0 in which created sites weren't recorded; the others are recorded on their own after the upgrade. *The site ... was created, but it is disabled* means that somebody disabled the site before it was recorded. Don't create the site again.
+The error *The site ... is set up, but nothing shows that this job finished it* means that the site is there and running, and that the customer can't see it yet. This happens to a site somebody finished by hand in its setup screen, and to a few sites sold with a preview version of 3.0.0 in which created sites weren't recorded; the others are recorded on their own after the upgrade. *The site ... was created, but it is disabled* means that the site was disabled before it was recorded. Don't create the site again.
 
 1. Under **Tenants**, open the site and check that it is the one this customer bought: its name and address are those of the job.
 2. On **Site provisioning**, finish the job:

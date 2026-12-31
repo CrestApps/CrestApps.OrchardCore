@@ -71,7 +71,8 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
     /// The name carries the protection state deliberately. Handing this value to the setup service unchanged
     /// creates a site whose administrator can never sign in, which cannot be recovered without a password
     /// reset. It is cleared once provisioning reaches a terminal outcome, so a secret is not retained for the
-    /// life of the record.
+    /// life of the record. Only a job given up because staff have to judge a site that exists keeps it, until they
+    /// retry the job or close it, or the subscription ends.
     /// </remarks>
     public string ProtectedAdminPassword { get; set; }
 

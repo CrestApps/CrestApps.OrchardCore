@@ -152,7 +152,8 @@ public sealed class TenantProvisioningPaymentRelease
         ArgumentNullException.ThrowIfNull(subscription);
 
         if (string.IsNullOrEmpty(subscription.CheckoutSessionId) ||
-            await _jobStore.GetByCheckoutSessionAsync(subscription.CheckoutSessionId, cancellationToken) is not { Status: TenantProvisioningStatus.AwaitingPayment } job)
+            await _jobStore.GetByCheckoutSessionAsync(subscription.CheckoutSessionId, cancellationToken) is not { } job ||
+            (job.Status != TenantProvisioningStatus.AwaitingPayment && !HoldsPasswordForStaff(job)))
         {
             return false;
         }
@@ -167,10 +168,23 @@ public sealed class TenantProvisioningPaymentRelease
             return false;
         }
 
+        // Nothing is built any more for an ended subscription, so staff can't retry the job and it needs no password.
+        if (HoldsPasswordForStaff(job))
+        {
+            job.ProtectedAdminPassword = null;
+            await _jobStore.UpdateAsync(job, cancellationToken);
+
+            return false;
+        }
+
         await AbandonAsync(job, cancellationToken);
 
         return true;
     }
+
+    // A job given up for staff to judge a site that exists keeps the password for their retry.
+    private static bool HoldsPasswordForStaff(TenantProvisioningJob job)
+        => job.Status == TenantProvisioningStatus.Abandoned && !string.IsNullOrEmpty(job.ProtectedAdminPassword);
 
     /// <summary>
     /// Whether every subscription a site was bought with has ended: expired, or canceled with no paid time left. A site
