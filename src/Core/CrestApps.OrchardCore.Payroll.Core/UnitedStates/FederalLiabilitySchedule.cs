@@ -15,6 +15,9 @@ namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 /// </summary>
 public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
 {
+    /// <summary>The stored name of the table of a monthly depositor.</summary>
+    public const string MonthlyName = "Monthly";
+
     /// <summary>Under this total of the form's taxes, no liability is reported.</summary>
     public const decimal SmallLiability = 2500m;
 
@@ -127,7 +130,7 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
         {
             var days = month.Where(day => day.Amount != 0).ToList();
 
-            rows.AddRange(days.Select(day => Row(day.Day.ToString("d", CultureInfo.CurrentCulture), day.Amount)));
+            rows.AddRange(days.Select(day => Row(day.Day.ToString("d", CultureInfo.CurrentCulture), day.Amount, day.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))));
 
             if (days.Count > 0)
             {
@@ -154,12 +157,12 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
 
         return new PayrollFilingSchedule
         {
-            Name = "Monthly",
+            Name = MonthlyName,
             Title = title,
             Note = S["For a monthly depositor. The total is the same as line {0}.", totalLine],
             RowTitle = S["Month"],
             Columns = [S["Tax liability"]],
-            Rows = [.. months.Select((month, index) => Row(CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month), entered[index]))],
+            Rows = [.. months.Select((month, index) => Row(CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month), entered[index], month.ToString(CultureInfo.InvariantCulture)))],
             Totals = [Money(entered.Sum())],
         };
     }
@@ -171,8 +174,8 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
             : line.TaxCode is UnitedStatesTaxCodes.IncomeTax or UnitedStatesTaxCodes.SocialSecurity or UnitedStatesTaxCodes.SocialSecurityEmployer
                 or UnitedStatesTaxCodes.Medicare or UnitedStatesTaxCodes.MedicareEmployer or UnitedStatesTaxCodes.AdditionalMedicare);
 
-    private static PayrollFilingScheduleRow Row(string label, decimal amount)
-        => new() { Label = label, Amounts = [Money(amount)] };
+    private static PayrollFilingScheduleRow Row(string label, decimal amount, string key = null)
+        => new() { Label = label, Key = key, Amounts = [Money(amount)] };
 
     private static string Money(decimal amount)
         => amount.ToString("0.00", CultureInfo.InvariantCulture);

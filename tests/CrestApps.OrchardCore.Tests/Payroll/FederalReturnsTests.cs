@@ -45,6 +45,9 @@ public sealed class FederalReturnsTests
 
         Assert.Equal("941-B", schedule.Name);
         Assert.Equal(["10/31", "11/30", "12/24", "12/31"], Days(schedule));
+
+        // For a channel that reads the table, whatever the language of the person who prepared it.
+        Assert.Equal(["2025-10-31", "2025-11-30", "2025-12-24", "2025-12-31"], schedule.Rows.Where(row => row.Key is not null).Select(row => row.Key));
         Assert.Equal((27000m, "27000.00"), (filing.Boxes["12"], schedule.Totals[0]));
     }
 
@@ -95,6 +98,7 @@ public sealed class FederalReturnsTests
 
         Assert.Equal("Monthly", schedule.Name);
         Assert.Equal(["2000.00", "0.00", "1000.00"], schedule.Rows.Select(row => row.Amounts[0]));
+        Assert.Equal(["1", "2", "3"], schedule.Rows.Select(row => row.Key));
         Assert.Equal("3000.00", schedule.Totals[0]);
         Assert.Empty((await site.PrepareAsync(UnitedStatesTaxForms.Form941, 2026, 2)).Schedules);
     }

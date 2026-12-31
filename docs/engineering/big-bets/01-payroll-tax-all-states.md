@@ -727,7 +727,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P6-11 Forms 940, 941, 943 and 944 for the IRS e-file system** (size L; needs 01-P6-2, 01-P6-5, and question 2 in section 11 answered yes)
   - Build: XML from the IRS schemas for the tax year, business rule checks, and a channel with test mode.
   - Checks: the IRS assurance test scenarios for the year (Publication 5078), run by the enrolled person.
-  - Not started. Question 2 in section 11 is answered: through an IRS-authorized filing partner, in a feature of its own.
+  - Built through an IRS-authorized filing partner instead of the IRS's own schemas (question 2 in section 11): the TaxBandits module files the four forms through Tax E-Filing, in a feature of its own. Not tried against TaxBandits' sandbox yet, which needs an account. Amended and final returns aren't covered.
 - **01-P6-12 New hires list** (size S; needs nothing)
   - Build: a report of hires and rehires with the fields federal law asks for and a due date by state, marked as reported by hand.
   - Checks: a rehire after 60 days is listed; no tax id is shown without the permission.

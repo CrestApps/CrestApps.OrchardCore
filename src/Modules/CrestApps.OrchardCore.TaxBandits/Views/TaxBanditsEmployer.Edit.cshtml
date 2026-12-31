@@ -1,0 +1,38 @@
+@model TaxBanditsEmployerViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="Signer">
+    <label asp-for="Signer" class="ocat-label">@T["Title of the person who signs"]</label>
+    <div class="ocat-end">
+        <select asp-for="Signer" asp-items="Model.Signers" class="form-select">
+            <option value="">@T["Not chosen"]</option>
+        </select>
+        <span asp-validation-for="Signer" class="text-danger"></span>
+        <span class="hint">@T["Pick it under the kind of business the employer is. The name and phone come from the employer's signatory and contact."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="SignatureMethod" class="ocat-label">@T["Signed with"]</label>
+    <div class="ocat-end">
+        <select asp-for="SignatureMethod" asp-items="Model.SignatureMethods" class="form-select"></select>
+        <span class="hint">@T["The Internal Revenue Service gives an employer its online signature PIN on request. A reporting agent uses its own PIN and needs Form 8655 from the employer."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Pin">
+    <label asp-for="Pin" class="ocat-label">@T["Signature PIN"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Pin" secret-name="TaxBandits.SignaturePin" />
+        <span asp-validation-for="Pin" class="text-danger"></span>
+        <span class="hint">@(Model.HasPin ? T["A PIN is saved. It signs the employer's federal payroll returns."] : T["Without a PIN, the employer's returns can't be filed through TaxBandits."])</span>
+    </div>
+</div>
+@if (Model.HasPin)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="RemovePin" type="checkbox" class="form-check-input" />
+                <label asp-for="RemovePin" class="form-check-label">@T["Remove the PIN"]</label>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,52 @@
+using System.Net;
+using System.Text.Json.Nodes;
+
+namespace CrestApps.OrchardCore.TaxBandits.Services;
+
+/// <summary>
+/// What TaxBandits answered to a call about one return.
+/// </summary>
+/// <param name="StatusCode">The HTTP status.</param>
+/// <param name="Body">The answer, or <see langword="null"/> when it isn't one TaxBandits writes.</param>
+/// <param name="FormName">The form as TaxBandits names it, such as <c>Form941</c>.</param>
+public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body, string FormName)
+{
+    /// <summary>Gets the submission the return is in.</summary>
+    public string SubmissionId
+        => Text(Body, "SubmissionId");
+
+    /// <summary>Gets the return among those that went well, or <see langword="null"/>.</summary>
+    public JsonObject Record
+        => First("SuccessRecords");
+
+    /// <summary>Gets the return's status wherever it is listed, such as <c>Transmitted</c>, or <see langword="null"/>.</summary>
+    public string RecordStatus
+        => Text(Record, "RecordStatus") ?? Text(First("ErrorRecords"), "RecordStatus");
+
+    /// <summary>Gets the return's id.</summary>
+    public string RecordId
+        => Text(Record, "RecordId") ?? Text(First("ErrorRecords"), "RecordId");
+
+    /// <summary>
+    /// Lists what is wrong, as TaxBandits says it.
+    /// </summary>
+    /// <returns>The errors, each with the field it is about.</returns>
+    public IReadOnlyList<string> ListErrors()
+        =>
+        [
+            .. new[] { Body, First("ErrorRecords"), Record }
+                .Where(part => part is not null)
+                .SelectMany(part => part["Errors"] as JsonArray ?? [])
+                .OfType<JsonObject>()
+                .Select(error => (Name: Text(error, "Name"), Message: Text(error, "Message")))
+                .Where(error => error.Message is not null)
+                .Select(error => error.Name is null ? error.Message : $"{error.Name}: {error.Message}")
+                .Distinct(StringComparer.Ordinal),
+        ];
+
+    internal static string Text(JsonObject node, string name)
+        => node?[name] is JsonValue value && value.ToString() is { Length: > 0 } text ? text : null;
+
+    private JsonObject First(string list)
+        => (Body?[$"{FormName}Records"] as JsonObject)?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;
+}

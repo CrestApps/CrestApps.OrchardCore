@@ -1,0 +1,8 @@
+@model TaxBanditsSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <button class="btn btn-secondary" type="submit" formaction="@Url.Action("Test", "TaxBanditsSettings", new { area = TaxBanditsFeatures.TaxBandits })">@T["Test the connection"]</button>
+        <span class="hint d-block mt-1">@T["Signs in with the saved keys and files nothing. Save your changes first."]</span>
+    </div>
+</div>

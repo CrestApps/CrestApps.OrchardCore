@@ -932,6 +932,7 @@ const sidebars = {
                 'modules/plaid',
                 'modules/approvals',
                 'modules/payroll',
+                'modules/taxbandits',
             ],
         },
         heading('Platform'),

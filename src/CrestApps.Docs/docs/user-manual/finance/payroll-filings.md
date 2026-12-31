@@ -186,6 +186,28 @@ With **Tax E-Filing** turned on, a filing's page has an **Electronic filing** ca
 
 The file needs the account ID of the employer's registration with the agency: without it, the page asks you to add it.
 
+### File a federal form through TaxBandits
+
+With **TaxBandits Payroll Filing** turned on, Forms 940, 941, 943 and 944 go to the Internal Revenue Service from the filing's page, through your business's TaxBandits account. TaxBandits charges your account for each return.
+
+Set it up once:
+
+1. Under **Settings** → **TaxBandits**, enter the **Client ID**, **Client secret** and **User token** from your TaxBandits console, and save. Choose **Test the connection** to check them.
+2. Open the employer. On the **TaxBandits** card, choose the **Title of the person who signs** and enter the **Signature PIN** the Internal Revenue Service gave the employer. Also fill in the employer's address, contact and signatory.
+
+Then, for each form:
+
+1. Open the draft once its period is over. On the **Electronic filing** card, choose the option with **TaxBandits** in **File as**. Answer what it asks, such as how a balance due is paid.
+2. To try it first, mark **Test submission**: it goes to the TaxBandits sandbox, needs the sandbox's keys, and files nothing.
+3. Choose **File electronically**. The page shows the form as submitted. The answer usually comes later: the site asks for it every 15 minutes.
+4. An accepted form is marked as filed with its confirmation number. A rejected one shows why: correct the draft and file it again.
+
+:::warning
+Filing a form doesn't pay it. Make the deposit or payment yourself.
+:::
+
+If the page says TaxBandits didn't confirm that it sent the form, don't file it another way: wait for the answer. Amended forms, a final return and a refund by direct deposit aren't covered; file those on the TaxBandits site or on paper.
+
 ### A state's combined return
 
 Some states have one return for sales tax and the income tax you withhold. On the company, under **Tax registrations**, choose the state's sales tax registration in **Withholding return**. Its [tax return](tax-returns.md) then has a line with the wages and the tax withheld in the period. The choice is shown only when the site has a sales tax registration of a state. A payroll whose withholding has a return of its own keeps **Its own return**.

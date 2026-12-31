@@ -1,0 +1,40 @@
+@model TaxBanditsSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted">@T["The keys of your TaxBandits account. A return filed with them goes to the Internal Revenue Service, and TaxBandits charges your account for it."]</p>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Live.ClientId" class="ocat-label">@T["Client ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="Live.ClientId" class="form-control" maxlength="100" autocomplete="off" />
+        <span class="hint">@T["In the TaxBandits console, under 'Settings' › 'API credentials'."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Live.ClientSecret">
+    <label asp-for="Live.ClientSecret" class="ocat-label">@T["Client secret"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Live.ClientSecret" secret-name="TaxBandits.Live.ClientSecret" />
+        <span asp-validation-for="Live.ClientSecret" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Live.UserToken">
+    <label asp-for="Live.UserToken" class="ocat-label">@T["User token"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Live.UserToken" secret-name="TaxBandits.Live.UserToken" />
+        <span asp-validation-for="Live.UserToken" class="text-danger"></span>
+        <span class="hint">@(Model.Live.IsConfigured ? T["Returns are filed with these keys."] : T["Until all three keys are entered, no return is filed through TaxBandits."])</span>
+    </div>
+</div>
+@if (Model.Live.IsConfigured)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="Live.Remove" type="checkbox" class="form-check-input" />
+                <label asp-for="Live.Remove" class="form-check-label">@T["Remove these keys"]</label>
+            </div>
+        </div>
+    </div>
+}

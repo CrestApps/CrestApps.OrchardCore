@@ -1,0 +1,109 @@
+using System.Text.RegularExpressions;
+using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
+using CrestApps.OrchardCore.Payroll.Models;
+using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Taxation;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Testing.Playwright;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+using OrchardCore.Environment.Shell;
+
+namespace CrestApps.OrchardCore.PlaywrightTests.Payroll;
+
+/// <summary>
+/// Setting up TaxBandits and filing Form 941 with it: the keys are entered, the employer says who signs, and the filing's
+/// page offers it and lists what is missing. Nothing is sent: a test never calls TaxBandits.
+/// </summary>
+public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
+{
+    private const string Feature = "CrestApps.OrchardCore.TaxBandits";
+
+    private readonly PayrollSiteFixture _payroll;
+
+    public TaxBanditsJourneyTests(PayrollSiteFixture payroll)
+    {
+        _payroll = payroll;
+    }
+
+    public static TheoryData<string> Viewports => [.. Viewport.All.Select(viewport => viewport.Name)];
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task TaxBandits_IsSetUp_AndOfferedForForm941(string viewportName)
+    {
+        // Arrange: pay of a past quarter for each width.
+        await using var page = await _payroll.OpenAsync(viewportName);
+        var name = "Ira Stone " + viewportName;
+        var quarter = viewportName == "desktop" ? 1 : 2;
+        var year = _payroll.Today.Year - 1;
+
+        await _payroll.InTenantAsync(async services =>
+        {
+            var features = services.GetRequiredService<IShellFeaturesManager>();
+
+            await features.EnableFeaturesAsync((await features.GetAvailableFeaturesAsync()).Where(feature => feature.Id is TaxationConstants.Feature.EFiling or Feature), force: true);
+        });
+        await _payroll.AddStatementAsync(await _payroll.AddPersonAsync(name), name, new DateOnly(year, quarter * 3, 5), 5000, new PayStatementLine
+        {
+            Type = PayLineType.Tax,
+            TaxCode = UnitedStatesTaxCodes.IncomeTax,
+            TaxCategory = IncomeTaxCategories.IncomeTax,
+            Jurisdiction = "US",
+            Payer = PayLinePayer.Employee,
+            TaxableWages = 5000,
+            Amount = 400,
+        });
+
+        var filingId = await _payroll.InTenantAsync(async services =>
+        {
+            var employer = await services.GetRequiredService<IEmployerManager>().FindByIdAsync(_payroll.EmployerId);
+            var result = await services.GetRequiredService<IPayrollFilingService>().PrepareAsync(employer, UnitedStatesTaxForms.Form941, year, quarter, null);
+
+            Assert.True(result.Succeeded, string.Join(" ", result.Errors));
+
+            return result.Filing.ItemId;
+        });
+
+        // Act: the live account's keys are saved, and never shown again.
+        await page.GotoPrivateAsync("Admin/Settings/taxbandits");
+        await page.CheckAsync("taxbandits-settings");
+
+        var clientId = page.Page.Locator("input[name$='Live.ClientId']");
+
+        await clientId.FillAsync("journey-client");
+        await page.Page.Locator("input[name$='Live.ClientSecret.Value']").FillAsync("journey-secret");
+        await page.Page.Locator("input[name$='Live.UserToken.Value']").FillAsync("journey-token");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Page.GetByText("Returns are filed with these keys.")).ToBeVisibleAsync();
+        await Assertions.Expect(clientId).ToHaveValueAsync("journey-client");
+        Assert.DoesNotContain("journey-secret", await page.Page.ContentAsync(), StringComparison.Ordinal);
+        await page.CheckAsync("taxbandits-settings-saved");
+
+        // The employer says who signs, and with which PIN.
+        await page.GotoPrivateAsync("Admin/payroll/company");
+        await page.Page.GetByLabel("Title of the person who signs").SelectOptionAsync(new SelectOptionValue { Index = 1 });
+        await page.Page.Locator("input[name$='Pin.Value']").FillAsync("9876543210");
+        await page.CheckAsync("taxbandits-employer");
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).First.ClickAsync();
+        await page.Page.WaitForLoadStateAsync();
+        await page.GotoPrivateAsync("Admin/payroll/company");
+        await Assertions.Expect(page.Page.GetByText("A PIN is saved.")).ToBeVisibleAsync();
+
+        // The filing offers it, and says what the employer still lacks before anything is sent.
+        await page.GotoPrivateAsync("Admin/payroll/filings/" + filingId);
+
+        var card = page.Page.Locator("[data-e-filing]");
+        var option = card.GetByLabel("File as").Locator("option", new() { HasTextRegex = new Regex("TaxBandits") });
+
+        await card.GetByLabel("File as").SelectOptionAsync(await option.GetAttributeAsync("value"));
+        await Assertions.Expect(card.GetByLabel("Balance due is paid by")).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-filing");
+        await card.GetByRole(AriaRole.Button, new() { Name = "File electronically" }).ClickAsync();
+
+        // Assert
+        await Assertions.Expect(page.Page.GetByText("The employer has no contact name.").First).ToBeVisibleAsync();
+        await page.CheckAsync("taxbandits-filing-missing");
+    }
+}

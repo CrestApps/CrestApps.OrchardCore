@@ -393,6 +393,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Taxation.TaxJar` | TaxJar | [Taxation](modules/taxation.md#taxjar) |
 | `CrestApps.OrchardCore.Taxation.Returns` | Tax Returns | [Taxation](modules/taxation.md#tax-returns) |
 | `CrestApps.OrchardCore.Taxation.EFiling` | Tax E-Filing | [Taxation](modules/taxation.md#e-filing) |
+| `CrestApps.OrchardCore.TaxBandits` | TaxBandits Payroll Filing | [TaxBandits](modules/taxbandits.md) |
 | `CrestApps.OrchardCore.Transactions` | Transactions | [Transactions](modules/transactions.md) |
 | `CrestApps.OrchardCore.Transactions.Notification` | Transaction Reminders | [Transactions](modules/transactions.md) |
 | `CrestApps.OrchardCore.Transactions.Receipts` | Send Payment Receipts | [Transactions](modules/transactions.md#payment-receipts) |

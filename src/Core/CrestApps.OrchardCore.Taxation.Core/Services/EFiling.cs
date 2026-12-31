@@ -289,7 +289,7 @@ public sealed class EFilingService : IEFilingService
         return [.. _formats
             .Where(format => format.CanWrite(target))
             .SelectMany(format => _transports
-                .Where(transport => transport.CanSend(target, format.Name))
+                .Where(transport => (format.CanFileByHand || !transport.IsManual) && transport.CanSend(target, format.Name))
                 .Select(transport => (format, transport)))];
     }
 
@@ -396,9 +396,11 @@ public sealed class EFilingService : IEFilingService
         submission.SubmittedUtc = sent.Status == EFileSubmissionStatus.Failed ? null : _clock.UtcNow;
         result.Submission = submission;
 
-        var errors = await ApplyAsync(submission, target, sent, user, cancellationToken);
+        // The document may be with the agency by now, so what happened is recorded even when the person left the page: a
+        // submission that isn't recorded could be sent twice.
+        var errors = await ApplyAsync(submission, target, sent, user, CancellationToken.None);
 
-        await _submissions.CreateAsync(submission, cancellationToken);
+        await _submissions.CreateAsync(submission, CancellationToken.None);
 
         foreach (var error in errors)
         {
@@ -560,66 +562,6 @@ public sealed class EFilingService : IEFilingService
 
         return [];
     }
-}
-
-/// <summary>
-/// The manual filing channel: it hands over the file to download and file on the agency's site, and the person records
-/// the agency's answer and confirmation number.
-/// </summary>
-public sealed class ManualEFileTransport : IEFileTransport
-{
-    /// <summary>
-    /// The stored name.
-    /// </summary>
-    public const string TransportName = "Manual";
-
-    private static readonly LocalizationSource _displayName = LocalizationSource.Create<ManualEFileTransport>("Download and file by hand");
-
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ManualEFileTransport"/> class.
-    /// </summary>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public ManualEFileTransport(IStringLocalizer<ManualEFileTransport> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
-    /// <inheritdoc />
-    public string Name
-        => TransportName;
-
-    /// <inheritdoc />
-    [JsonIgnore]
-    public LocalizationSource DisplayName
-        => _displayName;
-
-    /// <inheritdoc />
-    public bool IsManual
-        => true;
-
-    /// <inheritdoc />
-    public bool SupportsTestSubmissions
-        => false;
-
-    /// <inheritdoc />
-    public bool CanSend(EFileTarget target, string format)
-        => true;
-
-    /// <inheritdoc />
-    public Task<EFileTransportResult> SendAsync(EFileSubmission submission, EFilePayload payload, CancellationToken cancellationToken = default)
-    {
-        var result = new EFileTransportResult { Status = EFileSubmissionStatus.Submitted };
-
-        result.Messages.Add(S["Download the file, file it on the agency's site, then record the agency's answer."]);
-
-        return Task.FromResult(result);
-    }
-
-    /// <inheritdoc />
-    public Task<EFileTransportResult> CheckAsync(EFileSubmission submission, CancellationToken cancellationToken = default)
-        => Task.FromResult(new EFileTransportResult { Status = EFileSubmissionStatus.Submitted });
 }
 
 /// <summary>

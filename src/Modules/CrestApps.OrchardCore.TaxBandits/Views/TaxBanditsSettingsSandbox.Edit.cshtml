@@ -1,0 +1,40 @@
+@model TaxBanditsSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted">@T["The keys of a TaxBandits sandbox account, which is free. Test submissions go there, and nothing reaches the Internal Revenue Service."]</p>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Sandbox.ClientId" class="ocat-label">@T["Client ID"]</label>
+    <div class="ocat-end">
+        <input asp-for="Sandbox.ClientId" class="form-control" maxlength="100" autocomplete="off" />
+        <span class="hint">@T["In the TaxBandits console, under 'Settings' › 'API credentials'."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Sandbox.ClientSecret">
+    <label asp-for="Sandbox.ClientSecret" class="ocat-label">@T["Client secret"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Sandbox.ClientSecret" secret-name="TaxBandits.Sandbox.ClientSecret" />
+        <span asp-validation-for="Sandbox.ClientSecret" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="Sandbox.UserToken">
+    <label asp-for="Sandbox.UserToken" class="ocat-label">@T["User token"]</label>
+    <div class="ocat-end">
+        <secret-input asp-for="Sandbox.UserToken" secret-name="TaxBandits.Sandbox.UserToken" />
+        <span asp-validation-for="Sandbox.UserToken" class="text-danger"></span>
+        <span class="hint">@(Model.Sandbox.IsConfigured ? T["Test submissions use these keys."] : T["Until all three keys are entered, no test is sent."])</span>
+    </div>
+</div>
+@if (Model.Sandbox.IsConfigured)
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="Sandbox.Remove" type="checkbox" class="form-check-input" />
+                <label asp-for="Sandbox.Remove" class="form-check-label">@T["Remove these keys"]</label>
+            </div>
+        </div>
+    </div>
+}
