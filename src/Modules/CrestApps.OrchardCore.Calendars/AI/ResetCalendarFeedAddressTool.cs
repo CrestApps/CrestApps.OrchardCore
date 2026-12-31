@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Calendars.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Calendars.AI;
 
@@ -68,7 +69,14 @@ internal sealed class ResetCalendarFeedAddressTool : CalendarAIToolBase
 
         CalendarFeedAddress.Reset(calendar, remove, services.GetRequiredService<IDataProtectionProvider>());
 
-        var result = await services.GetRequiredService<ICalendarService>().UpdateAsync(calendar, new CalendarChangeOptions { Actor = CalendarUser.GetId(user) }, cancellationToken);
+        var result = await CalendarFeedAddress.SaveAsync(
+            calendar,
+            remove,
+            CalendarUser.GetId(user),
+            services.GetRequiredService<ICalendarService>(),
+            services.GetRequiredService<ICalendarStore>(),
+            services.GetRequiredService<IClock>(),
+            cancellationToken);
 
         if (!result.Succeeded)
         {

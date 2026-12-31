@@ -671,8 +671,11 @@ public sealed partial class MyWorkController : Controller
             Nav = await _portal.NavAsync(User, worker, "settings", HttpContext.RequestAborted),
             Channels = _channels.Where(channel => channel.CanBeTurnedOff).Select(channel => new MyNotificationOption { Value = channel.Name, Label = channel.DisplayName, Enabled = !settings.DisabledChannels.Contains(channel.Name) }).ToList(),
             Kinds = KindLabels().Select(kind => new MyNotificationOption { Value = kind.Kind.ToString(), Label = kind.Label, Enabled = !settings.DisabledKinds.Contains(kind.Kind) }).ToList(),
-            Devices = (await _pushService.ListAsync(worker.ItemId, HttpContext.RequestAborted)).ToList(),
-            FeedUrl = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/my-work/feed/{token}.ics",
+            Devices = await _pushService.ListAsync(worker.ItemId, HttpContext.RequestAborted),
+            MaxDevices = _pushService.MaxDevicesPerWorker,
+            FeedUrl = token is null
+                ? null
+                : $"{Request.Scheme}://{Request.Host}{Request.PathBase}/my-work/feed/{token}.ics",
             PushPublicKey = await _pushService.GetPublicKeyAsync(HttpContext.RequestAborted),
             ReminderMinutes = settings.ReminderMinutes,
             QuietStart = settings.QuietStart?.ToString("HH:mm", CultureInfo.InvariantCulture),
@@ -744,58 +747,6 @@ public sealed partial class MyWorkController : Controller
 
         await _feedService.GetTokenAsync(worker, true, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["Your calendar address has been replaced. Subscribe again with the new one."]);
-
-        return RedirectToAction(nameof(Settings));
-    }
-
-    /// <summary>
-    /// Turns push notifications on for this device.
-    /// </summary>
-    /// <param name="input">The browser's push subscription.</param>
-    /// <returns>No content.</returns>
-    [HttpPost]
-    [Admin("my-work/push/subscribe")]
-    public async Task<IActionResult> Subscribe([FromBody] PushSubscriptionInput input)
-    {
-        var (worker, denied) = await AuthorizeWorkerAsync();
-
-        if (denied is not null)
-        {
-            return denied;
-        }
-
-        if (input is null || !Uri.TryCreate(input.Endpoint, UriKind.Absolute, out var endpoint) || endpoint.Scheme != Uri.UriSchemeHttps || string.IsNullOrEmpty(input.Keys?.P256dh) || string.IsNullOrEmpty(input.Keys?.Auth))
-        {
-            return BadRequest();
-        }
-
-        // An endpoint on the site's own network, or outside the allowed push services, is refused.
-        if (await _pushService.SubscribeAsync(worker.ItemId, input.Endpoint, input.Keys.P256dh, input.Keys.Auth, Request.Headers.UserAgent.ToString(), HttpContext.RequestAborted) is null)
-        {
-            return BadRequest();
-        }
-
-        return NoContent();
-    }
-
-    /// <summary>
-    /// Turns push notifications off for a device.
-    /// </summary>
-    /// <param name="endpoint">The device's push endpoint.</param>
-    /// <returns>A redirect to the settings page.</returns>
-    [HttpPost]
-    [Admin("my-work/push/unsubscribe")]
-    public async Task<IActionResult> Unsubscribe(string endpoint)
-    {
-        var (worker, denied) = await AuthorizeWorkerAsync();
-
-        if (denied is not null)
-        {
-            return denied;
-        }
-
-        await _pushService.UnsubscribeAsync(worker.ItemId, endpoint, HttpContext.RequestAborted);
-        await _notifier.SuccessAsync(H["Push notifications are off for that device."]);
 
         return RedirectToAction(nameof(Settings));
     }

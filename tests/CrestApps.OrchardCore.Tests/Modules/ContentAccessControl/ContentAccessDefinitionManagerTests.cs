@@ -70,6 +70,11 @@ public sealed class ContentAccessDefinitionManagerTests
         public List<string> Scheduled { get; } = [];
 
         public ContentAccessDefinitionManager NewScope()
-            => new(_store, Scheduled.Add);
+            => new(_store, contentType =>
+            {
+                Scheduled.Add(contentType);
+
+                return Task.CompletedTask;
+            });
     }
 }

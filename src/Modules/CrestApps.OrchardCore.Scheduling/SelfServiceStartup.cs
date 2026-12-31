@@ -32,6 +32,6 @@ public sealed class SelfServiceStartup : StartupBase
     {
         services.AddSignedLinks();
         services.AddAttemptPolicy(SchedulingConstants.AttemptPolicies.BookingNetwork, BookingsPerNetwork, BookingWindow);
-        services.AddAttemptPolicy(SchedulingConstants.AttemptPolicies.BookingProxy, BookingsPerSharedNetwork, BookingWindow);
+        services.AddSharedNetworkAttemptPolicy(SchedulingConstants.AttemptPolicies.BookingProxy, SchedulingConstants.AttemptPolicies.BookingNetwork, BookingsPerSharedNetwork, BookingWindow);
     }
 }
