@@ -68,7 +68,7 @@ One protocol-neutral service, `IAgentCheckoutService` (`AgentCheckoutService`), 
 
 The totals an agent sees always add up: subtotal, minus discount, plus shipping, plus tax, plus fees equals the total. Tax already in the prices isn't added again, and what the invoice charges beyond those parts is shown as a fee. Every protocol writes money in the currency's minor units, through `CurrencyScale`.
 
-Requests for one checkout are taken one at a time, under a distributed lock (`agent-checkout:{id}`, 10 seconds to get it). A second request gets `409` with `Retry-After: 1`. A platform only sees its own checkouts. A new checkout that is refused cancels the order it had already made, so no stock stays held for it.
+Requests for one checkout are taken one at a time, under a distributed lock (`agent-checkout:{id}`, 10 seconds to get it). A second request gets `409` with `Retry-After: 1`. A platform only sees its own checkouts. A new checkout that is refused cancels the order it had already made, unless a payment of it was begun, so no stock stays held for it.
 
 ### Checkout statuses
 

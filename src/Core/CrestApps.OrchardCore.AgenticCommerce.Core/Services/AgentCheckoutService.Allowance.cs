@@ -3,6 +3,8 @@ using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
@@ -51,12 +53,14 @@ public sealed partial class AgentCheckoutService
 
     // A new checkout that is refused lets go of what was started for it. The engine doesn't cancel a checkout whose lock it
     // can't take, because somebody may be paying it, and what it did is rolled back when the same stock changes at that
-    // moment. Nobody can be paying this one, or ever will: its id never left this request. So its order is canceled here
-    // when it is still open, which lets go of the stock. A store checkout that is left expires like any other. All of it is
-    // finished even when the agent stopped waiting: the stock was held for it before, and nothing else lets go of it soon.
+    // moment. Nobody should be paying this one: its id never left this request. So its order is canceled here when it is
+    // still open and no payment was begun, which lets go of the stock. A store checkout that is left expires like any other.
+    // All of it is finished even when the agent stopped waiting: the stock was held for it before, and nothing else lets go
+    // of it soon.
     private async Task LetGoOfRefusedAsync(AgentCheckout checkout)
     {
         var orderId = checkout.OrderId;
+        var storeCheckoutId = checkout.CheckoutSessionId;
 
         try
         {
@@ -82,6 +86,7 @@ public sealed partial class AgentCheckoutService
         {
             // In a scope of its own, because this one saves nothing any more when the engine's work was rolled back.
             await CheckoutScopes.RunAsync(ShellScope.Services, async services =>
+                !await HasPaymentBegunAsync(services, storeCheckoutId) &&
                 await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, CancellationToken.None) is { } order &&
                 await services.GetRequiredService<IOrderService>().CancelAsync(order, OrderCancelReason.CheckoutCanceled, CancellationToken.None));
         }
@@ -91,6 +96,12 @@ public sealed partial class AgentCheckoutService
             _logger.LogError(exception, "Order '{OrderId}' of a refused agent checkout couldn't be canceled. What it holds is let go when the hold expires.", orderId);
         }
     }
+
+    // The lock of the checkout isn't waited for: when none can be taken, that is why the checkout was refused.
+    private static async Task<bool> HasPaymentBegunAsync(IServiceProvider services, string storeCheckoutId)
+        => !string.IsNullOrEmpty(storeCheckoutId) &&
+            (await services.GetRequiredService<IPaymentAttemptStore>().GetBySessionAsync(storeCheckoutId, CancellationToken.None))
+                .Any(payment => payment.IsOpen() || payment.State == PaymentAttemptState.Succeeded);
 
     // The new order's stock hold is committed at once, so a buyer who just took the last units elsewhere makes this one
     // fail cleanly instead of selling them twice. A caller in the middle of a unit of work of its own (the store

@@ -1,10 +1,14 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
 using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -84,6 +88,50 @@ public sealed partial class AgenticCheckoutTests
         Assert.Equal(409, busy.Status);
         Assert.Equal(held, await CountHeldUnitsAsync(sku));
         Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
+    }
+
+    [Fact]
+    public async Task ANewCheckoutRefusedAsBusy_IsLeftAlone_WhenAPaymentOfItWasBegun()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        var held = await CountHeldUnitsAsync(sku);
+        var orders = await ListAgentOrdersAsync();
+
+        // Nobody is told the id of a checkout that is refused, so the test begins the payment. It is stored with the request,
+        // which is writing at that moment: SQLite lets nobody else in.
+        _fixture.Locks.WhenRefused = async () =>
+        {
+            var services = ShellScope.Services;
+            var (_, all) = await services.GetRequiredService<IOrderStore>().PageAsync(new OrderQuery(), 0, 500, TestContext.Current.CancellationToken);
+            var order = Assert.Single(all, order => order.Channel == AgenticCommerceStorage.OrderChannel && !orders.Any(earlier => earlier.ItemId == order.ItemId));
+
+            await services.GetRequiredService<IPaymentAttemptStore>().CreateAsync(new PaymentAttempt
+            {
+                ItemId = IdGenerator.GenerateId(),
+                SessionId = order.CheckoutSessionId,
+                ProviderKey = "test",
+                ObligationId = CheckoutObligations.OneTime,
+                ExpectedAmount = order.Total ?? 0m,
+                Currency = order.Currency,
+                State = PaymentAttemptState.Pending,
+            }, TestContext.Current.CancellationToken);
+        };
+
+        // Act: whoever pays has the lock of the store checkout.
+        var busy = await OpenRefusedCheckoutAsync(agent, sku, isItsOwnLockBusy: true);
+
+        // Assert: the agent is refused, and what is being paid is neither canceled nor sold to someone else.
+        Assert.Null(_fixture.Locks.WhenRefused);
+        Assert.Equal(409, busy.Status);
+
+        var paying = await FindRefusedOrderAsync(orders);
+        Assert.Equal((OrderStatus.AwaitingPayment, held + 1), (paying.Status, await CountHeldUnitsAsync(sku)));
+
+        // And it is let go like any other checkout that ends.
+        await _fixture.InTenantAsync(services => services.GetRequiredService<ICheckoutEngine>().CancelAsync(paying.CheckoutSessionId, "The test is done.", TestContext.Current.CancellationToken));
+        Assert.Equal(held, await CountHeldUnitsAsync(sku));
     }
 
     [Fact]
