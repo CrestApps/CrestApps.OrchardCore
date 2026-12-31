@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
@@ -327,6 +328,22 @@ internal sealed class EmailSignInHarness : IAsyncDisposable
         siteService.Setup(s => s.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings { SiteName = "Test site" });
 
         return siteService.Object;
+    }
+
+    /// <summary>
+    /// The link to Orchard Core's password reset page, on a site without external providers whose reset feature is off.
+    /// </summary>
+    /// <param name="siteService">The site's settings.</param>
+    public static PasswordResetPage CreatePasswordResetPage(ISiteService siteService)
+    {
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        var signInManager = new Mock<SignInManager<IUser>>(users.Object, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null);
+
+        return new PasswordResetPage(
+            siteService,
+            signInManager.Object,
+            new CrestApps.OrchardCore.Tests.Telephony.Doubles.TestOptionsMonitor<ExternalLoginOptions>(new ExternalLoginOptions()),
+            Mock.Of<LinkGenerator>());
     }
 
     private T Prepare<T>(T controller, IServiceProvider requestServices, string signedInUserId, params Claim[] signInClaims)

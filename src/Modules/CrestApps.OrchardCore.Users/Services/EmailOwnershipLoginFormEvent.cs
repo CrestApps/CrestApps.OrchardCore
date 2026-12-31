@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Settings;
@@ -31,7 +30,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     private readonly EmailSignInEligibility _eligibility;
     private readonly ISiteService _siteService;
     private readonly INotifier _notifier;
-    private readonly LinkGenerator _linkGenerator;
+    private readonly PasswordResetPage _passwordResetPage;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
     private readonly EmailCodeSignInPages _codePages;
@@ -43,7 +42,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
         EmailSignInEligibility eligibility,
         ISiteService siteService,
         INotifier notifier,
-        LinkGenerator linkGenerator,
+        PasswordResetPage passwordResetPage,
         IHttpContextAccessor httpContextAccessor,
         IHtmlLocalizer<EmailOwnershipLoginFormEvent> htmlLocalizer,
         ILogger<EmailOwnershipLoginFormEvent> logger,
@@ -54,7 +53,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
         _eligibility = eligibility;
         _siteService = siteService;
         _notifier = notifier;
-        _linkGenerator = linkGenerator;
+        _passwordResetPage = passwordResetPage;
         _httpContextAccessor = httpContextAccessor;
         H = htmlLocalizer;
         _logger = logger;
@@ -81,8 +80,8 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// </para>
     /// <para>
     /// The refusal e-mails nothing, or anyone could make the site mail the owner again and again. It links to the page that
-    /// mails a reset link when asked, and names only an administrator on a site where that page is missing or the login page
-    /// takes no password (<see cref="PasswordResetPage"/>).
+    /// mails a reset link when asked, and names only an administrator on a site where that page is missing or a new password
+    /// wouldn't get the owner back in (<see cref="PasswordResetPage"/>).
     /// </para>
     /// </summary>
     /// <param name="user">The user signing in.</param>
@@ -106,7 +105,7 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
 
         _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, and a code can't sign in to it: the account uses two-factor sign-in or holds a protected role, or signing in with a code or local sign-in is off.");
 
-        var resetUrl = await PasswordResetPage.GetUrlAsync(_siteService, _linkGenerator, _httpContextAccessor.HttpContext);
+        var resetUrl = await _passwordResetPage.GetUrlAsync(_httpContextAccessor.HttpContext);
 
         await _notifier.ErrorAsync(resetUrl is not null
             ? H["This account's password and other sign-ins are paused until its owner confirms the email address. If that's you, <a href=\"{0}\" class=\"text-reset\">reset your password by email</a>, or contact an administrator.", resetUrl]

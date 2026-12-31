@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Users.Core.Services;
 using CrestApps.OrchardCore.Users.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -68,6 +69,25 @@ public sealed class HeldSignInNoticeTests
         Assert.Equal(resetFeature && allowReset && !localLoginOff ? ResetOrAdministrator : AdministratorOnly, notice);
     }
 
+    // With one external provider and the automatic redirect to it, the login page sends everybody to the provider. A reset
+    // unlinks the provider, so an owner whose provider reports another address comes back as a new user, and finds nowhere to
+    // type the new password. With two providers, or without the redirect, the login page takes the new password.
+    [Theory]
+    [InlineData(true, 1, false)]
+    [InlineData(true, 2, true)]
+    [InlineData(false, 1, true)]
+    public async Task ARefusal_OffersNoReset_WhereTheLoginPageGoesToTheOnlyProvider(bool automaticRedirect, int providers, bool offersReset)
+    {
+        // Arrange
+        var site = new HeldSite { ResetFeature = true, AllowReset = true, AutomaticRedirect = automaticRedirect, Providers = providers };
+
+        // Act
+        var (_, _, notice) = await site.RefuseAsync();
+
+        // Assert
+        Assert.Equal(offersReset ? ResetOrAdministrator : AdministratorOnly, notice);
+    }
+
     // On a site with one external provider and the automatic redirect to it, the login page challenges the provider again at
     // once unless it is told the sign-in failed. The browser went round until it gave up, and nobody saw the notice.
     [Theory]
@@ -120,6 +140,10 @@ public sealed class HeldSignInNoticeTests
 
         public bool TwoFactor { get; init; }
 
+        public bool AutomaticRedirect { get; init; }
+
+        public int Providers { get; init; }
+
         public async Task<(IActionResult Result, NotifyType Type, string Notice)> RefuseAsync()
         {
             var account = new User { UserId = "user-1", UserName = "pat", Email = "pat@example.test", EmailConfirmed = true, IsEnabled = true, PasswordHash = "hash", TwoFactorEnabled = TwoFactor };
@@ -142,6 +166,10 @@ public sealed class HeldSignInNoticeTests
                 .Callback((NotifyType type, LocalizedHtmlString message) => notices.Add((type, message)))
                 .Returns(ValueTask.CompletedTask);
 
+            var signIn = new Mock<SignInManager<IUser>>(users.Object, Mock.Of<IHttpContextAccessor>(), Mock.Of<IUserClaimsPrincipalFactory<IUser>>(), null, null, null, null);
+            signIn.Setup(manager => manager.GetExternalAuthenticationSchemesAsync())
+                .ReturnsAsync([.. Enumerable.Range(1, Providers).Select(number => new AuthenticationScheme($"Provider{number}", $"Provider {number}", typeof(IAuthenticationHandler)))]);
+
             // A tenant with a URL prefix, whose links keep it. Only the Reset password feature maps the route.
             var httpContext = new DefaultHttpContext();
             httpContext.Request.PathBase = "/shop";
@@ -151,9 +179,12 @@ public sealed class HeldSignInNoticeTests
             services.AddSingleton(new EmailSignInEligibility(users.Object, EmailSignInHarness.SystemRoles(), Options.Create(new EmailSignInOptions())));
             services.AddSingleton(siteService.Object);
             services.AddSingleton(notifier.Object);
+            services.AddSingleton(signIn.Object);
+            services.AddSingleton<IOptionsMonitor<ExternalLoginOptions>>(new TestOptionsMonitor<ExternalLoginOptions>(new ExternalLoginOptions { UseExternalProviderIfOnlyOneDefined = AutomaticRedirect }));
             services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = httpContext });
             services.AddSingleton<IHtmlLocalizer<EmailOwnershipLoginFormEvent>>(new PassThroughHtmlLocalizer<EmailOwnershipLoginFormEvent>());
             services.AddSingleton<ILogger<EmailOwnershipLoginFormEvent>>(NullLogger<EmailOwnershipLoginFormEvent>.Instance);
+            services.AddScoped<PasswordResetPage>();
             services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, _) => ResetFeature && name == "ForgotPassword" ? "/ForgotPassword" : null));
 
             if (CodeFeature)

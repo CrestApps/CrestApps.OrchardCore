@@ -69,6 +69,7 @@ public sealed class EmailOwnershipStartup : StartupBase
         // account for them only.
         services.AddScoped<IUserEventHandler, EmailOwnershipUserEventHandler>();
         services.AddScoped<ILoginFormEvent, EmailOwnershipLoginFormEvent>();
+        services.AddScoped<PasswordResetPage>();
         services.AddScoped<IUserClaimsProvider, EmailOwnershipClaimsProvider>();
 
         // Staff who may edit the user can end the hold from the user's page, for an owner no code or reset link can reach.

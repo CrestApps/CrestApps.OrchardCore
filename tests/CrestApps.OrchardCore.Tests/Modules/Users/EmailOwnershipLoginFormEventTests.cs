@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Users.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.DisplayManagement.Notify;
@@ -114,7 +113,7 @@ public sealed class EmailOwnershipLoginFormEventTests
             new EmailSignInEligibility(new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null).Object, EmailSignInHarness.SystemRoles(), Microsoft.Extensions.Options.Options.Create(new EmailSignInOptions())),
             EmailSignInHarness.CreateSiteService(),
             notifier.Object,
-            Mock.Of<LinkGenerator>(),
+            EmailSignInHarness.CreatePasswordResetPage(EmailSignInHarness.CreateSiteService()),
             new HttpContextAccessor { HttpContext = httpContext },
             new PassThroughHtmlLocalizer<EmailOwnershipLoginFormEvent>(),
             NullLogger<EmailOwnershipLoginFormEvent>.Instance);
