@@ -80,11 +80,12 @@ public sealed class B2BApprovalService
 
     /// <summary>
     /// Returns why a buyer's order of <paramref name="total"/> needs an account admin's approval, or
-    /// <see langword="null"/> when it doesn't.
+    /// <see langword="null"/> when it doesn't. An order whose buyer isn't known to the account
+    /// (<see cref="B2BAccountService.GetForOrderAsync"/>) has the account's budget only.
     /// </summary>
     public async Task<string> GetReasonAsync(B2BAccount account, AccountBuyer buyer, decimal total, string currency, string excludeOrderId = null, CancellationToken cancellationToken = default)
     {
-        if (account is null || buyer is null || buyer.Role == AccountMemberRole.Admin || (buyer.OrderLimit is null && account.MonthlyBudget is null))
+        if (account is null || buyer?.Role == AccountMemberRole.Admin || (buyer?.OrderLimit is null && account.MonthlyBudget is null))
         {
             return null;
         }
@@ -92,7 +93,7 @@ public sealed class B2BApprovalService
         var storeCurrency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
         var amount = await ToStoreCurrencyAsync(total, currency, storeCurrency, cancellationToken);
 
-        if (buyer.OrderLimit is { } limit && amount > limit)
+        if (buyer?.OrderLimit is { } limit && amount > limit)
         {
             return S["it's over your order limit of {0}", ProductPriceFormatter.Format(limit, storeCurrency)];
         }

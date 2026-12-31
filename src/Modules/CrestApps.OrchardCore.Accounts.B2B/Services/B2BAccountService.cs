@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
+using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using Microsoft.AspNetCore.Http;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
@@ -39,6 +41,32 @@ public sealed class B2BAccountService
     }
 
     /// <summary>
+    /// Returns the account an order belongs to, when it's on, and the buyer whose limits the order has, or nulls. The order
+    /// itself decides, whoever pays it: the account it was placed for, else the one its buyer buys for, and only an order
+    /// that has neither belongs to the account of its payer. Its limits are those of the buyer who placed it, but an admin
+    /// of the account who pays it needs nobody's approval. The buyer is <see langword="null"/> when neither the one who
+    /// placed the order nor the payer buys for the account; the account's budget holds for the order then too.
+    /// </summary>
+    /// <param name="order">The order, or <see langword="null"/> when it isn't known.</param>
+    /// <param name="payerId">The user id of who pays the order, or <see langword="null"/> for a guest.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<(B2BAccount Account, AccountBuyer Buyer)> GetForOrderAsync(Order order, string payerId, CancellationToken cancellationToken = default)
+    {
+        var account = await FindEnabledAsync(order?.AccountId, cancellationToken) ??
+            await GetForUserAsync(order?.UserId, cancellationToken) ??
+            await GetForUserAsync(payerId, cancellationToken);
+
+        if (account is null)
+        {
+            return (null, null);
+        }
+
+        var payer = account.FindBuyer(payerId);
+
+        return (account, payer?.Role == AccountMemberRole.Admin ? payer : account.FindBuyer(order?.UserId) ?? payer);
+    }
+
+    /// <summary>
     /// Returns the account the signed-in user buys for and the buyer they are, or nulls.
     /// </summary>
     public async Task<(B2BAccount Account, AccountBuyer Buyer)> GetCurrentAsync(CancellationToken cancellationToken = default)
@@ -48,4 +76,7 @@ public sealed class B2BAccountService
 
         return (account, account?.FindBuyer(userId));
     }
+
+    private async Task<B2BAccount> FindEnabledAsync(string accountId, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(accountId) && await _store.FindByIdAsync(accountId, cancellationToken) is { IsEnabled: true } account ? account : null;
 }

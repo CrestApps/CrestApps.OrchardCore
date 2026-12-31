@@ -8,7 +8,7 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Accounts.B2B.Handlers;
 
 /// <summary>
-/// Adds the Business account step to an account buyer's checkout, before payment, and puts its purchase order number on the order
+/// Adds the Business account step to the checkout of an account's order, before payment, and puts its purchase order number on the order
 /// as it completes.
 /// </summary>
 public sealed class B2BCheckoutHandler : CheckoutHandlerBase
@@ -58,10 +58,12 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
         });
 
         // An order that already has a purchase order number, such as a quote the buyer asked for with one, doesn't ask
-        // for it again: the step starts done, and the buyer can still change it.
+        // for it again, and someone else who pays the order from its link needn't know one: the step starts done, and can
+        // still be changed. A payment that needs approval is refused until it was asked for there.
         if (context.Session is CheckoutSession session && session.SavedSteps[B2BCheckoutStepService.StepKey] is null &&
             string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) &&
-            await _orders.FindByIdAsync(session.ReferenceId) is { PurchaseOrderNumber.Length: > 0 } order)
+            await _orders.FindByIdAsync(session.ReferenceId) is { } order &&
+            (!string.IsNullOrEmpty(order.PurchaseOrderNumber) || !B2BCheckoutStepService.IsPaidByABuyer(account, session)))
         {
             session.SavedSteps[B2BCheckoutStepService.StepKey] = new JsonObject { ["PurchaseOrderNumber"] = order.PurchaseOrderNumber };
         }

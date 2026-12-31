@@ -85,7 +85,8 @@
     <div class="alert @(approval.Status == OrderApprovalStatus.Approved ? "alert-success" : "alert-info")" role="status">
         @if (approval.Status == OrderApprovalStatus.Pending)
         {
-            @T["Waiting for approval: {0}. We'll email you when it's decided.", approval.Reason]
+            @* The reason can name a business account's limits, so the page opened from the order's link doesn't show it. *@
+            @(Model.InAccount ? T["Waiting for approval: {0}. We'll email you when it's decided.", approval.Reason] : T["Waiting for approval. We'll email you when it's decided."])
         }
         else if (approval.Status == OrderApprovalStatus.Approved)
         {

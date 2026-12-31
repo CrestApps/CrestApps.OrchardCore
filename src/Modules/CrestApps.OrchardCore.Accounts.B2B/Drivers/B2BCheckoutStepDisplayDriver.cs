@@ -8,7 +8,8 @@ using OrchardCore.Mvc.ModelBinding;
 namespace CrestApps.OrchardCore.Accounts.B2B.Drivers;
 
 /// <summary>
-/// The Business account step of an account buyer's checkout: who the order is for, and its purchase order number.
+/// The Business account step of the checkout of an account's order: who the order is for, its purchase order number and
+/// the approval it needs.
 /// </summary>
 internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
 {
@@ -34,7 +35,8 @@ internal sealed class B2BCheckoutStepDisplayDriver : CheckoutFlowDisplayDriver
         return Initialize<B2BCheckoutStepViewModel>("B2BCheckoutStep", model =>
         {
             model.AccountName = account.Name;
-            model.IsRequired = account.Terms?.RequirePurchaseOrder == true;
+            model.IsPaidByABuyer = B2BCheckoutStepService.IsPaidByABuyer(account, flow.Session);
+            model.IsRequired = model.IsPaidByABuyer && account.Terms?.RequirePurchaseOrder == true;
             model.PurchaseOrderNumber ??= B2BCheckoutStepService.GetPurchaseOrderNumber(flow.Session);
             model.ApprovalReason = reason;
             model.Approval = approval;
@@ -66,6 +68,11 @@ public class B2BCheckoutStepViewModel
     public string PurchaseOrderNumber { get; set; }
 
     public string AccountName { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the payer buys for the account, rather than a guest or someone else with the order's pay link.
+    /// </summary>
+    public bool IsPaidByABuyer { get; set; }
 
     public bool IsRequired { get; set; }
 

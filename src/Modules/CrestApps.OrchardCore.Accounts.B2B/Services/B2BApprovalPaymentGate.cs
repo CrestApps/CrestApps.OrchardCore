@@ -10,8 +10,8 @@ using YesSql;
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
 
 /// <summary>
-/// Refuses to take payment for an account buyer's order that needs an account admin's approval it doesn't have, however
-/// the buyer got to paying.
+/// Refuses to take payment for an account's order that needs an account admin's approval it doesn't have, whoever pays it
+/// and however they got to paying.
 /// </summary>
 /// <remarks>
 /// For an account with a monthly budget, the check runs under the account's lock, and an order that passes holds its
@@ -81,6 +81,9 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
             {
                 return;
             }
+
+            // An order made before its buyer bought for the account counts for it from now on.
+            order.AccountId ??= account.AccountId;
 
             await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, cancellationToken);
 

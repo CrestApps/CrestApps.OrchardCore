@@ -10,8 +10,9 @@ using OrchardCore.Entities;
 namespace CrestApps.OrchardCore.Accounts.B2B.Services;
 
 /// <summary>
-/// The Business account step of an account buyer's checkout: the purchase order number the account's invoice carries, required
-/// when the account says so. The step has to be saved before the checkout can complete.
+/// The Business account step of the checkout of an account's order: the purchase order number the account's invoice carries,
+/// required from its buyers when the account says so, and the approval the order needs. A buyer has to save the step before
+/// the checkout can complete.
 /// </summary>
 public sealed class B2BCheckoutStepService
 {
@@ -34,18 +35,14 @@ public sealed class B2BCheckoutStepService
     }
 
     /// <summary>
-    /// Returns why the checkout's order needs an account admin's approval it doesn't have yet, or
-    /// <see langword="null"/>.
+    /// Returns why the checkout's order needs an account admin's approval it doesn't have yet, in words for who is paying
+    /// it, or <see langword="null"/>. Someone who doesn't buy for the account isn't told its limits or what it spent.
     /// </summary>
     public async Task<string> GetApprovalReasonAsync(CheckoutSession session, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken = default)
     {
-        if (order is null || invoice is null || await GetB2BAccountAsync(session, cancellationToken) is not { } account ||
-            order.Approval?.Covers(invoice.GrandTotal, invoice.Currency) == true)
-        {
-            return null;
-        }
+        var (account, buyer) = await GetAccountAndBuyerAsync(session, order, cancellationToken);
 
-        return await _approvals.GetReasonAsync(account, account.FindBuyer(session.OwnerId), invoice.GrandTotal, invoice.Currency, order.ItemId, cancellationToken);
+        return DescribeForPayer(account, session, await FindReasonAsync(account, buyer, order, invoice, cancellationToken));
     }
 
     /// <summary>
@@ -64,22 +61,26 @@ public sealed class B2BCheckoutStepService
     }
 
     /// <summary>
-    /// Returns the account a checkout is for, when its buyer buys for one and it's an order's checkout, or
-    /// <see langword="null"/>.
+    /// Returns the account a checkout is for, when it's the checkout of an account's order, or <see langword="null"/>. The
+    /// order decides, whoever pays it (<see cref="B2BAccountService.GetForOrderAsync"/>).
     /// </summary>
     public async Task<B2BAccount> GetB2BAccountAsync(ICheckoutFlowSession flowSession, CancellationToken cancellationToken = default)
     {
-        // A sale at a register is the store's, even when the cashier buys for an account.
-        if (flowSession is not CheckoutSession { OwnerId.Length: > 0 } session ||
-            !string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ||
-            session.TryGet<CheckoutCounterSale>(out _) ||
-            await _orders.FindByIdAsync(session.ReferenceId, cancellationToken) is { Channel: OrderChannels.PointOfSale })
+        if (flowSession is not CheckoutSession session ||
+            !string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal))
         {
             return null;
         }
 
-        return await _accounts.GetForUserAsync(session.OwnerId, cancellationToken);
+        return (await GetAccountAndBuyerAsync(session, await _orders.FindByIdAsync(session.ReferenceId, cancellationToken), cancellationToken)).Account;
     }
+
+    /// <summary>
+    /// Returns whether who is paying a checkout buys for the account, rather than a guest or someone else who opened the
+    /// order's pay link.
+    /// </summary>
+    public static bool IsPaidByABuyer(B2BAccount account, ICheckoutFlowSession flowSession)
+        => account?.FindBuyer((flowSession as CheckoutSession)?.OwnerId) is not null;
 
     /// <summary>
     /// Returns the purchase order number the step was saved with, or <see langword="null"/>.
@@ -108,16 +109,23 @@ public sealed class B2BCheckoutStepService
 
         var problems = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        if (await GetB2BAccountAsync(session, cancellationToken) is not { } account)
+        var order = await _orders.FindByIdAsync(session.ReferenceId, cancellationToken);
+        var (account, buyer) = string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal)
+            ? await GetAccountAndBuyerAsync(session, order, cancellationToken)
+            : (null, null);
+
+        if (account is null)
         {
             problems["purchaseOrderNumber"] = S["This checkout isn't for an account."];
 
             return problems;
         }
 
+        var isBuyer = IsPaidByABuyer(account, session);
         var number = string.IsNullOrWhiteSpace(purchaseOrderNumber) ? null : purchaseOrderNumber.Trim();
 
-        if (number is null && account.Terms?.RequirePurchaseOrder == true)
+        // Someone else who pays the order from its link doesn't know the account's numbers.
+        if (number is null && account.Terms?.RequirePurchaseOrder == true && isBuyer)
         {
             problems["purchaseOrderNumber"] = S["{0} needs a purchase order number for every order.", account.Name];
         }
@@ -131,32 +139,37 @@ public sealed class B2BCheckoutStepService
             return problems;
         }
 
-        var order = await _orders.FindByIdAsync(session.ReferenceId, cancellationToken);
-
         if (order is not null)
         {
+            // Someone else who pays the order and leaves the number out keeps the one its buyer gave.
+            number ??= isBuyer ? null : order.PurchaseOrderNumber;
             order.PurchaseOrderNumber = number;
             order.AccountId ??= account.AccountId;
             await _orders.UpdateAsync(order, cancellationToken);
         }
 
         if (order is not null && session.TryGet<CheckoutInvoice>(out var invoice) &&
-            await GetApprovalReasonAsync(session, order, invoice, cancellationToken) is { } reason)
+            await FindReasonAsync(account, buyer, order, invoice, cancellationToken) is { } reason)
         {
             if (order.Approval?.Status == OrderApprovalStatus.Pending)
             {
-                problems["approval"] = S["This order is waiting for approval. We'll email you when it's decided; pay it from your orders then."];
+                problems["approval"] = isBuyer
+                    ? S["This order is waiting for approval. We'll email you when it's decided; pay it from your orders then."]
+                    : S["This order is waiting for approval. Its buyer is emailed when it's decided; open its pay link again then."];
             }
             else if (requestApproval)
             {
-                var buyer = account.FindBuyer(session.OwnerId);
+                var payer = account.FindBuyer(session.OwnerId);
+                var requestedBy = isBuyer ? payer.UserName ?? payer.Email : S["Someone with the order's pay link"];
 
-                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, buyer?.UserName ?? buyer?.Email, cancellationToken);
-                problems["approval"] = S["Sent for approval. We'll email you when it's decided; pay it from your orders then."];
+                await _approvals.RequestAsync(account, order, reason, invoice.GrandTotal, invoice.Currency, requestedBy, cancellationToken);
+                problems["approval"] = isBuyer
+                    ? S["Sent for approval. We'll email you when it's decided; pay it from your orders then."]
+                    : S["Sent for approval. The order's buyer is emailed when it's decided; open its pay link again then."];
             }
             else
             {
-                problems["approval"] = S["This order needs an account admin's approval: {0}.", reason];
+                problems["approval"] = S["This order needs an account admin's approval: {0}.", DescribeForPayer(account, session, reason)];
             }
 
             return problems;
@@ -166,4 +179,24 @@ public sealed class B2BCheckoutStepService
 
         return problems;
     }
+
+    private async Task<(B2BAccount Account, AccountBuyer Buyer)> GetAccountAndBuyerAsync(CheckoutSession session, Order order, CancellationToken cancellationToken)
+    {
+        // A sale at a register is the store's, even when the cashier buys for an account.
+        if (session.TryGet<CheckoutCounterSale>(out _) || order is { Channel: OrderChannels.PointOfSale })
+        {
+            return (null, null);
+        }
+
+        return await _accounts.GetForOrderAsync(order, session.OwnerId, cancellationToken);
+    }
+
+    private async Task<string> FindReasonAsync(B2BAccount account, AccountBuyer buyer, Order order, CheckoutInvoice invoice, CancellationToken cancellationToken)
+        => account is null || order is null || invoice is null || order.Approval?.Covers(invoice.GrandTotal, invoice.Currency) == true
+            ? null
+            : await _approvals.GetReasonAsync(account, buyer, invoice.GrandTotal, invoice.Currency, order.ItemId, cancellationToken);
+
+    // The reason names the account's limits and what it spent, which are for its buyers and admins.
+    private string DescribeForPayer(B2BAccount account, CheckoutSession session, string reason)
+        => reason is null || IsPaidByABuyer(account, session) ? reason : S["{0} asks for it on orders like this one", account.Name];
 }
