@@ -12,7 +12,6 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -371,17 +370,15 @@ public sealed class TenantProvisioningAdminController : Controller
     /// <param name="itemId">The provisioning job identifier.</param>
     /// <param name="siteUrl">The address of the site, shown to the customer on their sites page.</param>
     /// <param name="clock">The clock.</param>
-    /// <param name="followUp">Links the site to the subscription it was sold with.</param>
+    /// <param name="followUp">Links the site to the subscription it was sold with, and saves the job.</param>
     /// <param name="session">The database session, committed here to know that the job was saved.</param>
-    /// <param name="logger">The logger.</param>
     [HttpPost]
     public async Task<IActionResult> MarkCreated(
         string itemId,
         string siteUrl,
         [FromServices] IClock clock,
         [FromServices] TenantProvisioningFollowUp followUp,
-        [FromServices] ISession session,
-        [FromServices] ILogger<TenantProvisioningAdminController> logger)
+        [FromServices] ISession session)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
@@ -404,27 +401,9 @@ public sealed class TenantProvisioningAdminController : Controller
 
         TenantProvisioningJobActions.MarkCreated(job, siteUrl, clock.UtcNow);
 
-        var link = await followUp.GrantHandMadeEntitlementAsync(job, Request.Host.Host, HttpContext.RequestAborted);
+        var link = await followUp.SaveHandMadeSiteAsync(job, Request.Host.Host, session, HttpContext.RequestAborted);
 
-        var isSaved = false;
-
-        try
-        {
-            await _jobStore.UpdateAsync(job);
-            await session.SaveChangesAsync();
-
-            // A database error while billing was told of the site is only logged. It cancels the session, which then saves
-            // nothing and doesn't say so.
-            isSaved = (await _jobStore.FindByIdAsync(itemId))?.Status == TenantProvisioningStatus.Succeeded;
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "The provisioning job '{JobId}' could not be saved as created.", itemId);
-
-            await session.CancelAsync();
-        }
-
-        if (!isSaved)
+        if (link == HandMadeSiteLink.NotSaved)
         {
             await _notifier.ErrorAsync(H["The job could not be saved. The log has the error. Try again."]);
 

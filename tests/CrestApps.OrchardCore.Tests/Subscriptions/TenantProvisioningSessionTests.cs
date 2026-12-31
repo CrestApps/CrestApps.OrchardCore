@@ -1387,6 +1387,34 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Staff gave the site another address while its job was still abandoned. The customer opens the site where it is now.
+    /// </summary>
+    [Theory]
+    [InlineData("bakery", null, "/bakery")]
+    [InlineData(null, "bakery.example", "https://bakery.example")]
+    [InlineData("shop", "*.bakery.example,www.bakery.example", "https://www.bakery.example/shop")]
+    [InlineData("shop", "*.bakery.example", null)]
+    public async Task ASiteThatMovedSinceItWasBought_IsRecordedAtItsAddressOfNow(string prefix, string hosts, string expected)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, tenant =>
+        {
+            tenant.RequestUrlPrefix = prefix;
+            tenant.RequestUrlHost = hosts;
+        });
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+
+        // Act
+        await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((TenantProvisioningStatus.Succeeded, expected), (job.Status, job.SiteUrl));
+    }
+
+    /// <summary>
     /// Staff close a job between the moment the look reads which jobs are abandoned and the moment it reads the job. The
     /// address they typed stays.
     /// </summary>
@@ -1847,11 +1875,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.True(TenantProvisioningJobActions.CanMarkCreated(job));
 
         TenantProvisioningJobActions.MarkCreated(job, "https://store.example/" + SiteName, _now);
-        var link = await CreateFollowUp(session, jobs).GrantHandMadeEntitlementAsync(job, "store.example", TestContext.Current.CancellationToken);
-        await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
-        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        return link;
+        return await CreateFollowUp(session, jobs).SaveHandMadeSiteAsync(job, "store.example", session, TestContext.Current.CancellationToken);
     }
 
     private async Task SeedAsync(string ownerId, Action<TenantProvisioningJob> configure = null, Action<Subscription> configureSubscription = null)

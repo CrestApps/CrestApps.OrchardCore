@@ -291,7 +291,6 @@ internal sealed class TenantProvisioningRecorder
                 job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
             }
 
-
             await jobStore.UpdateAsync(job, CancellationToken.None);
 
             tried.Status = job.Status;
@@ -339,13 +338,13 @@ internal sealed class TenantProvisioningRecorder
                 scope.ServiceProvider.GetRequiredService<TenantProvisioningFollowUp>(),
                 scope.ServiceProvider.GetRequiredService<ISession>()));
 
-    private static void Complete(TenantProvisioningJob job, DateTime now)
+    private void Complete(TenantProvisioningJob job, DateTime now)
     {
         job.Status = TenantProvisioningStatus.Succeeded;
         job.CompletedUtc = now;
         job.NextAttemptUtc = null;
         job.LastError = null;
-        job.SiteUrl = BuildSiteUrl(job);
+        job.SiteUrl = BuildSiteUrl(job, _shellHost.TryGetSettings(job.TenantName, out var tenant) ? tenant : null);
 
         // The password was only needed to create the administrator. Keeping it afterwards means holding
         // a customer's secret for the life of the record for no reason.
@@ -414,17 +413,28 @@ internal sealed class TenantProvisioningRecorder
         };
 
     /// <summary>
-    /// Returns the address of a site its job created: its own domain, or its prefix on the store's address.
+    /// Returns the address of a site its job created: its own domain, or its prefix on the store's address. It is the address
+    /// the site has now, since staff can have changed the one it was bought with before the job is closed.
     /// </summary>
     /// <param name="job">The provisioning job.</param>
-    public static string BuildSiteUrl(TenantProvisioningJob job)
+    /// <param name="tenant">The tenant under the site's name, or <see langword="null"/> when there is none. Only one that is
+    /// set up and names the job counts.</param>
+    public static string BuildSiteUrl(TenantProvisioningJob job, ShellSettings tenant)
     {
-        if (job.Domains is { Length: > 0 })
+        var isOwn = tenant?.IsUninitialized() == false &&
+            string.Equals(tenant[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
+        var hosts = isOwn ? tenant.RequestUrlHosts : job.Domains;
+        var prefix = isOwn ? tenant.RequestUrlPrefix : job.Prefix;
+
+        if (hosts is { Length: > 0 })
         {
-            return $"https://{job.Domains[0]}/{job.Prefix}".TrimEnd('/');
+            // A host such as '*.example.com' is no address to open.
+            var host = hosts.FirstOrDefault(candidate => !candidate.Contains('*', StringComparison.Ordinal));
+
+            return host is null ? null : $"https://{host}/{prefix}".TrimEnd('/');
         }
 
-        return string.IsNullOrEmpty(job.Prefix) ? null : "/" + job.Prefix;
+        return string.IsNullOrEmpty(prefix) ? null : "/" + prefix;
     }
 
     // What an earlier try to save the same outcome came to.

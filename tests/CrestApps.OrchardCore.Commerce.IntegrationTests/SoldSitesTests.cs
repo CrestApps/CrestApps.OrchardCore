@@ -246,12 +246,7 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
 
         try
         {
-            var refusedForm = TestForm.Read(await staff.GetStringAsync("Admin/provisioning?status=Abandoned", cancellationToken), $"/MarkCreated/{bought.ItemId}");
-            using var refusedContent = new FormUrlEncodedContent(refusedForm.Fields);
-            using var refused = await staff.PostAsync(refusedForm.Action, refusedContent, cancellationToken);
-
-            Assert.Equal(HttpStatusCode.Redirect, refused.StatusCode);
-            Assert.Contains("The job could not be saved.", await staff.GetStringAsync("Admin/provisioning", cancellationToken), StringComparison.Ordinal);
+            Assert.Contains("The job could not be saved.", await MarkAsCreatedAsync(staff, bought), StringComparison.Ordinal);
             Assert.Equal(TenantProvisioningStatus.Abandoned, (await _store.FindJobAsync(bought.ItemId)).Status);
         }
         finally
@@ -260,20 +255,79 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
         }
 
         // Act 3: staff type the site's address and press it again.
-        var form = TestForm.Read(await staff.GetStringAsync("Admin/provisioning?status=Abandoned", cancellationToken), $"/MarkCreated/{bought.ItemId}");
         var siteUrl = new Uri(_store.Host.BaseAddress, bought.Prefix).ToString();
-        var fields = form.Fields.Select(field => field.Key == "siteUrl" ? new KeyValuePair<string, string>(field.Key, siteUrl) : field);
-        using var content = new FormUrlEncodedContent(fields);
-        using var marked = await staff.PostAsync(form.Action, content, cancellationToken);
+        await MarkAsCreatedAsync(staff, bought, siteUrl);
 
         // Assert 3: the customer has the site, and it is linked to the subscription.
-        Assert.Equal(HttpStatusCode.Redirect, marked.StatusCode);
-
         var job = await _store.FindJobAsync(bought.ItemId);
 
         Assert.Equal((TenantProvisioningStatus.Succeeded, siteUrl), (job.Status, job.SiteUrl));
         Assert.Contains($"href=\"{siteUrl}\"", await customer.GetStringAsync("Admin/my-sites", cancellationToken), StringComparison.Ordinal);
         await AssertLinkedAsync(job);
+    }
+
+    /// <summary>
+    /// Staff mark the site of a paused subscription as created. Billing suspends it, and the database refuses to save the job.
+    /// Once the job is saved, the site still comes back on for the customer who resumes.
+    /// </summary>
+    [Fact]
+    public async Task ASiteSuspendedWhileMarkAsCreatedCouldNotBeSaved_ComesBackOnceTheCustomerPaid()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Arrange
+        using var customer = await _store.CreateCustomerAsync();
+        var bought = await _store.BuySiteAsync(customer);
+        await SoldSiteStore.RunProvisioningAsync(_store.Host);
+        await SoldSiteStore.ForgetSiteAsync(_store.Host, bought, attempts: 4);
+        await SoldSiteStore.RemoveSetUpMarkAsync(_store.Host, bought.TenantName);
+        await SoldSiteStore.RunProvisioningAsync(_store.Host);
+        await _store.InStoreAsync(services => services.GetRequiredService<ISubscriptionLifecycleService>().PauseAsync(bought.SubscriptionId, "Test", cancellationToken));
+        using var staff = await _store.Host.CreateClientAsync(userName: TestSiteLogin.UserName, cancellationToken: cancellationToken);
+
+        // Act 1
+        await SoldSiteStore.RefuseSubscriptionChangesAsync(_store.Host, refused: true);
+
+        try
+        {
+            Assert.Contains("The job could not be saved.", await MarkAsCreatedAsync(staff, bought), StringComparison.Ordinal);
+        }
+        finally
+        {
+            await SoldSiteStore.RefuseSubscriptionChangesAsync(_store.Host, refused: false);
+        }
+
+        // Assert 1
+        Assert.Equal(TenantProvisioningStatus.Abandoned, (await _store.FindJobAsync(bought.ItemId)).Status);
+        Assert.Equal(TenantState.Disabled, _store.Host.GetSettings(bought.TenantName).State);
+
+        // Act 2: staff press it again, and the customer resumes.
+        var page = await MarkAsCreatedAsync(staff, bought);
+        await _store.InStoreAsync(services => services.GetRequiredService<ISubscriptionLifecycleService>().ResumeAsync(bought.SubscriptionId, cancellationToken));
+
+        // Assert 2
+        Assert.Contains("The job was marked as created.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("The site is disabled.", page, StringComparison.Ordinal);
+
+        var job = await _store.FindJobAsync(bought.ItemId);
+
+        Assert.Equal((TenantProvisioningStatus.Succeeded, "/" + bought.Prefix), (job.Status, job.SiteUrl));
+        Assert.Equal(TenantState.Running, _store.Host.GetSettings(bought.TenantName).State);
+        await AssertLinkedAsync(job);
+    }
+
+    // Staff press 'Mark as created' on the page, with the site's address or without one. Returns the page they see next.
+    private static async Task<string> MarkAsCreatedAsync(HttpClient staff, TenantProvisioningJob job, string siteUrl = "")
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var form = TestForm.Read(await staff.GetStringAsync("Admin/provisioning?status=Abandoned", cancellationToken), $"/MarkCreated/{job.ItemId}");
+        var fields = form.Fields.Select(field => field.Key == "siteUrl" ? new KeyValuePair<string, string>(field.Key, siteUrl) : field);
+        using var content = new FormUrlEncodedContent(fields);
+        using var response = await staff.PostAsync(form.Action, content, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        return await staff.GetStringAsync("Admin/provisioning", cancellationToken);
     }
 
     // The site names the job that saved it, and no job as the one whose setup finished it.

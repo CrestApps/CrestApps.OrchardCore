@@ -109,17 +109,20 @@ public sealed class HandMadeSiteLinkTests
         => Assert.Equal(HandMadeSiteLink.NoSubscription, await LinkAsync([Tenant("bluebird", "bluebird")], hasSubscription: false));
 
     /// <summary>
-    /// Staff may leave the address empty for the site the job saved itself. The customer gets one to open it all the same.
+    /// Staff may leave the address empty for the site the job saved itself. The customer gets one to open it all the same: the
+    /// one the site has now, also when it was bought with another.
     /// </summary>
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task TheJobsOwnSite_GetsItsAddress_WhenNoneWasTyped(bool hasSubscription)
+    [InlineData(true, "bluebird", null, "/bluebird")]
+    [InlineData(false, "bluebird", null, "/bluebird")]
+    [InlineData(true, "bakery", null, "/bakery")]
+    [InlineData(false, null, "bakery.example", "https://bakery.example")]
+    public async Task TheJobsOwnSite_GetsItsAddress_WhenNoneWasTyped(bool hasSubscription, string prefix, string host, string expected)
     {
         // Arrange
         _job.SiteUrl = null;
         _job.Prefix = "bluebird";
-        var tenant = Tenant("bluebird", "bluebird");
+        var tenant = Tenant("bluebird", prefix, host);
         tenant[SubscriptionConstants.ProvisioningJobSetting] = _job.ItemId;
 
         // Act
@@ -127,7 +130,7 @@ public sealed class HandMadeSiteLinkTests
 
         // Assert
         Assert.Equal(hasSubscription ? HandMadeSiteLink.Linked : HandMadeSiteLink.NoSubscription, link);
-        Assert.Equal("/bluebird", _job.SiteUrl);
+        Assert.Equal(expected, _job.SiteUrl);
     }
 
     /// <summary>

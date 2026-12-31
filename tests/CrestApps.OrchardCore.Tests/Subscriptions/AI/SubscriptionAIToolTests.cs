@@ -87,6 +87,7 @@ public sealed class SubscriptionAIToolTests
     private readonly Mock<ISubscriptionManager> _subscriptions = new();
     private readonly Mock<ISubscriptionLifecycleService> _lifecycle = new();
     private readonly Mock<ITenantProvisioningJobStore> _jobs = new();
+    private readonly Mock<YesSqlSession> _session = new();
     private readonly Mock<IInstallmentPlanStore> _plans = new();
     private readonly Mock<IInstallmentPlanService> _planService = new();
     private readonly Mock<ITransactionManager> _transactions = new();
@@ -305,6 +306,25 @@ public sealed class SubscriptionAIToolTests
         Assert.Equal("succeeded", json.GetProperty("status").GetString());
         Assert.Equal("https://bluebird.example.com", _abandoned.SiteUrl);
         Assert.Null(_abandoned.LastError);
+    }
+
+    [Fact]
+    public async Task ResolveSiteProvisioningJob_MarkCreated_SaysThatTheJobCouldNotBeSaved()
+    {
+        // Arrange
+        _session.Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The database refused it."));
+
+        // Act
+        var result = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new()
+        {
+            ["jobId"] = "job-1",
+            ["action"] = "markCreated",
+            ["siteUrl"] = "https://bluebird.example.com",
+        });
+
+        // Assert
+        Assert.Contains("could not be saved, so it is still abandoned", result, StringComparison.Ordinal);
+        _session.Verify(session => session.CancelAsync(), Times.Once);
     }
 
     [Fact]
@@ -546,7 +566,7 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_transactions.Object);
         services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
-        services.AddSingleton(Mock.Of<YesSqlSession>());
+        services.AddSingleton(_session.Object);
         services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>() && host.TryGetSettings(_abandoned.TenantName, out _site) == (_site != null)));
         services.AddSingleton(Mock.Of<IShellSettingsManager>());
         services.AddSingleton<TenantProvisioningFollowUp>();

@@ -2,11 +2,14 @@ using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
 using OrchardCore.Workflows.Services;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 
@@ -328,11 +331,10 @@ public sealed class TenantProvisioningFollowUp
 
         var found = FindHandMadeTenant(job, requestHost);
 
-        // Without an address it is the site the job saved itself, at the address the job was bought for. The customer opens it
-        // there.
+        // Without an address it is the site the job saved itself. The customer opens it at the address it has now.
         if (found is not null && string.IsNullOrWhiteSpace(job.SiteUrl))
         {
-            job.SiteUrl = TenantProvisioningRecorder.BuildSiteUrl(job);
+            job.SiteUrl = TenantProvisioningRecorder.BuildSiteUrl(job, found);
         }
 
         if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
@@ -366,6 +368,80 @@ public sealed class TenantProvisioningFollowUp
         return await IsSiteStoredAsync(job, TenantState.Disabled, byBilling: false) && asked == TenantState.Disabled
             ? HandMadeSiteLink.SiteDisabled
             : HandMadeSiteLink.StateNotChanged;
+    }
+
+    /// <summary>
+    /// Links a job staff marked as created with <see cref="GrantHandMadeEntitlementAsync"/> and saves it. An error is logged
+    /// and cancels the session, so nobody is told of a job that wasn't saved.
+    /// </summary>
+    /// <param name="job">The provisioning job, marked as created.</param>
+    /// <param name="requestHost">The host this site answers on now, or <see langword="null"/> when there is no request.</param>
+    /// <param name="session">The session that tracks the job. It is committed here.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>What came of it, or <see cref="HandMadeSiteLink.NotSaved"/> when the job is as it was.</returns>
+    public async Task<HandMadeSiteLink> SaveHandMadeSiteAsync(TenantProvisioningJob job, string requestHost, ISession session, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(session);
+
+        try
+        {
+            var link = await GrantHandMadeEntitlementAsync(job, requestHost, cancellationToken);
+
+            await _jobStore.UpdateAsync(job, cancellationToken);
+            await session.SaveChangesAsync(cancellationToken);
+
+            // A database error while billing was told of the site is only logged. It cancels the session, which then saves
+            // nothing and doesn't say so.
+            if ((await _jobStore.FindByIdAsync(job.ItemId, cancellationToken))?.Status == TenantProvisioningStatus.Succeeded)
+            {
+                return link;
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The provisioning job '{JobId}' could not be saved as created.", job.ItemId);
+        }
+
+        // Nothing of the job is saved later with the request, and the database is free for what is still kept of it.
+        await session.CancelAsync();
+        await KeepSuspensionAsync(job);
+
+        return HandMadeSiteLink.NotSaved;
+    }
+
+    // Billing can have suspended the site before its job failed to save. The version it left the site in is saved on its own
+    // then: it tells billing's disable from a person's, and without it the site would stay off once the customer pays.
+    private async Task KeepSuspensionAsync(TenantProvisioningJob job)
+    {
+        if (!_shellHost.TryGetSettings(job.TenantName, out var tenant) || !IsSuspendedByBilling(tenant, job) || ShellScope.Current is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await ShellScope.UsingChildScopeAsync(async scope =>
+            {
+                var jobStore = scope.ServiceProvider.GetRequiredService<ITenantProvisioningJobStore>();
+                var stored = await jobStore.FindByIdAsync(job.ItemId, CancellationToken.None);
+
+                if (stored is not null)
+                {
+                    stored.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
+                    await jobStore.UpdateAsync(stored, CancellationToken.None);
+                    await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
+                }
+            });
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(
+                exception,
+                "Billing suspended the site '{TenantName}', and the provisioning job '{JobId}' could not record it. Enable the site under Tenants once its customer paid.",
+                job.TenantName,
+                job.ItemId);
+        }
     }
 
     // The set-up tenant at the job's address, or the one the job saved itself when it has none.

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.AI;
 
@@ -146,19 +147,15 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
 
         TenantProvisioningJobActions.MarkCreated(job, siteUrl, services.GetRequiredService<IClock>().UtcNow);
 
-        var link = await services.GetRequiredService<TenantProvisioningFollowUp>().GrantHandMadeEntitlementAsync(job, services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Host.Host, cancellationToken);
+        var link = await services.GetRequiredService<TenantProvisioningFollowUp>().SaveHandMadeSiteAsync(
+            job,
+            services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Host.Host,
+            services.GetRequiredService<YesSqlSession>(),
+            cancellationToken);
 
-        await store.UpdateAsync(job, cancellationToken);
-
-        if (await CommitAsync(services, cancellationToken) is { } markError)
+        if (link == HandMadeSiteLink.NotSaved)
         {
-            return markError;
-        }
-
-        // A database error while billing was told of the site cancels the session, which then saves nothing without saying so.
-        if ((await store.FindByIdAsync(jobId, cancellationToken))?.Status != TenantProvisioningStatus.Succeeded)
-        {
-            return $"Nothing was done: the job for '{job.TenantName}' could not be saved. The log has the error. Try again.";
+            return $"The job for '{job.TenantName}' could not be saved, so it is still abandoned. The log has the error. Try again.";
         }
 
         var warning = link switch

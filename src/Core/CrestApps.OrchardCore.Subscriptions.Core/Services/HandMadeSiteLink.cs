@@ -32,4 +32,9 @@ public enum HandMadeSiteLink
     /// customer pays, until an operator enables it.
     /// </summary>
     SiteDisabled,
+
+    /// <summary>
+    /// The job could not be saved as created, so it is still open and nothing was linked. The log has the error.
+    /// </summary>
+    NotSaved,
 }
