@@ -1,6 +1,8 @@
 @model AgentPlatformViewModel
 
-@* "New API key" has its own formaction, so the crestapps-browser helpers ask its question (data-confirm). *@
+@* "New API key" has its own formaction, so the crestapps-browser helpers ask its question (data-confirm). It submits the
+   form agent-platform-credentials of Edit.cshtml: as a submit button of the editor's form it would be the first, the one
+   Enter in a field presses. *@
 <script asp-name="crestapps-browser" at="Foot"></script>
 
 @if (!Model.IsNew)
@@ -16,7 +18,7 @@
             {
                 <code>agk_…@Model.ApiKeyHint</code>
             }
-            <button type="submit" class="btn btn-sm btn-secondary ms-2" formaction="@Url.Action("ApiKey", "AgentPlatforms", new { area = "CrestApps.OrchardCore.AgenticCommerce", id = Model.ItemId })" data-confirm-title="@T["New API key"]" data-confirm="@T["The old key stops working at once. Continue?"]">@T["New API key"]</button>
+            <button type="submit" form="agent-platform-credentials" class="btn btn-sm btn-secondary ms-2" formaction="@Url.Action("ApiKey", "AgentPlatforms", new { area = "CrestApps.OrchardCore.AgenticCommerce", id = Model.ItemId })" data-confirm-title="@T["New API key"]" data-confirm="@T["The old key stops working at once. Continue?"]">@T["New API key"]</button>
             <span class="hint">@T["The platform sends it as a bearer token. ACP platforms sign in this way."]</span>
         </div>
     </div>
