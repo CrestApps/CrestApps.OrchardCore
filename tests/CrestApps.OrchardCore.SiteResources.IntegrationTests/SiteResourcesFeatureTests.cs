@@ -81,7 +81,7 @@ public sealed partial class SiteResourcesFeatureTests : IClassFixture<SiteResour
     public async Task ThemeDesigner_WithoutTheSiteResourcesPages_OffersEveryFieldOfTheirEditor()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(OrchardTestHost.BlankRecipe, ThemeDesignerConstants.Features.ThemeDesigner);
+        var tenant = await _host.CreateTenantAsync(OrchardTestHost.BlankRecipe, ThemeDesignerFeatures.ThemeDesigner);
         using var admin = await SignInAsync(tenant);
         Assert.DoesNotContain(SiteResourcesConstants.Features.SiteResources, await GetEnabledFeaturesAsync(tenant));
         Assert.Equal(HttpStatusCode.NotFound, await GetStatusAsync(admin, AdminPage));

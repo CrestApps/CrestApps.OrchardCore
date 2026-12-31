@@ -36,16 +36,16 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
 
         // Act
         var first = await RunAsync(recipe);
-        var versionId = (await _harness.Store.GetPublishedAsync()).VersionId;
+        var versionId = (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).VersionId;
         var second = await RunAsync(recipe);
 
         // Assert
         Assert.Empty(first.Errors);
         Assert.Empty(second.Errors);
-        Assert.Equal("Holiday", (await _harness.Store.GetPublishedAsync()).ProfileName);
+        Assert.Equal("Holiday", (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileName);
         Assert.Equal("<nav></nav>", await _harness.GetPublishedTemplateAsync("Menu"));
-        Assert.Equal(versionId, (await _harness.Store.GetPublishedAsync()).VersionId);
-        Assert.Equal(2, (await _harness.Store.ListAsync()).Count);
+        Assert.Equal(versionId, (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).VersionId);
+        Assert.Equal(2, (await _harness.Store.ListAsync(TestContext.Current.CancellationToken)).Count);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         Assert.Empty(context.Errors);
         var item = Assert.Single((await _harness.GetContentAsync()).Items);
         Assert.Equal((menuId, "<nav></nav>"), (item.ItemId, item.Content));
-        Assert.Null((await _harness.Store.GetPublishedAsync()).ProfileId);
+        Assert.Null((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileId);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
 
         // Assert
         Assert.Contains("The profile 'Holiday' isn't imported", Assert.Single(context.Errors));
-        Assert.Equal("Standard", Assert.Single(await _harness.Store.ListAsync()).Name);
+        Assert.Equal("Standard", Assert.Single(await _harness.Store.ListAsync(TestContext.Current.CancellationToken)).Name);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         var expected = await _harness.GetContentAsync();
         var actual = await other.GetContentAsync();
         Assert.Equal(expected.Items.Select(item => item.GetFingerprint()), actual.Items.Select(item => item.GetFingerprint()));
-        Assert.Equal(publish, (await other.Store.GetPublishedAsync()).ProfileId is not null);
+        Assert.Equal(publish, (await other.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileId is not null);
 
         // The layer of the widget came along, so it shows there too.
         Assert.Equal([ThemeDesignHarness.LayerName], await other.Layers.GetNamesAsync());
@@ -151,7 +151,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
         Assert.Equal(["Every page", "Home page"], rules.Keys.Order());
         Assert.Equal("/here", Assert.IsType<ThemeDesignHarness.PageCondition>(Assert.Single(rules["Every page"].Conditions)).Path);
         Assert.All(rules.Values, rule => Assert.False(string.IsNullOrEmpty(Assert.Single(rule.Conditions).ConditionId)));
-        Assert.Contains(await _harness.Store.ListAsync(), profile => profile.Name == "Holiday");
+        Assert.Contains(await _harness.Store.ListAsync(TestContext.Current.CancellationToken), profile => profile.Name == "Holiday");
     }
 
     /// <summary>
@@ -175,7 +175,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
 
         // Assert
         Assert.Empty(context.Errors);
-        Assert.Single((await _harness.Store.GetPublishedAsync()).Content.OfKind(ThemeProfileItemKinds.Widget));
+        Assert.Single((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content.OfKind(ThemeProfileItemKinds.Widget));
         Assert.Empty(await _harness.Layers.GetNamesAsync());
     }
 
@@ -230,7 +230,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
 
         // Assert
         Assert.Contains($"'{profileId ?? itemId}' can't be an identifier", Assert.Single(context.Errors));
-        Assert.Equal("Standard", Assert.Single(await _harness.Store.ListAsync()).Name);
+        Assert.Equal("Standard", Assert.Single(await _harness.Store.ListAsync(TestContext.Current.CancellationToken)).Name);
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public sealed class ThemeProfileImporterTests : IAsyncLifetime
 
         // Assert
         Assert.Empty(context.Errors);
-        var profile = Assert.Single(await _harness.Store.ListAsync(), profile => profile.Name == "Holiday");
+        var profile = Assert.Single(await _harness.Store.ListAsync(TestContext.Current.CancellationToken), profile => profile.Name == "Holiday");
         Assert.True(UniqueId.IsValid(profile.ProfileId));
         Assert.True(UniqueId.IsValid(Assert.Single(profile.Items).ItemId));
     }

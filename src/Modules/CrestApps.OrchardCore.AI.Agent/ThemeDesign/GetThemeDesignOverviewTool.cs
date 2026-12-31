@@ -43,9 +43,9 @@ public sealed class GetThemeDesignOverviewTool : ThemeDesignTool
     /// <inheritdoc />
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        var profiles = await GetProfileManager(services).ListAsync();
+        var profiles = await GetProfileManager(services).ListAsync(cancellationToken: cancellationToken);
         var current = profiles.FirstOrDefault(profile => profile.IsCurrent);
-        var themes = await services.GetRequiredService<IThemeShapeExplorer>().GetActiveThemesAsync();
+        var themes = await services.GetRequiredService<IThemeShapeExplorer>().GetActiveThemesAsync(cancellationToken);
 
         return Serialize(new
         {

@@ -40,14 +40,14 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     {
         // Arrange
         Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Opening hours", "Footer"))).Errors);
-        Assert.Empty(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content));
+        Assert.Empty(_harness.Widgets.List((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content));
 
         // Act
         var result = await _harness.PublishAsync();
 
         // Assert
         Assert.Empty(result.Errors);
-        var (item, widget) = Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content));
+        var (item, widget) = Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content));
         Assert.Equal("Opening hours", item.Name);
         Assert.Equal(("Footer", ThemeDesignHarness.WidgetType, "content-Opening hours"), (widget.Zone, widget.ContentItem.ContentType, widget.ContentItem.ContentItemId));
     }
@@ -63,10 +63,10 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         changed.ItemId = item.ItemId;
         Assert.Empty((await _harness.SaveAsync(changed)).Errors);
 
-        var versions = await _harness.Items.ListVersionsAsync(_harness.ProfileId, item.ItemId, 0, 10);
+        var versions = await _harness.Items.ListVersionsAsync(_harness.ProfileId, item.ItemId, 0, 10, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await _harness.Items.RollBackAsync(versions.Versions[1].VersionId);
+        var result = await _harness.Items.RollBackAsync(versions.Versions[1].VersionId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -94,7 +94,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     public async Task ListAsync_Widgets_AreInTheOrderOfTheirZonesAndThenTheirOwn()
     {
         // Arrange
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Content", "Footer"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Content", "Footer"], TestContext.Current.CancellationToken));
         await _harness.SaveAsync(_harness.CreateWidget("Address", "Footer", position: 2));
         await _harness.SaveAsync(_harness.CreateWidget("Hours", "Footer", position: 1.5));
         await _harness.SaveAsync(_harness.CreateWidget("Banner", "Header", position: 7));
@@ -105,8 +105,8 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         await _harness.SaveAsync(unreadable);
 
         // Act
-        var all = await _harness.Items.ListAsync(_harness.ProfileId);
-        var widgets = await _harness.Items.ListAsync(_harness.ProfileId, kind: ThemeProfileItemKinds.Widget);
+        var all = await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken);
+        var widgets = await _harness.Items.ListAsync(_harness.ProfileId, kind: ThemeProfileItemKinds.Widget, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(["Banner", "Contact", "Hours", "Address", "Attic", "A broken one"], widgets.Select(row => row.Item.Name));
@@ -133,7 +133,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         contentEditor
             .Setup(manager => manager.UpdateEditorAsync(It.IsAny<ContentItem>(), It.IsAny<IUpdateModel>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()))
             .ReturnsAsync(new Shape());
-        var driver = _harness.CreateWidgetDriver(new ServiceCollection().AddSingleton(contentEditor.Object).BuildServiceProvider());
+        var driver = _harness.CreateWidgetDriver(contentEditor.Object);
 
         // Act
         await driver.UpdateAsync(
@@ -151,12 +151,12 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     public async Task SaveSiteListAsync_WithoutTheZoneOfAPublishedSiteWidgetWhoseDraftMoved_IsRefused()
     {
         // Arrange
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Footer", "Aside"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Footer", "Aside"], TestContext.Current.CancellationToken));
         _harness.SiteWidgets.Add(new() { Zone = "Aside", ContentItem = new() { ContentItemId = "moved", Published = true } });
         _harness.SiteWidgets.Add(new() { Zone = "Footer", ContentItem = new() { ContentItemId = "moved", Latest = true } });
 
         // Act
-        var errors = await _harness.Zones.SaveSiteListAsync(["Footer"]);
+        var errors = await _harness.Zones.SaveSiteListAsync(["Footer"], TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("'Aside' has to stay", Assert.Single(errors));
@@ -201,7 +201,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
 
         // Assert
         Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(result.Errors));
-        Assert.Null((await _harness.Store.GetPublishedAsync()).ProfileId);
+        Assert.Null((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileId);
     }
 
     [Fact]
@@ -211,18 +211,18 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         var banner = (await _harness.SaveAsync(_harness.CreateWidget("Banner"))).Id;
         Assert.Empty((await _harness.PublishAsync()).Errors);
         _harness.SignInWith([LayersPermissions.ManageLayers, CommonPermissions.EditContent]);
-        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, banner)).Errors);
+        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, banner, TestContext.Current.CancellationToken)).Errors);
         await _harness.CommitAsync();
 
         // Act
         var published = await _harness.PublishAsync();
-        var unpublished = await _harness.Publisher.UnpublishAsync();
+        var unpublished = await _harness.Publisher.UnpublishAsync(TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
         Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(published.Errors));
         Assert.Contains("you may not publish content of the type 'Notice'", Assert.Single(unpublished.Errors));
-        Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content));
+        Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content));
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         _harness.SignInWith([LayersPermissions.ManageLayers]);
 
         // Act
-        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, banner);
+        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, banner, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("you may not edit content of the type 'Notice'", Assert.Single(result.Errors));
@@ -242,9 +242,9 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     [Fact]
     public async Task EditAsync_WithoutPermissionForTheContentType_DoesNotShowTheContent()
     {
-        // Arrange: building the editor of the content would ask for the service that isn't there.
+        // Arrange: building the editor of the content would call the display manager, which refuses every call.
         _harness.SignInWith([LayersPermissions.ManageLayers]);
-        var driver = _harness.CreateWidgetDriver(new Mock<IServiceProvider>(MockBehavior.Strict).Object);
+        var driver = _harness.CreateWidgetDriver(new Mock<IContentItemDisplayManager>(MockBehavior.Strict).Object);
         var shape = new Shape();
 
         // Act
@@ -267,7 +267,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     public async Task SaveAsync_AZoneInOtherCapitals_IsTheOneTheLayoutRenders(string zone, string expected)
     {
         // Arrange
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer"], TestContext.Current.CancellationToken));
 
         // Act
         var result = await _harness.SaveAsync(_harness.CreateWidget("Banner", zone));
@@ -288,7 +288,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
     {
         // Arrange: the layout doesn't render the last one, so there the list counts.
         await _harness.SetLiveTemplateAsync("Layout", """{% render_section "Header" %}{% render_section "Footer" %}""");
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["footer", "header", "ASIDE"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["footer", "header", "ASIDE"], TestContext.Current.CancellationToken));
 
         // Act
         var result = await _harness.SaveAsync(_harness.CreateWidget("Banner", zone));
@@ -298,7 +298,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
 
         Assert.Empty(result.Errors);
         Assert.Equal(expected, _harness.Widgets.Read(content.FindById(result.Id)).Zone);
-        Assert.Equal(["Footer", "Header", "ASIDE", "Content"], (await _harness.Zones.ListAsync(content.Items)).Names);
+        Assert.Equal(["Footer", "Header", "ASIDE", "Content"], (await _harness.Zones.GetZonesAsync(content.Items)).Names);
     }
 
     [Fact]
@@ -309,11 +309,11 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
         _harness.SignInWith([LayersPermissions.ManageLayers]);
 
         // Act
-        var refused = await _harness.Profiles.DeleteAsync(_harness.ProfileId);
-        var kept = await _harness.Store.FindAsync(_harness.ProfileId);
+        var refused = await _harness.Profiles.DeleteAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
+        var kept = await _harness.Store.FindAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
 
         _harness.SignInWith([LayersPermissions.ManageLayers, CommonPermissions.EditContent]);
-        var accepted = await _harness.Profiles.DeleteAsync(_harness.ProfileId);
+        var accepted = await _harness.Profiles.DeleteAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("you may not edit content of the type 'Notice'", Assert.Single(refused.Errors));
@@ -334,7 +334,7 @@ public sealed class ThemeWidgetsTests : IAsyncLifetime
 
         // Assert
         Assert.Empty(result.Errors);
-        Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content));
+        Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content));
         Assert.Null(await _harness.Widgets.GetTypeAsync(ThemeDesignHarness.WidgetType));
 
         _harness.ContentTypes[ThemeDesignHarness.WidgetType] = type;

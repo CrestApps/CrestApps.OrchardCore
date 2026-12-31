@@ -38,14 +38,14 @@ internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerB
     }
 
     /// <inheritdoc />
-    public override async Task ChangingAsync(ThemeProfileChangingContext context)
+    public override async Task ChangingAsync(ThemeProfileChangingContext context, CancellationToken cancellationToken = default)
     {
         foreach (var item in context.Changed.Where(item => !item.Hidden && ThemeProfileItemKinds.IsResource(item.Kind)))
         {
             Complete(item);
         }
 
-        var site = await _siteItems.GetAsync();
+        var site = await _siteItems.GetAsync(cancellationToken);
         var after = new ThemeDesignItemSet(site, context.After);
 
         context.Errors.AddRange(await CheckAsync(context.Changed, after));
@@ -66,7 +66,7 @@ internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerB
 
         // Also when something is only taken away, which the site's own templates may still ask for. A template visitors get
         // that fails already is no reason to keep an item in the profile.
-        var live = (await _store.GetPublishedAsync()).Content;
+        var live = (await _store.GetPublishedAsync(cancellationToken)).Content;
 
         context.Errors.AddRange(after
             .GetTemplatesBrokenSince([new ThemeDesignItemSet(site, context.Before), new ThemeDesignItemSet(site, live)], context.Changed, _resourceManager)
@@ -74,10 +74,10 @@ internal sealed class ThemeTemplateAndResourceHandler : ThemeProfileItemHandlerB
     }
 
     /// <inheritdoc />
-    public override async Task PublishingAsync(ThemeProfilePublishingContext context)
+    public override async Task PublishingAsync(ThemeProfilePublishingContext context, CancellationToken cancellationToken = default)
     {
         // What the site has of its own may have changed since the items were saved, so everything is checked again.
-        var site = await _siteItems.GetAsync();
+        var site = await _siteItems.GetAsync(cancellationToken);
         var after = new ThemeDesignItemSet(site, context.After);
 
         context.Errors.AddRange(await CheckAsync(context.After.Items, after));

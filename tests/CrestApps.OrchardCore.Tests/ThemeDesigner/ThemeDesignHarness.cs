@@ -28,6 +28,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Display;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Builders;
 using OrchardCore.ContentManagement.Metadata.Models;
@@ -286,10 +287,10 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
         var siteResourceService = new SiteResourceService(Resources, [], _httpContextAccessor, NullLogger<SiteResourceService>.Instance);
         var explorer = new Mock<IThemeShapeExplorer>();
 
-        explorer.Setup(service => service.GetActiveThemesAsync()).ReturnsAsync(new ActiveThemes { SiteThemeId = "SiteTheme", AdminThemeId = "AdminTheme" });
+        explorer.Setup(service => service.GetActiveThemesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemes { SiteThemeId = "SiteTheme", AdminThemeId = "AdminTheme" });
 
         // What the active theme and the modules draw pages with.
-        explorer.Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
+        explorer.Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => ((IReadOnlyList<ThemeShapeInfo>)
             [
                 .. ThemeTemplates.Select(name => new ThemeShapeInfo { ShapeType = name, BindingSource = $"Areas/SiteTheme/Views/{name}.liquid" }),
@@ -374,10 +375,10 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     {
         var source = new Mock<IStarterDesignSectionSource>();
 
-        source.Setup(service => service.ListTypesAsync()).ReturnsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Drink"] = "Drink", ["Gig"] = "Gig" });
-        source.Setup(service => service.ChooseAsync(It.IsAny<int>())).ReturnsAsync(() => [new ThemeStarterDesignSection { ContentType = "Drink" }]);
-        source.Setup(service => service.GetOrderAsync(It.IsAny<string>())).ReturnsAsync(ThemeStarterDesignSectionOrder.ListOrder);
-        source.Setup(service => service.ReadDatesAsync(It.IsAny<string>())).ReturnsAsync(new StarterDesignDates("Starts", false, 3, 0, 1));
+        source.Setup(service => service.ListTypesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Drink"] = "Drink", ["Gig"] = "Gig" });
+        source.Setup(service => service.ChooseAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(() => [new ThemeStarterDesignSection { ContentType = "Drink" }]);
+        source.Setup(service => service.GetOrderAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(ThemeStarterDesignSectionOrder.ListOrder);
+        source.Setup(service => service.ReadDatesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new StarterDesignDates("Starts", false, 3, 0, 1));
 
         return source;
     }
@@ -480,8 +481,8 @@ internal sealed class ThemeDesignHarness : IAsyncDisposable
     /// <summary>
     /// Makes the driver of the widget editor.
     /// </summary>
-    public ThemeWidgetItemDisplayDriver CreateWidgetDriver(IServiceProvider services)
-        => new(Widgets, Zones, Layers, Profiles, Mock.Of<IContentManager>(), new PermissionClaimsAuthorizationService(), _httpContextAccessor, services, Localizer<ThemeWidgetItemDisplayDriver>());
+    public ThemeWidgetItemDisplayDriver CreateWidgetDriver(IContentItemDisplayManager contentItemDisplayManager)
+        => new(Widgets, Zones, Layers, Profiles, Mock.Of<IContentManager>(), new PermissionClaimsAuthorizationService(), _httpContextAccessor, contentItemDisplayManager, Localizer<ThemeWidgetItemDisplayDriver>());
 
     /// <summary>
     /// Signs everyone out, as when a recipe runs.

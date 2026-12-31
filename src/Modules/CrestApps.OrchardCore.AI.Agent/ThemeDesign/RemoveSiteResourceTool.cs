@@ -53,7 +53,7 @@ public sealed class RemoveSiteResourceTool : ThemeDesignTool
 
         var kind = ThemeProfileItemKinds.Stylesheet;
 
-        return StarterDesignReview.FindRemovalProblem(arguments, await GetProfileManager(services).GetCurrentAsync(), kind, name)
+        return StarterDesignReview.FindRemovalProblem(arguments, await GetProfileManager(services).GetCurrentAsync(cancellationToken), kind, name)
             ?? await RemoveItemAsync(services, kind, name);
     }
 }

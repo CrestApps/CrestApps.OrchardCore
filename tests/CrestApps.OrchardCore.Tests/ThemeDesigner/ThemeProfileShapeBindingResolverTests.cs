@@ -142,7 +142,7 @@ public sealed class ThemeProfileShapeBindingResolverTests
     private static ThemeProfileShapeBindingResolver CreateResolver(ThemeProfileItem[] items, ShapeBinding[] themeBindings = null)
     {
         var context = new Mock<IThemeProfileContext>();
-        context.Setup(service => service.GetActiveAsync()).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent(items) });
+        context.Setup(service => service.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent(items) });
 
         var shapeTable = new ShapeTable(
             new Dictionary<string, ShapeDescriptor>(StringComparer.OrdinalIgnoreCase),

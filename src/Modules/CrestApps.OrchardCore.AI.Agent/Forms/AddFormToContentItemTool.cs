@@ -173,30 +173,9 @@ public sealed partial class AddFormToContentItemTool : AIFunction
         var stores = arguments.GetFirstValueOrDefault("storeMessages", true);
         var isDraft = arguments.GetFirstValueOrDefault("isDraft", true);
 
-        // These texts go into the workflow's Liquid, which must stay as this tool wrote it.
-        if (new[] { name, emailTo, thankYouMessage }.Concat(fields.Select(field => field.Label)).Any(HoldsLiquid))
+        if (FindTextProblem(name, fields, emailTo, thankYouMessage, thankYouPath, stores) is { } textProblem)
         {
-            return "Nothing was saved: the name, the labels, emailTo and thankYouMessage are plain text and can't hold {{ or {%.";
-        }
-
-        if (name.Any(character => character is '"' or '\\' || char.IsControl(character)))
-        {
-            return "Nothing was saved: the name of the form can't hold quotes or backslashes.";
-        }
-
-        if (thankYouPath is not null && !PathPattern().IsMatch(thankYouPath))
-        {
-            return "Nothing was saved: thankYouPath must be the path of a page on this site, such as /thank-you.";
-        }
-
-        if (emailTo is not null && !EmailPattern().IsMatch(emailTo))
-        {
-            return "Nothing was saved: emailTo must be one e-mail address.";
-        }
-
-        if (!stores && emailTo is null)
-        {
-            return "Nothing was saved: the messages would go nowhere. Keep storeMessages on, or give emailTo.";
+            return textProblem;
         }
 
         var activityLibrary = services.GetRequiredService<IActivityLibrary>();
@@ -270,22 +249,7 @@ public sealed partial class AddFormToContentItemTool : AIFunction
             return $"Nothing was added to the page: the workflow of the form could not be made. {reason}";
         }
 
-        var call = new AIFunctionArguments(new Dictionary<string, object>
-        {
-            ["contentItemId"] = contentItem.ContentItemId,
-            ["contentItem"] = BuildForm(name, fields, submitText, action, workflowTypeId),
-            ["isDraft"] = isDraft,
-        })
-        {
-            Services = services,
-        };
-
-        if (arguments.TryGetFirstString("part", out var part))
-        {
-            call["part"] = part;
-        }
-
-        var saved = (await new SaveNestedContentItemTool().InvokeAsync(call, cancellationToken))?.ToString();
+        var saved = await AddWidgetsAsync(arguments, contentItem, BuildForm(name, fields, submitText, action, workflowTypeId), isDraft, cancellationToken);
 
         if (saved?.StartsWith('{') != true)
         {
@@ -306,12 +270,7 @@ public sealed partial class AddFormToContentItemTool : AIFunction
             emailTo,
             previewPath = isDraft ? ContentItemPreviewLink.GetPath(contentItem.ContentItemId) : null,
             published = !isDraft,
-            notes = new[]
-            {
-                submissionType is null ? null : $"Each message is kept as a draft of the content type '{submissionType}', in the admin's content list. Visitors can't see them.",
-                emailTo is null ? null : "The e-mail is only sent when the site's e-mail settings work. sendTestEmail checks them.",
-                "Nothing stops spam yet. Tell the user that they can add a reCAPTCHA to the form with the feature OrchardCore.ReCaptcha and keys of their own.",
-            }.Where(note => note is not null),
+            notes = GetNotes(submissionType, emailTo),
         });
 
         // Without the form nothing starts the workflow or fills the content type, so neither stays.
@@ -329,6 +288,65 @@ public sealed partial class AddFormToContentItemTool : AIFunction
 
             await AgentToolSession.CommitAsync(services, cancellationToken);
         }
+    }
+
+    private static string FindTextProblem(string name, List<FormFieldDefinition> fields, string emailTo, string thankYouMessage, string thankYouPath, bool stores)
+    {
+        // These texts go into the workflow's Liquid, which must stay as this tool wrote it.
+        if (new[] { name, emailTo, thankYouMessage }.Concat(fields.Select(field => field.Label)).Any(HoldsLiquid))
+        {
+            return "Nothing was saved: the name, the labels, emailTo and thankYouMessage are plain text and can't hold {{ or {%.";
+        }
+
+        if (name.Any(character => character is '"' or '\\' || char.IsControl(character)))
+        {
+            return "Nothing was saved: the name of the form can't hold quotes or backslashes.";
+        }
+
+        if (thankYouPath is not null && !PathPattern().IsMatch(thankYouPath))
+        {
+            return "Nothing was saved: thankYouPath must be the path of a page on this site, such as /thank-you.";
+        }
+
+        if (emailTo is not null && !EmailPattern().IsMatch(emailTo))
+        {
+            return "Nothing was saved: emailTo must be one e-mail address.";
+        }
+
+        if (!stores && emailTo is null)
+        {
+            return "Nothing was saved: the messages would go nowhere. Keep storeMessages on, or give emailTo.";
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<string> GetNotes(string submissionType, string emailTo)
+        => new[]
+        {
+            submissionType is null ? null : $"Each message is kept as a draft of the content type '{submissionType}', in the admin's content list. Visitors can't see them.",
+            emailTo is null ? null : "The e-mail is only sent when the site's e-mail settings work. sendTestEmail checks them.",
+            "Nothing stops spam yet. Tell the user that they can add a reCAPTCHA to the form with the feature OrchardCore.ReCaptcha and keys of their own.",
+        }.Where(note => note is not null);
+
+    private static async Task<string> AddWidgetsAsync(AIFunctionArguments arguments, ContentItem contentItem, JsonObject form, bool isDraft, CancellationToken cancellationToken)
+    {
+        var call = new AIFunctionArguments(new Dictionary<string, object>
+        {
+            ["contentItemId"] = contentItem.ContentItemId,
+            ["contentItem"] = form,
+            ["isDraft"] = isDraft,
+        })
+        {
+            Services = arguments.Services,
+        };
+
+        if (arguments.TryGetFirstString("part", out var part))
+        {
+            call["part"] = part;
+        }
+
+        return (await new SaveNestedContentItemTool().InvokeAsync(call, cancellationToken))?.ToString();
     }
 
     // An existing content type is only used when it keeps these very messages already, such as after the form was removed and

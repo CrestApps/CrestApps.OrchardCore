@@ -42,19 +42,19 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<ThemeProfileItemSource>> ListSourcesAsync()
+    public Task<IReadOnlyList<ThemeProfileItemSource>> ListSourcesAsync(CancellationToken cancellationToken = default)
         => _access.ListSourcesAsync();
 
     /// <inheritdoc />
-    public Task<bool> CanManageAsync(string kind)
+    public Task<bool> CanManageAsync(string kind, CancellationToken cancellationToken = default)
         => _access.CanManageAsync(kind);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeProfileItemRow>> ListAsync(string profileId, string search = null, string kind = null, ThemeProfileItemShow show = ThemeProfileItemShow.All)
+    public async Task<IReadOnlyList<ThemeProfileItemRow>> ListAsync(string profileId, string search = null, string kind = null, ThemeProfileItemShow show = ThemeProfileItemShow.All, CancellationToken cancellationToken = default)
     {
         // Without a profile, only what the site has of its own is listed.
         if (!await _access.CanDesignAsync() ||
-            (string.IsNullOrEmpty(profileId) ? new ThemeProfile() : await _store.FindAsync(profileId)) is not { } profile)
+            (string.IsNullOrEmpty(profileId) ? new ThemeProfile() : await _store.FindAsync(profileId, cancellationToken)) is not { } profile)
         {
             return [];
         }
@@ -62,13 +62,13 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
         search = search?.Trim();
 
         var content = new ThemeProfileContent(profile.Items);
-        var site = await _siteItems.GetAsync();
+        var site = await _siteItems.GetAsync(cancellationToken);
         var published = await GetLastPublishedAsync(profile);
-        var themes = await _shapeExplorer.GetActiveThemesAsync();
+        var themes = await _shapeExplorer.GetActiveThemesAsync(cancellationToken);
         var manageable = (await _access.ListSourcesAsync()).Select(source => source.Name).ToHashSet(StringComparer.Ordinal);
         var changesMissing = await _access.CanChangeItemsOfMissingFeaturesAsync();
         var all = show == ThemeProfileItemShow.TakenOut
-            ? (await _store.ListTakenOutAsync(profile)).Select(version => CreateRow(version.Item, isInProfile: false, isOnSite: false))
+            ? (await _store.ListTakenOutAsync(profile, cancellationToken)).Select(version => CreateRow(version.Item, isInProfile: false, isOnSite: false))
             : content.Items
                 .Select(item => CreateRow(item, isInProfile: true, isOnSite: site.Find(item.Kind, item.Name) is not null))
                 .Concat(site.Items
@@ -92,7 +92,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
 
         foreach (var handler in _handlers)
         {
-            await handler.ListingAsync(listing);
+            await handler.ListingAsync(listing, cancellationToken);
         }
 
         return rows
@@ -118,21 +118,40 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<int> CountSiteItemsAsync()
-        => await _access.CanDesignAsync() ? (await _siteItems.GetAsync()).Items.Count : 0;
+    public async Task<ThemeListPage<ThemeProfileItemRow>> ListPageAsync(string profileId, string search, string kind, ThemeProfileItemShow show, int page, int pageSize, CancellationToken cancellationToken = default)
+    {
+        var rows = await ListAsync(profileId, search, kind, show, cancellationToken);
+
+        // Taking out the last item of the last page leaves that page empty.
+        var last = Math.Max(1, (rows.Count + pageSize - 1) / pageSize);
+
+        return new ThemeListPage<ThemeProfileItemRow>(rows.Skip((Math.Clamp(page, 1, last) - 1) * pageSize).Take(pageSize).ToArray(), rows.Count);
+    }
 
     /// <inheritdoc />
-    public async Task<ThemeProfileItem> GetAsync(string profileId, string itemId)
+    public async Task<IReadOnlyList<ThemeProfileItemRow>> GetRowsAsync(string profileId, IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)
+    {
+        var wanted = keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return (await ListAsync(profileId, cancellationToken: cancellationToken)).Where(row => wanted.Contains(row.Key)).ToArray();
+    }
+
+    /// <inheritdoc />
+    public async Task<int> CountSiteItemsAsync(CancellationToken cancellationToken = default)
+        => await _access.CanDesignAsync() ? (await _siteItems.GetAsync(cancellationToken)).Items.Count : 0;
+
+    /// <inheritdoc />
+    public async Task<ThemeProfileItem> GetAsync(string profileId, string itemId, CancellationToken cancellationToken = default)
         => (await FindAsync(profileId, itemId)).Item is { } item && await _access.CanManageAsync(item.Kind)
             ? item.Clone()
             : null;
 
     /// <inheritdoc />
-    public async Task<ThemeProfileItem> GetSiteItemAsync(string kind, string name)
-        => await _access.CanManageAsync(kind) ? (await _siteItems.GetAsync()).Find(kind, name)?.Clone() : null;
+    public async Task<ThemeProfileItem> GetSiteItemAsync(string kind, string name, CancellationToken cancellationToken = default)
+        => await _access.CanManageAsync(kind) ? (await _siteItems.GetAsync(cancellationToken)).Find(kind, name)?.Clone() : null;
 
     /// <inheritdoc />
-    public async Task<ThemeProfileItem> GetPublishedAsync(string profileId, string itemId)
+    public async Task<ThemeProfileItem> GetPublishedAsync(string profileId, string itemId, CancellationToken cancellationToken = default)
         => await FindAsync(profileId, itemId) is { Item: { } current } found &&
             await GetLastPublishedAsync(found.Profile) is { } published &&
             FindPublished(found.Profile, current, published) is { } item &&
@@ -141,7 +160,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
                 : null;
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> SaveAsync(string profileId, ThemeProfileItem item, string revision = null)
+    public async Task<ThemeDesignResult> SaveAsync(string profileId, ThemeProfileItem item, string revision = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
 
@@ -150,7 +169,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
             return ThemeDesignResult.Failed(refusal);
         }
 
-        if (await _store.FindAsync(profileId) is not { } profile)
+        if (await _store.FindAsync(profileId, cancellationToken) is not { } profile)
         {
             return ProfileNotFound();
         }
@@ -168,7 +187,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RemoveAsync(string profileId, string itemId)
+    public async Task<ThemeDesignResult> RemoveAsync(string profileId, string itemId, CancellationToken cancellationToken = default)
     {
         var (profile, item) = await FindAsync(profileId, itemId);
 
@@ -178,7 +197,7 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RevertAsync(string profileId, string itemId)
+    public async Task<ThemeDesignResult> RevertAsync(string profileId, string itemId, CancellationToken cancellationToken = default)
     {
         var (profile, item) = await FindAsync(profileId, itemId);
 
@@ -198,9 +217,9 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RevertAllAsync(string profileId)
+    public async Task<ThemeDesignResult> RevertAllAsync(string profileId, CancellationToken cancellationToken = default)
     {
-        if (await _store.FindAsync(profileId) is not { } profile)
+        if (await _store.FindAsync(profileId, cancellationToken) is not { } profile)
         {
             return ProfileNotFound();
         }
@@ -211,19 +230,19 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> CopyFromSiteAsync(string profileId, string kind, string name)
+    public async Task<ThemeDesignResult> CopyFromSiteAsync(string profileId, string kind, string name, CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync(kind) is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        if (await _store.FindAsync(profileId) is not { } profile)
+        if (await _store.FindAsync(profileId, cancellationToken) is not { } profile)
         {
             return ProfileNotFound();
         }
 
-        if ((await _siteItems.GetAsync()).Find(kind, name)?.Clone() is not { } copy)
+        if ((await _siteItems.GetAsync(cancellationToken)).Find(kind, name)?.Clone() is not { } copy)
         {
             return ThemeDesignResult.Failed(S["The site has no '{0}' of its own.", name]);
         }
@@ -241,19 +260,19 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> HideAsync(string profileId, string kind, string name)
+    public async Task<ThemeDesignResult> HideAsync(string profileId, string kind, string name, CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync(kind) is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        if (await _store.FindAsync(profileId) is not { } profile)
+        if (await _store.FindAsync(profileId, cancellationToken) is not { } profile)
         {
             return ProfileNotFound();
         }
 
-        if ((await _siteItems.GetAsync()).Find(kind, name) is not { } siteItem)
+        if ((await _siteItems.GetAsync(cancellationToken)).Find(kind, name) is not { } siteItem)
         {
             return ThemeDesignResult.Failed(S["The site has no '{0}' of its own.", name]);
         }
@@ -274,14 +293,14 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RemoveFromSiteAsync(string kind, string name)
+    public async Task<ThemeDesignResult> RemoveFromSiteAsync(string kind, string name, CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync(kind) is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        var site = await _siteItems.GetAsync();
+        var site = await _siteItems.GetAsync(cancellationToken);
 
         if (site.Find(kind, name) is not { } item)
         {
@@ -290,9 +309,9 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
 
         // It must not break the site as it is shown now, nor any profile that would be shown later.
         var remaining = new ThemeProfileContent(site.Items.Where(other => other != item));
-        var profiles = (await _store.ListAsync()).Select(profile => new ThemeProfileContent(profile.Items));
+        var profiles = (await _store.ListAsync(cancellationToken)).Select(profile => new ThemeProfileContent(profile.Items));
         var errors = profiles
-            .Append((await _store.GetPublishedAsync()).Content)
+            .Append((await _store.GetPublishedAsync(cancellationToken)).Content)
             .Append(ThemeProfileContent.Empty)
             .SelectMany(profile => new ThemeDesignItemSet(remaining, profile).GetTemplatesBrokenSince([new ThemeDesignItemSet(site, profile)], [], _resourceManager))
             .Select(_checks.Describe)
@@ -304,13 +323,13 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
             return ThemeDesignResult.Failed(errors);
         }
 
-        await _siteItems.RemoveAsync(item);
+        await _siteItems.RemoveAsync(item, cancellationToken);
 
         return ThemeDesignResult.Success();
     }
 
     /// <inheritdoc />
-    public async Task<ThemeVersionPage<ThemeProfileItemVersionSummary>> ListVersionsAsync(string profileId, string itemId, int skip, int take)
+    public async Task<ThemeVersionPage<ThemeProfileItemVersionSummary>> ListVersionsAsync(string profileId, string itemId, int skip, int take, CancellationToken cancellationToken = default)
     {
         var (profile, item) = await FindAsync(profileId, itemId);
 
@@ -319,10 +338,10 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
             return null;
         }
 
-        var (versions, total) = await _store.ListItemVersionsAsync(profileId, itemId, skip, take);
+        var (versions, total) = await _store.ListItemVersionsAsync(profileId, itemId, skip, take, cancellationToken);
 
         // An item that was taken out of the profile keeps its history, so it can be taken back.
-        var kind = item?.Kind ?? (versions.Count > 0 ? (await _store.FindItemVersionAsync(versions[0].VersionId))?.Item.Kind : null);
+        var kind = item?.Kind ?? (versions.Count > 0 ? (await _store.FindItemVersionAsync(versions[0].VersionId, cancellationToken))?.Item.Kind : null);
 
         if (!await _access.CanManageAsync(kind))
         {
@@ -350,20 +369,20 @@ internal sealed class ThemeProfileItemManager : IThemeProfileItemManager
     }
 
     /// <inheritdoc />
-    public async Task<ThemeProfileItemVersion> GetVersionAsync(string versionId)
-        => await _store.FindItemVersionAsync(versionId) is { } version && await _access.CanManageAsync(version.Item.Kind)
+    public async Task<ThemeProfileItemVersion> GetVersionAsync(string versionId, CancellationToken cancellationToken = default)
+        => await _store.FindItemVersionAsync(versionId, cancellationToken) is { } version && await _access.CanManageAsync(version.Item.Kind)
             ? version
             : null;
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RollBackAsync(string versionId)
+    public async Task<ThemeDesignResult> RollBackAsync(string versionId, CancellationToken cancellationToken = default)
     {
-        if (await _store.FindItemVersionAsync(versionId) is not { } version)
+        if (await _store.FindItemVersionAsync(versionId, cancellationToken) is not { } version)
         {
             return ThemeDesignResult.Failed(S["There is no such version."]);
         }
 
-        return await _store.FindAsync(version.ProfileId) is { } profile
+        return await _store.FindAsync(version.ProfileId, cancellationToken) is { } profile
             ? await _editor.PutBackAsync(profile, version.Item, ThemeProfileItemVersionSource.RolledBack)
             : ProfileNotFound();
     }

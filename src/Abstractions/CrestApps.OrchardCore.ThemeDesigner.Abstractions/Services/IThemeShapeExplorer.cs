@@ -11,7 +11,8 @@ public interface IThemeShapeExplorer
     /// <summary>
     /// Gets the front-end and admin themes.
     /// </summary>
-    Task<ActiveThemes> GetActiveThemesAsync();
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ActiveThemes> GetActiveThemesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the shapes the active theme of a side of the site can render, matching <paramref name="search"/>.
@@ -20,8 +21,9 @@ public interface IThemeShapeExplorer
     /// <param name="search">Text the shape type or its source must contain, or <see langword="null"/> for all.</param>
     /// <param name="skip">How many shapes to leave out, from the start of the alphabet.</param>
     /// <param name="take">The most shapes to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The shapes, and how many matched in all.</returns>
-    Task<(IReadOnlyList<ThemeShapeInfo> Shapes, int Total)> ListShapesAsync(ThemeDesignScope scope, string search, int skip, int take);
+    Task<(IReadOnlyList<ThemeShapeInfo> Shapes, int Total)> ListShapesAsync(ThemeDesignScope scope, string search, int skip, int take, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the template the active theme renders a shape with, or <see langword="null"/> when the shape is unknown. When
@@ -30,5 +32,6 @@ public interface IThemeShapeExplorer
     /// </summary>
     /// <param name="scope">The side of the site.</param>
     /// <param name="shapeType">The shape type or alternate.</param>
-    Task<ThemeShapeSource> GetShapeSourceAsync(ThemeDesignScope scope, string shapeType);
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ThemeShapeSource> GetShapeSourceAsync(ThemeDesignScope scope, string shapeType, CancellationToken cancellationToken = default);
 }

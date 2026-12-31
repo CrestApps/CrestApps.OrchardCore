@@ -6,10 +6,10 @@
 
 <zone Name="Title">
     <breadcrumb name="AppearanceAndStylingStarterDesign" title="@title">
-        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerConstants.Features.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
+        <breadcrumb-item id="AppearanceAndStyling" action="Index" controller="ThemeDesigner" area="@ThemeDesignerFeatures.ThemeDesigner">@T["Appearance and styling"]</breadcrumb-item>
         @if (Model.Profile is not null)
         {
-            <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerConstants.Features.ThemeDesigner" route-profileId="@Model.Profile.ProfileId">@Model.Profile.Name</breadcrumb-item>
+            <breadcrumb-item id="AppearanceAndStylingProfile" action="Index" controller="ThemeProfileItems" area="@ThemeDesignerFeatures.ThemeDesigner" route-profileId="@Model.Profile.ProfileId">@Model.Profile.Name</breadcrumb-item>
         }
     </breadcrumb>
 </zone>

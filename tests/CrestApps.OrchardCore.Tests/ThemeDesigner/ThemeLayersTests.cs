@@ -36,12 +36,12 @@ public sealed class ThemeLayersTests : IAsyncLifetime
             layer.LayerRule.Conditions.Add(new ThemeDesignHarness.PageCondition { Path = "/about" });
 
             return true;
-        });
+        }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
         Assert.Equal(2, (await _harness.Layers.GetRulesAsync())[ThemeDesignHarness.LayerName].Conditions.Count);
-        Assert.Empty((await _harness.Publisher.GetPlanAsync(_harness.ProfileId)).Changes);
+        Assert.Empty((await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).Changes);
     }
 
     [Theory]
@@ -53,7 +53,7 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         await _harness.AddLayerAsync();
 
         // Act
-        var result = await _harness.Layers.AddAsync(name, null);
+        var result = await _harness.Layers.AddAsync(name, null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains(error, Assert.Single(result.Errors));
@@ -70,8 +70,8 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         SetStoredConditions(new JsonObject { ["$type"] = _group, ["Conditions"] = new JsonArray(new JsonObject { ["$type"] = _page, ["Path"] = "/" }) });
 
         // Act
-        var opened = GetIds((await _harness.Layers.FindToEditAsync(ThemeDesignHarness.LayerName)).Rule);
-        var stored = GetIds((await _harness.Layers.FindAsync(ThemeDesignHarness.LayerName)).Rule);
+        var opened = GetIds((await _harness.Layers.FindToEditAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken)).Rule);
+        var stored = GetIds((await _harness.Layers.FindAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken)).Rule);
 
         // Assert
         Assert.Equal(3, opened.Where(id => !string.IsNullOrEmpty(id)).Distinct().Count());
@@ -110,8 +110,8 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         _harness.SiteWidgets.Add(new() { Zone = "Footer", Layer = ThemeDesignHarness.LayerName });
 
         // Act
-        var layer = await _harness.Layers.FindAsync(ThemeDesignHarness.LayerName);
-        var refused = await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName);
+        var layer = await _harness.Layers.FindAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken);
+        var refused = await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(
@@ -123,15 +123,15 @@ public sealed class ThemeLayersTests : IAsyncLifetime
 
         // Act: free it.
         _harness.SiteWidgets.Clear();
-        Assert.Empty((await _harness.Items.RemoveAsync(holiday, greeting)).Errors);
+        Assert.Empty((await _harness.Items.RemoveAsync(holiday, greeting, TestContext.Current.CancellationToken)).Errors);
         await _harness.CommitAsync();
-        Assert.Contains(": Standard.", Assert.Single((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName)).Errors));
+        Assert.Contains(": Standard.", Assert.Single((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken)).Errors));
         Assert.Empty((await _harness.PublishAsync()).Errors);
 
         // Assert
-        Assert.Empty((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName)).Errors);
+        Assert.Empty((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken)).Errors);
         Assert.Equal(["Home page"], await _harness.Layers.GetNamesAsync());
-        Assert.Null(await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName));
+        Assert.Null(await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken));
     }
 
     /// <summary>
@@ -152,7 +152,7 @@ public sealed class ThemeLayersTests : IAsyncLifetime
 
         // Act
         var layers = await _harness.Layers.ListAsync();
-        var refused = await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName);
+        var refused = await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken);
 
         // Assert: a widget whose draft is in the same layer counts once.
         Assert.Equal([(ThemeDesignHarness.LayerName, 1), ("Home page", 1), ("Members", 1)], layers.Select(layer => (layer.Name, layer.SiteWidgetCount)));
@@ -175,18 +175,18 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         await _harness.SaveAsync(_harness.CreateWidget("Hours", layer: "EVERY PAGE"));
         await _harness.SaveAsync(_harness.CreateWidget("Welcome", layer: "Home page"));
         var whole = await _harness.PublishAsync();
-        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1)).Versions[0].VersionId;
+        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1, TestContext.Current.CancellationToken)).Versions[0].VersionId;
         await _harness.SiteLayers.UpdateAsync(new LayersDocument { Layers = [.. (await _harness.SiteLayers.GetLayersAsync()).Layers.Where(layer => layer.Name == "Home page")] });
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
 
         // Act
-        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         var published = await _harness.PublishAsync();
-        var restored = await _harness.Publisher.RestoreAsync(first, publish: false);
+        var restored = await _harness.Publisher.RestoreAsync(first, publish: false, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
-        var restoredAndPublished = await _harness.Publisher.RestoreAsync(first, publish: true);
+        var restoredAndPublished = await _harness.Publisher.RestoreAsync(first, publish: true, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
-        var restoredAgain = await _harness.Publisher.RestoreAsync(first, publish: true);
+        var restoredAgain = await _harness.Publisher.RestoreAsync(first, publish: true, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(whole.Warnings);
@@ -224,16 +224,16 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         inAnotherZone.ItemId = banner.ItemId;
         var saved = await _harness.SaveAsync(inAnotherZone);
         var published = await _harness.PublishAsync();
-        var itemVersions = await _harness.Items.ListVersionsAsync(_harness.ProfileId, banner.ItemId, 0, 10);
-        var rolledBack = await _harness.Items.RollBackAsync(itemVersions.Versions[^1].VersionId);
+        var itemVersions = await _harness.Items.ListVersionsAsync(_harness.ProfileId, banner.ItemId, 0, 10, TestContext.Current.CancellationToken);
+        var rolledBack = await _harness.Items.RollBackAsync(itemVersions.Versions[^1].VersionId, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
-        var versions = await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10);
-        var restored = await _harness.Publisher.RestoreAsync(versions.Versions[^1].VersionId, publish: true);
+        var versions = await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken);
+        var restored = await _harness.Publisher.RestoreAsync(versions.Versions[^1].VersionId, publish: true, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
         Assert.Empty(saved.Errors.Concat(published.Errors).Concat(rolledBack.Errors).Concat(restored.Errors));
-        Assert.Equal(ThemeDesignHarness.LayerName, Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync()).Content)).Widget.Layer);
+        Assert.Equal(ThemeDesignHarness.LayerName, Assert.Single(_harness.Widgets.List((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content)).Widget.Layer);
         Assert.False(await _harness.Layers.ExistsAsync(ThemeDesignHarness.LayerName));
         Assert.Empty(await _harness.Layers.GetRulesAsync());
     }
@@ -249,19 +249,19 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         var before = _harness.SiteLayers.Stored;
 
         // Act
-        var added = await _harness.Layers.AddAsync("Home page", null);
-        var changed = await _harness.Layers.ChangeAsync(ThemeDesignHarness.LayerName, _ => true);
+        var added = await _harness.Layers.AddAsync("Home page", null, TestContext.Current.CancellationToken);
+        var changed = await _harness.Layers.ChangeAsync(ThemeDesignHarness.LayerName, _ => true, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("would lose its settings", Assert.Single(added.Errors));
         Assert.Contains("would lose its settings", Assert.Single(changed.Errors));
         Assert.Equal(before, _harness.SiteLayers.Stored);
-        Assert.Null((await _harness.Layers.FindToEditAsync(ThemeDesignHarness.LayerName)).Rule);
+        Assert.Null((await _harness.Layers.FindToEditAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken)).Rule);
         Assert.Empty(await _harness.Layers.GetRulesAsync());
 
         // The way out, when nobody needs it.
-        Assert.Empty((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName)).Errors);
-        Assert.Empty((await _harness.Layers.AddAsync("Home page", null)).Errors);
+        Assert.Empty((await _harness.Layers.DeleteAsync(ThemeDesignHarness.LayerName, TestContext.Current.CancellationToken)).Errors);
+        Assert.Empty((await _harness.Layers.AddAsync("Home page", null, TestContext.Current.CancellationToken)).Errors);
     }
 
     [Fact]
@@ -271,10 +271,10 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         await _harness.AddLayerAsync();
         Assert.Empty((await _harness.SaveTemplateAsync("Layout", ThemeDesignHarness.CompleteLayout.Replace("{% render_body %}", "{% render_section \"Aside\" %}{% render_body %}", StringComparison.Ordinal))).Errors);
         Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Banner", "Attic"))).Errors);
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", " Header ", "Footer"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", " Header ", "Footer"], TestContext.Current.CancellationToken));
 
         // Act
-        var zones = await _harness.Zones.ListAsync((await _harness.GetContentAsync()).Items);
+        var zones = await _harness.Zones.GetZonesAsync((await _harness.GetContentAsync()).Items);
 
         // Assert
         Assert.Equal(["Header", "Footer", "Aside", "Content", "Attic"], zones.Names);
@@ -297,18 +297,18 @@ public sealed class ThemeLayersTests : IAsyncLifetime
         var holiday = await _harness.CreateProfileAsync("Holiday");
         Assert.Empty((await _harness.SaveAsync(_harness.CreateWidget("Saved", "Aside"), holiday)).Errors);
         _harness.SiteWidgets.Add(new() { Zone = "Banner" });
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer", "Aside", "Banner", "Unused"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer", "Aside", "Banner", "Unused"], TestContext.Current.CancellationToken));
 
         // Act
-        var errors = await _harness.Zones.SaveSiteListAsync(["Header"]);
+        var errors = await _harness.Zones.SaveSiteListAsync(["Header"], TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(3, errors.Count);
         Assert.Contains(errors, error => error.StartsWith("'Footer' has to stay", StringComparison.Ordinal) && error.Contains("Standard", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.StartsWith("'Aside' has to stay", StringComparison.Ordinal) && error.Contains("Holiday", StringComparison.Ordinal));
         Assert.Contains(errors, error => error.StartsWith("'Banner' has to stay", StringComparison.Ordinal) && error.Contains("site's own widgets", StringComparison.Ordinal));
-        Assert.Equal(5, (await _harness.Zones.GetSiteListAsync()).Count);
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer", "Aside", "Banner"]));
+        Assert.Equal(5, (await _harness.Zones.GetSiteListAsync(TestContext.Current.CancellationToken)).Count);
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["Header", "Footer", "Aside", "Banner"], TestContext.Current.CancellationToken));
     }
 
     private static string GetTypeName(Type type)
@@ -324,4 +324,20 @@ public sealed class ThemeLayersTests : IAsyncLifetime
                 [nameof(Layer.LayerRule)] = new JsonObject { ["Conditions"] = new JsonArray(conditions) },
             }),
         }.ToJsonString();
+
+    [Fact]
+    public async Task ListPageAsync_GivesOnePageOfWhatTheSearchFinds_AndCountsAll()
+    {
+        // Arrange
+        await _harness.AddLayerAsync("Members 1");
+        await _harness.AddLayerAsync("Members 2");
+        await _harness.AddLayerAsync("Always");
+
+        // Act
+        var page = await _harness.Layers.ListPageAsync("members", 1, 5, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal("Members 2", Assert.Single(page.Entries).Name);
+    }
 }

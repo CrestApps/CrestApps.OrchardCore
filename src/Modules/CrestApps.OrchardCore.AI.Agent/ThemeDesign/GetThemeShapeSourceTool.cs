@@ -64,7 +64,7 @@ public sealed class GetThemeShapeSourceTool : ThemeDesignTool
             return "The shapeType argument is required.";
         }
 
-        var source = await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, shapeType);
+        var source = await services.GetRequiredService<IThemeShapeExplorer>().GetShapeSourceAsync(scope, shapeType, cancellationToken);
 
         if (source is null)
         {

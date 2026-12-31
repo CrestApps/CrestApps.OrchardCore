@@ -86,8 +86,8 @@ public sealed class ThemeProfileItemsController : Controller
         kind = string.IsNullOrEmpty(kind) ? null : kind;
 
         var sources = await _itemManager.ListSourcesAsync();
-        var rows = await _itemManager.ListAsync(profileId, search, kind, show);
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var rows = await _itemManager.ListPageAsync(profileId, search, kind, show, pager.Page, pager.PageSize);
         var routeData = new RouteData();
 
         routeData.Values.TryAdd(nameof(profileId), profileId);
@@ -108,15 +108,15 @@ public sealed class ThemeProfileItemsController : Controller
         }
 
         // Taking out the last item of the last page leaves that page empty.
-        if (rows.Count > 0 && pager.GetStartIndex() >= rows.Count)
+        if (rows.TotalCount > 0 && pager.GetStartIndex() >= rows.TotalCount)
         {
-            pager.Page = (rows.Count - 1) / pager.PageSize + 1;
+            pager.Page = (rows.TotalCount - 1) / pager.PageSize + 1;
         }
 
         // An edited or taken out item leads back to the list as it was filtered.
         var returnUrl = Request.QueryString.HasValue ? Request.PathBase + Request.Path + Request.QueryString : null;
 
-        foreach (var row in rows)
+        foreach (var row in rows.Entries)
         {
             row.ReturnUrl = returnUrl;
         }
@@ -134,12 +134,12 @@ public sealed class ThemeProfileItemsController : Controller
             Kind = kind,
             Show = show,
             Sources = sources,
-            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.ListAsync() : [],
+            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.GetDesignsAsync() : [],
             AppliedDesignName = (await _profileManager.GetAsync(profileId))?.StarterDesign?.Name,
             List = new AdminListContext<ThemeProfileItemRow>
             {
-                Source = rows.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
-                Pager = await shapeFactory.PagerAsync(pager, rows.Count, routeData),
+                Source = rows.Entries,
+                Pager = await shapeFactory.PagerAsync(pager, rows.TotalCount, routeData),
                 ToolbarActions = await shapeFactory.CreateAsync("ThemeProfileItemsFilters", Arguments.From(new { Sources = sources, Kind = kind, Show = show })),
 
                 // Nothing can be done to several items the profile doesn't have any more, so they can't be selected either.
@@ -165,12 +165,9 @@ public sealed class ThemeProfileItemsController : Controller
             return Forbid();
         }
 
-        var keys = (itemIds ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
         // Taking out: templates first, because a stylesheet or script can only go once no template asks for it. Adding:
         // the other way around, for the same reason.
-        var rows = (await _itemManager.ListAsync(profileId))
-            .Where(row => keys.Contains(row.Key))
+        var rows = (await _itemManager.GetRowsAsync(profileId, itemIds ?? []))
             .OrderBy(row => ThemeProfileItemKinds.IsTemplate(row.Item.Kind) == (bulkAction == ThemeProfileItemsBulkAction.Copy))
             .ToArray();
         var changed = 0;
@@ -250,8 +247,8 @@ public sealed class ThemeProfileItemsController : Controller
         var chosen = places.FirstOrDefault(candidate => string.Equals(candidate.Value, place, StringComparison.OrdinalIgnoreCase));
         place = (chosen ?? (places.Count > 0 ? places[0] : null))?.Value;
 
-        var files = await _fileTemplates.ListAsync(profileId, scope.Value, place, search, show);
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var files = await _fileTemplates.ListPageAsync(profileId, scope.Value, place, search, show, pager.GetStartIndex(), pager.PageSize);
         var routeData = new RouteData();
 
         routeData.Values.TryAdd(nameof(profileId), profileId);
@@ -274,8 +271,8 @@ public sealed class ThemeProfileItemsController : Controller
             Search = search,
             List = new AdminListContext<ThemeFileTemplate>
             {
-                Source = files.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
-                Pager = await shapeFactory.PagerAsync(pager, files.Count, routeData),
+                Source = files.Entries,
+                Pager = await shapeFactory.PagerAsync(pager, files.TotalCount, routeData),
                 ToolbarActions = await shapeFactory.CreateAsync("ThemeFileTemplatesFilters", Arguments.From(new { Scopes = scopes, Scope = scope.Value, Places = places, Place = place, Show = show })),
             },
         });
@@ -491,8 +488,7 @@ public sealed class ThemeProfileItemsController : Controller
             Profile = prepared.Profile,
             Source = prepared.Source,
             Item = item,
-            ProfileItem = (await _itemManager.ListAsync(profileId, kind: item.Kind, show: ThemeProfileItemShow.Profile))
-                .FirstOrDefault(row => string.Equals(row.Item.Name, item.Name, StringComparison.OrdinalIgnoreCase))?.Item,
+            ProfileItem = new ThemeProfileContent((await _profileManager.GetAsync(profileId))?.Items ?? []).Find(item.Kind, item.Name),
         });
     }
 

@@ -24,7 +24,7 @@ internal static class ShippedDesigns
         environment.SetupGet(value => value.ContentRootFileProvider).Returns(files ?? new ModuleFiles(FindModules()));
 
         return new StarterDesignFolderProvider(
-            Options.Create(new ThemeStarterDesignOptions().AddFolder(ThemeDesignerConstants.Features.ThemeDesigner)),
+            Options.Create(new ThemeStarterDesignOptions().AddFolder(ThemeDesignerFeatures.ThemeDesigner)),
             environment.Object,
             NullLogger<StarterDesignFolderProvider>.Instance,
             Localizer());

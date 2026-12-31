@@ -25,12 +25,12 @@ public sealed class ThemeProfileStoreTests
         var store = CreateStore(states: committed);
 
         // Act
-        await store.SetStateAsync(UserId, "holiday", "holiday");
-        var changed = await store.GetStateAsync(UserId);
+        await store.SetStateAsync(UserId, "holiday", "holiday", TestContext.Current.CancellationToken);
+        var changed = await store.GetStateAsync(UserId, TestContext.Current.CancellationToken);
 
         // Going back to what is committed is a change too.
-        await store.SetStateAsync(UserId, "standard", null);
-        var changedBack = await store.GetStateAsync(UserId);
+        await store.SetStateAsync(UserId, "standard", null, TestContext.Current.CancellationToken);
+        var changedBack = await store.GetStateAsync(UserId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("holiday", changed.CurrentProfileId);
@@ -48,14 +48,14 @@ public sealed class ThemeProfileStoreTests
         version.Items.Add(new ThemeProfileItem { ItemId = "item-1", Kind = ThemeProfileItemKinds.SiteTemplate, Name = "Menu", Content = "<ul></ul>" });
 
         // Act
-        await store.SetPublishedAsync(new ThemeProfile { ProfileId = "standard", Name = "Standard" }, version);
-        var published = await store.GetPublishedAsync();
+        await store.SetPublishedAsync(new ThemeProfile { ProfileId = "standard", Name = "Standard" }, version, TestContext.Current.CancellationToken);
+        var published = await store.GetPublishedAsync(TestContext.Current.CancellationToken);
         var publishedId = published.ProfileId;
         var content = published.Content;
-        await store.RenamePublishedAsync("Everyday");
-        var renamed = (await store.GetPublishedAsync()).ProfileName;
-        await store.SetPublishedAsync(null, null);
-        var unpublished = await store.GetPublishedAsync();
+        await store.RenamePublishedAsync("Everyday", TestContext.Current.CancellationToken);
+        var renamed = (await store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileName;
+        await store.SetPublishedAsync(null, null, TestContext.Current.CancellationToken);
+        var unpublished = await store.GetPublishedAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("standard", publishedId);

@@ -1,16 +1,13 @@
-using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.SiteResources;
 using CrestApps.OrchardCore.SiteResources.Services;
-using CrestApps.OrchardCore.ThemeDesigner.Deployments;
 using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using CrestApps.OrchardCore.ThemeDesigner.Endpoints;
 using CrestApps.OrchardCore.ThemeDesigner.Filters;
 using CrestApps.OrchardCore.ThemeDesigner.Indexes;
-using CrestApps.OrchardCore.ThemeDesigner.Liquid;
 using CrestApps.OrchardCore.ThemeDesigner.Migrations;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
 using CrestApps.OrchardCore.ThemeDesigner.Navigation;
-using CrestApps.OrchardCore.ThemeDesigner.Recipes;
 using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.StarterDesigns;
 using CrestApps.OrchardCore.ThemeDesigner.Storage;
@@ -24,16 +21,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
-using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Implementation;
-using OrchardCore.DynamicCache;
-using OrchardCore.Liquid;
-using OrchardCore.Lists.Services;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
-using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using YesSql.Indexes;
 using LiquidPermissions = OrchardCore.Liquid.Permissions;
@@ -70,9 +62,17 @@ public sealed class Startup : StartupBase
             .AddOptions<ThemeProfileItemOptions>()
             .Configure<IStringLocalizer<Startup>>(AddSources);
 
-        // Previews request the site's own pages; a redirect (to the login page, say) is reported, not followed.
+        // Previews request the site's own pages; a redirect (to the login page, say) is reported, not followed. The site can
+        // be on this computer, on the private network or behind a proxy; cloud metadata services are refused even so. The
+        // user's cookies are sent by hand, so the handler, which others share, keeps none.
         services.AddHttpClient(ThemePagePreviewer.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30))
-            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+            .ConfigurePrimaryHttpMessageHandler(provider =>
+            {
+                var handler = EgressNetwork.CreateHandler(allowLoopback: true, allowPrivateNetwork: true, allowRedirects: false, EgressNetwork.GetProxy(provider));
+                handler.UseCookies = false;
+
+                return handler;
+            });
         services.AddScoped<ISiteResourcesHandler, ThemeProfileSiteResourcesHandler>();
 
         // Shape binding resolvers and display events run in the order they are registered, and the first resolver
@@ -101,7 +101,7 @@ public sealed class Startup : StartupBase
         });
         services.AddNavigationProvider<ThemeDesignerAdminMenu>();
 
-        services.Configure<ThemeStarterDesignOptions>(options => options.AddFolder(ThemeDesignerConstants.Features.ThemeDesigner));
+        services.Configure<ThemeStarterDesignOptions>(options => options.AddFolder(ThemeDesignerFeatures.ThemeDesigner));
         services.AddSingleton<IThemeStarterDesignProvider, StarterDesignFolderProvider>();
         services.AddScoped<IThemeStarterDesignManager, ThemeStarterDesignManager>();
         services.AddDisplayDriver<ThemeStarterDesignViewModel, ThemeStarterDesignDisplayDriver>();
@@ -174,120 +174,5 @@ public sealed class Startup : StartupBase
         }
 
         services.Insert(index, descriptor);
-    }
-}
-
-[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
-public sealed class RecipesStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<ThemeProfileImporter>();
-        services.AddRecipeExecutionStep<AppearanceProfilesStep>();
-    }
-}
-
-[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
-public sealed class DeploymentStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddDeployment<AppearanceProfilesDeploymentSource, AppearanceProfilesDeploymentStep, AppearanceProfilesDeploymentStepDriver>();
-    }
-}
-
-/// <summary>
-/// Describes the recipe and deployment steps to CrestApps Recipes, so the recipe editor and the AI can validate them.
-/// </summary>
-[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
-public sealed class RecipeSchemasStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<IRecipeStep, AppearanceProfilesRecipeStepSchema>();
-        services.AddDeploymentStepSchema<AppearanceProfilesDeploymentStepSchema>();
-    }
-}
-
-/// <summary>
-/// Lets the templates of a starter design show the site's content, whatever its types are called.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Contents)]
-public sealed class ContentsStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<ThemeWaitingListItems>();
-        services.AddScoped<ContentCardReader>();
-        services.AddScoped<IStarterDesignSectionSource, StarterDesignSectionSource>();
-        services.AddLiquidFilter<ContentCardFilter>("content_card");
-        services.AddLiquidFilter<ContentCardsFilter>("content_cards");
-    }
-}
-
-/// <summary>
-/// Shows previews with the changes that wait in the draft of a menu.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Menu)]
-public sealed class MenuStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddShapeTableProvider<ThemeWaitingMenuShapes>();
-}
-
-/// <summary>
-/// Shows previews with the draft items of a list.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Lists)]
-public sealed class ListsStartup : StartupBase
-{
-    // After Lists has registered the service and the filter this one takes the place of.
-    public override int Order => 100;
-
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddLiquidFilter<ThemeListItemsFilter>("list_items");
-        services.AddLiquidFilter<ThemeListCountFilter>("list_count");
-
-        var inner = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IContainerService));
-
-        if (inner is null)
-        {
-            return;
-        }
-
-        services.Remove(inner);
-        services.AddScoped<IContainerService>(serviceProvider => new ThemeContainerService(
-            (IContainerService)(inner.ImplementationInstance ??
-                inner.ImplementationFactory?.Invoke(serviceProvider) ??
-                ActivatorUtilities.CreateInstance(serviceProvider, inner.ImplementationType)),
-            serviceProvider.GetRequiredService<ThemeWaitingListItems>()));
-    }
-}
-
-/// <summary>
-/// Keeps previews out of the cache the visitors' pages come from.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.DynamicCache)]
-public sealed class DynamicCacheStartup : StartupBase
-{
-    // After Dynamic Cache has registered the service this one wraps.
-    public override int Order => 100;
-
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        var inner = services.LastOrDefault(descriptor => descriptor.ServiceType == typeof(IDynamicCacheService));
-
-        if (inner is null)
-        {
-            return;
-        }
-
-        services.Remove(inner);
-        services.AddScoped<IDynamicCacheService>(serviceProvider => new ThemePreviewDynamicCacheService(
-            (IDynamicCacheService)(inner.ImplementationInstance ??
-                inner.ImplementationFactory?.Invoke(serviceProvider) ??
-                ActivatorUtilities.CreateInstance(serviceProvider, inner.ImplementationType)),
-            serviceProvider));
     }
 }

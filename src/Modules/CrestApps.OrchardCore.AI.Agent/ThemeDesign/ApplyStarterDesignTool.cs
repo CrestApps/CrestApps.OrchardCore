@@ -95,13 +95,13 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
             return $"{LeftOutArgument} is a list of names, such as [\"address\"].";
         }
 
-        var design = await manager.FindAsync(request.DesignName);
+        var design = await manager.FindAsync(request.DesignName, cancellationToken);
         var details = design is null ? null : await StarterDesignDetails.ReadAsync(services, manager, design);
         var isSignOfUser = false;
 
         if (details is not null)
         {
-            var known = request.ProfileId is null ? null : (await profiles.GetAsync(request.ProfileId))?.StarterDesign?.Settings?.Values;
+            var known = request.ProfileId is null ? null : (await profiles.GetAsync(request.ProfileId, cancellationToken))?.StarterDesign?.Settings?.Values;
 
             // The person wrote this very price with this sign, so there is nothing to ask. Later calls leave it as it is: the
             // person may have wanted none.
@@ -117,16 +117,16 @@ public sealed class ApplyStarterDesignTool : ThemeDesignTool
             }
         }
 
-        var (result, plan) = await manager.ApplyAsync(request);
+        var (result, plan) = await manager.ApplyAsync(request, cancellationToken);
 
         if (!result.Succeeded)
         {
             return Report(result, null);
         }
 
-        await profiles.SetPreviewAsync(result.Id);
+        await profiles.SetPreviewAsync(result.Id, cancellationToken);
 
-        var profile = await profiles.GetAsync(result.Id);
+        var profile = await profiles.GetAsync(result.Id, cancellationToken);
         var empty = plan.Design.Parameters
             .Where(parameter => parameter.Type is not ThemeStarterDesignParameterType.Boolean && string.IsNullOrEmpty(plan.Settings.Values.GetValueOrDefault(parameter.Name)))
             .Select(parameter => parameter.Name)

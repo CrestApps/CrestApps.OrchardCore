@@ -207,19 +207,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         if (!payloadValidationResult.IsValid)
         {
-            logger.LogWarning(
-                "AI tool '{ToolName}': The content item JSON failed validation for '{ContentType}'. Messages: {Messages}. Unmapped paths: {Paths}.",
-                TheName,
-                contentDefinition.Name,
-                string.Join(" | ", payloadValidationResult.Messages),
-                payloadValidationResult.UnmappedPaths.Count == 0
-                    ? "(none)"
-                    : string.Join(", ", payloadValidationResult.UnmappedPaths));
-
             return await CreateIncorrectStructureResponseAsync(
                 payloadAssistanceService,
                 contentDefinition,
                 payloadValidationResult,
+                logger,
                 cancellationToken);
         }
 
@@ -346,13 +338,33 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         // The next tool call of the message finds the item, such as one that puts it in a menu, and a published page answers.
         await AgentToolSession.CommitAsync(arguments, cancellationToken);
 
+        response = await AddLinksAsync(arguments.Services, contentManager, contentItem, response, logger);
+
+        if (htmlNote is not null)
+        {
+            response = $"""
+            {response}
+            {htmlNote}
+            """;
+        }
+
+        if (logger.IsEnabled(LogLevel.Debug))
+        {
+            logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
+        }
+
+        return response;
+    }
+
+    private static async Task<string> AddLinksAsync(IServiceProvider services, IContentManager contentManager, ContentItem contentItem, string response, ILogger logger)
+    {
         // HttpContext may be null when invoked from a background task (e.g., post-session processing).
-        var httpContextAccessor = arguments.Services.GetRequiredService<IHttpContextAccessor>();
+        var httpContextAccessor = services.GetRequiredService<IHttpContextAccessor>();
         var httpContext = httpContextAccessor.HttpContext;
 
         if (httpContext is not null)
         {
-            var linkGenerator = arguments.Services.GetRequiredService<LinkGenerator>();
+            var linkGenerator = services.GetRequiredService<LinkGenerator>();
             var metadata = await contentManager.PopulateAspectAsync<ContentItemMetadata>(contentItem);
 
             if (metadata.AdminRouteValues is not null)
@@ -381,19 +393,6 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         else if (logger.IsEnabled(LogLevel.Debug))
         {
             logger.LogDebug("AI tool '{ToolName}': HttpContext is null (likely running in a background task). Skipping URI generation.", TheName);
-        }
-
-        if (htmlNote is not null)
-        {
-            response = $"""
-            {response}
-            {htmlNote}
-            """;
-        }
-
-        if (logger.IsEnabled(LogLevel.Debug))
-        {
-            logger.LogDebug("AI tool '{ToolName}' completed.", TheName);
         }
 
         return response;
@@ -524,8 +523,18 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         IContentItemPayloadAssistanceService payloadAssistanceService,
         ContentTypeDefinition contentDefinition,
         ContentItemPayloadValidationResult validationResult,
+        ILogger logger,
         CancellationToken cancellationToken)
     {
+        logger.LogWarning(
+            "AI tool '{ToolName}': The content item JSON failed validation for '{ContentType}'. Messages: {Messages}. Unmapped paths: {Paths}.",
+            TheName,
+            contentDefinition.Name,
+            string.Join(" | ", validationResult.Messages),
+            validationResult.UnmappedPaths.Count == 0
+                ? "(none)"
+                : string.Join(", ", validationResult.UnmappedPaths));
+
         var details = new List<string>(validationResult.Messages);
         var guidance = validationResult.Guidance;
 

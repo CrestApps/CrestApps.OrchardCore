@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace CrestApps.OrchardCore.Tests.Architecture;
@@ -125,6 +125,12 @@ public sealed class DependencyInjectionArchitectureTests
         new DependencyInjectionException(
             "DefaultContactMethodsWriter",
             "It activates the writer chosen at run time for a contact's content type from ContactMethodsOptions, and it is itself the IContactMethodsWriter consumers inject, so the type-specific writers cannot be injected as that contract; AddContactMethodsWriter registers the writer in the same call that maps the type."),
+        new DependencyInjectionException(
+            "ThemePreviewDynamicCacheService",
+            "It wraps the dynamic cache, which the tag cache tells about removed tags; the profile context it asks whether a page is a preview uses that tag cache, so injecting it would close a cache-to-context construction cycle."),
+        new DependencyInjectionException(
+            "ThemeProfileManager",
+            "It constructs the handlers of a profile's items only when it deletes a profile: a handler, which another module can add, finds its way around the profiles with this manager, so injecting them would close a manager-to-handler construction cycle."),
         new DependencyInjectionException(
             "EmailSecretProtector",
             SecretsReason),

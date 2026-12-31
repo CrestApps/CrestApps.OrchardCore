@@ -13,7 +13,7 @@ internal sealed class ThemeDesignerAdminMenu : AdminNavigationProvider
 {
     private static readonly RouteValueDictionary _routeValues = new()
     {
-        { "area", ThemeDesignerConstants.Features.ThemeDesigner },
+        { "area", ThemeDesignerFeatures.ThemeDesigner },
         { "controller", "ThemeDesigner" },
         { "action", "Index" },
     };

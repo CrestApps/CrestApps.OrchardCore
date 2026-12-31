@@ -73,7 +73,7 @@ public sealed class ListThemeShapesTool : ThemeDesignTool
             skip = 0;
         }
 
-        var (shapes, total) = await services.GetRequiredService<IThemeShapeExplorer>().ListShapesAsync(scope, search, skip, Math.Min(take, 500));
+        var (shapes, total) = await services.GetRequiredService<IThemeShapeExplorer>().ListShapesAsync(scope, search, skip, Math.Min(take, 500), cancellationToken);
         var left = Math.Max(0, total - skip - shapes.Count);
 
         return Serialize(new { scope, total, returned = shapes.Count, left, next = left > 0 ? $"Call again with skip {skip + shapes.Count} for the rest." : null, shapes });

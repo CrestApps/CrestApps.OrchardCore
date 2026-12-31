@@ -32,9 +32,9 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     /// <inheritdoc />
-    public async Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId)
+    public async Task<ThemeProfilePublishPlan> GetPlanAsync(string profileId, CancellationToken cancellationToken = default)
     {
-        return await _access.CanDesignAsync() && await _store.FindAsync(profileId) is { } profile
+        return await _access.CanDesignAsync() && await _store.FindAsync(profileId, cancellationToken) is { } profile
             ? await CreatePlanAsync(profile, new ThemeProfileContent(profile.Items), checkPermissions: true)
             : null;
     }
@@ -80,14 +80,14 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> PublishAsync(string profileId, string token = null)
+    public async Task<ThemeDesignResult> PublishAsync(string profileId, string token = null, CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync() is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        if (await GetPlanAsync(profileId) is not { } plan)
+        if (await GetPlanAsync(profileId, cancellationToken) is not { } plan)
         {
             return ProfileNotFound();
         }
@@ -107,7 +107,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ThemeDesignResult.Failed(S["The site shows '{0}' as it is already.", plan.Profile.Name]);
         }
 
-        return (await PublishAsync(await _store.FindAsync(profileId))).WithWarnings(plan.Warnings);
+        return (await PublishAsync(await _store.FindAsync(profileId, cancellationToken))).WithWarnings(plan.Warnings);
     }
 
     /// <summary>
@@ -147,14 +147,14 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> UnpublishAsync()
+    public async Task<ThemeDesignResult> UnpublishAsync(CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync() is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        var published = await _store.GetPublishedAsync();
+        var published = await _store.GetPublishedAsync(cancellationToken);
 
         if (string.IsNullOrEmpty(published.ProfileId))
         {
@@ -172,7 +172,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
             return ThemeDesignResult.Failed(check.Errors);
         }
 
-        await _store.SetPublishedAsync(null, null);
+        await _store.SetPublishedAsync(null, null, cancellationToken);
         await SwitchedAsync(before, ThemeProfileContent.Empty);
         await StopPreviewAsync();
 
@@ -180,15 +180,15 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     /// <inheritdoc />
-    public async Task<ThemeVersionPage<ThemeProfileVersionSummary>> ListVersionsAsync(string profileId, int skip, int take)
+    public async Task<ThemeVersionPage<ThemeProfileVersionSummary>> ListVersionsAsync(string profileId, int skip, int take, CancellationToken cancellationToken = default)
     {
-        if (!await _access.CanDesignAsync() || await _store.FindAsync(profileId) is null)
+        if (!await _access.CanDesignAsync() || await _store.FindAsync(profileId, cancellationToken) is null)
         {
             return null;
         }
 
-        var live = (await _store.GetPublishedAsync()).VersionId;
-        var (versions, total) = await _store.ListVersionsAsync(profileId, skip, take);
+        var live = (await _store.GetPublishedAsync(cancellationToken)).VersionId;
+        var (versions, total) = await _store.ListVersionsAsync(profileId, skip, take, cancellationToken);
 
         return new ThemeVersionPage<ThemeProfileVersionSummary>(
             versions.Select(version => new ThemeProfileVersionSummary
@@ -205,33 +205,33 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     /// <inheritdoc />
-    public async Task<ThemeProfileVersion> GetVersionAsync(string versionId)
-        => await _access.CanDesignAsync() ? await _store.FindVersionAsync(versionId) : null;
+    public async Task<ThemeProfileVersion> GetVersionAsync(string versionId, CancellationToken cancellationToken = default)
+        => await _access.CanDesignAsync() ? await _store.FindVersionAsync(versionId, cancellationToken) : null;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeProfileChange>> CompareAsync(ThemeProfileVersion version)
+    public async Task<IReadOnlyList<ThemeProfileChange>> CompareAsync(ThemeProfileVersion version, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(version);
 
-        return await _access.CanDesignAsync() && await _store.FindAsync(version.ProfileId) is { } profile
+        return await _access.CanDesignAsync() && await _store.FindAsync(version.ProfileId, cancellationToken) is { } profile
             ? ThemeProfileComparer.Compare(new ThemeProfileContent(profile.Items), new ThemeProfileContent(version.Items))
             : [];
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RestoreAsync(string versionId, bool publish)
+    public async Task<ThemeDesignResult> RestoreAsync(string versionId, bool publish, CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync() is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        if (await _store.FindVersionAsync(versionId) is not { } version)
+        if (await _store.FindVersionAsync(versionId, cancellationToken) is not { } version)
         {
             return VersionNotFound();
         }
 
-        if (await _store.FindAsync(version.ProfileId) is not { } profile)
+        if (await _store.FindAsync(version.ProfileId, cancellationToken) is not { } profile)
         {
             return ProfileNotFound();
         }
@@ -254,7 +254,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
 
         // The values belong to the items, so the design can be applied again from where the version was.
         profile.StarterDesign = version.StarterDesign;
-        await _store.SaveAsync(profile);
+        await _store.SaveAsync(profile, cancellationToken);
 
         result = result.WithWarnings(plan.Warnings);
 
@@ -265,7 +265,7 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
 
         if (plan.CanPublish)
         {
-            return await PublishAsync(profile.ProfileId);
+            return await PublishAsync(profile.ProfileId, cancellationToken: cancellationToken);
         }
 
         // Everyone sees that version already, only the profile was different.
@@ -275,19 +275,19 @@ internal sealed class ThemeProfilePublisher : IThemeProfilePublisher
     }
 
     /// <inheritdoc />
-    public async Task<ThemeDesignResult> RestoreItemAsync(string versionId, string itemId)
+    public async Task<ThemeDesignResult> RestoreItemAsync(string versionId, string itemId, CancellationToken cancellationToken = default)
     {
         if (await _access.GetRefusalAsync() is { } refusal)
         {
             return ThemeDesignResult.Failed(refusal);
         }
 
-        if (await _store.FindVersionAsync(versionId) is not { } version || version.Items.Find(item => item.ItemId == itemId) is not { } item)
+        if (await _store.FindVersionAsync(versionId, cancellationToken) is not { } version || version.Items.Find(item => item.ItemId == itemId) is not { } item)
         {
             return VersionNotFound();
         }
 
-        return await _store.FindAsync(version.ProfileId) is { } profile
+        return await _store.FindAsync(version.ProfileId, cancellationToken) is { } profile
             ? await _editor.PutBackAsync(profile, item, ThemeProfileItemVersionSource.Restored)
             : ProfileNotFound();
     }

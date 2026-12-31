@@ -44,7 +44,7 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     }
 
     /// <inheritdoc />
-    public override async Task ListingAsync(ThemeProfileListingContext context)
+    public override async Task ListingAsync(ThemeProfileListingContext context, CancellationToken cancellationToken = default)
     {
         var rows = context.Rows.Where(row => row.Item.Kind == ThemeProfileItemKinds.Widget).ToArray();
 
@@ -54,7 +54,7 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
         }
 
         // As a page shows them: by zone, then by their order in it. Those nobody can place come last.
-        var zones = (await _zones.ListAsync(context.Profile.Items)).Names;
+        var zones = (await _zones.GetZonesAsync(context.Profile.Items)).Names;
         var places = zones.Select((zone, index) => (zone, index)).ToDictionary(entry => entry.zone, entry => entry.index, StringComparer.OrdinalIgnoreCase);
         var ordered = rows
             .Select(row => (Row: row, Widget: row.Item.Hidden ? null : _widgets.Read(row.Item)))
@@ -72,7 +72,7 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     }
 
     /// <inheritdoc />
-    public override async Task ChangingAsync(ThemeProfileChangingContext context)
+    public override async Task ChangingAsync(ThemeProfileChangingContext context, CancellationToken cancellationToken = default)
     {
         IReadOnlyList<string> zones = null;
 
@@ -95,7 +95,7 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
             else
             {
                 // A layout finds its zones by their exact name.
-                zones ??= (await _zones.ListAsync(context.After.Items)).Names;
+                zones ??= (await _zones.GetZonesAsync(context.After.Items)).Names;
 
                 var typed = widget.Zone.Trim();
                 var zone = zones.FirstOrDefault(name => string.Equals(name, typed, StringComparison.OrdinalIgnoreCase)) ?? typed;
@@ -133,14 +133,14 @@ internal sealed class ThemeWidgetHandler : ThemeProfileItemHandlerBase
     }
 
     /// <inheritdoc />
-    public override Task DeletingAsync(ThemeProfileChangingContext context)
+    public override Task DeletingAsync(ThemeProfileChangingContext context, CancellationToken cancellationToken = default)
         => !context.ChecksPermissions ? Task.CompletedTask : CheckAsync(
             context.Before.Items,
             CommonPermissions.EditContent,
             (name, type) => context.Errors.Add(S["You aren't allowed to delete '{0}', because you may not edit content of the type '{1}'.", name, type]));
 
     /// <inheritdoc />
-    public override async Task PublishingAsync(ThemeProfilePublishingContext context)
+    public override async Task PublishingAsync(ThemeProfilePublishingContext context, CancellationToken cancellationToken = default)
     {
         await WarnAboutMissingLayersAsync(context);
 

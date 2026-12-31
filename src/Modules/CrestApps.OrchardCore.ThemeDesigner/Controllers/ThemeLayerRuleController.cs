@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
@@ -19,12 +18,12 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 /// Changes the conditions of a layer. Orchard Core's rule editor shows them and calls these actions, whose names it expects.
 /// Every change is saved at once, and applies at once to all the widgets in the layer.
 /// </summary>
-[Feature(ThemeDesignerConstants.Features.Layers)]
+[Feature(ThemeDesignerFeatures.Layers)]
 [Admin("design/layers/conditions/{action}", "ThemeLayerRule.{action}")]
 public sealed class ThemeLayerRuleController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IThemeLayers _layers;
     private readonly IDisplayManager<Condition> _conditionDisplayManager;
     private readonly IEnumerable<IConditionFactory> _conditionFactories;
     private readonly IUpdateModelAccessor _updateModelAccessor;
@@ -34,7 +33,7 @@ public sealed class ThemeLayerRuleController : Controller
 
     public ThemeLayerRuleController(
         IAuthorizationService authorizationService,
-        IServiceProvider serviceProvider,
+        IThemeLayers layers,
         IDisplayManager<Condition> conditionDisplayManager,
         IEnumerable<IConditionFactory> conditionFactories,
         IUpdateModelAccessor updateModelAccessor,
@@ -42,7 +41,7 @@ public sealed class ThemeLayerRuleController : Controller
         IHtmlLocalizer<ThemeLayerRuleController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
-        _serviceProvider = serviceProvider;
+        _layers = layers;
         _conditionDisplayManager = conditionDisplayManager;
         _conditionFactories = conditionFactories;
         _updateModelAccessor = updateModelAccessor;
@@ -57,7 +56,7 @@ public sealed class ThemeLayerRuleController : Controller
             return Forbid();
         }
 
-        if ((await Layers.FindAsync(layer))?.Rule?.FindConditionGroup(conditionGroupId) is null || CreateCondition(type) is not { } condition)
+        if ((await _layers.FindAsync(layer))?.Rule?.FindConditionGroup(conditionGroupId) is null || CreateCondition(type) is not { } condition)
         {
             return NotFound();
         }
@@ -86,7 +85,7 @@ public sealed class ThemeLayerRuleController : Controller
             return View(CreateModel(layer, editor, returnUrl));
         }
 
-        var result = await Layers.ChangeAsync(layer, changed =>
+        var result = await _layers.ChangeAsync(layer, changed =>
         {
             var group = changed.LayerRule.FindConditionGroup(conditionGroupId);
 
@@ -105,7 +104,7 @@ public sealed class ThemeLayerRuleController : Controller
             return Forbid();
         }
 
-        if ((await Layers.FindAsync(layer))?.Rule?.FindCondition(conditionId) is not { } condition || condition is Rule)
+        if ((await _layers.FindAsync(layer))?.Rule?.FindCondition(conditionId) is not { } condition || condition is Rule)
         {
             return NotFound();
         }
@@ -123,7 +122,7 @@ public sealed class ThemeLayerRuleController : Controller
         }
 
         IShape editor = null;
-        var result = await Layers.ChangeAsync(layer, async changed =>
+        var result = await _layers.ChangeAsync(layer, async changed =>
         {
             if (changed.LayerRule.FindCondition(conditionId) is not { } condition || condition is Rule)
             {
@@ -150,7 +149,7 @@ public sealed class ThemeLayerRuleController : Controller
         }
 
         return await ShowLayerAsync(
-            await Layers.ChangeAsync(layer, changed => changed.LayerRule.RemoveCondition(conditionId)),
+            await _layers.ChangeAsync(layer, changed => changed.LayerRule.RemoveCondition(conditionId)),
             H["The condition is deleted."],
             layer,
             returnUrl);
@@ -167,17 +166,13 @@ public sealed class ThemeLayerRuleController : Controller
             return Forbid();
         }
 
-        return await Layers.ChangeAsync(layer, changed => changed.LayerRule.MoveCondition(conditionId, toConditionId, toPosition)) switch
+        return await _layers.ChangeAsync(layer, changed => changed.LayerRule.MoveCondition(conditionId, toConditionId, toPosition)) switch
         {
             null => NotFound(),
             { Succeeded: true } => Ok(),
             _ => Conflict(),
         };
     }
-
-    // The type is internal, which the constructor of a public controller can't take.
-    private ThemeLayers Layers
-        => _serviceProvider.GetRequiredService<ThemeLayers>();
 
     private Task<bool> CanManageAsync()
         => _authorizationService.AuthorizeAsync(User, LayersPermissions.ManageLayers);

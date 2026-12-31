@@ -102,7 +102,7 @@ public sealed class PageTemplateToolsTests
     {
         // Arrange
         _explorer
-            .Setup(explorer => explorer.ListShapesAsync(ThemeDesignScope.Site, "Content", 100, 50))
+            .Setup(explorer => explorer.ListShapesAsync(ThemeDesignScope.Site, "Content", 100, 50, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([.. Enumerable.Range(0, 50).Select(i => new ThemeShapeInfo { ShapeType = $"Content{i}" })], 180));
 
         // Act
@@ -119,7 +119,7 @@ public sealed class PageTemplateToolsTests
         // Arrange
         var content = string.Concat(Enumerable.Range(0, 5000).Select(i => $"<p>Line {i} of a long template</p>\n"));
         _explorer
-            .Setup(explorer => explorer.GetShapeSourceAsync(ThemeDesignScope.Site, "Content__Alias__home"))
+            .Setup(explorer => explorer.GetShapeSourceAsync(ThemeDesignScope.Site, "Content__Alias__home", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ThemeShapeSource { ShapeType = "Content", Language = "liquid", Content = content });
 
         // Act

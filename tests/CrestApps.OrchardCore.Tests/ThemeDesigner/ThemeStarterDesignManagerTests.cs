@@ -16,12 +16,12 @@ public sealed class ThemeStarterDesignManagerTests
         await using var harness = await ThemeDesignHarness.CreateAsync();
 
         // Act
-        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "Hearth", NewProfileName = "Cafe", Settings = Values(("heroHeading", "Good <morning>")) });
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "Hearth", NewProfileName = "Cafe", Settings = Values(("heroHeading", "Good <morning>")) }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.Empty(result.Errors);
-        var profile = await harness.Profiles.GetAsync(result.Id);
+        var profile = await harness.Profiles.GetAsync(result.Id, TestContext.Current.CancellationToken);
         Assert.Equal("Cafe", profile.Name);
         Assert.Contains("Good &lt;morning&gt;", Find(profile, "Content").Content);
         Assert.Contains("\"Drink\" | content_cards: 6, \"ListOrder\"", Find(profile, "Content").Content);
@@ -31,7 +31,7 @@ public sealed class ThemeStarterDesignManagerTests
         Assert.Equal(profile.Items.Count, profile.StarterDesign.Items.Count);
         Assert.Equal(profile.Items.Count, plan.Changes.Count);
         Assert.Null(harness.GetLiveTemplate("Layout"));
-        Assert.Null((await harness.Store.GetPublishedAsync()).ProfileId);
+        Assert.Null((await harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileId);
     }
 
     // A theme's template for one kind of content wins over a general one, and would draw it without its styles.
@@ -65,36 +65,36 @@ public sealed class ThemeStarterDesignManagerTests
         var request = new ThemeStarterDesignRequest { DesignName = "meridian", ProfileId = harness.ProfileId };
 
         // Act
-        var (refused, plan) = await harness.StarterDesigns.ApplyAsync(request);
+        var (refused, plan) = await harness.StarterDesigns.ApplyAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("Layout", Assert.Single(refused.Errors));
         Assert.Equal(["Layout"], plan.InTheWay);
-        Assert.Equal(2, (await harness.Profiles.GetAsync(harness.ProfileId)).Items.Count);
+        Assert.Equal(2, (await harness.Profiles.GetAsync(harness.ProfileId, TestContext.Current.CancellationToken)).Items.Count);
 
         // Act
         request.ReplaceExisting = false;
-        var (kept, _) = await harness.StarterDesigns.ApplyAsync(request);
+        var (kept, _) = await harness.StarterDesigns.ApplyAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(kept.Errors);
         Assert.Contains(kept.Warnings, note => note.Contains("Layout", StringComparison.Ordinal));
         Assert.Contains(kept.Warnings, note => note.Contains("Widget__Quote", StringComparison.Ordinal));
-        Assert.Equal(ThemeDesignHarness.CompleteLayout, Find(await harness.Profiles.GetAsync(harness.ProfileId), "Layout").Content);
+        Assert.Equal(ThemeDesignHarness.CompleteLayout, Find(await harness.Profiles.GetAsync(harness.ProfileId, TestContext.Current.CancellationToken), "Layout").Content);
 
         // Act
         request.ReplaceExisting = true;
-        var (replaced, _) = await harness.StarterDesigns.ApplyAsync(request);
+        var (replaced, _) = await harness.StarterDesigns.ApplyAsync(request, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert: what it was can be brought back.
         Assert.Empty(replaced.Errors);
-        var layout = Find(await harness.Profiles.GetAsync(harness.ProfileId), "Layout");
+        var layout = Find(await harness.Profiles.GetAsync(harness.ProfileId, TestContext.Current.CancellationToken), "Layout");
         Assert.Contains("sd-header", layout.Content);
-        var versions = await harness.Items.ListVersionsAsync(harness.ProfileId, layout.ItemId, 0, 10);
+        var versions = await harness.Items.ListVersionsAsync(harness.ProfileId, layout.ItemId, 0, 10, TestContext.Current.CancellationToken);
         Assert.Equal(ThemeProfileItemVersionSource.StarterDesign, versions.Versions[0].Source);
         Assert.Equal(2, versions.TotalCount);
-        Assert.NotNull(Find(await harness.Profiles.GetAsync(harness.ProfileId), "Widget__Quote"));
+        Assert.NotNull(Find(await harness.Profiles.GetAsync(harness.ProfileId, TestContext.Current.CancellationToken), "Widget__Quote"));
     }
 
     [Fact]
@@ -107,13 +107,13 @@ public sealed class ThemeStarterDesignManagerTests
         await harness.CommitAsync();
 
         // Act
-        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("hours", "Daily, 8 to 5")) });
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("hours", "Daily, 8 to 5")) }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.Empty(result.Errors);
         Assert.Equal(["HttpError__NotFound"], plan.InTheWay);
-        profile = await harness.Profiles.GetAsync(profile.ProfileId);
+        profile = await harness.Profiles.GetAsync(profile.ProfileId, TestContext.Current.CancellationToken);
         Assert.Equal("<h1>Lost?</h1>", Find(profile, "HttpError__NotFound").Content);
         Assert.Contains("555 0100", Find(profile, "Layout").Content);
         Assert.Contains("Daily, 8 to 5", Find(profile, "Layout").Content);
@@ -121,7 +121,7 @@ public sealed class ThemeStarterDesignManagerTests
         Assert.Equal(["Content", "Layout"], plan.Changes.Select(change => change.Name).Order(StringComparer.Ordinal));
 
         // Act: with nothing new, nothing changes, and the changed template is still someone's own.
-        (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId });
+        (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -145,17 +145,17 @@ public sealed class ThemeStarterDesignManagerTests
         item.Resource.Content = content switch { null => made, "+" => made + ".mine { color: red; }", _ => content };
         item.Resource.Enabled = enabled;
         var changed = item.Resource.Content;
-        Assert.Empty((await harness.Items.SaveAsync(profile.ProfileId, item, null)).Errors);
+        Assert.Empty((await harness.Items.SaveAsync(profile.ProfileId, item, null, TestContext.Current.CancellationToken)).Errors);
         await harness.CommitAsync();
 
         // Act
-        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, ReplaceExisting = replace });
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, ReplaceExisting = replace }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.Empty(result.Errors);
         Assert.Equal(["site-design"], plan.InTheWay);
-        item = Find(await harness.Profiles.GetAsync(profile.ProfileId), "site-design");
+        item = Find(await harness.Profiles.GetAsync(profile.ProfileId, TestContext.Current.CancellationToken), "site-design");
         Assert.Equal(isRestored ? made : changed, item.Resource.Content);
         Assert.Equal(isRestored || enabled, item.Resource.Enabled);
         Assert.Contains(isRestored ? "as the design makes it again" : "stay as they are", Assert.Single(plan.Notes), StringComparison.Ordinal);
@@ -166,8 +166,8 @@ public sealed class ThemeStarterDesignManagerTests
     {
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
-        harness.SectionSource.Setup(service => service.ListHeldTypesAsync("MenuPage")).ReturnsAsync(["Drink"]);
-        harness.SectionSource.Setup(service => service.ListHeldTypesAsync("Everything")).ReturnsAsync(["Drink", "Gig"]);
+        harness.SectionSource.Setup(service => service.ListHeldTypesAsync("MenuPage", It.IsAny<CancellationToken>())).ReturnsAsync(["Drink"]);
+        harness.SectionSource.Setup(service => service.ListHeldTypesAsync("Everything", It.IsAny<CancellationToken>())).ReturnsAsync(["Drink", "Gig"]);
         var settings = new ThemeStarterDesignSettings
         {
             Sections =
@@ -178,7 +178,7 @@ public sealed class ThemeStarterDesignManagerTests
         };
 
         // Act
-        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = settings });
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = settings }, TestContext.Current.CancellationToken);
 
         // Assert: each once, and the one page the list has is not how many drinks are shown.
         Assert.Empty(plan.Errors);
@@ -196,13 +196,13 @@ public sealed class ThemeStarterDesignManagerTests
         var profile = await ApplyNewAsync(harness, Values(("phone", "555 0100"), ("accent", "#7a1f1f")));
 
         // Act
-        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "marquee", ProfileId = profile.ProfileId });
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "marquee", ProfileId = profile.ProfileId }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert: what the first design made and nobody changed is in nobody's way.
         Assert.Empty(result.Errors);
         Assert.Empty(plan.InTheWay);
-        profile = await harness.Profiles.GetAsync(profile.ProfileId);
+        profile = await harness.Profiles.GetAsync(profile.ProfileId, TestContext.Current.CancellationToken);
         Assert.Contains("555 0100", Find(profile, "Layout").Content);
         Assert.DoesNotContain("#7a1f1f", Find(profile, "site-design").Resource.Content);
         Assert.Equal("marquee", profile.StarterDesign.Name);
@@ -214,26 +214,26 @@ public sealed class ThemeStarterDesignManagerTests
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
         var provider = new Mock<IThemeStarterDesignProvider>();
-        provider.Setup(service => service.GetDesignsAsync()).ReturnsAsync(
+        provider.Setup(service => service.GetDesignsAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
         [
             new ThemeStarterDesign { Name = "one", DisplayName = "One", Templates = { ["Menu"] = "<ul></ul>", ["Widget__Hero"] = "<p></p>", ["Widget__Band"] = "<p></p>" } },
             new ThemeStarterDesign { Name = "two", DisplayName = "Two", Templates = { ["Menu"] = "<ol></ol>" } },
         ]);
         harness.DesignProvider = provider.Object;
         harness.SignInWith(ThemeDesignHarness.Everything);
-        var (first, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "one", NewProfileName = "New" });
+        var (first, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "one", NewProfileName = "New" }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
         await harness.SaveTemplateAsync("Widget__Band", "<p>Mine</p>", first.Id);
         await harness.CommitAsync();
 
         // Act
-        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "two", ProfileId = first.Id, ReplaceExisting = false });
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "two", ProfileId = first.Id, ReplaceExisting = false }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.Empty(result.Errors);
         Assert.Equal(["Widget__Band"], plan.InTheWay);
-        Assert.Equal(["Menu", "Widget__Band"], (await harness.Profiles.GetAsync(first.Id)).Items.Select(item => item.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["Menu", "Widget__Band"], (await harness.Profiles.GetAsync(first.Id, TestContext.Current.CancellationToken)).Items.Select(item => item.Name).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -243,12 +243,12 @@ public sealed class ThemeStarterDesignManagerTests
         await using var harness = await ThemeDesignHarness.CreateAsync();
 
         // Act
-        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("heroLink", "javascript:alert(1)")) });
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", NewProfileName = "Cafe", Settings = Values(("heroLink", "javascript:alert(1)")) }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.Single(result.Errors);
-        Assert.Single(await harness.Profiles.ListAsync());
+        Assert.Single(await harness.Profiles.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -257,17 +257,17 @@ public sealed class ThemeStarterDesignManagerTests
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
         var provider = new Mock<IThemeStarterDesignProvider>();
-        provider.Setup(service => service.GetDesignsAsync()).ReturnsAsync([new ThemeStarterDesign { Name = "broken", DisplayName = "Broken", Templates = { ["Layout"] = "<html></html>" } }]);
+        provider.Setup(service => service.GetDesignsAsync(It.IsAny<CancellationToken>())).ReturnsAsync([new ThemeStarterDesign { Name = "broken", DisplayName = "Broken", Templates = { ["Layout"] = "<html></html>" } }]);
         harness.DesignProvider = provider.Object;
         harness.SignInWith(ThemeDesignHarness.Everything);
 
         // Act
-        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "broken", NewProfileName = "Cafe" });
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "broken", NewProfileName = "Cafe" }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.NotEmpty(result.Errors);
-        Assert.Single(await harness.Profiles.ListAsync());
+        Assert.Single(await harness.Profiles.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -278,12 +278,12 @@ public sealed class ThemeStarterDesignManagerTests
         harness.SignInWith([ThemeDesignerPermissions.ManageTemplates]);
 
         // Act
-        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId });
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotEmpty(result.Errors);
-        Assert.False(await harness.StarterDesigns.CanApplyAsync());
-        Assert.Empty((await harness.Store.FindAsync(harness.ProfileId)).Items);
+        Assert.False(await harness.StarterDesigns.CanApplyAsync(TestContext.Current.CancellationToken));
+        Assert.Empty((await harness.Store.FindAsync(harness.ProfileId, TestContext.Current.CancellationToken)).Items);
     }
 
     [Theory]
@@ -294,11 +294,11 @@ public sealed class ThemeStarterDesignManagerTests
     {
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
-        await harness.Profiles.CreateAsync("Standard", null);
+        await harness.Profiles.CreateAsync("Standard", null, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Act
-        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = name, Settings = Values(("accent", "red")) });
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = name, Settings = Values(("accent", "red")) }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(2, plan.Errors.Count);
@@ -313,11 +313,11 @@ public sealed class ThemeStarterDesignManagerTests
         await using var harness = await ThemeDesignHarness.CreateAsync();
         var profile = await ApplyNewAsync(harness);
         Assert.NotEmpty(profile.StarterDesign.Settings.Sections);
-        harness.SectionSource.Setup(source => source.ListTypesAsync()).ReturnsAsync(new Dictionary<string, string>());
+        harness.SectionSource.Setup(source => source.ListTypesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new Dictionary<string, string>());
 
         // Act
-        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("accent", "#7a1f1f")) });
-        var (asked, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = new() { Sections = [new() { ContentType = "Drink" }] } });
+        var (result, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("accent", "#7a1f1f")) }, TestContext.Current.CancellationToken);
+        var (asked, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = new() { Sections = [new() { ContentType = "Drink" }] } }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -332,18 +332,18 @@ public sealed class ThemeStarterDesignManagerTests
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
         var profile = await ApplyNewAsync(harness);
-        Assert.Empty((await harness.Publisher.PublishAsync(profile.ProfileId)).Errors);
+        Assert.Empty((await harness.Publisher.PublishAsync(profile.ProfileId, cancellationToken: TestContext.Current.CancellationToken)).Errors);
         await harness.CommitAsync();
-        var first = (await harness.Profiles.GetAsync(profile.ProfileId)).LastPublishedVersionId;
+        var first = (await harness.Profiles.GetAsync(profile.ProfileId, TestContext.Current.CancellationToken)).LastPublishedVersionId;
         var before = profile.StarterDesign.Settings.Values["accent"];
-        await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("accent", "#123456")) });
+        await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("accent", "#123456")) }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Act
-        Assert.Empty((await harness.Publisher.RestoreAsync(first, publish: false)).Errors);
+        Assert.Empty((await harness.Publisher.RestoreAsync(first, publish: false, cancellationToken: TestContext.Current.CancellationToken)).Errors);
         await harness.CommitAsync();
-        var restored = await harness.Profiles.GetAsync(profile.ProfileId);
-        var (_, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("phone", "555 0100")) });
+        var restored = await harness.Profiles.GetAsync(profile.ProfileId, TestContext.Current.CancellationToken);
+        var (_, plan) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = "hearth", ProfileId = profile.ProfileId, Settings = Values(("phone", "555 0100")) }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(before, restored.StarterDesign.Settings.Values["accent"]);
@@ -362,11 +362,11 @@ public sealed class ThemeStarterDesignManagerTests
     {
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
-        harness.SectionSource.Setup(service => service.ReadDatesAsync("Gig")).ReturnsAsync(new StarterDesignDates(field, isText, items, undated, over));
+        harness.SectionSource.Setup(service => service.ReadDatesAsync("Gig", It.IsAny<CancellationToken>())).ReturnsAsync(new StarterDesignDates(field, isText, items, undated, over));
         var settings = new ThemeStarterDesignSettings { Sections = [new() { ContentType = "Gig", Show = ThemeStarterDesignSectionOrder.Upcoming }] };
 
         // Act
-        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = "Club", Settings = settings });
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", NewProfileName = "Club", Settings = settings }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(plan.Errors);
@@ -392,12 +392,12 @@ public sealed class ThemeStarterDesignManagerTests
         await using var harness = await ThemeDesignHarness.CreateAsync();
 
         // Act
-        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = design, NewProfileName = "Cafe", Settings = headerBand is null ? new() : Values(("headerBand", headerBand)) });
+        var (result, _) = await harness.StarterDesigns.ApplyAsync(new() { DesignName = design, NewProfileName = "Cafe", Settings = headerBand is null ? new() : Values(("headerBand", headerBand)) }, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
 
         // Assert
         Assert.Empty(result.Errors);
-        var stylesheet = Find(await harness.Profiles.GetAsync(result.Id), "site-design").Resource.Content;
+        var stylesheet = Find(await harness.Profiles.GetAsync(result.Id, TestContext.Current.CancellationToken), "site-design").Resource.Content;
         Assert.Contains($"--sd-header: {background};", stylesheet, StringComparison.Ordinal);
         Assert.Contains($"--sd-on-header: {text};", stylesheet, StringComparison.Ordinal);
     }
@@ -407,18 +407,18 @@ public sealed class ThemeStarterDesignManagerTests
     {
         // Arrange
         await using var harness = await ThemeDesignHarness.CreateAsync();
-        harness.SectionSource.Setup(service => service.CountWidgetsAsync("Footer")).ReturnsAsync(2);
+        harness.SectionSource.Setup(service => service.CountWidgetsAsync("Footer", It.IsAny<CancellationToken>())).ReturnsAsync(2);
 
         // Act
-        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId });
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = harness.ProfileId }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(plan.Errors);
         Assert.Contains(plan.Notes, note => note.Contains("Drink", StringComparison.Ordinal));
         Assert.Contains(plan.Notes, note => note.Contains("footerWidgets", StringComparison.Ordinal));
         Assert.NotEmpty(plan.Changes);
-        Assert.Empty((await harness.Profiles.GetAsync(harness.ProfileId)).Items);
-        Assert.Contains("marquee", Assert.Single((await harness.StarterDesigns.PlanAsync(new() { DesignName = "nothing" })).Errors));
+        Assert.Empty((await harness.Profiles.GetAsync(harness.ProfileId, TestContext.Current.CancellationToken)).Items);
+        Assert.Contains("marquee", Assert.Single((await harness.StarterDesigns.PlanAsync(new() { DesignName = "nothing" }, TestContext.Current.CancellationToken)).Errors));
     }
 
     [Fact]
@@ -442,9 +442,9 @@ public sealed class ThemeStarterDesignManagerTests
         var profile = await ApplyNewAsync(harness);
 
         // Act
-        var copy = await harness.Profiles.DuplicateAsync(profile.ProfileId, "Copy", null);
+        var copy = await harness.Profiles.DuplicateAsync(profile.ProfileId, "Copy", null, TestContext.Current.CancellationToken);
         await harness.CommitAsync();
-        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = copy.Id, Settings = Values(("phone", "555 0100")) });
+        var plan = await harness.StarterDesigns.PlanAsync(new() { DesignName = "hearth", ProfileId = copy.Id, Settings = Values(("phone", "555 0100")) }, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(plan.InTheWay);

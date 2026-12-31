@@ -66,7 +66,7 @@ public sealed class StarterDesignFolderProviderTests : IDisposable
 
     private void Write(string path, string content)
     {
-        var file = Path.Combine(_root, "Areas", ThemeDesignerConstants.Features.ThemeDesigner, "StarterDesigns", path);
+        var file = Path.Combine(_root, "Areas", ThemeDesignerFeatures.ThemeDesigner, "StarterDesigns", path);
 
         Directory.CreateDirectory(Path.GetDirectoryName(file));
         File.WriteAllText(file, content);

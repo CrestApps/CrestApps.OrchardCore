@@ -58,7 +58,7 @@ public sealed class RemoveShapeTemplateTool : ThemeDesignTool
 
         var kind = ThemeProfileItemKinds.GetTemplateKind(GetScope(arguments));
 
-        return StarterDesignReview.FindRemovalProblem(arguments, await GetProfileManager(services).GetCurrentAsync(), kind, name)
+        return StarterDesignReview.FindRemovalProblem(arguments, await GetProfileManager(services).GetCurrentAsync(cancellationToken), kind, name)
             ?? await RemoveItemAsync(services, kind, name);
     }
 }

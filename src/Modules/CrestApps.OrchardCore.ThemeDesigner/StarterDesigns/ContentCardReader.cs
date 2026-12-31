@@ -265,7 +265,7 @@ internal sealed partial class ContentCardReader
     /// Reads what a section that shows what comes next finds, drafts included, to tell the person who makes it.
     /// </summary>
     /// <param name="contentType">The type.</param>
-    public async Task<StarterDesignDates> ReadDatesAsync(string contentType)
+    public async Task<StarterDesignDates> ReadDatesAsync(string contentType, CancellationToken cancellationToken = default)
     {
         var (_, fields) = await GetTypeAsync(contentType);
         var items = (await _session
@@ -297,7 +297,7 @@ internal sealed partial class ContentCardReader
     /// Lists prices of a type that are only a number, of items the user may see, drafts included.
     /// </summary>
     /// <param name="contentType">The type.</param>
-    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync(string contentType)
+    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync(string contentType, CancellationToken cancellationToken = default)
     {
         var (_, fields) = await GetTypeAsync(contentType);
 

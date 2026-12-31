@@ -35,7 +35,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         // Arrange
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
         var revision = (await _harness.FindTemplateAsync("Menu")).Revision;
-        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
         var controller = CreateItemsController(item => item.Content = "<ul>typed</ul>");
 
@@ -62,7 +62,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
     {
         // Arrange
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
-        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Act
@@ -79,7 +79,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
     {
         // Arrange
         await _harness.SetLiveTemplateAsync("Layout", """{% render_section "Header" %}{% render_section "Messages" %}{% render_section "Footer" %}""");
-        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["footer", "Aside"]));
+        Assert.Empty(await _harness.Zones.SaveSiteListAsync(["footer", "Aside"], TestContext.Current.CancellationToken));
         var authorization = new Mock<IAuthorizationService>();
         authorization
             .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
@@ -87,7 +87,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
 
         using var controller = new ThemeZonesController(
             authorization.Object,
-            new ServiceCollection().AddSingleton(_harness.Zones).BuildServiceProvider(),
+            _harness.Zones,
             Mock.Of<INotifier>(),
             Mock.Of<IHtmlLocalizer<ThemeZonesController>>())
         {
@@ -113,7 +113,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
 
         // Act: with a plan that is out of date, then with the right one.
         var refused = await controller.PublishPost(_harness.ProfileId, "another plan");
-        var published = await controller.PublishPost(_harness.ProfileId, (await _harness.Publisher.GetPlanAsync(_harness.ProfileId)).Token);
+        var published = await controller.PublishPost(_harness.ProfileId, (await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).Token);
 
         // Assert
         Assert.Equal(nameof(ThemeDesignerController.Publish), Assert.IsType<RedirectToActionResult>(refused).ActionName);
@@ -128,7 +128,7 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         await _harness.PublishAsync();
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
         await _harness.PublishAsync();
-        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 1, 1)).Versions[0].VersionId;
+        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 1, 1, TestContext.Current.CancellationToken)).Versions[0].VersionId;
         using var controller = CreateDesignerController();
 
         // Act
@@ -153,9 +153,9 @@ public sealed class ThemeDesignerControllersTests : IAsyncLifetime
         using var controller = CreateDesignerController(notifier.Object);
 
         // Act
-        await controller.PublishPost(_harness.ProfileId, (await _harness.Publisher.GetPlanAsync(_harness.ProfileId)).Token);
+        await controller.PublishPost(_harness.ProfileId, (await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).Token);
         await _harness.CommitAsync();
-        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1)).Versions[0].VersionId;
+        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1, TestContext.Current.CancellationToken)).Versions[0].VersionId;
         await controller.Restore(_harness.ProfileId, version, publish: true);
 
         // Assert

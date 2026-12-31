@@ -212,7 +212,7 @@ public sealed class ThemeShapeTraceEventsTests
     {
         // Arrange
         var profile = new Mock<IThemeProfileContext>();
-        profile.Setup(context => context.GetActiveAsync()).ReturnsAsync(new ActiveThemeProfile { IsPreview = isPreview });
+        profile.Setup(context => context.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { IsPreview = isPreview });
         var rendering = new ThemePrivateRendering(CreateTrace(isMarked ? TraceId : null, _designer), profile.Object);
         var actionContext = new ActionContext(new DefaultHttpContext(), new RouteData(), new ActionDescriptor());
         var factory = new CacheTagHelperMemoryCacheFactory(Options.Create(new CacheTagHelperOptions()));

@@ -1252,21 +1252,9 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
         Assert.Equal(["EventList", "Story"], types);
     }
 
+    // The index is filled at the end of the request that asked for it, so there is nothing to wait for.
     private static async Task<bool> SearchAsync(HttpClient visitor, string word, string title)
-    {
-        for (var attempt = 0; attempt < 20; attempt++)
-        {
-            if ((await visitor.GetStringAsync($"search?terms={word}", TestContext.Current.CancellationToken)).Contains(title, StringComparison.Ordinal))
-            {
-                return true;
-            }
-
-            await Task.Delay(500, TestContext.Current.CancellationToken);
-        }
-
-
-        return false;
-    }
+        => (await visitor.GetStringAsync($"search?terms={word}", TestContext.Current.CancellationToken)).Contains(title, StringComparison.Ordinal);
 
     private static Task<string> SaveLinkAsync(IServiceProvider services, string menuId, string title, string url, bool publish)
         => RunAsync(services, new SaveMenuItemTool(), new()
@@ -1447,7 +1435,7 @@ public sealed class SiteBuildingTests : IClassFixture<SiteResourcesTestHost>
             "OrchardCore.HomeRoute",
             "OrchardCore.Themes",
             "CrestApps.OrchardCore.AI.Agent",
-            ThemeDesignerConstants.Features.ThemeDesigner]);
+            ThemeDesignerFeatures.ThemeDesigner]);
 
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {

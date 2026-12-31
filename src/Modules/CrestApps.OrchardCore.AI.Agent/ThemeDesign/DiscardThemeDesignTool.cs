@@ -52,7 +52,7 @@ public sealed class DiscardThemeDesignTool : ThemeDesignTool
         }
 
         return profile.LastPublishedUtc is null
-            ? Report(await GetProfileManager(services).DeleteAsync(profile.ProfileId), $"The profile '{profile.Name}' was never published, so it is deleted.")
-            : Report(await GetItemManager(services).RevertAllAsync(profile.ProfileId), $"The profile '{profile.Name}' is back to how it was last published.");
+            ? Report(await GetProfileManager(services).DeleteAsync(profile.ProfileId, cancellationToken), $"The profile '{profile.Name}' was never published, so it is deleted.")
+            : Report(await GetItemManager(services).RevertAllAsync(profile.ProfileId, cancellationToken), $"The profile '{profile.Name}' is back to how it was last published.");
     }
 }

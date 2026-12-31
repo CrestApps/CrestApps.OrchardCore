@@ -37,7 +37,7 @@ public sealed class ThemeDesignerTemplatesTests : IClassFixture<SiteResourcesTes
             OrchardTestHost.BlankRecipe,
             OrchardCoreFeatureIds.RecipesCore,
             OrchardCoreFeatureIds.Deployment,
-            ThemeDesignerConstants.Features.ThemeDesigner);
+            ThemeDesignerFeatures.ThemeDesigner);
 
         // Orchard Core's setup recipes turn its Templates feature on themselves.
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
@@ -81,7 +81,7 @@ public sealed class ThemeDesignerTemplatesTests : IClassFixture<SiteResourcesTes
     public async Task ATemplateStartedFromTheActiveThemesFile_IsPublishedAndRemembersTheFile()
     {
         // Arrange
-        var tenant = await _host.CreateTenantAsync(OrchardTestHost.BlankRecipe, OrchardCoreFeatureIds.RecipesCore, "OrchardCore.Themes", ThemeDesignerConstants.Features.ThemeDesigner);
+        var tenant = await _host.CreateTenantAsync(OrchardTestHost.BlankRecipe, OrchardCoreFeatureIds.RecipesCore, "OrchardCore.Themes", ThemeDesignerFeatures.ThemeDesigner);
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {
             ["name"] = "Theme",

@@ -53,7 +53,7 @@ public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
             return "The kind and name arguments are required.";
         }
 
-        if (await GetProfileManager(services).GetCurrentAsync() is not { } profile)
+        if (await GetProfileManager(services).GetCurrentAsync(cancellationToken) is not { } profile)
         {
             return NoProfile;
         }
@@ -62,12 +62,12 @@ public sealed class RevertThemeDesignChangeTool : ThemeDesignTool
         {
             // What a design added since then would be gone, and the pages with it.
             if (StarterDesignReview.IsOfDesign(profile, item.Kind, item.Name) &&
-                (await GetItemManager(services).ListAsync(profile.ProfileId)).Any(row => row.Item.ItemId == item.ItemId && row.Status == ThemeDesignChangeStatus.Added))
+                (await GetItemManager(services).ListAsync(profile.ProfileId, cancellationToken: cancellationToken)).Any(row => row.Item.ItemId == item.ItemId && row.Status == ThemeDesignChangeStatus.Added))
             {
                 return $"Nothing was changed: the profile had no '{item.Name}' when it was last published, so it would be gone, and it is a part of the starter design. To put it back as the design makes it, call applyStarterDesign with existingItems replace.";
             }
 
-            return Report(await GetItemManager(services).RevertAsync(profile.ProfileId, item.ItemId), $"'{item.Name}' is back to how it was last published in the profile '{profile.Name}'.");
+            return Report(await GetItemManager(services).RevertAsync(profile.ProfileId, item.ItemId, cancellationToken), $"'{item.Name}' is back to how it was last published in the profile '{profile.Name}'.");
         }
 
         return $"The profile '{profile.Name}' has no such item. If it was taken out of the profile, the user can take it back from a published version of the profile.";

@@ -41,16 +41,16 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     {
         // Arrange: it was never published, so no published version has it either.
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
-        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, menu)).Errors);
+        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken)).Errors);
         await _harness.CommitAsync();
 
         // Act
-        var page = await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10);
+        var page = await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(page);
         Assert.False(Assert.Single(page.Versions).IsCurrent);
-        Assert.Empty((await _harness.Items.RollBackAsync(page.Versions[0].VersionId)).Errors);
+        Assert.Empty((await _harness.Items.RollBackAsync(page.Versions[0].VersionId, TestContext.Current.CancellationToken)).Errors);
         Assert.Equal("<ul></ul>", (await _harness.FindTemplateAsync("Menu")).Content);
     }
 
@@ -66,15 +66,15 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Footer", "<footer>one</footer>");
         var footer = (await _harness.SaveTemplateAsync("Footer", "<footer>two</footer>")).Id;
         await _harness.SetLiveTemplateAsync("Content", "<div></div>");
-        await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Content");
+        await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Content", TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
-        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions);
-        Assert.Empty((await _harness.Publisher.RestoreAsync(version.VersionId, publish: false)).Errors);
+        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken)).Versions);
+        Assert.Empty((await _harness.Publisher.RestoreAsync(version.VersionId, publish: false, cancellationToken: TestContext.Current.CancellationToken)).Errors);
         await _harness.CommitAsync();
 
         // Act
-        var takenOut = await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.TakenOut);
-        var all = await _harness.Items.ListAsync(_harness.ProfileId);
+        var takenOut = await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.TakenOut, cancellationToken: TestContext.Current.CancellationToken);
+        var all = await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert: leaving out the site's own template is nothing to take back.
         var row = Assert.Single(takenOut);
@@ -91,12 +91,12 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     {
         // Arrange
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
-        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
         _harness.SignInWith([SiteResourcesPermissions.ManageSiteResources]);
 
         // Act & Assert
-        Assert.Null(await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10));
+        Assert.Null(await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -105,13 +105,13 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         // Arrange
         var published = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
         await _harness.PublishAsync();
-        await _harness.Items.RemoveAsync(_harness.ProfileId, published);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, published, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
         var added = (await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>")).Id;
-        var row = Assert.Single(await _harness.Items.ListAsync(_harness.ProfileId));
+        var row = Assert.Single(await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken));
 
         // Act
-        var result = await _harness.Items.RevertAsync(_harness.ProfileId, added);
+        var result = await _harness.Items.RevertAsync(_harness.ProfileId, added, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotEqual(published, added);
@@ -131,7 +131,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var added = (await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>")).Id;
 
         // Act
-        var result = await _harness.Items.RevertAsync(_harness.ProfileId, added);
+        var result = await _harness.Items.RevertAsync(_harness.ProfileId, added, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -204,9 +204,9 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
 
         // Act
         mine.Content = "<nav></nav>";
-        var refused = await _harness.Items.SaveAsync(_harness.ProfileId, mine, mine.Revision);
+        var refused = await _harness.Items.SaveAsync(_harness.ProfileId, mine, mine.Revision, TestContext.Current.CancellationToken);
         var kept = (await _harness.FindTemplateAsync("Menu")).Content;
-        var saved = await _harness.Items.SaveAsync(_harness.ProfileId, mine, (await _harness.FindTemplateAsync("Menu")).Revision);
+        var saved = await _harness.Items.SaveAsync(_harness.ProfileId, mine, (await _harness.FindTemplateAsync("Menu")).Revision, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(refused.IsConflict);
@@ -222,7 +222,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
 
         // Act
-        var result = await _harness.Items.SaveAsync(_harness.ProfileId, new ThemeProfileItem { Kind = ThemeProfileItemKinds.SiteTemplate, Name = "menu", Content = "<ol></ol>" });
+        var result = await _harness.Items.SaveAsync(_harness.ProfileId, new ThemeProfileItem { Kind = ThemeProfileItemKinds.SiteTemplate, Name = "menu", Content = "<ol></ol>" }, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -336,9 +336,9 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Content__BlogPost", "{% style name: \"brand\" %}");
 
         // Act
-        var refused = await _harness.Items.RemoveAsync(_harness.ProfileId, brand);
+        var refused = await _harness.Items.RemoveAsync(_harness.ProfileId, brand, TestContext.Current.CancellationToken);
         await _harness.SaveTemplateAsync("Content__BlogPost", "<article></article>");
-        var accepted = await _harness.Items.RemoveAsync(_harness.ProfileId, brand);
+        var accepted = await _harness.Items.RemoveAsync(_harness.ProfileId, brand, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("'Content__BlogPost' asks for the stylesheet 'brand'", Assert.Single(refused.Errors));
@@ -354,7 +354,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var menu = await _harness.FindTemplateAsync("Menu");
 
         // Act
-        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, menu.ItemId);
+        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, menu.ItemId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -371,7 +371,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var menu = await _harness.FindTemplateAsync("Menu");
 
         // Act
-        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, menu.ItemId);
+        var result = await _harness.Items.RemoveAsync(_harness.ProfileId, menu.ItemId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Contains("'gone'", Assert.Single(result.Errors));
@@ -382,14 +382,14 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     {
         // Arrange: the profile's copy was made from a stylesheet of the site that has another id by now.
         await _harness.SetLiveResourceAsync(new SiteResource { ItemId = "before", Name = "brand", Content = "a{}" });
-        await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand");
-        await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand");
+        await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand", TestContext.Current.CancellationToken);
+        await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand", TestContext.Current.CancellationToken);
         await _harness.SetLiveResourceAsync(new SiteResource { ItemId = "after", Name = "brand", Content = "b{}" });
         var brand = (await _harness.GetContentAsync()).Find(ThemeProfileItemKinds.Stylesheet, "brand");
 
         // Act
         brand.Resource.Content = "a { color: blue; }";
-        var result = await _harness.Items.SaveAsync(_harness.ProfileId, brand, brand.Revision);
+        var result = await _harness.Items.SaveAsync(_harness.ProfileId, brand, brand.Revision, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -428,13 +428,13 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var content = (await _harness.SaveTemplateAsync("Content", "<div></div>")).Id;
 
         // Act
-        await _harness.Items.RevertAsync(_harness.ProfileId, menu);
-        await _harness.Items.RevertAsync(_harness.ProfileId, content);
+        await _harness.Items.RevertAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
+        await _harness.Items.RevertAsync(_harness.ProfileId, content, TestContext.Current.CancellationToken);
 
         // Assert
         var item = Assert.Single((await _harness.GetContentAsync()).Items);
         Assert.Equal("<ul></ul>", item.Content);
-        Assert.False((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).HasUnpublishedChanges);
+        Assert.False((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).HasUnpublishedChanges);
     }
 
     [Fact]
@@ -444,17 +444,17 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
         await _harness.SaveStylesheetAsync("brand");
         await _harness.PublishAsync();
-        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
         await _harness.SaveStylesheetAsync("brand", "a { color: blue; }");
         await _harness.SaveTemplateAsync("Content", "<div></div>");
 
         // Act
-        var result = await _harness.Items.RevertAllAsync(_harness.ProfileId);
+        var result = await _harness.Items.RevertAllAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
         Assert.Equal(["Menu", "brand"], (await _harness.GetContentAsync()).Items.Select(item => item.Name).OrderDescending(StringComparer.Ordinal).Reverse());
-        Assert.False((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).HasUnpublishedChanges);
+        Assert.False((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).HasUnpublishedChanges);
     }
 
     [Fact]
@@ -462,13 +462,13 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
     {
         // Arrange
         var first = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
-        await _harness.Items.RemoveAsync(_harness.ProfileId, first);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, first, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
         var second = (await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>")).Id;
-        var version = Assert.Single((await _harness.Items.ListVersionsAsync(_harness.ProfileId, first, 0, 10)).Versions);
+        var version = Assert.Single((await _harness.Items.ListVersionsAsync(_harness.ProfileId, first, 0, 10, TestContext.Current.CancellationToken)).Versions);
 
         // Act
-        var result = await _harness.Items.RollBackAsync(version.VersionId);
+        var result = await _harness.Items.RollBackAsync(version.VersionId, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert: the one it replaces can be taken back in turn.
@@ -478,7 +478,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var item = Assert.Single((await _harness.GetContentAsync()).Items);
         Assert.Equal((first, "<ul>one</ul>"), (item.ItemId, item.Content));
 
-        var takenOut = Assert.Single(await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.TakenOut));
+        var takenOut = Assert.Single(await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.TakenOut, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Equal((second, "<ul>two</ul>"), (takenOut.Item.ItemId, takenOut.Item.Content));
     }
 
@@ -489,10 +489,10 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
         await _harness.PublishAsync();
-        var versions = (await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10)).Versions;
+        var versions = (await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10, TestContext.Current.CancellationToken)).Versions;
 
         // Act
-        var result = await _harness.Items.RollBackAsync(versions[1].VersionId);
+        var result = await _harness.Items.RollBackAsync(versions[1].VersionId, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
@@ -500,7 +500,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         Assert.Equal("<ul>one</ul>", (await _harness.FindTemplateAsync("Menu")).Content);
         Assert.Equal("<ul>two</ul>", await _harness.GetPublishedTemplateAsync("Menu"));
 
-        versions = (await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10)).Versions;
+        versions = (await _harness.Items.ListVersionsAsync(_harness.ProfileId, menu, 0, 10, TestContext.Current.CancellationToken)).Versions;
         Assert.Equal(3, versions.Count);
         Assert.Equal(ThemeProfileItemVersionSource.RolledBack, versions[0].Source);
         Assert.Equal([true, false, false], versions.Select(version => version.IsCurrent));
@@ -518,10 +518,10 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         }
 
         // Assert
-        var page = await _harness.Items.ListVersionsAsync(_harness.ProfileId, id, 0, 100);
+        var page = await _harness.Items.ListVersionsAsync(_harness.ProfileId, id, 0, 100, TestContext.Current.CancellationToken);
         Assert.Equal(50, page.TotalCount);
         Assert.Equal(DateTimeKind.Utc, page.Versions[0].RecordedUtc.Kind);
-        Assert.Equal("<ul>55</ul>", (await _harness.Items.GetVersionAsync(page.Versions[0].VersionId)).Item.Content);
+        Assert.Equal("<ul>55</ul>", (await _harness.Items.GetVersionAsync(page.Versions[0].VersionId, TestContext.Current.CancellationToken)).Item.Content);
     }
 
     [Fact]
@@ -533,8 +533,8 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul>profile</ul>");
 
         // Act
-        var rows = await _harness.Items.ListAsync(_harness.ProfileId);
-        var siteOnly = await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.Site);
+        var rows = await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken);
+        var siteOnly = await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.Site, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal([("Menu", true, true), ("Footer", false, true)], rows.Select(row => (row.Item.Name, row.IsInProfile, row.IsOnSite)));
@@ -551,7 +551,7 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SaveResourceAsync(new SiteResource { Name = "used", Content = "a{}", Themes = ["SiteTheme"] });
 
         // Act
-        var rows = await _harness.Items.ListAsync(_harness.ProfileId);
+        var rows = await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(
@@ -566,9 +566,9 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SetLiveTemplateAsync("Menu", "<ul>site</ul>");
 
         // Act
-        var result = await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Menu");
+        var result = await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Menu", TestContext.Current.CancellationToken);
         await _harness.SaveTemplateAsync("Menu", "<ul>profile</ul>");
-        var again = await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Menu");
+        var again = await _harness.Items.CopyFromSiteAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Menu", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -585,9 +585,9 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SetLiveTemplateAsync("Menu", "{% style name: \"brand\" %}");
 
         // Act
-        var refused = await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand");
+        var refused = await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand", TestContext.Current.CancellationToken);
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
-        var accepted = await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand");
+        var accepted = await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.Stylesheet, "brand", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(refused.Succeeded);
@@ -603,9 +603,9 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "{% style name: \"brand\" %}");
 
         // Act
-        var refused = await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand");
+        var refused = await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand", TestContext.Current.CancellationToken);
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
-        var accepted = await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand");
+        var accepted = await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.Stylesheet, "brand", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(refused.Succeeded);
@@ -620,10 +620,45 @@ public sealed class ThemeProfileItemManagerTests : IAsyncLifetime
         await _harness.SetLiveTemplateAsync("Menu", "<ul></ul>");
 
         // Act
-        await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.SiteTemplate, "Menu");
+        await _harness.Items.RemoveFromSiteAsync(ThemeProfileItemKinds.SiteTemplate, "Menu", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(_harness.GetLiveTemplate("Menu"));
         Assert.DoesNotContain("Menu", _harness.Overrides.Stored?.Overrides.Keys ?? Enumerable.Empty<string>());
+    }
+
+    [Theory]
+    [InlineData(1, new[] { "Content", "Footer" })]
+    [InlineData(2, new[] { "Menu" })]
+    [InlineData(9, new[] { "Menu" })]
+    public async Task ListPageAsync_APagePastTheLastOne_IsTheLastOne(int page, string[] names)
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Content", "<div></div>");
+        await _harness.SaveTemplateAsync("Footer", "<footer></footer>");
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+
+        // Act
+        var rows = await _harness.Items.ListPageAsync(_harness.ProfileId, null, null, ThemeProfileItemShow.All, page, 2, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(3, rows.TotalCount);
+        Assert.Equal(names, rows.Entries.Select(row => row.Item.Name));
+    }
+
+    [Fact]
+    public async Task GetRowsAsync_FindsTheProfilesItemsAndTheSitesOwn_ByTheKeyOfTheirRow()
+    {
+        // Arrange
+        var menu = (await _harness.SaveTemplateAsync("Menu", "<ul></ul>")).Id;
+        await _harness.SaveTemplateAsync("Footer", "<footer></footer>");
+        await _harness.SetLiveTemplateAsync("Content", "<div></div>");
+        var site = (await _harness.Items.ListAsync(_harness.ProfileId, show: ThemeProfileItemShow.Site, cancellationToken: TestContext.Current.CancellationToken)).Single();
+
+        // Act
+        var rows = await _harness.Items.GetRowsAsync(_harness.ProfileId, [menu, site.Key.ToUpperInvariant(), "missing"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["Content", "Menu"], rows.Select(row => row.Item.Name).Order());
     }
 }

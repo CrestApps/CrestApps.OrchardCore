@@ -46,7 +46,7 @@ internal sealed class StarterDesignFolderProvider : IThemeStarterDesignProvider
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<ThemeStarterDesign>> GetDesignsAsync()
+    public Task<IReadOnlyList<ThemeStarterDesign>> GetDesignsAsync(CancellationToken cancellationToken = default)
         => _designs.Value;
 
     private async Task<IReadOnlyList<ThemeStarterDesign>> ReadAsync()

@@ -54,8 +54,8 @@ public sealed class PublishThemeDesignTool : ThemeDesignTool
         }
 
         var publisher = services.GetRequiredService<IThemeProfilePublisher>();
-        var plan = await publisher.GetPlanAsync(profile.ProfileId);
-        var result = await publisher.PublishAsync(profile.ProfileId, plan?.Token);
+        var plan = await publisher.GetPlanAsync(profile.ProfileId, cancellationToken);
+        var result = await publisher.PublishAsync(profile.ProfileId, plan?.Token, cancellationToken);
         var replaced = plan?.PublishedName is { } published && !profile.IsPublished
             ? $" It took the place of '{published}', which is kept."
             : string.Empty;

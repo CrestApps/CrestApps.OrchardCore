@@ -41,7 +41,7 @@ internal sealed class ThemeWidgetRowDisplayDriver : DisplayDriver<ThemeProfileIt
 
         var widget = _widgets.Read(row.Item);
         var type = widget is null ? null : await _widgets.GetTypeAsync(widget.ContentItem.ContentType);
-        var zones = _zoneList ??= await _zones.ListAsync((await _profileManager.GetAsync(row.ProfileId))?.Items);
+        var zones = _zoneList ??= await _zones.GetZonesAsync((await _profileManager.GetAsync(row.ProfileId))?.Items);
         var model = new ThemeWidgetRowViewModel
         {
             IsReadable = widget is not null,

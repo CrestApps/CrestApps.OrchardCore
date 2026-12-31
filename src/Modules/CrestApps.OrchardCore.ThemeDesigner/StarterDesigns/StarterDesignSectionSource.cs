@@ -50,14 +50,14 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyDictionary<string, string>> ListTypesAsync()
+    public async Task<IReadOnlyDictionary<string, string>> ListTypesAsync(CancellationToken cancellationToken = default)
         => (await _definitionManager.ListTypeDefinitionsAsync())
             .Where(CanBeShown)
             .OrderBy(definition => definition.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ToDictionary(definition => definition.Name, definition => definition.DisplayName, StringComparer.OrdinalIgnoreCase);
 
     /// <inheritdoc />
-    public async Task<List<ThemeStarterDesignSection>> ChooseAsync(int max)
+    public async Task<List<ThemeStarterDesignSection>> ChooseAsync(int max, CancellationToken cancellationToken = default)
     {
         var definitions = (await _definitionManager.ListTypeDefinitionsAsync()).ToArray();
         var homeId = HomeRouteContent.GetContentItemId(await _siteService.GetSiteSettingsAsync(), _autorouteOptions);
@@ -81,7 +81,7 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
                 break;
             }
 
-            if (await _session.QueryIndex<ContentItemIndex>(index => index.ContentType == type && index.Latest).CountAsync() > 0)
+            if (await _session.QueryIndex<ContentItemIndex>(index => index.ContentType == type && index.Latest).CountAsync(cancellationToken) > 0)
             {
                 sections.Add(new ThemeStarterDesignSection { ContentType = type });
             }
@@ -91,7 +91,7 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<string>> ListHeldTypesAsync(string contentType)
+    public async Task<IReadOnlyList<string>> ListHeldTypesAsync(string contentType, CancellationToken cancellationToken = default)
     {
         var definitions = (await _definitionManager.ListTypeDefinitionsAsync()).ToArray();
 
@@ -105,34 +105,34 @@ internal sealed partial class StarterDesignSectionSource : IStarterDesignSection
             .Where(name => definitions.Any(definition => definition.Name == name && CanBeShown(definition)))
             .ToArray();
 
-        return held.Length > 0 && await _session.QueryIndex<ContentItemIndex>(index => index.ContentType == list.Name && index.Latest).CountAsync() < 2
+        return held.Length > 0 && await _session.QueryIndex<ContentItemIndex>(index => index.ContentType == list.Name && index.Latest).CountAsync(cancellationToken) < 2
             ? held
             : [];
     }
 
     /// <inheritdoc />
-    public Task<ThemeStarterDesignSectionOrder> GetOrderAsync(string contentType)
+    public Task<ThemeStarterDesignSectionOrder> GetOrderAsync(string contentType, CancellationToken cancellationToken = default)
         => _reader.GetOrderAsync(contentType);
 
     /// <inheritdoc />
-    public Task<StarterDesignDates> ReadDatesAsync(string contentType)
-        => _reader.ReadDatesAsync(contentType);
+    public Task<StarterDesignDates> ReadDatesAsync(string contentType, CancellationToken cancellationToken = default)
+        => _reader.ReadDatesAsync(contentType, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync()
+    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync(CancellationToken cancellationToken = default)
     {
         var prices = new List<ThemeStarterDesignPrice>();
 
         foreach (var definition in (await _definitionManager.ListTypeDefinitionsAsync()).Where(CanBeShown).OrderBy(definition => definition.Name, StringComparer.Ordinal))
         {
-            prices.AddRange(await _reader.ListPricesAsync(definition.Name));
+            prices.AddRange(await _reader.ListPricesAsync(definition.Name, cancellationToken));
         }
 
         return prices;
     }
 
     /// <inheritdoc />
-    public async Task<int> CountWidgetsAsync(string zone)
+    public async Task<int> CountWidgetsAsync(string zone, CancellationToken cancellationToken = default)
         => _layerService is null
             ? 0
             : (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Published)).Count(widget => string.Equals(widget.Zone, zone, StringComparison.OrdinalIgnoreCase));

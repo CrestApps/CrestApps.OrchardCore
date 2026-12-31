@@ -57,8 +57,8 @@ public sealed class ThemeDesignerController : Controller
             return Forbid();
         }
 
-        var profiles = await _profileManager.ListAsync(search);
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var profiles = await _profileManager.ListPageAsync(search, pager.GetStartIndex(), pager.PageSize);
         var routeData = new RouteData();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -69,14 +69,14 @@ public sealed class ThemeDesignerController : Controller
         return View(new ThemeProfilesViewModel
         {
             Search = search,
-            Published = (string.IsNullOrWhiteSpace(search) ? profiles : await _profileManager.ListAsync()).FirstOrDefault(profile => profile.IsPublished),
+            Published = await _profileManager.GetPublishedSummaryAsync(),
             SiteItemCount = await _itemManager.CountSiteItemsAsync(),
             Themes = await shapeExplorer.GetActiveThemesAsync(),
-            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.ListAsync() : [],
+            StarterDesigns = await designManager.CanApplyAsync() ? await designManager.GetDesignsAsync() : [],
             List = new AdminListContext<ThemeProfileSummary>
             {
-                Source = profiles.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
-                Pager = await shapeFactory.PagerAsync(pager, profiles.Count, routeData),
+                Source = profiles.Entries,
+                Pager = await shapeFactory.PagerAsync(pager, profiles.TotalCount, routeData),
             },
         });
     }
@@ -358,7 +358,7 @@ public sealed class ThemeDesignerController : Controller
         {
             Profile = summary,
             Version = version,
-            UnpublishedName = summary.IsPublished ? null : (await _profileManager.ListAsync()).FirstOrDefault(other => other.IsPublished)?.Name,
+            UnpublishedName = summary.IsPublished ? null : (await _profileManager.GetPublishedSummaryAsync())?.Name,
             IsLive = summary.IsPublished && profile.LastPublishedVersionId == version.VersionId,
             Changes = changes,
             List = new AdminListContext<ThemeProfileVersionItem>

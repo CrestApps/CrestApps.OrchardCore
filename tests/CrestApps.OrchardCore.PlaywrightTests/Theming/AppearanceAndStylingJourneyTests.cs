@@ -71,7 +71,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
         var tenant = await _site.Host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
-            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
+            [.. SampleSite.Features, ThemeDesignerFeatures.ThemeDesigner]);
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
 
         // Orchard Core's setup recipes turn its own template pages on, which the Theme Designer doesn't need.
@@ -279,7 +279,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
         var tenant = await _site.Host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
-            [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
+            [.. SampleSite.Features, ThemeDesignerFeatures.ThemeDesigner]);
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, viewport);
         await admin.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
@@ -353,7 +353,7 @@ public sealed class AppearanceAndStylingJourneyTests
             Assert.Skip(_site.SkipReason ?? "The journey sets up a tenant of its own on the hosted site.");
         }
 
-        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, [.. SampleSite.Features, ThemeDesignerConstants.Features.ThemeDesigner]);
+        var tenant = await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, [.. SampleSite.Features, ThemeDesignerFeatures.ThemeDesigner]);
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
 
         // The site has a template of its own, made outside the profiles.
@@ -449,7 +449,7 @@ public sealed class AppearanceAndStylingJourneyTests
 
         var tenant = await _site.Host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
-            [.. SampleSite.Features, "OrchardCore.ContentFields", ThemeDesignerConstants.Features.Layers]);
+            [.. SampleSite.Features, "OrchardCore.ContentFields", ThemeDesignerFeatures.Layers]);
         await _site.Host.RunRecipeAsync(tenant.Name, SampleSite.CreateRecipe());
         await _site.Host.RunRecipeAsync(tenant.Name, new JsonObject
         {

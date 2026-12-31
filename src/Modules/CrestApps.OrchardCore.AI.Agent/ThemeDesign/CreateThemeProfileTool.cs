@@ -68,21 +68,21 @@ public sealed class CreateThemeProfileTool : ThemeDesignTool
                 return NoSuchProfile(copyFrom);
             }
 
-            var items = (await manager.GetAsync(source.ProfileId))?.Items ?? [];
+            var items = (await manager.GetAsync(source.ProfileId, cancellationToken))?.Items ?? [];
 
             copied = items.Count == 0
                 ? $" '{source.Name}' has no items, so it starts empty."
                 : $" It starts with everything '{source.Name}' has: {string.Join(", ", items.Select(item => $"'{item.Name}'"))}. Change or remove what doesn't belong in this design, such as its texts.";
-            result = await manager.DuplicateAsync(source.ProfileId, name, description);
+            result = await manager.DuplicateAsync(source.ProfileId, name, description, cancellationToken);
         }
         else
         {
-            result = await manager.CreateAsync(name, description);
+            result = await manager.CreateAsync(name, description, cancellationToken);
         }
 
         if (result.Succeeded)
         {
-            await manager.SetPreviewAsync(result.Id);
+            await manager.SetPreviewAsync(result.Id, cancellationToken);
         }
 
         return Report(result, $"The profile '{name.Trim()}' is created.{copied} Your changes go into it from now on, and the user sees it while browsing the site. Its review page is {GetReviewUrl(services, result.Id)}: give the user this address, and not the one of the profile before.");

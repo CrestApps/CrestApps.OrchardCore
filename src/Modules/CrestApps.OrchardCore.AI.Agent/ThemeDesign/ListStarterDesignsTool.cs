@@ -38,8 +38,8 @@ public sealed class ListStarterDesignsTool : ThemeDesignTool
     protected override async ValueTask<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IThemeStarterDesignManager>();
-        var designs = await manager.ListAsync();
-        var current = await GetProfileManager(services).GetCurrentAsync();
+        var designs = await manager.GetDesignsAsync(cancellationToken);
+        var current = await GetProfileManager(services).GetCurrentAsync(cancellationToken);
 
         // The designs share most of what they take, so what is the same everywhere is listed once.
         var shared = designs.Count == 0
@@ -65,7 +65,7 @@ public sealed class ListStarterDesignsTool : ThemeDesignTool
             }),
             values = designs.Count == 0 ? null : Describe(designs[0].Parameters.Where(parameter => shared.Contains(parameter.Name))),
             fonts = manager.ListFonts(),
-            sectionTypes = await manager.ListSectionTypesAsync(),
+            sectionTypes = await manager.ListSectionTypesAsync(cancellationToken),
             currentProfile = current is null ? null : new { current.Name, starterDesign = current.StarterDesign?.Name, current.StarterDesign?.Settings },
         });
     }

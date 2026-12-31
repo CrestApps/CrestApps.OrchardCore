@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.ThemeDesigner.Services;
 using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display;
@@ -34,7 +33,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IContentItemDisplayManager _contentItemDisplayManager;
 
     internal readonly IStringLocalizer S;
 
@@ -46,7 +45,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         IContentManager contentManager,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
-        IServiceProvider serviceProvider,
+        IContentItemDisplayManager contentItemDisplayManager,
         IStringLocalizer<ThemeWidgetItemDisplayDriver> stringLocalizer)
     {
         _widgets = widgets;
@@ -56,13 +55,9 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
         _contentManager = contentManager;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
-        _serviceProvider = serviceProvider;
+        _contentItemDisplayManager = contentItemDisplayManager;
         S = stringLocalizer;
     }
-
-    // Its drivers are only needed by the few pages that edit a widget.
-    private IContentItemDisplayManager ContentItemDisplayManager
-        => _serviceProvider.GetRequiredService<IContentItemDisplayManager>();
 
     public override async Task<IDisplayResult> EditAsync(ThemeProfileItem item, BuildEditorContext context)
     {
@@ -95,7 +90,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
             return ShowForbidden(type.DisplayName);
         }
 
-        var editor = await ContentItemDisplayManager.BuildEditorAsync(widget.ContentItem, context.Updater, context.IsNew, string.Empty, ContentPrefix);
+        var editor = await _contentItemDisplayManager.BuildEditorAsync(widget.ContentItem, context.Updater, context.IsNew, string.Empty, ContentPrefix);
 
         return Show(item, widget, type.DisplayName, editor, context.IsNew);
     }
@@ -151,7 +146,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Layer), S["Choose the layer the widget is in."]);
         }
 
-        var editor = await ContentItemDisplayManager.UpdateEditorAsync(widget.ContentItem, context.Updater, context.IsNew, string.Empty, ContentPrefix);
+        var editor = await _contentItemDisplayManager.UpdateEditorAsync(widget.ContentItem, context.Updater, context.IsNew, string.Empty, ContentPrefix);
         widget.ContentItem.DisplayText = item.Name;
 
         // The checks a content item gets before it is saved, which is never done with this one.
@@ -206,7 +201,7 @@ internal sealed class ThemeWidgetItemDisplayDriver : DisplayDriver<ThemeProfileI
 
                 var profile = await _httpContextAccessor.GetEditedProfileAsync(_profileManager);
 
-                model.Zones = (await _zones.ListAsync(profile?.Items)).Names;
+                model.Zones = (await _zones.GetZonesAsync(profile?.Items)).Names;
                 model.Layers = await _layers.GetNamesAsync();
             }).Location(l => l.Zone("Content", "1").Card(_widgetSource, "10")),
             Initialize<ThemeNestedEditorViewModel>("ThemeNestedEditor_Edit", model => model.Editor = editor)

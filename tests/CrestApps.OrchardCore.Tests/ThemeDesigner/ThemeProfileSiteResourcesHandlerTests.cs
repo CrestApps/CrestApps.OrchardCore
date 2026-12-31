@@ -73,7 +73,7 @@ public sealed class ThemeProfileSiteResourcesHandlerTests
     {
         var httpContextAccessor = Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == new DefaultHttpContext());
         var context = new Mock<IThemeProfileContext>();
-        context.Setup(service => service.GetActiveAsync()).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent([item]), IsPreview = isPreview });
+        context.Setup(service => service.GetActiveAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new ActiveThemeProfile { Content = new ThemeProfileContent([item]), IsPreview = isPreview });
 
         var site = new InMemoryDocumentManager<DictionaryDocument<SiteResource>>();
         var document = new DictionaryDocument<SiteResource>();

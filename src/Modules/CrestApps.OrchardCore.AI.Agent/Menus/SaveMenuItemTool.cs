@@ -168,35 +168,12 @@ public sealed class SaveMenuItemTool : AIFunction
         }
         else
         {
-            if (!arguments.TryGetFirstString("contentType", out var contentType))
+            (itemDefinition, item, var newError) = await CreateItemAsync(arguments, contentDefinitionManager, contentManager);
+
+            if (newError is not null)
             {
-                return "Nothing was saved: give contentType (LinkMenuItem, ContentMenuItem or HtmlMenuItem) to add a menu item, or menuItemId to update or move one.";
+                return newError;
             }
-
-            itemDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(contentType.Trim());
-
-            if (itemDefinition is null)
-            {
-                return $"Nothing was saved: there is no content type named '{contentType}'.";
-            }
-
-            if (!itemDefinition.StereotypeEquals(MenuContent.MenuItemStereotype, StringComparison.OrdinalIgnoreCase))
-            {
-                return $"Nothing was saved: the content type '{itemDefinition.Name}' does not have the MenuItem stereotype, so it cannot be a menu item.";
-            }
-
-            if (!arguments.TryGetFirstString("title", out _))
-            {
-                return "Nothing was saved: a new menu item needs a title.";
-            }
-
-            if (MenuContent.HasPart(itemDefinition, MenuContent.ContentPart) && !arguments.TryGetFirstString("linkedContentItemId", out _))
-            {
-                return "Nothing was saved: a new content menu item needs linkedContentItemId, the content item it links to.";
-            }
-
-            // As the menu editor does, a new item starts from the content type so it gets its own ID.
-            item = NestedContentItemTree.ToJson(services, await contentManager.NewAsync(itemDefinition.Name));
         }
 
         var (updates, error) = await ApplyFieldsAsync(services, arguments, itemDefinition, item);
@@ -304,6 +281,42 @@ public sealed class SaveMenuItemTool : AIFunction
                 ? tree.GetHeldNote(saved, pendingChanges, unpublishedLinks)
                 : tree.GetStateNote(saved),
         });
+    }
+
+    private static async Task<(ContentTypeDefinition Definition, JsonObject Item, string Error)> CreateItemAsync(
+        AIFunctionArguments arguments,
+        IContentDefinitionManager contentDefinitionManager,
+        IContentManager contentManager)
+    {
+        if (!arguments.TryGetFirstString("contentType", out var contentType))
+        {
+            return (null, null, "Nothing was saved: give contentType (LinkMenuItem, ContentMenuItem or HtmlMenuItem) to add a menu item, or menuItemId to update or move one.");
+        }
+
+        var itemDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(contentType.Trim());
+
+        if (itemDefinition is null)
+        {
+            return (null, null, $"Nothing was saved: there is no content type named '{contentType}'.");
+        }
+
+        if (!itemDefinition.StereotypeEquals(MenuContent.MenuItemStereotype, StringComparison.OrdinalIgnoreCase))
+        {
+            return (null, null, $"Nothing was saved: the content type '{itemDefinition.Name}' does not have the MenuItem stereotype, so it cannot be a menu item.");
+        }
+
+        if (!arguments.TryGetFirstString("title", out _))
+        {
+            return (null, null, "Nothing was saved: a new menu item needs a title.");
+        }
+
+        if (MenuContent.HasPart(itemDefinition, MenuContent.ContentPart) && !arguments.TryGetFirstString("linkedContentItemId", out _))
+        {
+            return (null, null, "Nothing was saved: a new content menu item needs linkedContentItemId, the content item it links to.");
+        }
+
+        // As the menu editor does, a new item starts from the content type so it gets its own ID.
+        return (itemDefinition, NestedContentItemTree.ToJson(arguments.Services, await contentManager.NewAsync(itemDefinition.Name)), null);
     }
 
     private static JsonObject FindSameTitle(NestedContentItemContainer target, JsonObject item)

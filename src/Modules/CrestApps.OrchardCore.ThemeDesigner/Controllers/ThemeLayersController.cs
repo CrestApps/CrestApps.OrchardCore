@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -19,24 +18,27 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 /// Design › Layers: the site's layers, which say when the widgets in them show. They are Orchard Core's own, so the widgets of
 /// every profile and those of the site share them, and a change applies at once.
 /// </summary>
-[Feature(ThemeDesignerConstants.Features.Layers)]
+[Feature(ThemeDesignerFeatures.Layers)]
 [Admin]
 public sealed class ThemeLayersController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IThemeLayers _layers;
+    private readonly ThemeSiteWidgetsOptions _siteWidgetsOptions;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
 
     public ThemeLayersController(
         IAuthorizationService authorizationService,
-        IServiceProvider serviceProvider,
+        IThemeLayers layers,
+        IOptions<ThemeSiteWidgetsOptions> siteWidgetsOptions,
         INotifier notifier,
         IHtmlLocalizer<ThemeLayersController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
-        _serviceProvider = serviceProvider;
+        _layers = layers;
+        _siteWidgetsOptions = siteWidgetsOptions.Value;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -55,12 +57,8 @@ public sealed class ThemeLayersController : Controller
 
         search = search?.Trim();
 
-        var layers = (await Layers.ListAsync())
-            .Where(layer => string.IsNullOrEmpty(search) ||
-                layer.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                layer.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)
-            .ToArray();
         var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var layers = await _layers.ListPageAsync(search, pager.GetStartIndex(), pager.PageSize);
         var routeData = new RouteData();
 
         if (!string.IsNullOrEmpty(search))
@@ -73,8 +71,8 @@ public sealed class ThemeLayersController : Controller
             Search = search,
             List = new AdminListContext<ThemeLayer>
             {
-                Source = layers.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray(),
-                Pager = await shapeFactory.PagerAsync(pager, layers.Length, routeData),
+                Source = layers.Entries,
+                Pager = await shapeFactory.PagerAsync(pager, layers.TotalCount, routeData),
             },
         });
     }
@@ -95,7 +93,7 @@ public sealed class ThemeLayersController : Controller
 
         model.ReturnUrl = GetReturnUrl(returnUrl);
 
-        var result = await Layers.AddAsync(model.Name, model.Description);
+        var result = await _layers.AddAsync(model.Name, model.Description);
 
         if (!result.Succeeded)
         {
@@ -117,7 +115,7 @@ public sealed class ThemeLayersController : Controller
             return Forbid();
         }
 
-        return await Layers.FindToEditAsync(layer) is { } found
+        return await _layers.FindToEditAsync(layer) is { } found
             ? ShowEditor(new ThemeLayerEditViewModel { Description = found.Description }, found, returnUrl)
             : NotFound();
     }
@@ -133,7 +131,7 @@ public sealed class ThemeLayersController : Controller
         }
 
         // Widgets name the layer they are in, so its name stays. Its conditions are saved one by one.
-        var result = await Layers.ChangeAsync(layer, changed =>
+        var result = await _layers.ChangeAsync(layer, changed =>
         {
             changed.Description = model.Description;
 
@@ -149,7 +147,7 @@ public sealed class ThemeLayersController : Controller
         {
             AddErrors(result, string.Empty);
 
-            return ShowEditor(model, await Layers.FindAsync(layer), returnUrl);
+            return ShowEditor(model, await _layers.FindAsync(layer), returnUrl);
         }
 
         await _notifier.SuccessAsync(H["The layer '{0}' is saved.", result.Id]);
@@ -167,7 +165,7 @@ public sealed class ThemeLayersController : Controller
             return Forbid();
         }
 
-        if (await Layers.DeleteAsync(layer) is not { } result)
+        if (await _layers.DeleteAsync(layer) is not { } result)
         {
             return NotFound();
         }
@@ -176,10 +174,6 @@ public sealed class ThemeLayersController : Controller
 
         return RedirectToAction(nameof(Index));
     }
-
-    // The type is internal, which the constructor of a public controller can't take.
-    private ThemeLayers Layers
-        => _serviceProvider.GetRequiredService<ThemeLayers>();
 
     private Task<bool> CanManageAsync()
         => _authorizationService.AuthorizeAsync(User, LayersPermissions.ManageLayers);
@@ -199,10 +193,10 @@ public sealed class ThemeLayersController : Controller
     {
         model.Layer = layer;
         model.ReturnUrl = GetReturnUrl(returnUrl);
-        model.HasSiteWidgetsPage = _serviceProvider.GetRequiredService<IOptions<ThemeSiteWidgetsOptions>>().Value.HasSiteWidgetsPage;
+        model.HasSiteWidgetsPage = _siteWidgetsOptions.HasSiteWidgetsPage;
         model.RouteValues = new RouteValueDictionary
         {
-            ["area"] = ThemeDesignerConstants.Features.ThemeDesigner,
+            ["area"] = ThemeDesignerFeatures.ThemeDesigner,
             ["controller"] = "ThemeLayerRule",
             ["layer"] = layer.Name,
             ["returnUrl"] = model.ReturnUrl,

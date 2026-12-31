@@ -6,22 +6,22 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 public abstract class ThemeProfileItemHandlerBase : IThemeProfileItemHandler
 {
     /// <inheritdoc />
-    public virtual Task ListingAsync(ThemeProfileListingContext context)
+    public virtual Task ListingAsync(ThemeProfileListingContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <inheritdoc />
-    public virtual Task ChangingAsync(ThemeProfileChangingContext context)
+    public virtual Task ChangingAsync(ThemeProfileChangingContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <inheritdoc />
-    public virtual Task DeletingAsync(ThemeProfileChangingContext context)
+    public virtual Task DeletingAsync(ThemeProfileChangingContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <inheritdoc />
-    public virtual Task PublishingAsync(ThemeProfilePublishingContext context)
+    public virtual Task PublishingAsync(ThemeProfilePublishingContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
     /// <inheritdoc />
-    public virtual Task PublishedAsync(ThemeProfilePublishedContext context)
+    public virtual Task PublishedAsync(ThemeProfilePublishedContext context, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 }

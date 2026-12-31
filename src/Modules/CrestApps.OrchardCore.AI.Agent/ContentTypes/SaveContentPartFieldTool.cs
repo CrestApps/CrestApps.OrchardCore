@@ -165,73 +165,14 @@ public sealed class SaveContentPartFieldTool : AIFunction
 
         if (field is null)
         {
-            if (string.IsNullOrWhiteSpace(displayName))
+            (field, settings, note, var addError) = await AddFieldAsync(services, partName, fields, hasName ? name : null, displayName, hasFieldType ? fieldType : null, settings);
+
+            if (addError is not null)
             {
-                return hasName
-                    ? $"Nothing was changed: the part '{partName}' has no field named '{name}'. To add it, give a displayName and a fieldType."
-                    : "Nothing was changed: give the name of the field to update, or a displayName and a fieldType to add a field.";
-            }
-
-            if (!hasFieldType)
-            {
-                return "Nothing was changed: a new field needs a fieldType, for example TextField.";
-            }
-
-            var fieldTypes = await services.GetRequiredService<ContentMetadataService>().GetFieldsAsync();
-            var fieldTypeName = fieldTypes
-                .Select(type => type.Name)
-                .FirstOrDefault(typeName => string.Equals(typeName, fieldType.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            if (fieldTypeName is null)
-            {
-                return $"Nothing was changed: there is no field type named '{fieldType}'. Use listContentFieldDefinitions to see the field types.";
-            }
-
-            if (HasFieldWithDisplayName(fields, displayName, null))
-            {
-                return $"Nothing was changed: the part '{partName}' already has a field with the display name '{displayName}'.";
-            }
-
-            if (!hasName)
-            {
-                name = await contentDefinitionService.GenerateFieldNameFromDisplayNameAsync(partName, displayName);
-            }
-
-            var nameError = ContentDefinitionToolArguments.ValidateTechnicalName(name, false);
-
-            if (nameError is not null)
-            {
-                return $"Nothing was changed: {nameError}";
-            }
-
-            await contentDefinitionService.AddFieldToPartAsync(name, displayName, fieldTypeName, partName);
-
-            if (fieldTypeName == NumericFieldScale.FieldTypeName)
-            {
-                (settings, var isDefaultScale) = NumericFieldScale.AddDefault(settings);
-
-                if (isDefaultScale)
-                {
-                    note = $"No Scale was given, so the field accepts up to {NumericFieldScale.Default} decimals. For whole numbers only, save it again with NumericFieldSettings.Scale 0.";
-                }
+                return addError;
             }
 
             added = true;
-            field = await FindFieldAsync(contentDefinitionManager, partName, name);
-
-            if (field is null)
-            {
-                return $"The field '{name}' could not be added to the part '{partName}'.";
-            }
-
-            // A part named after a content type is that type's own part, as the admin's Add Field does on a type: it is
-            // attached to the type, or the field is in a part no type has and missing from the type's items.
-            var ownType = await contentDefinitionManager.LoadTypeDefinitionAsync(partName);
-
-            if (ownType is not null && !ownType.Parts.Any(typePart => string.Equals(typePart.Name, partName, StringComparison.Ordinal)))
-            {
-                await contentDefinitionService.AddPartToTypeAsync(partName, partName);
-            }
         }
         else
         {
@@ -301,6 +242,90 @@ public sealed class SaveContentPartFieldTool : AIFunction
                 settings = field.Settings,
             },
         });
+    }
+
+    // Adds a field as the admin's Add Field does. The settings come back with the scale a number gets when none was given.
+    private static async Task<(ContentPartFieldDefinition Field, JsonObject Settings, string Note, string Error)> AddFieldAsync(
+        IServiceProvider services,
+        string partName,
+        IEnumerable<ContentPartFieldDefinition> fields,
+        string name,
+        string displayName,
+        string fieldType,
+        JsonObject settings)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            return (null, settings, null, name is not null
+                ? $"Nothing was changed: the part '{partName}' has no field named '{name}'. To add it, give a displayName and a fieldType."
+                : "Nothing was changed: give the name of the field to update, or a displayName and a fieldType to add a field.");
+        }
+
+        if (fieldType is null)
+        {
+            return (null, settings, null, "Nothing was changed: a new field needs a fieldType, for example TextField.");
+        }
+
+        var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
+        var contentDefinitionService = services.GetRequiredService<IContentDefinitionService>();
+        var fieldTypes = await services.GetRequiredService<ContentMetadataService>().GetFieldsAsync();
+        var fieldTypeName = fieldTypes
+            .Select(type => type.Name)
+            .FirstOrDefault(typeName => string.Equals(typeName, fieldType.Trim(), StringComparison.OrdinalIgnoreCase));
+
+        if (fieldTypeName is null)
+        {
+            return (null, settings, null, $"Nothing was changed: there is no field type named '{fieldType}'. Use listContentFieldDefinitions to see the field types.");
+        }
+
+        if (HasFieldWithDisplayName(fields, displayName, null))
+        {
+            return (null, settings, null, $"Nothing was changed: the part '{partName}' already has a field with the display name '{displayName}'.");
+        }
+
+        if (name is null)
+        {
+            name = await contentDefinitionService.GenerateFieldNameFromDisplayNameAsync(partName, displayName);
+        }
+
+        var nameError = ContentDefinitionToolArguments.ValidateTechnicalName(name, false);
+
+        if (nameError is not null)
+        {
+            return (null, settings, null, $"Nothing was changed: {nameError}");
+        }
+
+        string note = null;
+
+        await contentDefinitionService.AddFieldToPartAsync(name, displayName, fieldTypeName, partName);
+
+        if (fieldTypeName == NumericFieldScale.FieldTypeName)
+        {
+            (settings, var isDefaultScale) = NumericFieldScale.AddDefault(settings);
+
+            if (isDefaultScale)
+            {
+                note = $"No Scale was given, so the field accepts up to {NumericFieldScale.Default} decimals. For whole numbers only, save it again with NumericFieldSettings.Scale 0.";
+            }
+        }
+
+        var field = await FindFieldAsync(contentDefinitionManager, partName, name);
+
+        if (field is null)
+        {
+            return (null, settings, null, $"The field '{name}' could not be added to the part '{partName}'.");
+        }
+
+        // A part named after a content type is that type's own part, as the admin's Add Field does on a type: it is
+        // attached to the type, or the field is in a part no type has and missing from the type's items.
+        var ownType = await contentDefinitionManager.LoadTypeDefinitionAsync(partName);
+
+        if (ownType is not null && !ownType.Parts.Any(typePart => string.Equals(typePart.Name, partName, StringComparison.Ordinal)))
+        {
+            await contentDefinitionService.AddPartToTypeAsync(partName, partName);
+        }
+
+        return (field, settings, note, null);
     }
 
     private static async Task<ContentPartFieldDefinition> FindFieldAsync(IContentDefinitionManager contentDefinitionManager, string partName, string fieldName)

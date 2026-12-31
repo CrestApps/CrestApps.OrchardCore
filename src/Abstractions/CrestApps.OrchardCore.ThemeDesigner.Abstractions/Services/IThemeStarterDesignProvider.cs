@@ -11,5 +11,6 @@ public interface IThemeStarterDesignProvider
     /// <summary>
     /// Gets the designs. They are only read, never changed.
     /// </summary>
-    Task<IReadOnlyList<ThemeStarterDesign>> GetDesignsAsync();
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyList<ThemeStarterDesign>> GetDesignsAsync(CancellationToken cancellationToken = default);
 }

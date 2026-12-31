@@ -131,58 +131,9 @@ public sealed class SaveContentTypePartTool : AIFunction
 
         if (typePart is null)
         {
-            var partDefinition = await contentDefinitionManager.LoadPartDefinitionAsync(partName.Trim());
-
-            if (partDefinition is null)
+            if (await AttachPartAsync(arguments, typeDefinition, partName.Trim(), hasName ? typePartName : null, hasDisplayName ? displayName : null, description, cancellationToken) is { } attachError)
             {
-                return $"Nothing was changed: there is no content part named '{partName}'. Use listContentPartsDefinitions to see the parts.";
-            }
-
-            if (hasName)
-            {
-                if (!partDefinition.IsReusable())
-                {
-                    return $"Nothing was changed: the part '{partDefinition.Name}' is not reusable, so it cannot be attached under another name. Leave the name argument out.";
-                }
-
-                var nameError = ContentDefinitionToolArguments.ValidateTechnicalName(typePartName, true);
-
-                if (nameError is not null)
-                {
-                    return $"Nothing was changed: {nameError}";
-                }
-
-                if (string.IsNullOrWhiteSpace(displayName))
-                {
-                    return "Nothing was changed: a named part needs a displayName.";
-                }
-
-                if (HasPartWithDisplayName(typeDefinition, displayName, null))
-                {
-                    return $"Nothing was changed: the content type '{typeDefinition.Name}' already has a part with the display name '{displayName}'.";
-                }
-
-                await contentDefinitionService.AddReusablePartToTypeAsync(typePartName, displayName, description, partDefinition.Name, typeDefinition.Name);
-            }
-            else
-            {
-                if (!partDefinition.IsAttachable())
-                {
-                    return $"Nothing was changed: the part '{partDefinition.Name}' is not attachable to content types.";
-                }
-
-                if (hasDisplayName)
-                {
-                    return "Nothing was changed: displayName applies to named parts only. Give the name argument to attach a reusable part under its own name.";
-                }
-
-                if (!(arguments.TryGetFirst<bool>(ListPartReview.OnEveryItemArgument, out var onEveryItem) && onEveryItem) &&
-                    await ListPartReview.FindMistakeAsync(services, typeDefinition, partDefinition.Name, cancellationToken) is { } mistake)
-                {
-                    return $"Nothing was changed: {mistake}";
-                }
-
-                await contentDefinitionService.AddPartToTypeAsync(partDefinition.Name, typeDefinition.Name);
+                return attachError;
             }
 
             attached = true;
@@ -271,6 +222,76 @@ public sealed class SaveContentTypePartTool : AIFunction
                 settings = typePart.Settings,
             },
         });
+    }
+
+    // Attaches a part, under a name of its own when one is given. Returns why it can't be attached, or null.
+    private static async Task<string> AttachPartAsync(
+        AIFunctionArguments arguments,
+        ContentTypeDefinition typeDefinition,
+        string partName,
+        string name,
+        string displayName,
+        string description,
+        CancellationToken cancellationToken)
+    {
+        var services = arguments.Services;
+        var contentDefinitionManager = services.GetRequiredService<IContentDefinitionManager>();
+        var contentDefinitionService = services.GetRequiredService<IContentDefinitionService>();
+        var partDefinition = await contentDefinitionManager.LoadPartDefinitionAsync(partName);
+
+        if (partDefinition is null)
+        {
+            return $"Nothing was changed: there is no content part named '{partName}'. Use listContentPartsDefinitions to see the parts.";
+        }
+
+        if (name is not null)
+        {
+            if (!partDefinition.IsReusable())
+            {
+                return $"Nothing was changed: the part '{partDefinition.Name}' is not reusable, so it cannot be attached under another name. Leave the name argument out.";
+            }
+
+            var nameError = ContentDefinitionToolArguments.ValidateTechnicalName(name, true);
+
+            if (nameError is not null)
+            {
+                return $"Nothing was changed: {nameError}";
+            }
+
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                return "Nothing was changed: a named part needs a displayName.";
+            }
+
+            if (HasPartWithDisplayName(typeDefinition, displayName, null))
+            {
+                return $"Nothing was changed: the content type '{typeDefinition.Name}' already has a part with the display name '{displayName}'.";
+            }
+
+            await contentDefinitionService.AddReusablePartToTypeAsync(name, displayName, description, partDefinition.Name, typeDefinition.Name);
+        }
+        else
+        {
+            if (!partDefinition.IsAttachable())
+            {
+                return $"Nothing was changed: the part '{partDefinition.Name}' is not attachable to content types.";
+            }
+
+            if (displayName is not null)
+            {
+                return "Nothing was changed: displayName applies to named parts only. Give the name argument to attach a reusable part under its own name.";
+            }
+
+            if (!(arguments.TryGetFirst<bool>(ListPartReview.OnEveryItemArgument, out var onEveryItem) && onEveryItem) &&
+                await ListPartReview.FindMistakeAsync(services, typeDefinition, partDefinition.Name, cancellationToken) is { } mistake)
+            {
+                return $"Nothing was changed: {mistake}";
+            }
+
+            await contentDefinitionService.AddPartToTypeAsync(partDefinition.Name, typeDefinition.Name);
+        }
+
+        return null;
     }
 
     private static ContentTypePartDefinition FindPart(ContentTypeDefinition typeDefinition, string name)

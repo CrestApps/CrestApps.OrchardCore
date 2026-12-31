@@ -40,7 +40,7 @@ internal sealed class AppearanceProfilesStep : NamedRecipeStepHandler
         {
             if (_layers is null)
             {
-                _logger.LogWarning("The layers of the appearance profiles aren't imported, because the feature '{Feature}' is off.", ThemeDesignerConstants.Features.Layers);
+                _logger.LogWarning("The layers of the appearance profiles aren't imported, because the feature '{Feature}' is off.", ThemeDesignerFeatures.Layers);
             }
             else
             {

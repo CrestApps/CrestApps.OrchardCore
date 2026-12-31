@@ -43,7 +43,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         _profileManager = profileManager;
     }
 
-    public async Task<ActiveThemes> GetActiveThemesAsync()
+    public async Task<ActiveThemes> GetActiveThemesAsync(CancellationToken cancellationToken = default)
     {
         var siteThemeId = await GetThemeIdAsync(ThemeDesignScope.Site);
         var adminThemeId = await GetThemeIdAsync(ThemeDesignScope.Admin);
@@ -57,13 +57,13 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         };
     }
 
-    public async Task<(IReadOnlyList<ThemeShapeInfo> Shapes, int Total)> ListShapesAsync(ThemeDesignScope scope, string search, int skip, int take)
+    public async Task<(IReadOnlyList<ThemeShapeInfo> Shapes, int Total)> ListShapesAsync(ThemeDesignScope scope, string search, int skip, int take, CancellationToken cancellationToken = default)
     {
         var shapeTable = await _shapeTableManager.GetShapeTableAsync(await GetThemeIdAsync(scope));
         var published = scope == ThemeDesignScope.Admin
             ? await _adminTemplatesManager.GetOrCreateImmutableAsync()
             : (TemplatesDocument)await _templatesManager.GetOrCreateImmutableAsync();
-        var profile = new ThemeProfileContent((await _profileManager.GetCurrentAsync())?.Items);
+        var profile = new ThemeProfileContent((await _profileManager.GetCurrentAsync(cancellationToken))?.Items);
 
         var matches = shapeTable.Bindings
             .Where(binding => string.IsNullOrWhiteSpace(search) ||
@@ -87,7 +87,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         return (shapes, matches.Length);
     }
 
-    public async Task<ThemeShapeSource> GetShapeSourceAsync(ThemeDesignScope scope, string shapeType)
+    public async Task<ThemeShapeSource> GetShapeSourceAsync(ThemeDesignScope scope, string shapeType, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(shapeType))
         {
@@ -139,7 +139,7 @@ internal sealed class ThemeShapeExplorer : IThemeShapeExplorer
         {
             await using var stream = file.CreateReadStream();
             using var reader = new StreamReader(stream);
-            source.Content = await reader.ReadToEndAsync();
+            source.Content = await reader.ReadToEndAsync(cancellationToken);
         }
 
         return source;

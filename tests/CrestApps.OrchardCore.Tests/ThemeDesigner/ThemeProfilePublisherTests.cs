@@ -32,7 +32,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul>standard</ul>");
         await _harness.SaveTemplateAsync("Footer", "<p>footer</p>");
         await _harness.SaveStylesheetAsync("brand");
-        Assert.Empty((await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Search")).Errors);
+        Assert.Empty((await _harness.Items.HideAsync(_harness.ProfileId, ThemeProfileItemKinds.SiteTemplate, "Search", TestContext.Current.CancellationToken)).Errors);
         Assert.Empty((await _harness.PublishAsync()).Errors);
         var holiday = await _harness.CreateProfileAsync("Holiday");
         await _harness.SaveTemplateAsync("Menu", "<ul>holiday</ul>", holiday);
@@ -40,7 +40,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Banner", "<p>banner</p>", holiday);
 
         // Act
-        var plan = await _harness.Publisher.GetPlanAsync(holiday);
+        var plan = await _harness.Publisher.GetPlanAsync(holiday, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal("Standard", plan.UnpublishedName);
@@ -58,11 +58,11 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Footer", "<p>footer</p>");
 
         // Act: the first publish, and the next one of the same profile, which has one item less.
-        var first = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var first = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         await _harness.PublishAsync();
-        await _harness.Items.RemoveAsync(_harness.ProfileId, (await _harness.FindTemplateAsync("Footer")).ItemId);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, (await _harness.FindTemplateAsync("Footer")).ItemId, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
-        var again = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var again = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Null(first.UnpublishedName);
@@ -78,21 +78,21 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
     {
         // Arrange: two designers preview the profile.
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
-        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         _harness.SignInWith(ThemeDesignHarness.Everything, "designer-2");
-        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Act: the second one publishes, previews again and unpublishes.
         Assert.Empty((await _harness.PublishAsync()).Errors);
-        var afterPublish = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed;
-        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
-        var previewing = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed;
-        Assert.Empty((await _harness.Publisher.UnpublishAsync()).Errors);
+        var afterPublish = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).IsPreviewed;
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
+        var previewing = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).IsPreviewed;
+        Assert.Empty((await _harness.Publisher.UnpublishAsync(TestContext.Current.CancellationToken)).Errors);
         await _harness.CommitAsync();
-        var afterUnpublish = await _harness.Profiles.GetSummaryAsync(_harness.ProfileId);
+        var afterUnpublish = await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         _harness.SignInWith(ThemeDesignHarness.Everything);
-        var other = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed;
+        var other = (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).IsPreviewed;
 
         // Assert: the profile is still the one the second designer works on.
         Assert.False(afterPublish);
@@ -110,15 +110,15 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         // Arrange
         await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
         await _harness.PublishAsync();
-        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1)).Versions[0].VersionId;
+        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 1, TestContext.Current.CancellationToken)).Versions[0].VersionId;
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
-        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
 
         // Act: visitors see that version already, so publishing it changes nothing for them.
-        Assert.Empty((await _harness.Publisher.RestoreAsync(version, publish)).Errors);
+        Assert.Empty((await _harness.Publisher.RestoreAsync(version, publish, TestContext.Current.CancellationToken)).Errors);
 
         // Assert
-        Assert.Equal(!publish, (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed);
+        Assert.Equal(!publish, (await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).IsPreviewed);
     }
 
     [Fact]
@@ -126,14 +126,14 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
     {
         // Arrange
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
-        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
 
         // Act
-        var result = await _harness.Publisher.PublishAsync(_harness.ProfileId, "another plan");
+        var result = await _harness.Publisher.PublishAsync(_harness.ProfileId, "another plan", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
-        Assert.True((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).IsPreviewed);
+        Assert.True((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).IsPreviewed);
     }
 
     [Fact]
@@ -148,9 +148,9 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
 
         // Act
         await _harness.PublishAsync(holiday);
-        var duringTheHolidays = (await _harness.Store.GetPublishedAsync()).Content;
+        var duringTheHolidays = (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content;
         await _harness.PublishAsync();
-        var after = (await _harness.Store.GetPublishedAsync()).Content;
+        var after = (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content;
 
         // Assert: nothing of one stays behind in the other, and the site's own templates are never touched.
         Assert.Equal("<ul>holiday</ul>", Assert.Single(duringTheHolidays.Items).Content);
@@ -168,17 +168,17 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
         await _harness.PublishAsync();
         _harness.SignInWith(ThemeDesignHarness.Everything);
-        await _harness.Context.GetActiveAsync();
+        await _harness.Context.GetActiveAsync(TestContext.Current.CancellationToken);
         _harness.SignInWith(ThemeDesignHarness.Everything);
 
         // Act
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
         await _harness.PublishAsync();
-        var active = await _harness.Context.GetActiveAsync();
+        var active = await _harness.Context.GetActiveAsync(TestContext.Current.CancellationToken);
 
         // Assert: until the commit, another request can still cache a part of a page with the first version.
         Assert.Equal("<ul>two</ul>", Assert.Single(active.Content.Items).Content);
-        Assert.True(_harness.Monitor.HasChanged((await _harness.Store.GetPublishedAsync()).VersionId));
+        Assert.True(_harness.Monitor.HasChanged((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).VersionId));
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         // Act
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
         var before = await _harness.GetPublishedTemplateAsync("Menu");
-        var summary = await _harness.Profiles.GetSummaryAsync(_harness.ProfileId);
+        var summary = await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         await _harness.PublishAsync();
 
         // Assert
@@ -212,7 +212,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Footer", "<footer></footer>", holiday);
 
         // Act
-        var plan = await _harness.Publisher.GetPlanAsync(holiday);
+        var plan = await _harness.Publisher.GetPlanAsync(holiday, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(plan.CanPublish);
@@ -227,11 +227,11 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
     {
         // Arrange
         await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
-        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
 
         // Act
-        var result = await _harness.Publisher.PublishAsync(_harness.ProfileId, plan.Token);
+        var result = await _harness.Publisher.PublishAsync(_harness.ProfileId, plan.Token, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
@@ -249,7 +249,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.Resources.UpdateAsync(document);
 
         // Act
-        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId);
+        var plan = await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         var result = await _harness.PublishAsync();
 
         // Assert
@@ -282,7 +282,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.PublishAsync();
 
         // Act
-        var result = await _harness.Publisher.UnpublishAsync();
+        var result = await _harness.Publisher.UnpublishAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -303,12 +303,12 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SetLiveTemplateAsync("Menu", """{% style name: "brand" %}""");
 
         // Act
-        var result = await _harness.Publisher.UnpublishAsync();
+        var result = await _harness.Publisher.UnpublishAsync(TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
         Assert.Contains("brand", Assert.Single(result.Errors));
-        Assert.Equal(_harness.ProfileId, (await _harness.Store.GetPublishedAsync()).ProfileId);
+        Assert.Equal(_harness.ProfileId, (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileId);
     }
 
     [Fact]
@@ -332,11 +332,11 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
             }
         }
 
-        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions[^1];
+        var first = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken)).Versions[^1];
         _harness.SignInWith([LayersPermissions.ManageLayers, CommonPermissions.EditContent]);
 
         // Act
-        var result = await _harness.Publisher.RestoreAsync(first.VersionId, publish: true);
+        var result = await _harness.Publisher.RestoreAsync(first.VersionId, publish: true, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
@@ -351,10 +351,10 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>");
         await _harness.PublishAsync();
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
-        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions);
+        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken)).Versions);
 
         // Act
-        var result = await _harness.Publisher.RestoreAsync(version.VersionId, publish: true);
+        var result = await _harness.Publisher.RestoreAsync(version.VersionId, publish: true, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
@@ -368,13 +368,13 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         // Arrange
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
         await _harness.PublishAsync();
-        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
         await _harness.SaveTemplateAsync("Menu", "<ul>again</ul>");
-        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions);
+        var version = Assert.Single((await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken)).Versions);
 
         // Act
-        var result = await _harness.Publisher.RestoreItemAsync(version.VersionId, menu);
+        var result = await _harness.Publisher.RestoreItemAsync(version.VersionId, menu, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Empty(result.Errors);
@@ -396,7 +396,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         var banner = (await _harness.SaveAsync(_harness.CreateWidget("Banner"))).Id;
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
         Assert.Empty((await _harness.PublishAsync()).Errors);
-        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, banner)).Errors);
+        Assert.Empty((await _harness.Items.RemoveAsync(_harness.ProfileId, banner, TestContext.Current.CancellationToken)).Errors);
         await _harness.CommitAsync();
 
         _harness.HasLayers = false;
@@ -406,13 +406,13 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
 
         // Act
         var published = await _harness.PublishAsync();
-        var unpublished = await _harness.Publisher.UnpublishAsync();
+        var unpublished = await _harness.Publisher.UnpublishAsync(TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
         Assert.Equal(mayDoEverything, published.Succeeded);
         Assert.Equal(mayDoEverything, unpublished.Succeeded);
-        Assert.Equal(mayDoEverything, (await _harness.Store.GetPublishedAsync()).ProfileId is null);
+        Assert.Equal(mayDoEverything, (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileId is null);
         Assert.All(published.Errors.Concat(unpublished.Errors), error => Assert.Contains("is off", error));
     }
 
@@ -435,7 +435,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
             : ThemeDesignHarness.Everything);
 
         // Act
-        var rows = await _harness.Items.ListAsync(_harness.ProfileId);
+        var rows = await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         var banner = Assert.Single(rows, row => row.Item.Name == "Banner");
@@ -444,7 +444,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         Assert.Equal(mayDoEverything, banner.CanTakeOut);
         Assert.True(menu.CanManage);
         Assert.True(menu.CanTakeOut);
-        Assert.Equal(mayDoEverything, (await _harness.Items.RemoveAsync(_harness.ProfileId, banner.Item.ItemId)).Succeeded);
+        Assert.Equal(mayDoEverything, (await _harness.Items.RemoveAsync(_harness.ProfileId, banner.Item.ItemId, TestContext.Current.CancellationToken)).Succeeded);
     }
 
     [Fact]
@@ -463,7 +463,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
 
         // Assert
         Assert.Empty(result.Errors);
-        Assert.Single((await _harness.Store.GetPublishedAsync()).Content.OfKind(ThemeProfileItemKinds.Widget));
+        Assert.Single((await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).Content.OfKind(ThemeProfileItemKinds.Widget));
     }
 
     [Fact]
@@ -475,14 +475,14 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul>two</ul>");
         await _harness.SaveStylesheetAsync("brand");
         await _harness.PublishAsync();
-        var versions = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions;
+        var versions = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken)).Versions;
 
         // Act
-        await _harness.Publisher.RestoreAsync(versions[1].VersionId, publish: false);
+        await _harness.Publisher.RestoreAsync(versions[1].VersionId, publish: false, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
         var inProfile = (await _harness.GetContentAsync()).Items;
         var stillPublished = await _harness.GetPublishedTemplateAsync("Menu");
-        await _harness.Publisher.RestoreAsync(versions[1].VersionId, publish: true);
+        await _harness.Publisher.RestoreAsync(versions[1].VersionId, publish: true, cancellationToken: TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
@@ -499,12 +499,12 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         var menu = (await _harness.SaveTemplateAsync("Menu", "<ul>one</ul>")).Id;
         await _harness.SaveTemplateAsync("Content", "<div>one</div>");
         await _harness.PublishAsync();
-        await _harness.Items.RemoveAsync(_harness.ProfileId, menu);
+        await _harness.Items.RemoveAsync(_harness.ProfileId, menu, TestContext.Current.CancellationToken);
         await _harness.SaveTemplateAsync("Content", "<div>two</div>");
-        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10)).Versions[0];
+        var version = (await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 10, TestContext.Current.CancellationToken)).Versions[0];
 
         // Act
-        var result = await _harness.Publisher.RestoreItemAsync(version.VersionId, menu);
+        var result = await _harness.Publisher.RestoreItemAsync(version.VersionId, menu, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
@@ -523,7 +523,7 @@ public sealed class ThemeProfilePublisherTests : IAsyncLifetime
         }
 
         // Assert
-        var page = await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 100);
+        var page = await _harness.Publisher.ListVersionsAsync(_harness.ProfileId, 0, 100, TestContext.Current.CancellationToken);
         Assert.Equal((50, 52), (page.TotalCount, page.Versions[0].Number));
         Assert.True(page.Versions[0].IsLive);
 

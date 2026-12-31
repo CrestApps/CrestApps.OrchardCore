@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.ThemeDesigner.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
@@ -14,26 +13,26 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Controllers;
 /// <summary>
 /// The site's list of zones, for sites without Orchard Core's own page of it. Both change the same setting.
 /// </summary>
-[Feature(ThemeDesignerConstants.Features.Layers)]
+[Feature(ThemeDesignerFeatures.Layers)]
 [Admin("appearance-and-styling/zones", "ThemeZones")]
 public sealed class ThemeZonesController : Controller
 {
     private static readonly char[] _separators = [' ', ',', '\r', '\n'];
 
     private readonly IAuthorizationService _authorizationService;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IThemeZones _zones;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
 
     public ThemeZonesController(
         IAuthorizationService authorizationService,
-        IServiceProvider serviceProvider,
+        IThemeZones zones,
         INotifier notifier,
         IHtmlLocalizer<ThemeZonesController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
-        _serviceProvider = serviceProvider;
+        _zones = zones;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -45,7 +44,7 @@ public sealed class ThemeZonesController : Controller
             return Forbid();
         }
 
-        return await ShowAsync(string.Join(", ", await Zones.GetSiteListAsync()), returnUrl);
+        return await ShowAsync(string.Join(", ", await _zones.GetSiteListAsync()), returnUrl);
     }
 
     [HttpPost]
@@ -57,7 +56,7 @@ public sealed class ThemeZonesController : Controller
             return Forbid();
         }
 
-        var errors = await Zones.SaveSiteListAsync(Split(model.Zones));
+        var errors = await _zones.SaveSiteListAsync(Split(model.Zones));
 
         if (errors.Count > 0)
         {
@@ -74,10 +73,6 @@ public sealed class ThemeZonesController : Controller
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));
     }
 
-    // The type is internal, which the constructor of a public controller can't take.
-    private ThemeZones Zones
-        => _serviceProvider.GetRequiredService<ThemeZones>();
-
     private static string[] Split(string zones)
         => (zones ?? string.Empty).Split(_separators, StringSplitOptions.RemoveEmptyEntries);
 
@@ -85,7 +80,7 @@ public sealed class ThemeZonesController : Controller
         => View(nameof(Index), new ThemeZonesViewModel
         {
             Zones = zones,
-            LayoutZones = (await Zones.FindInLayoutAsync(ThemeProfileContent.Empty)).Except(Split(zones), StringComparer.OrdinalIgnoreCase).ToArray(),
+            LayoutZones = (await _zones.FindInLayoutAsync(ThemeProfileContent.Empty)).Except(Split(zones), StringComparer.OrdinalIgnoreCase).ToArray(),
             ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null,
         });
 }

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// read from the layout the site renders with, the profile's own one first, besides the list Orchard Core keeps for the
 /// widgets of its layers.
 /// </summary>
-internal sealed partial class ThemeZones
+internal sealed partial class ThemeZones : IThemeZones
 {
     // A theme renders the page's meta tags in it, inside the head.
     private const string HeadZone = "HeadMeta";
@@ -49,10 +49,8 @@ internal sealed partial class ThemeZones
         S = stringLocalizer;
     }
 
-    /// <summary>
-    /// Gets the site's list of zones, the one Orchard Core's 'Zones' page also shows.
-    /// </summary>
-    public async Task<IReadOnlyList<string>> GetSiteListAsync()
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> GetSiteListAsync(CancellationToken cancellationToken = default)
         => (await _siteService.GetSettingsAsync<LayerSettings>()).Zones ?? [];
 
     /// <summary>
@@ -60,7 +58,7 @@ internal sealed partial class ThemeZones
     /// its exact name. A zone one of its widgets is in is always there, so no widget is out of sight.
     /// </summary>
     /// <param name="items">The items of the profile.</param>
-    public async Task<ThemeZoneList> ListAsync(IEnumerable<ThemeProfileItem> items)
+    public async Task<ThemeZoneList> GetZonesAsync(IEnumerable<ThemeProfileItem> items)
     {
         var profile = new ThemeProfileContent(items);
         var layout = await FindInLayoutAsync(profile);
@@ -75,21 +73,16 @@ internal sealed partial class ThemeZones
         return new ThemeZoneList([.. known, .. added], layout.Count == 0 ? [] : added);
     }
 
-    /// <summary>
-    /// Changes the site's list of zones, unless a widget would lose its zone. The site's own widgets count
-    /// too, because Orchard Core's page doesn't show those in a zone that isn't on the list.
-    /// </summary>
-    /// <param name="zones">The zones.</param>
-    /// <returns>Why the list isn't changed, or nothing when it is.</returns>
-    public async Task<IReadOnlyList<string>> SaveSiteListAsync(IEnumerable<string> zones)
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> SaveSiteListAsync(IEnumerable<string> zones, CancellationToken cancellationToken = default)
     {
         var after = zones.Where(zone => !string.IsNullOrWhiteSpace(zone)).Select(zone => zone.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        var removed = (await GetSiteListAsync()).Except(after, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var removed = (await GetSiteListAsync(cancellationToken)).Except(after, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         if (removed.Count > 0)
         {
-            var published = await _store.GetPublishedAsync();
-            var errors = (await _store.ListAsync())
+            var published = await _store.GetPublishedAsync(cancellationToken);
+            var errors = (await _store.ListAsync(cancellationToken))
                 .SelectMany(profile => GetUsed(new ThemeProfileContent(profile.Items)).Select(zone => (Zone: zone, profile.Name)))
                 .Concat(GetUsed(published.Content).Select(zone => (Zone: zone, Name: published.ProfileName)))
                 .Where(use => removed.Contains(use.Zone))
@@ -126,16 +119,13 @@ internal sealed partial class ThemeZones
             ? []
             : ZoneRegex().Matches(layout).Select(match => match.Groups["zone"].Value);
 
-    /// <summary>
-    /// Lists the zones the layout renders, or none when it can't be read.
-    /// </summary>
-    /// <param name="profile">The items of the profile, or an empty one for the layout of the site itself.</param>
-    public async Task<IReadOnlyList<string>> FindInLayoutAsync(ThemeProfileContent profile)
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> FindInLayoutAsync(ThemeProfileContent profile, CancellationToken cancellationToken = default)
     {
-        var site = await _siteItems.GetAsync();
+        var site = await _siteItems.GetAsync(cancellationToken);
         var layout = profile.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
             site.FindTemplate(ThemeDesignScope.Site, "Layout")?.Content ??
-            (await _shapeExplorer.GetShapeSourceAsync(ThemeDesignScope.Site, "Layout"))?.Content;
+            (await _shapeExplorer.GetShapeSourceAsync(ThemeDesignScope.Site, "Layout", cancellationToken))?.Content;
 
         // Pages of a certain kind can have a layout of their own.
         return profile.Items

@@ -52,11 +52,11 @@ public sealed class SelectThemeProfileTool : ThemeDesignTool
         }
 
         var manager = GetProfileManager(services);
-        var result = await manager.SelectAsync(profile.ProfileId);
+        var result = await manager.SelectAsync(profile.ProfileId, cancellationToken);
 
         if (result.Succeeded)
         {
-            result = await manager.SetPreviewAsync(profile.ProfileId);
+            result = await manager.SetPreviewAsync(profile.ProfileId, cancellationToken);
         }
 
         return Report(result, $"You work on the profile '{profile.Name}' now, and the user sees it while browsing the site. Its review page is {GetReviewUrl(services, profile.ProfileId)}: give the user this address, and not the one of the profile before.");

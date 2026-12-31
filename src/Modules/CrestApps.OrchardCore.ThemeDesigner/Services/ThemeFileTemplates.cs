@@ -36,7 +36,7 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeFileTemplatePlace>> ListPlacesAsync(ThemeDesignScope scope)
+    public async Task<IReadOnlyList<ThemeFileTemplatePlace>> ListPlacesAsync(ThemeDesignScope scope, CancellationToken cancellationToken = default)
     {
         if (!await CanReadAsync(scope))
         {
@@ -71,7 +71,8 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
         ThemeDesignScope scope,
         string place,
         string search = null,
-        ThemeFileTemplateShow show = ThemeFileTemplateShow.All)
+        ThemeFileTemplateShow show = ThemeFileTemplateShow.All,
+        CancellationToken cancellationToken = default)
     {
         search = search?.Trim();
 
@@ -93,7 +94,15 @@ internal sealed class ThemeFileTemplates : IThemeFileTemplates
     }
 
     /// <inheritdoc />
-    public async Task<ThemeFileTemplate> FindAsync(string profileId, ThemeDesignScope scope, string place, string name)
+    public async Task<ThemeListPage<ThemeFileTemplate>> ListPageAsync(string profileId, ThemeDesignScope scope, string place, string search, ThemeFileTemplateShow show, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var files = await ListAsync(profileId, scope, place, search, show, cancellationToken);
+
+        return new ThemeListPage<ThemeFileTemplate>(files.Skip(skip).Take(take).ToArray(), files.Count);
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeFileTemplate> FindAsync(string profileId, ThemeDesignScope scope, string place, string name, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(name))
         {

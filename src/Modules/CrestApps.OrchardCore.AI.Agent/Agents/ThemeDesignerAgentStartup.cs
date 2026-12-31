@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Agents;
 /// Adds the Theme Designer Agent while Theme Designer is on. It restyles the front end and the admin in an
 /// appearance profile. It reads pages, so it can't publish one: the Site Structure Agent does, when the person asks.
 /// </summary>
-[RequireFeatures(ThemeDesignerConstants.Features.ThemeDesigner)]
+[RequireFeatures(ThemeDesignerFeatures.ThemeDesigner)]
 public sealed class ThemeDesignerAgentStartup : StartupBase
 {
     /// <summary>

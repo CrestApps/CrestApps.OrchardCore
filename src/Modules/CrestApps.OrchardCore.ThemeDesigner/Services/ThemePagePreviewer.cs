@@ -70,14 +70,14 @@ internal sealed partial class ThemePagePreviewer : IThemePagePreviewer
         using var response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
         var html = await response.Content.ReadAsStringAsync(cancellationToken);
-        var state = await _store.GetStateAsync(httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier));
-        var previewed = await _store.FindAsync(state?.PreviewProfileId);
+        var state = await _store.GetStateAsync(httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), cancellationToken);
+        var previewed = await _store.FindAsync(state?.PreviewProfileId, cancellationToken);
 
         var preview = Parse(html, traceId);
         preview.Path = path;
         preview.StatusCode = (int)response.StatusCode;
         preview.RedirectedTo = response.Headers.Location?.ToString();
-        preview.Profile = previewed?.Name ?? (await _store.GetPublishedAsync()).ProfileName;
+        preview.Profile = previewed?.Name ?? (await _store.GetPublishedAsync(cancellationToken)).ProfileName;
         preview.IsPreview = previewed is not null;
 
         preview.StylesheetSizes = await MeasureStylesheetsAsync(client, request, cookies.ToString(), preview.Stylesheets, cancellationToken);

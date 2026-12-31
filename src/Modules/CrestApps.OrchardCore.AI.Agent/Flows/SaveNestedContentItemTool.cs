@@ -242,26 +242,7 @@ public sealed class SaveNestedContentItemTool : AIFunction
             // a call that is refused changes nothing.
             if (updates)
             {
-                var title = ContentItemPreparationService.SettleTitle(
-                    nestedDefinition,
-                    payload,
-                    ContentItemPreparationService.GetTitle(nestedNode),
-                    NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText)));
-
-                await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
-
-                nestedNode.Merge(payload, _replaceArrays);
-
-                // The content editor shows the display text as the title of a nested item.
-                if (title is not null)
-                {
-                    nestedNode[nameof(ContentItem.DisplayText)] = title;
-                }
-                else if (string.IsNullOrEmpty(NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText))) &&
-                    ContentItemPreparationService.GetTitle(nestedNode) is { } storedTitle)
-                {
-                    nestedNode[nameof(ContentItem.DisplayText)] = storedTitle;
-                }
+                await ApplyPayloadAsync(services, nestedDefinition, nestedNode, payload, cancellationToken);
             }
 
             AddMetadata(target, nestedNode);
@@ -373,6 +354,30 @@ public sealed class SaveNestedContentItemTool : AIFunction
                 ? "The change is in a draft of the parent content item. Publish the parent to make it live."
                 : null,
         });
+    }
+
+    private static async Task ApplyPayloadAsync(IServiceProvider services, ContentTypeDefinition nestedDefinition, JsonObject nestedNode, JsonObject payload, CancellationToken cancellationToken)
+    {
+        var title = ContentItemPreparationService.SettleTitle(
+            nestedDefinition,
+            payload,
+            ContentItemPreparationService.GetTitle(nestedNode),
+            NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText)));
+
+        await services.GetRequiredService<ContentItemPreparationService>().PrepareNestedItemsAsync(nestedDefinition, payload, nestedNode, cancellationToken);
+
+        nestedNode.Merge(payload, _replaceArrays);
+
+        // The content editor shows the display text as the title of a nested item.
+        if (title is not null)
+        {
+            nestedNode[nameof(ContentItem.DisplayText)] = title;
+        }
+        else if (string.IsNullOrEmpty(NestedContentItemTree.GetString(nestedNode, nameof(ContentItem.DisplayText))) &&
+            ContentItemPreparationService.GetTitle(nestedNode) is { } storedTitle)
+        {
+            nestedNode[nameof(ContentItem.DisplayText)] = storedTitle;
+        }
     }
 
     /// <summary>

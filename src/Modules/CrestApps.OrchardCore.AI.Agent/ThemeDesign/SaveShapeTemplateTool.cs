@@ -85,7 +85,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         arguments.TryGetFirstString("description", out var description);
 
-        var current = await GetProfileManager(services).GetCurrentAsync();
+        var current = await GetProfileManager(services).GetCurrentAsync(cancellationToken);
         var kind = ThemeProfileItemKinds.GetTemplateKind(scope);
 
         if (StarterDesignReview.FindTemplateProblem(arguments, current, kind, name, content) is { } problem)
@@ -100,7 +100,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
         // The resource manager fails the whole page for a name nobody defines, so such a template is not saved.
         if (undefined.Count > 0)
         {
-            var themeLayout = (await explorer.GetShapeSourceAsync(scope, "Layout"))?.Content;
+            var themeLayout = (await explorer.GetShapeSourceAsync(scope, "Layout", cancellationToken))?.Content;
 
             return Refuse(services, name, DescribeUndefinedResources(themeLayout, undefined, isDefined));
         }
@@ -122,7 +122,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (ThemeTemplateReview.IsLayout(name))
         {
-            var themeLayout = (await explorer.GetShapeSourceAsync(scope, "Layout"))?.Content;
+            var themeLayout = (await explorer.GetShapeSourceAsync(scope, "Layout", cancellationToken))?.Content;
 
             arguments.TryGetFirst<List<string>>("dropThemeResources", out var allowedDrops);
 
@@ -184,7 +184,7 @@ public sealed class SaveShapeTemplateTool : ThemeDesignTool
 
         if (!ThemeTemplateReview.IsLayout(name))
         {
-            var (shapes, _) = await explorer.ListShapesAsync(scope, name + "__", 0, int.MaxValue);
+            var (shapes, _) = await explorer.ListShapesAsync(scope, name + "__", 0, int.MaxValue, cancellationToken);
             var winners = shapes
                 .Where(shape => shape.ShapeType.StartsWith(name + "__", StringComparison.OrdinalIgnoreCase) && !shape.HasProfileTemplate && !shape.HasSiteTemplate)
                 .Select(shape => shape.ShapeType)

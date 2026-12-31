@@ -42,7 +42,7 @@ internal sealed class ThemeProfileContext : IThemeProfileContext
     /// Gets the profile the page is rendered with. The Theme Designer's own pages always show the published one, so a
     /// profile that breaks the admin can still be corrected there.
     /// </summary>
-    public Task<ActiveThemeProfile> GetActiveAsync()
+    public Task<ActiveThemeProfile> GetActiveAsync(CancellationToken cancellationToken = default)
         => _active ??= ResolveAsync();
 
     private async Task<ActiveThemeProfile> ResolveAsync()
@@ -99,5 +99,5 @@ internal sealed class ThemeProfileContext : IThemeProfileContext
     }
 
     private static bool IsThemeDesignerPage(HttpContext httpContext)
-        => string.Equals(httpContext.GetRouteValue("area") as string, ThemeDesignerConstants.Features.ThemeDesigner, StringComparison.OrdinalIgnoreCase);
+        => string.Equals(httpContext.GetRouteValue("area") as string, ThemeDesignerFeatures.ThemeDesigner, StringComparison.OrdinalIgnoreCase);
 }

@@ -52,8 +52,8 @@ internal sealed class ThemeProfilePreviewFilter : IAsyncResultFilter
             (!AdminAttribute.IsApplied(context.HttpContext) || ChangesTheAdmin(profile.Content)))
         {
             var httpContext = context.HttpContext;
-            var openUrl = _linkGenerator.GetPathByAction(httpContext, "Index", "ThemeProfileItems", new { area = ThemeDesignerConstants.Features.ThemeDesigner, profileId = profile.ProfileId });
-            var previewUrl = _linkGenerator.GetPathByAction(httpContext, "Preview", "ThemeDesigner", new { area = ThemeDesignerConstants.Features.ThemeDesigner });
+            var openUrl = _linkGenerator.GetPathByAction(httpContext, "Index", "ThemeProfileItems", new { area = ThemeDesignerFeatures.ThemeDesigner, profileId = profile.ProfileId });
+            var previewUrl = _linkGenerator.GetPathByAction(httpContext, "Preview", "ThemeDesigner", new { area = ThemeDesignerFeatures.ThemeDesigner });
             var returnUrl = httpContext.Request.PathBase + httpContext.Request.Path + httpContext.Request.QueryString;
             var token = _antiforgery.GetAndStoreTokens(httpContext);
 

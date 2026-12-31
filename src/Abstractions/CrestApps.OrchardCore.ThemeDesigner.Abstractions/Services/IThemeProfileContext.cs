@@ -9,5 +9,6 @@ public interface IThemeProfileContext
     /// Gets the profile the viewer previews, else the published one, or <see langword="null"/> when there is neither. It
     /// is worked out once per request and only to be read.
     /// </summary>
-    Task<ActiveThemeProfile> GetActiveAsync();
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<ActiveThemeProfile> GetActiveAsync(CancellationToken cancellationToken = default);
 }

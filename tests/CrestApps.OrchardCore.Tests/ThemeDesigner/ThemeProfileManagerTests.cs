@@ -23,8 +23,8 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
     public async Task CreateAsync_WithoutANameOfItsOwn_IsRefused(string name)
     {
         // Act & Assert
-        Assert.False((await _harness.Profiles.CreateAsync(name, null)).Succeeded);
-        Assert.Single(await _harness.Profiles.ListAsync());
+        Assert.False((await _harness.Profiles.CreateAsync(name, null, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Single(await _harness.Profiles.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
 
         // Act
-        var copy = (await _harness.Profiles.DuplicateAsync(_harness.ProfileId, "Holiday", null)).Id;
+        var copy = (await _harness.Profiles.DuplicateAsync(_harness.ProfileId, "Holiday", null, TestContext.Current.CancellationToken)).Id;
         await _harness.CommitAsync();
         await _harness.SaveTemplateAsync("Menu", "<ul>holiday</ul>", copy);
 
@@ -51,15 +51,15 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
         await _harness.PublishAsync();
 
         // Act
-        var refused = await _harness.Profiles.DeleteAsync(_harness.ProfileId);
-        await _harness.Publisher.UnpublishAsync();
-        var accepted = await _harness.Profiles.DeleteAsync(_harness.ProfileId);
+        var refused = await _harness.Profiles.DeleteAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
+        await _harness.Publisher.UnpublishAsync(TestContext.Current.CancellationToken);
+        var accepted = await _harness.Profiles.DeleteAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         await _harness.CommitAsync();
 
         // Assert
         Assert.False(refused.Succeeded);
         Assert.True(accepted.Succeeded);
-        Assert.Empty(await _harness.Profiles.ListAsync());
+        Assert.Empty(await _harness.Profiles.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -72,10 +72,10 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
         await _harness.SaveTemplateAsync("Menu", "<ul>holiday</ul>", holiday);
 
         // Act
-        await _harness.Profiles.SetPreviewAsync(holiday);
-        var mine = await _harness.Context.GetActiveAsync();
+        await _harness.Profiles.SetPreviewAsync(holiday, TestContext.Current.CancellationToken);
+        var mine = await _harness.Context.GetActiveAsync(TestContext.Current.CancellationToken);
         _harness.SignInWith(ThemeDesignHarness.Everything, "designer-2");
-        var theirs = await _harness.Context.GetActiveAsync();
+        var theirs = await _harness.Context.GetActiveAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(("Holiday", true), (mine.Name, mine.IsPreview));
@@ -87,11 +87,11 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
     {
         // Arrange
         await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
-        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId);
+        await _harness.Profiles.SetPreviewAsync(_harness.ProfileId, TestContext.Current.CancellationToken);
         _harness.SignInWith([]);
 
         // Act & Assert
-        Assert.Null(await _harness.Context.GetActiveAsync());
+        Assert.Null(await _harness.Context.GetActiveAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -103,9 +103,9 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
         var holiday = await _harness.CreateProfileAsync("Holiday");
 
         // Act
-        var chosen = await _harness.Profiles.GetCurrentAsync();
+        var chosen = await _harness.Profiles.GetCurrentAsync(TestContext.Current.CancellationToken);
         _harness.SignInWith(ThemeDesignHarness.Everything, "designer-2");
-        var fallback = await _harness.Profiles.GetCurrentAsync();
+        var fallback = await _harness.Profiles.GetCurrentAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(holiday, chosen.ProfileId);
@@ -120,11 +120,11 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
         await _harness.PublishAsync();
 
         // Act
-        await _harness.Profiles.UpdateAsync(_harness.ProfileId, "Everyday", "The usual look");
+        await _harness.Profiles.UpdateAsync(_harness.ProfileId, "Everyday", "The usual look", TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal("Everyday", (await _harness.Store.GetPublishedAsync()).ProfileName);
-        Assert.False((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId)).HasUnpublishedChanges);
+        Assert.Equal("Everyday", (await _harness.Store.GetPublishedAsync(TestContext.Current.CancellationToken)).ProfileName);
+        Assert.False((await _harness.Profiles.GetSummaryAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).HasUnpublishedChanges);
     }
 
     [Fact]
@@ -134,10 +134,43 @@ public sealed class ThemeProfileManagerTests : IAsyncLifetime
         _harness.SignInWith([ThemeDesignerPermissions.ManageTemplates]);
 
         // Act & Assert: templates need the permission for Liquid templates too.
-        Assert.False(await _harness.Profiles.CanDesignAsync());
-        Assert.False((await _harness.Profiles.CreateAsync("Holiday", null)).Succeeded);
-        Assert.False((await _harness.Profiles.DeleteAsync(_harness.ProfileId)).Succeeded);
-        Assert.Empty(await _harness.Items.ListAsync(_harness.ProfileId));
-        Assert.Null(await _harness.Publisher.GetPlanAsync(_harness.ProfileId));
+        Assert.False(await _harness.Profiles.CanDesignAsync(TestContext.Current.CancellationToken));
+        Assert.False((await _harness.Profiles.CreateAsync("Holiday", null, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.False((await _harness.Profiles.DeleteAsync(_harness.ProfileId, TestContext.Current.CancellationToken)).Succeeded);
+        Assert.Empty(await _harness.Items.ListAsync(_harness.ProfileId, cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Null(await _harness.Publisher.GetPlanAsync(_harness.ProfileId, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ListPageAsync_GivesOnePageOfWhatTheSearchFinds_AndCountsAll()
+    {
+        // Arrange
+        await _harness.CreateProfileAsync("Holiday 1");
+        await _harness.CreateProfileAsync("Holiday 2");
+        await _harness.CreateProfileAsync("Holiday 3");
+
+        // Act
+        var page = await _harness.Profiles.ListPageAsync("holiday", 2, 2, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(3, page.TotalCount);
+        Assert.Equal("Holiday 3", Assert.Single(page.Entries).Name);
+    }
+
+    [Fact]
+    public async Task GetPublishedSummaryAsync_IsTheProfileEveryoneSees_OrNull()
+    {
+        // Arrange
+        await _harness.SaveTemplateAsync("Menu", "<ul></ul>");
+        var before = await _harness.Profiles.GetPublishedSummaryAsync(TestContext.Current.CancellationToken);
+        await _harness.PublishAsync();
+
+        // Act
+        var published = await _harness.Profiles.GetPublishedSummaryAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(before);
+        Assert.Equal(_harness.ProfileId, published.ProfileId);
+        Assert.True(published.IsPublished);
     }
 }

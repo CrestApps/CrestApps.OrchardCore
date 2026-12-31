@@ -81,7 +81,7 @@ public sealed class ChatTurnTests : IClassFixture<SiteResourcesTestHost>
     {
         // Arrange
         await using var model = await StandInModel.StartAsync();
-        var tenant = await CreateSiteAsync(model, ThemeDesignerConstants.Features.ThemeDesigner, "OrchardCore.Themes", "OrchardCore.Autoroute", "OrchardCore.Lists", "OrchardCore.HomeRoute");
+        var tenant = await CreateSiteAsync(model, ThemeDesignerFeatures.ThemeDesigner, "OrchardCore.Themes", "OrchardCore.Autoroute", "OrchardCore.Lists", "OrchardCore.HomeRoute");
         var cookies = await SiteBuildingTests.SignInAsync(tenant);
         var profileId = await _host.InTenantAsync(tenant.Name, async services =>
         {

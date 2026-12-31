@@ -53,7 +53,7 @@ public sealed class StarterDesignJourneyTests
 
         var tenant = await _site.Host.CreateTenantAsync(
             OrchardTestHost.BlankRecipe,
-            [.. SampleSite.Features, theme, "OrchardCore.ContentFields", "OrchardCore.Flows", "OrchardCore.Forms", "OrchardCore.Html", "OrchardCore.Lists", "OrchardCore.Media", ThemeDesignerConstants.Features.ThemeDesigner]);
+            [.. SampleSite.Features, theme, "OrchardCore.ContentFields", "OrchardCore.Flows", "OrchardCore.Forms", "OrchardCore.Html", "OrchardCore.Lists", "OrchardCore.Media", ThemeDesignerFeatures.ThemeDesigner]);
         await _site.Host.RunRecipeAsync(tenant.Name, CreateRecipe(theme));
 
         await using var admin = await _site.OpenAsync(tenant.BaseAddress, Viewport.Desktop);

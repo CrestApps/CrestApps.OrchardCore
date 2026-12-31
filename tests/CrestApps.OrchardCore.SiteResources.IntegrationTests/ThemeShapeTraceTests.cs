@@ -252,7 +252,7 @@ public sealed class ThemeShapeTraceTests : IClassFixture<SiteResourcesTestHost>
             "OrchardCore.DynamicCache",
             "OrchardCore.HomeRoute",
             "OrchardCore.Themes",
-            ThemeDesignerConstants.Features.ThemeDesigner);
+            ThemeDesignerFeatures.ThemeDesigner);
 
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {

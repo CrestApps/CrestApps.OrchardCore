@@ -104,6 +104,8 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
             return "None of these content items exists, or the user may not see them.";
         }
 
+        var profile = await GetProfileManager(services).GetCurrentAsync(cancellationToken);
+
         if (!hasChoice)
         {
             if (site.HomeRoute is null || site.HomeRoute.Count == 0)
@@ -111,12 +113,6 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
                 siteProblems.Add("The site has no home page. Set one with setHomepage.");
             }
 
-        }
-
-        var profile = await GetProfileManager(services).GetCurrentAsync();
-
-        if (!hasChoice)
-        {
             siteProblems.AddRange(await FindMenuProblemsAsync(services, definitions));
             siteProblems.AddRange(await FindWidgetsWithLeftoversAsync(services, definitions, profile));
             siteProblems.AddRange((profile?.Items ?? [])
@@ -138,22 +134,10 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
 
         foreach (var page in pages)
         {
-            ThemePagePreview preview;
+            var (preview, isRendered) = await RenderAsync(previewer, page, cancellationToken);
 
-            try
+            if (!isRendered)
             {
-                preview = await previewer.RenderAsync(page.Path, cancellationToken);
-            }
-            catch (HttpRequestException ex)
-            {
-                page.Problems.Add($"The page could not be requested: {ex.Message}");
-
-                continue;
-            }
-            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                page.Problems.Add("The page took too long to render.");
-
                 continue;
             }
 
@@ -177,22 +161,7 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
 
             if (isNewTheme)
             {
-                foreach (var template in ThemeTemplateReview.GetDrawnByTheme(FindTemplatesToReplace(services, profile, preview)))
-                {
-                    if (!drawnByTheme.TryGetValue(template, out var contentTypes))
-                    {
-                        drawnByTheme.Add(template, contentTypes = []);
-                    }
-
-                    contentTypes.Add(page.ContentType ?? "Home page");
-                }
-
-                var bytes = preview.StylesheetSizes.Where(stylesheet => stylesheet.IsSiteResource).Sum(stylesheet => stylesheet.Bytes ?? 0);
-
-                if (page.StatusCode < 400 && bytes < ThemeTemplateReview.MinNewThemeStylesheetBytes)
-                {
-                    page.Problems.Add($"The site's own stylesheets on this page add up to {bytes:N0} bytes, too little to style a new theme.");
-                }
+                ReviewNewTheme(page, preview, FindTemplatesToReplace(services, profile, preview), drawnByTheme);
             }
         }
 
@@ -261,6 +230,47 @@ public sealed class CheckSitePagesTool : ThemeDesignTool
                 : $"The design shows no {string.Join(", ", withoutDetails)}. That is right when the user gave none. Compare it with what the user wrote, and have what they gave set with {ApplyStarterDesignTool.TheName}. Never make one up.",
             typesWithoutPages = hasChoice ? null : NullIfEmpty(await FindTypesWithoutPagesAsync(services, definitions)),
         });
+    }
+
+    // A page that can't be requested gets a problem and is not reviewed.
+    private static async Task<(ThemePagePreview Preview, bool IsRendered)> RenderAsync(IThemePagePreviewer previewer, SitePage page, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await previewer.RenderAsync(page.Path, cancellationToken), true);
+        }
+        catch (HttpRequestException ex)
+        {
+            page.Problems.Add($"The page could not be requested: {ex.Message}");
+
+            return (null, false);
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            page.Problems.Add("The page took too long to render.");
+
+            return (null, false);
+        }
+    }
+
+    private static void ReviewNewTheme(SitePage page, ThemePagePreview preview, IEnumerable<(string Name, string Source)> templatesToReplace, SortedDictionary<string, SortedSet<string>> drawnByTheme)
+    {
+        foreach (var template in ThemeTemplateReview.GetDrawnByTheme(templatesToReplace))
+        {
+            if (!drawnByTheme.TryGetValue(template, out var contentTypes))
+            {
+                drawnByTheme.Add(template, contentTypes = []);
+            }
+
+            contentTypes.Add(page.ContentType ?? "Home page");
+        }
+
+        var bytes = preview.StylesheetSizes.Where(stylesheet => stylesheet.IsSiteResource).Sum(stylesheet => stylesheet.Bytes ?? 0);
+
+        if (page.StatusCode < 400 && bytes < ThemeTemplateReview.MinNewThemeStylesheetBytes)
+        {
+            page.Problems.Add($"The site's own stylesheets on this page add up to {bytes:N0} bytes, too little to style a new theme.");
+        }
     }
 
     // The agent that makes the design only knows what it was told, so the design is compared with the person's own words and with

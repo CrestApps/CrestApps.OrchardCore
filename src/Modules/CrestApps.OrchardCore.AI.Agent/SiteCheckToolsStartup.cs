@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.AI.Agent;
 /// Registers the tool that checks the pages of the site's content types with the appearance profile the user previews,
 /// when the Theme Designer and Contents features are on.
 /// </summary>
-[RequireFeatures(ThemeDesignerConstants.Features.ThemeDesigner, OrchardCoreFeatureIds.Contents)]
+[RequireFeatures(ThemeDesignerFeatures.ThemeDesigner, OrchardCoreFeatureIds.Contents)]
 public sealed class SiteCheckToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

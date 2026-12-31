@@ -203,10 +203,10 @@ public sealed class StarterDesignReviewTests
     private static async Task<string> FindProblemAsync(AIFunctionArguments arguments, ThemeProfile profile)
     {
         var profiles = new Mock<IThemeProfileManager>();
-        profiles.Setup(manager => manager.GetCurrentAsync()).ReturnsAsync(profile);
+        profiles.Setup(manager => manager.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(profile);
         var hearth = (await ShippedDesigns.ReadAsync()).Single(design => design.Name == "hearth");
         var designs = new Mock<IThemeStarterDesignManager>();
-        designs.Setup(manager => manager.FindAsync("hearth")).ReturnsAsync(hearth);
+        designs.Setup(manager => manager.FindAsync("hearth", It.IsAny<CancellationToken>())).ReturnsAsync(hearth);
 
         return await StarterDesignReview.FindProblemAsync(arguments, profiles.Object, designs.Object);
     }

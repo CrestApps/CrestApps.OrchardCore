@@ -24,7 +24,7 @@ public sealed class SaveShapeTemplateToolTests
     public SaveShapeTemplateToolTests()
     {
         _items
-            .Setup(service => service.SaveAsync(It.IsAny<string>(), It.IsAny<ThemeProfileItem>(), It.IsAny<string>()))
+            .Setup(service => service.SaveAsync(It.IsAny<string>(), It.IsAny<ThemeProfileItem>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ThemeDesignResult.Success("item"));
         SetProfile();
     }
@@ -103,24 +103,24 @@ public sealed class SaveShapeTemplateToolTests
     public async Task InvokeAsync_WhenTheSiteHasNoProfile_CreatesOneAndShowsIt()
     {
         // Arrange
-        _profiles.Setup(service => service.GetCurrentAsync()).ReturnsAsync((ThemeProfile)null);
-        _profiles.Setup(service => service.CreateAsync(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync(ThemeDesignResult.Success("new"));
-        _profiles.Setup(service => service.GetAsync("new")).ReturnsAsync(new ThemeProfile { ProfileId = "new", Name = "New design" });
+        _profiles.Setup(service => service.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync((ThemeProfile)null);
+        _profiles.Setup(service => service.CreateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(ThemeDesignResult.Success("new"));
+        _profiles.Setup(service => service.GetAsync("new", It.IsAny<CancellationToken>())).ReturnsAsync(new ThemeProfile { ProfileId = "new", Name = "New design" });
 
         // Act
         var result = await SaveAsync("Menu", "<ol></ol>");
 
         // Assert
         Assert.Contains("is saved in the profile 'New design'", result);
-        _profiles.Verify(service => service.SetPreviewAsync("new"), Times.Once);
-        _items.Verify(service => service.SaveAsync("new", It.Is<ThemeProfileItem>(item => item.Name == "Menu"), null), Times.Once);
+        _profiles.Verify(service => service.SetPreviewAsync("new", It.IsAny<CancellationToken>()), Times.Once);
+        _items.Verify(service => service.SaveAsync("new", It.Is<ThemeProfileItem>(item => item.Name == "Menu"), null, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     private void SetProfile(params ThemeProfileItem[] items)
-        => _profiles.Setup(service => service.GetCurrentAsync()).ReturnsAsync(() => new ThemeProfile { ProfileId = "p", Name = "Holiday", Items = [.. items] });
+        => _profiles.Setup(service => service.GetCurrentAsync(It.IsAny<CancellationToken>())).ReturnsAsync(() => new ThemeProfile { ProfileId = "p", Name = "Holiday", Items = [.. items] });
 
     private void VerifySaved(Times times)
-        => _items.Verify(service => service.SaveAsync(It.IsAny<string>(), It.IsAny<ThemeProfileItem>(), It.IsAny<string>()), times);
+        => _items.Verify(service => service.SaveAsync(It.IsAny<string>(), It.IsAny<ThemeProfileItem>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), times);
 
     private static readonly string[] _registered = ["bootstrap", "bootstrap-rtl", "font-awesome", "theme-head", "theme-manager"];
 
@@ -140,10 +140,10 @@ public sealed class SaveShapeTemplateToolTests
 
         var explorer = new Mock<IThemeShapeExplorer>();
         explorer
-            .Setup(service => service.GetShapeSourceAsync(It.IsAny<ThemeDesignScope>(), "Layout"))
+            .Setup(service => service.GetShapeSourceAsync(It.IsAny<ThemeDesignScope>(), "Layout", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ThemeShapeSource { Content = themeLayout });
         explorer
-            .Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
+            .Setup(service => service.ListShapesAsync(It.IsAny<ThemeDesignScope>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(([], 0));
 
         // Modules register these; the theme's own stylesheets are not registered anywhere.

@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.ThemeDesigner.Services;
 /// Reads and changes the site's layers, which are Orchard Core's own: the widgets of every profile and those of the site
 /// share them. A change applies at once, also to the widgets visitors see.
 /// </summary>
-internal sealed class ThemeLayers
+internal sealed class ThemeLayers : IThemeLayers
 {
     /// <summary>
     /// How long the name of a layer can be.
@@ -76,11 +76,20 @@ internal sealed class ThemeLayers
             .ToArray();
     }
 
-    /// <summary>
-    /// Gets a layer with what uses it, or <see langword="null"/> when the site has none by that name.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    public async Task<ThemeLayer> FindAsync(string name)
+    /// <inheritdoc />
+    public async Task<ThemeListPage<ThemeLayer>> ListPageAsync(string search, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        var layers = (await ListAsync())
+            .Where(layer => string.IsNullOrEmpty(search) ||
+                layer.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                layer.Description?.Contains(search, StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+
+        return new ThemeListPage<ThemeLayer>(layers.Skip(skip).Take(take).ToArray(), layers.Length);
+    }
+
+    /// <inheritdoc />
+    public async Task<ThemeLayer> FindAsync(string name, CancellationToken cancellationToken = default)
         => (await ListAsync()).FirstOrDefault(layer => string.Equals(layer.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
@@ -99,14 +108,10 @@ internal sealed class ThemeLayers
             .Where(layer => !string.IsNullOrEmpty(layer.Name) && layer.LayerRule is not null && IsReadable(layer))
             .ToDictionary(layer => layer.Name, layer => layer.LayerRule, StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// Gets a layer to edit its conditions. The rule editor finds one by its identifier, which those that came with a recipe
-    /// may lack, so they get it first.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    public async Task<ThemeLayer> FindToEditAsync(string name)
+    /// <inheritdoc />
+    public async Task<ThemeLayer> FindToEditAsync(string name, CancellationToken cancellationToken = default)
     {
-        var layer = await FindAsync(name);
+        var layer = await FindAsync(name, cancellationToken);
 
         if (layer?.Rule is { } rule && !HasIdentifiers(rule))
         {
@@ -115,7 +120,7 @@ internal sealed class ThemeLayers
                 layer.Rule = changed.LayerRule;
 
                 return true;
-            });
+            }, cancellationToken);
         }
 
         return layer;
@@ -129,12 +134,8 @@ internal sealed class ThemeLayers
     public async Task<bool> ExistsAsync(string name)
         => (await _layerService.GetLayersAsync()).Layers.Exists(layer => IsNamed(layer, name));
 
-    /// <summary>
-    /// Adds a layer without conditions, whose widgets never show until it has some.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    /// <param name="description">What the layer is for.</param>
-    public async Task<ThemeDesignResult> AddAsync(string name, string description)
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> AddAsync(string name, string description, CancellationToken cancellationToken = default)
     {
         name = name?.Trim();
 
@@ -164,17 +165,12 @@ internal sealed class ThemeLayers
         return ThemeDesignResult.Success(name);
     }
 
-    /// <summary>
-    /// Changes a layer.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    /// <param name="change">Changes the layer, and says whether it could.</param>
-    /// <returns>The outcome, or <see langword="null"/> when there is no such layer or it couldn't be changed.</returns>
-    public Task<ThemeDesignResult> ChangeAsync(string name, Func<Layer, bool> change)
-        => ChangeAsync(name, layer => Task.FromResult(change(layer)));
+    /// <inheritdoc />
+    public Task<ThemeDesignResult> ChangeAsync(string name, Func<Layer, bool> change, CancellationToken cancellationToken = default)
+        => ChangeAsync(name, layer => Task.FromResult(change(layer)), cancellationToken);
 
-    /// <inheritdoc cref="ChangeAsync(string, Func{Layer, bool})" />
-    public async Task<ThemeDesignResult> ChangeAsync(string name, Func<Layer, Task<bool>> change)
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> ChangeAsync(string name, Func<Layer, Task<bool>> change, CancellationToken cancellationToken = default)
     {
         var document = await _layerService.LoadLayersAsync();
 
@@ -208,15 +204,10 @@ internal sealed class ThemeLayers
     public async Task<int> CountSiteWidgetsAsync()
         => (await _layerService.GetLayerWidgetsMetadataAsync(index => index.Published)).Count();
 
-    /// <summary>
-    /// Deletes a layer, unless a widget is in it: one of a profile as it is saved or as it is published, or one of the
-    /// site.
-    /// </summary>
-    /// <param name="name">The name.</param>
-    /// <returns>The outcome, or <see langword="null"/> when there is no such layer.</returns>
-    public async Task<ThemeDesignResult> DeleteAsync(string name)
+    /// <inheritdoc />
+    public async Task<ThemeDesignResult> DeleteAsync(string name, CancellationToken cancellationToken = default)
     {
-        if (await FindAsync(name) is not { } layer)
+        if (await FindAsync(name, cancellationToken) is not { } layer)
         {
             return null;
         }

@@ -28,7 +28,7 @@ internal sealed class ThemeProfileSiteResourcesHandler : ISiteResourcesHandler
 
     public async Task ResolvingAsync(SiteResourcesResolvingContext context, CancellationToken cancellationToken = default)
     {
-        if (await _profileContext.GetActiveAsync() is not { } profile)
+        if (await _profileContext.GetActiveAsync(cancellationToken) is not { } profile)
         {
             return;
         }

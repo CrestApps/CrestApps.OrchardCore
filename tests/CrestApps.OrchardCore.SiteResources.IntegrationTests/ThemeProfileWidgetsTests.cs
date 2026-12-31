@@ -122,7 +122,7 @@ public sealed class ThemeProfileWidgetsTests : IClassFixture<SiteResourcesTestHo
             "OrchardCore.HomeRoute",
             "OrchardCore.Html",
             "OrchardCore.Themes",
-            ThemeDesignerConstants.Features.Layers);
+            ThemeDesignerFeatures.Layers);
 
         await _host.RunRecipeAsync(tenant.Name, new JsonObject
         {

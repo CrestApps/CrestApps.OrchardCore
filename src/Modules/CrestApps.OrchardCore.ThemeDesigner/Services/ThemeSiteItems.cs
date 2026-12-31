@@ -37,7 +37,7 @@ internal sealed class ThemeSiteItems
     /// <summary>
     /// Gets the site's own items, to read only.
     /// </summary>
-    public async Task<ThemeProfileContent> GetAsync()
+    public async Task<ThemeProfileContent> GetAsync(CancellationToken cancellationToken = default)
     {
         var siteTemplates = await _templatesManager.GetOrCreateImmutableAsync();
         var adminTemplates = await _adminTemplatesManager.GetOrCreateImmutableAsync();
@@ -54,13 +54,13 @@ internal sealed class ThemeSiteItems
     /// <summary>
     /// Deletes one of the site's own items. The caller has checked it.
     /// </summary>
-    public async Task RemoveAsync(ThemeProfileItem item)
+    public async Task RemoveAsync(ThemeProfileItem item, CancellationToken cancellationToken = default)
     {
         if (ThemeProfileItemKinds.IsResource(item.Kind))
         {
-            if (await _resourceManager.FindByNameAsync(item.Name) is { } resource)
+            if (await _resourceManager.FindByNameAsync(item.Name, cancellationToken) is { } resource)
             {
-                await _resourceManager.DeleteAsync(resource);
+                await _resourceManager.DeleteAsync(resource, cancellationToken);
             }
 
             return;

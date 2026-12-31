@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.ThemeDesigner.Drivers;
 using CrestApps.OrchardCore.ThemeDesigner.Filters;
 using CrestApps.OrchardCore.ThemeDesigner.Models;
@@ -17,14 +18,18 @@ namespace CrestApps.OrchardCore.ThemeDesigner;
 /// Adds widgets to the profiles, and a page for the site's layers they are in. Orchard Core's Layers renders the widgets
 /// the site has of its own next to them, without its own pages unless that feature is on too.
 /// </summary>
-[Feature(ThemeDesignerConstants.Features.Layers)]
+[Feature(ThemeDesignerFeatures.Layers)]
 public sealed class LayersStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        // The position of a widget can have decimals.
+        services.AddInvariantNumberInputs();
         services.AddScoped<ThemeLayers>();
+        services.AddScoped<IThemeLayers>(serviceProvider => serviceProvider.GetRequiredService<ThemeLayers>());
         services.AddScoped<ThemeWidgets>();
         services.AddScoped<ThemeZones>();
+        services.AddScoped<IThemeZones>(serviceProvider => serviceProvider.GetRequiredService<ThemeZones>());
         services.AddScoped<IThemeProfileItemHandler, ThemeWidgetHandler>();
         services.AddDisplayDriver<ThemeProfileItem, ThemeWidgetItemDisplayDriver>();
         services.AddDisplayDriver<ThemeProfileItemRow, ThemeWidgetRowDisplayDriver>();
@@ -50,15 +55,4 @@ public sealed class LayersStartup : StartupBase
             source.Permissions = [LayersPermissions.ManageLayers];
         });
     }
-}
-
-/// <summary>
-/// Lets the pages point to Orchard Core's page of the widgets that show with every profile.
-/// </summary>
-[Feature(ThemeDesignerConstants.Features.Layers)]
-[RequireFeatures(OrchardCoreFeatureIds.Layers)]
-public sealed class SiteWidgetsStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-        => services.Configure<ThemeSiteWidgetsOptions>(options => options.HasSiteWidgetsPage = true);
 }

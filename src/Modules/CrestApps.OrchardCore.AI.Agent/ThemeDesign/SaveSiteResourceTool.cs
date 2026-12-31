@@ -114,9 +114,9 @@ public sealed class SaveSiteResourceTool : ThemeDesignTool
         }
 
         // One the site has of its own is copied into the profile with the changes.
-        var current = await GetProfileManager(services).GetCurrentAsync();
+        var current = await GetProfileManager(services).GetCurrentAsync(cancellationToken);
         var existing = current is null ? null : new ThemeProfileContent(current.Items).FindResource(name);
-        var siteItem = existing?.Resource is null ? await GetItemManager(services).GetSiteItemAsync(ThemeProfileItemKinds.Stylesheet, name) : null;
+        var siteItem = existing?.Resource is null ? await GetItemManager(services).GetSiteItemAsync(ThemeProfileItemKinds.Stylesheet, name, cancellationToken) : null;
         var resource = existing?.Resource ?? siteItem?.Resource ?? new SiteResource { Name = name.Trim() };
 
         if (arguments.TryGetFirstString("type", out var type))

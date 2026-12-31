@@ -55,13 +55,13 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeStarterDesign>> ListAsync()
+    public async Task<IReadOnlyList<ThemeStarterDesign>> GetDesignsAsync(CancellationToken cancellationToken = default)
     {
         var designs = new List<ThemeStarterDesign>();
 
         foreach (var provider in _providers)
         {
-            designs.AddRange(await provider.GetDesignsAsync());
+            designs.AddRange(await provider.GetDesignsAsync(cancellationToken));
         }
 
         return designs
@@ -72,33 +72,33 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
     }
 
     /// <inheritdoc />
-    public async Task<bool> CanApplyAsync()
+    public async Task<bool> CanApplyAsync(CancellationToken cancellationToken = default)
         => (await GetRefusalsAsync()).Count == 0;
 
     /// <inheritdoc />
-    public async Task<ThemeStarterDesign> FindAsync(string name)
+    public async Task<ThemeStarterDesign> FindAsync(string name, CancellationToken cancellationToken = default)
         => string.IsNullOrWhiteSpace(name)
             ? null
-            : (await ListAsync()).FirstOrDefault(design => string.Equals(design.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+            : (await GetDesignsAsync(cancellationToken)).FirstOrDefault(design => string.Equals(design.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> ListFonts()
         => StarterDesignFonts.Descriptions;
 
     /// <inheritdoc />
-    public async Task<IReadOnlyDictionary<string, string>> ListSectionTypesAsync()
-        => _sectionSource is null ? new Dictionary<string, string>() : await _sectionSource.ListTypesAsync();
+    public async Task<IReadOnlyDictionary<string, string>> ListSectionTypesAsync(CancellationToken cancellationToken = default)
+        => _sectionSource is null ? new Dictionary<string, string>() : await _sectionSource.ListTypesAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync()
-        => _sectionSource is null ? [] : await _sectionSource.ListPricesAsync() ?? [];
+    public async Task<IReadOnlyList<ThemeStarterDesignPrice>> ListPricesAsync(CancellationToken cancellationToken = default)
+        => _sectionSource is null ? [] : await _sectionSource.ListPricesAsync(cancellationToken) ?? [];
 
     /// <inheritdoc />
-    public async Task<ThemeStarterDesignPlan> PlanAsync(ThemeStarterDesignRequest request)
+    public async Task<ThemeStarterDesignPlan> PlanAsync(ThemeStarterDesignRequest request, CancellationToken cancellationToken = default)
         => (await WorkOutAsync(request)).Plan;
 
     /// <inheritdoc />
-    public async Task<(ThemeDesignResult Result, ThemeStarterDesignPlan Plan)> ApplyAsync(ThemeStarterDesignRequest request)
+    public async Task<(ThemeDesignResult Result, ThemeStarterDesignPlan Plan)> ApplyAsync(ThemeStarterDesignRequest request, CancellationToken cancellationToken = default)
     {
         var work = await WorkOutAsync(request);
 
@@ -112,7 +112,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
         if (isNew)
         {
-            var created = await _profileManager.CreateAsync(request.NewProfileName, request.NewProfileDescription);
+            var created = await _profileManager.CreateAsync(request.NewProfileName, request.NewProfileDescription, cancellationToken);
 
             if (!created.Succeeded)
             {
@@ -122,14 +122,14 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
             profileId = created.Id;
         }
 
-        var profile = await _store.FindAsync(profileId);
+        var profile = await _store.FindAsync(profileId, cancellationToken);
         var result = await _editor.ApplyAsync(profile, work.Changed, work.Removed, ThemeProfileItemVersionSource.StarterDesign);
 
         if (!result.Succeeded)
         {
             if (isNew)
             {
-                await _profileManager.DeleteAsync(profileId);
+                await _profileManager.DeleteAsync(profileId, cancellationToken);
             }
 
             return (result, work.Plan);
@@ -148,7 +148,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
                 StringComparer.OrdinalIgnoreCase),
         };
 
-        await _store.SaveAsync(profile);
+        await _store.SaveAsync(profile, cancellationToken);
 
         return (ThemeDesignResult.Success(profileId).WithWarnings(work.Plan.Notes), work.Plan);
     }
@@ -169,7 +169,7 @@ internal sealed class ThemeStarterDesignManager : IThemeStarterDesignManager
 
         if (plan.Design is not { } design)
         {
-            plan.Errors = [S["There is no starter design named '{0}'. These are: {1}.", request.DesignName, string.Join(", ", (await ListAsync()).Select(design => design.Name))]];
+            plan.Errors = [S["There is no starter design named '{0}'. These are: {1}.", request.DesignName, string.Join(", ", (await GetDesignsAsync()).Select(design => design.Name))]];
 
             return work;
         }

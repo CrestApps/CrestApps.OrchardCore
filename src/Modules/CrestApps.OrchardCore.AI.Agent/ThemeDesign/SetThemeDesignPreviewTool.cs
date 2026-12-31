@@ -50,11 +50,11 @@ public sealed class SetThemeDesignPreviewTool : ThemeDesignTool
 
         if (!enabled)
         {
-            return Report(await manager.SetPreviewAsync(null), "The user sees the site as visitors do while browsing. The profile is kept.");
+            return Report(await manager.SetPreviewAsync(null, cancellationToken), "The user sees the site as visitors do while browsing. The profile is kept.");
         }
 
-        return await manager.GetCurrentAsync() is { } profile
-            ? Report(await manager.SetPreviewAsync(profile.ProfileId), $"The user sees the profile '{profile.Name}' while browsing the site.")
+        return await manager.GetCurrentAsync(cancellationToken) is { } profile
+            ? Report(await manager.SetPreviewAsync(profile.ProfileId, cancellationToken), $"The user sees the profile '{profile.Name}' while browsing the site.")
             : NoProfile;
     }
 }
