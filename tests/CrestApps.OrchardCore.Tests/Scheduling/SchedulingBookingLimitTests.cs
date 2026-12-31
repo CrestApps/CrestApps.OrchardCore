@@ -41,8 +41,13 @@ public sealed class SchedulingBookingLimitTests
 {
     private const string UnappliedProxy = "10.0.0.4";
 
-    [Fact]
-    public async Task AVisitorBehindAProxyNoOneApplied_CanBook_AfterAnotherVisitorMadeTenBookings()
+    // A proxy that connects over a Unix socket: the connection has no address.
+    private const string SocketProxy = null;
+
+    [Theory]
+    [InlineData(UnappliedProxy)]
+    [InlineData(SocketProxy)]
+    public async Task AVisitorBehindAProxyNoOneApplied_CanBook_AfterAnotherVisitorMadeTenBookings(string proxy)
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -51,11 +56,11 @@ public sealed class SchedulingBookingLimitTests
 
         for (var i = 0; i < 10; i++)
         {
-            Assert.IsType<RedirectToRouteResult>((await PostAsync(harness, limiter, type, await FindSlotAsync(harness, type), UnappliedProxy)).Result);
+            Assert.IsType<RedirectToRouteResult>((await PostAsync(harness, limiter, type, await FindSlotAsync(harness, type), proxy)).Result);
         }
 
         // Act
-        var (result, response) = await PostAsync(harness, limiter, type, await FindSlotAsync(harness, type), UnappliedProxy);
+        var (result, response) = await PostAsync(harness, limiter, type, await FindSlotAsync(harness, type), proxy);
 
         // Assert
         Assert.IsType<RedirectToRouteResult>(result);
@@ -67,9 +72,11 @@ public sealed class SchedulingBookingLimitTests
     /// one's own or with many, doesn't get around it.
     /// </summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task VisitorsBehindAProxyNoOneApplied_AreRefused_OnceTheLimitTheyShareIsReached(bool signedIn)
+    [InlineData(UnappliedProxy, false)]
+    [InlineData(UnappliedProxy, true)]
+    [InlineData(SocketProxy, false)]
+    [InlineData(SocketProxy, true)]
+    public async Task VisitorsBehindAProxyNoOneApplied_AreRefused_OnceTheLimitTheyShareIsReached(string proxy, bool signedIn)
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -80,7 +87,7 @@ public sealed class SchedulingBookingLimitTests
         // Act: a time that isn't open is counted too, and takes no slot.
         for (var i = 0; i < 121; i++)
         {
-            statuses.Add((await PostAsync(harness, limiter, type, Day.AddYears(-1), UnappliedProxy, signedIn ? $"customer{i}" : null)).Response.StatusCode);
+            statuses.Add((await PostAsync(harness, limiter, type, Day.AddYears(-1), proxy, signedIn ? $"customer{i}" : null)).Response.StatusCode);
         }
 
         // Assert
@@ -150,6 +157,8 @@ public sealed class SchedulingBookingLimitTests
     [InlineData("203.0.113.7", null, 10)]
     [InlineData(UnappliedProxy, null, 120)]
     [InlineData(UnappliedProxy, "ana", 10)]
+    [InlineData(SocketProxy, null, 120)]
+    [InlineData(SocketProxy, "ana", 10)]
     public async Task WhatARequestSaysOfItself_DoesntChangeWhoItCountsAs(string address, string userName, int limit)
     {
         // Arrange
@@ -285,7 +294,7 @@ public sealed class SchedulingBookingLimitTests
         => harness.RunAsync(async services =>
         {
             var httpContext = new DefaultHttpContext { RequestServices = services };
-            httpContext.Connection.RemoteIpAddress = IPAddress.Parse(address);
+            httpContext.Connection.RemoteIpAddress = address is null ? null : IPAddress.Parse(address);
 
             if (userName is not null)
             {

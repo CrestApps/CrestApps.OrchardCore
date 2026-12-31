@@ -155,6 +155,7 @@ public sealed class SchedulingBookingAbuseTests
     /// </summary>
     [Theory]
     [InlineData("10.0.0.4", SelfServiceRateLimitsStartup.BookingsPerSharedNetworkPerWindow)]
+    [InlineData(null, SelfServiceRateLimitsStartup.BookingsPerSharedNetworkPerWindow)]
     [InlineData("203.0.113.9", SelfServiceRateLimitsStartup.BookingsPerWindow)]
     public void TheRateLimitsFeature_TakesMorePosts_FromAnAddressEveryVisitorMayShare(string address, int posts)
     {
@@ -163,7 +164,7 @@ public sealed class SchedulingBookingAbuseTests
         new SelfServiceRateLimitsStartup().ConfigureServices(services);
         var limit = Assert.Single(services.BuildServiceProvider().GetRequiredService<IOptions<RateLimitsOptions>>().Value.GroupRateLimits);
         var httpContext = new DefaultHttpContext();
-        httpContext.Connection.RemoteIpAddress = IPAddress.Parse(address);
+        httpContext.Connection.RemoteIpAddress = address is null ? null : IPAddress.Parse(address);
         var partition = limit.Partitioner(httpContext);
         using var limiter = partition.Factory(partition.PartitionKey);
 

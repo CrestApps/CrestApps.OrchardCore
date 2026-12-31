@@ -19,7 +19,7 @@ public sealed class SelfServiceStartup : StartupBase
     internal const int BookingsPerNetwork = 10;
 
     /// <summary>
-    /// How many bookings one private or loopback address may make in <see cref="BookingWindow"/>. Behind a proxy whose
+    /// How many bookings one private or loopback address, or none, may make in <see cref="BookingWindow"/>. Behind a proxy whose
     /// forwarded address no one applied that is every visitor of the site, so it is as high as the limit card payments share
     /// there (<c>payment-begin-proxy</c>), over the longer window bookings are counted in.
     /// </summary>

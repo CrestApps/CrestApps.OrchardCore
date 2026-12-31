@@ -18,7 +18,10 @@ namespace CrestApps.OrchardCore.PlaywrightTests.Scheduling;
 /// </summary>
 public sealed class BookingPageJourneyTests
 {
-    private const string BookingPath = "book/journey-consultation";
+    private const string Consultation = "journey-consultation";
+
+    // Has one time a day, for one person.
+    private const string LastTime = "journey-last-time";
     private const int BookingsAnHour = 10;
 
     private static readonly SemaphoreSlim _setUp = new(1, 1);
@@ -94,6 +97,23 @@ public sealed class BookingPageJourneyTests
         await BookAsync(visitor, day, time: 0, "guest-" + email);
         await Expect(visitor.Page).ToHaveURLAsync(new Regex("/book/manage/"));
         await CheckAsync(visitor, "booking-other-visitor");
+
+        // Act 3: the customer fills in the form for a day's last time, and somebody else books it before they send it.
+        var lastDay = await GetDayAsync(viewport.IsMobile ? 5 : 4);
+        await FillAsync(customer, LastTime, lastDay, time: 0, email);
+        await BookAsync(visitor, lastDay, time: 0, "last-" + email, LastTime);
+        await Expect(visitor.Page).ToHaveURLAsync(new Regex("/book/manage/"));
+        refused = await SendAsync(customer);
+
+        // Assert 3: no time is left to show, and what they typed is still there.
+        Assert.Equal(429, refused.Status);
+        await Expect(customer.Page.Locator(".alert-danger")).ToContainTextAsync("Your time isn't booked");
+        await Expect(customer.Page.Locator("label[for^='slot-']")).ToHaveCountAsync(0);
+        await Expect(customer.Page.Locator("#CustomerName")).ToHaveValueAsync("Ana Reyes");
+        await Expect(customer.Page.Locator("#CustomerEmail")).ToHaveValueAsync(email);
+        await Expect(customer.Page.Locator("#Notes")).ToHaveValueAsync("My left knee.");
+        customer.ClearProblems();
+        await CheckAsync(customer, "booking-limit-reached-no-time-left");
     }
 
     private static ILocatorAssertions Expect(ILocator locator)
@@ -102,23 +122,33 @@ public sealed class BookingPageJourneyTests
     private static IPageAssertions Expect(IPage page)
         => Assertions.Expect(page);
 
-    private static async Task OpenAsync(SitePage page, string day)
+    private static async Task OpenAsync(SitePage page, string day, string type = Consultation)
     {
-        var response = await page.GotoAsync($"{BookingPath}?date={day}");
+        var response = await page.GotoAsync($"book/{type}?date={day}");
 
         Assert.True(response?.Ok, $"The booking page answered {response?.Status}.");
     }
 
     // Books an open time of the day through the form, a different one each time since a customer books a time only once, and
     // returns the answer to the post.
-    private static async Task<IResponse> BookAsync(SitePage page, string day, int time, string email)
+    private static async Task<IResponse> BookAsync(SitePage page, string day, int time, string email, string type = Consultation)
     {
-        await OpenAsync(page, day);
+        await FillAsync(page, type, day, time, email);
+
+        return await SendAsync(page);
+    }
+
+    private static async Task FillAsync(SitePage page, string type, string day, int time, string email)
+    {
+        await OpenAsync(page, day, type);
         await page.Page.Locator("label[for^='slot-']").Nth(time).ClickAsync();
         await page.Page.GetByLabel("Name").FillAsync("Ana Reyes");
         await page.Page.GetByLabel("Email").FillAsync(email);
         await page.Page.GetByLabel("Notes").FillAsync("My left knee.");
+    }
 
+    private static async Task<IResponse> SendAsync(SitePage page)
+    {
         var answer = await page.Page.RunAndWaitForResponseAsync(
             () => page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Book", Exact = true }).ClickAsync(),
             response => response.Request.Method == "POST");
@@ -137,12 +167,12 @@ public sealed class BookingPageJourneyTests
         PageAssert.NoFindings(name, page, accessibility, ux);
     }
 
-    // A day soon, on which the doctor works whatever day of the week it is.
-    private Task<string> GetDayAsync()
+    // A day soon, on which the doctors work whatever day of the week it is.
+    private Task<string> GetDayAsync(int daysFromNow = 3)
         => _site.Host.InTenantAsync(ShellSettings.DefaultShellName, services =>
-            Task.FromResult(services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow.AddDays(3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
+            Task.FromResult(services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow.AddDays(daysFromNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)));
 
-    // An appointment type with room for every booking of the run, enabled and seeded once.
+    // A consultation with room for every booking of the run, and a short visit with one time a day, seeded once.
     private async Task SetUpAsync()
     {
         await _setUp.WaitAsync(TestContext.Current.CancellationToken);
@@ -156,8 +186,6 @@ public sealed class BookingPageJourneyTests
 
             await _site.Host.EnableFeaturesAsync(ShellSettings.DefaultShellName, SchedulingConstants.Features.SelfService);
 
-            var workingHours = new JsonArray([.. Enum.GetNames<DayOfWeek>().Select(name => new JsonObject { ["day"] = name, ["start"] = "09:00", ["end"] = "17:00" })]);
-
             await _site.Host.RunRecipeAsync(ShellSettings.DefaultShellName, new JsonObject
             {
                 ["name"] = "BookingPageJourney",
@@ -165,41 +193,15 @@ public sealed class BookingPageJourneyTests
                     new JsonObject
                     {
                         ["name"] = "Calendars",
-                        ["Calendars"] = new JsonArray(new JsonObject
-                        {
-                            ["itemId"] = "journeydoctorcal",
-                            ["name"] = "Dr. Smith",
-                            ["type"] = SchedulingConstants.CalendarType,
-                            ["timeZoneId"] = "America/Los_Angeles",
-                        }),
+                        ["Calendars"] = new JsonArray(Calendar("journeydoctor", "Dr. Smith"), Calendar("journeylocum", "Dr. Jones")),
                     },
                     new JsonObject
                     {
                         ["name"] = SchedulingConstants.RecipeStepName,
-                        ["Resources"] = new JsonArray(new JsonObject
-                        {
-                            ["itemId"] = "journeydoctor",
-                            ["name"] = "Dr. Smith",
-                            ["kind"] = "Staff",
-                            ["calendarId"] = "journeydoctorcal",
-                            ["timeZoneId"] = "America/Los_Angeles",
-                            ["availabilityMode"] = "WorkingHours",
-                            ["workingHours"] = workingHours,
-                            ["enabled"] = true,
-                        }),
-                        ["AppointmentTypes"] = new JsonArray(new JsonObject
-                        {
-                            ["itemId"] = "journeyconsultation",
-                            ["name"] = "Consultation",
-                            ["description"] = "A first visit with one of our doctors.",
-                            ["slug"] = "journey-consultation",
-                            ["durationMinutes"] = 30,
-                            ["slotIntervalMinutes"] = 30,
-                            ["capacity"] = 50,
-                            ["resourceIds"] = new JsonArray("journeydoctor"),
-                            ["allowSelfService"] = true,
-                            ["enabled"] = true,
-                        }),
+                        ["Resources"] = new JsonArray(Doctor("journeydoctor", "Dr. Smith", "17:00"), Doctor("journeylocum", "Dr. Jones", "09:30")),
+                        ["AppointmentTypes"] = new JsonArray(
+                            AppointmentType(Consultation, "Consultation", "journeydoctor", capacity: 50),
+                            AppointmentType(LastTime, "Short visit", "journeylocum", capacity: 1)),
                     }),
             });
 
@@ -210,4 +212,41 @@ public sealed class BookingPageJourneyTests
             _setUp.Release();
         }
     }
+
+    private static JsonObject Calendar(string doctorId, string name)
+        => new()
+        {
+            ["itemId"] = doctorId + "cal",
+            ["name"] = name,
+            ["type"] = SchedulingConstants.CalendarType,
+            ["timeZoneId"] = "America/Los_Angeles",
+        };
+
+    private static JsonObject Doctor(string id, string name, string end)
+        => new()
+        {
+            ["itemId"] = id,
+            ["name"] = name,
+            ["kind"] = "Staff",
+            ["calendarId"] = id + "cal",
+            ["timeZoneId"] = "America/Los_Angeles",
+            ["availabilityMode"] = "WorkingHours",
+            ["workingHours"] = new JsonArray([.. Enum.GetNames<DayOfWeek>().Select(day => new JsonObject { ["day"] = day, ["start"] = "09:00", ["end"] = end })]),
+            ["enabled"] = true,
+        };
+
+    private static JsonObject AppointmentType(string slug, string name, string doctorId, int capacity)
+        => new()
+        {
+            ["itemId"] = slug,
+            ["name"] = name,
+            ["description"] = "A visit with one of our doctors.",
+            ["slug"] = slug,
+            ["durationMinutes"] = 30,
+            ["slotIntervalMinutes"] = 30,
+            ["capacity"] = capacity,
+            ["resourceIds"] = new JsonArray(doctorId),
+            ["allowSelfService"] = true,
+            ["enabled"] = true,
+        };
 }

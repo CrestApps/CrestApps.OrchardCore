@@ -138,7 +138,8 @@ public sealed class BookingPagesController : Controller
             // booking takes locks, a slot and the booking workflows. A signed-in customer counts by their network too, since
             // anyone can open an account. Behind a private proxy whose forwarded address no one applied, where the network is
             // everybody's, a signed-in customer counts by their account, and the network has a higher limit. Counted once the
-            // form and the reCAPTCHA pass, so posts that fail them don't use up anybody's bookings.
+            // reCAPTCHA, the email address and the format of the time pass, so a post without them uses up nobody's bookings.
+            // What the booking service refuses, such as a missing name or a time that isn't open, counts: this limits tries.
             var attempt = await _limiter.AcquireForShopperAndSharedNetworkAsync(
                 SchedulingConstants.AttemptPolicies.BookingNetwork,
                 SchedulingConstants.AttemptPolicies.BookingProxy,

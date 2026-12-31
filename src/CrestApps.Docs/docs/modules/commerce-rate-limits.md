@@ -90,8 +90,8 @@ policy off.
 | `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up; per checkout behind a private proxy no one applied |
 | `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request. Behind a private proxy no one applied, only signed-in shoppers are counted, each by their account |
 | `booking-waitlist-join-network` | 60 per hour | Places asked for on a booking waitlist from one network (Bookings), apart from its checkouts |
-| `scheduling-booking-network` | 10 per hour | Bookings from one network on the public booking pages (Scheduling). From a loopback or private address, only signed-in customers are counted, each by their account |
-| `scheduling-booking-proxy` | 120 per hour | Bookings from one loopback or private address on the public booking pages: everybody's behind a private proxy no one applied (Scheduling) |
+| `scheduling-booking-network` | 10 per hour | Bookings from one network on the public booking pages (Scheduling). From a loopback or private address, or none, only signed-in customers are counted, each by their account |
+| `scheduling-booking-proxy` | 120 per hour | Bookings from one loopback or private address, or from none, on the public booking pages: everybody's behind a private proxy no one applied (Scheduling) |
 | `bank-account-add` | 20 per 5 minutes | Bank accounts added for one party on the storefront (Checkout for Bank Debits) |
 | `bank-account-check` | 20 per 5 minutes | Checks with small deposits asked for by one party (Checkout for Bank Debits) |
 | `coupon-code` | 10 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes from one network |

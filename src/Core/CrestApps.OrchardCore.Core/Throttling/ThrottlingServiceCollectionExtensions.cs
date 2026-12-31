@@ -111,7 +111,8 @@ public static class ThrottlingServiceCollectionExtensions
 
     /// <summary>
     /// Adds a built-in group limit that counts by network, signed in or not, with a higher limit for a network that every
-    /// visitor may share (<see cref="ClientNetworkKey.IsUnappliedPrivateProxy(HttpContext)"/>). It shows read-only under
+    /// visitor may share: a loopback or private address (<see cref="ClientNetworkKey.IsUnappliedPrivateProxy(HttpContext)"/>),
+    /// or none at all, as from a proxy that connects over a Unix socket. It shows read-only under
     /// <b>Tools &gt; Rate Limits</b>. Call it only from a startup that requires the Rate Limits feature.
     /// </summary>
     /// <param name="options">The rate limit options.</param>
@@ -133,7 +134,7 @@ public static class ThrottlingServiceCollectionExtensions
         var limited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, permitLimit, window, ClientNetworkKey.NetworkOnly);
         var sharedLimited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, sharedNetworkPermitLimit, window, ClientNetworkKey.NetworkOnly);
 
-        options.AddGroupRateLimit(groupName, httpContext => ClientNetworkKey.IsUnappliedPrivateProxy(httpContext)
+        options.AddGroupRateLimit(groupName, httpContext => AttemptLimiterShopperExtensions.IsSharedNetwork(httpContext)
             ? sharedLimited(httpContext)
             : limited(httpContext));
 

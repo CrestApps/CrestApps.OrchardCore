@@ -27,7 +27,8 @@
             }
         </div>
     </div>
-    @if (Model.Slots.Count > 0)
+    @* A post that came back keeps what the customer typed, also when the day has no open time left meanwhile. *@
+    @if (Model.Slots.Count > 0 || Model.Errors.Count > 0)
     {
         <div class="card text-bg-theme mb-3">
             <div class="card-body">
