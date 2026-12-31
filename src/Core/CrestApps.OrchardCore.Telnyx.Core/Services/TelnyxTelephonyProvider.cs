@@ -749,7 +749,8 @@ public sealed partial class TelnyxTelephonyProvider :
     }
 
     // Whether Telnyx may have placed the call it was asked for although it did not say so. Read as a refusal, the call is
-    // placed a second time: a soft phone whose dial was refused dials the number itself.
+    // placed a second time: a soft phone whose dial was refused dials the number itself. The Contact Center pauses the dial,
+    // as it already does when its own deadline for a command, 10 seconds by default, passes first.
     private static bool IsOutcomeUnknown(TelnyxApiResult response)
         => response.Unanswered || (response.StatusCode is { } statusCode && TelephonyProviderResponse.IsAmbiguousStatusCode(statusCode));
 

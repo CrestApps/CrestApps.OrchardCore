@@ -278,7 +278,7 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     /// Everybody who may read the data set gets the stored rows then, so a data set that returns <see langword="false"/>
     /// and still looks at its reader hands the rows of one reader to another. It never lets anyone read the data set who
     /// may not (<see cref="CanReadAsync"/>), and it doesn't let the database group the rows (<see cref="CanAggregate"/>).
-    /// A view that also reads content items, users or another view stays its owner's (<see cref="ReportRowScope.MarkNarrowed"/>).
+    /// A view that also reads another data source or another view stays its owner's (<see cref="ReportRowScope.MarkNarrowed"/>).
     /// </remarks>
     protected virtual bool RowsDependOnReader => RestrictsRows;
 

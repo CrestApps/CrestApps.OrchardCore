@@ -92,7 +92,7 @@ public sealed class ListContentItemsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists content items with the same filters as the admin Content Items page: text, content types, stereotype, status (latest, published, draft, owned by me, all versions), sort, culture, and paging. Use it to find items and their IDs; it returns summaries, not full bodies. The caller sees only the content types they may view. " + CallerContentsListQuery.DraftsNote;
+    public override string Description => "Lists content items with the same filters as the admin Content Items page: text, content types, stereotype, status (latest, published, draft, owned by me, all versions), sort, culture, and paging. Use it to find items and their IDs; it returns summaries, not full bodies. The caller sees only the content types they may view.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -233,10 +233,7 @@ public sealed class ListContentItemsTool : AIFunction
             ? maxPagedCount
             : await query.CountAsync(cancellationToken);
 
-        var contentItems = await query
-            .Skip(startIndex)
-            .Take(pageSize)
-            .ListAsync(contentManager);
+        var contentItems = await query.Skip(startIndex).Take(pageSize).ListAsync(contentManager);
 
         var localClock = services.GetRequiredService<ILocalClock>();
         var items = new List<ContentItemSummary>();
@@ -262,6 +259,7 @@ public sealed class ListContentItemsTool : AIFunction
             page,
             pageSize,
             filter = filterText,
+            note = await CallerContentsListQuery.GetNoteAsync(services, cancellationToken),
             timeZone = await AgentToolResults.GetTimeZoneIdAsync(localClock),
         });
     }

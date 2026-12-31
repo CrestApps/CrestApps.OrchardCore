@@ -45,7 +45,7 @@ public sealed class SearchForContentsTool : AIFunction
 
     public override string Name => TheName;
 
-    public override string Description => "Search for content items whose title matches the given text, along with a way to paginate the results. It returns the latest version of each item, which can be a draft: Published says whether that version is the published one. " + CallerContentsListQuery.DraftsNote;
+    public override string Description => "Search for content items whose title matches the given text, along with a way to paginate the results. It returns the latest version of each item, which can be a draft: Published says whether that version is the published one.";
 
     public override JsonElement JsonSchema => _jsonSchema;
 
@@ -104,6 +104,7 @@ public sealed class SearchForContentsTool : AIFunction
             .Take(pagerOptions.PageSize)
             .ListAsync(contentManager);
         var contentItems = await CallerContentsListQuery.WithoutHiddenDraftsAsync(arguments.Services, found, cancellationToken);
+        var note = await CallerContentsListQuery.GetNoteAsync(arguments.Services, cancellationToken);
 
         if (logger.IsEnabled(LogLevel.Debug))
         {
@@ -116,7 +117,8 @@ public sealed class SearchForContentsTool : AIFunction
 "contentItems": {{JsonSerializer.Serialize(contentItems, options.SerializerOptions)}},
 "contentItemsCount": {{contentItemsCount}},
 "totalPages": {{Math.Ceiling((double)contentItemsCount / pagerOptions.PageSize)}},
-"pageSize": {{pagerOptions.PageSize}}
+"pageSize": {{pagerOptions.PageSize}},
+"note": {{JsonSerializer.Serialize(note)}}
 }
 """;
     }

@@ -35,9 +35,9 @@ public static class ReportRowScope
         => context is not null && context.Properties.TryGetValue(PropertyName, out var value) && value is true;
 
     /// <summary>
-    /// Records that a data set left out rows, the same ones for every reader. It says so of its own rows only: the stored
-    /// result of a scheduled view is shared when the view reads nothing but data sets that say whose their rows are, and
-    /// stays its owner's when it also reads content items, users or another view.
+    /// Records that a data set left out rows, the same ones for every reader. It speaks for its own data source only: the
+    /// stored result of a scheduled view is shared when the view reads nothing but that data source, and stays its owner's
+    /// when it also reads another one or another view.
     /// </summary>
     /// <param name="context">The context of the read.</param>
     public static void MarkNarrowed(DataSourceContext context)

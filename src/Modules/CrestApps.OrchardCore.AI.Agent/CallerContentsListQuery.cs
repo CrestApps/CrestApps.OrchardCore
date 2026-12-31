@@ -33,11 +33,6 @@ internal sealed class CallerContentsListQuery
     // parameter, and SQL Server takes about 2,100 of them. Every version that isn't published is one, also an old version.
     private const int MaxCheckedDrafts = 1_000;
 
-    /// <summary>
-    /// What the description of a tool that lists content items says about the versions <see cref="QueryAsync"/> leaves out.
-    /// </summary>
-    public const string DraftsNote = "Where the site restricts single items to roles, unpublished versions of those content types (drafts and old versions) are only found while the search matches at most 1,000 of them: narrow it when one seems to be missing.";
-
     private readonly IServiceCollection _registrations;
 
     /// <summary>
@@ -118,8 +113,7 @@ internal sealed class CallerContentsListQuery
             if (count > remaining)
             {
                 // Too many to load for one search, so all of them are left out: that hides more than it has to, and never
-                // less. A search that finds fewer of them shows them. The tools say so in their descriptions, and not in a
-                // result: there it would tell how many drafts match that the caller may not open.
+                // less. A search that finds fewer of them shows them, and GetNoteAsync tells about it.
                 if (!keepUnchecked)
                 {
                     withoutUnchecked.Add(others);
@@ -146,6 +140,28 @@ internal sealed class CallerContentsListQuery
         var hiddenIds = hidden.ToArray();
 
         return query.With<ContentItemIndex>(index => index.ContentItemVersionId.IsNotIn(hiddenIds));
+    }
+
+    /// <summary>
+    /// What a tool adds to its result when <see cref="QueryAsync"/> can leave out drafts the caller may open. It depends on
+    /// the caller only and not on what was found, which would tell of drafts the caller may not open.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The note, or <see langword="null"/> for a caller nothing is restricted for.</returns>
+    public static async Task<string> GetNoteAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        var caller = GetReader(services);
+
+        foreach (var restriction in services.GetServices<IContentListRestriction>())
+        {
+            if (await restriction.GetReadablePredicateAsync(caller, cancellationToken) is not null)
+            {
+                return "Drafts and old versions of content types whose items are restricted to roles are left out when more than 1,000 of them match. Narrow the search when one seems to be missing.";
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

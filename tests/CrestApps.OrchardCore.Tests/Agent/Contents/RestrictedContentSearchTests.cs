@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Agent;
-using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.ContentAccessControl.Indexes;
 using CrestApps.OrchardCore.ContentAccessControl.Migrations;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
@@ -130,11 +129,26 @@ public sealed class RestrictedContentSearchTests
             },
             commit: false);
 
-        // Assert: the tools say that they leave them out, and a lookup, which shows no count, checks what it found instead.
+        // Assert: a lookup, which shows no count, checks what it found instead.
         Assert.Equal(["draft-page", "live"], found);
         Assert.Equal(role == "Member" ? 1_003 : 2, looked.Length);
-        Assert.EndsWith(CallerContentsListQuery.DraftsNote, new SearchForContentsTool().Description, StringComparison.Ordinal);
-        Assert.EndsWith(CallerContentsListQuery.DraftsNote, new ListContentItemsTool().Description, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Editor", true)]
+    [InlineData("Member", true)]
+    [InlineData("Administrator", false)]
+    public async Task TheNoteAboutTheLimit_DependsOnTheCaller_AndNotOnWhatIsThere(string role, bool isNoted)
+    {
+        // Arrange: a site without any draft.
+        await using var harness = await CreateAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn(role));
+
+        // Act
+        var note = await harness.RunAsync(services => CallerContentsListQuery.GetNoteAsync(services, TestContext.Current.CancellationToken), commit: false);
+
+        // Assert
+        Assert.Equal(isNoted, note?.Contains("1,000", StringComparison.Ordinal) == true);
+        Assert.Equal(!isNoted, note is null);
     }
 
     private static async Task<(string[] InTheQuery, string[] Found)> SearchAsync(ClaimsPrincipal caller)

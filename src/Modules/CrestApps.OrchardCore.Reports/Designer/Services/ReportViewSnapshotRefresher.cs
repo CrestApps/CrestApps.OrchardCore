@@ -314,11 +314,19 @@ public sealed class ReportViewSnapshotRefresher
     }
 
     // When a data set returned only the owner's rows, the stored result is the owner's alone. A data set that leaves out the
-    // same rows for everybody speaks for its own rows: joined with data that doesn't say whose its rows are, the result
+    // same rows for everybody speaks for its own data source: once the view reads another one, or another view, the result
     // stays the owner's too.
     private static bool AreOwnersRows(ReportView view, DataSourceContext context)
-        => ReportRowScope.IsRestricted(context) ||
-            (ReportRowScope.IsNarrowed(context) && view.Query.DataSets.Any(dataSet => dataSet.Source is ReportsConstants.ViewsDataSource or ReportsConstants.ContentsDataSource or ReportsConstants.UsersDataSource));
+    {
+        if (ReportRowScope.IsRestricted(context) || !ReportRowScope.IsNarrowed(context))
+        {
+            return ReportRowScope.IsRestricted(context);
+        }
+
+        var sources = view.Query.DataSets.Select(dataSet => dataSet.Source).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        return sources.Length != 1 || string.Equals(sources[0], ReportsConstants.ViewsDataSource, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static string LockKey(string viewId)
     {

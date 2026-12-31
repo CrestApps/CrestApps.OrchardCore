@@ -159,8 +159,8 @@
                 var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
 
-                // The voice stays selected until the list is there: showing the default voice instead would save the profile
-                // without its voice. When the list can't be loaded it stays too, but not under another deployment.
+                // The voice stays selected until the list is there, so a save keeps it; the server refuses one the deployment
+                // doesn't have. When the list can't be loaded it stays too, but not under another deployment.
                 var name = crestapps.html.escape(selectedVoice);
                 var option = selectedVoice ? '<option value="' + name + '">' + name + '</option>' : '';
                 var voices = deploymentName === selectedVoiceDeployment ? option : '';

@@ -168,10 +168,11 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     // A data set that leaves out the same rows for everybody, such as drafts, says so of its own rows only.
     [Theory]
     [InlineData(null, true)]
-    [InlineData("Memory", true)]
+    [InlineData("narrowed", true)]
+    [InlineData("Memory", false)]
     [InlineData(ReportsConstants.ContentsDataSource, false)]
-    [InlineData(ReportsConstants.UsersDataSource, false)]
-    public async Task QueryAsync_ScheduledViewOverDataNarrowedForEverybody_IsShared_UnlessItReadsOtherDataToo(string joinedSource, bool isShared)
+    [InlineData("contents", false)]
+    public async Task QueryAsync_ScheduledViewOverDataNarrowedForEverybody_IsShared_UnlessItReadsAnotherSource(string joinedSource, bool isShared)
     {
         // Arrange
         await using var services = Services(NarrowedView("v1", joinedSource));
@@ -185,13 +186,21 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         Assert.Equal(expected, table.Rows.Select(row => (string)row[0]));
     }
 
-    [Fact]
-    public async Task Refresh_ViewOverAnotherScheduledView_KnowsThatItsDataIsNarrowed()
+    [Theory]
+    [InlineData(ReportsConstants.ViewsDataSource, ReportsConstants.ContentsDataSource)]
+    [InlineData(ReportsConstants.ViewsDataSource, null)]
+    [InlineData("reportviews", null)]
+    public async Task Refresh_ViewOverAnotherScheduledView_KnowsThatItsDataIsNarrowed(string viewsSource, string joinedSource)
     {
-        // Arrange: the inner view is shared, and the outer one joins it to content items.
-        var outer = NarrowedView("v2", ReportsConstants.ContentsDataSource);
-        outer.Query.DataSets[0] = new ReportDataSetReference { Alias = "t", Source = ReportsConstants.ViewsDataSource, DataSet = "v1" };
-        outer.Query.Joins[0].Conditions[0].LeftField = "t.seenBy";
+        // Arrange: the inner view is shared, and the outer one reads it, alone or joined to content items.
+        var outer = NarrowedView("v2", joinedSource);
+        outer.Query.DataSets[0] = new ReportDataSetReference { Alias = "t", Source = viewsSource, DataSet = "v1" };
+
+        if (joinedSource is not null)
+        {
+            outer.Query.Joins[0].Conditions[0].LeftField = "t.seenBy";
+        }
+
         outer.Query.Columns = [Column("seenBy", "t.seenBy")];
         await using var services = Services(NarrowedView("v1", joinedSource: null), outer);
         await RefreshAsync(services, "v1");
@@ -631,7 +640,6 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
                 new TestDataSourceEntry(ScopedReportDataSource.SourceName, _scoped),
                 new TestDataSourceEntry("Narrowed", _narrowed),
                 new TestDataSourceEntry(ReportsConstants.ContentsDataSource, _sales),
-                new TestDataSourceEntry(ReportsConstants.UsersDataSource, _sales),
                 new TestDataSourceEntry(ReportsConstants.ViewsDataSource, typeof(ReportViewsDataSource), sp.GetRequiredService<ReportViewsDataSource>),
             ]))
             .AddScoped<ReportQueryPlanner>()
@@ -704,12 +712,14 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
 
         if (joinedSource is not null)
         {
-            view.Query.DataSets.Add(new ReportDataSetReference { Alias = "c", Source = joinedSource, DataSet = "Customer" });
+            var isSameSource = string.Equals(joinedSource, "Narrowed", StringComparison.OrdinalIgnoreCase);
+
+            view.Query.DataSets.Add(new ReportDataSetReference { Alias = "c", Source = joinedSource, DataSet = isSameSource ? "Rows" : "Customer" });
             view.Query.Joins.Add(new ReportJoinDefinition
             {
                 Alias = "c",
                 Type = DataJoinType.Left,
-                Conditions = [new ReportJoinCondition { LeftField = "t.SeenBy", RightField = "c.Region" }],
+                Conditions = [new ReportJoinCondition { LeftField = "t.SeenBy", RightField = isSameSource ? "c.SeenBy" : "c.Region" }],
             });
         }
 

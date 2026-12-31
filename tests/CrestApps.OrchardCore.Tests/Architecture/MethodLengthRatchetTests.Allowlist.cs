@@ -200,7 +200,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/ContentTypes/SaveContentPartFieldTool.cs: InvokeCoreAsync"] = 172,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/ContentTypes/SaveContentTypePartTool.cs: InvokeCoreAsync"] = 179,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Contents/GetContentItemTool.cs: InvokeCoreAsync"] = 152,
-        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Contents/ListContentItemsTool.cs: InvokeCoreAsync"] = 161,
+        ["src/Modules/CrestApps.OrchardCore.AI.Agent/Contents/ListContentItemsTool.cs: InvokeCoreAsync"] = 159,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/Flows/SaveNestedContentItemTool.cs: InvokeCoreAsync"] = 269, // raised for main's #1590-#1663 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/McpServer/SaveMcpPromptTool.cs: InvokeCoreAsync"] = 177,
         ["src/Modules/CrestApps.OrchardCore.AI.Agent/McpServer/SaveMcpResourceTool.cs: InvokeCoreAsync"] = 197,
