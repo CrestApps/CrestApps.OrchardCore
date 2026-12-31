@@ -5,8 +5,10 @@ using CrestApps.OrchardCore.Checkout.Controllers;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -149,6 +151,7 @@ public sealed class CouponCodeGuessingTests
             .AddSingleton<IAttemptLimiter>(limiter)
             .AddSingleton(_locks)
             .AddSingleton(clock)
+            .AddSingleton(new SignedTokenService(new EphemeralDataProtectionProvider(), clock))
             .AddSingleton(localizer.Object)
             .AddSingleton(htmlLocalizer.Object)
             .AddSingleton(notifier.Object);

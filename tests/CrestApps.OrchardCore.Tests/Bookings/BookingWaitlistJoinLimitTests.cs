@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Bookings;
 using CrestApps.OrchardCore.Bookings.Controllers;
@@ -30,6 +31,7 @@ public sealed class BookingWaitlistJoinLimitTests
             .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(30)));
         var contentManager = new Mock<IContentManager>();
         var httpContext = new DefaultHttpContext();
+        httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
         httpContext.Request.Headers.Accept = "application/json";
         using var body = new MemoryStream();
         httpContext.Response.Body = body;

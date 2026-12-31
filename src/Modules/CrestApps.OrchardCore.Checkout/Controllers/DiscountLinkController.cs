@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.Throttling;
 using OrchardCore.RateLimits;
 using Microsoft.AspNetCore.Http;
@@ -19,6 +20,7 @@ public sealed class DiscountLinkController : Controller
     private static readonly TimeSpan _lifetime = TimeSpan.FromDays(7);
 
     private readonly CheckoutCouponService _couponService;
+    private readonly SignedTokenService _tokens;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
 
@@ -26,11 +28,13 @@ public sealed class DiscountLinkController : Controller
 
     public DiscountLinkController(
         CheckoutCouponService couponService,
+        SignedTokenService tokens,
         INotifier notifier,
         IClock clock,
         IHtmlLocalizer<DiscountLinkController> htmlLocalizer)
     {
         _couponService = couponService;
+        _tokens = tokens;
         _notifier = notifier;
         _clock = clock;
         H = htmlLocalizer;
@@ -46,8 +50,9 @@ public sealed class DiscountLinkController : Controller
     public async Task<IActionResult> Apply(string code, string redirect)
     {
         // The notice tells whoever follows the link whether the code works, so the link is a code oracle unless it counts
-        // wrong codes against the same coupon-code policy as the code box.
-        var (coupon, tooManyTries) = await _couponService.FindCodeAsync(code, ClientNetworkKey.NetworkOnly(HttpContext));
+        // wrong codes against the same coupon-code policy as the code box. A link names no checkout, so nothing tells apart
+        // the guests of a network every visitor may share: they count together.
+        var (coupon, tooManyTries) = await _couponService.FindCodeAsync(code, ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext));
 
         if (tooManyTries)
         {
@@ -55,7 +60,9 @@ public sealed class DiscountLinkController : Controller
         }
         else if (coupon is not null && coupon.IsRedeemable(_clock.UtcNow))
         {
-            Response.Cookies.Append(CheckoutConstants.DiscountLinkCookieName, coupon.Code, new CookieOptions
+            var kept = _tokens.Protect(CheckoutConstants.DiscountLinkCookieName, coupon.Code, _lifetime);
+
+            Response.Cookies.Append(CheckoutConstants.DiscountLinkCookieName, kept, new CookieOptions
             {
                 HttpOnly = true,
                 IsEssential = true,

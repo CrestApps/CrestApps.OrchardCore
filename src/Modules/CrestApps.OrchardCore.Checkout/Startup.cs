@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using OrchardCore.Settings.Deployment;
 using OrchardCore.RateLimits;
@@ -119,6 +120,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<CouponEditViewModel, CouponEditDisplayDriver>();
         services.AddScoped<ICheckoutDiscountProvider, CouponDiscountProvider>();
         services.AddScoped<ICheckoutHandler, CouponRedemptionCheckoutHandler>();
+        services.AddSignedLinks();
         services.AddScoped<ICheckoutHandler, DiscountLinkCheckoutHandler>();
         services.AddScoped<ICouponRedemptionService, CouponRedemptionService>();
         services.AddScoped<ICouponIssuer, DefaultCouponIssuer>();
@@ -229,6 +231,7 @@ public sealed class Startup : StartupBase
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.PaymentStatusNetwork, 600, TimeSpan.FromMinutes(5))
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, 60, TimeSpan.FromHours(1))
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCode, 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
+            .AddSharedNetworkAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCodeProxy, CheckoutConstants.AttemptPolicies.CouponCode, 100, TimeSpan.FromMinutes(10), countsFailures: true)
             .AddAttemptPolicy(CheckoutConstants.AttemptPolicies.CouponCodeAgentPlatform, 100, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
             .AddAttemptPolicyOverrides(_shellConfiguration.GetSection(AttemptLimitOptions.SectionName));
     }
