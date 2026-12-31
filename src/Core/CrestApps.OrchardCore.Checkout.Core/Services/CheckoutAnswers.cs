@@ -21,7 +21,7 @@ public static class CheckoutAnswers
     /// what a failed one still holds is let go.
     /// </summary>
     /// <param name="engine">The checkout engine of the current scope.</param>
-    /// <param name="services">The current services.</param>
+    /// <param name="services">The current services, used only after a conflict or a failure.</param>
     /// <param name="sessionId">The checkout.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>Where the checkout stands.</returns>
@@ -33,7 +33,6 @@ public static class CheckoutAnswers
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(engine);
-        ArgumentNullException.ThrowIfNull(services);
 
         CheckoutCompletionResult result;
 
@@ -67,7 +66,7 @@ public static class CheckoutAnswers
     /// open the answer is <see cref="CheckoutCompletionStatus.Pending"/>, and the next request completes it.
     /// </summary>
     /// <param name="engine">The checkout engine of the current scope.</param>
-    /// <param name="services">The current services.</param>
+    /// <param name="services">The current services, used only after a conflict or a failure.</param>
     /// <param name="sessionId">The checkout.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>Where the checkout stands.</returns>
