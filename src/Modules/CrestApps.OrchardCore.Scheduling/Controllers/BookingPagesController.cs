@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Scheduling.Controllers;
 
 /// <summary>
 /// The public booking pages: pick a time and book, and the customer's manage link to move or cancel. Booking is
-/// throttled per network (with or without Orchard Core's Rate Limits), shows reCAPTCHA when that feature is set up, and,
+/// throttled per visitor (with or without Orchard Core's Rate Limits), shows reCAPTCHA when that feature is set up, and,
 /// for a type that requires it, only holds the time until the customer confirms from the link e-mailed to them.
 /// </summary>
 [Feature(SchedulingConstants.Features.SelfService)]
@@ -135,15 +135,19 @@ public sealed class BookingPagesController : Controller
         else if (DateTimeOffset.TryParse(model.Start, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var start))
         {
             // Each network gets a few bookings an hour, whether or not Orchard Core's Rate Limits feature is on: every
-            // booking takes locks, a slot and the booking workflows. Counted once the form and the reCAPTCHA pass, so posts
-            // that fail them don't use up the network's bookings.
-            var attempt = await _limiter.AcquireAsync(SchedulingConstants.AttemptPolicies.BookingNetwork, ClientNetworkKey.NetworkOnly(HttpContext), HttpContext.RequestAborted);
+            // booking takes locks, a slot and the booking workflows. A signed-in customer counts by their network too, since
+            // anyone can open an account. Behind a private proxy whose forwarded address no one applied, where the network is
+            // everybody's, a signed-in customer counts by their account, and the network has a higher limit. Counted once the
+            // form and the reCAPTCHA pass, so posts that fail them don't use up anybody's bookings.
+            var attempt = await _limiter.AcquireForShopperAndSharedNetworkAsync(
+                SchedulingConstants.AttemptPolicies.BookingNetwork,
+                SchedulingConstants.AttemptPolicies.BookingProxy,
+                HttpContext,
+                HttpContext.RequestAborted);
 
             if (!attempt.Allowed)
             {
-                await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, attempt.RetryAfter, HttpContext.RequestAborted);
-
-                return new EmptyResult();
+                return await RefuseBookingAsync(model, type, attempt.RetryAfter);
             }
 
             var result = await _appointmentService.BookAsync(new AppointmentRequest
@@ -293,6 +297,21 @@ public sealed class BookingPagesController : Controller
         TempData["SchedulingMessage"] = result.Succeeded ? S["Your booking is confirmed."].Value : string.Join(" ", result.Errors);
 
         return RedirectToRoute("SchedulingManage", new { id, token = appointment.ManageToken });
+    }
+
+    // The visitor gets the booking page again, with what they typed, so they can send it once the wait is over.
+    private async Task<ViewResult> RefuseBookingAsync(NewAppointmentViewModel model, AppointmentType type, TimeSpan retryAfter)
+    {
+        ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, retryAfter);
+
+        model.Errors.Add(S.Plural(
+            Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes)),
+            "Your time isn't booked: too many bookings were made in a short time. Try again in 1 minute.",
+            "Your time isn't booked: too many bookings were made in a short time. Try again in {0} minutes."));
+
+        await _pageService.FillSlotsAsync(model, type);
+
+        return View(nameof(Book), model);
     }
 
     private async Task<(Appointment Appointment, AppointmentType Type)> FindHeldAsync(string id, string token)

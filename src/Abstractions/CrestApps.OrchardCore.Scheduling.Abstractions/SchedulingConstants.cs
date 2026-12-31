@@ -65,8 +65,15 @@ public static class SchedulingConstants
     public static class AttemptPolicies
     {
         /// <summary>
-        /// Bookings from the public booking page, per network.
+        /// Bookings from the public booking page, per network. From a private or loopback address, which can be a proxy's
+        /// that every visitor shares, only signed-in customers are counted, each by their account.
         /// </summary>
         public const string BookingNetwork = "scheduling-booking-network";
+
+        /// <summary>
+        /// Bookings from the public booking page, per private or loopback address: everybody's behind a proxy whose
+        /// forwarded address no one applied.
+        /// </summary>
+        public const string BookingProxy = "scheduling-booking-proxy";
     }
 }

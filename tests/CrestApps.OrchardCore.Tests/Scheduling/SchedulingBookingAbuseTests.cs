@@ -149,6 +149,37 @@ public sealed class SchedulingBookingAbuseTests
         Assert.False(refused.IsAcquired);
     }
 
+    /// <summary>
+    /// #1789: behind a proxy whose forwarded address no one applied every visitor has the proxy's address, so counted by it
+    /// the site took twenty posts in ten minutes. That address gets a higher limit, and never none.
+    /// </summary>
+    [Theory]
+    [InlineData("10.0.0.4", SelfServiceRateLimitsStartup.BookingsPerSharedNetworkPerWindow)]
+    [InlineData("203.0.113.9", SelfServiceRateLimitsStartup.BookingsPerWindow)]
+    public void TheRateLimitsFeature_TakesMorePosts_FromAnAddressEveryVisitorMayShare(string address, int posts)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        new SelfServiceRateLimitsStartup().ConfigureServices(services);
+        var limit = Assert.Single(services.BuildServiceProvider().GetRequiredService<IOptions<RateLimitsOptions>>().Value.GroupRateLimits);
+        var httpContext = new DefaultHttpContext();
+        httpContext.Connection.RemoteIpAddress = IPAddress.Parse(address);
+        var partition = limit.Partitioner(httpContext);
+        using var limiter = partition.Factory(partition.PartitionKey);
+
+        // Act
+        var allowed = Enumerable.Range(0, posts + 1).Count(_ =>
+        {
+            using var lease = limiter.AttemptAcquire();
+
+            return lease.IsAcquired;
+        });
+
+        // Assert
+        Assert.Equal(posts, allowed);
+        Assert.True(SelfServiceRateLimitsStartup.BookingsPerSharedNetworkPerWindow > SelfServiceRateLimitsStartup.BookingsPerWindow);
+    }
+
     [Fact]
     public void ThePublicBookingPost_IsInTheBookingGroup_AndHasANetworkAttemptPolicy()
     {
@@ -160,6 +191,8 @@ public sealed class SchedulingBookingAbuseTests
 
         Assert.True(options.Policies.TryGetValue(SchedulingConstants.AttemptPolicies.BookingNetwork, out var policy));
         Assert.True(policy.PermitLimit > 0);
+        Assert.True(options.Policies.TryGetValue(SchedulingConstants.AttemptPolicies.BookingProxy, out var shared));
+        Assert.True(shared.PermitLimit > policy.PermitLimit);
         Assert.NotNull(group);
     }
 }
