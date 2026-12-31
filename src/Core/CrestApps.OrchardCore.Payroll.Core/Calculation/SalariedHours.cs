@@ -132,6 +132,41 @@ internal static class SalariedHours
         => IsPartOfSalary(input, code) && IsSalaried(context);
 
     /// <summary>
+    /// Lists hours the salary pays, such as leave, on the statement, with nothing on top of the salary.
+    /// </summary>
+    /// <param name="context">The calculation.</param>
+    /// <param name="input">The hours.</param>
+    /// <param name="code">Their pay code.</param>
+    public static void AddLine(PayCalculationContext context, PayInput input, PayCode code)
+    {
+        var line = context.Lines.FirstOrDefault(candidate => candidate.Type == PayLineType.Memo && candidate.PayCodeId == code.ItemId);
+
+        if (line is null)
+        {
+            line = new PayStatementLine { Type = PayLineType.Memo, PayCodeId = code.ItemId, Description = code.Name, Hours = 0 };
+            context.Lines.Add(line);
+        }
+
+        line.Hours += input.Hours;
+        line.Sources.Add(new PayInputReference(input.SourceKind, input.SourceId));
+    }
+
+    /// <summary>
+    /// Keeps a record payroll takes as a whole, such as a timesheet, offered to later runs while some of its hours are
+    /// unpaid: the lines that pay nothing for its other hours don't take it. A line that pays some of them does, so they
+    /// aren't paid twice.
+    /// </summary>
+    /// <param name="context">The calculation, with its lines.</param>
+    /// <param name="unpaid">The records with hours nothing pays.</param>
+    public static void KeepOffered(PayCalculationContext context, IReadOnlySet<PayInputReference> unpaid)
+    {
+        foreach (var line in context.Lines.Where(line => line.Type == PayLineType.Memo && line.Amount == 0))
+        {
+            line.Sources = [.. line.Sources.Where(source => !unpaid.Contains(source))];
+        }
+    }
+
+    /// <summary>
     /// Gets whether an amount on a pay without a salary says what hours with no rate of their own are for: regular hours
     /// or leave entered with a salary, a bonus or a commission, for the taxes that go by the hour. Overtime and premiums
     /// are pay of their own, and an expense paid back or tips pay for no hours.

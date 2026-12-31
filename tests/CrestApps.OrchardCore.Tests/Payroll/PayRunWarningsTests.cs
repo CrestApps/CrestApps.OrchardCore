@@ -54,6 +54,19 @@ public sealed class PayRunWarningsTests
         Assert.Empty(withAmount.Warnings);
     }
 
+    [Fact]
+    public async Task ATimesheetWithHoursNobodyPays_IsNotTakenByTheHoursTheSalaryPays()
+    {
+        PayInput Of(string timesheet, string code, decimal? rate = null) => new() { SourceKind = "Timesheet", SourceId = timesheet, PayCodeId = code, Hours = 8, Rate = rate };
+
+        var context = await EarnAsync(includeSalary: true, Of("open", "REG"), Of("open", "OT"), Of("whole", "REG"), Of("paid", "REG"), Of("paid", "OT", 25));
+        var regular = Assert.Single(context.Lines, line => line.PayCodeId == "REG");
+
+        Assert.Equal(24m, regular.Hours);
+        Assert.Equal(["paid", "whole"], context.Lines.SelectMany(line => line.Sources).Select(source => source.SourceId).Distinct().Order(StringComparer.Ordinal));
+        Assert.Single(context.Warnings);
+    }
+
     [Theory]
     [InlineData("OT", "BONUS")]
     [InlineData("REG", "EXPENSE")]
