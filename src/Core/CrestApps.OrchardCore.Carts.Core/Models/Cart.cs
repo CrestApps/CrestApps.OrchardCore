@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.Core.Models;
 
 namespace CrestApps.OrchardCore.Carts.Core.Models;
@@ -32,6 +33,14 @@ public sealed class Cart : CatalogItem
     /// converted.
     /// </summary>
     public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the cart is priced in its <see cref="Currency"/> whichever market the request
+    /// is made in, such as for a saved order priced again. It says how to price a cart put together for that, so it isn't
+    /// stored.
+    /// </summary>
+    [JsonIgnore]
+    public bool KeepsCurrency { get; set; }
 
     /// <summary>
     /// Gets or sets the lines, in the order they were added.

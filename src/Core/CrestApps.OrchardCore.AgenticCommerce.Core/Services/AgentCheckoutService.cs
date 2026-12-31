@@ -194,7 +194,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return new AgentCheckoutResult
             {
                 Checkout = checkout,
-                View = await SyncAsync(checkout, context, cancellationToken),
+                View = await SyncReplacedAsync(checkout, context, cancellationToken),
             };
         }, cancellationToken);
 
@@ -225,7 +225,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 return refused;
             }
 
-            var view = await SyncAsync(checkout, context, cancellationToken);
+            var (view, _) = await SyncToPayAsync(checkout, context, cancellationToken);
 
             return checkout.IsTerminal ? PaidMeanwhile() : new AgentCheckoutResult { Checkout = checkout, View = view };
         }, cancellationToken);
@@ -249,7 +249,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             // The bank asked the buyer to approve the payment and the agent ran 3-D Secure: this request finishes that
             // payment with the result, and changes nothing else.
-            if (checkout.Authentication is not null)
+            if (checkout.Authentication is not null && !await IsReplacedAsync(checkout, cancellationToken))
             {
                 return await ContinueAuthenticationAsync(checkout, context, payment, cancellationToken);
             }
@@ -280,14 +280,14 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 checkout.BillingAddress = payment.BillingAddress;
             }
 
-            var view = await SyncAsync(checkout, context, cancellationToken);
+            var (view, canPay) = await SyncToPayAsync(checkout, context, cancellationToken);
 
             if (checkout.IsTerminal)
             {
                 return PaidMeanwhile();
             }
 
-            if (view.Status != AgentCheckoutStatus.ReadyForComplete)
+            if (!canPay)
             {
                 return new AgentCheckoutResult { Checkout = checkout, View = view };
             }
@@ -301,12 +301,12 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 return refused;
             }
 
-            await PayAsync(checkout, context, view, payment, cancellationToken);
+            await PayInItsCurrencyAsync(checkout, context, view, payment, cancellationToken);
 
             return new AgentCheckoutResult
             {
                 Checkout = checkout,
-                View = await SyncAsync(checkout, context, cancellationToken),
+                View = (await SyncToPayAsync(checkout, context, cancellationToken)).View,
             };
         }, cancellationToken);
 
@@ -382,12 +382,12 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return refused;
         }
 
-        await PayAsync(checkout, context, current, payment, cancellationToken);
+        await PayInItsCurrencyAsync(checkout, context, current, payment, cancellationToken);
 
         return new AgentCheckoutResult
         {
             Checkout = checkout,
-            View = await SyncAsync(checkout, context, cancellationToken),
+            View = (await SyncToPayAsync(checkout, context, cancellationToken)).View,
         };
     }
 
@@ -683,11 +683,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         checkout.ModifiedUtc = _clock.UtcNow;
     }
 
-    private async Task PayAsync(AgentCheckout checkout, AgentCheckoutContext context, AgentCheckoutView view, AgentPayment payment, CancellationToken cancellationToken)
+    // Pays the checkout, and returns whether the store checkout can't be paid any more, so a new one is needed.
+    private async Task<bool> PayAsync(AgentCheckout checkout, AgentCheckoutContext context, AgentCheckoutView view, AgentPayment payment, CancellationToken cancellationToken)
     {
-        checkout.PaymentMessage = null;
-        checkout.EscalationUrl = null;
-
         var handlerContext = CreateHandlerContext(context, view);
         IAgentPaymentHandler handler = null;
         AgentPaymentHandlerDescriptor descriptor = null;
@@ -716,7 +714,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         {
             checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, S["The store doesn't take payments through that payment handler."]);
 
-            return;
+            return false;
         }
 
         var preparation = await handler.PrepareAsync(handlerContext, payment, cancellationToken);
@@ -725,7 +723,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         {
             checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, preparation.ErrorMessage ?? S["The payment credential can't be used."]);
 
-            return;
+            return false;
         }
 
         var pending = checkout.Authentication;
@@ -735,7 +733,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         {
             checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, S["Complete the checkout with the payment handler the buyer authenticated."]);
 
-            return;
+            return false;
         }
 
         var settings = await _siteService.GetSettingsAsync<AgenticCommerceSettings>();
@@ -774,7 +772,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 checkout.Authentication = pending;
                 checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, outcome.ErrorMessage ?? S["The payment couldn't be finished. Complete the checkout again with the same result."]);
 
-                return;
+                return outcome.RequiresNewCheckout;
             }
 
             if (pending is not null && !outcome.RequiresAuthentication && !string.IsNullOrEmpty(checkout.CheckoutSessionId))
@@ -786,9 +784,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             if (outcome.InvoiceChanged)
             {
-                checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PriceChanged, null, S["The total changed. Review the checkout and complete it again."], AgentMessageSeverity.RequiresBuyerReview);
+                checkout.PaymentMessage = GetTotalChangedMessage();
 
-                return;
+                return outcome.RequiresNewCheckout;
             }
 
             if (outcome.RequiresAuthentication)
@@ -797,13 +795,13 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 // buyer to the store's checkout instead of asking again.
                 if (!sendsResult && delegable && RequestAuthentication(checkout, preparation.ProviderKey, payment.Brand ?? outcome.CardBrand))
                 {
-                    return;
+                    return outcome.RequiresNewCheckout;
                 }
 
                 checkout.EscalationUrl = handoffUrl;
                 checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.Requires3ds, AgentCheckoutFields.Payment, S["The buyer's bank asks them to approve the payment, in the store's checkout."], AgentMessageSeverity.RequiresBuyerInput);
 
-                return;
+                return outcome.RequiresNewCheckout;
             }
 
             checkout.PaymentMessage = AgentCheckoutMessage.Error(
@@ -811,7 +809,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 AgentCheckoutFields.Payment,
                 outcome.ProviderErrorMessage ?? outcome.ErrorMessage ?? S["The payment failed."]);
 
-            return;
+            return outcome.RequiresNewCheckout;
         }
 
         if (outcome.RequiresAction)
@@ -820,14 +818,14 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             // the provider imports into this same payment.
             if (!sendsResult && delegable && RequestAuthentication(checkout, preparation.ProviderKey, payment.Brand ?? outcome.CardBrand))
             {
-                return;
+                return false;
             }
 
             // The buyer's bank asks them to approve the payment: the agent hands the buyer the page it is on.
             checkout.EscalationUrl = outcome.Steps.FirstOrDefault(step => step.RequiresAction && !string.IsNullOrEmpty(step.RedirectUrl))?.RedirectUrl ?? handoffUrl;
             checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.Requires3ds, AgentCheckoutFields.Payment, S["The buyer's bank asks them to approve the payment."], AgentMessageSeverity.RequiresBuyerInput);
 
-            return;
+            return false;
         }
 
         var completion = await _engine.TryCompleteAsync(checkout.CheckoutSessionId, cancellationToken);
@@ -836,7 +834,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         {
             MarkCompleted(checkout);
 
-            return;
+            return false;
         }
 
         if (completion.Status is CheckoutCompletionStatus.Failed or CheckoutCompletionStatus.Canceled or CheckoutCompletionStatus.Blocked)
@@ -848,6 +846,8 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         {
             _logger.LogDebug("Agent checkout '{CheckoutId}' paid through '{Handler}'; the checkout is {Status}.", checkout.ItemId, descriptor.Name, completion.Status);
         }
+
+        return false;
     }
 
     // Asks the agent to run 3-D Secure with the card network's directory server; false when the card's brand has none.
@@ -987,7 +987,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
-        var pricing = await _carts.PriceAsync(cart, cancellationToken);
+        var pricing = await _carts.PriceOrChangeCurrencyAsync(cart, cancellationToken);
 
         for (var i = 0; i < pricing.Lines.Count; i++)
         {

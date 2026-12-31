@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
 
@@ -11,6 +12,17 @@ namespace CrestApps.OrchardCore.Orders.Migrations;
 /// </summary>
 internal sealed class OrderReturnMigrations : DataMigration
 {
+    private readonly ResumableSteps _steps;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OrderReturnMigrations"/> class.
+    /// </summary>
+    /// <param name="steps">The resumable steps, for the work too large for the tenant's activation.</param>
+    public OrderReturnMigrations(ResumableSteps steps)
+    {
+        _steps = steps;
+    }
+
     public async Task<int> CreateAsync()
     {
         await SchemaBuilder.CreateMapIndexTableAsync<OrderReturnIndex>(table => table
@@ -31,7 +43,7 @@ internal sealed class OrderReturnMigrations : DataMigration
 
         await CreateReportIndexAsync();
 
-        return 2;
+        return 3;
     }
 
     /// <summary>
@@ -44,6 +56,17 @@ internal sealed class OrderReturnMigrations : DataMigration
         await CreateReportIndexAsync();
 
         return 2;
+    }
+
+    /// <summary>
+    /// Gives the returns stored without a currency their order's, in the background.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await _steps.RequestAsync(OrderReturnCurrencyStep.StepName);
+
+        return 3;
     }
 
     private Task<bool> CreateReportIndexAsync()

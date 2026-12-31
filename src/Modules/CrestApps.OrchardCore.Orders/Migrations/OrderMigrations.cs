@@ -65,7 +65,7 @@ internal sealed class OrderMigrations : DataMigration
 
         await CreateReportIndexAsync();
 
-        return 6;
+        return 7;
     }
 
     /// <summary>
@@ -142,6 +142,18 @@ internal sealed class OrderMigrations : DataMigration
             scope.ServiceProvider.GetRequiredService<ILogger<OrderMigrations>>()));
 
         return 6;
+    }
+
+    /// <summary>
+    /// Gives the orders stored without a currency theirs. The step runs in the background, some pages of orders a minute until
+    /// none is left.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom6Async()
+    {
+        await _steps.RequestAsync(OrderCurrencyStep.StepName);
+
+        return 7;
     }
 
     /// <summary>

@@ -29,10 +29,21 @@ public interface IOrderDocumentSender
     /// <remarks>It returns <see langword="null"/> by default.</remarks>
     Task<string> GetInvoiceUrlAsync(Order order, bool forStaff, CancellationToken cancellationToken = default)
         => Task.FromResult<string>(null);
+
+    /// <summary>
+    /// Returns the currency of the document this sender made for <paramref name="order"/> and wouldn't make again, such as an
+    /// invoice that isn't void, or <see langword="null"/> when there is none. The order is held to it.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <remarks>It returns <see langword="null"/> by default.</remarks>
+    Task<string> GetCurrencyAsync(Order order, CancellationToken cancellationToken = default)
+        => Task.FromResult<string>(null);
 }
 
 /// <summary>
-/// Finds the invoice another module made for an order (<see cref="IOrderDocumentSender.GetInvoiceUrlAsync"/>).
+/// Finds the invoice another module made for an order (<see cref="IOrderDocumentSender.GetInvoiceUrlAsync"/>), and the
+/// currency that holds the order to (<see cref="IOrderDocumentSender.GetCurrencyAsync"/>).
 /// </summary>
 public static class OrderDocumentLinks
 {
@@ -50,6 +61,25 @@ public static class OrderDocumentLinks
             if (await sender.GetInvoiceUrlAsync(order, forStaff, cancellationToken) is { Length: > 0 } url)
             {
                 return url;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Returns the currency of the first document a sender made for the order and that still stands, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="senders">The order document senders.</param>
+    /// <param name="order">The order.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    public static async Task<string> GetCurrencyAsync(IEnumerable<IOrderDocumentSender> senders, Order order, CancellationToken cancellationToken = default)
+    {
+        foreach (var sender in senders ?? [])
+        {
+            if (await sender.GetCurrencyAsync(order, cancellationToken) is { Length: > 0 } currency)
+            {
+                return currency;
             }
         }
 
