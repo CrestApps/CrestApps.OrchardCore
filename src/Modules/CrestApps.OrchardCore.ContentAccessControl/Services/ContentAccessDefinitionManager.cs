@@ -12,18 +12,20 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Services;
 internal sealed class ContentAccessDefinitionManager : IContentDefinitionManager
 {
     private readonly IContentDefinitionManager _inner;
-    private readonly Action<string> _reindex;
+    private readonly Func<string, Task> _reindexAsync;
     private readonly HashSet<string> _scheduled = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ContentAccessDefinitionManager"/> class.
     /// </summary>
     /// <param name="inner">The content definition manager it wraps.</param>
-    /// <param name="reindex">Schedules the indexing of a type's items, to run after the definition is saved.</param>
-    public ContentAccessDefinitionManager(IContentDefinitionManager inner, Action<string> reindex)
+    /// <param name="reindexAsync">Asks for the indexing of a type's items, to run after the definition is saved.</param>
+    public ContentAccessDefinitionManager(
+        IContentDefinitionManager inner,
+        Func<string, Task> reindexAsync)
     {
         _inner = inner;
-        _reindex = reindex;
+        _reindexAsync = reindexAsync;
     }
 
     public async Task StoreTypeDefinitionAsync(ContentTypeDefinition contentTypeDefinition)
@@ -37,7 +39,7 @@ internal sealed class ContentAccessDefinitionManager : IContentDefinitionManager
         if (!before.SequenceEqual(ContentAccessRestriction.GetRestrictingPartNames(contentTypeDefinition), StringComparer.Ordinal) &&
             _scheduled.Add(contentTypeDefinition.Name))
         {
-            _reindex(contentTypeDefinition.Name);
+            await _reindexAsync(contentTypeDefinition.Name);
         }
     }
 

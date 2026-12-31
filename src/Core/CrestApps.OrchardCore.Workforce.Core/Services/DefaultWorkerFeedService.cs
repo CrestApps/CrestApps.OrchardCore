@@ -51,7 +51,11 @@ internal sealed class DefaultWorkerFeedService : IWorkerFeedService
 
         var settings = worker.TryGet<WorkerPortalSettings>(out var stored) ? stored : new WorkerPortalSettings();
 
-        if (!renew && Read(settings) is { } existing)
+        var existing = StoredToken.Read(_dataProtectionProvider, ProtectionPurpose, settings.FeedTokenHash, settings.ProtectedFeedToken, settings.FeedToken);
+
+        // An address the site can't show any more still opens the feed for the calendar app that has it, so only the worker
+        // replaces it: making a new one because someone looked stopped it without a word (#1800).
+        if (!renew && existing.Status != StoredTokenStatus.None)
         {
             // A secret given before secrets were hashed gets its hash and protected copy the first time it is shown, so
             // it doesn't depend on the one-time backfill having reached this worker.
@@ -60,7 +64,7 @@ internal sealed class DefaultWorkerFeedService : IWorkerFeedService
                 await _workerStore.UpdateAsync(worker, cancellationToken);
             }
 
-            return existing;
+            return existing.Value;
         }
 
         var token = PortalSecrets.NewToken();
@@ -79,23 +83,6 @@ internal sealed class DefaultWorkerFeedService : IWorkerFeedService
     /// </summary>
     internal static string GetHash(WorkerPortalSettings settings)
         => settings is null ? null : settings.FeedTokenHash ?? PortalSecrets.Hash(settings.FeedToken);
-
-    private string Read(WorkerPortalSettings settings)
-    {
-        if (string.IsNullOrEmpty(settings.ProtectedFeedToken))
-        {
-            return string.IsNullOrEmpty(settings.FeedToken) ? null : settings.FeedToken;
-        }
-
-        try
-        {
-            return _dataProtectionProvider.UnprotectSetting(ProtectionPurpose, settings.ProtectedFeedToken);
-        }
-        catch (System.Security.Cryptography.CryptographicException)
-        {
-            return null;
-        }
-    }
 
     public async Task<string> WriteAsync(string token, CancellationToken cancellationToken = default)
     {
