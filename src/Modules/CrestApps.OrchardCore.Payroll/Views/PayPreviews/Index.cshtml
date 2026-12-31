@@ -40,7 +40,7 @@
         <ul class="mb-0">
             @foreach (var blocker in Model.Blockers)
             {
-                <li>@blocker.Message <partial name="_TaxProblemLink" model="blocker.TaxCode ?? blocker.Jurisdiction" /></li>
+                <li>@blocker.Message <partial name="_PayProblemLink" model="(blocker.Code, blocker.TaxCode ?? blocker.Jurisdiction, Model.EmployerId)" /></li>
             }
         </ul>
     </div>

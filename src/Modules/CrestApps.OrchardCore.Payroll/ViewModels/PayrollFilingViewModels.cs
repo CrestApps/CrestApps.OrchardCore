@@ -139,6 +139,12 @@ public class PayrollFilingDetailsViewModel
     public IReadOnlyDictionary<string, string> BoxLabels { get; set; } = new Dictionary<string, string>();
 
     /// <summary>
+    /// Gets or sets the boxes of the filing that count people or statements, shown as whole numbers.
+    /// </summary>
+    [BindNever]
+    public IReadOnlySet<string> CountBoxes { get; set; } = new HashSet<string>();
+
+    /// <summary>
     /// Gets or sets how the form is filed, or <see langword="null"/>.
     /// </summary>
     [BindNever]
@@ -236,6 +242,8 @@ public class PayrollJournalSettingsViewModel
 /// </summary>
 public class PayrollFilingRowViewModel
 {
+    public string FormName { get; set; }
+
     public PayrollFiling Filing { get; set; }
 
     public string EmployerName { get; set; }

@@ -50,7 +50,7 @@ else
                     @if (Model.CanRevealTaxId)
                     {
                         <span class="font-monospace me-2">@Model.TaxIdHint</span>
-                        <button type="submit" class="btn btn-sm btn-secondary" formaction="@Url.Action("TaxId", "PayProfiles", new { area = "CrestApps.OrchardCore.Payroll", id = hire.Profile.ItemId })" formnovalidate>@T["Show the full number"]</button>
+                        <button type="submit" class="btn btn-sm btn-secondary" formaction="@Url.Action("TaxId", "PayProfiles", new { area = "CrestApps.OrchardCore.Payroll", id = hire.Profile.ItemId, returnUrl = Context.Request.PathBase + Context.Request.Path })" formnovalidate>@T["Show the full number"]</button>
                     }
                     else if (hire.Profile.TaxId?.HasValue == true)
                     {

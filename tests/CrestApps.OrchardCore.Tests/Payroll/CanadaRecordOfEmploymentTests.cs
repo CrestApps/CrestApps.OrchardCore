@@ -32,6 +32,7 @@ public sealed class CanadaRecordOfEmploymentTests
     private static readonly PayCode _overtime = Code("OT", PayCodeKinds.Overtime);
     private static readonly PayCode _premium = Code("SHIFT", PayCodeKinds.ShiftDifferential);
     private static readonly PayCode _vacation = Code("VAC", PayCodeKinds.PaidTimeOff);
+    private static readonly PayCode _salary = Code("SAL", PayCodeKinds.Salary);
     private static readonly PayCode _pension = Code("RPP", PayCodeKinds.Contribution, PayCodeClass.Deduction, IncomeTaxCategories.IncomeTax);
 
     private static readonly RecordsOfEmployment _records = new(new PassThroughStringLocalizer<RecordsOfEmployment>());
@@ -224,6 +225,73 @@ public sealed class CanadaRecordOfEmploymentTests
     }
 
     [Fact]
+    public void TimeOffPaidOutLater_IsVacationPayWithNoHours_AndNoReturnToWork()
+    {
+        var record = Record(PayFrequency.Weekly, "2026-05-03", "2026-05-09");
+        var payout = Line(_vacation, 520m, 26m);
+
+        payout.Sources.Add(new PayInputReference(PayrollConstants.TimeOffPayoutSourceKind, "entry"));
+
+        // A week later the balance is paid out, with the hours it was for.
+        _records.Fill(record, [Statement("2026-05-03", "2026-05-09", Line(_regular, 800m, 40m)), Statement("2026-05-10", "2026-05-16", payout)], Codes());
+
+        Assert.Equal((40m, 1320m, 520m), (record.TotalHours, record.TotalEarnings, record.VacationPay));
+        Assert.Empty(record.Notes);
+    }
+
+    [Fact]
+    public void AnEmployerPaysInCanada_ByItsPackItsAccountsOrWhereItWorks()
+    {
+        Assert.True(CanadaEmployers.PaysInCanada(new Employer { CountryPack = "CA" }));
+        Assert.True(CanadaEmployers.PaysInCanada(new Employer { Registrations = [new EmployerTaxRegistration { Jurisdiction = "US" }, new EmployerTaxRegistration { Jurisdiction = "CA-QC" }] }));
+        Assert.True(CanadaEmployers.PaysInCanada(new Employer { WorkJurisdictions = ["CA-ON"] }));
+        Assert.False(CanadaEmployers.PaysInCanada(new Employer { CountryPack = "US", Registrations = [new EmployerTaxRegistration { Jurisdiction = "US-CA" }], WorkJurisdictions = ["US-CA"] }));
+        Assert.False(CanadaEmployers.PaysInCanada(null));
+    }
+
+    [Fact]
+    public void ASalaryAfterTheLastDayPaid_IsAReturnToWork()
+    {
+        var record = Record(PayFrequency.Weekly, "2026-05-03", "2026-05-09");
+
+        _records.Fill(record, [Statement("2026-05-03", "2026-05-09", Line(_regular, 800m, 40m)), Statement("2026-07-05", "2026-07-11", Line(_salary, 1500m, null))], Codes());
+
+        Assert.Equal(800m, record.TotalEarnings);
+        Assert.Single(record.Notes);
+    }
+
+    [Fact]
+    public void ASchemaThatRedefinesAGroup_OrHasTheSameNameInTwoNamespaces_IsNotAGroupWithinItself()
+    {
+        static AgencyXmlSchemaFile File(string name, string space, string content)
+            => new() { Name = name, Content = $"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" xmlns:a=\"urn:a\" xmlns:b=\"urn:b\" targetNamespace=\"{space}\">{content}</xs:schema>" };
+
+        const string group = "<xs:group name=\"g\"><xs:sequence><xs:element name=\"e\" type=\"xs:string\" /></xs:sequence></xs:group>";
+        const string type = "<xs:complexType name=\"t\"><xs:group ref=\"a:g\" /></xs:complexType>";
+
+        Assert.Null(AgencyXmlSchemaLimits.Problem(
+        [
+            File("base.xsd", "urn:a", group),
+            File("main.xsd", "urn:a", "<xs:redefine schemaLocation=\"base.xsd\"><xs:group name=\"g\"><xs:sequence><xs:group ref=\"a:g\" /><xs:element name=\"f\" type=\"xs:string\" /></xs:sequence></xs:group></xs:redefine>" + type),
+        ]));
+        Assert.Null(AgencyXmlSchemaLimits.Problem(
+        [
+            File("b.xsd", "urn:b", group),
+            File("a.xsd", "urn:a", "<xs:group name=\"g\"><xs:sequence><xs:group ref=\"b:g\" /></xs:sequence></xs:group>" + type),
+        ]));
+    }
+
+    [Fact]
+    public void ElementsThatMayStandInForAnother_CountInEachPlaceItIsUsed()
+    {
+        // 50 places for an element that 100 others can replace.
+        var others = string.Concat(Enumerable.Range(0, 100).Select(index => $"<xs:element name=\"s{index}\" type=\"xs:string\" substitutionGroup=\"head\" />"));
+        var places = string.Concat(Enumerable.Repeat("<xs:element ref=\"head\" minOccurs=\"0\" />", 50));
+
+        Assert.NotNull(AgencyXmlSchemaLimits.Problem([new AgencyXmlSchemaFile { Name = "main.xsd", Content = $"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:element name=\"head\" type=\"xs:string\" />{others}<xs:complexType name=\"t\"><xs:sequence>{places}</xs:sequence></xs:complexType></xs:schema>" }]));
+    }
+
+    [Fact]
     public void ASmallSchemaThatDescribesAHugeOne_IsRefusedBeforeItIsUsed()
     {
         // Each group is ten of the one before: ten thousand elements in a few lines.
@@ -369,7 +437,7 @@ public sealed class CanadaRecordOfEmploymentTests
     }
 
     private static Dictionary<string, PayCode> Codes()
-        => new[] { _regular, _overtime, _premium, _vacation, _pension }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
+        => new[] { _regular, _overtime, _premium, _vacation, _salary, _pension }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
 
     private static DateOnly Day(string text)
         => DateOnly.Parse(text, CultureInfo.InvariantCulture);

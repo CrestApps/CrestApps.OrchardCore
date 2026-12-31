@@ -378,6 +378,7 @@ public sealed class PayrollTaxFormTests
 
         var names = await harness.RunAsync(async services => (await services.GetRequiredService<ITaxFormManager>().GetAllAsync()).Select(form => form.Name).Order(StringComparer.Ordinal).ToList());
 
+        Assert.All([("HEADCOUNT(12)", true), ("WORKERS(1, 'US-NY-SUI')", true), ("RECIPIENTS()", true), ("TAX('US-FIT')", false), ("ROUND(PEOPLE('US-FIT') * 5, 2)", false), ("[1] + [2]", false), (null, false)], ((string Formula, bool Counts) field) => Assert.Equal(field.Counts, PayrollTaxFormCounts.IsCount(new TaxFormField { Formula = field.Formula })));
         Assert.Equal(["CA-RL1", "CA-T4", "US-1099NEC", "US-940", "US-941", "US-943", "US-944", "US-945", "US-W2"], names);
 
         // Running a recipe again adds nothing that is there.

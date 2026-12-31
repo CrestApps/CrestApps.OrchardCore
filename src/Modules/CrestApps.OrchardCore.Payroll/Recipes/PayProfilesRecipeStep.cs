@@ -113,11 +113,10 @@ internal sealed class PayProfilesRecipeStep : NamedRecipeStepHandler
             profile.DefaultAllocation = incoming.DefaultAllocation ?? new PayInputAllocation();
             profile.RetroPayFrom = incoming.RetroPayFrom;
 
-            // A file that says nothing about reported hires keeps what was marked here.
-            if (incoming.NewHireReports is { Count: > 0 })
-            {
-                profile.NewHireReports = incoming.NewHireReports;
-            }
+            // What was marked here stays: the file only adds the hires this site knows nothing of.
+            var marked = (profile.NewHireReports ?? []).Select(report => report.HiredOn).ToHashSet();
+
+            profile.NewHireReports = [.. profile.NewHireReports ?? [], .. (incoming.NewHireReports ?? []).Where(report => !marked.Contains(report.HiredOn))];
 
             if (taxId is not null)
             {

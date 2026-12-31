@@ -106,17 +106,19 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
         }
 
         var employer = await _names.EmployerAsync(filing.EmployerId);
+        var form = await _names.FormAsync(filing.Form);
 
         if (context.Shape is Shape rowShape)
         {
             rowShape.Classes.Add("item");
-            rowShape.Attributes["data-filter-value"] = $"{filing.Form} {filing.Period} {employer}".ToLowerInvariant();
+            rowShape.Attributes["data-filter-value"] = $"{filing.Form} {form} {filing.Period} {employer}".ToLowerInvariant();
         }
 
         return Combine(
             Initialize<PayrollFilingRowViewModel>("PayrollFiling_Fields_SummaryAdmin", model =>
             {
                 model.Filing = filing;
+                model.FormName = form;
                 model.EmployerName = employer;
             })
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")

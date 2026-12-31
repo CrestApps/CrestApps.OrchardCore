@@ -205,7 +205,11 @@ public sealed class PayrollEFilingTests
             Period = new TaxReturnPeriod(TaxFilingFrequencies.Monthly, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)),
         };
 
-        await ActivatorUtilities.CreateInstance<PayrollTaxReturnDataProvider>(services, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<PayrollTaxReturnDataProvider>()).ContributeAsync(context);
+        var jurisdictions = new CrestApps.OrchardCore.Tests.Doubles.InMemoryNamedCatalog<TaxJurisdiction>();
+
+        jurisdictions.Entries.Add(new TaxJurisdiction { ItemId = "us-mi", Name = "Michigan", Code = "US-MI", Level = JurisdictionLevel.State });
+
+        await ActivatorUtilities.CreateInstance<PayrollTaxReturnDataProvider>(services, jurisdictions, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<PayrollTaxReturnDataProvider>()).ContributeAsync(context);
 
         return context.Lines;
     }

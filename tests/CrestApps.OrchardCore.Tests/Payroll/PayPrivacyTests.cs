@@ -86,6 +86,26 @@ public sealed class PayPrivacyTests
         Assert.Equal("/confirm?returnUrl=/Admin/payroll/pay-runs/statements/7", Assert.IsType<RedirectResult>(context.Result).Url);
     }
 
+    [Theory]
+
+    // The Security feature tells browsers not to say which page a form was on, so the button does.
+    [InlineData("?returnUrl=%2FAdmin%2Fpayroll%2Fnew-hires%2F1", "/Admin/payroll/new-hires/1")]
+    [InlineData("?returnUrl=%2F%2Fexample.com", "")]
+    [InlineData("?returnUrl=%2F%5Cexample.com", "")]
+    [InlineData("?returnUrl=https%3A%2F%2Fexample.com", "")]
+    [InlineData("", "")]
+    public async Task AFormPostedWithNoReferrer_ComesBackToThePageItNames_OfThisSiteOnly(string query, string page)
+    {
+        // Arrange
+        var context = Executing(new FakeConfirmation(), HttpMethods.Post, "/Admin/payroll/employees/tax-id/7", query);
+
+        // Act
+        await new ConfirmPasswordAttribute().OnActionExecutionAsync(context, () => Task.FromResult<ActionExecutedContext>(null));
+
+        // Assert
+        Assert.Equal("/confirm?returnUrl=" + page, Assert.IsType<RedirectResult>(context.Result).Url);
+    }
+
     [Fact]
     public async Task AConfirmedPerson_SeesThePage_AndWithoutTheServiceThePageIsRefused()
     {

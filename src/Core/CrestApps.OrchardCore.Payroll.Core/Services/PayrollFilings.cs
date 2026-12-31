@@ -652,9 +652,9 @@ public sealed class PayrollFilingService : IPayrollFilingService
         await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
 
         // The filing this one amends is now amended.
-        var amended = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
+        var amended = await _filings.FindAmendedAsync(filing, cancellationToken);
 
-        if (amended?.EmployerId == filing.EmployerId)
+        if (amended is not null)
         {
             amended.Status = PayrollFilingStatus.Amended;
             await _filings.UpdateAsync(amended, cancellationToken: cancellationToken);
@@ -737,7 +737,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
         {
             if (run.Status is not (PayRunStatus.Paid or PayRunStatus.Canceled))
             {
-                blockers.Add(S["{0} (paid {1}) is {2}: process or cancel it.", PayRunTitles.Name(run, S), run.PayDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture), run.Status.ToString()]);
+                blockers.Add(S["{0} (pay date {1}) is {2}. Finish paying it, or cancel it if nothing was paid.", PayRunTitles.Name(run, S), run.PayDate.ToString("d", System.Globalization.CultureInfo.CurrentCulture), PayRunTitles.Status(run.Status, S)]);
             }
         }
 

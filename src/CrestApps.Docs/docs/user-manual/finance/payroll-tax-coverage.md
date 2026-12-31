@@ -54,7 +54,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | New Hampshire | None owed | None owed | Entered | Not included | — |
 | New Jersey | Compared | Compared | Entered | Entered | New Jersey unemployment insurance, New Jersey workforce development funds, New Jersey temporary disability insurance, New Jersey family leave insurance |
 | New Mexico | Compared | Compared | Not included | Not included | New Mexico workers' compensation fee |
-| New York | Compared | Compared | Entered | Entered | New York disability benefits, New York paid family leave |
+| New York | Compared | Compared | Entered | Entered | New York re-employment service fund, New York disability benefits, New York paid family leave |
 | North Carolina | Not included | Compared | Entered | Entered | — |
 | North Dakota | Compared | Not included | Entered | Entered | — |
 | Ohio | Compared | Compared | Entered | Entered | Ohio technology and customer service fee |

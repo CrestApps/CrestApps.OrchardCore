@@ -1,0 +1,23 @@
+@model (string Code, string TaxCode, string EmployerId)
+@using CrestApps.OrchardCore.Payroll.Services
+@using CrestApps.OrchardCore.Taxation.Core
+@using CrestApps.OrchardCore.Taxation.Services
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@inject IPayrollScopeService Scope
+
+@*
+    A link from a tax that wasn't calculated to where it is fixed, for people who may change it: the employer for a rate or
+    a figure of its own that is missing, else the income tax rules. Nothing is shown for a problem that isn't about a tax.
+*@
+@if (Model.Code == IncomeTaxProblemCodes.NoPayerValue && !string.IsNullOrEmpty(Model.EmployerId))
+{
+    @if (await Scope.AuthorizeAsync(User, PayrollPermissions.ManagePayrollSettings, Model.EmployerId))
+    {
+        <a class="text-nowrap" href="@(Url.RouteUrl("PayrollEmployersEdit", new { id = Model.EmployerId }) ?? Url.RouteUrl("PayrollCompany"))">@T["Assigned rates"]</a>
+    }
+}
+else if (!string.IsNullOrEmpty(Model.TaxCode) && await AuthorizationService.AuthorizeAsync(User, TaxationPermissions.ManageIncomeTaxRules))
+{
+    <a class="text-nowrap" asp-action="Index" asp-controller="IncomeTaxRules" asp-area="CrestApps.OrchardCore.Taxation">@T["Income tax rules"]</a>
+}

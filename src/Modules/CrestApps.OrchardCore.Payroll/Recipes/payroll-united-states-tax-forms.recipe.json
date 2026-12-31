@@ -690,15 +690,6 @@
           ],
           "Fields": [
             {
-              "Number": "5",
-              "Label": "5 Payments to each employee in excess of the FUTA wage base",
-              "Level": "Recipient",
-              "Formula": "GREATEST(0, WAGES('Unemployment') - COALESCE(RULE('US-FUTA', 'WageBase'), VALUE('WageBase')))",
-              "AddToFiling": true,
-              "AcceptsReportedAmounts": false,
-              "Print": "Never"
-            },
-            {
               "Number": "A.guessed",
               "Label": "Schedule A: the state is that of the work site",
               "Level": "Recipient",
@@ -722,6 +713,15 @@
               "Level": "Filing",
               "Formula": "GREATEST(0, [3] - WAGES('Unemployment'))",
               "AddToFiling": false,
+              "AcceptsReportedAmounts": false,
+              "Print": "Never"
+            },
+            {
+              "Number": "5",
+              "Label": "5 Payments to each employee in excess of the FUTA wage base",
+              "Level": "Recipient",
+              "Formula": "GREATEST(0, WAGES('Unemployment') - COALESCE(RULE('US-FUTA', 'WageBase'), VALUE('WageBase')))",
+              "AddToFiling": true,
               "AcceptsReportedAmounts": false,
               "Print": "Never"
             },

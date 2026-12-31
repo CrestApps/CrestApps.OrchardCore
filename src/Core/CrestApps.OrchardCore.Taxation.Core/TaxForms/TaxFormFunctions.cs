@@ -115,7 +115,8 @@ public sealed class TaxFormFunctions : ITaxFormFunctionProvider
             decimal number => number,
             long number => number,
             int number => number,
-            double number => (decimal)number,
+            // By its shortest text: a cast keeps the digits a double can't hold exactly (0.1 as 0.1000000000000000055).
+            double number => decimal.Parse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture),
             bool flag => flag ? 1 : 0,
             string text when decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) => number,
             _ => null,

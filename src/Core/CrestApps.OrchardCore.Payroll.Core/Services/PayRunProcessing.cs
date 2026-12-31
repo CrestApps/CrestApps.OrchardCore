@@ -499,7 +499,7 @@ public sealed partial class DefaultPayRunService
     }
 
     // Pays one payment with the feature of its method (a deposit with no feature to pay it is paid by check when
-    // Paychecks is on), then reads the statement again, keeps the reference or the problem on the payment, and marks the
+    // Checks is on), then reads the statement again, keeps the reference or the problem on the payment, and marks the
     // statement paid once every payment is. Returns the problem, or null.
     private async Task<string> PayAndSaveAsync(Dictionary<NetPayMethod, IPayStatementPaymentMethod> methods, string statementId, int index, Employer employer, CancellationToken cancellationToken)
     {
@@ -526,7 +526,7 @@ public sealed partial class DefaultPayRunService
         }
 
         // An account that is no longer verified (changed or failed since the run was approved) is paid by check instead,
-        // when Paychecks is on.
+        // when Checks is on.
         if (method == NetPayMethod.BankAccount && payer is not null && methods.TryGetValue(NetPayMethod.Check, out var checks)
             && _services.GetService<CrestApps.OrchardCore.Banking.Services.IBankAccountManager>() is { } accounts
             && (string.IsNullOrEmpty(payment.BankAccountId)
@@ -542,7 +542,7 @@ public sealed partial class DefaultPayRunService
 
         if (payer is null)
         {
-            problem = method == NetPayMethod.Check ? S["Turn on 'Paychecks' to pay by check."] : S["Turn on 'Direct deposit' to pay to a bank account."];
+            problem = PayRunPaymentIssues.NotOn(method, S);
         }
         else
         {

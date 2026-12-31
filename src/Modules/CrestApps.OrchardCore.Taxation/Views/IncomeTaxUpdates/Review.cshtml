@@ -9,7 +9,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="IncomeTaxUpdatesReview" title="@T["{0} for {1}", set.Jurisdiction, set.Year]">
+    <breadcrumb name="IncomeTaxUpdatesReview" title="@T["{0} for {1}", Model.Name, set.Year]">
         <breadcrumb-item id="IncomeTaxUpdates" action="Index" controller="IncomeTaxUpdates" area="CrestApps.OrchardCore.Taxation">@T["Payroll tax updates"]</breadcrumb-item>
     </breadcrumb>
 </zone>

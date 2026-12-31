@@ -110,7 +110,7 @@ public sealed class RecordsOfEmploymentController : Controller
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("payroll/records-of-employment/create", "PayrollRecordsOfEmploymentCreate")]
-    public async Task<IActionResult> CreatePost()
+    public async Task<IActionResult> CreatePost([FromServices] IEmployerManager employers)
     {
         if ((await _scope.GetScopeAsync(User, PayrollPermissions.ManagePayrollFilings, HttpContext.RequestAborted)).IsEmpty)
         {
@@ -129,6 +129,11 @@ public sealed class RecordsOfEmploymentController : Controller
             if (!await MayManageAsync(profile.EmployerId))
             {
                 return Forbid();
+            }
+
+            if (!CanadaEmployers.PaysInCanada(await employers.FindByIdAsync(profile.EmployerId)))
+            {
+                ModelState.AddModelError(string.Empty, S["A record of employment is for people paid in Canada."]);
             }
 
             await _manager.SuggestAsync(record, HttpContext.RequestAborted);
@@ -340,8 +345,7 @@ public sealed class RecordsOfEmploymentController : Controller
             return NotFound();
         }
 
-        // The file holds the full social insurance number.
-        if (!await MayManageAsync(record.EmployerId) || !await _scope.AuthorizeAsync(User, PayrollPermissions.ViewTaxIds, record.EmployerId))
+        if (!await MayDownloadAsync(record.EmployerId))
         {
             return Forbid();
         }
@@ -437,5 +441,10 @@ public sealed class RecordsOfEmploymentController : Controller
             DisplayName = await _names.StaffAsync(record.StaffMemberId),
             Editor = editor,
             Record = record,
+            MayDownload = await MayDownloadAsync(record.EmployerId),
         };
+
+    // The file holds the full social insurance number.
+    private async Task<bool> MayDownloadAsync(string employerId)
+        => await MayManageAsync(employerId) && await _scope.AuthorizeAsync(User, PayrollPermissions.ViewTaxIds, employerId);
 }

@@ -72,7 +72,7 @@
                 @foreach (var (box, amount) in filing.Boxes)
                 {
                     var label = Model.BoxLabels.GetValueOrDefault("filing:" + box) ?? Model.BoxLabels.GetValueOrDefault("person:" + box);
-                    <tr><td>@box</td><td class="text-muted">@label</td><td class="text-end">@amount.ToString("N2", CultureInfo.CurrentCulture)</td></tr>
+                    <tr><td>@box</td><td class="text-muted">@label</td><td class="text-end">@amount.ToString(Model.CountBoxes.Contains(box) ? "N0" : "N2", CultureInfo.CurrentCulture)</td></tr>
                 }
             </tbody>
         </table>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +27,7 @@ internal sealed class RecordOfEmploymentDisplayDriver : DisplayDriver<RecordOfEm
     private static readonly LocalizationSource _paidSource = LocalizationSource.Create<RecordOfEmploymentDisplayDriver>("Paid because the person left");
 
     private readonly IPayProfileManager _profiles;
+    private readonly EmployerStore _employers;
     private readonly IPayrollScopeService _scope;
     private readonly PayrollNames _names;
     private readonly RecordsOfEmployment _records;
@@ -35,6 +37,7 @@ internal sealed class RecordOfEmploymentDisplayDriver : DisplayDriver<RecordOfEm
 
     public RecordOfEmploymentDisplayDriver(
         IPayProfileManager profiles,
+        EmployerStore employers,
         IPayrollScopeService scope,
         PayrollNames names,
         RecordsOfEmployment records,
@@ -42,6 +45,7 @@ internal sealed class RecordOfEmploymentDisplayDriver : DisplayDriver<RecordOfEm
         IStringLocalizer<RecordOfEmploymentDisplayDriver> stringLocalizer)
     {
         _profiles = profiles;
+        _employers = employers;
         _scope = scope;
         _names = names;
         _records = records;
@@ -182,8 +186,13 @@ internal sealed class RecordOfEmploymentDisplayDriver : DisplayDriver<RecordOfEm
     private async Task ProfileOptionsAsync(RecordOfEmploymentViewModel model, RecordOfEmployment record)
     {
         var scope = await _scope.GetScopeAsync(_httpContextAccessor.HttpContext?.User, PayrollPermissions.ManagePayrollFilings);
+        var profiles = await _profiles.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds]);
+        var inCanada = (await _employers.GetAsync([.. profiles.Select(profile => profile.EmployerId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal)]))
+            .Where(CanadaEmployers.PaysInCanada)
+            .Select(employer => employer.ItemId)
+            .ToHashSet(StringComparer.Ordinal);
 
-        foreach (var profile in await _profiles.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds]))
+        foreach (var profile in profiles.Where(profile => inCanada.Contains(profile.EmployerId)))
         {
             model.Profiles.Add(new SelectListItem($"{await _names.StaffAsync(profile.StaffMemberId)} ({await _names.EmployerAsync(profile.EmployerId)})", profile.ItemId, profile.ItemId == record.ProfileId));
         }

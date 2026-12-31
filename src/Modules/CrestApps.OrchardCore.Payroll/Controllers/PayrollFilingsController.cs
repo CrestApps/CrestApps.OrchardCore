@@ -1,4 +1,6 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
@@ -131,6 +133,14 @@ public sealed class PayrollFilingsController : Controller
         if (ModelState.GetFieldValidationState(nameof(PayrollLiabilitiesViewModel.NewDeposit) + "." + nameof(model.Amount)) == ModelValidationState.Invalid)
         {
             await _notifier.ErrorAsync(H["Enter the amount as a number, such as 1250.00."]);
+
+            return RedirectToAction(nameof(Liabilities), new { employerId = employer.ItemId, year = model.Year > 0 ? model.Year : (int?)null, period = model.Period });
+        }
+
+        // A deposit scheduled for later isn't made yet: counted now, the taxes would look paid.
+        if (model.PaidOn > DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime))
+        {
+            await _notifier.ErrorAsync(H["'Paid on' is a day to come. Record the deposit once it is made."]);
 
             return RedirectToAction(nameof(Liabilities), new { employerId = employer.ItemId, year = model.Year > 0 ? model.Year : (int?)null, period = model.Period });
         }
@@ -302,9 +312,10 @@ public sealed class PayrollFilingsController : Controller
                 .Where(box => !string.IsNullOrEmpty(box.Number))
                 .GroupBy(box => (box.Level, box.Number))
                 .ToDictionary(group => (group.Key.Level == CrestApps.OrchardCore.Taxation.Models.TaxFormFieldLevel.Recipient ? "person:" : "filing:") + group.Key.Number, group => group.First().Label, StringComparer.Ordinal) ?? [],
+            CountBoxes = (record?.Fields ?? []).Where(PayrollTaxFormCounts.IsCount).Select(box => box.Number).ToHashSet(StringComparer.Ordinal),
             FiledOn = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
             EFiling = HttpContext.RequestServices.GetService<CrestApps.OrchardCore.Taxation.Services.IEFilingService>() is not null,
-            Amends = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId),
+            Amends = await _filings.FindAmendedAsync(filing, HttpContext.RequestAborted),
             FilingInstructions = record?.FilingInstructions,
             FilingUrl = record?.FilingUrl,
             TypedBoxes = filing.Status == PayrollFilingStatus.Draft && record is not null
@@ -462,7 +473,13 @@ public sealed class PayrollFilingsController : Controller
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        await _filings.DeleteAsync(filing);
+        if (!await PayrollFilingCorrections.RemoveDraftAsync(HttpContext.RequestServices, _filings, filing, User, HttpContext.RequestAborted))
+        {
+            await _notifier.ErrorAsync(H["The draft has amounts typed on your own statement: ask someone else to remove it."]);
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         await _notifier.SuccessAsync(H["The draft has been removed."]);
 
         return RedirectToAction(nameof(Index), new { employerId = filing.EmployerId });

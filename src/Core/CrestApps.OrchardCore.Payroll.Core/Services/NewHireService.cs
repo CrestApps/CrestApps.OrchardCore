@@ -172,8 +172,12 @@ public sealed class NewHireService : INewHireService
         {
             places = [.. employer.Registrations.Select(registration => registration.Jurisdiction).Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))];
 
-            // Only the country is known from the employer's own accounts.
-            return (null, places.Count > 0 && !places.Any(IsUnitedStates));
+            // Nobody said where the person works. An employer with accounts in one state has its people there; with more,
+            // the person works in the one they live in, when it is one of them.
+            var states = places.Where(place => IsUnitedStates(place) && place.Split('-').Length == 2).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var home = $"US-{profile.HomeAddress?.Region}";
+
+            return (states.Count == 1 ? states[0] : states.Find(state => state.Equals(home, StringComparison.OrdinalIgnoreCase)), places.Count > 0 && !places.Any(IsUnitedStates));
         }
 
         return (places.FirstOrDefault(place => IsUnitedStates(place) && place.Split('-').Length == 2), !places.Any(IsUnitedStates));

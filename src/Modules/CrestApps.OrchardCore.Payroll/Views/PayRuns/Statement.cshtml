@@ -41,6 +41,10 @@
         @if (statement.VoidOf is not null)
         {
             <p class="mb-0 mt-2"><a asp-action="Statement" asp-route-id="@statement.VoidOf">@T["Reverses statement {0}", Model.LinkedNumber ?? statement.VoidOf]</a></p>
+            @if (statement.Warnings.FirstOrDefault(warning => !string.IsNullOrWhiteSpace(warning)) is { } reason)
+            {
+                <p class="mb-0 mt-2">@T["Reason: {0}", reason]</p>
+            }
         }
         else if (statement.VoidedBy is not null)
         {
@@ -49,7 +53,7 @@
     </div>
 </div>
 
-@if (statement.Warnings.Count > 0)
+@if (statement.VoidOf is null && statement.Warnings.Count > 0)
 {
     <div class="alert alert-warning">
         <ul class="mb-0">

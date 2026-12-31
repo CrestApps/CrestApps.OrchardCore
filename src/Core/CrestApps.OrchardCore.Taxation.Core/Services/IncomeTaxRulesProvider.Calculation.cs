@@ -289,9 +289,8 @@ public sealed partial class IncomeTaxRulesProvider
         // A second payment in a period (a bonus paid on its own, a correction) is withheld on the period's total less
         // what the earlier payments of the period were withheld on, as an income tax table expects a whole period.
         // Income an earlier payment withheld on at the flat supplemental rate is not part of that total.
-        var prior = (rule.Annualize || withholding is not null) && !ownSupplemental
-            ? Math.Max(0, toDate.PeriodTaxableIncome - toDate.PeriodFlatIncome)
-            : 0;
+        var earlier = ownSupplemental ? 0 : Math.Max(0, toDate.PeriodTaxableIncome - toDate.PeriodFlatIncome);
+        var prior = rule.Annualize || withholding is not null ? earlier : 0;
 
         if (prior == 0 && (rule.Annualize || withholding is not null))
         {
@@ -302,7 +301,7 @@ public sealed partial class IncomeTaxRulesProvider
 
         // Extra withholding is once a period, with the income the tables withhold on: never on supplemental income
         // withheld on at the flat rate. A bonus paid alone before the period's regular pay leaves it to that one.
-        var extra = election is not null && (prior == 0 || (request.ExtraWithholdingLeft && aloneWith == 0)) && regular > 0
+        var extra = election is not null && aloneWith == 0 && (earlier == 0 || request.ExtraWithholdingLeft) && regular > 0
             && decimal.TryParse(election.Value(ExtraWithholdingFieldName), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var asked)
             ? asked
             : 0m;

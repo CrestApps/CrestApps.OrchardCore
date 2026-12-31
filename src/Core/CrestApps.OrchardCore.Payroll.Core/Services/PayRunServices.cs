@@ -652,7 +652,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
             }
 
             run.Totals = Totals(drafts);
-            run.Issues = issues;
+            run.Issues = [.. issues, .. PayRunPaymentIssues.Of(_services, drafts, S)];
             run.Version = UniqueId.GenerateId();
             run.Status = PayRunStatus.Calculated;
             run.CalculatedUtc = _clock.UtcNow;

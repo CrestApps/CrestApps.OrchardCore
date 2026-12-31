@@ -492,6 +492,15 @@ public sealed class PayProfileTests
         Assert.Empty(errors);
         Assert.All(properties, property => Assert.Equal(Json(property.GetValue(original)), Json(property.GetValue(imported))));
         Assert.Equal((original.TaxId.Hint, original.TaxIdHash), (imported.TaxId.Hint, imported.TaxIdHash));
+
+        // Another file changes nothing marked here, and adds the hire it knows of.
+        step["Profiles"]![0]!["NewHireReports"] = JsonNode.Parse("""[ { "HiredOn": "2026-01-05", "ReportedOn": "2026-02-01", "Reference": "OTHER" }, { "HiredOn": "2026-06-01", "ReportedOn": "2026-06-05", "Reference": "NEW-2" } ]""");
+
+        await harness.RunAsync(services => ActivatorUtilities.CreateInstance<PayProfilesRecipeStep>(services).ExecuteAsync(new RecipeExecutionContext { Name = PayrollConstants.PayProfilesRecipeStepName, Step = step }));
+
+        imported = await harness.RunAsync(async services => await services.GetRequiredService<IPayProfileManager>().FindByIdAsync(original.ItemId), commit: false);
+
+        Assert.Equal(["NEW-1", "NEW-2"], imported.NewHireReports.Select(report => report.Reference));
     }
 
     [Fact]

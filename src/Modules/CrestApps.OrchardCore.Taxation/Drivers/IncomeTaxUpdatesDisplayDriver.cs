@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Taxation.Core.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
@@ -27,9 +28,7 @@ internal sealed class IncomeTaxUpdatesDisplayDriver : DisplayDriver<ShippedIncom
             return null;
         }
 
-        var parts = set.Jurisdiction.Split('-');
-        var format = parts.Length == 2 && _formats.FirstOrDefault() is { } provider ? await provider.GetFormatAsync(parts[0]) : null;
-        var name = format?.FindRegion(parts[1])?.Name;
+        var name = await TaxPlaceNames.FindAsync(_formats, set.Jurisdiction);
 
         if (context.Shape is Shape rowShape)
         {

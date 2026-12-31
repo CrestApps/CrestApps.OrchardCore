@@ -1,7 +1,7 @@
-using System.Globalization;
 using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Core.Services;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
@@ -29,9 +29,7 @@ internal sealed class PayrollTaxCoverageDisplayDriver : DisplayDriver<PayrollTax
             return null;
         }
 
-        var parts = coverage.Jurisdiction.Split('-');
-        var format = parts.Length == 2 && _formats.FirstOrDefault() is { } provider ? await provider.GetFormatAsync(parts[0]) : null;
-        var name = parts.Length == 1 ? CountryName(parts[0]) : format?.FindRegion(parts[1])?.Name;
+        var name = await TaxPlaceNames.FindAsync(_formats, coverage.Jurisdiction);
 
         if (context.Shape is Shape rowShape)
         {
@@ -53,17 +51,5 @@ internal sealed class PayrollTaxCoverageDisplayDriver : DisplayDriver<PayrollTax
             Initialize<PayrollTaxCoverageRowViewModel>("PayrollTaxCoverage_Tags_SummaryAdmin", Fill)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Details:5"));
-    }
-
-    private static string CountryName(string code)
-    {
-        try
-        {
-            return new RegionInfo(code).DisplayName;
-        }
-        catch (ArgumentException)
-        {
-            return null;
-        }
     }
 }

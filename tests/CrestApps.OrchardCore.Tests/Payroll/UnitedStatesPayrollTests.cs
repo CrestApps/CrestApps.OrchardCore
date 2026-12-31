@@ -327,6 +327,8 @@ public sealed class UnitedStatesPayrollTests
         var context = new PayCalculationContext
         {
             Codes = new Dictionary<string, PayCode> { ["reg"] = regular, ["bonus"] = bonus },
+            PeriodStart = new DateOnly(2026, 11, 1),
+            PeriodEnd = new DateOnly(2026, 11, 14),
             PayDate = new DateOnly(2026, 11, 20),
             Schedule = new PaySchedule { Frequency = PayFrequency.Biweekly },
             Pay = new global::CrestApps.OrchardCore.Staff.Models.StaffPayRates { AnnualSalary = 52000m },

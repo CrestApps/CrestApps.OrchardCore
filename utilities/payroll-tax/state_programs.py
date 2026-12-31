@@ -33,6 +33,7 @@ SURCHARGES = {
     ("MT", "AFT", "employer"): "assigned",
     ("NJ", "WF/SWF", "employer"): "assigned",
     ("NJ", "WF/SWF", "employee"): "rate",
+    ("NY", "RSF", "employer"): "rate",
     ("OH", "TCSF", "employer"): "rate",
     ("PR", "ESPECIAL", "employer"): "assigned",
     ("SD", "INVFEE", "employer"): "assigned",
@@ -80,6 +81,7 @@ TITLES = {
     ("MN", "ADDL"): "Minnesota additional assessment",
     ("MT", "AFT"): "Montana administrative fund tax",
     ("NJ", "WF/SWF"): "New Jersey workforce development funds",
+    ("NY", "RSF"): "New York re-employment service fund",
     ("PR", "ESPECIAL"): "Puerto Rico special contribution",
     ("SD", "INVFEE"): "South Dakota investment fee",
     ("SD", "ADMFEE"): "South Dakota administrative fee",
@@ -190,6 +192,10 @@ def rules(state, year, item_id):
     if figures:
         # The rate is each employer's: without it the pay run stops, whatever a new employer's rate is.
         rate = figures.get("newEmployerRate")
+        if rate is not None:
+            # A charge with a rule of its own is taken off the published rate that includes it.
+            rate -= sum(of_year(charge, year) for charge in insurance.get("surcharges") or []
+                        if charge.get("includedInNewEmployerRate") and SURCHARGES.get((state, charge["code"], charge["payer"])) == "rate")
         add(sui, f"{name} unemployment insurance", "Employer", UNEMPLOYMENT, figures["source"], figures.get("page"),
             PayerValue="Rate", NewPayerValue=None if rate is None else percent(rate), WageBase=number(figures["wageBase"]))
 

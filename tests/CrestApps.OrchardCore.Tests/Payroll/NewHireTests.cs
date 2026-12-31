@@ -126,6 +126,40 @@ public sealed class NewHireTests
     }
 
     [Fact]
+    public async Task WithNoPlaceOfWork_TheStateIsTheOneOfTheEmployersAccounts_OrWhereThePersonLives()
+    {
+        // Arrange
+        await using var harness = await CreateHarnessAsync();
+        var employerId = await SeedAsync(harness);
+
+        async Task<string> StateAsync(string home, params string[] accounts)
+        {
+            await harness.RunAsync(async services =>
+            {
+                var employer = await EmployerAsync(services, employerId);
+
+                employer.WorkJurisdictions = [];
+                employer.Registrations = [.. accounts.Select(account => new EmployerTaxRegistration { Jurisdiction = account })];
+                await services.GetRequiredService<IEmployerManager>().UpdateAsync(employer);
+
+                var profiles = services.GetRequiredService<IPayProfileManager>();
+                var profile = (await profiles.ListByEmployersAsync([employerId])).Single();
+
+                profile.HomeAddress = new CrestApps.OrchardCore.Addresses.Models.Address { Country = "US", Region = home };
+                await profiles.UpdateAsync(profile);
+            });
+
+            return Assert.Single((await ListAsync(harness, employerId)).Hires).Jurisdiction;
+        }
+
+        // Act and assert
+        Assert.Equal("US-CA", await StateAsync("NV", "US", "US-CA"));
+        Assert.Equal("US-NY", await StateAsync("NY", "US", "US-CA", "US-NY"));
+        Assert.Null(await StateAsync("NV", "US", "US-CA", "US-NY"));
+        Assert.Null(await StateAsync("CA", "US"));
+    }
+
+    [Fact]
     public async Task AMarkTakenBack_StaysInTheHistory_AndTheObserversAreTold()
     {
         // Arrange

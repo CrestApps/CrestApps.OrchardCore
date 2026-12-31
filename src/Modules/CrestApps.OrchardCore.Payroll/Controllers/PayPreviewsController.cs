@@ -61,6 +61,7 @@ public sealed class PayPreviewsController : Controller
         var model = new PayPreviewViewModel
         {
             ProfileId = profile.ItemId,
+            EmployerId = profile.EmployerId,
             StaffName = await _names.StaffAsync(profile.StaffMemberId),
         };
 

@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ActionConstraints;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Users;
@@ -13,6 +17,11 @@ namespace CrestApps.OrchardCore.Users;
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, Inherited = true)]
 public sealed class ConfirmPasswordAttribute : Attribute, IAsyncActionFilter
 {
+    /// <summary>
+    /// The name of the query value that says which page of the site a posted form was on.
+    /// </summary>
+    public const string ReturnUrlKey = "returnUrl";
+
     /// <inheritdoc />
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
@@ -35,11 +44,13 @@ public sealed class ConfirmPasswordAttribute : Attribute, IAsyncActionFilter
             return;
         }
 
-        context.Result = new RedirectResult(confirmation.GetConfirmationUrl(ReturnUrl(httpContext.Request)) ?? "/");
+        context.Result = new RedirectResult(confirmation.GetConfirmationUrl(ReturnUrl(httpContext.Request, context.ActionDescriptor)) ?? "/");
     }
 
-    // The page itself for a GET; for a form posted after the confirmation ran out, the page the form was on.
-    private static string ReturnUrl(HttpRequest request)
+    // The page itself for a GET; for a form posted after the confirmation ran out, the page the form was on. A site may tell
+    // browsers not to say which page that was (Orchard Core's Security feature does), so a button on another page than its
+    // action's names it in the address, and a form of an editor comes back to the editor.
+    private static string ReturnUrl(HttpRequest request, ActionDescriptor action)
     {
         if (HttpMethods.IsGet(request.Method))
         {
@@ -52,6 +63,23 @@ public sealed class ConfirmPasswordAttribute : Attribute, IAsyncActionFilter
             return referer.PathAndQuery;
         }
 
-        return request.PathBase + "/";
+        var named = request.Query[ReturnUrlKey].ToString();
+
+        // Only a page of this site: "//host" and "/\\host" are addresses of another one.
+        if (named.StartsWith('/') && !named.StartsWith("//", StringComparison.Ordinal) && !named.StartsWith("/\\", StringComparison.Ordinal))
+        {
+            return named;
+        }
+
+        return HasPage(request.HttpContext.RequestServices, action) ? request.PathBase + request.Path + request.QueryString : null;
     }
+
+    // Whether the address of a posted form also shows a page.
+    private static bool HasPage(IServiceProvider services, ActionDescriptor action)
+        => action is ControllerActionDescriptor posted
+            && services.GetService<IActionDescriptorCollectionProvider>()?.ActionDescriptors.Items
+                .OfType<ControllerActionDescriptor>()
+                .Any(candidate => candidate.ControllerTypeInfo == posted.ControllerTypeInfo
+                    && string.Equals(candidate.ActionName, posted.ActionName, StringComparison.OrdinalIgnoreCase)
+                    && (candidate.ActionConstraints ?? []).OfType<HttpMethodActionConstraint>().All(constraint => constraint.HttpMethods.Contains(HttpMethods.Get))) == true;
 }

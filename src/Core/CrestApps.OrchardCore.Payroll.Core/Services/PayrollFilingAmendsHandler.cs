@@ -34,7 +34,7 @@ public sealed class PayrollFilingAmendsHandler : CatalogEntryHandlerBase<Payroll
 
         if (!string.IsNullOrEmpty(filing.AmendsId)
             && await _store.FindByIdAsync(filing.AmendsId, cancellationToken) is { } amended
-            && (amended.EmployerId != filing.EmployerId || amended.Year != filing.Year || amended.Quarter != filing.Quarter || !string.Equals(amended.Form, filing.Form, StringComparison.OrdinalIgnoreCase)))
+            && !PayrollFilingAmendments.MayAmend(filing, amended))
         {
             context.Result.Fail(new ValidationResult(S["A filing amends one of the same employer, form and period."], [nameof(PayrollFiling.AmendsId)]));
         }

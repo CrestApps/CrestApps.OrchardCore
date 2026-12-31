@@ -177,7 +177,9 @@
         "rate": 0.00075,
         "payer": "employer",
         "wageBase": "same",
-        "source": "us-ny-ui-rates",
+        "source": "us-ny-nys45-2026",
+        "page": 1,
+        "note": "Line 5 of the return: line 3 times 0.075%. Labor Law section 581-b sets the rate with no end date, so it holds for 2027 too. The new employer rate of 4.1% on the department's rate page includes it.",
         "includedInNewEmployerRate": true
       }
     ]

@@ -270,8 +270,16 @@ internal sealed class GarnishmentOrderDisplayDriver : DisplayDriver<GarnishmentO
             var scope = await _scope.GetScopeAsync(user, PayrollPermissions.ManageGarnishments);
             var profiles = await _profiles.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds]);
 
+            var profileService = _services.GetRequiredService<IPayProfileService>();
+
             foreach (var profile in profiles)
             {
+                // Someone who may not change their own pay can't add an order to it.
+                if (!await profileService.MayChangePayOfAsync(user, profile.StaffMemberId))
+                {
+                    continue;
+                }
+
                 var label = $"{await _names.StaffAsync(profile.StaffMemberId)} ({await _names.EmployerAsync(profile.EmployerId)})";
 
                 model.Profiles.Add(new SelectListItem(label, profile.ItemId, profile.ItemId == order.ProfileId));

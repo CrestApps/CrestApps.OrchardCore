@@ -41,6 +41,12 @@ public static class PayrollConstants
     public const string PipelineConsumerPrefix = "pipeline:";
 
     /// <summary>
+    /// The source kind of a pay input for time off paid out instead of taken: its hours are what the pay is for, not hours
+    /// away from work.
+    /// </summary>
+    public const string TimeOffPayoutSourceKind = "TimeOffPayout";
+
+    /// <summary>
     /// The prefix of the consumer id a processed pay run takes its source inputs under, followed by the run's id.
     /// </summary>
     public const string PayRunConsumerPrefix = "payrun:";

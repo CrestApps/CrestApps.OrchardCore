@@ -288,7 +288,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
 
     private void AddInputs(PayCalculationContext context)
     {
-        var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job), PayStatementLine>();
+        var lines = new Dictionary<(string Code, decimal? Rate, string Department, string Site, string Activity, string Job, bool PaidOut), PayStatementLine>();
 
         foreach (var input in context.Inputs.Where(input => input.TaxAdjustment is null))
         {
@@ -317,7 +317,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
             }
 
             var allocation = input.Allocation ?? context.Profile?.DefaultAllocation ?? new PayInputAllocation();
-            (string Code, decimal? Rate, string Department, string Site, string Activity, string Job) key = (code.ItemId, input.Amount is null && code.PremiumPerHour is not > 0 ? rate : null, allocation.DepartmentTeamId, allocation.SiteTeamId, allocation.ActivityCode, allocation.Job);
+            (string Code, decimal? Rate, string Department, string Site, string Activity, string Job, bool PaidOut) key = (code.ItemId, input.Amount is null && code.PremiumPerHour is not > 0 ? rate : null, allocation.DepartmentTeamId, allocation.SiteTeamId, allocation.ActivityCode, allocation.Job, input.SourceKind == PayrollConstants.TimeOffPayoutSourceKind);
 
             if (!lines.TryGetValue(key, out var line))
             {

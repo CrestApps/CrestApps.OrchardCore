@@ -34,4 +34,8 @@
 else
 {
     <span class="badge text-bg-success fw-normal">@T["Paid"]</span>
+    @if (period.Balance < 0)
+    {
+        <span class="badge text-bg-warning fw-normal" data-bs-toggle="tooltip" title="@T["More was deposited than the pay statements owe. Check the deposit, and ask for the difference back or as a credit on the return."]">@T["{0} too much", (-period.Balance).ToString("N2", CultureInfo.CurrentCulture)]</span>
+    }
 }

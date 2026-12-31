@@ -32,16 +32,39 @@ internal static class PayrollFilingCorrections
             return S["Keep the reason to {0} characters.", LongestReason];
         }
 
-        if (user is null || string.IsNullOrEmpty(correction.ProfileId))
-        {
-            return null;
-        }
-
-        var staffMemberId = await StaffMemberAsync(services, filing, correction, cancellationToken);
-
-        return string.IsNullOrEmpty(staffMemberId) || await services.GetRequiredService<IPayProfileService>().MayChangePayOfAsync(user, staffMemberId, cancellationToken)
+        return await MayChangeAsync(services, filing, correction, user, cancellationToken)
             ? null
             : S["You can't type or remove amounts on your own statement: ask someone else to."];
+    }
+
+    /// <summary>
+    /// Removes a draft with the amounts typed on it, which preparing it again doesn't bring back: each is recorded as taken
+    /// back, and a user who may not take one back can't remove the draft.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="filings">The filings.</param>
+    /// <param name="filing">The draft.</param>
+    /// <param name="user">The user.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="false"/> when an amount is on the user's own statement, and nothing was removed.</returns>
+    public static async Task<bool> RemoveDraftAsync(IServiceProvider services, IPayrollFilingManager filings, PayrollFiling filing, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        foreach (var correction in filing.Corrections)
+        {
+            if (!await MayChangeAsync(services, filing, correction, user, cancellationToken))
+            {
+                return false;
+            }
+        }
+
+        await filings.DeleteAsync(filing, cancellationToken);
+
+        foreach (var correction in filing.Corrections)
+        {
+            await TellAsync(services, filing, correction, PayrollActivityKind.FilingAmountRemoved, user, cancellationToken);
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -74,6 +97,11 @@ internal static class PayrollFilingCorrections
             user,
             cancellationToken);
     }
+
+    private static async Task<bool> MayChangeAsync(IServiceProvider services, PayrollFiling filing, PayrollFilingCorrection correction, ClaimsPrincipal user, CancellationToken cancellationToken)
+        => user is null
+            || await StaffMemberAsync(services, filing, correction, cancellationToken) is not { Length: > 0 } staffMemberId
+            || await services.GetRequiredService<IPayProfileService>().MayChangePayOfAsync(user, staffMemberId, cancellationToken);
 
     // A person who has no statement in the filing any more is still found by their pay profile.
     private static async Task<string> StaffMemberAsync(IServiceProvider services, PayrollFiling filing, PayrollFilingCorrection correction, CancellationToken cancellationToken)

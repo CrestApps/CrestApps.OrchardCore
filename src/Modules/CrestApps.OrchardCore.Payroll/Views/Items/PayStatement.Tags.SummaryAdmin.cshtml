@@ -24,7 +24,8 @@
         <span class="badge text-bg-danger fw-normal" data-bs-toggle="tooltip" title="@review.Note">@T["Employee asked about it"]</span>
     }
 }
-@if (statement.Warnings.Count > 0)
+@* What a reversal keeps there is why the statement was voided. *@
+@if (statement.VoidOf is null && statement.Warnings.Count > 0)
 {
     <span class="badge text-bg-warning fw-normal">@T.Plural(statement.Warnings.Count, "1 warning", "{0} warnings")</span>
 }

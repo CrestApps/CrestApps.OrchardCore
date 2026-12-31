@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
@@ -131,10 +132,7 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
             var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
             var mayReveal = user is not null && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId);
 
-            var corrected = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
-
-            // Another employer's people are never this one's cancelled slips.
-            corrected = corrected?.EmployerId == filing.EmployerId ? corrected : null;
+            var corrected = await _filings.FindAmendedAsync(filing, cancellationToken);
 
             var shares = T4EmployerShare.Of(filing);
 

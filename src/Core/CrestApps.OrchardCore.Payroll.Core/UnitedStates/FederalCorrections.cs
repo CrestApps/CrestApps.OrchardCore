@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -63,7 +64,7 @@ public sealed class FederalCorrections : IPayrollFilingContributor
 
         if (string.IsNullOrEmpty(filing.AmendsId)
             || (!isW2 && !string.Equals(filing.Form, UnitedStatesTaxForms.Form941, StringComparison.OrdinalIgnoreCase))
-            || await _filings.FindByIdAsync(filing.AmendsId, cancellationToken) is not { } filed
+            || await _filings.FindAmendedAsync(filing, cancellationToken) is not { } filed
             || await _forms.FindByNameAsync(filing.Form, cancellationToken) is not { } form)
         {
             return;

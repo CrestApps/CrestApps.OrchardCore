@@ -13,4 +13,10 @@ public class IncomeTaxUpdatesReviewViewModel
     /// <summary>Gets or sets what ships.</summary>
     [BindNever]
     public ShippedIncomeTaxRules Set { get; set; }
+
+    /// <summary>
+    /// Gets or sets the jurisdiction's name.
+    /// </summary>
+    [BindNever]
+    public string Name { get; set; }
 }

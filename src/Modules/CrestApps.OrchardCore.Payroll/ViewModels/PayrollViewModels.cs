@@ -465,6 +465,8 @@ public class PayPreviewViewModel
 {
     public string ProfileId { get; set; }
 
+    public string EmployerId { get; set; }
+
     public string StaffName { get; set; }
 
     public DateOnly PeriodStart { get; set; }

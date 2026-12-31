@@ -135,6 +135,10 @@ public class ValidationOwnershipArchitectureTests
             "nameof(EmployerViewModel.TaxValueRows)",
             "An assigned rate is typed as text with a dot so a decimal comma never changes it; a recipe carries the number, whose range and first day the handler checks."),
         (
+            "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerDisplayDriver.cs",
+            "You need the permission to manage tax returns",
+            "It is what the person at the editor may change, not what an employer may hold; a recipe runs as nobody and may set the link."),
+        (
             "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",
             "Amounts and percents are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers, whose ranges the handler checks."),

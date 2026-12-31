@@ -20,9 +20,12 @@
             <button class="btn btn-primary" type="submit">@T["Save"]</button>
             <button class="btn btn-secondary action-bar-secondary" type="submit" name="action" value="recalculate">@T["Save and work out again"]</button>
             <button class="btn btn-secondary action-bar-secondary" type="submit" name="action" value="issue">@T["Save and mark as issued"]</button>
-            <button class="btn btn-secondary action-bar-secondary" type="submit" name="action" value="download">@T["Save and download the file"]</button>
+            @if (Model.MayDownload)
+            {
+                <button class="btn btn-secondary action-bar-secondary" type="submit" name="action" value="download">@T["Save and download the file"]</button>
+            }
         }
-        else
+        else if (Model.MayDownload)
         {
             <button class="btn btn-secondary action-bar-secondary" type="submit" formnovalidate asp-action="Download" asp-route-id="@Model.Record.ItemId">@T["Download the file"]</button>
         }

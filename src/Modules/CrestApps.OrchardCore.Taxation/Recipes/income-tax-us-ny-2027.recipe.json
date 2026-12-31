@@ -510,6 +510,24 @@
           "Evidence": "Entered"
         },
         {
+          "ItemId": "4gnm795qfdetk5dpg4136506m3",
+          "TaxCode": "US-NY-RSF",
+          "Name": "New York re-employment service fund",
+          "Jurisdiction": "US-NY",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.075,
+          "WageBase": 18600,
+          "SourceId": "us-ny-nys45-2026",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4e8vrk5912qw2s6krqv5zwztfk",
           "TaxCode": "US-NY-DBL",
           "Name": "New York disability benefits",

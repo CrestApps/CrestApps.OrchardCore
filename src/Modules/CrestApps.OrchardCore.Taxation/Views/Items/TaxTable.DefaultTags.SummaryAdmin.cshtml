@@ -1,4 +1,5 @@
 @model ShapeViewModel<TaxTable>
+@using System.Globalization
 
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Rows"]">
     <i class="fa-solid fa-table-list text-secondary me-1" aria-hidden="true"></i>@T["{0} row(s)", Model.Value.Rows?.Count ?? 0]
@@ -12,13 +13,11 @@
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Effective"]">
         <i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>
-        @if (Model.Value.EffectiveFromUtc.HasValue)
+        @((Model.Value.EffectiveFromUtc, Model.Value.EffectiveToUtc) switch
         {
-            @T["From {0:yyyy-MM-dd}", Model.Value.EffectiveFromUtc.Value]
-        }
-        @if (Model.Value.EffectiveToUtc.HasValue)
-        {
-            @T["to {0:yyyy-MM-dd}", Model.Value.EffectiveToUtc.Value]
-        }
+            ({ } first, { } last) => T["From {0} to {1}", first.ToString("d", CultureInfo.CurrentCulture), last.ToString("d", CultureInfo.CurrentCulture)],
+            ({ } first, null) => T["From {0}", first.ToString("d", CultureInfo.CurrentCulture)],
+            var (_, last) => T["Until {0}", last.Value.ToString("d", CultureInfo.CurrentCulture)],
+        })
     </span>
 }

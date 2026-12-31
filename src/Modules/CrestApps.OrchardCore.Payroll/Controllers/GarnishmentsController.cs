@@ -134,9 +134,14 @@ public sealed class GarnishmentsController : Controller
         // The profile chosen decides the employer: the user must manage that employer's garnishments, and not their own.
         var profile = string.IsNullOrEmpty(order.ProfileId) ? null : await _profiles.FindByIdAsync(order.ProfileId);
 
-        if (profile is not null && !await MayManageAsync(profile.EmployerId, profile.StaffMemberId))
+        if (profile is not null && !await _scope.AuthorizeAsync(User, PayrollPermissions.ManageGarnishments, profile.EmployerId))
         {
             return Forbid();
+        }
+
+        if (profile is not null && !await MayManageAsync(profile.EmployerId, profile.StaffMemberId))
+        {
+            ModelState.AddModelError(string.Empty, S["You can't add an order to your own pay: ask someone else to do it."]);
         }
 
         if (await CatalogEntryValidation.ValidateAsync(_manager, order, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)

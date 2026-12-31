@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -41,7 +42,7 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
 
         if (string.IsNullOrEmpty(filing.AmendsId)
             || filing.Form is not (CanadaTaxForms.FormT4 or CanadaTaxForms.FormRl1)
-            || await _filings.FindByIdAsync(filing.AmendsId, cancellationToken) is not { } filed
+            || await _filings.FindAmendedAsync(filing, cancellationToken) is not { } filed
             || await _forms.FindByNameAsync(filing.Form, cancellationToken) is not { } form)
         {
             return;

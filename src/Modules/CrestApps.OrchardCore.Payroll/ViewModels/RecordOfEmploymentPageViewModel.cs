@@ -11,4 +11,10 @@ namespace CrestApps.OrchardCore.Payroll.ViewModels;
 public class RecordOfEmploymentPageViewModel : CrestApps.OrchardCore.Core.Models.EditCatalogEntryViewModel
 {
     public RecordOfEmployment Record { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the user may download the file, which holds the full social insurance
+    /// number.
+    /// </summary>
+    public bool MayDownload { get; set; }
 }

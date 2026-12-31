@@ -11,7 +11,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: payroll-tax-sources
@@ -33,15 +32,39 @@ jobs:
           path: .payroll-tax-sources
           key: payroll-tax-sources-${{ github.run_id }}
           restore-keys: payroll-tax-sources-
-      # This step reads files from other sites, so it has no token.
+      # This job reads files from other sites, so it can't write to the repository. The other job opens the issues.
       - name: Compare the documents
-        run: python3 utilities/payroll-tax/watch_sources.py --state .payroll-tax-sources --report "$RUNNER_TEMP/payroll-tax-sources.json"
+        run: python3 utilities/payroll-tax/watch_sources.py --state .payroll-tax-sources --report .payroll-tax-sources/report.json
+      - name: Hand over the report
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .payroll-tax-sources
+          key: payroll-tax-report-${{ github.run_id }}-${{ github.run_attempt }}
+
+  publish:
+    needs: watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Take the report
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .payroll-tax-sources
+          key: payroll-tax-report-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
       - name: Open the issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh label create payroll-tax-source --repo "$GITHUB_REPOSITORY" --description "An official payroll tax document changed" --color FBCA04 || true
-          python3 utilities/payroll-tax/watch_sources.py --report "$RUNNER_TEMP/payroll-tax-sources.json" --publish "$GITHUB_REPOSITORY"
+          python3 utilities/payroll-tax/watch_sources.py --report .payroll-tax-sources/report.json --publish "$GITHUB_REPOSITORY"
+      # Kept once the issues are open, so a change isn't forgotten when opening one fails.
       - name: Keep the documents seen
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

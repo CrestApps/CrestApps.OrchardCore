@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
@@ -90,7 +91,7 @@ public sealed class Rl1SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
         foreach (var filing in CanadaSlipFilings.Current(await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds], cancellationToken), CanadaTaxForms.FormRl1, query))
         {
             var employer = await _employers.FindByIdAsync(filing.EmployerId, cancellationToken);
-            var corrected = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
+            var corrected = await _filings.FindAmendedAsync(filing, cancellationToken);
 
             foreach (var (type, person, _) in CanadaSlips.List(filing, corrected))
             {

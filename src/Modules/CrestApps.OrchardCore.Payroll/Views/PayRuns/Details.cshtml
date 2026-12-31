@@ -102,15 +102,21 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
 {
     // Banking sends what processing handed it: deposits wait to be batched into a bank file and checks to be printed.
     // Each link shows only while its Banking feature is on (its route exists).
-    var disbursementsUrl = Url.RouteUrl("DisbursementsIndex", new { Status = "Pending" });
-    var checksUrl = Url.RouteUrl("ChecksIndex", new { Status = "Issued" });
+    // Payments that couldn't be made aren't there.
+    var made = ((OrchardCore.Admin.AdminListContext<PayStatement>)Model.Statements).Source
+        .SelectMany(statement => statement.Payments)
+        .Where(payment => !string.IsNullOrEmpty(payment.ReferenceId))
+        .Select(payment => payment.Method)
+        .ToHashSet();
+    var disbursementsUrl = made.Contains(NetPayMethod.BankAccount) ? Url.RouteUrl("DisbursementsIndex", new { Status = "Pending" }) : null;
+    var checksUrl = made.Contains(NetPayMethod.Check) ? Url.RouteUrl("ChecksIndex", new { Status = "Issued" }) : null;
 
     if (disbursementsUrl is not null || checksUrl is not null)
     {
         <div class="card mb-3">
             <div class="card-header">@T["Next: send the pay"]</div>
             <div class="card-body">
-                <p class="mb-2">@T["Deposits wait to be batched into a bank file, and checks wait in the check register to be printed."]</p>
+                <p class="mb-2">@(disbursementsUrl is null ? T["Checks wait in the check register to be printed."] : checksUrl is null ? T["Deposits wait to be batched into a bank file."] : T["Deposits wait to be batched into a bank file, and checks wait in the check register to be printed."])</p>
                 @if (disbursementsUrl is not null)
                 {
                     <a class="btn btn-sm btn-outline-primary me-2" href="@disbursementsUrl"><i class="fa-solid fa-building-columns me-1" aria-hidden="true"></i>@T["Batch the deposits"]</a>
@@ -134,7 +140,7 @@ else if (!string.IsNullOrEmpty(Model.DecideRefusal))
         <ul class="mb-0">
             @foreach (var (issue, staffName) in Model.Issues)
             {
-                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")@issue.Message <partial name="_TaxProblemLink" model="issue.TaxCode ?? issue.Jurisdiction" /></li>
+                <li>@(issue.IsBlocker ? "⛔ " : string.Empty)@(staffName is null ? string.Empty : staffName + ": ")@issue.Message <partial name="_PayProblemLink" model="(issue.Code, issue.TaxCode ?? issue.Jurisdiction, run.EmployerId)" /></li>
             }
         </ul>
     </div>

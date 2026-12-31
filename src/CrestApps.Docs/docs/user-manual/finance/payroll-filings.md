@@ -88,7 +88,7 @@ Some boxes need something the pay statements don't have, such as overtime worked
 1. Choose the **Box or line** and, for a statement, the **Person**.
 2. Type the **Amount** and the **Reason**, then choose **Save amount**. The filing is prepared again with your amount in place of what the form worked out.
 
-A typed amount is kept when you prepare the draft again, and an amendment starts with it. Choose **Remove** beside it to go back to the form's figure.
+A typed amount is kept when you prepare the draft again, and an amendment starts with it. Choose **Remove** beside it to go back to the form's figure. You can't type or remove an amount on your own statement, or remove a draft that has one: ask someone else to do it.
 
 ### Tips on Form W-2
 

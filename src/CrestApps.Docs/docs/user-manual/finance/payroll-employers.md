@@ -48,6 +48,10 @@ The chapters below show the company card, the registrations and the address with
 
 ## Assigned rates
 
+:::note New York
+Enter the normal rate plus the subsidiary rate of the notice, without the 0.075% of the re-employment service fund. That fund is a tax of its own (`US-NY-RSF`), so a total that includes it would take it twice.
+:::
+
 <YouTube video="payroll-company-setup" title="Video of the assigned rates" start={264} end={306} />
 
 Some taxes are charged at a rate the agency sets for each employer, such as a state unemployment insurance rate, Quebec's health services fund rate, or a reduced Employment Insurance rate for a company with a qualified wage-loss plan. The **Assigned rates** card lists those taxes for the jurisdictions your company is registered in. Until a registration is saved the card says so in a sentence instead of a list: save after adding a registration to see its taxes.

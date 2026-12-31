@@ -361,6 +361,11 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Select(line => (Site: line.Allocation?.SiteTeamId, Hours: line.Hours.Value, Worked: context.Code(line.PayCodeId).GetPayrollSettings().CountsAsHoursWorked ? line.Hours.Value : 0m))
             .ToList();
 
+        if (IsSalaried(context))
+        {
+            lines.AddRange(UnpricedHoursOf(context).Select(input => (Site: input.Allocation?.SiteTeamId, Hours: input.Hours.Value, Worked: input.Hours.Value)));
+        }
+
         if (lines.Count > 0 && IsSalaried(context))
         {
             var periods = context.SalaryPeriods ?? PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly);
@@ -383,6 +388,14 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             ? []
             : [.. places.Select(place => new IncomeTaxPlace { Jurisdictions = [.. place.Jurisdictions], Hours = place.Worked, Share = place.Hours / total })];
     }
+
+    // Hours a salaried person logged that have no rate of their own: the salary pays them, so they have no line.
+    private static IEnumerable<PayInput> UnpricedHoursOf(PayCalculationContext context)
+        => context.Inputs.Where(input => input.TaxAdjustment is null
+            && input.Hours is > 0
+            && context.Code(input.PayCodeId) is { Class: PayCodeClass.Earning, PremiumPerHour: not > 0 } code
+            && code.GetPayrollSettings().CountsAsHoursWorked
+            && PayInputAmount.Of(input, code, input.Rate ?? context.Pay?.RateOn(input.Date ?? context.PeriodEnd)) is null);
 
     // Whether the pay has the salary of its period.
     private static bool IsSalaried(PayCalculationContext context)

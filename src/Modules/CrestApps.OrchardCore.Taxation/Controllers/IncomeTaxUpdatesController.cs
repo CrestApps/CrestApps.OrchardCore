@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Taxation.Core;
 using CrestApps.OrchardCore.Taxation.Core.Models;
 using CrestApps.OrchardCore.Taxation.Services;
@@ -27,6 +28,7 @@ public sealed class IncomeTaxUpdatesController : Controller
 
     private readonly ShippedIncomeTaxRuleCatalog _catalog;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IEnumerable<IAddressFormatProvider> _formats;
     private readonly IShapeFactory _shapeFactory;
     private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
@@ -37,6 +39,7 @@ public sealed class IncomeTaxUpdatesController : Controller
     public IncomeTaxUpdatesController(
         ShippedIncomeTaxRuleCatalog catalog,
         IAuthorizationService authorizationService,
+        IEnumerable<IAddressFormatProvider> formats,
         IShapeFactory shapeFactory,
         ILocalClock localClock,
         INotifier notifier,
@@ -45,6 +48,7 @@ public sealed class IncomeTaxUpdatesController : Controller
     {
         _catalog = catalog;
         _authorizationService = authorizationService;
+        _formats = formats;
         _shapeFactory = shapeFactory;
         _localClock = localClock;
         _notifier = notifier;
@@ -87,7 +91,7 @@ public sealed class IncomeTaxUpdatesController : Controller
         }
 
         return await _catalog.FindAsync(id, HttpContext.RequestAborted) is { } set
-            ? View(new IncomeTaxUpdatesReviewViewModel { Set = set })
+            ? View(await ReviewModelAsync(set))
             : NotFound();
     }
 
@@ -110,7 +114,7 @@ public sealed class IncomeTaxUpdatesController : Controller
         {
             ModelState.AddModelError(string.Empty, S["This update adds or replaces tax tables, so it needs the permission to manage taxation too."]);
 
-            return View(new IncomeTaxUpdatesReviewViewModel { Set = set });
+            return View(await ReviewModelAsync(set));
         }
 
         var errors = await _catalog.AddAsync(set, replace ?? []);
@@ -122,11 +126,14 @@ public sealed class IncomeTaxUpdatesController : Controller
                 ModelState.AddModelError(string.Empty, error);
             }
 
-            return View(new IncomeTaxUpdatesReviewViewModel { Set = set });
+            return View(await ReviewModelAsync(set));
         }
 
-        await _notifier.SuccessAsync(H["The rules of {0} for {1} are on this site. Compare them with the agency's publication and mark them verified.", set.Jurisdiction, set.Year.ToString(CultureInfo.InvariantCulture)]);
+        await _notifier.SuccessAsync(H["The rules of {0} for {1} are on this site. Compare them with the agency's publication and mark them verified.", await TaxPlaceNames.FindAsync(_formats, set.Jurisdiction) ?? set.Jurisdiction, set.Year.ToString(CultureInfo.InvariantCulture)]);
 
         return RedirectToAction(nameof(Index));
     }
+
+    private async Task<IncomeTaxUpdatesReviewViewModel> ReviewModelAsync(ShippedIncomeTaxRules set)
+        => new() { Set = set, Name = await TaxPlaceNames.FindAsync(_formats, set.Jurisdiction) ?? set.Jurisdiction };
 }

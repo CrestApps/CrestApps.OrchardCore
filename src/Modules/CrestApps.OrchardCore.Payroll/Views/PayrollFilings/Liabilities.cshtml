@@ -75,7 +75,7 @@ else
     <div class="card my-3" id="record-deposit">
         <div class="card-header">@T["Record a deposit"]</div>
         <div class="card-body">
-            <p class="hint">@T["Make the deposit first, for example in EFTPS or on the state's site. Then keep its date, amount and confirmation number here."]</p>
+            <p class="hint">@T["Make the deposit first, on the agency's site or through your bank. Then keep its date, amount and confirmation number here."]</p>
             <form asp-action="RecordDeposit" method="post" class="row g-2 align-items-end">
                 <input type="hidden" name="NewDeposit.EmployerId" value="@Model.EmployerId" />
                 <input type="hidden" name="NewDeposit.Year" value="@Model.Year" />

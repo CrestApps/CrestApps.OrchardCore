@@ -65,9 +65,9 @@ public sealed class PayrollTaxPlacesTests
     }
 
     [Theory]
-    [InlineData(null, 0.1)]
-    [InlineData(20, 0.2)]
-    public void ASalaryWithFewHoursLoggedElsewhere_IsEarnedAtThePersonsOwnSiteForTheRest(int? contracted, double share)
+    [InlineData(null, 10)]
+    [InlineData(20, 20)]
+    public void ASalaryWithFewHoursLoggedElsewhere_IsEarnedAtThePersonsOwnSiteForTheRest(int? contracted, int percent)
     {
         // Two weeks: 80 hours of a full-time contract, 40 of a half-time one.
         var request = Request(context =>
@@ -76,7 +76,20 @@ public sealed class PayrollTaxPlacesTests
             context.Lines.AddRange([new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "SAL", Amount = 2000 }, Hours(8, "mobile")]);
         });
 
-        Assert.Equal([("US-AL", (decimal)share), ("US-GA", 1 - (decimal)share)], request.Places.Select(place => (place.Jurisdictions[^1], place.Share)));
+        Assert.Equal([("US-AL", percent / 100m), ("US-GA", 1 - (percent / 100m))], request.Places.Select(place => (place.Jurisdictions[^1], place.Share)));
+    }
+
+    [Fact]
+    public void HoursOfASalariedPersonWithNoRate_StillSayWhereTheyWorked()
+    {
+        // The salary pays them, so they have no line.
+        var request = Request(context =>
+        {
+            context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "SAL", Amount = 2000 });
+            context.Inputs = [new PayInput { PayCodeId = "REG", Hours = 20, Allocation = new PayInputAllocation { SiteTeamId = "mobile" } }];
+        });
+
+        Assert.Equal([("US-AL", 0.25m), ("US-GA", 0.75m)], request.Places.Select(place => (place.Jurisdictions[^1], place.Share)));
     }
 
     [Fact]

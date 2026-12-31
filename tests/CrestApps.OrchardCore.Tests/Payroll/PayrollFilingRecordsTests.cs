@@ -51,7 +51,7 @@ public sealed class PayrollFilingRecordsTests
         });
 
         // Act
-        var (own, added, ownRemoval, longReason) = await harness.RunAsync(async services =>
+        var (own, added, ownRemoval, longReason, draftByLee, draftByFiler) = await harness.RunAsync(async services =>
         {
             var profile = (await services.GetRequiredService<IPayProfileManager>().ListByEmployersAsync([setup.EmployerId])).Single();
 
@@ -84,7 +84,12 @@ public sealed class PayrollFilingRecordsTests
             var typed = await service.CorrectAsync(filing, Typed(), false, filer);
             var takenBack = await service.CorrectAsync(typed.Filing ?? filing, Typed(), true, lee);
 
-            return (refused, typed, takenBack, tooLong);
+            // Removing the draft would take the amount back too.
+            var filings = services.GetRequiredService<IPayrollFilingManager>();
+            var byLee = await PayrollFilingCorrections.RemoveDraftAsync(services, filings, typed.Filing, lee, TestContext.Current.CancellationToken);
+            var byFiler = await PayrollFilingCorrections.RemoveDraftAsync(services, filings, typed.Filing, filer, TestContext.Current.CancellationToken);
+
+            return (refused, typed, takenBack, tooLong, byLee, byFiler);
         });
 
         // Assert
@@ -93,7 +98,10 @@ public sealed class PayrollFilingRecordsTests
         Assert.False(longReason.Succeeded);
         Assert.True(added.Succeeded, string.Join(" ", added.Errors));
 
-        var activity = Assert.Single(told);
+        Assert.Equal((false, true), (draftByLee, draftByFiler));
+        Assert.Equal([PayrollActivityKind.FilingAmountAdded, PayrollActivityKind.FilingAmountRemoved], told.Select(activity => activity.Kind));
+
+        var activity = told[0];
 
         Assert.Equal((PayrollActivityKind.FilingAmountAdded, "filer", setup.StaffMemberId), (activity.Kind, activity.Actor, activity.StaffMemberId));
         Assert.Contains("12TT", activity.Detail, StringComparison.Ordinal);
@@ -135,6 +143,13 @@ public sealed class PayrollFilingRecordsTests
 
                 return context.Result.Succeeded;
             }, commit: false);
+
+        // A recipe can add the amendment first, so it is asked again wherever the filing it names is read.
+        Task<PayrollFiling> AmendedAsync(string employerId)
+            => harness.RunAsync(services => services.GetRequiredService<IPayrollFilingManager>().FindAmendedAsync(new PayrollFiling { EmployerId = employerId, Form = "T4", Year = 2026, AmendsId = "filed000000000000000000001" }), commit: false);
+
+        Assert.NotNull(await AmendedAsync("contoso"));
+        Assert.Null(await AmendedAsync("fabrikam"));
 
         Assert.True(await AmendsAsync("contoso", "T4", 2026));
         Assert.False(await AmendsAsync("fabrikam", "T4", 2026));

@@ -143,10 +143,10 @@ Here is how the slips are prepared:
 When someone's pay stops, prepare their record of employment for Service Canada.
 
 1. Open **Payroll** → **Liabilities and filings** → **Records of employment** and choose **Add record of employment**.
-2. Choose the **Person**. Leave **First day worked** and **Last day paid** empty to use their hire date and the end of their last pay period. Choose **Prepare**.
+2. Choose the **Person**. The list has only people of companies that pay people in Canada. Leave **First day worked** and **Last day paid** empty to use their hire date and the end of their last pay period. Choose **Prepare**.
 3. Check the insurable hours and earnings of each pay period and correct what the pay statements can't tell. Vacation pay paid out when they leave is under **Paid because the person left**.
 4. Enter the **Reason code**, whether the person is expected back, and how many pay periods the totals of hours and earnings count. Service Canada's guide has the codes and the numbers for each pay frequency.
-5. Choose **Save**, then **Download the file** for a payroll extract you can upload to ROE Web, or copy the figures there.
+5. Choose **Save**, then **Download the file** for a payroll extract you can upload to ROE Web, or copy the figures there. The file has the full social insurance number, so only people who may view tax IDs see the download buttons.
 6. Once ROE Web issues the record, enter its **Serial number** and choose **Save and mark as issued**. To correct an issued record, choose **Amend** in its menu.
 
 :::warning

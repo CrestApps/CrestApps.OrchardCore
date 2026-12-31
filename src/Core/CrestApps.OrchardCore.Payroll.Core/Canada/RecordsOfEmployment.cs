@@ -21,6 +21,9 @@ public sealed class RecordsOfEmployment
         [PayCodeKinds.Regular, PayCodeKinds.Overtime, PayCodeKinds.DoubleTime, PayCodeKinds.Holiday, PayCodeKinds.PaidTimeOff, PayCodeKinds.CallBack, PayCodeKinds.Salary],
         StringComparer.OrdinalIgnoreCase);
 
+    // The kinds only someone at work is paid.
+    private static readonly HashSet<string> _work = new([PayCodeKinds.Regular, PayCodeKinds.Overtime, PayCodeKinds.DoubleTime, PayCodeKinds.Weekend, PayCodeKinds.CallBack], StringComparer.OrdinalIgnoreCase);
+
     internal readonly IStringLocalizer S;
 
     /// <summary>
@@ -87,9 +90,9 @@ public sealed class RecordsOfEmployment
         var oldest = record.Periods[^1].Start;
         var isFull = oldest > record.FirstDayWorked;
 
-        // The person came back after the last day paid: that pay is for another record.
+        // The person came back after the last day paid: that pay is for another record. Vacation or a holiday paid later is not.
         var backOn = paid
-            .Where(pay => pay.Key.PeriodStart > record.FinalPeriodEnd && Hours(pay.Value, codes) > 0)
+            .Where(pay => pay.Key.PeriodStart > record.FinalPeriodEnd && IsWork(pay.Value, codes))
             .Select(pay => (DateOnly?)pay.Key.PeriodStart)
             .Min();
 
@@ -207,10 +210,20 @@ public sealed class RecordsOfEmployment
         return known == default ? (first, end) : known;
     }
 
-    private static decimal Hours(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
-        => Earnings(statements, codes).Where(pair => _hours.Contains(pair.Code.Kind ?? string.Empty) && pair.Line.Amount != 0 && string.IsNullOrEmpty(pair.Line.RetroFor) && IsInsurable(pair.Code)).Sum(pair => pair.Line.Hours ?? 0);
+    // Reversals of a voided statement take its hours and its salary back.
+    private static bool IsWork(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
+    {
+        var lines = Earnings(statements, codes).Where(pair => string.IsNullOrEmpty(pair.Line.RetroFor)).ToList();
 
-    // Vacation pay with no hours is paid out: a leave taken has the hours it was for.
+        return lines.Where(pair => _work.Contains(pair.Code.Kind ?? string.Empty) && pair.Line.Amount != 0).Sum(pair => pair.Line.Hours ?? 0) > 0
+            || lines.Where(pair => string.Equals(pair.Code.Kind, PayCodeKinds.Salary, StringComparison.OrdinalIgnoreCase)).Sum(pair => pair.Line.Amount) > 0;
+    }
+
+    // Hours of time off paid out instead of taken aren't insurable.
+    private static decimal Hours(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
+        => Earnings(statements, codes).Where(pair => _hours.Contains(pair.Code.Kind ?? string.Empty) && pair.Line.Amount != 0 && string.IsNullOrEmpty(pair.Line.RetroFor) && !IsPaidOut(pair.Line, pair.Code) && IsInsurable(pair.Code)).Sum(pair => pair.Line.Hours ?? 0);
+
+    // Vacation pay is paid out when its input says so or it has no hours: a leave taken has the hours it was for.
     private static decimal VacationPaidOut(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
         => Earnings(statements, codes).Where(pair => IsPaidOut(pair.Line, pair.Code)).Sum(pair => pair.Line.Amount);
 
@@ -218,7 +231,8 @@ public sealed class RecordsOfEmployment
         => Earnings(statements, codes).Where(pair => pair.Line.Amount != 0).All(pair => IsPaidOut(pair.Line, pair.Code) || !_hours.Contains(pair.Code.Kind ?? string.Empty));
 
     private static bool IsPaidOut(PayStatementLine line, PayCode code)
-        => string.Equals(code.Kind, PayCodeKinds.PaidTimeOff, StringComparison.OrdinalIgnoreCase) && line.Hours is null or 0;
+        => string.Equals(code.Kind, PayCodeKinds.PaidTimeOff, StringComparison.OrdinalIgnoreCase)
+            && (line.Hours is null or 0 || (line.Sources ?? []).Any(source => source.SourceKind == PayrollConstants.TimeOffPayoutSourceKind));
 
     private static bool IsInsurable(PayCode code)
         => PayCodeTaxMatrix.WagesFor(CanadaIncomeTax.Categories.InsurableEarnings, [new PayCodeAmount(code, 1m)]) != 0;

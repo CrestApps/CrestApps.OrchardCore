@@ -302,6 +302,19 @@ public sealed class IncomeTaxPlacesAndPayersTests
     }
 
     [Fact]
+    public async Task ExtraWithholding_IsNotTakenFromABonusPaidAlone_WhereTheTaxIsAFlatRate()
+    {
+        var request = Request("US-PA", "US-PA");
+
+        request.Elections = [Extra("US-PA", "20")];
+        request.Income = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        request.SupplementalIncome = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = 500m };
+        request.RegularIncomePerPeriod[IncomeTaxCategories.IncomeTax] = 1000m;
+
+        Assert.Equal(15m, Amount(await Rules(IncomeTax("US-PA", 3m)).Provider().CalculateAsync(request, TestContext.Current.CancellationToken), "US-PA"));
+    }
+
+    [Fact]
     public async Task AProvincesTax_IsOnAllOfThePay_WhereMostOfItWasWorked()
     {
         var request = Request("US-TX", "US-TX");
@@ -354,14 +367,15 @@ public sealed class IncomeTaxPlacesAndPayersTests
 
         rule.HourlyAmount = 0.02m;
 
-        Assert.Equal("US-OR-WBF", Assert.Single((await Rules(rule).Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Problems).TaxCode);
+        // The other taxes of Oregon have no rule here, which is a problem of its own.
+        Assert.Single((await Rules(rule).Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Problems, problem => problem.TaxCode == "US-OR-WBF");
 
         request.Income = new Dictionary<string, decimal>(StringComparer.Ordinal);
         request.SupplementalIncome = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.SocialInsurance] = 500m };
 
         var alone = await Rules(rule).Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.Empty(alone.Problems);
+        Assert.DoesNotContain(alone.Problems, problem => problem.TaxCode == "US-OR-WBF");
         Assert.Equal(0m, Amount(alone, "US-OR"));
     }
 

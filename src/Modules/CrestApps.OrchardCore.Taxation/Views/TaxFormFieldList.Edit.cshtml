@@ -54,7 +54,8 @@
         {
             <h6 class="mt-2">@title</h6>
         }
-        <div class="table-responsive">
+        @* Positioned, so the texts for screen readers in the last column scroll with the table and don't widen the page. *@
+        <div class="table-responsive position-relative">
             <table class="table table-sm table-hover align-middle mb-1" data-field-list="@level">
                 <thead>
                     <tr>
