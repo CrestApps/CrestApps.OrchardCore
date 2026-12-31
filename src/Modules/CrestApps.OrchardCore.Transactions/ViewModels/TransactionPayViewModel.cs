@@ -33,4 +33,14 @@ public class TransactionPayViewModel
     /// so the page says what the smallest payment is.
     /// </summary>
     public bool AmountTooSmall { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many minutes to wait before paying, when the payer's checkout wasn't started because too many were.
+    /// </summary>
+    public int? MinutesToWait { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part of the balance the payer just typed, or <see langword="null"/>.
+    /// </summary>
+    public decimal? Amount { get; set; }
 }
