@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
@@ -154,11 +155,12 @@ public sealed class IdempotencyEndpointFilter : IEndpointFilter
 
     // Only a final answer is kept. A server error, a "too many requests", a conflict that clears by itself (someone
     // else changing the same thing) and a request the caller must correct (400, 422) are worth sending again with the
-    // same key. The answer is kept even when the client stopped waiting: the work is done, and its retry must get it.
+    // same key. The headers are those the endpoint set on the response before it returned this result, so Retry-After is
+    // this answer's. The answer is kept even when the client stopped waiting: the work is done, and its retry must get it.
     // A cache that can't keep it doesn't turn a done request into an error: the work's answer is still sent.
     private static async Task KeepAsync(ProtectedCache cache, string cacheKey, object result, HttpContext httpContext, IdempotencyPolicy policy = null, string fingerprint = null)
     {
-        if (Capture(result, httpContext.Response.Headers, ReplayedHeaders(httpContext)) is not { } response || !IsFinal(response))
+        if (Capture(result, httpContext.Response.Headers, ReplayedHeaders(httpContext)) is not { } response || !IsFinal(response, httpContext.Response.Headers))
         {
             return;
         }
@@ -268,13 +270,21 @@ public sealed class IdempotencyEndpointFilter : IEndpointFilter
     /// Returns whether an answer is the request's final one, and kept for a retry; otherwise a retry with the same key
     /// is tried afresh.
     /// </summary>
-    internal static bool IsFinal(StoredResponse response)
+    /// <param name="response">The answer.</param>
+    /// <param name="responseHeaders">The headers sent with it, or <see langword="null"/> for none.</param>
+    internal static bool IsFinal(StoredResponse response, IHeaderDictionary responseHeaders = null)
         => response.StatusCode < StatusCodes.Status500InternalServerError &&
             response.StatusCode != StatusCodes.Status429TooManyRequests &&
             response.StatusCode != StatusCodes.Status400BadRequest &&
             response.StatusCode != StatusCodes.Status422UnprocessableEntity &&
-            !(response.StatusCode == StatusCodes.Status409Conflict &&
-                response.Body is { } body &&
+            !(response.StatusCode == StatusCodes.Status409Conflict && ClearsByItself(response, responseHeaders));
+
+    // A conflict that says when to try again, or whose problem code means someone else was changing the same thing. A
+    // protocol's own code isn't enough to go by: the agentic commerce protocols answer a busy checkout with "conflict",
+    // and only Retry-After sets it apart from a conflict that stays.
+    private static bool ClearsByItself(StoredResponse response, IHeaderDictionary responseHeaders)
+        => (responseHeaders is not null && !StringValues.IsNullOrEmpty(responseHeaders.RetryAfter)) ||
+            (response.Body is { } body &&
                 (body.Contains($"\"code\":\"{ApiProblems.Codes.Concurrency}\"", StringComparison.Ordinal) ||
                  body.Contains($"\"code\":\"{ApiProblems.Codes.IdempotencyInProgress}\"", StringComparison.Ordinal)));
 
@@ -433,11 +443,19 @@ public static class IdempotencyEndpointExtensions
     /// <summary>
     /// Makes the endpoint safe to call again with the same <see cref="ModuleApi.IdempotencyKeyHeader"/>.
     /// </summary>
+    /// <remarks>
+    /// Only a final answer is kept for a retry. An endpoint that answers <c>409</c> because it is busy, having done nothing
+    /// or undone what it did, sets <c>Retry-After</c> on the response before it returns, or uses the problem code
+    /// <see cref="ApiProblems.Codes.Concurrency"/>; its retry then runs. Any other <c>409</c> is kept, and must not send
+    /// <c>Retry-After</c>.
+    /// </remarks>
+    /// <param name="builder">The endpoint.</param>
     public static RouteHandlerBuilder WithIdempotency(this RouteHandlerBuilder builder)
         => builder.AddEndpointFilterFactory(CreateFilter);
 
     /// <summary>
-    /// Makes an endpoint idempotent with a protocol's own rules.
+    /// Makes an endpoint idempotent with a protocol's own rules. Which answers are kept is the same for every protocol; see
+    /// <see cref="WithIdempotency(RouteHandlerBuilder)"/>.
     /// </summary>
     /// <param name="builder">The endpoint.</param>
     /// <param name="policy">The protocol's rules.</param>

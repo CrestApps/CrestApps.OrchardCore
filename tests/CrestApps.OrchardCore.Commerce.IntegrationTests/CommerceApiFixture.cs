@@ -34,6 +34,7 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         "CrestApps.OrchardCore.Commerce.StoreProfile",
         "CrestApps.OrchardCore.AgenticCommerce",
         "CrestApps.OrchardCore.AgenticCommerce.Acp",
+        "CrestApps.OrchardCore.AgenticCommerce.Ucp",
     ];
 
     private OrchardTestHost _host;
