@@ -72,18 +72,95 @@ public sealed class ResumableStepsActivationTests
         Assert.Single(_log.At(LogLevel.Error));
     }
 
+    /// <summary>
+    /// The first batches run one after another while requests wait for the activation, so once they took their time together
+    /// the background task runs the steps that are left. The time is the activation's: the next one starts at zero.
+    /// </summary>
+    [Fact]
+    public async Task OnceTheFirstBatchesTookTheirTime_TheStepsLeftWaitForTheBackgroundTask()
+    {
+        // Arrange
+        var first = new TestStep(batches: 1);
+        var second = new TestStep(batches: 1) { Name = "Test.Second" };
+        var third = new TestStep(batches: 1) { Name = "Test.Third" };
+
+        // Act: any batch takes longer than no time at all.
+        await ActivateAsync([first, second], async steps =>
+        {
+            await steps.RequestAtActivationAsync(first.Name, data: null, TimeSpan.Zero);
+            await steps.RequestAtActivationAsync(second.Name, new Dictionary<string, string> { ["Key"] = "Value" }, TimeSpan.Zero);
+        });
+
+        await ActivateAsync([third], steps => steps.RequestAtActivationAsync(third.Name, data: null, TimeSpan.Zero));
+
+        // Assert
+        Assert.Equal((1, 0, 1), (first.Runs, second.Runs, third.Runs));
+        Assert.Equal([second.Name], _document.Pending.Keys);
+        Assert.Equal("Value", _document.Pending[second.Name].Data["Key"]);
+    }
+
+    /// <summary>
+    /// A step the site can't do without for a minute has its first batch run, however long the ones before it took.
+    /// </summary>
+    [Fact]
+    public async Task AStepThatAlwaysRuns_RunsInTheActivation_OnceTheOthersTookTheirTime()
+    {
+        // Arrange
+        var first = new TestStep(batches: 1);
+        var second = new TestStep(batches: 1) { Name = "Test.Second" };
+        var always = new TestStep(batches: 1) { Name = "Test.Always" };
+
+        // Act
+        await ActivateAsync([first, second, always], async steps =>
+        {
+            await steps.RequestAtActivationAsync(first.Name, data: null, TimeSpan.Zero);
+            await steps.RequestAtActivationAsync(second.Name, data: null, TimeSpan.Zero);
+            await steps.RequestAtActivationAsync(always.Name, always: true);
+        });
+
+        // Assert
+        Assert.Equal((1, 0, 1), (first.Runs, second.Runs, always.Runs));
+        Assert.Equal([second.Name], _document.Pending.Keys);
+    }
+
+    [Fact]
+    public async Task TwoShortFirstBatches_BothRunInTheActivation()
+    {
+        // Arrange
+        var first = new TestStep(batches: 1);
+        var second = new TestStep(batches: 1) { Name = "Test.Second" };
+
+        // Act
+        await ActivateAsync([first, second], async steps =>
+        {
+            await steps.RequestAtActivationAsync(first.Name);
+            await steps.RequestAtActivationAsync(second.Name);
+        });
+
+        // Assert
+        Assert.Equal((1, 1), (first.Runs, second.Runs));
+        Assert.Empty(_document.Pending);
+    }
+
+    private Task ActivateAsync(TestStep step, Func<ResumableSteps, Task> migrate)
+        => ActivateAsync([step], migrate);
+
     // Runs the migrations of a tenant that isn't activated yet, in the scope Orchard Core activates it in.
-    private async Task ActivateAsync(TestStep step, Func<ResumableSteps, Task> migrate)
+    private async Task ActivateAsync(IReadOnlyList<TestStep> testSteps, Func<ResumableSteps, Task> migrate)
     {
         var shellHost = new Mock<IShellHost>();
         var services = new ServiceCollection()
             .AddSingleton(shellHost.Object)
             .AddSingleton<ILogger<ResumableSteps>>(_log)
             .AddSingleton<ILogger<ShellScope>>(new RecordingLogger<ShellScope>())
-            .AddSingleton<IResumableStep>(step)
-            .AddSingleton(CheckoutMigrationTestHelper.Steps(_document))
-            .BuildServiceProvider();
-        var context = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = services };
+            .AddSingleton(CheckoutMigrationTestHelper.Steps(_document));
+
+        foreach (var step in testSteps)
+        {
+            services.AddSingleton<IResumableStep>(step);
+        }
+
+        var context = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = services.BuildServiceProvider() };
 
         shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(context));
 
@@ -101,7 +178,7 @@ public sealed class ResumableStepsActivationTests
             _batches = batches;
         }
 
-        public string Name => StepName;
+        public string Name { get; init; } = StepName;
 
         public int Runs { get; private set; }
 

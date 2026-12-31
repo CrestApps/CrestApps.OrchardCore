@@ -40,6 +40,12 @@ internal sealed class OnboardingSettingsStep : IResumableStep
     /// </summary>
     public const string SettingsKey = "Settings";
 
+    /// <summary>
+    /// The value of <see cref="SettingsKey"/> when the settings could not be read as the upgrade began. Whoever repairs them
+    /// chooses them, so the step leaves them as they are.
+    /// </summary>
+    public const string Unreadable = "Unreadable";
+
     // The data that keeps, between runs, what the sites read so far were sold with.
     private const string SoldKey = "Sold";
 
@@ -80,6 +86,14 @@ internal sealed class OnboardingSettingsStep : IResumableStep
 
         if (!current.GetOrCreate<OnboardingSettingsUpgrade>().Done)
         {
+            if (context.Data.TryGetValue(SettingsKey, out var began) && began == Unreadable)
+            {
+                await CompleteAsync(await _siteService.LoadSiteSettingsAsync());
+                context.Data.Clear();
+
+                return true;
+            }
+
             context.Data.TryAdd(SettingsKey, Describe(current.GetOrCreate<SubscriptionOnboardingSettings>()));
 
             var sold = context.Data.TryGetValue(SoldKey, out var kept) ? Enum.Parse<SoldSiteAddresses>(kept) : SoldSiteAddresses.None;
@@ -132,8 +146,14 @@ internal sealed class OnboardingSettingsStep : IResumableStep
             site.Put(settings);
         }
 
+        await CompleteAsync(site);
+    }
+
+    private Task CompleteAsync(ISite site)
+    {
         site.Put(new OnboardingSettingsUpgrade { Done = true });
-        await _siteService.UpdateSiteSettingsAsync(site);
+
+        return _siteService.UpdateSiteSettingsAsync(site);
     }
 
     /// <summary>

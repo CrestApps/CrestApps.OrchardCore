@@ -300,7 +300,7 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
 
     /// <summary>
     /// The migrations of one start share a transaction, so settings that can't be read must not fail this one: the step is
-    /// asked for all the same, and reports them.
+    /// asked for all the same, and knows it.
     /// </summary>
     [Theory]
     [InlineData("null")]
@@ -316,8 +316,42 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(3, version);
-        Assert.Empty(document.Pending[OnboardingSettingsStep.StepName].Data);
+        Assert.Equal(OnboardingSettingsStep.Unreadable, document.Pending[OnboardingSettingsStep.StepName].Data[OnboardingSettingsStep.SettingsKey]);
         Assert.Single(_migrationLog.At(LogLevel.Warning));
+    }
+
+    /// <summary>
+    /// Settings that can't be read as the upgrade begins are the operator's to repair, and what they repair them to stays.
+    /// </summary>
+    [Theory]
+    [InlineData("null", false)]
+    [InlineData("null", true)]
+    [InlineData("""{ "ReservedHosts": "operator.com" }""", true)]
+    public async Task SettingsRepairedAfterTheUpgradeBegan_AreLeftAlone(string stored, bool ranBefore)
+    {
+        // Arrange
+        await SaveAsync(Site(1, prefix: "my-own"));
+        await using var session = _store.CreateSession();
+        _site.Properties[nameof(SubscriptionOnboardingSettings)] = JsonNode.Parse(stored);
+        var document = new ResumableStepsDocument();
+        var migrations = Migrations(document);
+        await migrations.UpdateFrom1Async();
+        await migrations.UpdateFrom2Async();
+
+        if (ranBefore)
+        {
+            await ResumableStepKit.PassAsync(document, Step(session));
+        }
+
+        _site.Put(new SubscriptionOnboardingSettings { ReservedHosts = ["operator.com"] });
+
+        // Act
+        await ResumableStepKit.PassAsync(document, Step(session));
+
+        // Assert
+        Assert.Empty(document.Pending);
+        Assert.False(Settings.AllowCustomPrefix);
+        Assert.False(Settings.AllowPrefixOnStoreHost);
     }
 
     private SubscriptionOnboardingSettings Settings => _site.GetOrCreate<SubscriptionOnboardingSettings>();

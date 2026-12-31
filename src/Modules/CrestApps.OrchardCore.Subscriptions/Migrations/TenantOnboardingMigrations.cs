@@ -86,11 +86,13 @@ internal sealed class TenantOnboardingMigrations : DataMigration
         }
         catch (Exception exception)
         {
-            // Stored settings that make no sense must not undo every migration of this start. The step reads them again.
-            _logger.LogWarning(exception, "The tenant onboarding settings could not be read; the step '{Step}' reads them again.", OnboardingSettingsStep.StepName);
+            // Stored settings that make no sense must not undo every migration of this start.
+            data[OnboardingSettingsStep.SettingsKey] = OnboardingSettingsStep.Unreadable;
+            _logger.LogWarning(exception, "The tenant onboarding settings could not be read, so the upgrade leaves them as they are.");
         }
 
-        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, data);
+        // Always: until the step has decided, the store refuses what it sold before.
+        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, data, always: true);
 
         return 3;
     }
