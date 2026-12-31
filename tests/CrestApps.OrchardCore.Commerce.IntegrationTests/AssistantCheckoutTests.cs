@@ -189,7 +189,7 @@ public sealed class AssistantCheckoutTests
     {
         var (link, _, _) = await AskTheAssistantAsync(new Request { WithAKey = withAKey });
 
-        Assert.Equal(new Owners(null, null, null), await ReadOwnersAsync(link));
+        Assert.Equal(new Owners(null, null), await ReadOwnersAsync(link));
 
         var (userId, browser) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
 
@@ -198,7 +198,7 @@ public sealed class AssistantCheckoutTests
             await ContinueAsync(browser, link, await ReadAsync(browser, link));
         }
 
-        Assert.Equal(new Owners(userId, userId, userId), await ReadOwnersAsync(link));
+        Assert.Equal(new Owners(userId, userId), await ReadOwnersAsync(link));
     }
 
     [Fact]
@@ -209,7 +209,7 @@ public sealed class AssistantCheckoutTests
         using var browser = await CreateBrowserAsync();
         await ContinueAsync(browser, link, await ReadAsync(browser, link));
 
-        Assert.Equal(new Owners(null, null, null), await ReadOwnersAsync(link));
+        Assert.Equal(new Owners(null, null), await ReadOwnersAsync(link));
     }
 
     /// <summary>
@@ -256,16 +256,16 @@ public sealed class AssistantCheckoutTests
             Assert.Contains(RefusedPage, WebUtility.HtmlDecode(await ReadAsync(browser, link)), StringComparison.Ordinal);
         }
 
-        Assert.Equal(new Owners("somebody", "somebody", "somebody"), await ReadOwnersAsync(link));
+        Assert.Equal(new Owners("somebody", "somebody"), await ReadOwnersAsync(link));
     }
 
-    // Whose the agent checkout, its order and its store checkout are.
+    // Whose the checkout's order and its store checkout are.
     private Task<Owners> ReadOwnersAsync(string link)
         => _fixture.InTenantAsync(async services =>
         {
-            var (checkout, order, session) = await FindAsync(services, link);
+            var (_, order, session) = await FindAsync(services, link);
 
-            return new Owners(checkout.UserId, order.UserId, session.OwnerId);
+            return new Owners(order.UserId, session.OwnerId);
         });
 
     private Task ChangeAsync(string link, Action<AgentCheckout, Order, CheckoutSession> change)
@@ -364,7 +364,7 @@ public sealed class AssistantCheckoutTests
         return answer.Headers.Location.ToString();
     }
 
-    private sealed record Owners(string Checkout, string Order, string Session);
+    private sealed record Owners(string Order, string Session);
 
     // How the request that runs the assistant differs from a plain anonymous one.
     private sealed class Request

@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
@@ -121,7 +120,7 @@ public sealed class AgentHandoffController : Controller
             session.GuestTokenHash = userId is null ? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId) : null;
 
             await _sessions.SaveAsync(session, HttpContext.RequestAborted);
-            await AddToAccountAsync(checkout, session);
+            await AddToAccountAsync(checkout.OrderId, session);
 
             claimed = true;
         }
@@ -163,21 +162,20 @@ public sealed class AgentHandoffController : Controller
     }
 
     // A shopper who is signed in buys with their account, as in the store's own checkout. What has a user keeps them, and an
-    // order that is paid, or being paid, is left to the store's own check of the buyer's email address.
-    private async Task AddToAccountAsync(AgentCheckout checkout, CheckoutSession session)
+    // order that is paid, or being paid, is left to the store's own check of the buyer's email address. The agent checkout
+    // isn't written here: the agent's calls change it, under a lock of their own.
+    private async Task AddToAccountAsync(string orderId, CheckoutSession session)
     {
         if (string.IsNullOrEmpty(session.OwnerId) ||
             session.Status != CheckoutSessionStatus.Pending ||
-            !string.IsNullOrEmpty(checkout.UserId) ||
-            await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is not { UserId: null or "" } order)
+            await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { UserId: null or "" } order)
         {
             return;
         }
 
-        order.UserId = checkout.UserId = session.OwnerId;
+        order.UserId = session.OwnerId;
 
         await _orders.UpdateAsync(order, HttpContext.RequestAborted);
-        await _checkouts.UpdateAsync(checkout, HttpContext.RequestAborted);
     }
 
     // Completing asks the payment provider, and the link is anonymous: whoever holds it is held to the limit a checkout's
