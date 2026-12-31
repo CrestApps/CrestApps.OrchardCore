@@ -139,7 +139,18 @@ public sealed class TenantProvisioningFollowUp
         // outright), and the transition that did it found no site to suspend; nothing else would follow to suspend it. The
         // same goes for an entitlement recorded while its job was not: it acts only once the job says the site was created.
         // One still waiting for its first payment is being started by that payment, which released this job.
-        if (!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete)
+        var suspendedByBilling = created is not null &&
+            created.IsDisabled() &&
+            !string.IsNullOrEmpty(created[SubscriptionConstants.SuspendedBySubscriptionSetting]);
+
+        if (suspendedByBilling)
+        {
+            // Billing disabled the site while it was being recorded, and that was not saved. Billing switches a site on again
+            // only while the job names the version it left the tenant in, and the subscription can be current by now.
+            job.SuspendedTenantVersionId ??= created.VersionId;
+        }
+
+        if (suspendedByBilling || (!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete))
         {
             // Saved first: the site's entitlement acts only on a tenant its job records as created.
             await _jobStore.UpdateAsync(job, cancellationToken);

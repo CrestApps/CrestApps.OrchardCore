@@ -101,13 +101,13 @@ Each row shows the site name, its status, the **Owner**, when it was **Bought**,
 Use **Retry now** when a job is **Retrying** and you have fixed the cause, so you do not have to wait for the next scheduled attempt.
 
 1. Fix the cause shown in the error, for example the database for new sites.
-2. Click **Retry now** on the job. It is offered on **Waiting** and **Retrying** jobs; not on a job that is **Being created** or **Created**, and not on an **Abandoned** one, which can't finish.
+2. Click **Retry now** on the job. It is offered on **Waiting** and **Retrying** jobs; not on a job that is **Being created** or **Created**. An **Abandoned** job can't finish, so it is offered there only when [its site exists](#a-site-that-exists-but-isnt-recorded).
 3. In the confirmation, click **Retry now** to try creating the site immediately, or **Cancel**.
 
 The page then says *The site was created.*, or *The site was not created. The job is queued for another attempt.* When the job can't be tried again, it says *The site was not created, and the job was abandoned. The error on the job says what to do.* A retry starts a fresh count of attempts.
 
 :::warning[Abandoned jobs need a person]
-For safety, the administrator password the customer entered is discarded once a job is **Abandoned**, so the site can no longer create it and **Retry now** isn't offered. Create the site by hand, give the customer its administrator account, then close the job as described below, or refund the purchase.
+For safety, the administrator password the customer entered is discarded once a job is **Abandoned** after its last attempt, so the site can no longer create it and **Retry now** isn't offered. Create the site by hand, give the customer its administrator account, then close the job as described below, or refund the purchase.
 :::
 
 ### Check a job waiting for its payment
@@ -134,10 +134,11 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 
 The error *The site ... is set up, but nothing shows that this job finished it* means that the site is there and running, and that the customer can't see it yet. This happens to a site somebody finished by hand in its setup screen, and to a few sites sold with a preview version of 3.0.0 in which created sites weren't recorded; the others are recorded on their own after the upgrade. *The site ... was created, but it is disabled* means that somebody disabled the site before it was recorded. Don't create the site again.
 
-1. Under **Tenants**, open the site and check that it is the one this customer bought: its name and address are those of the job. Enable it if it is disabled and should run.
-2. On **Site provisioning**, type its address in **Site URL (optional)** on the job's row and click **Mark as created**.
-
-The customer sees the site as **Ready**, and it is linked to their subscription.
+1. Under **Tenants**, open the site and check that it is the one this customer bought: its name and address are those of the job.
+2. On **Site provisioning**, finish the job:
+   - **It is the customer's site.** Type its address in **Site URL (optional)** on the job's row and click **Mark as created**. The customer sees the site as **Ready**, and it is linked to their subscription.
+   - **It is the customer's site, but disabled.** Enable it under **Tenants** if it should run, then click **Retry now**.
+   - **It is another site**, such as one somebody tried the setup screen with. Remove it under **Tenants**, then click **Retry now**: the customer's site is created.
 
 ## When the subscription ends
 

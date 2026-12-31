@@ -118,14 +118,18 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// The error of a setup that failed was lost the same way, so staff saw a job that is being created and no reason.
+    /// The error of a setup that failed was lost the same way, so staff saw a job that is being created and no reason. It is
+    /// kept too when a database error during the setup cancelled the session of the attempt.
     /// </summary>
-    [Fact]
-    public async Task ProvisionAsync_WhenTheSetupFails_RecordsTheError()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProvisionAsync_WhenTheSetupFails_RecordsTheError(bool cancelsTheSession)
     {
         // Arrange
         await SeedAsync("buyer-1");
         _setup.Error = "The recipe failed.";
+        _setup.DuringSetup = () => cancelsTheSession ? CurrentSession.CancelAsync() : Task.CompletedTask;
 
         // Act
         await ProvisionAsync();
@@ -136,6 +140,63 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(TenantProvisioningStatus.Failed, job.Status);
         Assert.Contains("The recipe failed.", job.LastError);
         Assert.NotNull(job.ProtectedAdminPassword);
+    }
+
+    /// <summary>
+    /// Orchard Core starts the new site once it is saved as finished. When that fails the setup fails, but the site exists:
+    /// on the last attempt the job was given up for it.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSetupFailsAfterTheSiteWasFinished_RecordsTheSite()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Status = TenantProvisioningStatus.Failed;
+            job.AttemptCount = 4;
+        });
+        _setup.AfterSetup = () => throw new TimeoutException("The site could not be started.");
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A setup can outlive the lock of its attempt. What another attempt made of the job meanwhile is not overwritten.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Succeeded, 1)]
+    [InlineData(TenantProvisioningStatus.Running, 2)]
+    public async Task ProvisionAsync_WhenAnotherAttemptTookTheJob_LeavesItAlone(TenantProvisioningStatus takenStatus, int takenAttempts)
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.Error = "The database already has tables.";
+        _setup.DuringSetup = async () =>
+        {
+            await using var other = _store.CreateSession();
+            var jobs = CreateJobStore(other);
+            var job = await jobs.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+            job.Status = takenStatus;
+            job.AttemptCount = takenAttempts;
+            await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
+            await other.SaveChangesAsync(TestContext.Current.CancellationToken);
+        };
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal((takenStatus, takenStatus, takenAttempts, null), (status, job.Status, job.AttemptCount, job.LastError));
+        Assert.Empty(_raised);
     }
 
     /// <summary>
@@ -167,12 +228,12 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         // Arrange
         await SeedAsync("buyer-1");
-        _setup.DuringSetup = async session =>
+        _setup.DuringSetup = async () =>
         {
-            var jobs = CreateJobStore(session);
+            var jobs = CreateJobStore(CurrentSession);
 
             await jobs.GetOpenAsync(TestContext.Current.CancellationToken);
-            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
             await jobs.GetAllAsync(TestContext.Current.CancellationToken);
         };
 
@@ -195,8 +256,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await SeedAsync("buyer-1", job => job.SubscriptionId = null, subscription => subscription.Status = SubscriptionStatus.Paused);
         _lifecycle.OnChanged = async () =>
         {
-            await _setup.Session.SaveChangesAsync(TestContext.Current.CancellationToken);
-            await CreateJobStore(_setup.Session).GetByCheckoutSessionAsync("session-1", TestContext.Current.CancellationToken);
+            await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await CreateJobStore(CurrentSession).GetByCheckoutSessionAsync("session-1", TestContext.Current.CancellationToken);
         };
 
         // Act
@@ -382,10 +443,14 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Billing suspends a site while its job is being recorded. When that is not saved, the site is still the job's own.
+    /// Billing suspends a site while its job is being recorded, and that was not saved. The site is still the job's own, and
+    /// the job names the version billing left it in, without which billing never switches it on again. The handlers are
+    /// told also when the subscription is current by now, so they do.
     /// </summary>
-    [Fact]
-    public async Task ASiteBillingDisabled_IsRecorded()
+    [Theory]
+    [InlineData(SubscriptionStatus.Expired)]
+    [InlineData(SubscriptionStatus.Active)]
+    public async Task ASiteBillingDisabled_IsRecorded_AndCanBeSwitchedOnAgain(SubscriptionStatus subscriptionStatus)
     {
         // Arrange
         await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant =>
@@ -393,13 +458,15 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             tenant.AsDisabled();
             tenant[SubscriptionConstants.SuspendedBySubscriptionSetting] = "true";
         });
-        await SeedStuckAsync(TenantProvisioningStatus.Running, SubscriptionStatus.Expired);
+        await SeedStuckAsync(TenantProvisioningStatus.Running, subscriptionStatus);
 
         // Act
         var status = await ProvisionAsync();
 
         // Assert
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal(_tenants.Saved[SiteName].VersionId, (await LoadJobAsync()).SuspendedTenantVersionId);
+        Assert.Single(_lifecycle.Contexts);
         await AssertLinkedAsync();
     }
 
@@ -412,7 +479,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         // Arrange
         await SeedAsync("buyer-1");
-        _onRaised = () => _setup.Session.CancelAsync();
+        _onRaised = () => CurrentSession.CancelAsync();
 
         // Act
         await ProvisionAsync();
@@ -425,29 +492,28 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A database error while the site is linked to its subscription cancels the session too, which then saves nothing and
-    /// doesn't say so. Nobody is told of a site that isn't recorded; the next attempt records it.
+    /// A database error while the site is linked to its subscription cancels the session, which then saves nothing and
+    /// doesn't say so. The outcome is saved again, and once the subscription keeps failing, without it: the customer who
+    /// paid gets the site, and the log tells the operator.
     /// </summary>
-    [Fact]
-    public async Task ProvisionAsync_WhenTheOutcomeIsNotSaved_TellsNobody_AndRecordsTheSiteOnTheNextAttempt()
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(int.MaxValue, false)]
+    public async Task ProvisionAsync_WhenTheOutcomeIsNotSaved_SavesItAgain(int failures, bool linked)
     {
         // Arrange
         await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
-        _lifecycle.OnChanged = () => _setup.Session.CancelAsync();
+        _lifecycle.OnChanged = () => _lifecycle.Contexts.Count <= failures ? CurrentSession.CancelAsync() : Task.CompletedTask;
 
         // Act
-        var lost = await ProvisionAsync();
-        var raisedForLost = _raised.Count;
-
-        _lifecycle.OnChanged = null;
-        var recorded = await ProvisionAsync();
+        var status = await ProvisionAsync();
 
         // Assert
-        Assert.Equal((TenantProvisioningStatus.Running, 0), (lost, raisedForLost));
-        Assert.Equal(TenantProvisioningStatus.Succeeded, recorded);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.Equal(linked ? 1 : 0, (await LoadSubscriptionAsync()).Entitlements.Count);
         Assert.Equal(1, _setup.Runs);
         Assert.Single(_raised);
-        await AssertLinkedAsync();
     }
 
     /// <summary>
@@ -483,7 +549,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         var lookups = 0;
         var shellHost = new Mock<IShellHost>();
         await using var services = CreateServices(shellHost.Object);
-        var shell = new ShellContext { Settings = new ShellSettings { Name = ShellSettings.DefaultShellName }.AsRunning(), ServiceProvider = services, IsActivated = true };
+        var shell = CreateShell(services);
         shellHost
             .Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>()))
             .ReturnsAsync(() => ++lookups == 1 ? throw new InvalidOperationException("The database doesn't answer.") : new ShellScope(shell));
@@ -497,9 +563,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             await new ShellScope(shell).UsingAsync(
                 async scope =>
                 {
-                    _setup.Session = scope.ServiceProvider.GetRequiredService<ISession>();
                     await sweep.DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken);
-                    await _setup.Session.SaveChangesAsync(TestContext.Current.CancellationToken);
+                    await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
                 },
                 activateShell: false);
 
@@ -508,7 +573,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Assert
         Assert.Equal([TenantProvisioningStatus.Abandoned, TenantProvisioningStatus.Succeeded, TenantProvisioningStatus.Succeeded], statuses);
-        Assert.Equal(2, lookups);
+        Assert.Equal(3, lookups);
         await AssertLinkedAsync();
     }
 
@@ -564,6 +629,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(TenantProvisioningStatus.Abandoned, abandoned.Status);
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
         Assert.Equal(2, abandoned.AttemptCount);
         Assert.Contains("'Mark as created'", abandoned.LastError);
         Assert.Equal(HandMadeSiteLink.Linked, link);
@@ -608,6 +674,45 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
                 return CreateFollowUp(session, CreateJobStore(session));
             })
             .BuildServiceProvider();
+
+    /// <summary>
+    /// Staff find that the site under the name is not the customer's, such as one somebody tried the setup wizard with. The
+    /// job kept the administrator's password, so once they removed it a retry creates the site.
+    /// </summary>
+    [Fact]
+    public async Task ASiteThatIsNotTheCustomers_IsRemovedByStaff_AndARetryCreatesTheSite()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Active);
+        await ProvisionAsync();
+
+        // Act
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var tried));
+        await _tenants.RemoveSettingsAsync(tried);
+        await _shellHost.RemoveShellSettingsAsync(tried.AsDisabled());
+        await RetryAsync();
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal(1, _setup.Runs);
+        await AssertLinkedAsync();
+    }
+
+    // What the 'Retry now' button does before it runs the job.
+    private async Task RetryAsync()
+    {
+        await using var session = _store.CreateSession();
+        var jobs = CreateJobStore(session);
+        var job = await jobs.FindByIdAsync(JobId, TestContext.Current.CancellationToken);
+
+        Assert.True(TenantProvisioningJobActions.CanRetry(job));
+
+        TenantProvisioningJobActions.PrepareRetry(job);
+        await jobs.UpdateAsync(job, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
 
     // The job and the subscription of a site whose job could not be saved.
     private Task SeedStuckAsync(TenantProvisioningStatus status, SubscriptionStatus subscriptionStatus, Action<Subscription> configureSubscription = null, string featureProfile = "sold-site")
@@ -716,17 +821,33 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
-    // One attempt in a session of its own, committed at its end, as a shell scope does.
+    // One attempt in a shell scope of its own, whose session is committed at its end.
     private async Task<TenantProvisioningStatus> ProvisionAsync()
     {
-        await using var session = _store.CreateSession();
-        _setup.Session = session;
+        var shellHost = new Mock<IShellHost>();
+        await using var services = CreateServices(shellHost.Object);
+        var shell = CreateShell(services);
+        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
 
-        var status = await CreateService(session).ProvisionAsync(JobId, TestContext.Current.CancellationToken);
-        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var status = default(TenantProvisioningStatus);
+
+        await new ShellScope(shell).UsingAsync(
+            async scope =>
+            {
+                status = await scope.ServiceProvider.GetRequiredService<ITenantProvisioningService>().ProvisionAsync(JobId, TestContext.Current.CancellationToken);
+                await CurrentSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+            },
+            activateShell: false);
 
         return status;
     }
+
+    // The session of the scope the code under test runs in at that moment.
+    private static ISession CurrentSession
+        => ShellScope.Services.GetRequiredService<ISession>();
+
+    private static ShellContext CreateShell(IServiceProvider services)
+        => new() { Settings = new ShellSettings { Name = ShellSettings.DefaultShellName }.AsRunning(), ServiceProvider = services, IsActivated = true };
 
     private async Task<TenantProvisioningJob> LoadJobAsync()
     {
@@ -847,11 +968,9 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             _shellHost = shellHost;
         }
 
-        public ISession Session { get; set; }
-
         public string Error { get; set; }
 
-        public Func<ISession, Task> DuringSetup { get; set; }
+        public Func<Task> DuringSetup { get; set; }
 
         public Action AfterSetup { get; set; }
 
@@ -867,7 +986,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
             if (DuringSetup is not null)
             {
-                await DuringSetup(Session);
+                await DuringSetup();
             }
 
             if (Error is not null)
