@@ -78,6 +78,17 @@ public class VendorDashboardViewModel
     public IList<VendorPayout> Payouts { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets how many payouts the vendor has, when <see cref="Payouts"/> holds only the latest and
+    /// <see cref="AllPayoutsUrl"/> lists them all.
+    /// </summary>
+    public int PayoutCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the page that lists every payout, on the vendor's admin page.
+    /// </summary>
+    public string AllPayoutsUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets the totals by currency: held in escrow, released and waiting, and paid out.
     /// </summary>
     public IList<(string Currency, decimal Held, decimal Available, decimal PaidOut)> Totals { get; set; } = [];

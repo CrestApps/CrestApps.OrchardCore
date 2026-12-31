@@ -144,6 +144,28 @@ public sealed class ShippingToolTests
     }
 
     [Fact]
+    public async Task BuyShipmentLabel_WhenShippingStopsWithAnError_KeepsTheLabelAndItsTracking_AndSaysItDidntShip()
+    {
+        // Arrange: what was committed before shipping is what stays.
+        var services = await BuildWithQuoteAsync();
+        (string LabelUrl, string TrackingNumber)? committed = null;
+        Mock.Get(services.GetRequiredService<YesSqlSession>())
+            .Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => committed = (_shipment.LabelUrl, _shipment.TrackingNumber))
+            .Returns(Task.CompletedTask);
+        _shipmentService.Setup(service => service.ShipAsync(It.IsAny<Shipment>(), It.IsAny<ShipmentDetails>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("A handler of the shipment failed."));
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m)));
+
+        // Assert
+        Assert.Equal(("https://labels.example.com/1.pdf", "1Z999"), committed);
+        Assert.True(result.GetProperty("bought").GetBoolean());
+        Assert.False(result.GetProperty("shipmentShipped").GetBoolean());
+        Assert.Contains("could not be marked shipped", result.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task BuyShipmentLabel_SeesALabelBoughtSinceTheShipmentWasRead()
     {
         // Arrange: the chat message's session still holds the shipment as it was; the store returns it as it is now.
@@ -297,6 +319,7 @@ public sealed class ShippingToolTests
 
         services.AddSingleton(_shipments.Object);
         services.AddSingleton(_shipmentService.Object);
+        services.AddSingleton<ShipmentLabelRecorder>();
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
         services.AddSingleton<ICountryService, DefaultCountryService>();

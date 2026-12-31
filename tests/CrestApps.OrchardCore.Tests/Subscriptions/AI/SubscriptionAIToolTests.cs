@@ -226,6 +226,31 @@ public sealed class SubscriptionAIToolTests
         Assert.Empty(_lifecycle.Invocations);
     }
 
+    /// <summary>
+    /// An agreement resumed while its trial runs goes back to its trial, which the tool read as nothing having changed.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.Active, "is active again")]
+    [InlineData(SubscriptionStatus.Trialing, "is in its trial again")]
+    public async Task SetSubscriptionPaused_SaysWhatAResumedAgreementWentBackTo(SubscriptionStatus resumedTo, string expected)
+    {
+        // Arrange
+        _subscription.Status = SubscriptionStatus.Paused;
+        _lifecycle.Setup(lifecycle => lifecycle.ResumeAsync("sub-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                _subscription.Status = resumedTo;
+
+                return _subscription;
+            });
+
+        // Act
+        var result = await InvokeAsync(SetSubscriptionPausedTool.TheName, Build(), new() { ["subscriptionId"] = "sub-1", ["paused"] = false });
+
+        // Assert
+        Assert.Contains(expected, result, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task SetSubscriptionPaused_RefusesToResumeAnActiveAgreement()
     {

@@ -290,10 +290,17 @@ public sealed class DefaultShipmentService : IShipmentService
             return;
         }
 
-        shipment.Carrier = Clean(details.Carrier);
-        shipment.TrackingNumber = Clean(details.TrackingNumber);
+        var carrier = Clean(details.Carrier);
+        var trackingNumber = Clean(details.TrackingNumber);
+
+        // The page that marks a waiting shipment shipped gives back its carrier and number, not the link stored with them
+        // (a bought label's, or one entered when it was made), so the link stays while they do.
+        var storedUrl = carrier == shipment.Carrier && trackingNumber == shipment.TrackingNumber ? shipment.TrackingUrl : null;
+
+        shipment.Carrier = carrier;
+        shipment.TrackingNumber = trackingNumber;
         shipment.Note = Clean(details.Note);
-        shipment.TrackingUrl = Clean(details.TrackingUrl);
+        shipment.TrackingUrl = Clean(details.TrackingUrl) ?? storedUrl;
 
         if (shipment.TrackingUrl is not null && (!Uri.TryCreate(shipment.TrackingUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")))
         {
@@ -303,10 +310,10 @@ public sealed class DefaultShipmentService : IShipmentService
 
         if (shipment.TrackingUrl is null && shipment.Carrier is not null && shipment.TrackingNumber is not null)
         {
-            var carrier = (await _siteService.GetSettingsAsync<ShippingSettings>()).Carriers?
+            var known = (await _siteService.GetSettingsAsync<ShippingSettings>()).Carriers?
                 .FirstOrDefault(entry => string.Equals(entry.Name, shipment.Carrier, StringComparison.OrdinalIgnoreCase));
 
-            shipment.TrackingUrl = carrier?.GetTrackingUrl(shipment.TrackingNumber);
+            shipment.TrackingUrl = known?.GetTrackingUrl(shipment.TrackingNumber);
         }
     }
 

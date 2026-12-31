@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -225,6 +226,8 @@ public sealed class ShipmentLabelPurchaseTests
                 .AddSingleton(Mock.Of<INotifier>())
                 .AddSingleton(Mock.Of<global::YesSql.ISession>())
                 .AddSingleton<IDistributedLock>(Lock)
+                .AddSingleton<ILogger<ShipmentLabelRecorder>>(NullLogger<ShipmentLabelRecorder>.Instance)
+                .AddSingleton<ShipmentLabelRecorder>()
                 .AddSingleton<SignedTokenService>(SignedLinkDoubles.Tokens())
                 .AddSingleton(typeof(IHtmlLocalizer<>), typeof(PassThroughHtmlLocalizer<>))
                 .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))

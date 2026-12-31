@@ -87,6 +87,7 @@ public sealed class Startup : StartupBase
 
         // The Shipping step of an order's checkout, after Contact.
         services.AddScoped<ShippingOrderRateService>();
+        services.AddScoped<ShipmentLabelRecorder>();
         // Signs the rates a shipment's Buy label page quotes, so a label is bought only from them.
         services.AddSignedLinks();
         services.AddScoped<ICheckoutHandler, ShippingCheckoutHandler>();

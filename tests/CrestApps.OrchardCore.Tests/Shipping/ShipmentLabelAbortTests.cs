@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -20,6 +21,7 @@ using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -35,8 +37,8 @@ using ISession = YesSql.ISession;
 namespace CrestApps.OrchardCore.Tests.Shipping;
 
 /// <summary>
-/// The label Mild (fix verification): a label was bought and recorded with the request's token, so a request aborted
-/// after the carrier sold the label failed to save it, and staff bought a second. The shipments are in a real SQLite store.
+/// A label the carrier sold is recorded whatever happens next, so staff never buy a second: the request is aborted, or the
+/// shipment can't be shipped. The shipments are in a real SQLite store.
 /// </summary>
 public sealed class ShipmentLabelAbortTests : IAsyncLifetime
 {
@@ -48,6 +50,9 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-label-abort-{Guid.NewGuid():N}.db");
     private readonly Order _order = new() { ItemId = "order-1", OrderNumber = "261116-LABEL1", Status = OrderStatus.Paid, ShippingAddress = _seattle };
     private readonly SignedTokenService _tokens = SignedLinkDoubles.Tokens();
+    private readonly RecordingNotifier _notifier = new();
+    private ShipmentResult _shippingRefusal;
+    private Exception _shippingFailure;
     private IStore _store;
 
     public async ValueTask InitializeAsync()
@@ -122,6 +127,54 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         Assert.Equal("94001", shipment.TrackingNumber);
     }
 
+    /// <summary>
+    /// The label and the shipping were saved together, so whatever stopped the shipping (a handler that threw) lost the
+    /// label that was paid for, and staff bought a second. When shipping was only refused, the notice was a success.
+    /// </summary>
+    /// <param name="throws">Whether shipping stops with an error rather than being refused.</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Buy_WhenTheShipmentCantBeShipped_KeepsTheLabelAndItsTracking_SaysSo_AndSellsNoSecondLabel(bool throws)
+    {
+        // Arrange
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+
+        _shippingFailure = throws ? new InvalidOperationException("A handler of the shipment failed.") : null;
+        _shippingRefusal = throws ? null : ShipmentResult.Fail(ShipmentError.InvalidStatus);
+
+        // Act: the label is bought, and then staff press Buy again on the page they still have open.
+        await BuyAsync(carrier, quoted);
+        var notices = _notifier.Entries.ToList();
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = await new ShipmentStore(check).FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, carrier.Purchases);
+        Assert.Equal("https://labels.example.com/1.pdf", shipment.LabelUrl);
+        Assert.Equal((7.5m, "USD"), (shipment.LabelCost, shipment.LabelCurrency));
+        Assert.Equal(("USPS", "94001", "https://track.example.com/94001"), (shipment.Carrier, shipment.TrackingNumber, shipment.TrackingUrl));
+        Assert.Equal(ShipmentStatus.Pending, shipment.Status);
+
+        var notice = Assert.Single(notices);
+        Assert.Equal(NotifyType.Warning, notice.Type);
+
+        using var text = new StringWriter();
+        notice.Message.WriteTo(text, HtmlEncoder.Default);
+        Assert.Contains("94001", text.ToString(), StringComparison.Ordinal);
+    }
+
+    private async Task BuyAsync(AbortingCarrier carrier, ShipmentLabelViewModel quoted)
+    {
+        await using var session = _store.CreateSession();
+
+        await CreateController(session, carrier, CancellationToken.None).Buy(ShipmentId, quoted);
+    }
+
     private async Task<ShipmentLabelViewModel> QuoteAsync(AbortingCarrier carrier)
     {
         await using var session = _store.CreateSession();
@@ -142,12 +195,18 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         shipmentService.Setup(service => service.ShipAsync(It.IsAny<Shipment>(), It.IsAny<ShipmentDetails>(), It.IsAny<CancellationToken>()))
             .Returns(async (Shipment shipment, ShipmentDetails details, CancellationToken cancellationToken) =>
             {
+                if (_shippingRefusal is not null)
+                {
+                    return _shippingRefusal;
+                }
+
                 shipment.Status = ShipmentStatus.Shipped;
                 shipment.Carrier = details.Carrier;
                 shipment.TrackingNumber = details.TrackingNumber;
                 await shipments.UpdateAsync(shipment, cancellationToken);
 
-                return ShipmentResult.Success(shipment);
+                // A handler fails after the shipment was changed.
+                return _shippingFailure is null ? ShipmentResult.Success(shipment) : throw _shippingFailure;
             });
 
         var orders = new Mock<IOrderStore>();
@@ -168,8 +227,10 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             .AddSingleton(new ShippingOrderRateService(Mock.Of<IShippingRateService>(), Mock.Of<IContentManager>()))
             .AddSingleton(SiteServiceFactory.Create(new ShippingSettings { ShipFrom = _shipFrom, WeightUnit = WeightUnit.Pound }))
             .AddSingleton(authorization.Object)
-            .AddSingleton(Mock.Of<INotifier>())
+            .AddSingleton<INotifier>(_notifier)
             .AddSingleton(session)
+            .AddSingleton<ILogger<ShipmentLabelRecorder>>(NullLogger<ShipmentLabelRecorder>.Instance)
+            .AddSingleton<ShipmentLabelRecorder>()
             .AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance))
             .AddSingleton(_tokens)
             .AddSingleton(typeof(IHtmlLocalizer<>), typeof(PassThroughHtmlLocalizer<>))
@@ -234,6 +295,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
                 Service = "Ground",
                 TrackingNumber = "9400" + _purchases,
                 LabelUrl = "https://labels.example.com/" + _purchases + ".pdf",
+                TrackingUrl = "https://track.example.com/9400" + _purchases,
                 Amount = 7.5m,
                 Currency = "USD",
             };

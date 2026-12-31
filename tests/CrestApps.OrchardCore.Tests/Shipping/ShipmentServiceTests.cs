@@ -67,6 +67,27 @@ public sealed class ShipmentServiceTests
         Assert.Equal(["Created:1", "Shipped:1", "Created:2", "Shipped:2"], _events);
     }
 
+    /// <summary>
+    /// The page that marks a waiting shipment shipped posts its carrier and number, not the link that was stored with them,
+    /// so the link a bought label or the shipment's own form had given was lost and the buyer got none.
+    /// </summary>
+    [Theory]
+    [InlineData("DHL", "JD0042", "https://track.example.com/JD0042")]
+    [InlineData("DHL", "JD0043", null)]
+    [InlineData("UPS", "JD0042", "https://www.ups.com/track?tracknum=JD0042")]
+    public async Task ShippingAWaitingShipment_KeepsItsTrackingLink_WhileTheCarrierAndNumberAreTheSame(string carrier, string number, string expected)
+    {
+        // Arrange
+        var service = CreateService();
+        var waiting = (await service.CreateAsync(_order, [new("cap", 3)], new ShipmentDetails("DHL", "JD0042", "https://track.example.com/JD0042"), ship: false, TestContext.Current.CancellationToken)).Shipment;
+
+        // Act
+        await service.ShipAsync(waiting, new ShipmentDetails(carrier, number), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((ShipmentStatus.Shipped, expected), (waiting.Status, waiting.TrackingUrl));
+    }
+
     [Fact]
     public async Task APendingShipment_SetsItemsAside_ButTheOrderIsntShippedUntilItLeaves()
     {

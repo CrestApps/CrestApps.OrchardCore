@@ -241,29 +241,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
         }
 
         // The label is paid for: from here on, whatever happens, the key stays used and the answer says so.
-        var session = services.GetRequiredService<ISession>();
-        var shipped = ShipmentResult.Fail(ShipmentError.InvalidStatus);
-        var saved = true;
-
-        try
-        {
-            shipment.LabelUrl = label.LabelUrl;
-            shipment.LabelCost = label.Amount;
-            shipment.LabelCurrency = label.Currency;
-
-            // Kept on the shipment even if it can't be shipped below, so the label isn't bought again.
-            await services.GetRequiredService<IShipmentStore>().UpdateAsync(shipment, CancellationToken.None);
-
-            shipped = await services.GetRequiredService<IShipmentService>().ShipAsync(shipment, new ShipmentDetails(label.Carrier, label.TrackingNumber, label.TrackingUrl), CancellationToken.None);
-            await session.SaveChangesAsync(CancellationToken.None);
-        }
-        catch (Exception exception)
-        {
-            GetLogger(services).LogError(exception, "A label was bought for shipment {ShipmentId}, tracking number {TrackingNumber}, but the shipment could not be saved.", shipment.ItemId, label.TrackingNumber);
-
-            await session.CancelAsync();
-            saved = false;
-        }
+        var outcome = await services.GetRequiredService<ShipmentLabelRecorder>().RecordAsync(shipment, label);
 
         return new IdempotentOperationAnswer(Json(new
         {
@@ -277,12 +255,13 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             trackingNumber = label.TrackingNumber,
             trackingUrl = label.TrackingUrl,
             labelUrl = label.LabelUrl,
-            shipmentShipped = saved && shipped.Succeeded,
-            message = !saved
-                ? $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; enter it on the shipment with shipShipment. Do not buy another label."
-                : shipped.Succeeded
-                    ? $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link."
-                    : $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. Mark it with shipShipment.",
+            shipmentShipped = outcome == ShipmentLabelOutcome.Shipped,
+            message = outcome switch
+            {
+                ShipmentLabelOutcome.NotSaved => $"The label was bought and paid for on the carrier account, but the shipment was not updated (it changed at the same moment, or saving failed). Its tracking number is {label.TrackingNumber}; enter it on the shipment with shipShipment. Do not buy another label.",
+                ShipmentLabelOutcome.Shipped => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}. The shipment is marked shipped; print the label from its link.",
+                _ => $"Label bought: {label.Carrier}, tracking number {label.TrackingNumber}, but the shipment could not be marked shipped. The label is on the shipment: do not buy another. Mark the shipment shipped with shipShipment.",
+            },
         }), Keep: true);
     }
 
