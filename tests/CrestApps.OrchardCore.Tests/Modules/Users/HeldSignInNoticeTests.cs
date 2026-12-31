@@ -36,8 +36,8 @@ public sealed class HeldSignInNoticeTests
     private const string AdministratorOnly = Paused + "If that's you, contact an administrator.";
 
     // The page is there when the Users Reset Password feature is on, which maps its route, and its setting allows it. With
-    // local sign-in off, the page is there too, but the login page takes no password and the reset removes the external
-    // login the owner uses, so only an administrator helps. Whether codes are on changes nothing about it.
+    // local sign-in off, the page is there too, but the login page doesn't show the password form and the reset removes the
+    // external login the owner uses, so only an administrator helps. Whether codes are on changes nothing about it.
     [Theory]
     [InlineData(true, true, true, true)]
     [InlineData(true, true, true, false)]
@@ -71,7 +71,7 @@ public sealed class HeldSignInNoticeTests
 
     // With one external provider and the automatic redirect to it, the login page sends everybody to the provider. A reset
     // unlinks the provider, so an owner whose provider reports another address comes back as a new user, and finds nowhere to
-    // type the new password. With two providers, or without the redirect, the login page takes the new password.
+    // type the new password. With two providers, or without the redirect, a normal visit shows the password form.
     [Theory]
     [InlineData(true, 1, false)]
     [InlineData(true, 2, true)]

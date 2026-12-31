@@ -14,11 +14,11 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// <list type="bullet">
 /// <item><description>The page is there: the "Users Reset Password" feature is on, which maps its route, and its setting
 /// lets users reset their password (it answers 404 otherwise).</description></item>
-/// <item><description>The login page takes a password: local sign-in is on, and the login page doesn't send everybody to
-/// the site's only external provider.</description></item>
+/// <item><description>A normal visit to the login page shows the password form: local sign-in is on, and the page doesn't
+/// go to the site's only external provider by itself.</description></item>
 /// </list>
-/// The reset of a held account removes the external logins nobody proved, so without a login page that takes the password it
-/// could leave the owner with nothing to sign in with.
+/// The reset of a held account removes the external logins nobody proved, so where a normal visit doesn't show the password
+/// form it could leave the owner with nothing to sign in with.
 /// </summary>
 public sealed class PasswordResetPage
 {
