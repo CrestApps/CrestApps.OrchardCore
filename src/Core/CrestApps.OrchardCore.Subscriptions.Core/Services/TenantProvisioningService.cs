@@ -196,7 +196,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 return (null, ProvisioningNext.SiteExists);
 
             case SoldSiteState.Disabled:
-                return ($"The site '{job.TenantName}' was created, but it is disabled. Check the site under Tenants. If it is meant to run, enable it there, and the job records it.", ProvisioningNext.SiteExists);
+                return (UnrecordedSites.GetDisabledError(job.TenantName), ProvisioningNext.SiteExists);
 
             case SoldSiteState.Unproven:
                 return ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is this customer's site, use 'Mark as created' once the job is abandoned. If it isn't, remove it, then retry, or create the site by hand once the job is abandoned.", ProvisioningNext.SiteExists);

@@ -968,6 +968,36 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// A site was off when its job was given up, and its subscription ended later. Staff who switch it on want it on: the
+    /// hourly look doesn't have it suspended again.
+    /// </summary>
+    [Fact]
+    public async Task ASiteStaffSwitchOnAfterItsSubscriptionEnded_StaysOn()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant => tenant.AsDisabled());
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Active);
+
+        for (var attempt = 2; attempt <= 5; attempt++)
+        {
+            await ProvisionAsync();
+        }
+
+        await SetSubscriptionStatusAsync(SubscriptionStatus.Expired);
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
+        await _shellHost.UpdateShellSettingsAsync(site.AsRunning());
+
+        // Act
+        var queued = await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Contains("it is disabled", (await LoadJobAsync()).LastError);
+        Assert.Equal(0, queued);
+        Assert.True(_tenants.Saved[SiteName].IsRunning());
+    }
+
+    /// <summary>
     /// A job was given up because its subscription had ended while its own site was off. The customer pays again and staff
     /// switch the site on: the hourly look has it recorded, so billing can suspend it the next time.
     /// </summary>
@@ -1160,13 +1190,24 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
     /// <summary>
     /// Workflows are told of an outcome after it was saved, and the process can stop in between. The job is saved as still to
-    /// be told of, so the sweep finds it.
+    /// be told of, so the sweep finds it, also when it is the sweep that tells.
     /// </summary>
-    [Fact]
-    public async Task ProvisionAsync_WhileWorkflowsAreTold_KeepsTheJobDue()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProvisionAsync_WhileWorkflowsAreTold_KeepsTheJobDue(bool bySweep)
     {
         // Arrange
-        await SeedAsync("buyer-1");
+        if (bySweep)
+        {
+            await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+        }
+
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Status = bySweep ? TenantProvisioningStatus.Succeeded : job.Status;
+            job.NextAttemptUtc = bySweep ? _now : null;
+        });
         IReadOnlyList<TenantProvisioningJob> dueMeanwhile = [];
         _onRaised = async () => dueMeanwhile = await GetDueJobsAsync(_now.AddMinutes(5));
 

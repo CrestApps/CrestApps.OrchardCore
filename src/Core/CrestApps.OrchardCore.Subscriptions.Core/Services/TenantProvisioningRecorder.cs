@@ -102,7 +102,7 @@ internal sealed class TenantProvisioningRecorder
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "The provisioning job '{JobId}' could not be saved after its workflow event was raised. The event is raised once more.", job.ItemId);
+            _logger.LogError(exception, "The provisioning job '{JobId}' could not be saved after its workflow event was raised. The event is raised again.", job.ItemId);
         }
     }
 
@@ -134,9 +134,14 @@ internal sealed class TenantProvisioningRecorder
 
                 if (announcement is not null)
                 {
-                    // The process stopped before it raised the event of this job, or before that was saved. Cleared first, so
-                    // that the event is raised twice at most. A suspended site is looked at again.
-                    job.NextAttemptUtc = announcement == SiteAnnouncement.Later ? _clock.UtcNow + _suspendedRecheck : null;
+                    // The process stopped before it raised the event of this job, or the site was suspended. The job stays due
+                    // until the event was raised, in case the process stops once more.
+                    job.NextAttemptUtc = announcement switch
+                    {
+                        SiteAnnouncement.Now => _clock.UtcNow + _eventRecheck,
+                        SiteAnnouncement.Later => _clock.UtcNow + _suspendedRecheck,
+                        _ => null,
+                    };
                     await jobStore.UpdateAsync(job, cancellationToken);
                     await session.SaveChangesAsync(cancellationToken);
                 }

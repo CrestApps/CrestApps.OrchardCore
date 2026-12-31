@@ -19,6 +19,13 @@ public static class UnrecordedSites
     /// </summary>
     internal const string Error = "The site was created, but it could not be recorded with its subscription. The log has the error. Once the job is abandoned, use 'Mark as created'.";
 
+    /// <summary>
+    /// The error of a job whose site was created, and disabled before it was recorded.
+    /// </summary>
+    /// <param name="tenantName">The name of the site's tenant.</param>
+    internal static string GetDisabledError(string tenantName)
+        => $"The site '{tenantName}' was created, but it is disabled. Check the site under Tenants. If it is meant to run, enable it there, and the job records it.";
+
     // How many abandoned jobs are read at once.
     private const int BatchSize = 50;
 
@@ -73,7 +80,7 @@ public static class UnrecordedSites
                 // Staff can have closed a job since its row was read.
                 if (job.Status != TenantProvisioningStatus.Abandoned ||
                     job.LastError == Error ||
-                    (job.LastError == TenantProvisioningPaymentRelease.EndedSubscriptionOfSiteError && !await followUp.IsSiteToRunAsync(job, cancellationToken)) ||
+                    (IsForStaff(job) && !await followUp.IsSiteToRunAsync(job, cancellationToken)) ||
                     await followUp.InspectSiteAsync(job, cancellationToken) != SoldSiteState.CreatedByJob)
                 {
                     continue;
@@ -92,4 +99,8 @@ public static class UnrecordedSites
             lastId = rows[^1].Id;
         }
     }
+
+    // Whether staff were asked to look at a site that was off, or that nothing proved: when they switch it on, they decided.
+    private static bool IsForStaff(TenantProvisioningJob job)
+        => job.LastError == TenantProvisioningPaymentRelease.EndedSubscriptionOfSiteError || job.LastError == GetDisabledError(job.TenantName);
 }
