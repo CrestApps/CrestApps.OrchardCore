@@ -1683,7 +1683,8 @@
     {
       "id": "us-co-irs-p15-2026",
       "jurisdictions": [
-        "US-CO"
+        "US-CO",
+        "US-MA"
       ],
       "agency": "Internal Revenue Service",
       "title": "Publication 15, Employer's Tax Guide (social security wage base)",
@@ -1840,7 +1841,8 @@
     {
       "id": "us-ct-irs-p15-2027",
       "jurisdictions": [
-        "US-CT"
+        "US-CT",
+        "US-MA"
       ],
       "agency": "Internal Revenue Service",
       "title": "Publication 15, Employer's Tax Guide (social security wage base)",
@@ -2568,8 +2570,13 @@
         "US-KY",
         "US-MS",
         "US-NH",
+        "US-NM",
         "US-NV",
-        "US-TN"
+        "US-RI",
+        "US-TN",
+        "US-VT",
+        "US-WI",
+        "US-WV"
       ],
       "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
       "title": "Significant Provisions of State Unemployment Insurance Laws",
@@ -5306,6 +5313,62 @@
       "effectiveTo": "2026-12-31"
     },
     {
+      "id": "us-ma-dua-contributions",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "Employer contributions to unemployment (web page)",
+      "edition": "2026 rates",
+      "url": "https://www.mass.gov/info-details/learn-about-employer-contributions-to-dua",
+      "sha256": "6b292be8332a99c44b1d9d1fe8b28161c291030a190655a7ad3e905fc3f6f4b2",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ma-dua-emac",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "Employer medical assistance contribution (web page)",
+      "edition": "read 2026-12-31",
+      "url": "https://www.mass.gov/info-details/employer-medical-assistance-contribution-emac",
+      "sha256": "c84803b021075e9270d56124529d2b8d65e50f6f3c120209c4085dead798fd59",
+      "fetched": "2026-12-31",
+      "pages": 1
+    },
+    {
+      "id": "us-ma-dua-guide",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "The Employer's Guide to Unemployment Insurance",
+      "edition": "January 2026",
+      "url": "https://www.mass.gov/doc/the-employers-guide-to-unemployment-insurance/download",
+      "sha256": "35bd9be7eb656c5e9386552fdb01be9e8b33c1faf4924bbffcd689f405771542",
+      "fetched": "2026-12-31",
+      "pages": 50
+    },
+    {
+      "id": "us-ma-dua-rates-2026",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Unemployment Assistance",
+      "title": "2026 UI and COVID-19 Recovery Assessment Rate Schedule",
+      "edition": "2026",
+      "url": "https://www.mass.gov/doc/ui-and-covid-recovery-assessment-rates/download",
+      "sha256": "5e32d0393ab26ba942b3c2224ac57d9c138ee37c9f6a1f4555ebc222a12f3ecd",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-ma-m4",
       "jurisdictions": [
         "US-MA"
@@ -5317,6 +5380,51 @@
       "sha256": "7c070a908342c958d48d74cc92ba55b87b71a2971eee696e54b6647ac319d580",
       "fetched": "2026-12-31",
       "pages": 1
+    },
+    {
+      "id": "us-ma-pfml-rates",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Family and Medical Leave",
+      "title": "Paid Family and Medical Leave employer contribution rates and calculator (web page)",
+      "edition": "October 1, 2026",
+      "url": "https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator",
+      "sha256": "5a0cb2b274cde22ece030cf059e3cb0977c3973dc39c4fd88d99c4445636553b",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ma-pfml-rates-2027-25",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Family and Medical Leave",
+      "title": "2027 Rate Sheet for employers with 25 or more covered individuals",
+      "edition": "2027",
+      "url": "https://www.mass.gov/doc/2027-rate-sheet-for-employers-with-25-or-more-covered-individuals/download",
+      "sha256": "cbf8154bddd08b18ee857071e7cb425e1f200fa842dab6db6f70150d6c442b45",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
+    },
+    {
+      "id": "us-ma-pfml-rates-2027-small",
+      "jurisdictions": [
+        "US-MA"
+      ],
+      "agency": "Massachusetts Department of Family and Medical Leave",
+      "title": "2027 Rate Sheet for employers with less than 25 covered individuals",
+      "edition": "2027",
+      "url": "https://www.mass.gov/doc/2027-rate-sheet-for-employers-with-less-than-25-covered-individuals/download",
+      "sha256": "6d6c3f6edb908fcddca9e49921356fd4b439c952a72b06c0258e96f39e5e08f0",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     },
     {
       "id": "us-ma-withholding-guide",

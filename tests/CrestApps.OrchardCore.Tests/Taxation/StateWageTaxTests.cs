@@ -121,6 +121,8 @@ public sealed class StateWageTaxTests
 
     [Theory]
     [InlineData("us-co-2027", "US-CO-FAMLI", 10)]
+    [InlineData("us-ma-2026", "US-MA-PFML", 25)]
+    [InlineData("us-ma-2027", "US-MA-PFML", 25)]
     [InlineData("us-md-2027", "US-MD-FAMLI", 15)]
     [InlineData("us-me-2027", "US-ME-PFML", 15)]
     [InlineData("us-or-2027", "US-OR-PFML", 25)]
@@ -141,6 +143,23 @@ public sealed class StateWageTaxTests
 
         Assert.Equal([program + "-EE"], await TaxesAsync(fewest - 1));
         Assert.Equal([program + "-EE", program + "-ER"], await TaxesAsync(fewest));
+    }
+
+    [Theory]
+    [InlineData(5, false)]
+    [InlineData(6, true)]
+    public async Task MassachusettsMedicalAssistance_IsOwedFromSixEmployees(int employees, bool owed)
+    {
+        var rules = ShippedTaxRules.Read("us-ma-2026");
+        var rule = rules.Rules.Single(candidate => candidate.TaxCode == "US-MA-EMAC");
+        var request = Request(rules, rule, 1000m);
+
+        request.PayerFacts.Employees[rule.Jurisdiction] = employees;
+        request.PayerValues = [.. request.PayerValues.Where(value => value.TaxCode != rule.TaxCode), new IncomeTaxPayerValue { TaxCode = rule.TaxCode, Value = 0.34m }];
+
+        var lines = (await rules.Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Lines;
+
+        Assert.Equal(owed ? 3.40m : 0m, lines.Where(line => line.TaxCode == rule.TaxCode).Sum(line => line.Amount));
     }
 
     [Fact]

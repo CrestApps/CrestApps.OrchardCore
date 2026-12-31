@@ -1,14 +1,34 @@
 {
   "jurisdiction": "US-RI",
-  "sources": [],
+  "sources": [
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
+    }
+  ],
   "gaps": [
-    "Unemployment wage base, new employer rate and Job Development Fund assessment for 2026 and 2027: dlt.ri.gov refuses automated requests (403, Cloudflare check). Address of the 2026 figures, to be read by a person: https://dlt.ri.gov/press-releases/2026-tax-rates-unemployment-insurance-and-temporary-disability-insurance.",
+    "Unemployment wage base, new employer rate and Job Development Fund assessment for 2027: dlt.ri.gov refuses automated requests (403, Cloudflare check). Address of the state's 2026 figures, to be read by a person: https://dlt.ri.gov/press-releases/2026-tax-rates-unemployment-insurance-and-temporary-disability-insurance. The 2026 base comes from the U.S. Department of Labor; the state's own surcharges and assessments for 2026 were not read.",
     "Temporary Disability Insurance (with Temporary Caregiver Insurance) rate and wage base for 2026 and 2027: same site and same press release. tax.ri.gov also answers 403."
   ],
   "unemployment": {
     "agency": "Rhode Island Department of Labor and Training",
     "years": {
-      "2026": null,
+      "2026": {
+        "wageBase": 30800,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 5,
+        "newEmployerRate": 0.01,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax. The wage base is $32,300 for employers in the group with the highest rates.",
+        "wageBaseHighestRates": 32300
+      },
       "2027": null
     },
     "employeeShare": null,

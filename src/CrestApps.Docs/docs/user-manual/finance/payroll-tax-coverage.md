@@ -43,7 +43,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Louisiana | Compared | Compared | Entered | Entered | — |
 | Maine | Not included | Not included | Entered | Not included | Maine competitive skills scholarship fund, Maine unemployment program administrative fund, Maine paid family and medical leave |
 | Maryland | Compared | Not included | Entered | Not included | Maryland family and medical leave insurance (FAMLI) |
-| Massachusetts | Compared | Not included | Not included | Not included | — |
+| Massachusetts | Compared | Not included | Entered | Not included | Massachusetts COVID-19 recovery assessment, Massachusetts workforce training fund, Massachusetts employer medical assistance contribution, Massachusetts paid family and medical leave |
 | Michigan | Not included | Not included | Entered | Entered | — |
 | Minnesota | Compared | Compared | Entered | Entered | Minnesota additional assessment |
 | Mississippi | Compared | Entered | Entered | Not included | — |
@@ -53,7 +53,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Nevada | None owed | None owed | Entered | Not included | — |
 | New Hampshire | None owed | None owed | Entered | Not included | — |
 | New Jersey | Compared | Compared | Entered | Entered | New Jersey unemployment insurance, New Jersey workforce development funds, New Jersey temporary disability insurance, New Jersey family leave insurance |
-| New Mexico | Compared | Compared | Not included | Not included | New Mexico workers' compensation fee |
+| New Mexico | Compared | Compared | Entered | Not included | New Mexico workers' compensation fee |
 | New York | Compared | Compared | Entered | Entered | New York re-employment service fund, New York disability benefits, New York paid family leave |
 | North Carolina | Not included | Compared | Entered | Entered | — |
 | North Dakota | Compared | Not included | Entered | Entered | — |
@@ -62,18 +62,18 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Oregon | Compared | Compared | Entered | Entered | Paid Leave Oregon, Oregon statewide transit tax, Oregon Workers' Benefit Fund assessment |
 | Pennsylvania | Entered | Entered | Entered | Entered | Pennsylvania unemployment insurance |
 | Puerto Rico | Compared | Compared | Entered | Entered | Puerto Rico special contribution, Puerto Rico disability insurance (SINOT) |
-| Rhode Island | Not included | Not included | Not included | Not included | — |
+| Rhode Island | Not included | Not included | Entered | Not included | — |
 | South Carolina | Compared | Compared | Entered | Entered | — |
 | South Dakota | None owed | None owed | Entered | Entered | South Dakota investment fee, South Dakota administrative fee |
 | Tennessee | None owed | None owed | Entered | Not included | — |
 | Texas | None owed | None owed | Entered | Not included | — |
 | U.S. Virgin Islands | Not included | Not included | Entered | Entered | — |
 | Utah | Not included | Not included | Entered | Entered | — |
-| Vermont | Not included | Not included | Not included | Not included | Vermont child care contribution |
+| Vermont | Not included | Not included | Entered | Not included | Vermont child care contribution |
 | Virginia | Compared | Compared | Entered | Not included | — |
 | Washington | None owed | None owed | Entered | Entered | Washington paid family and medical leave, WA Cares Fund, Washington workers' compensation |
-| West Virginia | Compared | Compared | Not included | Not included | — |
-| Wisconsin | Compared | Compared | Not included | Not included | — |
+| West Virginia | Compared | Compared | Entered | Not included | — |
+| Wisconsin | Compared | Compared | Entered | Not included | — |
 | Wyoming | None owed | None owed | Entered | Entered | — |
 
 ## Cities, counties and districts

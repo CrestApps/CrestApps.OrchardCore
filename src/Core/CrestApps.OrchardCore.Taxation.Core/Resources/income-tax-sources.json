@@ -693,6 +693,48 @@
     "url": "https://www.mass.gov/doc/massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2026/download"
   },
   {
+    "id": "us-ma-dua-contributions",
+    "agency": "Massachusetts Department of Unemployment Assistance",
+    "title": "Employer contributions to unemployment (web page)",
+    "edition": "2026 rates",
+    "url": "https://www.mass.gov/info-details/learn-about-employer-contributions-to-dua"
+  },
+  {
+    "id": "us-ma-dua-emac",
+    "agency": "Massachusetts Department of Unemployment Assistance",
+    "title": "Employer medical assistance contribution (web page)",
+    "edition": "read 2026-12-31",
+    "url": "https://www.mass.gov/info-details/employer-medical-assistance-contribution-emac"
+  },
+  {
+    "id": "us-ma-dua-guide",
+    "agency": "Massachusetts Department of Unemployment Assistance",
+    "title": "The Employer's Guide to Unemployment Insurance",
+    "edition": "January 2026",
+    "url": "https://www.mass.gov/doc/the-employers-guide-to-unemployment-insurance/download"
+  },
+  {
+    "id": "us-ma-dua-rates-2026",
+    "agency": "Massachusetts Department of Unemployment Assistance",
+    "title": "2026 UI and COVID-19 Recovery Assessment Rate Schedule",
+    "edition": "2026",
+    "url": "https://www.mass.gov/doc/ui-and-covid-recovery-assessment-rates/download"
+  },
+  {
+    "id": "us-ma-pfml-rates",
+    "agency": "Massachusetts Department of Family and Medical Leave",
+    "title": "Paid Family and Medical Leave employer contribution rates and calculator (web page)",
+    "edition": "October 1, 2026",
+    "url": "https://www.mass.gov/info-details/paid-family-and-medical-leave-employer-contribution-rates-and-calculator"
+  },
+  {
+    "id": "us-ma-pfml-rates-2027-25",
+    "agency": "Massachusetts Department of Family and Medical Leave",
+    "title": "2027 Rate Sheet for employers with 25 or more covered individuals",
+    "edition": "2027",
+    "url": "https://www.mass.gov/doc/2027-rate-sheet-for-employers-with-25-or-more-covered-individuals/download"
+  },
+  {
     "id": "us-md-famli-2027",
     "agency": "Maryland Department of Labor, FAMLI Division",
     "title": "Make contributions",

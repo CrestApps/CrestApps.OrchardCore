@@ -646,18 +646,18 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P4-5 Unemployment in the other states, DC, Puerto Rico and the US Virgin Islands** (size L; needs 01-P4-1, 01-P2-8)
   - Build: the same for the rest. Employee shares in New Jersey and Pennsylvania. This includes Washington, whose other programs are in 01-P4-3 and 01-P4-4.
   - Checks: all 53 wage bases against the comparison published by the Department of Labor and each state's notice; one state charged for a person who lives in one and works in another.
-  - Built. No figure could be read for Massachusetts, New Mexico, Rhode Island, Vermont, West Virginia and Wisconsin, and none for 2027 in the places the coverage page names. New Mexico's base and the others' are added by hand until then.
+  - Built. For New Mexico, Rhode Island, Vermont, West Virginia and Wisconsin, 2026 comes from the U.S. Department of Labor's July 2026 publication, without the state's own surcharges. Open: 2027 in the places the coverage page names.
 - **01-P4-2 Disability programs: California, Hawaii, New Jersey, New York, Puerto Rico, Rhode Island** (size L; needs 01-P2-9, 01-P4-5)
   - Checks: Hawaii and New York weekly limits; no wage cap where the law removed it; New Jersey's separate employee and employer bases.
   - Built for California, Hawaii, New Jersey, New York and Puerto Rico. Open: Rhode Island.
 - **01-P4-3 Paid leave: Colorado, Connecticut, Delaware, District of Columbia, Maine, Maryland, Massachusetts, Minnesota, Oregon, Washington** (size L; needs 01-P2-9, 01-P4-5)
   - Build: with size thresholds, private plans and the employer's choice to pay the employee's share (an employer contribution, not a wage). Maryland from 2027-01-01 and Virginia from 2028-04-01, each once its rate is published.
   - Checks: each size boundary; the wage base where the state follows Social Security's; W-2 box 14a labels for the states that require them.
-  - Built for Colorado, Connecticut, the District of Columbia, Maine, Maryland, Oregon and Washington. Open: Delaware, Massachusetts and Minnesota, whose figures couldn't be read in full, and Virginia, which starts in 2028.
+  - Built for Colorado, Connecticut, the District of Columbia, Maine, Maryland, Massachusetts, Oregon and Washington. Open: Delaware and Minnesota, whose figures couldn't be read in full, and Virginia, which starts in 2028.
 - **01-P4-4 Other statewide wage taxes** (size M; needs 01-P4-5)
   - Build: California training tax; Oregon statewide transit tax and workers' benefit fund; Washington long-term care and workers' compensation per hour; Vermont child care contribution; New Mexico quarterly fee; Massachusetts medical assistance contribution; the New York commuter transportation tax.
   - Checks: per hour amounts; a quarterly fee taken once; the commuter tax by quarterly payroll size and zone.
-  - Built, except the medical assistance contribution of Massachusetts and the health care contribution of Vermont.
+  - Built, except the health care contribution of Vermont. Massachusetts' medical assistance contribution, COVID-19 recovery assessment and training fund are for 2026.
 
 ### Phase 5: local income taxes
 

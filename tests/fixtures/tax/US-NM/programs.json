@@ -36,15 +36,33 @@
       "pages": 2,
       "effectiveFrom": "2025-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-dol-sigpros-2026-07",
+      "agency": "U.S. Department of Labor, Employment and Training Administration, Office of Unemployment Insurance",
+      "title": "Significant Provisions of State Unemployment Insurance Laws",
+      "edition": "July 2026",
+      "url": "https://oui.doleta.gov/unemploy/content/sigpros/2020-2029/July2026.pdf",
+      "sha256": "35f0b7356037fa24f6d9d73989ebb55fdfde84047a3d2eb8117d57f8e002b7f3",
+      "fetched": "2026-12-30",
+      "pages": 6,
+      "effectiveFrom": "2026-07-01",
+      "effectiveTo": null
     }
   ],
   "gaps": [
-    "Unemployment wage base and new employer rate for 2026 and 2027: www.dws.state.nm.us refuses automated requests (\"Request Rejected\"). Address to be read by a person: https://www.dws.state.nm.us/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated."
+    "Unemployment wage base and new employer rate for 2027: www.dws.state.nm.us refuses automated requests (\"Request Rejected\"). Address to be read by a person: https://www.dws.state.nm.us/Unemployment/Unemployment-for-a-Business/Unemployment-Insurance-Tax-Information/How-UI-Tax-Rates-Are-Calculated. The 2026 base comes from the U.S. Department of Labor; the state's own surcharges and assessments for 2026 were not read."
   ],
   "unemployment": {
     "agency": "New Mexico Department of Workforce Solutions",
     "years": {
-      "2026": null,
+      "2026": {
+        "wageBase": 34800,
+        "source": "us-dol-sigpros-2026-07",
+        "page": 4,
+        "newEmployerRate": null,
+        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. New employers pay the average rate of their industry. It does not show surcharges or assessments collected with the tax."
+      },
       "2027": null
     },
     "employeeShare": null,

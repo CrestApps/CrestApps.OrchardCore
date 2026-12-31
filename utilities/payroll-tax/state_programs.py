@@ -27,6 +27,9 @@ SURCHARGES = {
     ("DC", "ADMIN", "employer"): "rate",
     ("DE", "OPTECH", "employer"): "rate",
     ("HI", "E&T", "employer"): "rate",
+    ("MA", "COVID", "employer"): "assigned",
+    ("MA", "WTF", "employer"): "rate",
+    ("MA", "EMAC", "employer"): "own",
     ("ME", "CSSF", "employer"): "rate",
     ("ME", "UPAF", "employer"): "rate",
     ("MN", "ADDL", "employer"): "share",
@@ -40,6 +43,9 @@ SURCHARGES = {
     ("SD", "ADMFEE", "employer"): "own",
 }
 
+# The fewest employees a charge is owed with.
+SURCHARGE_MINIMUMS = {("MA", "EMAC"): 6}
+
 # The programs, by state and code: the category whose wages each is on and what each side's rule has besides its figures.
 #   "paid": the employer may pay the employee's part; "minimum": the fewest employees for the employer's part;
 #   "place": the tax goes by the place of work, in this jurisdiction; "assigned": a side whose rate is each employer's.
@@ -50,6 +56,7 @@ PROGRAMS = {
     ("CT", "PFML"): {"category": SOCIAL},
     ("DC", "UPL"): {"category": UNEMPLOYMENT},
     ("HI", "TDI"): {"category": SOCIAL, "assigned": ("employee",)},
+    ("MA", "PFML"): {"category": SOCIAL, "paid": True, "minimum": 25},
     ("MD", "FAMLI"): {"category": SOCIAL, "paid": True, "minimum": 15},
     ("ME", "PFML"): {"category": SOCIAL, "paid": True, "minimum": 15},
     ("NJ", "TDI"): {"category": SOCIAL, "assigned": ("employer",)},
@@ -76,6 +83,10 @@ TITLES = {
     ("DE", "OPTECH"): "Delaware operations and technology tax",
     ("OH", "TCSF"): "Ohio technology and customer service fee",
     ("HI", "E&T"): "Hawaii employment and training assessment",
+    ("MA", "COVID"): "Massachusetts COVID-19 recovery assessment",
+    ("MA", "WTF"): "Massachusetts workforce training fund",
+    ("MA", "EMAC"): "Massachusetts employer medical assistance contribution",
+    ("MA", "PFML"): "Massachusetts paid family and medical leave",
     ("ME", "CSSF"): "Maine competitive skills scholarship fund",
     ("ME", "UPAF"): "Maine unemployment program administrative fund",
     ("MN", "ADDL"): "Minnesota additional assessment",
@@ -218,7 +229,7 @@ def rules(state, year, item_id):
             if how == "share":
                 add(code, title, payer, UNEMPLOYMENT, source, charge.get("page"), ShareOfTaxCode=sui, ShareMultiplier=number(rate))
             elif how in ("assigned", "own"):
-                add(code, title, payer, UNEMPLOYMENT, source, charge.get("page"), PayerValue="Rate", NewPayerValue=percent(rate) if how == "assigned" else 0, WageBase=base)
+                add(code, title, payer, UNEMPLOYMENT, source, charge.get("page"), PayerValue="Rate", NewPayerValue=percent(rate) if how == "assigned" else 0, WageBase=base, MinimumEmployees=SURCHARGE_MINIMUMS.get((state, charge["code"])))
             else:
                 add(code, title, payer, UNEMPLOYMENT, source, charge.get("page"), Rate=percent(rate), WageBase=base)
 

@@ -28,6 +28,25 @@
       "name": "IncomeTaxRules",
       "Rules": [
         {
+          "ItemId": "43yyhqerx72e83jsbm8aaj3x3c",
+          "TaxCode": "US-VT-SUI",
+          "Name": "Vermont unemployment insurance",
+          "Jurisdiction": "US-VT",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 1,
+          "WageBase": 15400,
+          "SourceId": "us-dol-sigpros-2026-07",
+          "SourcePage": "5",
+          "Evidence": "Entered"
+        },
+        {
           "ItemId": "4j2b7n93ejtt56re4sh8b9ecyy",
           "TaxCode": "US-VT-CCC-EE",
           "Name": "Vermont child care contribution (employee)",
