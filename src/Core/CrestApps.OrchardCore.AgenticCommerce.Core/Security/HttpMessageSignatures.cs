@@ -247,24 +247,46 @@ public static class HttpMessageSignatures
             return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureInvalid, "The signature does not verify.", label, keyId, components);
         }
 
+        if (!TryReadTime(input.Parameters, "created", out var created) || !TryReadTime(input.Parameters, "expires", out var expires))
+        {
+            return HttpSignatureVerification.Fail(HttpSignatureErrorCodes.SignatureInvalid, "The created or expires parameter is not a time in Unix seconds.", label, keyId, components);
+        }
+
         return new HttpSignatureVerification
         {
             Succeeded = true,
             KeyId = keyId,
             Label = label,
             CoveredComponents = components,
-            Created = ReadTime(input.Parameters, "created"),
-            Expires = ReadTime(input.Parameters, "expires"),
+            Created = created,
+            Expires = expires,
             Nonce = input.Parameters.TryGetValue("nonce", out var nonce) ? nonce as string : null,
             SignatureBase = signatureBase,
         };
     }
 
-    // A signature parameter that is a time in Unix seconds (RFC 9421 created and expires).
-    private static DateTimeOffset? ReadTime(IReadOnlyDictionary<string, object> parameters, string name)
-        => parameters.TryGetValue(name, out var value) && value is not null && long.TryParse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
-            ? DateTimeOffset.FromUnixTimeSeconds(seconds)
-            : null;
+    // Reads a signature parameter that is a time in Unix seconds (RFC 9421 created and expires). One that wasn't sent is
+    // null; one that isn't a time, or is one no date can hold, can't be read, so it isn't taken for one that wasn't sent.
+    private static bool TryReadTime(IReadOnlyDictionary<string, object> parameters, string name, out DateTimeOffset? time)
+    {
+        time = null;
+
+        if (!parameters.TryGetValue(name, out var value))
+        {
+            return true;
+        }
+
+        if (!long.TryParse(Convert.ToString(value, CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
+            || seconds < DateTimeOffset.MinValue.ToUnixTimeSeconds()
+            || seconds > DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+        {
+            return false;
+        }
+
+        time = DateTimeOffset.FromUnixTimeSeconds(seconds);
+
+        return true;
+    }
 
     /// <summary>
     /// Returns the components a UCP request signature covers (UCP signatures specification): <c>@method</c>,

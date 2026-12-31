@@ -147,6 +147,57 @@ public sealed class HttpMessageSignaturesTests
         Assert.False(invalid.Succeeded);
     }
 
+    /// <summary>
+    /// Issue 1798: a time that isn't a date the store can hold threw once the signature had verified, so the request was
+    /// answered 500. A time that can't be read is refused rather than taken as one that wasn't sent.
+    /// </summary>
+    [Theory]
+    [InlineData("created=999999999999999")]
+    [InlineData("created=-999999999999999")]
+    [InlineData("expires=999999999999999")]
+    [InlineData("expires=-999999999999999")]
+    [InlineData("created=1618884473;expires=999999999999999")]
+    [InlineData("created=1618884473.5")]
+    [InlineData("created=soon")]
+    [InlineData("created")]
+    [InlineData("created=1618884473;expires=1618884773.5")]
+    public void Verify_ASignedTimeThatCantBeRead_IsInvalid(string times)
+    {
+        // Arrange
+        var message = CreateRequest();
+        var parameters = $"(\"@method\" \"@authority\" \"@path\");keyid=\"test-key-ecc-p256\";{times}";
+        using var key = TestKeyEccP256.CreateECDsa();
+        var signatureBase = HttpMessageSignatures.BuildSignatureBase(message, ["@method", "@authority", "@path"], parameters);
+        var signature = Convert.ToBase64String(key.SignData(Encoding.UTF8.GetBytes(signatureBase), HashAlgorithmName.SHA256));
+
+        // Act
+        var result = HttpMessageSignatures.Verify(message, "sig1=" + parameters, $"sig1=:{signature}:", _ => TestKeyEccP256);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(HttpSignatureErrorCodes.SignatureInvalid, result.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData(-62135596800)]
+    [InlineData(0)]
+    [InlineData(253402300799)]
+    public void Verify_TheFirstAndLastTimesADateCanHold_AreRead(long seconds)
+    {
+        // Arrange
+        var message = CreateRequest();
+        using var key = TestKeyEccP256.CreateECDsa();
+        var signed = HttpMessageSignatures.Sign(message, ["@method", "@authority", "@path"], "test-key-ecc-p256", key, created: seconds, expires: seconds);
+
+        // Act
+        var result = HttpMessageSignatures.Verify(message, signed.SignatureInput, signed.Signature, _ => TestKeyEccP256);
+
+        // Assert
+        Assert.True(result.Succeeded, result.ErrorMessage);
+        Assert.Equal(seconds, result.Created?.ToUnixTimeSeconds());
+        Assert.Equal(seconds, result.Expires?.ToUnixTimeSeconds());
+    }
+
     [Fact]
     public void BuildSignatureBase_DerivedComponents_FollowRfc9421()
     {
