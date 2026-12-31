@@ -260,6 +260,70 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
         Assert.Equal(shipment.ItemId, request.ShipmentId);
     }
 
+    /// <summary>
+    /// Staff ship the reserved shipment by hand while the partner takes the order. The request is sent, and the shipment keeps what
+    /// staff entered.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_WhenTheShipmentChangesWhileThePartnerAccepts_KeepsTheChangeAndTheOutcome()
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _provider.OnSubmit = async _ =>
+        {
+            var reserved = Assert.Single(await _harness.LoadShipmentsAsync());
+
+            reserved.Status = ShipmentStatus.Shipped;
+            reserved.Carrier = "UPS";
+            reserved.TrackingNumber = "1Z999";
+            await _harness.SaveShipmentAsync(reserved);
+
+            return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
+        };
+
+        // Act
+        await _harness.SendAsync(Partner);
+
+        // Assert
+        var request = Assert.Single(await _harness.LoadRequestsAsync());
+        var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1", shipment.ItemId), (request.Status, request.ExternalOrderId, request.ShipmentId));
+        Assert.Equal((ShipmentStatus.Shipped, "UPS", "1Z999"), (shipment.Status, shipment.Carrier, shipment.TrackingNumber));
+        Assert.Equal("Sent to Fake, order partner-1", shipment.Note);
+    }
+
+    /// <summary>
+    /// Staff remove the reserved shipment while the partner takes the order. The partner has the order, so the request says so, with
+    /// the partner's number for it.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_WhenTheShipmentIsRemovedWhileThePartnerAccepts_KeepsTheOutcome()
+    {
+        // Arrange
+        await _harness.RecordAsync();
+        _provider.OnSubmit = async _ =>
+        {
+            await using var session = _harness.Store.CreateSession();
+            var store = new ShipmentStore(session);
+            var reserved = Assert.Single(await store.ListByOrderAsync(_harness.Order.ItemId, TestContext.Current.CancellationToken));
+
+            await store.DeleteAsync(reserved, TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+            return FulfillmentSubmitResult.Sent("partner-1", "Accepted.");
+        };
+
+        // Act
+        await _harness.SendAsync(Partner);
+
+        // Assert
+        var request = Assert.Single(await _harness.LoadRequestsAsync());
+
+        Assert.Equal((FulfillmentRequestStatus.Sent, "partner-1"), (request.Status, request.ExternalOrderId));
+        Assert.Empty(await _harness.LoadShipmentsAsync());
+    }
+
     [Fact]
     public async Task SendAsync_PartnerFailsUnexpectedly_KeepsTheShipmentAndSendingAgainReusesIt()
     {

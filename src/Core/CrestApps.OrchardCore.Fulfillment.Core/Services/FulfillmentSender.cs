@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Fulfillment.Core.Services;
 /// a pending Shipping shipment, saved together with the request's <see cref="FulfillmentRequestStatus.Sending"/> status
 /// before the partner is called; any outcome that is not clear goes to a person, and the shipment stays reserved.
 /// </summary>
-public sealed class FulfillmentSender
+public sealed partial class FulfillmentSender
 {
     /// <summary>
     /// The most times a request the partner asked to wait on is tried before a person is asked.
@@ -611,13 +611,8 @@ public sealed class FulfillmentSender
             case FulfillmentSubmitStatus.Sent:
                 request.ExternalOrderId = result.ExternalOrderId;
                 request.SentUtc = _clock.UtcNow;
-                shipment.Note = string.IsNullOrEmpty(result.ExternalOrderId)
-                    ? $"Sent to {provider.DisplayName.Value}"
-                    : $"Sent to {provider.DisplayName.Value}, order {result.ExternalOrderId}";
-                shipment.ModifiedUtc = _clock.UtcNow;
-                await _shipmentStore.UpdateAsync(shipment, token);
 
-                return await SettleAsync(request, FulfillmentRequestStatus.Sent, FulfillmentReasons.Sent, result.Message, [result.ExternalOrderId ?? string.Empty], token);
+                return await NoteSentAsync(await SettleAsync(request, FulfillmentRequestStatus.Sent, FulfillmentReasons.Sent, result.Message, [result.ExternalOrderId ?? string.Empty], token), shipment, provider);
 
             case FulfillmentSubmitStatus.NothingToSend:
                 return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NothingToSend, FulfillmentReasons.PartnerNothingToSend, result.Message, [], token), shipment);
@@ -639,40 +634,6 @@ public sealed class FulfillmentSender
                 // Unclear: the units stay reserved, so nobody ships them by hand until a person decides.
                 return await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Unclear, result.Message, [], token);
         }
-    }
-
-    // Frees the units of a settled request the partner certainly has no order for. Its outcome is saved first, so a shipment that
-    // changes at this moment doesn't take it along.
-    private async Task<FulfillmentRequest> ReleaseAsync(FulfillmentRequest settled, Shipment shipment)
-    {
-        try
-        {
-            if (settled is null)
-            {
-                return null;
-            }
-
-            var released = await _shipments.DeleteAsync(shipment, withLabel: false, CancellationToken.None);
-
-            if (released.Succeeded)
-            {
-                settled.ShipmentId = null;
-                await _store.UpdateAsync(settled, CancellationToken.None);
-                await _store.CommitAsync(CancellationToken.None);
-            }
-            else if (_logger.IsEnabled(LogLevel.Warning))
-            {
-                // Shipped by hand, or given a label that was paid for: it stays, and so does the link to it.
-                _logger.LogWarning("The shipment '{ShipmentId}' of order '{OrderNumber}' could not be released: {Error}.", shipment.ItemId, settled.OrderNumber, released.Error);
-            }
-        }
-        catch (ConcurrencyException)
-        {
-            _sessionUnusable = true;
-            settled.ShipmentId = shipment.ItemId;
-        }
-
-        return settled;
     }
 
     private async Task<FulfillmentSendResult> SettledAsync(FulfillmentRequest request, FulfillmentRequestStatus status, string reason, string message, IReadOnlyList<string> arguments, CancellationToken cancellationToken)

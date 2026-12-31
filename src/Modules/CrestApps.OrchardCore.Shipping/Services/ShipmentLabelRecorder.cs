@@ -126,7 +126,6 @@ public sealed class ShipmentLabelRecorder
 
         var waiting = shipment.Status == ShipmentStatus.Pending;
 
-
         // Only web links are shown, to staff and to the buyer.
         shipment.LabelUrl = ShipmentLabels.GetWebLink(label.LabelUrl);
         shipment.LabelCost = label.Amount;
