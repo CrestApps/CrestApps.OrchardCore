@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Core.Recipes;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -154,20 +155,13 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
             return node;
         }
 
-        // Corrected slips and typed amounts are people's too, and the notes name them. A list with some of them left out isn't
-        // written at all: importing it over the same filing would delete the ones left out.
+        // Corrected slips and typed amounts are people's too, and the notes name them. The filing says that it is partial, so
+        // importing it over the same one keeps what was left out.
         node.Remove(nameof(PayrollFiling.People));
         node.Remove(nameof(PayrollFiling.Notes));
-
-        if ((filing.Schedules ?? []).Any(schedule => !string.IsNullOrEmpty(schedule.ProfileId) || !string.IsNullOrEmpty(schedule.StaffMemberId) || !string.IsNullOrEmpty(schedule.Subject)))
-        {
-            node.Remove(nameof(PayrollFiling.Schedules));
-        }
-
-        if ((filing.Corrections ?? []).Any(correction => !string.IsNullOrEmpty(correction.ProfileId)))
-        {
-            node.Remove(nameof(PayrollFiling.Corrections));
-        }
+        node[nameof(PayrollFiling.Schedules)] = JsonSerializer.SerializeToNode((filing.Schedules ?? []).Where(schedule => !PayrollFilingHandler.IsOfOnePerson(schedule)), _options);
+        node[nameof(PayrollFiling.Corrections)] = JsonSerializer.SerializeToNode((filing.Corrections ?? []).Where(correction => !PayrollFilingHandler.IsOfOnePerson(correction)), _options);
+        node[PayrollFilingHandler.PartialMember] = true;
 
         return node;
     }
@@ -360,7 +354,8 @@ internal sealed class PayrollFilingsRecipeStepSchema : IRecipeStep
                                     .AdditionalProperties(true)))))),
                             ("FiledOn", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The day it was filed.")),
                             ("Reference", Text("The agency's confirmation number.")),
-                            ("AmendsId", Text("The filing this one corrects.")))
+                            ("AmendsId", Text("The filing this one corrects.")),
+                            (PayrollFilingHandler.PartialMember, new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("True when what is about one person was left out of Schedules and Corrections: an update keeps those the filing has.")))
                         .Required("EmployerId", "Form", "Year")
                         .AdditionalProperties(true))))
             .Required("name", PayrollFilingsRecipeStep.EntriesName)

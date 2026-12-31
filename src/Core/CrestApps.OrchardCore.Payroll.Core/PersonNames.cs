@@ -5,18 +5,32 @@ namespace CrestApps.OrchardCore.Payroll.Core;
 /// </summary>
 public static class PersonNames
 {
-    private static readonly HashSet<string> _suffixes = new(["Jr", "Sr", "II", "III", "IV", "2nd", "3rd", "4th"], StringComparer.OrdinalIgnoreCase);
+    // The files take letters alone, so a number is written as a numeral.
+    private static readonly Dictionary<string, string> _suffixes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Jr"] = "Jr",
+        ["Sr"] = "Sr",
+        ["II"] = "II",
+        ["III"] = "III",
+        ["IV"] = "IV",
+        ["2nd"] = "II",
+        ["3rd"] = "III",
+        ["4th"] = "IV",
+    };
 
     // They follow a name and are no part of it.
     private static readonly HashSet<string> _titles = new(["Esq", "PhD", "MD"], StringComparer.OrdinalIgnoreCase);
+
+    // Before one of these family names, Van is the common Vietnamese middle name and no part of the surname.
+    private static readonly HashSet<string> _vietnamese = new(["Bui", "Cao", "Chau", "Dang", "Dao", "Dinh", "Do", "Doan", "Duong", "Ha", "Ho", "Hoang", "Huynh", "Lam", "Le", "Luong", "Luu", "Ly", "Mai", "Ngo", "Nguyen", "Pham", "Phan", "Quach", "Ta", "Thai", "Tran", "Trinh", "Truong", "Vo", "Vu"], StringComparer.OrdinalIgnoreCase);
 
     // What a surname can start with, such as in de la Cruz, van den Berg or St. James.
     private static readonly HashSet<string> _particles = new(["af", "al", "bin", "da", "das", "de", "del", "della", "den", "der", "di", "dos", "du", "el", "ibn", "la", "las", "los", "st", "ten", "ter", "van", "vander", "von", "zu", "zur"], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Splits a name: the first word, the surname (the last word with the particles before it, such as de la Cruz) and
-    /// what is between. A suffix such as Jr. is none of them, and a title such as PhD is left out. "Van" alone with a
-    /// capital is a middle name, as in Hung Van Nguyen: a surname such as van Dyke has it in lower case.
+    /// what is between. A suffix such as Jr. is none of them, and a title such as PhD is left out. Van is a
+    /// middle name before a Vietnamese family name, as in Hung Van Nguyen, and part of the surname before another one.
     /// </summary>
     /// <param name="name">The full name.</param>
     /// <returns>The first, middle and last names and the suffix, without its period; one word alone is the last name.</returns>
@@ -26,9 +40,9 @@ public static class PersonNames
         string suffix = null;
 
         // Someone needs two names besides a suffix: with fewer the word is a name.
-        while (words.Count > 2 && words[^1].Replace(".", string.Empty, StringComparison.Ordinal).TrimEnd(',') is { } word && (_suffixes.Contains(word) || _titles.Contains(word)))
+        while (words.Count > 2 && words[^1].Replace(".", string.Empty, StringComparison.Ordinal).TrimEnd(',') is { } word && (_suffixes.ContainsKey(word) || _titles.Contains(word)))
         {
-            suffix = _suffixes.Contains(word) ? word : suffix;
+            suffix = _suffixes.GetValueOrDefault(word, suffix);
             words.RemoveAt(words.Count - 1);
             words[^1] = words[^1].TrimEnd(',');
         }
@@ -45,7 +59,7 @@ public static class PersonNames
             last--;
         }
 
-        if (last == words.Count - 2 && words[last] is "Van" or "VAN")
+        if (last == words.Count - 2 && string.Equals(words[last], "van", StringComparison.OrdinalIgnoreCase) && _vietnamese.Contains(words[^1]))
         {
             last++;
         }

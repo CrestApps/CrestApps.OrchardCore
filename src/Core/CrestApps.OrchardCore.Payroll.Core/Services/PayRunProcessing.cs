@@ -617,6 +617,7 @@ public sealed partial class DefaultPayRunService
                 Regular = run.IsRegular,
                 IncludeSourceInputs = false,
                 Lines = [.. draft.Lines.Where(line => line.Type != PayLineType.Tax)],
+                SalariedHours = SalariedHours.On(draft),
                 SupplementalMethod = run.SupplementalMethod,
             }, cancellationToken);
 
@@ -717,6 +718,9 @@ public sealed partial class DefaultPayRunService
             QualifiedOvertime = -line.QualifiedOvertime,
             PayItemId = line.PayItemId,
             Allocation = line.Allocation,
+
+            // What tells that its hours are leave paid out, so they are left out of the same sums.
+            Sources = [.. (line.Sources ?? []).Where(source => source.SourceKind == PayrollConstants.TimeOffPayoutSourceKind)],
         };
 
     private async Task<IList<string>> AddressLinesAsync(CrestApps.OrchardCore.Addresses.Models.Address address)

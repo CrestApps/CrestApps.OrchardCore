@@ -144,21 +144,51 @@ public sealed class PayrollTaxPlacesTests
         }).Hours);
         Assert.Equal(0m, Request(context => context.Lines.Add(Hours(80, null, "PTO"))).Hours);
 
+        // A bonus is for no hours of its own; a commission is for work, whose hours are missing until they are entered.
+        static PayStatementLine Amount(string code, decimal? hours = null)
+            => new() { Type = PayLineType.Earning, PayCodeId = code, Amount = 500, Hours = hours };
+
+        Assert.Equal(0m, Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("BONUS")])).Hours);
+        Assert.Null(Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("COMM")])).Hours);
+        Assert.Equal(0m, Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("COMM"), Amount("REG", 0)])).Hours);
+
         // Work paid with no hours: they are missing.
         Assert.Null(Request(context => context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "REG", Amount = 500 })).Hours);
     }
 
+    [Fact]
+    public void LeavePaidOut_DoesntChangeThePartOfTheSalaryEarnedElsewhere()
+    {
+        // 2,000.00 for 80 hours, 20 of them in Alabama, and 40 hours of leave paid out at the same rate: 500.00 is Alabama's.
+        var payout = Hours(40, null, "PTO");
+
+        payout.Amount = 1000;
+        payout.Sources = [new PayInputReference(PayrollConstants.TimeOffPayoutSourceKind, "1")];
+
+        var request = Request(context =>
+        {
+            context.Lines.AddRange([Salary(), payout]);
+            context.Inputs = [new PayInput { PayCodeId = "REG", Hours = 20, Allocation = new PayInputAllocation { SiteTeamId = "mobile" } }];
+        });
+        var alabama = Assert.Single(request.Places, place => place.Jurisdictions[^1] == "US-AL");
+
+        Assert.Equal((500m, 20m, 80m), (Math.Round(3000 * alabama.Share, 2), alabama.Hours, request.Hours));
+    }
+
     [Theory]
-    [InlineData(true, 80)]
-    [InlineData(false, null)]
-    public void ASalaryAmountEnteredOnARun_HasTheContractsHoursOnlyWhereTheRunPaysSalaries(bool paysSalaries, int? hours)
+    [InlineData(true, true, 80)]
+    [InlineData(false, true, null)]
+    [InlineData(true, false, 80)]
+    [InlineData(false, false, null)]
+    public void ASalaryAmount_HasTheContractsHoursOnlyWhereTheRunPaysSalaries(bool paysSalaries, bool entered, int? hours)
         => Assert.Equal(hours, Request(context =>
         {
-            var entered = Salary();
+            // One worked out from a net amount has no source.
+            var salary = Salary();
 
-            entered.Sources = [new PayInputReference("PayRun", "1")];
+            salary.Sources = entered ? [new PayInputReference("PayRun", "1")] : [];
             context.IncludeSalary = paysSalaries;
-            context.Lines.Add(entered);
+            context.Lines.Add(salary);
         }).Hours);
 
     [Fact]
@@ -271,6 +301,8 @@ public sealed class PayrollTaxPlacesTests
         new PayCode { ItemId = "OT", Code = "OT", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Overtime, Multiplier = 1.5m },
         new PayCode { ItemId = "PTO", Code = "PTO", Class = PayCodeClass.Earning, Kind = PayCodeKinds.PaidTimeOff },
         new PayCode { ItemId = "SHIFT", Code = "SHIFT", Class = PayCodeClass.Earning, Kind = PayCodeKinds.ShiftDifferential, PremiumPerHour = 2 },
+        new PayCode { ItemId = "BONUS", Code = "BONUS", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Bonus },
+        new PayCode { ItemId = "COMM", Code = "COMM", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Commission },
         new PayCode { ItemId = "SAL", Code = "SAL", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Salary },
     }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
 

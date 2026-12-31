@@ -107,19 +107,22 @@ internal static class SalariedHours
     }
 
     /// <summary>
-    /// Gets whether the pay has the salary of its period. An amount entered with a salary code on a run that pays no
-    /// salaries, such as a missed part of one, is for no more hours.
+    /// Gets whether the pay has the salary of its period. An amount with a salary code on a run that pays no salaries,
+    /// entered or grossed up, such as a missed part of one, is for no more hours.
     /// </summary>
     /// <param name="context">The calculation, with its earnings.</param>
     /// <returns>Whether it has.</returns>
     public static bool IsSalaried(PayCalculationContext context)
         => context.SalariedHours is not null
-            || context.Lines.Any(line => line.Type == PayLineType.Earning && line.Amount > 0 && string.IsNullOrEmpty(line.RetroFor)
-                && (context.IncludeSalary || line.Sources is not { Count: > 0 })
-                && context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Salary);
+            || (context.IncludeSalary && context.Lines.Any(line => line.Type == PayLineType.Earning && line.Amount > 0 && string.IsNullOrEmpty(line.RetroFor)
+                && context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Salary));
 
-    // Leave paid out instead of taken: its hours are what it pays for, not time.
-    private static bool IsPaidOut(PayStatementLine line)
+    /// <summary>
+    /// Gets whether a line pays leave out instead of taking it: its hours are what it pays for, not time.
+    /// </summary>
+    /// <param name="line">The line.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool IsPaidOut(PayStatementLine line)
         => (line.Sources ?? []).Any(source => source.SourceKind == PayrollConstants.TimeOffPayoutSourceKind);
 
     // The salary pays them, so they have no line.

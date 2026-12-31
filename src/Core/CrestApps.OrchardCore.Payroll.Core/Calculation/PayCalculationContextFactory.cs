@@ -42,6 +42,12 @@ public sealed class PayCalculationRequest
     /// </summary>
     public IReadOnlyList<PaySiteHours> SalariedHours { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the run that worked out <see cref="Lines"/> paid salaries, so a salary among
+    /// them is the period's.
+    /// </summary>
+    public bool PaidSalaries { get; set; }
+
     /// <summary>Gets or sets a value indicating whether inputs a run or an export already took are read again.</summary>
     public bool IncludeConsumedInputs { get; set; }
 
@@ -149,7 +155,7 @@ public sealed class PayCalculationContextFactory
             Inputs = inputs,
             Items = request.Regular ? [.. await _items.ListByProfileAsync(profile.ItemId, cancellationToken)] : [],
             IncludePayItems = request.Regular,
-            IncludeSalary = request.Regular,
+            IncludeSalary = request.Regular || request.PaidSalaries,
             Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
             History = history,
             SalaryPeriods = schedule?.ExtraPayPeriod == ExtraPayPeriodRule.DivideByPayDates ? PayDatesIn(schedule, request.PayDate.Year) : null,

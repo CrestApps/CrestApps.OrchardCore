@@ -232,6 +232,9 @@ public sealed class StateWageFileTests
 
         may.SalariedHours = 80;
 
+        // Leave paid out has no hours for the state.
+        may.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, Hours = 40, Amount = 1000, Sources = [new PayInputReference(PayrollConstants.TimeOffPayoutSourceKind, "1")] });
+
         foreach (var file in new[] { "US-WA", "US-WA-PFML" })
         {
             var person = StateWageSums.Of(StateWageFileLayout.Find(file), [april, may], new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2);

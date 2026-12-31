@@ -445,8 +445,8 @@ public sealed class PayrollFilingsTests
         foreach (var exported in new[] { W2(await ExportAsync(revealer, sensitive: false)), W2(await ExportAsync(exporter, sensitive: true)) })
         {
             Assert.DoesNotContain("Lee Park", exported.ToJsonString(), StringComparison.Ordinal);
-            Assert.False(exported.ContainsKey("Schedules"));
-            Assert.False(exported.ContainsKey("Corrections"));
+            Assert.Equal("W3c", Assert.Single(exported["Schedules"]!.AsArray())!["Name"]!.GetValue<string>());
+            Assert.Equal("2", Assert.Single(exported["Corrections"]!.AsArray())!["Box"]!.GetValue<string>());
         }
 
         var full = W2(await ExportAsync(revealer, sensitive: true));
@@ -467,6 +467,27 @@ public sealed class PayrollFilingsTests
             var kept = (await harness.RunAsync(async services => await services.GetRequiredService<IPayrollFilingManager>().ListByEmployersAsync([setup.EmployerId]), commit: false)).Single(filing => filing.Form == UnitedStatesTaxForms.FormW2);
 
             Assert.Equal((2, 2, "hash"), (kept.Schedules.Count, kept.Corrections.Count, Assert.Single(kept.People).TaxIdHash));
+        }
+
+        // Once it is filed, an import that changes it is refused, and the same one again isn't.
+        full["Status"] = "Filed";
+
+        var changed = full.DeepClone().AsObject();
+
+        changed["Boxes"]!["1"] = 1;
+
+        foreach (var (import, refused) in new[] { (full, false), (changed, true), (full, false) })
+        {
+            await harness.RunAsync(async services =>
+            {
+                var manager = services.GetRequiredService<IPayrollFilingManager>();
+                var filing = (await manager.ListByEmployersAsync([setup.EmployerId])).Single(filing => filing.Form == UnitedStatesTaxForms.FormW2);
+
+                await manager.UpdateAsync(filing, import);
+
+                Assert.Equal((!refused, PayrollFilingStatus.Filed), ((await manager.ValidateAsync(filing)).Succeeded, filing.Status));
+                Assert.NotEqual(1m, filing.Boxes["1"]);
+            });
         }
     }
 

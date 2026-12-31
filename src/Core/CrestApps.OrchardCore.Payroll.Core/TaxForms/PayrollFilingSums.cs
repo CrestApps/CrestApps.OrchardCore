@@ -101,7 +101,7 @@ public static class PayrollFilingSums
 
     /// <summary>
     /// Gets the hours of the earnings, each once, and those a salary paid for: an overtime premium has none, and pay for an
-    /// earlier period repeats them.
+    /// earlier period repeats them. Leave paid out instead of taken is no hours, such as for Washington (WAC 192-310-040).
     /// </summary>
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes, by id.</param>
@@ -119,7 +119,7 @@ public static class PayrollFilingSums
 
         return lines.Count == 0 && all.TrueForAll(statement => statement.SalariedHours is null)
             ? null
-            : lines.Sum(line => line.Hours.Value) + all.Sum(statement => statement.SalariedHours ?? 0);
+            : lines.Where(line => !SalariedHours.IsPaidOut(line)).Sum(line => line.Hours.Value) + all.Sum(statement => statement.SalariedHours ?? 0);
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ public static class PayrollFilingSums
         ArgumentNullException.ThrowIfNull(codes);
 
         return statements.Sum(statement => (statement.SalariedHoursWorked ?? 0) + statement.Lines
-            .Where(line => line.Type == PayLineType.Earning && line.Hours is not null && string.IsNullOrEmpty(line.RetroFor)
+            .Where(line => line.Type == PayLineType.Earning && line.Hours is not null && string.IsNullOrEmpty(line.RetroFor) && !SalariedHours.IsPaidOut(line)
                 && (codes.GetValueOrDefault(line.PayCodeId ?? string.Empty) is not { } code || code.GetPayrollSettings().CountsAsHoursWorked))
             .Sum(line => line.Hours.Value));
     }
