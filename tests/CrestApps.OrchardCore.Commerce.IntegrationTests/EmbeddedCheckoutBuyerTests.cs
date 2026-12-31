@@ -174,6 +174,33 @@ public sealed partial class EmbeddedCheckoutBuyerTests
     }
 
     /// <summary>
+    /// The agent checkout notes which store checkout a frame gave to a guest. Without the note, the second of two loads in the
+    /// same moment is refused, and a browser that dropped the first one's answer can't open the checkout anymore.
+    /// </summary>
+    [Fact]
+    public async Task AGuestsFirstLoadOfTheFrame_IsNotedOnTheAgentCheckout()
+    {
+        // Arrange
+        var link = await CreateCheckoutAsync();
+
+        using var guest = await _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var page = await guest.GetStringAsync(link, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Matches(ConfigPattern(), page);
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
+
+            Assert.False(string.IsNullOrEmpty(checkout.CheckoutSessionId));
+            Assert.Equal(checkout.CheckoutSessionId, checkout.FramedCheckoutSessionId);
+        });
+    }
+
+    /// <summary>
     /// A buyer can load the frame again while the agent's call holds the checkout: it is theirs, so it opens at once, and
     /// the load holds nothing afterwards.
     /// </summary>
