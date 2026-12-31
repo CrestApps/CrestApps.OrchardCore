@@ -150,4 +150,6 @@ When your site doesn't let users reset their password, doesn't let them sign in 
 1. Make sure the password, external logins and passkeys all belong to the account's owner. Whoever set or added them can sign in once you resume them, and setting a new password removes only the old password. If you aren't sure, leave them paused.
 2. Select **Resume sign-ins**, then **Resume**.
 
+A new password that the person sets from the email removes the external logins and passkeys the account had, because they may not have been theirs. The page after the reset says which ones were removed. The person can link their own external login again when they next log in with it, or later from their account, and add a passkey from their security settings.
+
 You need permission to edit the user, and you can't do this for your own account.

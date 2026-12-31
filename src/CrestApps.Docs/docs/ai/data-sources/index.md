@@ -221,7 +221,7 @@ For manual recovery or one-off reprocessing of a single mapping, use the **Sync 
 
 ### Restricted content stays out
 
-A knowledge base answers anyone allowed to query its profiles, without the source's own access checks, so `DataSourceIndexingService` copies only documents everyone may read. Before indexing a source document, in a full sync and in a targeted one, it asks every `IIndexedDocumentVisibility` (`CrestApps.OrchardCore.Indexing`, registered with `AddIndexedDocumentVisibility<T>()`) whether the record is for everyone; one that isn't is skipped and its chunks are deleted, so a record restricted after it was indexed leaves at its next sync. Content Access Control registers one for content items: an item restricted to roles that leave out `Anonymous` isn't for everyone. The check uses the reference id, so for a content index keep the key field as the content item id.
+A knowledge base answers anyone allowed to query its profiles, without the source's own access checks, so `DataSourceIndexingService` copies only documents everyone may read. Before indexing a source document, in a full sync and in a targeted one, it asks every `IIndexedDocumentVisibility` (`CrestApps.OrchardCore.Indexing`, registered with `AddIndexedDocumentVisibility<T>()`) whether the record is for everyone; one that isn't is skipped and its chunks are deleted, so a record restricted after it was indexed leaves at its next sync. Content Access Control registers one for content items: an item restricted to roles that leave out `Anonymous` isn't for everyone, and neither is a published item of a restricted type until its roles are indexed. The check uses the reference id, so for a content index keep the key field as the content item id.
 
 ### Deletion cleanup
 

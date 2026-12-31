@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,8 +18,8 @@ internal static class RedactorProviderFactory
     public static IRedactorProvider Create()
     {
         return new ServiceCollection()
-            .AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet))
+            .AddLogRedaction()
             .BuildServiceProvider()
-            .GetRequiredService<IRedactorProvider>();
+            .GetRequiredKeyedService<IRedactorProvider>(LogDataClassifications.RedactorProviderKey);
     }
 }

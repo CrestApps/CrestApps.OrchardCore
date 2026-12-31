@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
 
@@ -13,9 +15,10 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// every first proof does (<see cref="EmailOwnershipProof"/>), removing the external logins and passkeys nobody proved
 /// are the owner's, so whoever registered with the address can't sign back in through them once the hold ends. This is
 /// how an account a code can no longer sign in to, such as one that gained a protected role, gets its owner back in
-/// (review 4, Medium 4). Where a normal visit to the login page doesn't show the password form, because local sign-in is off
-/// or the page goes to the site's only external provider by itself, the owner is sent to an administrator instead
-/// (<see cref="PasswordResetPage"/>). So is the owner of an account whose only second factor is a passkey
+/// (review 4, Medium 4). The page Orchard Core shows after the reset says only that the password was reset, so a notice on
+/// it names what was removed (#1800). Where a normal visit to the login page doesn't show the password form, because local
+/// sign-in is off or the page goes to the site's only external provider by itself, the owner is sent to an administrator
+/// instead (<see cref="PasswordResetPage"/>). So is the owner of an account whose only second factor is a passkey
 /// (<see cref="PasskeySecondFactor"/>): the account keeps it, and the hold stays until an administrator ends it.
 /// <para>
 /// Only a reset from that link counts. Orchard Core's admin <b>Edit Password</b> page raises
@@ -36,17 +39,24 @@ public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEven
     private readonly EmailOwnershipProof _proof;
     private readonly PasskeySecondFactor _passkeySecondFactor;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly INotifier _notifier;
     private readonly ILogger _logger;
+
+    internal readonly IHtmlLocalizer H;
 
     public EmailOwnershipPasswordResetEvents(
         EmailOwnershipProof proof,
         PasskeySecondFactor passkeySecondFactor,
         IHttpContextAccessor httpContextAccessor,
+        INotifier notifier,
+        IHtmlLocalizer<EmailOwnershipPasswordResetEvents> htmlLocalizer,
         ILogger<EmailOwnershipPasswordResetEvents> logger)
     {
         _proof = proof;
         _passkeySecondFactor = passkeySecondFactor;
         _httpContextAccessor = httpContextAccessor;
+        _notifier = notifier;
+        H = htmlLocalizer;
         _logger = logger;
     }
 
@@ -86,11 +96,33 @@ public sealed class EmailOwnershipPasswordResetEvents : PasswordRecoveryFormEven
             return;
         }
 
+        // The proof keeps the new password and removes every external login and passkey, so what goes is what is there now.
+        var providers = EmailOwnershipProof.LoginProviderNames(account);
+        var hasPasskeys = UserCredentialsProof.HasPasskeys(account);
         var result = await _proof.RecordAsync(account, passwordShown: true, shownLogin: null, _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
 
         if (result == EmailProofResult.Failed)
         {
             _logger.LogWarning("The password of an account whose credentials were held was reset, but the proof of its email address could not be saved, so the hold stays.");
+
+            return;
+        }
+
+        if (result != EmailProofResult.CredentialsRemoved)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(providers))
+        {
+            await _notifier.InformationAsync(H["Resetting the password removed this account's external logins ({0}), because they may not have been yours. You can link one again when you next log in with it, or later from your account's external logins.", providers]);
+        }
+
+        if (hasPasskeys)
+        {
+            await _notifier.InformationAsync(string.IsNullOrEmpty(providers)
+                ? H["Resetting the password removed this account's passkeys, because they may not have been yours. Once you've logged in, you can add a passkey again from your account's security settings."]
+                : H["This account's passkeys were removed too. You can add a passkey again from your account's security settings."]);
         }
     }
 }

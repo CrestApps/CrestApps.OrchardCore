@@ -17,7 +17,12 @@ public static class AIRecipeEndpoints
     /// <param name="entry">The connection or deployment, as the recipe filled it in.</param>
     /// <param name="policy">The endpoint policy.</param>
     /// <param name="includeUrls">Whether properties whose name ends with <c>Url</c> are addresses too.</param>
-    public static string FindRefused(object entry, IAIEndpointPolicy policy, bool includeUrls = false)
+    /// <param name="webSocketName">
+    /// The property that may also hold a <c>wss://</c> or <c>ws://</c> address, for a provider that is called over a
+    /// WebSocket, or <see langword="null"/>. The policy checks it as the <c>https://</c> or <c>http://</c> address of the
+    /// same host.
+    /// </param>
+    public static string FindRefused(object entry, IAIEndpointPolicy policy, bool includeUrls = false, string webSocketName = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
 
@@ -26,7 +31,7 @@ public static class AIRecipeEndpoints
             return null;
         }
 
-        return Endpoints(JsonSerializer.SerializeToNode(entry, entry.GetType()), includeUrls).FirstOrDefault(url => !policy.IsAllowed(url));
+        return FirstRefused(JsonSerializer.SerializeToNode(entry, entry.GetType()), policy, includeUrls, webSocketName);
     }
 
     /// <summary>
@@ -37,18 +42,56 @@ public static class AIRecipeEndpoints
     /// <param name="token">The recipe's JSON for the entry.</param>
     /// <param name="policy">The endpoint policy.</param>
     /// <param name="includeUrls">Whether properties whose name ends with <c>Url</c> are addresses too.</param>
-    public static string FindRefusedInRecipe(JsonObject token, IAIEndpointPolicy policy, bool includeUrls = false)
+    /// <param name="webSocketName">
+    /// The property that may also hold a <c>wss://</c> or <c>ws://</c> address, for a provider that is called over a
+    /// WebSocket, or <see langword="null"/>. The policy checks it as the <c>https://</c> or <c>http://</c> address of the
+    /// same host.
+    /// </param>
+    public static string FindRefusedInRecipe(JsonObject token, IAIEndpointPolicy policy, bool includeUrls = false, string webSocketName = null)
     {
         ArgumentNullException.ThrowIfNull(policy);
 
-        return token is null ? null : Endpoints(token, includeUrls).FirstOrDefault(url => !policy.IsAllowed(url));
+        return token is null ? null : FirstRefused(token, policy, includeUrls, webSocketName);
+    }
+
+    private static string FirstRefused(JsonNode node, IAIEndpointPolicy policy, bool includeUrls, string webSocketName)
+    {
+        foreach (var (name, url) in Endpoints(node, includeUrls))
+        {
+            var address = string.Equals(name, webSocketName, StringComparison.OrdinalIgnoreCase) ? ToHttpAddress(url) : url;
+
+            if (!policy.IsAllowed(address))
+            {
+                return url;
+            }
+        }
+
+        return null;
+    }
+
+    // Only the scheme changes: the policy reads the host, the port and any user name from the text the recipe sent.
+    private static string ToHttpAddress(string url)
+    {
+        var address = url.Trim();
+
+        if (address.StartsWith("wss://", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Concat("https", address.AsSpan("wss".Length));
+        }
+
+        if (address.StartsWith("ws://", StringComparison.OrdinalIgnoreCase))
+        {
+            return string.Concat("http", address.AsSpan("ws".Length));
+        }
+
+        return url;
     }
 
     private static bool IsAddressName(string name, bool includeUrls)
         => name.EndsWith("Endpoint", StringComparison.OrdinalIgnoreCase) ||
             (includeUrls && name.EndsWith("Url", StringComparison.OrdinalIgnoreCase));
 
-    private static IEnumerable<string> Endpoints(JsonNode node, bool includeUrls)
+    private static IEnumerable<(string Name, string Url)> Endpoints(JsonNode node, bool includeUrls)
     {
         if (node is JsonObject obj)
         {
@@ -59,7 +102,7 @@ public static class AIRecipeEndpoints
                     leaf.TryGetValue<string>(out var url) &&
                     !string.IsNullOrWhiteSpace(url))
                 {
-                    yield return url;
+                    yield return (name, url);
                 }
                 else
                 {

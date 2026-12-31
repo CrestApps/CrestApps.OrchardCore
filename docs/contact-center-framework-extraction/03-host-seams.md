@@ -331,7 +331,7 @@ public sealed class SmsResult { public bool Succeeded { get; } public string Pro
 
 ## S17 - Shared helpers
 
-- `LogDataClassifications` (taxonomy `"CrestApps"`, classification `"Address"`, `AddressSet`) is copied into `CrestApps.Core.Hosting.Abstractions/Diagnostics` (Phase 2 target: `CrestApps.Core.Infrastructure.Abstractions`). `DataClassification` equality is structural, so Orchard and framework redactors interoperate. Framework `AddCoreTelephony()` registers the erasing redactor for the address set (`services.AddRedaction(b => b.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet))`).
+- `LogDataClassifications` (taxonomy `"CrestApps"`, classification `"Address"`, `AddressSet`) is copied into `CrestApps.Core.Hosting.Abstractions/Diagnostics` (Phase 2 target: `CrestApps.Core.Infrastructure.Abstractions`). `DataClassification` equality is structural, so Orchard and framework redactors interoperate. Framework `AddCoreTelephony()` registers a keyed `IRedactorProvider` that erases the address set, as Orchard's `AddLogRedaction()` (`CrestApps.OrchardCore.Core`) does. It does not call `AddRedaction`, which adds to the tenant's `Redactor` services and breaks Orchard Core's Users Audit Trail.
 - `DictionaryDocument<T>` copy with an identical full name segment is unnecessary if the single usage in the cores can be replaced; check the usage first (`grep -rn DictionaryDocument src/Core/CrestApps.OrchardCore.ContactCenter.Core`). If it is a stored document, it must stay Orchard-side or get a type-name rewrite.
 
 ## S18 - Capabilities instead of feature ids

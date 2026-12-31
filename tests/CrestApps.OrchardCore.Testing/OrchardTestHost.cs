@@ -335,6 +335,42 @@ public sealed partial class OrchardTestHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Makes a tenant lose its data protection keys, as a move or a restore without them does: what it protected can't be read
+    /// any more, sign-in cookies included, and it makes new keys. The tenant is restarted.
+    /// </summary>
+    /// <param name="tenantName">The tenant.</param>
+    public async Task LoseDataProtectionKeysAsync(string tenantName)
+    {
+        var keys = Path.Combine(ContentRootPath, "Sites", tenantName, "DataProtection-Keys");
+
+        foreach (var key in Directory.GetFiles(keys, "*.xml"))
+        {
+            File.Delete(key);
+        }
+
+        await ShellHost.ReloadShellContextAsync(GetSettings(tenantName));
+    }
+
+    /// <summary>
+    /// Changes a tenant's own configuration, as an entry in its <c>appsettings.json</c> does, and restarts it with it.
+    /// </summary>
+    /// <param name="tenantName">The tenant.</param>
+    /// <param name="values">The values, by key, such as <c>CrestApps_Workforce:WebPush:MaxSubscriptionsPerWorker</c>.</param>
+    public async Task ConfigureTenantAsync(string tenantName, params (string Key, string Value)[] values)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+
+        var settings = GetSettings(tenantName);
+
+        foreach (var (key, value) in values)
+        {
+            settings[key] = value;
+        }
+
+        await ShellHost.UpdateShellSettingsAsync(settings);
+    }
+
+    /// <summary>
     /// Enables features in a tenant, with their dependencies. Fails when a feature does not exist.
     /// </summary>
     /// <param name="tenantName">The tenant name.</param>

@@ -86,6 +86,10 @@
 <form method="post" class="no-multisubmit">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     <fieldset disabled="@(!Model.CanChange)">
+        @* Enter in a field presses the first submit button of the form, so that one saves the draft: the next ones send a
+           test, and the campaign itself. *@
+        <button type="submit" name="submit" value="save" class="visually-hidden" tabindex="-1" aria-hidden="true">@T["Save draft"]</button>
+
         @await DisplayAsync(Model.Editor)
 
         <div class="action-bar-bottom">

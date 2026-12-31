@@ -3,9 +3,10 @@ namespace CrestApps.OrchardCore.Orders.Core.Handlers
 {
     public sealed class OrderCheckoutHandler : CrestApps.OrchardCore.Checkout.Handlers.CheckoutHandlerBase
     {
-        public OrderCheckoutHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Orders.Core.Services.IOrderService orderService, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, CrestApps.OrchardCore.Carts.Core.Services.ICartStore cartStore, CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver paymentProviderResolver, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> stringLocalizer, CrestApps.OrchardCore.Transactions.Services.IPaymentAttemptStore paymentAttempts = null, CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder paymentIssues = null) { }
+        public OrderCheckoutHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Orders.Core.Services.IOrderService orderService, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, CrestApps.OrchardCore.Carts.Core.Services.ICartStore cartStore, CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver paymentProviderResolver, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> stringLocalizer, CrestApps.OrchardCore.Transactions.Services.IPaymentAttemptStore paymentAttempts = null, CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder paymentIssues = null, CrestApps.OrchardCore.Transactions.Services.IPaymentRefundStore paymentRefunds = null) { }
         public override System.Threading.Tasks.Task ActivatingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatingContext context) { }
         public override System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCanceledContext context) { }
+        public override System.Threading.Tasks.Task CancelingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCancelingContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public override System.Threading.Tasks.Task CompletingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletingContext context) { }
         public override System.Threading.Tasks.Task ExpiredAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowExpiredContext context) { }
         public override System.Threading.Tasks.Task FailedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowFailedContext context) { }
@@ -230,6 +231,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderBudgetHold() { }
         public decimal Amount { get; set; }
+        public string CheckoutSessionId { get; set; }
         public string Currency { get; set; }
         public System.DateTime HeldUtc { get; set; }
     }
@@ -539,6 +541,7 @@ namespace CrestApps.OrchardCore.Orders.Core
         public const string RecordKind = "Order";
         public const string ReturnsSettingsGroupId = "returns";
         public const string SettingsGroupId = "orders";
+        public const string StoreCreditRefundPrefix = "store-credit:";
         public static class AttemptPolicies
         {
             public const string GiftCardCode = "gift-card-code";

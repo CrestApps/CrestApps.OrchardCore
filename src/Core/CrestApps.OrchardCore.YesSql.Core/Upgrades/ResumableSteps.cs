@@ -187,7 +187,7 @@ public sealed class ResumableSteps
         var ran = 0;
         var done = new List<string>();
         var progress = new Dictionary<string, ResumableStepContext>(StringComparer.Ordinal);
-        var seen = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var seen = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
 
         foreach (var name in names.Distinct(StringComparer.Ordinal).Where(pending.ContainsKey))
         {
@@ -197,7 +197,7 @@ public sealed class ResumableSteps
                 Data = new Dictionary<string, string>(pending[name].Data, StringComparer.Ordinal),
             };
 
-            seen[name] = [.. pending[name].Data.Keys];
+            seen[name] = new Dictionary<string, string>(context.Data, StringComparer.Ordinal);
 
             try
             {
@@ -227,13 +227,33 @@ public sealed class ResumableSteps
                     continue;
                 }
 
+                // A run that changed nothing, such as one that found another process at the same work, must not undo what
+                // that process saved meanwhile.
+                if (!done.Contains(name) && IsUnchanged(context, pending[name]))
+                {
+                    continue;
+                }
+
                 // Data asked for while the step ran is kept for the next run, even when the step said it was done.
-                foreach (var key in kept.Data.Keys.Where(key => !seen[name].Contains(key)))
+                foreach (var key in kept.Data.Keys.Where(key => !seen[name].ContainsKey(key)))
                 {
                     context.Data[key] = kept.Data[key];
                 }
 
-                if (done.Contains(name) && context.Data.Count == seen[name].Count(key => context.Data.ContainsKey(key)))
+                // So is a value asked for meanwhile that the step left as it was. Asking for a step keeps its cursor, so a
+                // cursor that moved is the progress of another run, whose data isn't mixed with this one's.
+                if (string.Equals(kept.Cursor, pending[name].Cursor, StringComparison.Ordinal))
+                {
+                    foreach (var (key, value) in seen[name])
+                    {
+                        if (context.Data.TryGetValue(key, out var left) && left == value && kept.Data.TryGetValue(key, out var asked))
+                        {
+                            context.Data[key] = asked;
+                        }
+                    }
+                }
+
+                if (done.Contains(name) && context.Data.Count == seen[name].Keys.Count(context.Data.ContainsKey))
                 {
                     document.Pending.Remove(name);
 
@@ -249,6 +269,11 @@ public sealed class ResumableSteps
 
         return ran;
     }
+
+    private static bool IsUnchanged(ResumableStepContext context, ResumableStepContext start)
+        => string.Equals(context.Cursor, start.Cursor, StringComparison.Ordinal) &&
+            context.Data.Count == start.Data.Count &&
+            context.Data.All(entry => start.Data.TryGetValue(entry.Key, out var value) && string.Equals(entry.Value, value, StringComparison.Ordinal));
 }
 
 /// <summary>

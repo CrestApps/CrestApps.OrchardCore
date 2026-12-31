@@ -608,6 +608,7 @@ public sealed class TenantProvisioningServiceTests
                 CreateSubscriptionManager(subscription),
                 store,
                 shellHost.Object,
+                settingsManager.Object,
                 new ProvisioningClock(_now),
                 services?.GetServices<ISubscriptionLifecycleHandler>() ?? [],
                 services?.GetServices<IWorkflowManager>() ?? [],

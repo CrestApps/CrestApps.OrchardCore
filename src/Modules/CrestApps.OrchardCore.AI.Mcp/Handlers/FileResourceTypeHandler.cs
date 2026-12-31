@@ -1,5 +1,6 @@
 ﻿using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Support;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
 using CrestApps.OrchardCore.AI.Mcp.Services;
@@ -63,7 +64,7 @@ public sealed class FileResourceTypeHandler : McpResourceTypeHandlerBase
         {
             if (_logger.IsEnabled(LogLevel.Debug))
             {
-                _logger.LogDebug("File not found for resource URI: {ResourceUri}, provider: {ProviderName}, file: {FileName}", resource.Resource?.Uri, providerName, fileName);
+                _logger.LogDebug("File not found for resource URI: {ResourceUri}, provider: {ProviderName}, file: {FileName}", resource.Resource?.Uri.SanitizeLogValue(), providerName.SanitizeLogValue(), fileName.SanitizeLogValue());
             }
 
             return CreateErrorResult(resource.Resource.Uri, $"File not found: {fileName}");
@@ -82,7 +83,7 @@ public sealed class FileResourceTypeHandler : McpResourceTypeHandlerBase
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Reading file resource from provider '{ProviderName}': {FileName}", providerName, fileName);
+            _logger.LogDebug("Reading file resource from provider '{ProviderName}': {FileName}", providerName.SanitizeLogValue(), fileName.SanitizeLogValue());
         }
 
         // Determine MIME type.

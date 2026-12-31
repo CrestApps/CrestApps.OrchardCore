@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Calendars.Core.External;
+using CrestApps.OrchardCore.Calendars.Core.Services;
 using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.Calendars.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +50,7 @@ internal static class CalendarToolResults
             eventTypes = (type?.EventTypes ?? []).Select(eventType => DescribeEventType(localizerFactory, eventType)),
             exportPage = level >= CalendarAccessLevel.Read ? CalendarToolSupport.GetAdminPath(services, "CalendarFeeds", "Export", new { id = calendar.ItemId }) : null,
             shares = manages ? await DescribeSharesAsync(services, calendar) : null,
-            hasFeedAddress = manages ? !string.IsNullOrEmpty(calendar.FeedToken) : (bool?)null,
+            hasFeedAddress = manages ? !string.IsNullOrEmpty(CalendarFeedTokens.GetHash(calendar)) : (bool?)null,
             subscription = manages ? await DescribeSubscriptionAsync(services, calendar) : null,
         };
     }

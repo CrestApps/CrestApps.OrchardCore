@@ -107,7 +107,7 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
 
     /// <summary>
     /// Gets or sets the UTC time the job may next be attempted. It backs off after each failure so a
-    /// persistent fault does not spin.
+    /// persistent fault does not spin. A finished job has one only until its workflow event was raised.
     /// </summary>
     public DateTime? NextAttemptUtc { get; set; }
 
@@ -122,12 +122,12 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
     public string SiteUrl { get; set; }
 
     /// <summary>
-    /// Gets or sets the version the site's tenant settings had right after billing disabled it; <see langword="null"/> while
-    /// billing has not disabled it.
+    /// Gets or sets the version the site's tenant settings had right after an earlier build disabled it for billing;
+    /// <see langword="null"/> for every other site.
     /// </summary>
     /// <remarks>
-    /// Orchard Core gives a tenant's settings a new version on every change, so billing switches the site back on only
-    /// while the version is still this one. A site an operator switched on and disabled again since stays disabled.
+    /// Only read, to switch such a site back on. The version is now kept in the tenant's own settings, saved together with
+    /// the disable: this record is saved later, and a save that failed left the site disabled for good.
     /// </remarks>
     public string SuspendedTenantVersionId { get; set; }
 

@@ -437,6 +437,9 @@ public sealed class DefaultCheckoutEngineSavedPaymentTests
         public Task<IReadOnlyList<CheckoutSession>> GetStaleAsync(CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<CheckoutSession>>([]);
 
+        public Task<IReadOnlyList<CheckoutSession>> GetNextStaleAsync(string cursor, CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<CheckoutSession>>([]);
+
         public Task SaveAsync(CheckoutSession session, CancellationToken cancellationToken = default)
             => Task.CompletedTask;
     }

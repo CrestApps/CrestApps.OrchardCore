@@ -126,6 +126,32 @@ public sealed class AgentSignatureReplayFilterTests : IDisposable
         Assert.Equal(StatusCodes.Status401Unauthorized, StatusCode(replayed));
     }
 
+    /// <summary>
+    /// Issue 1798: two equal signed GETs in the same second are one signature, so the second is refused on purpose. The
+    /// answer now says how a client that polls makes each one unique, and doing so works.
+    /// </summary>
+    [Fact]
+    public async Task AcpFilter_AGetRepeatedInTheSameSecond_IsToldToSignWithFractionalSeconds_WhichIsAccepted()
+    {
+        // Arrange
+        const string Path = "/acp/checkout_sessions/cs_1";
+        const string Later = "2026-11-10T12:00:00.250Z";
+        var platform = AcpPlatform(AcpRequestSignature.BoundVersion);
+        var signature = AcpRequestSignature.Sign(AcpRequestSignature.GetBoundSigningInput(Timestamp, "GET", Path, []), _key);
+        var laterSignature = AcpRequestSignature.Sign(AcpRequestSignature.GetBoundSigningInput(Later, "GET", Path, []), _key);
+
+        // Act
+        var first = await InvokeAcpAsync(platform, "GET", Path, body: null, signature, idempotencyKey: null);
+        var repeated = await InvokeAcpAsync(platform, "GET", Path, body: null, signature, idempotencyKey: null);
+        var later = await InvokeAcpAsync(platform, "GET", Path, body: null, laterSignature, idempotencyKey: null, timestamp: Later);
+
+        // Assert
+        Assert.Same(_passed, first);
+        Assert.Equal(StatusCodes.Status401Unauthorized, StatusCode(repeated));
+        Assert.Contains("fractional seconds", Assert.IsAssignableFrom<IValueHttpResult>(repeated).Value.ToString());
+        Assert.Same(_passed, later);
+    }
+
     [Fact]
     public async Task AcpMcp_AReadWithAnIdempotencyKey_IsNotLetThroughTwice()
     {
@@ -226,6 +252,37 @@ public sealed class AgentSignatureReplayFilterTests : IDisposable
         // Assert: the first got past the signature (and stopped at the profile's unsupported version).
         Assert.Equal(StatusCodes.Status422UnprocessableEntity, StatusCode(first));
         Assert.Equal(StatusCodes.Status401Unauthorized, StatusCode(relabeled));
+    }
+
+    /// <summary>
+    /// Issue 1798: a correctly signed request whose <c>created</c> or <c>expires</c> time is past the last date there is
+    /// was answered 500. It is a signature the store can't accept, like any other.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UcpFilter_ASignedTimeNoDateCanHold_IsRefused(bool isCreated)
+    {
+        // Arrange
+        const string Path = "/ucp/checkout-sessions/cs_1";
+        const long Seconds = 999_999_999_999_999;
+        var request = CreateContext(new ServiceCollection().BuildServiceProvider(), HttpMethods.Get, Path, body: null).Request;
+
+        AddUcpHeaders(request, body: null, idempotencyKey: null);
+
+        var signed = HttpMessageSignatures.Sign(
+            UcpRequestFilter.ToSignatureMessage(request),
+            HttpMessageSignatures.DefaultRequestComponents(hasBody: false, hasQuery: false, hasUcpAgent: true, hasIdempotencyKey: false),
+            "k1",
+            _key,
+            created: isCreated ? Seconds : new DateTimeOffset(_now).ToUnixTimeSeconds(),
+            expires: isCreated ? null : Seconds);
+
+        // Act
+        var result = await InvokeUcpAsync(HttpMethods.Get, Path, body: null, idempotencyKey: null, signed.SignatureInput, signed.Signature, idempotentEndpoint: false);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status401Unauthorized, StatusCode(result));
     }
 
     [Fact]
@@ -414,14 +471,14 @@ public sealed class AgentSignatureReplayFilterTests : IDisposable
             AcpRequestSignature.GetBoundSigningInput(Timestamp, method, path, AcpRequestSignature.GetSigningInput(JsonNode.Parse(body))),
             _key);
 
-    private async Task<object> InvokeAcpAsync(AgentPlatform platform, string method, string path, string body, string signature, string idempotencyKey)
+    private async Task<object> InvokeAcpAsync(AgentPlatform platform, string method, string path, string body, string signature, string idempotencyKey, string timestamp = Timestamp)
     {
         var httpContext = CreateContext(CreateServices(platform), method, path, body);
 
         httpContext.Request.Headers["X-API-Key"] = ApiKey;
         httpContext.Request.Headers[AcpConstants.VersionHeader] = AgenticCommerceConstants.Versions.Acp20260417;
         httpContext.Request.Headers[AcpRequestSignature.SignatureHeader] = signature;
-        httpContext.Request.Headers[AcpRequestSignature.TimestampHeader] = Timestamp;
+        httpContext.Request.Headers[AcpRequestSignature.TimestampHeader] = timestamp;
 
         if (idempotencyKey is not null)
         {

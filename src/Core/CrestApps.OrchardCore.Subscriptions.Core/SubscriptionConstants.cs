@@ -131,7 +131,9 @@ public static class SubscriptionConstants
 
     /// <summary>
     /// The shell setting the Sites feature sets on a sold tenant it disabled because its subscription stopped being
-    /// current, so a payment brings back only a site billing took down, never one an operator disabled.
+    /// current, so a payment brings back only a site billing took down, never one an operator disabled. It holds the
+    /// version the tenant's settings got with that change. Orchard Core gives them a new version on every change, so the
+    /// mark counts only while the two are equal.
     /// </summary>
     public const string SuspendedBySubscriptionSetting = "SuspendedBySubscription";
 
@@ -141,6 +143,13 @@ public static class SubscriptionConstants
     /// otherwise inherit its tenant id.
     /// </summary>
     public const string ProvisioningJobSetting = "SubscriptionProvisioningJobId";
+
+    /// <summary>
+    /// The shell setting that names the provisioning job whose own setup finished a sold tenant. A retry of that job
+    /// records the site as created when an earlier attempt could not. <see cref="ProvisioningJobSetting"/> doesn't prove it:
+    /// a person who finishes the leftover of a failed setup in the setup wizard keeps that one.
+    /// </summary>
+    public const string SetUpByJobSetting = "SubscriptionSetUpByJobId";
 
     /// <summary>
     /// The source of the expiry of a canceled subscription, or of a fixed term that billed every cycle, whose paid period

@@ -256,6 +256,7 @@ public sealed class ListingStartup : StartupBase
         services.AddScoped<SqlProductSearchService>();
         services.AddScoped<ProductSearchRouter>();
         services.AddScoped<IProductSearchService, CachedProductSearchService>();
+        services.AddScoped<ProductListingSearch>();
         services.AddScoped<ProductListingService>();
         services.AddScoped<IProductSearchDocumentContributor, ProductVariantsSearchDocumentContributor>();
 

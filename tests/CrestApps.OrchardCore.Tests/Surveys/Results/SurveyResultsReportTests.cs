@@ -56,6 +56,83 @@ public sealed class SurveyResultsReportTests : IAsyncLifetime
         Assert.Equal(["red: 1", "blue: 1"], section.Bars.Select(bar => $"{bar.Label}: {bar.Value}"));
     }
 
+    // Screened-out people did all that was asked of them, so they don't lower the completion rate. A few of them in an
+    // anonymous survey are too small a group to show, and the rate must not tell how many there are.
+    [Theory]
+    [InlineData(AnonymityMode.Identified, 0, 1, null, "75")]
+    [InlineData(AnonymityMode.Identified, 1, 0, "1", "100")]
+    [InlineData(AnonymityMode.Identified, 1, 1, "1", "75")]
+    [InlineData(AnonymityMode.Anonymous, 1, 0, null, "75")]
+    public async Task RunAsync_ScreenedOutResponses_AreCountedApart(AnonymityMode anonymity, int screenedOut, int abandoned, string shown, string rate)
+    {
+        // Arrange: a site floor of five responses a group, met by the completed ones of the anonymous survey.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var completed = anonymity == AnonymityMode.Anonymous ? 6 : 3;
+        var others = anonymity == AnonymityMode.Anonymous ? 2 : 1;
+
+        await using (var write = _store.OpenSession())
+        {
+            await SaveSurveyAsync(write, "screened", anonymity, completed);
+            await write.SaveChangesAsync(cancellationToken);
+            var version = ResultsSqliteStore.Version("screened-v1", "screened", 1, ResultsSqliteStore.ChoiceQuestion("q1", "color", "red", "blue"));
+            var statuses = Enumerable.Repeat(SurveyResponseStatus.ScreenedOut, screenedOut * others).Concat(Enumerable.Repeat(SurveyResponseStatus.Abandoned, abandoned));
+
+            foreach (var (status, index) in statuses.Select((status, index) => (status, index)))
+            {
+                await write.SaveAsync(ResultsSqliteStore.Response($"screened-x{index}", version, status, _day), false, SurveysConstants.ResponsesCollectionName, cancellationToken);
+            }
+
+            await write.SaveChangesAsync(cancellationToken);
+        }
+
+        await using var session = _store.OpenSession();
+
+        // Act
+        var document = await Report(session).RunAsync(Context("screened"), cancellationToken);
+
+        // Assert
+        var metrics = document.Sections[0].Metrics;
+        Assert.Equal(shown, metrics.SingleOrDefault(metric => metric.Label == "Screened out")?.Value);
+        Assert.StartsWith(rate, metrics.Single(metric => metric.Label == "Completion rate").Value, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, null, "54")]
+    [InlineData(0, null, "60")]
+    [InlineData(5, "9", "100")]
+    public async Task RunAsync_WithTestResponses_CountsOnlyRealOnesTowardTheScreenedOutGroupSize(int screenedOut, string shown, string rate)
+    {
+        // Arrange: an author's own test runs must not pad a group of real people that is too small to show.
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await using (var write = _store.OpenSession())
+        {
+            await SaveSurveyAsync(write, "padded", AnonymityMode.Anonymous, 6);
+            var version = ResultsSqliteStore.Version("padded-v1", "padded", 1, ResultsSqliteStore.ChoiceQuestion("q1", "color", "red", "blue"));
+
+            for (var index = 0; index < screenedOut + 4; index++)
+            {
+                var response = ResultsSqliteStore.Response($"padded-x{index}", version, SurveyResponseStatus.ScreenedOut, _day);
+                response.IsTest = index >= screenedOut;
+                await write.SaveAsync(response, false, SurveysConstants.ResponsesCollectionName, cancellationToken);
+            }
+
+            await write.SaveChangesAsync(cancellationToken);
+        }
+
+        await using var session = _store.OpenSession();
+        var context = Context("padded");
+        context.Filter.Set(SurveyReportKeys.IncludeTest, true);
+
+        // Act
+        var document = await Report(session).RunAsync(context, cancellationToken);
+
+        // Assert
+        var metrics = document.Sections[0].Metrics;
+        Assert.Equal(shown, metrics.SingleOrDefault(metric => metric.Label == "Screened out")?.Value);
+        Assert.StartsWith(rate, metrics.Single(metric => metric.Label == "Completion rate").Value, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task RunAsync_AnAnonymousSurveyWithTooFewResponses_ShowsNothing()
     {

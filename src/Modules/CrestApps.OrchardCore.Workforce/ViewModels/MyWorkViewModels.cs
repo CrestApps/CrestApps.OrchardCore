@@ -343,12 +343,17 @@ public class MySettingsViewModel
     public IList<MyNotificationOption> Kinds { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the devices push is on for.
+    /// Gets or sets the devices push is on for, newest first, with whether each still gets notifications.
     /// </summary>
-    public IList<WebPushSubscription> Devices { get; set; } = [];
+    public IReadOnlyList<WebPushDevice> Devices { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the address of the worker's calendar feed.
+    /// Gets or sets how many devices the worker may have.
+    /// </summary>
+    public int MaxDevices { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the worker's calendar feed, or <see langword="null"/> when the site can't show it any more.
     /// </summary>
     public string FeedUrl { get; set; }
 

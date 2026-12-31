@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
@@ -27,8 +28,10 @@ namespace CrestApps.OrchardCore.Orders.Services;
 /// </remarks>
 public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefundPlanner
 {
-    private const string StoreCreditRefundPrefix = "store-credit:";
     private const string RefundLockPrefix = "ORDER_REFUND_";
+
+    // How often the note of a cancellation is tried, when the order changes at the same moment.
+    private const int NoteTries = 3;
 
     private static readonly TimeSpan _refundLockTimeout = TimeSpan.FromSeconds(10);
 
@@ -127,7 +130,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         }
 
         // What was given back as store credit came out of what's refundable, though no payment was refunded.
-        money.Refundable -= (order.Refunds ?? []).Where(refund => refund.RefundId?.StartsWith(StoreCreditRefundPrefix, StringComparison.Ordinal) == true).Sum(refund => refund.Amount);
+        money.Refundable -= (order.Refunds ?? []).Where(refund => refund.RefundId?.StartsWith(OrderConstants.StoreCreditRefundPrefix, StringComparison.Ordinal) == true).Sum(refund => refund.Amount);
         money.Refundable = Money.Round(Math.Max(0m, money.Refundable), order.Currency);
         money.CanRefundAsStoreCredit = money.Refundable > 0m &&
             _serviceProvider.GetService<IOrderStoreCreditRefunder>() is { } refunder &&
@@ -240,7 +243,7 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
             // Recorded as one of the order's refunds, so what was refunded adds up to its total.
             await _orderService.RecordRefundAsync(order, new OrderRefund
             {
-                RefundId = StoreCreditRefundPrefix + global::OrchardCore.IdGenerator.GenerateId(),
+                RefundId = OrderConstants.StoreCreditRefundPrefix + global::OrchardCore.IdGenerator.GenerateId(),
                 Amount = left,
                 Currency = order.Currency,
                 Reason = reason,
@@ -462,28 +465,104 @@ public sealed class OrderOperationsService : IOrderOperationsService, IOrderRefu
         // Every checkout of the order that isn't finished is let go too, so none of them can still be paid and what they
         // hold, such as a promotion code's use, goes back. The order is canceled first, so the checkout's own cancellation
         // finds nothing left to do to it. One that can't be let go just now is refused by the payment gate, and money
-        // already on its way is recorded for a refund when it arrives.
-        foreach (var checkoutId in await _payments.GetOpenCheckoutsAsync(order, cancellationToken))
+        // already on its way is recorded for a refund when it arrives. Money a checkout took without completing is recorded
+        // for a refund as the checkout is canceled.
+        var checkouts = (await _payments.GetOpenCheckoutsAsync(order, cancellationToken))
+            .Where(checkoutId => !wasPaid || !string.Equals(checkoutId, order.CheckoutSessionId, StringComparison.Ordinal))
+            .ToList();
+
+        if (checkouts.Count > 0)
         {
-            if (wasPaid && string.Equals(checkoutId, order.CheckoutSessionId, StringComparison.Ordinal))
+            // Saved before the checkouts are let go, each in a unit of work of its own. From here on the order is canceled, so
+            // the rest is done even when whoever asked for it is gone.
+            await _session.SaveChangesAsync(cancellationToken);
+            cancellationToken = CancellationToken.None;
+        }
+
+        foreach (var checkoutId in checkouts)
+        {
+            try
             {
-                continue;
+                var closed = await CancelCheckoutAsync(checkoutId, cancellationToken);
+
+                if (closed is { Status: not CheckoutCompletionStatus.Canceled })
+                {
+                    _logger.LogWarning("Checkout session '{SessionId}' of canceled order '{OrderNumber}' could not be canceled: {Status}.", checkoutId, order.OrderNumber, closed.Status);
+                }
             }
-
-            var closed = await _checkoutEngine.CancelAsync(checkoutId, S["The store canceled the order."], cancellationToken);
-
-            if (closed is { Status: not CheckoutCompletionStatus.Canceled })
+            catch (Exception exception)
             {
-                _logger.LogWarning("Checkout session '{SessionId}' of canceled order '{OrderNumber}' could not be canceled: {Status}.", checkoutId, order.OrderNumber, closed.Status);
+                _logger.LogError(exception, "Checkout session '{SessionId}' of canceled order '{OrderNumber}' could not be canceled.", checkoutId, order.OrderNumber);
+
+                result.Messages.Add(S["A checkout of this order couldn't be closed. It takes no new payment, but it may have taken one before: look for it under Payments."]);
             }
         }
 
-        await _orderService.AddNoteAsync(
-            order,
-            note is null ? S["Canceled the order."] : S["Canceled the order: {0}", note],
-            OrderNoteKind.Event,
-            actorName,
-            cancellationToken);
+        string canceledNote = note is null ? S["Canceled the order."] : S["Canceled the order: {0}", note];
+
+        if (checkouts.Count > 0)
+        {
+            await NoteSavedCancellationAsync(order, canceledNote, actorName);
+        }
+        else
+        {
+            await _orderService.AddNoteAsync(order, canceledNote, OrderNoteKind.Event, actorName, cancellationToken);
+        }
+
+        return result;
+    }
+
+    // The order is saved as canceled by now, so its note is saved by itself too: somebody who changes the order at that moment
+    // would otherwise make the caller's next save fail, as if nothing had been canceled. The note is written on the order as it
+    // is stored, so what was saved on it while its checkouts were canceled is kept.
+    private async Task NoteSavedCancellationAsync(Order order, string note, string actorName)
+    {
+        if (ShellScope.Current is null)
+        {
+            await _orderService.AddNoteAsync(await ReadAgainAsync(order, CancellationToken.None), note, OrderNoteKind.Event, actorName, CancellationToken.None);
+
+            return;
+        }
+
+        for (var tries = 1; tries <= NoteTries; tries++)
+        {
+            try
+            {
+                await ShellScope.UsingChildScopeAsync(async scope =>
+                {
+                    if (await scope.ServiceProvider.GetRequiredService<IOrderStore>().FindByIdAsync(order.ItemId, CancellationToken.None) is not { } stored)
+                    {
+                        return;
+                    }
+
+                    await scope.ServiceProvider.GetRequiredService<IOrderService>().AddNoteAsync(stored, note, OrderNoteKind.Event, actorName, CancellationToken.None);
+                    await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
+                });
+
+                return;
+            }
+            catch (Exception exception)
+            {
+                _logger.LogWarning(exception, "The note that order '{OrderNumber}' was canceled couldn't be saved at try {Try} of {Tries}.", order.OrderNumber, tries, NoteTries);
+            }
+        }
+    }
+
+    // Each checkout is canceled in a scope of its own. One that fails, or whose work meets someone else's, leaves a session
+    // that saves nothing any more, so the order's other checkouts and its note would be dropped without a word.
+    private async Task<CheckoutCompletionResult> CancelCheckoutAsync(string checkoutId, CancellationToken cancellationToken)
+    {
+        string reason = S["The store canceled the order."];
+
+        if (ShellScope.Current is null)
+        {
+            return await _checkoutEngine.CancelAsync(checkoutId, reason, cancellationToken);
+        }
+
+        CheckoutCompletionResult result = null;
+
+        await ShellScope.UsingChildScopeAsync(async scope =>
+            result = await scope.ServiceProvider.GetRequiredService<ICheckoutEngine>().CancelAsync(checkoutId, reason, cancellationToken));
 
         return result;
     }

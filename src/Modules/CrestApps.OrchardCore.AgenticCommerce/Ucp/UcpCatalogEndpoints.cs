@@ -49,13 +49,14 @@ public static class UcpCatalogEndpoints
         return routes;
     }
 
+    // The catalog is read as a visitor: a platform shows it to anyone it serves, so the platform's own sign-in opens nothing.
     private static async Task<IResult> SearchAsync(HttpContext httpContext, UcpCatalog catalog)
     {
         var request = AgentRequest.Get(httpContext);
         var body = request.Json as JsonObject ?? [];
         var limit = AgentJson.Int(body["pagination"], "limit") ?? 20;
         var skip = int.TryParse(AgentJson.String(body["pagination"], "cursor"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var offset) ? offset : 0;
-        var (products, total) = await catalog.SearchAsync(AgentJson.String(body, "query"), skip, limit, AgentJson.String(body["context"], "currency"), httpContext.RequestAborted);
+        var (products, total) = await catalog.SearchAsync(AgentJson.String(body, "query"), skip, limit, AgentJson.String(body["context"], "currency"), reader: null, httpContext.RequestAborted);
         var json = new JsonObject
         {
             ["ucp"] = Ucp(request, UcpConstants.Capabilities.CatalogSearch),
@@ -95,7 +96,7 @@ public static class UcpCatalogEndpoints
         return UcpResults.Json(new JsonObject
         {
             ["ucp"] = Ucp(request, UcpConstants.Capabilities.CatalogLookup),
-            ["products"] = await catalog.WriteAsync(contentItemIds, AgentJson.String(request.Json?["context"], "currency"), httpContext.RequestAborted),
+            ["products"] = await catalog.WriteAsync(contentItemIds, AgentJson.String(request.Json?["context"], "currency"), reader: null, httpContext.RequestAborted),
         });
     }
 
@@ -110,7 +111,7 @@ public static class UcpCatalogEndpoints
         }
 
         var contentItemId = (await items.ResolveAsync(id, httpContext.RequestAborted))?.ContentItemId ?? id;
-        var products = await catalog.WriteAsync([contentItemId], AgentJson.String(request.Json?["context"], "currency"), httpContext.RequestAborted);
+        var products = await catalog.WriteAsync([contentItemId], AgentJson.String(request.Json?["context"], "currency"), reader: null, httpContext.RequestAborted);
 
         if (products.Count == 0)
         {

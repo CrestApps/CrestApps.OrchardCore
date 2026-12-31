@@ -126,9 +126,41 @@ While it waits, the site's name, URL prefix and domains are held for it, so no o
 Once you have created an abandoned job's site by hand:
 
 1. Type the site's address in **Site URL (optional)** on the job's row. The customer gets an **Open** button for it on **My sites**, and the site is linked to the customer's subscription, so it is suspended if they stop paying. Without the address, or when no site is found at it, you have to suspend the site yourself.
-2. Click **Mark as created**, then click **Mark as created** in the confirmation box.
+2. Click **Mark as created**, then click **Mark as created** in the confirmation box. The page warns you when the site is off, or could not be suspended or enabled as the subscription asks: do that under **Tenants**.
 
 The job becomes **Created**, and the customer sees the site as **Ready**. Only an **Abandoned** job can be marked as created.
+
+### A site that exists but isn't recorded
+
+Some errors mean that the site is there, but the customer can't see it yet. Don't create the site again.
+
+| Error | What to do |
+| --- | --- |
+| *The site ... is set up, but nothing shows that this job finished it.* Somebody may have finished it by hand in its setup screen. | Under **Tenants**, check whether it is the site this customer bought. If it is, wait until the job is **Abandoned** (within three hours; **Retry now** starts the count again), then type the site's address on its row and click **Mark as created**. If it isn't, remove it under **Tenants** and click **Retry now**. An **Abandoned** job has no such button: create the site by hand, then close the job as described above. |
+| *The site ... was created, but it is disabled.* | Enable it under **Tenants** if it is meant to run. The next attempt records it. |
+| *The subscription this site was bought with has ended, but the site exists and is not recorded with it.* | Under **Tenants**, check whether it is the site this customer bought. If it is, type the site's address on its row and click **Mark as created**, which suspends the site. See [Sites that stop after an upgrade](#sites-that-stop-after-an-upgrade) if you want to keep it on. If it isn't, decide under **Tenants** what to do with it. |
+| *The site was created, but it could not be recorded with its subscription.* | Nothing while the job is **Retrying**: it is tried again on its own. Your administrator finds the cause in the log. Once the job is **Abandoned** and the cause is fixed, type the site's address on its row and click **Mark as created**. |
+
+### Sites that stop after an upgrade
+
+On a preview build used since 30 December 2026, a site could be created without being recorded, and it kept running when its subscription ended. After the upgrade these sites are recorded, and one whose subscription isn't current any more is suspended.
+
+To see which sites that will be, before you upgrade:
+
+1. Open **Subscriptions** → **Site provisioning**. The sites in question are **Retrying** or **Abandoned**, and their error says that the site name *is already in use*, or that the subscription *ended before the site was built*. Look the site up under **Tenants**: one that isn't there was really not created, and nothing happens to it. Note when each of the others was **Bought**.
+2. Open **Subscriptions** → **Agreements** and show the status **Expired**, then **Paused**.
+3. Open each of these agreements. Under **History**, compare when it **Started** with the times you noted, and compare the customer. The site bought at that time will be suspended.
+
+A **Canceled** agreement still has paid time left. It becomes **Expired** within half an hour after that is over, and its site is suspended then, also one you kept on before.
+
+To keep the site of an **Expired** agreement on, do one of these:
+
+- **Before the upgrade:** once its job is **Abandoned** (within three hours), type the site's address on its row and click **Mark as created**. The upgrade leaves the site as it is.
+- **After the upgrade:** once its job is **Created**, enable the site under **Tenants**. If the job is still **Abandoned**, click **Mark as created** on it first.
+
+The site then stays on until its agreement changes again. Nothing is billed for it. If the customer pays again, or the agreement is **Paused**, click **Resume** on the agreement where it is offered instead: the site comes back on with it.
+
+Nothing is deleted when a site is suspended.
 
 ## When the subscription ends
 

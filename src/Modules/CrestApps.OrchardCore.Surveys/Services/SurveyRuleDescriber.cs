@@ -25,17 +25,74 @@ internal sealed class SurveyRuleDescriber
     }
 
     /// <summary>
+    /// Describes the condition of a page, a question, a branch or an ending: its rule, its formula or both.
+    /// </summary>
+    /// <param name="rule">The rule, or <see langword="null"/>.</param>
+    /// <param name="formula">The formula, or <see langword="null"/>.</param>
+    /// <returns>The description.</returns>
+    public string Describe(ConditionRule rule, string formula)
+    {
+        if (string.IsNullOrWhiteSpace(formula))
+        {
+            return Describe(rule);
+        }
+
+        var byFormula = S["the formula {0} is true", formula.Trim()];
+
+        if (ConditionRule.IsEmpty(rule))
+        {
+            return byFormula;
+        }
+
+        var parts = Parts(rule);
+
+        // The formula has to hold beside the whole rule, so parts joined by "or" are bracketed: "(a or b) and the formula".
+        return (rule.Match == ConditionMatch.Any && parts.Count > 1 ? $"({Join(rule, parts)})" : Join(rule, parts)) + S[" and "] + byFormula;
+    }
+
+    /// <summary>
+    /// Describes how respondents reach an ending.
+    /// </summary>
+    /// <param name="ending">The ending.</param>
+    /// <returns>The description.</returns>
+    public string Describe(SurveyEnding ending)
+    {
+        ArgumentNullException.ThrowIfNull(ending);
+
+        var title = string.IsNullOrWhiteSpace(ending.Title) ? ending.Name : ending.Title;
+
+        if (ending.IsDefault)
+        {
+            return S["“{0}” is the default ending.", title];
+        }
+
+        if (SurveyEndings.IsConditional(ending))
+        {
+            var condition = Describe(ending.Condition.Rule, ending.Condition.Formula);
+
+            return ending.Condition.Mode == VisibilityMode.HideWhen
+                ? S["“{0}” ends the survey unless {1}.", title, condition]
+                : S["“{0}” ends the survey when {1}.", title, condition];
+        }
+
+        return SurveyEndings.IsTarget(_definition, ending)
+            ? S["“{0}” ends the survey only when a page or a quota goes to it.", title]
+            : S["Nobody reaches “{0}”: it has no condition, and no page or quota goes to it.", title];
+    }
+
+    /// <summary>
     /// Describes a rule.
     /// </summary>
     /// <param name="rule">The rule.</param>
     /// <returns>The description.</returns>
     public string Describe(ConditionRule rule)
-    {
-        if (ConditionRule.IsEmpty(rule))
-        {
-            return S["always"];
-        }
+        => ConditionRule.IsEmpty(rule) ? S["always"] : Join(rule, Parts(rule));
 
+    private string Join(ConditionRule rule, List<string> parts)
+        => string.Join(rule.Match == ConditionMatch.Any ? S[" or "] : S[" and "], parts);
+
+    private List<string> Parts(ConditionRule rule)
+    {
         var parts = rule.Conditions
             .Where(condition => condition is not null && !string.IsNullOrWhiteSpace(condition.Source))
             .Select(Describe)
@@ -49,7 +106,7 @@ internal sealed class SurveyRuleDescriber
             }
         }
 
-        return string.Join(rule.Match == ConditionMatch.Any ? S[" or "] : S[" and "], parts);
+        return parts;
     }
 
     private string Describe(Condition condition)

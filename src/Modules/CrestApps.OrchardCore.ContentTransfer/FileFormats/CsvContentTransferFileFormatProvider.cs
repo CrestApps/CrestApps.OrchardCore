@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.ContentTransfer.FileFormats;
 
 public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileFormatProvider
 {
-    private readonly int _maxCellLength;
+    private readonly ContentImportOptions _options;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CsvContentTransferFileFormatProvider"/> class with the default
@@ -25,12 +25,14 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
     /// Initializes a new instance of the <see cref="CsvContentTransferFileFormatProvider"/> class.
     /// </summary>
     /// <param name="options">The import options; a cell longer than <see cref="ContentImportOptions.MaxCellLength"/>
-    /// fails the file, so an unclosed quote can't read the whole upload into one cell.</param>
+    /// fails the file, so an unclosed quote can't read the whole upload into one cell, and so do more columns than
+    /// <see cref="ContentImportOptions.MaxColumns"/> and, when it is set, more rows than
+    /// <see cref="ContentImportOptions.MaxCsvRows"/>.</param>
     public CsvContentTransferFileFormatProvider(IOptions<ContentImportOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        _maxCellLength = options.Value.MaxCellLength;
+        _options = options.Value;
     }
 
     public string FileExtension => ".csv";
@@ -41,7 +43,7 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
         => Path.GetExtension(fileName).Equals(FileExtension, StringComparison.OrdinalIgnoreCase);
 
     public IContentTransferFileReader CreateReader(Stream stream)
-        => new CsvFileReader(stream, _maxCellLength);
+        => new CsvFileReader(stream, _options);
 
     public IContentTransferFileWriter CreateWriter(Stream stream, string sheetName)
         => new CsvFileWriter(stream);
@@ -63,9 +65,12 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
     /// </summary>
     private sealed class CsvFileReader : IContentTransferFileReader
     {
+        // The most columns with the name of the last one that don't count toward the limit.
+        private const int MaxAddedColumns = 20;
+
         private readonly Stream _stream;
         private readonly long _startPosition;
-        private readonly int _maxCellLength;
+        private readonly ContentImportOptions _options;
         private readonly List<string> _columnNames;
 
         private StreamReader _reader;
@@ -73,15 +78,15 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
         private List<string[]> _bufferedRows;
         private int? _rowCount;
 
-        public CsvFileReader(Stream stream, int maxCellLength)
+        public CsvFileReader(Stream stream, ContentImportOptions options)
         {
             ArgumentNullException.ThrowIfNull(stream);
 
             _stream = stream;
-            _maxCellLength = maxCellLength;
+            _options = options;
             _startPosition = stream.CanSeek ? stream.Position : 0;
             _reader = CreateStreamReader(stream);
-            _records = CsvReader.ReadRecords(_reader, maxCellLength).GetEnumerator();
+            _records = CsvReader.ReadRecords(_reader, options.MaxCellLength).GetEnumerator();
 
             if (!_records.MoveNext())
             {
@@ -89,6 +94,23 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
             }
 
             _columnNames = [.. _records.Current];
+
+            // A spreadsheet with a stray cell far to the right is saved as CSV with lines that end in empty columns.
+            if (_columnNames.Count > options.MaxColumns)
+            {
+                var named = _columnNames.FindLastIndex(name => !string.IsNullOrWhiteSpace(name)) + 1;
+
+                _columnNames.RemoveRange(named, _columnNames.Count - named);
+            }
+
+            // The file of a file's failed rows gets an 'Errors' column besides, in the language of whoever downloads it, and is
+            // imported again. When rows of that one fail too, their file has two of them, and so on.
+            var added = Math.Min(_columnNames.AsEnumerable().Reverse().TakeWhile(name => name == _columnNames[^1]).Count(), MaxAddedColumns);
+
+            if (_columnNames.Count - added > options.MaxColumns)
+            {
+                throw new InvalidOperationException($"The file has more than {options.MaxColumns} columns, the most an import may have.");
+            }
         }
 
         public IReadOnlyList<string> GetColumnNames() => _columnNames;
@@ -116,7 +138,10 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
 
             using (var reader = CreateStreamReader(Rewind()))
             {
-                count = CsvReader.ReadRecords(reader, _maxCellLength).Skip(1).Count();
+                foreach (var _ in CsvReader.ReadRecords(reader, _options.MaxCellLength).Skip(1))
+                {
+                    EnsureRowAllowed(++count);
+                }
             }
 
             _rowCount = count;
@@ -138,9 +163,12 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
             }
 
             using var reader = CreateStreamReader(Rewind());
+            var count = 0;
 
-            foreach (var record in CsvReader.ReadRecords(reader, _maxCellLength).Skip(1))
+            foreach (var record in CsvReader.ReadRecords(reader, _options.MaxCellLength).Skip(1))
             {
+                EnsureRowAllowed(++count);
+
                 yield return ToRow(record);
             }
         }
@@ -173,10 +201,21 @@ public sealed class CsvContentTransferFileFormatProvider : IContentTransferFileF
                 while (_records.MoveNext())
                 {
                     _bufferedRows.Add(ToRow(_records.Current));
+                    EnsureRowAllowed(_bufferedRows.Count);
                 }
             }
 
             return _bufferedRows;
+        }
+
+        // An import counts the rows before it imports the first one, and a file that is read into another layout is read whole
+        // before that, so a file over the limit imports nothing.
+        private void EnsureRowAllowed(int count)
+        {
+            if (_options.MaxCsvRows > 0 && count > _options.MaxCsvRows)
+            {
+                throw new InvalidOperationException($"The file has more than {_options.MaxCsvRows} rows, the most an import may have.");
+            }
         }
 
         private string[] ToRow(string[] values)
