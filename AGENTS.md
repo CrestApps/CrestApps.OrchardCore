@@ -744,6 +744,10 @@ public sealed class FeatureStartup : StartupBase
 - Mock interfaces with test implementations (e.g., `TestCatalogEntryHandler<T>`)
 - Use Func<> delegates for flexible test behavior
 
+### Ratchets
+- A ratchet test records today's offenders with a number each (lines, copies, parameters) and fails when one grows or a new one appears. Never add an entry or raise a number to get green.
+- When your change makes an offender shrink, run `./tests/lower-ratchets.ps1` and commit the lower numbers. What happens when you don't is one switch for every ratchet, `whenAnOffenderShrinks` in `tests/ratchets.json`: `Warn` passes with a warning, `Fail` fails everywhere, `FailOnMain` fails in the build of main.
+
 ### Site and Browser Tests
 - A test that needs a running site hosts it with `OrchardTestHost` from `tests/CrestApps.OrchardCore.Testing`: tenants set up from a setup recipe (on SQLite, or SQL Server when `CRESTAPPS_TEST_SQLSERVER_CONNECTION` is set), code run inside a tenant, recipes run from JSON, users, and a cookie HTTP client that signs in. Never write another `WebApplication` host, setup call or antiforgery-token reader in a test project; add what is missing to `OrchardTestHost`.
 - A browser test uses `tests/CrestApps.OrchardCore.Testing.Playwright`: `BrowserPool` (Chromium installed once; tests skip without a browser unless `CRESTAPPS_PLAYWRIGHT_REQUIRED=true`, which CI sets), `SitePage` (a page at a `Viewport` that records console errors, script errors, and failed requests and 4xx/5xx responses from the site itself; other hosts are ignored), `AccessibilityChecker`, `UxChecker` and `ScreenshotArtifacts`.
@@ -961,6 +965,7 @@ services.AddScoped<IEventHandler, MyEventHandler>();
 ```csharp
 services.AddDataMigration<MyMigrations>();
 ```
+Data work that visits stored records goes in a resumable step (`IResumableStep`) that the migration asks for with `ResumableSteps.RequestAtActivationAsync`, never in `ShellScope.AddDeferredTask`: a restart loses a deferred task's work for good. The step's first batch runs before the site answers, as a deferred task's work did; the background task does the rest.
 
 ### Navigation
 ```csharp
