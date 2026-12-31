@@ -158,28 +158,28 @@
 
                 var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
-                var listed = false;
+
+                // Until the list is there, and when there is none, the voice stays as it was: showing the default voice
+                // instead would save the profile without its voice.
+                var voices = selectedVoice && deploymentName === selectedVoiceDeployment
+                    ? '<option value="' + crestapps.html.escape(selectedVoice) + '">' + crestapps.html.escape(selectedVoice) + '</option>'
+                    : '';
+
+                setVoiceOptions(html + voices);
 
                 try {
                     var response = await fetch(voicesUrl + '?deploymentName=' + encodeURIComponent(deploymentName), { credentials: 'same-origin' });
                     var result = await response.json();
 
-                    if (result && Array.isArray(result.voices)) {
-                        listed = result.voices.length > 0;
-                        html += crestapps.html.groupedOptions(result.voices, function (voice) { return voice.gender || 'Voices'; });
+                    if (result && Array.isArray(result.voices) && result.voices.length) {
+                        voices = crestapps.html.groupedOptions(result.voices, function (voice) { return voice.gender || 'Voices'; });
                     }
                 } catch (e) {
                     /* ignore voice load failures */
                 }
 
-                // Without a list there is nothing to choose from, but the voice stays as it was: showing the default voice
-                // instead would save the profile without its voice.
-                if (!listed && selectedVoice && deploymentName === selectedVoiceDeployment) {
-                    html += '<option value="' + crestapps.html.escape(selectedVoice) + '">' + crestapps.html.escape(selectedVoice) + '</option>';
-                }
-
                 if (request === voicesRequest) {
-                    setVoiceOptions(html);
+                    setVoiceOptions(html + voices);
                 }
             }
 

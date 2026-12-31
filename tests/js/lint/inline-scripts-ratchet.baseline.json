@@ -18,7 +18,7 @@
         "src/Modules/CrestApps.OrchardCore.AI.Chat.Interactions/Views/OrchestratorSelection.Edit.cshtml": 32,
         "src/Modules/CrestApps.OrchardCore.AI.Chat/Views/AIChatAdminWidget.cshtml": 28,
         "src/Modules/CrestApps.OrchardCore.AI.Chat/Views/AIProfileAnalytics.Edit.cshtml": 57,
-        "src/Modules/CrestApps.OrchardCore.AI.Chat/Views/AIProfileChatMode.Edit.cshtml": 136,
+        "src/Modules/CrestApps.OrchardCore.AI.Chat/Views/AIProfileChatMode.Edit.cshtml": 135,
         "src/Modules/CrestApps.OrchardCore.AI.Chat/Views/AIProfileDataExtraction.Edit.cshtml": 71,
         "src/Modules/CrestApps.OrchardCore.AI.Chat/Views/AIProfilePostSession.Edit.cshtml": 269,
         "src/Modules/CrestApps.OrchardCore.AI.DataSources/Views/AICompletionWithConfigDataSource.Edit.cshtml": 20,

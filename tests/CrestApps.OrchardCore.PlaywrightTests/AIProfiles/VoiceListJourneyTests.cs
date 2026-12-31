@@ -101,6 +101,28 @@ public sealed partial class VoiceListJourneyTests
     }
 
     [Fact]
+    public async Task ASaveBeforeTheListArrives_KeepsTheVoice()
+    {
+        // Arrange: a list that never arrives, so the page's network never becomes idle.
+        SkipWithoutHost();
+        var tenant = await CreateSiteAsync();
+        await using var page = await _site.OpenAsync(tenant.BaseAddress, Viewport.Desktop);
+        await page.SignInAsync(UserName(ProfileRole), TestSiteLogin.Password);
+        await page.Page.RouteAsync(RealtimeVoices(), _ => Task.CompletedTask);
+        await page.Page.GotoAsync(new Uri(tenant.BaseAddress, $"Admin/ai/profile/edit/{_recordId}").ToString(), new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect")).ToHaveValueAsync("marin");
+
+        // Act
+        await SaveAsync(page);
+
+        // Assert
+        await page.Page.UnrouteAsync(RealtimeVoices());
+        await page.GotoAsync($"Admin/ai/profile/edit/{_recordId}");
+        await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect optgroup")).Not.ToHaveCountAsync(0);
+        await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect")).ToHaveValueAsync("marin");
+    }
+
+    [Fact]
     public async Task AnotherDeployment_WhoseListCannotBeLoaded_DoesNotTakeTheVoiceAlong()
     {
         // Arrange: a voice belongs to the deployment it was picked from.
