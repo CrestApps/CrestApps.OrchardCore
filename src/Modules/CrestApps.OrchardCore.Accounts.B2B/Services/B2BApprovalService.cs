@@ -153,9 +153,9 @@ public sealed class B2BApprovalService
             BudgetCommittedOnOrAfter = monthStart,
         }, 0, int.MaxValue, cancellationToken);
 
-        // A hold is let go as its checkout ends, but something else that saves the order at that moment can win, and an order
-        // sent to pay has no sweep to finish it, so a hold also stops counting once its checkout ended.
-        var endedCheckouts = await _checkouts.ListEndedSessionIdsAsync(unpaid.Where(order => order.BudgetHold is not null).Select(GetPayingSessionId), cancellationToken);
+        // A hold stops counting once its checkout ended. Nothing is written to the order then: another page of it may be saving
+        // it, and the checkout's coupon and gift card holds are let go in the same commit, which that save would undo.
+        var endedCheckouts = await _checkouts.ListEndedSessionIdsAsync(unpaid.Where(order => order.BudgetHold is not null).Select(GetHoldingSessionId), cancellationToken);
         var spent = 0m;
 
         foreach (var order in paid.Concat(unpaid).Where(order => order.ItemId != excludeOrderId))
@@ -170,49 +170,27 @@ public sealed class B2BApprovalService
     }
 
     /// <summary>
-    /// Holds the order's total against its account's budget as its payment begins, until it's paid or its checkout ends
-    /// unpaid (<see cref="ReleaseBudgetAsync"/>). The caller holds the account's budget lock and commits before letting it
-    /// go.
+    /// Holds the order's total against its account's budget as its payment begins, until it's paid or the checkout that is
+    /// paying it ends (<see cref="GetSpentThisMonthAsync"/>). The caller holds the account's budget lock and commits before
+    /// letting it go.
     /// </summary>
-    public async Task HoldBudgetAsync(Order order, decimal total, string currency, CancellationToken cancellationToken = default)
+    /// <param name="order">The order.</param>
+    /// <param name="checkoutSessionId">The checkout whose payment begins.</param>
+    /// <param name="total">The total the payment is for.</param>
+    /// <param name="currency">The currency of the total.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task HoldBudgetAsync(Order order, string checkoutSessionId, decimal total, string currency, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(order);
+        ArgumentException.ThrowIfNullOrEmpty(checkoutSessionId);
 
         order.BudgetHold = new OrderBudgetHold
         {
             Amount = total,
             Currency = currency,
             HeldUtc = _clock.UtcNow,
+            CheckoutSessionId = checkoutSessionId,
         };
-
-        await _orders.UpdateAsync(order, cancellationToken);
-    }
-
-    /// <summary>
-    /// Lets go of what an order holds against its account's budget once the checkout that was paying it ended unpaid: it
-    /// failed, was canceled or expired. The hold stays while another checkout of the order is paying it, such as one
-    /// opened from the same pay link on another page, whose payment may still take the money.
-    /// </summary>
-    /// <param name="order">The order.</param>
-    /// <param name="checkoutSessionId">The checkout that ended.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task ReleaseBudgetAsync(Order order, string checkoutSessionId, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(order);
-
-        if (order.BudgetHold is null)
-        {
-            return;
-        }
-
-        var payingSessionId = GetPayingSessionId(order);
-
-        if (!string.IsNullOrEmpty(payingSessionId) && !string.Equals(payingSessionId, checkoutSessionId, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        order.BudgetHold = null;
 
         await _orders.UpdateAsync(order, cancellationToken);
     }
@@ -233,7 +211,7 @@ public sealed class B2BApprovalService
         }
 
         var heldThisMonth = order.BudgetHold is { } held && Since(held.HeldUtc, order) >= monthStart &&
-            !endedCheckouts.Contains(GetPayingSessionId(order));
+            !endedCheckouts.Contains(GetHoldingSessionId(order));
 
         // What an admin is asked to approve, or approved, covers what its payment can hold.
         if (order.Approval is { Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved } approval)
@@ -248,10 +226,9 @@ public sealed class B2BApprovalService
             : null;
     }
 
-    // The checkout an order's hold belongs to: the one whose payment began last, or, for an order that doesn't keep it, the
-    // one it is on.
-    private static string GetPayingSessionId(Order order)
-        => order.TryGet<CheckoutPaymentHold>(out var paying) ? paying.SessionId : order.CheckoutSessionId;
+    // The checkout that made an order's hold. A hold made before holds kept it belongs to the checkout whose payment began last.
+    private static string GetHoldingSessionId(Order order)
+        => order.BudgetHold.CheckoutSessionId ?? (order.TryGet<CheckoutPaymentHold>(out var paying) ? paying.SessionId : null);
 
     // A time an order kept, or when it was made for one that didn't keep it.
     private static DateTime Since(DateTime utc, Order order)

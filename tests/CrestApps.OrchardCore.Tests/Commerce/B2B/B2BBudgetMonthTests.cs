@@ -260,12 +260,65 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
         var order = await new OrderStore(session).FindByIdAsync("sent-to-pay", TestContext.Current.CancellationToken);
 
         Assert.Equal(OrderStatus.Draft, order.Status);
-        Assert.Null(order.BudgetHold);
         Assert.Equal(0m, await GetSpentThisMonthAsync());
     }
 
     /// <summary>
-    /// The hold belongs to the checkout whose payment began last. A second page of the same order that expires, whether
+    /// A checkout ends in one tab while another tab of the same order saves it. Writing to the order then would meet that save:
+    /// after a payment that failed the buyer would get an error instead of hearing that it was declined, and after a checkout
+    /// that is canceled or expires the coupon and gift card holds let go in the same commit would stay.
+    /// </summary>
+    [Theory]
+    [InlineData("failed")]
+    [InlineData("canceled")]
+    [InlineData("expired")]
+    public async Task ACheckoutThatEnds_WhileAnotherTabSavesTheOrder_ChangesNothingOnIt(string end)
+    {
+        // Arrange: the first tab is paying, and the order is on the checkout of the second one.
+        await AddAsync(HeldOrder("two-tabs", checkoutSessionId: "session-2", payingSessionId: "session-1"));
+
+        // Act
+        await EndCheckoutAsync("session-1", "two-tabs", end, meanwhile: async () =>
+        {
+            await using var otherTab = _store.CreateSession();
+            var orders = new OrderStore(otherTab);
+            var edited = await orders.FindByIdAsync("two-tabs", TestContext.Current.CancellationToken);
+
+            edited.PurchaseOrderNumber = "PO-7";
+            await orders.UpdateAsync(edited, TestContext.Current.CancellationToken);
+            await otherTab.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        // Assert
+        await using var session = _store.CreateSession();
+        var order = await new OrderStore(session).FindByIdAsync("two-tabs", TestContext.Current.CancellationToken);
+
+        Assert.Equal("PO-7", order.PurchaseOrderNumber);
+        Assert.Equal(0m, await GetSpentThisMonthAsync());
+    }
+
+    /// <summary>
+    /// A payment that is refused, such as one over the budget, has already made its checkout the one that is paying the order. An
+    /// earlier checkout's hold doesn't become its hold: it counts exactly until the checkout that made it ends.
+    /// </summary>
+    [Theory]
+    [InlineData("session-1", 0)]
+    [InlineData("session-2", 30)]
+    public async Task AnOrderOpenedAgain_WhosePaymentIsRefused_CountsOnlyUntilTheCheckoutThatHeldItEnds(string endedSessionId, int expected)
+    {
+        // Arrange
+        _endedCheckouts.Add(endedSessionId);
+        await AddAsync(HeldOrder("opened-again", checkoutSessionId: "session-2", payingSessionId: "session-2", holdingSessionId: "session-1"));
+
+        // Act
+        var spent = await GetSpentThisMonthAsync();
+
+        // Assert
+        Assert.Equal(expected, spent);
+    }
+
+    /// <summary>
+    /// The hold belongs to the checkout that made it. A second page of the same order that expires, whether
     /// it was opened before or after that payment began, doesn't let go of money that may still be taken.
     /// </summary>
     [Theory]
@@ -281,26 +334,6 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
 
         // Assert
         Assert.Equal(30m, await GetSpentThisMonthAsync());
-    }
-
-    /// <summary>
-    /// Letting go of a hold is one write as the checkout ends. When something else saves the order at that moment and wins,
-    /// the hold is left on it, and no sweep comes back to an order sent to pay.
-    /// </summary>
-    [Theory]
-    [InlineData("session-1", 0)]
-    [InlineData("session-2", 30)]
-    public async Task AHoldLeftOnAnOrder_StopsCountingOnceItsCheckoutEnded(string endedSessionId, int expected)
-    {
-        // Arrange
-        _endedCheckouts.Add(endedSessionId);
-        await AddAsync(HeldOrder("left", checkoutSessionId: "session-1", payingSessionId: "session-1"));
-
-        // Act
-        var spent = await GetSpentThisMonthAsync();
-
-        // Assert
-        Assert.Equal(expected, spent);
     }
 
     /// <summary>
@@ -329,15 +362,17 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// An order held before orders kept which checkout is paying them is let go by the checkout it is on.
+    /// A hold made before holds kept their checkout ends with the checkout whose payment began last.
     /// </summary>
     [Theory]
     [InlineData("session-1", 0)]
     [InlineData("session-2", 30)]
-    public async Task AHoldThatDoesntSayWhichCheckoutMadeIt_IsLetGoByTheOrdersOwnCheckout(string orderSessionId, int expected)
+    public async Task AHoldThatDoesntSayWhichCheckoutMadeIt_EndsWithTheCheckoutThatWasPaying(string payingSessionId, int expected)
     {
         // Arrange
-        await AddAsync(HeldOrder("older", orderSessionId, payingSessionId: null));
+        var older = HeldOrder("older", checkoutSessionId: "session-1", payingSessionId);
+        older.BudgetHold.CheckoutSessionId = null;
+        await AddAsync(older);
 
         // Act
         await EndCheckoutAsync("session-1", "older", "expired");
@@ -412,8 +447,9 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
         Assert.Equal("waiting", Assert.Single(approvals).ItemId);
     }
 
-    // An order the store sent to pay, with a payment begun after midnight in the checkout that is paying it.
-    private static Order HeldOrder(string id, string checkoutSessionId, string payingSessionId)
+    // An order the store sent to pay, with a payment begun after midnight: in the checkout that is paying it, unless another one
+    // made the hold.
+    private static Order HeldOrder(string id, string checkoutSessionId, string payingSessionId, string holdingSessionId = null)
     {
         var order = new Order
         {
@@ -424,21 +460,20 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
             Subtotal = 30m,
             CreatedUtc = _afterMidnight,
             Invoice = new OrderInvoice { CreatedBy = "Store", SentUtc = _afterMidnight },
-            BudgetHold = new OrderBudgetHold { Amount = 30m, Currency = "USD", HeldUtc = _afterMidnight },
+            BudgetHold = new OrderBudgetHold { Amount = 30m, Currency = "USD", HeldUtc = _afterMidnight, CheckoutSessionId = holdingSessionId ?? payingSessionId },
         };
 
-        if (payingSessionId is not null)
-        {
-            order.Put(new CheckoutPaymentHold { SessionId = payingSessionId, HeldUtc = _afterMidnight });
-        }
+        order.Put(new CheckoutPaymentHold { SessionId = payingSessionId, HeldUtc = _afterMidnight });
 
         return order;
     }
 
-    // Ends an order's checkout as the engine does: every handler hears of it, in the order their features register them,
-    // and what they changed is committed once.
-    private async Task EndCheckoutAsync(string sessionId, string orderId, string end)
+    // Ends an order's checkout as the engine does: it has ended before anyone hears of it, every handler hears of it, in the
+    // order their features register them, and what they changed is committed once.
+    private async Task EndCheckoutAsync(string sessionId, string orderId, string end, Func<Task> meanwhile = null)
     {
+        _endedCheckouts.Add(sessionId);
+
         await using var session = _store.CreateSession();
         await using var services = CreateServices(session);
 
@@ -452,6 +487,11 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
                 "canceled" => handler.CanceledAsync(new CheckoutFlowCanceledContext(flow, "The buyer left.")),
                 _ => handler.ExpiredAsync(new CheckoutFlowExpiredContext(flow)),
             });
+        }
+
+        if (meanwhile is not null)
+        {
+            await meanwhile();
         }
 
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);

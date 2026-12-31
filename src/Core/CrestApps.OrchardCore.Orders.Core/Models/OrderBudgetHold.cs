@@ -18,4 +18,10 @@ public sealed class OrderBudgetHold
     /// Gets or sets when the payment began and the budget was checked.
     /// </summary>
     public DateTime HeldUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the checkout session whose payment began. The hold counts until that checkout ends, whichever checkout the
+    /// order is opened in afterward. <see langword="null"/> on a hold made before it was kept.
+    /// </summary>
+    public string CheckoutSessionId { get; set; }
 }
