@@ -9,6 +9,11 @@ namespace CrestApps.OrchardCore.Checkout.Core.Indexes;
 public sealed class CheckoutSessionIndex : MapIndex
 {
     /// <summary>
+    /// The id of the checkout session's document. Unlike the id of the row, it stays the same when the session is saved.
+    /// </summary>
+    public long DocumentId { get; set; }
+
+    /// <summary>
     /// The checkout session id.
     /// </summary>
     public string SessionId { get; set; }

@@ -87,15 +87,23 @@ public interface ICheckoutSessionStore
     Task<IReadOnlyList<CheckoutSession>> GetManyAsync(IEnumerable<string> sessionIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Persists changes to the session. New sessions created by <see cref="NewAsync"/> are untracked until
-    /// this method is called, so it must be invoked to persist them; for sessions loaded through the query
-    /// methods the call also makes the intent to persist explicit on the money-sensitive checkout path.
+    /// Gets checkouts in one status that have not changed since a given moment, oldest first. Only to look at them: a caller
+    /// that acts on each uses <see cref="GetNextStaleAsync"/>, because the ones that stay stale come first every time.
     /// </summary>
-    /// <param name="session">The session to save.</param>
-    /// <param name="cancellationToken">A token used to cancel the operation.</param>
+    /// <param name="status">The status to look for.</param>
+    /// <param name="modifiedBeforeUtc">Only checkouts last modified before this moment are returned.</param>
+    /// <param name="take">The maximum number to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The stale checkouts.</returns>
+    Task<IReadOnlyList<CheckoutSession>> GetStaleAsync(CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default);
+
     /// <summary>
-    /// Gets checkouts in one status that have not changed since a given moment, oldest first.
+    /// Gets the next checkouts in one status that have not changed since a given moment, in the order they were started.
+    /// Each call goes on after the last checkout the one before it returned, and once there are no more, the next call
+    /// starts over. So every stale checkout gets its turn, however many stay stale.
     /// </summary>
+    /// <param name="cursor">The name under which the store remembers where the next call goes on. Calls that look for
+    /// different checkouts use different names. It is saved with the unit of work.</param>
     /// <param name="status">The status to look for.</param>
     /// <param name="modifiedBeforeUtc">Only checkouts last modified before this moment are returned.</param>
     /// <param name="take">The maximum number to return.</param>
@@ -106,7 +114,14 @@ public interface ICheckoutSessionStore
     /// one whose fulfillment failed after its payment was confirmed, or one a customer simply walked away
     /// from. None of those is reachable through a payment attempt alone.
     /// </remarks>
-    Task<IReadOnlyList<CheckoutSession>> GetStaleAsync(CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CheckoutSession>> GetNextStaleAsync(string cursor, CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Persists changes to the session. New sessions created by <see cref="NewAsync"/> are untracked until
+    /// this method is called, so it must be invoked to persist them; for sessions loaded through the query
+    /// methods the call also makes the intent to persist explicit on the money-sensitive checkout path.
+    /// </summary>
+    /// <param name="session">The session to save.</param>
+    /// <param name="cancellationToken">A token used to cancel the operation.</param>
     Task SaveAsync(CheckoutSession session, CancellationToken cancellationToken = default);
 }

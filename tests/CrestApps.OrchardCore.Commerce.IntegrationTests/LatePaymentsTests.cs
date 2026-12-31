@@ -159,6 +159,42 @@ public sealed class LatePaymentsTests : IClassFixture<LatePaymentsFixture>
         }
     }
 
+    [Fact]
+    public async Task APaymentThatCannotBeCompleted_DoesNotKeepTheOnesAfterItFromBeingRecorded_NorSendsTheirReceiptsTwice()
+    {
+        // Arrange: three debits cleared and the bank's notices got lost. The checkout of the first can't be completed.
+        var first = await _site.IssueOverdueInvoiceAsync();
+        var second = await _site.IssueOverdueInvoiceAsync();
+        var third = await _site.IssueOverdueInvoiceAsync();
+
+        foreach (var invoice in new[] { first, second, third })
+        {
+            await ChargeAsync(invoice);
+            _site.Bank.Settle(Assert.Single(DebitsOf(invoice)), PaymentStatus.Succeeded);
+        }
+
+        _site.Unfulfillable.TransactionIds.TryAdd(first.TransactionId, true);
+
+        // Act 1
+        await _site.ReconcileCheckoutsAsync();
+
+        // Assert 1
+        Assert.Equal(TransactionStatus.Outstanding, (await FindTransactionAsync(first)).Status);
+        Assert.DoesNotContain(first.TransactionId, _site.Ledger.Paid);
+        Assert.Equal(TransactionStatus.Paid, (await FindTransactionAsync(second)).Status);
+        Assert.Equal(TransactionStatus.Paid, (await FindTransactionAsync(third)).Status);
+
+        // Act 2: the next run, once the first can be completed.
+        _site.Unfulfillable.TransactionIds.Clear();
+        await _site.ReconcileCheckoutsAsync();
+
+        // Assert 2: every payment is recorded, and told of once.
+        Assert.Equal(TransactionStatus.Paid, (await FindTransactionAsync(first)).Status);
+        Assert.Single(_site.Ledger.Paid, id => id == first.TransactionId);
+        Assert.Single(_site.Ledger.Paid, id => id == second.TransactionId);
+        Assert.Single(_site.Ledger.Paid, id => id == third.TransactionId);
+    }
+
     private string[] DebitsOf(OverdueInvoice invoice)
         => [.. _site.Bank.Debits.Where(debit => debit.TransactionId == invoice.TransactionId).Select(debit => debit.AttemptId)];
 

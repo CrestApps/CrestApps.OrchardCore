@@ -177,7 +177,7 @@ return result.IsHandled ? Results.Ok() : Results.StatusCode(StatusCodes.Status50
 | `ClearedAsync` | Asks the provider with `VerifyAsync` and completes the checkout: the payment is recorded and its receipt sent. |
 | `FailedAsync` | Asks the provider with `VerifyAsync`, fails the attempt with its kind, and lets the scheduled charge retry or hand the balance over. |
 | `ReturnedAsync` | Marks the attempt `Returned`, records a payment issue, and raises `IPaymentEvent.PaymentReturnedAsync`, which takes the payment back on the transactions it paid. |
-| `CheckAsync` | Asks the providers about the open payments of one checkout. The reconciliation sweep calls it. |
+| `CheckAsync` | Asks the providers about the open payments of one checkout. The reconciliation sweep calls it. When the payment cleared but the completion was rolled back, it stops there, so the payer isn't told of a payment that isn't recorded yet. |
 | `PostWaitingReturnsAsync` | Posts returns that were saved while the process stopped or a handler failed. The reconciliation sweep calls it. |
 
 Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
@@ -237,6 +237,10 @@ Money is compared and rounded through the provider-neutral **`Money`** helper in
 Every obligation is confirmed with its provider *before* anything is fulfilled, and that confirmation is committed on its own. Only then do the completing handlers run — creating the agreement, recording the debt, queuing the site build — inside one transaction with the status change to `Completed`.
 
 If a completing handler throws, that transaction is discarded whole, so a half-fulfilled purchase is never committed. The checkout is deliberately **not** marked failed and the customer is **not** refunded: they paid, the confirmation is durable, and a fulfillment hiccup is better fixed by trying again than by returning the money. The reconciliation sweep finds the checkout by its `PaymentPending` status and retries completion; the error is logged each time so an operator sees a purchase that keeps failing.
+
+The sweep handles every checkout, and every bank return it posts, in a scope of its own (`CheckoutScopes` in `Checkout.Core`). A YesSql session whose save failed ignores every later save without an error, so checkouts that shared one would be reported as completed while nothing of them was stored. What a handler defers to the end of the scope, such as starting workflows, runs before the sweep goes on to the next checkout.
+
+Each run reads at most 100 checkouts that wait, and at most 100 abandoned ones in each status. When there are more, the next run goes on after the last one it read and starts over at the end (`ICheckoutSessionStore.GetNextStaleAsync`), so checkouts that can't be finished yet, such as those whose bank debit settles for days, never keep the others from their turn.
 
 ## Abandoned checkouts
 

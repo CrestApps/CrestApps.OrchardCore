@@ -1,0 +1,642 @@
+using System.Diagnostics.Metrics;
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Indexes;
+using CrestApps.OrchardCore.Checkout.Core.Models;
+using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Core.Telemetry;
+using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Checkout.Tasks;
+using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Tests.Telemetry;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using CrestApps.OrchardCore.Tests.Utilities;
+using CrestApps.OrchardCore.Transactions;
+using CrestApps.OrchardCore.Transactions.Core.Indexes;
+using CrestApps.OrchardCore.Transactions.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Moq;
+using OrchardCore;
+using OrchardCore.Entities;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
+using OrchardCore.Modules;
+using OrchardCore.Settings;
+using YesSql;
+using YesSql.Provider.Sqlite;
+using YesSql.Sql;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Tests.Checkout;
+
+/// <summary>
+/// The reconciliation sweep with the real engine and stores on a real SQLite database, because what it guards against is
+/// invisible to a store in memory: a YesSql session whose save failed ignores every later save without an error.
+/// </summary>
+public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
+{
+    private const string ProviderKey = "bank";
+
+    private static readonly DateTime _now = new(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-checkout-sweep-{Guid.NewGuid():N}.db");
+    private readonly TestClock _clock = new(_now);
+    private readonly SweepLog _log = new();
+    private readonly Mock<ISavedPaymentMethodChargeService> _charges = new();
+    private IStore _store;
+    private ServiceProvider _services;
+
+    public async ValueTask InitializeAsync()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        _store = StoreFactory.Create(configuration => configuration.UseSqLite($"Data Source={_path};Pooling=False;Default Timeout=2"));
+        _store.RegisterIndexes([
+            new CheckoutSessionIndexProvider(),
+            new CheckoutSessionCustomerIndexProvider(),
+            new PaymentAttemptIndexProvider(),
+            new PaymentRefundIndexProvider(),
+        ]);
+        await _store.InitializeAsync(cancellationToken);
+
+        await using (var connection = _store.Configuration.ConnectionFactory.CreateConnection())
+        {
+            await connection.OpenAsync(cancellationToken);
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+            await CheckoutMigrationTestHelper.Create(new SchemaBuilder(_store.Configuration, transaction)).CreateAsync();
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        _services = CreateServices();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _services.DisposeAsync();
+        TemporarySqliteDatabase.DisposeAndDelete(_store, _path);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatCannotBeFulfilled_DoesNotKeepTheLaterOnesFromBeingStored()
+    {
+        // Arrange: three buyers paid and left. What the first one bought can't be delivered.
+        await SeedPaidAsync("first", "second", "third");
+        _log.Unfulfillable.Add("first");
+
+        // Act
+        await SweepAsync();
+
+        // Assert: the ones after it are completed for good, with what their completion wrote.
+        Assert.Equal("first", _log.Completing[0]);
+        Assert.Equal(["second", "third"], _log.Told);
+        Assert.Equal(CheckoutSessionStatus.PaymentPending, await GetStatusAsync("first"));
+        Assert.Equal((CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded), (await GetStatusAsync("second"), await GetPaymentAsync("second")));
+        Assert.Equal((CheckoutSessionStatus.Completed, PaymentAttemptState.Succeeded), (await GetStatusAsync("third"), await GetPaymentAsync("third")));
+        Assert.Equal(["second", "third"], await GetReceiptsAsync());
+
+        // And their buyers don't hear of it again with the next run.
+        await SweepAsync();
+        Assert.Equal(["second", "third"], _log.Told);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatCannotBeFulfilled_DoesNotKeepAbandonedOnesFromExpiring()
+    {
+        // Arrange
+        await SeedPaidAsync("unfulfillable");
+        await SeedAsync(CreateCheckout("abandoned", CheckoutSessionStatus.Pending, _now.AddDays(-2)));
+        _log.Unfulfillable.Add("unfulfillable");
+
+        // Act
+        await SweepAsync();
+        await SweepAsync();
+
+        // Assert: it expired once, and that was stored.
+        Assert.Equal(CheckoutSessionStatus.Expired, await GetStatusAsync("abandoned"));
+        Assert.Equal(["abandoned"], _log.Expired);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatCannotBeSaved_DoesNotUndoWhatTheOneBeforeItRecorded()
+    {
+        // Arrange: something of the second checkout was saved by someone else since it was read.
+        await SeedPaidAsync("first", "second");
+        await SeedBalanceAsync();
+        _log.Outdated.Add("second");
+
+        // Act
+        await SweepAsync();
+
+        // Assert: a completed checkout isn't completed again, so a receipt that is missing now is missing for good.
+        Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync("first"), await GetStatusAsync("second")));
+        Assert.Equal(["first"], await GetReceiptsAsync());
+    }
+
+    [Fact]
+    public async Task AReturnWhoseSaveFails_DoesNotKeepTheOtherReturnsFromBeingPosted()
+    {
+        // Arrange: the bank took three payments back, and the books of the one posted first change at the same moment.
+        await SeedReturnedAsync("first", "second", "third");
+        await SeedBalanceAsync();
+        _log.OutdatedReturns = 1;
+
+        // Act
+        await SweepAsync();
+
+        // Assert
+        var failed = Assert.Single(_log.FailedReturns);
+        Assert.Equal(2, _log.PostedReturns.Count);
+        Assert.Null((await GetAttemptAsync(failed)).ReturnPostedUtc);
+
+        foreach (var sessionId in _log.PostedReturns)
+        {
+            Assert.NotNull((await GetAttemptAsync(sessionId)).ReturnPostedUtc);
+        }
+
+        // And the next run posts only the one that is left.
+        await SweepAsync();
+        Assert.Equal(3, _log.PostedReturns.Count);
+        Assert.NotNull((await GetAttemptAsync(failed)).ReturnPostedUtc);
+    }
+
+    [Fact]
+    public async Task AnAbandonedCheckoutBehindManyThatCannotExpire_ExpiresWithinTwoRuns()
+    {
+        // Arrange: 100 older checkouts were paid and then changed to ask for one more step, so they are never expired.
+        await SeedAsync([.. Enumerable.Range(0, 100).Select(number => CreatePaidButIncomplete("paid-" + number, _now.AddDays(-3)))]);
+        await SeedAsync(CreateCheckout("abandoned", CheckoutSessionStatus.Pending, _now.AddDays(-2)));
+
+        // Act and assert: each run looks at one page.
+        Assert.Equal(100, (await SweepAsync()).Count);
+        Assert.Equal(["abandoned"], await SweepAsync());
+        Assert.Equal(CheckoutSessionStatus.Expired, await GetStatusAsync("abandoned"));
+
+        // Then it starts over.
+        Assert.Equal(100, (await SweepAsync()).Count);
+    }
+
+    [Fact]
+    public async Task APaidCheckoutBehindManyThatStillSettle_IsFulfilledWithinTwoRuns()
+    {
+        // Arrange: 100 bank debits take their days, and a buyer who paid moments later is still owed the purchase.
+        await SeedAsync([.. Enumerable.Range(0, 100).Select(number => CreateSettling("settling-" + number, _now.AddHours(-3)))]);
+        await SeedAsync(CreateCheckout("paid", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateSucceededAttempt("paid")));
+
+        // Act
+        await SweepAsync();
+        await SweepAsync();
+
+        // Assert
+        Assert.Equal(CheckoutSessionStatus.Completed, await GetStatusAsync("paid"));
+        Assert.Equal(["paid"], _log.Told);
+    }
+
+    [Fact]
+    public async Task ACheckoutThatFailedOnce_IsTriedAgain_WhileManyOthersStillSettle()
+    {
+        // Arrange: the oldest checkout can't be fulfilled yet. The others are saved again by every run that asks about them.
+        await SeedPaidAsync("failing");
+        await SeedAsync([.. Enumerable.Range(0, 150).Select(number => CreateSettling("settling-" + number, _now.AddHours(-3)))]);
+        _log.Unfulfillable.Add("failing");
+        await SweepAsync();
+        _log.Unfulfillable.Clear();
+
+        // Act: the rest of the others, then the oldest again.
+        await SweepAsync();
+        await SweepAsync();
+
+        // Assert
+        Assert.Equal(CheckoutSessionStatus.Completed, await GetStatusAsync("failing"));
+        Assert.Equal(["failing"], _log.Told);
+    }
+
+    [Fact]
+    public async Task WhatWaits_IsMeasuredTheSame_WhicheverCheckoutsHaveTheirTurn()
+    {
+        // Arrange: 101 paid checkouts can't be fulfilled, and the oldest has waited for three hours.
+        string[] sessionIds = [.. Enumerable.Range(0, 101).Select(number => "unfulfillable-" + number)];
+        _log.Unfulfillable.UnionWith(sessionIds);
+        await SeedAsync([.. sessionIds.Select((sessionId, number) =>
+            CreateCheckout(sessionId, CheckoutSessionStatus.PaymentPending, _now.AddHours(-3).AddMinutes(number), CreateSucceededAttempt(sessionId)))]);
+        using var telemetry = new TelemetryCapture();
+
+        // Act
+        var looked = new[] { (await SweepAsync()).Count, (await SweepAsync()).Count };
+
+        // Assert
+        Assert.Equal([100, 1], looked);
+        Assert.Equal(101, _log.Completing.Count);
+        Assert.Equal([100d, 100d], ValuesOf(CheckoutTelemetry.PendingSessions));
+        Assert.Equal([10_800d, 10_800d], ValuesOf(CheckoutTelemetry.OldestPendingAge));
+
+        IEnumerable<double> ValuesOf(Instrument gauge)
+            => telemetry.Measurements.Where(measurement => measurement.Instrument == gauge.Name).Select(measurement => measurement.Value);
+    }
+
+    [Fact]
+    public async Task CheckoutsThatFitOnePage_AreAllLookedAtInEveryRun()
+    {
+        // Arrange
+        await SeedAsync([.. Enumerable.Range(0, 100).Select(number => CreatePaidButIncomplete("paid-" + number, _now.AddDays(-3)))]);
+
+        // Act
+        var first = await SweepAsync();
+        var second = await SweepAsync();
+
+        // Assert
+        Assert.Equal(100, first.Count);
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
+    public async Task WhatFollowsACompletedCheckout_DoesNotUndoWhatItRecorded_WhenItFails()
+    {
+        // Arrange: the scheduled charge that waited for the payment can't go on just now.
+        var attempt = CreateAttempt("charged");
+        attempt.IsOffSession = true;
+        attempt.ReferenceType = TransactionsConstants.ReferenceTypes.Transaction;
+        attempt.ReferenceId = "transaction-1";
+        await SeedAsync(CreateCheckout("charged", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), attempt));
+        _charges
+            .Setup(charges => charges.ResolveAsync("transaction-1", "attempt-charged", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TimeoutException("The lock could not be taken."));
+
+        // Act
+        await SweepAsync();
+
+        // Assert: the checkout isn't completed again, so its receipt has to be stored now.
+        _charges.VerifyAll();
+        Assert.Equal(CheckoutSessionStatus.Completed, await GetStatusAsync("charged"));
+        Assert.Equal(["charged"], await GetReceiptsAsync());
+    }
+
+    [Fact]
+    public async Task ASweepThatIsCanceled_StopsBeforeTheNextCheckout()
+    {
+        // Arrange
+        using var stopping = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await SeedPaidAsync("first", "second");
+        _log.WhenCompleted = _ => stopping.Cancel();
+
+        // Act
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => SweepAsync(stopping.Token));
+
+        // Assert: what the first one completed is stored all the same.
+        Assert.Equal(["first"], _log.Told);
+        Assert.Equal(["first"], await GetReceiptsAsync());
+        Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync("first"), await GetStatusAsync("second")));
+    }
+
+    // Runs the task the way Orchard Core does, in a scope that is saved when the task is done, and returns the checkouts it
+    // looked at.
+    private async Task<SortedSet<string>> SweepAsync(CancellationToken? cancellationToken = null)
+    {
+        _log.Seen.Clear();
+
+        await using var scope = _services.CreateAsyncScope();
+        await new CheckoutReconciliationBackgroundTask(_clock).DoWorkAsync(scope.ServiceProvider, cancellationToken ?? TestContext.Current.CancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return new SortedSet<string>(_log.Seen, StringComparer.Ordinal);
+    }
+
+    // Checkouts whose payment was begun ten minutes ago and has gone through at the provider since.
+    private Task SeedPaidAsync(params string[] sessionIds)
+        => SeedAsync([.. sessionIds.Select(sessionId => CreateCheckout(sessionId, CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateAttempt(sessionId)))]);
+
+    private Task SeedReturnedAsync(params string[] sessionIds)
+        => SeedAsync([.. sessionIds.Select(sessionId =>
+        {
+            var attempt = CreateAttempt(sessionId);
+            attempt.State = PaymentAttemptState.Returned;
+            attempt.TransactionId = "txn-" + sessionId;
+            attempt.ReturnedUtc = _now.AddMinutes(-10);
+
+            return CreateCheckout(sessionId, CheckoutSessionStatus.Completed, _now.AddMinutes(-10), attempt);
+        })]);
+
+    // Money was taken, and the checkout asks for a step its buyer never filled in: it neither completes nor expires.
+    private static SeededCheckout CreatePaidButIncomplete(string sessionId, DateTime modifiedUtc)
+    {
+        var checkout = CreateCheckout(sessionId, CheckoutSessionStatus.Pending, modifiedUtc, CreateSucceededAttempt(sessionId));
+        checkout.Session.Steps.Insert(0, new CheckoutFlowStep { Key = "address", Order = 0, CollectData = true });
+
+        return checkout;
+    }
+
+    private static PaymentAttempt CreateSucceededAttempt(string sessionId)
+    {
+        var attempt = CreateAttempt(sessionId);
+        attempt.State = PaymentAttemptState.Succeeded;
+        attempt.TransactionId = "txn-" + sessionId;
+        attempt.ConfirmedAmount = attempt.ExpectedAmount;
+
+        return attempt;
+    }
+
+    private static SeededCheckout CreateSettling(string sessionId, DateTime modifiedUtc)
+    {
+        var attempt = CreateAttempt(sessionId);
+        attempt.SettlingUtc = modifiedUtc;
+
+        return CreateCheckout(sessionId, CheckoutSessionStatus.PaymentPending, modifiedUtc, attempt);
+    }
+
+    private static PaymentAttempt CreateAttempt(string sessionId)
+        => new()
+        {
+            ItemId = "attempt-" + sessionId,
+            SessionId = sessionId,
+            ProviderKey = ProviderKey,
+            ProviderReference = "ref-" + sessionId,
+            ObligationId = CheckoutObligations.OneTime,
+            ExpectedAmount = 30m,
+            Currency = "USD",
+            State = PaymentAttemptState.Pending,
+        };
+
+    private static SeededCheckout CreateCheckout(string sessionId, CheckoutSessionStatus status, DateTime modifiedUtc, PaymentAttempt attempt = null)
+    {
+        var session = new CheckoutSession
+        {
+            SessionId = sessionId,
+            Status = status,
+            Currency = "USD",
+            CreatedUtc = modifiedUtc,
+            ModifiedUtc = modifiedUtc,
+        };
+
+        session.Put(new CheckoutInvoice
+        {
+            Currency = "USD",
+            InitialPaymentAmount = 30m,
+            DueNow = 30m,
+            GrandTotal = 30m,
+            LineItems = [new CheckoutLineItem { ItemId = "item", Quantity = 1, UnitPrice = 30m }],
+        });
+
+        return new SeededCheckout(session, attempt);
+    }
+
+    private async Task SeedAsync(params SeededCheckout[] checkouts)
+    {
+        await using var session = _store.CreateSession();
+
+        foreach (var checkout in checkouts)
+        {
+            await session.SaveAsync(checkout.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+            if (checkout.Attempt is not null)
+            {
+                await new PaymentAttemptStore(session, new TestClock(checkout.Session.ModifiedUtc)).CreateAsync(checkout.Attempt, TestContext.Current.CancellationToken);
+            }
+        }
+
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // A record that was saved twice, so a copy from before the second save is refused.
+    private async Task SeedBalanceAsync()
+    {
+        for (var saves = 0; saves < 2; saves++)
+        {
+            await using var session = _store.CreateSession();
+            var balance = await session.Query<Balance>().FirstOrDefaultAsync(TestContext.Current.CancellationToken) ?? new Balance();
+            balance.Changes++;
+            await session.SaveAsync(balance, checkConcurrency: true, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    private static async Task SaveOutdatedBalanceAsync(ISession session, CancellationToken cancellationToken)
+    {
+        var balance = await session.Query<Balance>().FirstOrDefaultAsync(cancellationToken);
+        balance.Version--;
+        balance.Changes++;
+        await session.SaveAsync(balance, checkConcurrency: true, cancellationToken: cancellationToken);
+    }
+
+    private async Task<CheckoutSessionStatus> GetStatusAsync(string sessionId)
+    {
+        await using var session = _store.CreateSession();
+
+        return Assert.Single(await session.Query<CheckoutSession, CheckoutSessionIndex>(index => index.SessionId == sessionId).ListAsync(TestContext.Current.CancellationToken)).Status;
+    }
+
+    private async Task<PaymentAttemptState> GetPaymentAsync(string sessionId)
+        => (await GetAttemptAsync(sessionId)).State;
+
+    private async Task<PaymentAttempt> GetAttemptAsync(string sessionId)
+    {
+        await using var session = _store.CreateSession();
+
+        return Assert.Single(await session.Query<PaymentAttempt, PaymentAttemptIndex>(index => index.SessionId == sessionId).ListAsync(TestContext.Current.CancellationToken));
+    }
+
+    private async Task<string[]> GetReceiptsAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        return [.. (await session.Query<Receipt>().ListAsync(TestContext.Current.CancellationToken)).Select(receipt => receipt.SessionId).Order(StringComparer.Ordinal)];
+    }
+
+    private ServiceProvider CreateServices()
+    {
+        var granted = new Mock<IDistributedLock>();
+        granted
+            .Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .ReturnsAsync((Mock.Of<ILocker>(), true));
+
+        var services = new ServiceCollection();
+
+        services.AddLogging();
+        services.AddOptions();
+        services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+        services.AddSingleton(Mock.Of<IClientIPAddressAccessor>());
+        services.AddSingleton(Mock.Of<ISiteService>(service => service.GetSiteSettingsAsync() == Task.FromResult<ISite>(new SiteSettings())));
+        services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
+        services.AddSingleton<IClock>(_clock);
+        services.AddSingleton(granted.Object);
+        services.AddSingleton(_log);
+        services.AddSingleton(_store);
+        services.AddSingleton<ICheckoutPaymentProvider, Bank>();
+        services.AddSingleton(Mock.Of<ICheckoutRecurringPaymentProviderResolver>());
+        services.AddSingleton(Mock.Of<ICheckoutRefundService>());
+        services.AddSingleton(_charges.Object);
+
+        services.AddScoped(provider => provider.GetRequiredService<IStore>().CreateSession());
+        services.AddScoped<GuestSessionTokenManager>();
+        services.AddScoped<ICheckoutPaymentProviderResolver, CheckoutPaymentProviderResolver>();
+        services.AddScoped<IPaymentAttemptStore, PaymentAttemptStore>();
+        services.AddScoped<IPaymentRefundStore, PaymentRefundStore>();
+        services.AddScoped<ICheckoutSessionStore, CheckoutSessionStore>();
+        services.AddScoped<ICheckoutReconciliationService, CheckoutReconciliationService>();
+        services.AddScoped<ICheckoutEngine, DefaultCheckoutEngine>();
+        services.AddScoped<IPaymentResolutionService, DefaultPaymentResolutionService>();
+        services.AddScoped<ICheckoutHandler, Fulfillment>();
+        services.AddScoped<IPaymentEvent, Books>();
+
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    private sealed record SeededCheckout(CheckoutSession Session, PaymentAttempt Attempt);
+
+    /// <summary>
+    /// What happened during the runs, and what a test makes go wrong.
+    /// </summary>
+    private sealed class SweepLog
+    {
+        public HashSet<string> Unfulfillable { get; } = [];
+
+        public List<string> Completing { get; } = [];
+
+        // The buyers who got the e-mail that says their purchase is complete.
+        public List<string> Told { get; } = [];
+
+        public List<string> Expired { get; } = [];
+
+        public HashSet<string> Seen { get; } = [];
+
+        // The checkouts whose save is refused, because of something someone else saved since.
+        public HashSet<string> Outdated { get; } = [];
+
+        public int OutdatedReturns { get; set; }
+
+        public List<string> FailedReturns { get; } = [];
+
+        public List<string> PostedReturns { get; } = [];
+
+        public Action<string> WhenCompleted { get; set; }
+    }
+
+    /// <summary>
+    /// What a completed checkout writes after its status is stored, as the settlement of a transaction is.
+    /// </summary>
+    private sealed class Receipt
+    {
+        public long Id { get; set; }
+
+        public string SessionId { get; set; }
+    }
+
+    private sealed class Balance
+    {
+        public long Id { get; set; }
+
+        public long Version { get; set; }
+
+        public int Changes { get; set; }
+    }
+
+    /// <summary>
+    /// Takes every payment, except the ones that settle for days.
+    /// </summary>
+    private sealed class Bank : ICheckoutPaymentProvider
+    {
+        public string Key => ProviderKey;
+
+        public string DisplayName => "Bank";
+
+        public PaymentProviderCapabilities Capabilities { get; } = new() { SupportsOneTimePayments = true };
+
+        public Task<PaymentBeginResult> BeginAsync(BeginPaymentContext context, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
+        public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
+            => Task.FromResult(new PaymentVerificationResult
+            {
+                Status = context.Attempt.SettlingUtc.HasValue ? PaymentStatus.Processing : PaymentStatus.Succeeded,
+                TransactionId = "txn-" + context.Attempt.SessionId,
+                ReportsAuthoritativeAmount = true,
+                Amount = context.Attempt.ExpectedAmount,
+                Currency = context.Attempt.Currency,
+            });
+
+        public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
+            => Task.FromResult(PaymentCancelResult.Success());
+    }
+
+    private sealed class Fulfillment : CheckoutHandlerBase
+    {
+        private readonly SweepLog _log;
+        private readonly ISession _session;
+
+        public Fulfillment(SweepLog log, ISession session)
+        {
+            _log = log;
+            _session = session;
+        }
+
+        public override async Task LoadedAsync(CheckoutFlowLoadedContext context)
+        {
+            _log.Seen.Add(context.Flow.Session.SessionId);
+
+            if (_log.Outdated.Contains(context.Flow.Session.SessionId))
+            {
+                await SaveOutdatedBalanceAsync(_session, TestContext.Current.CancellationToken);
+            }
+        }
+
+        public override Task CompletingAsync(CheckoutFlowCompletingContext context)
+        {
+            var sessionId = context.Flow.Session.SessionId;
+
+            _log.Completing.Add(sessionId);
+
+            return _log.Unfulfillable.Contains(sessionId)
+                ? throw new InvalidOperationException("The user name was taken.")
+                : Task.CompletedTask;
+        }
+
+        public override async Task CompletedAsync(CheckoutFlowCompletedContext context)
+        {
+            var sessionId = context.Flow.Session.SessionId;
+
+            await _session.SaveAsync(new Receipt { SessionId = sessionId });
+            _log.Told.Add(sessionId);
+            _log.WhenCompleted?.Invoke(sessionId);
+        }
+
+        public override Task ExpiredAsync(CheckoutFlowExpiredContext context)
+        {
+            _log.Expired.Add(context.Flow.Session.SessionId);
+
+            return Task.CompletedTask;
+        }
+    }
+
+    /// <summary>
+    /// Books a returned payment. The save of the first ones can be refused.
+    /// </summary>
+    private sealed class Books : PaymentEventBase
+    {
+        private readonly SweepLog _log;
+        private readonly ISession _session;
+
+        public Books(SweepLog log, ISession session)
+        {
+            _log = log;
+            _session = session;
+        }
+
+        public override async Task PaymentReturnedAsync(PaymentReturnedContext context, CancellationToken cancellationToken = default)
+        {
+            if (_log.OutdatedReturns-- > 0)
+            {
+                _log.FailedReturns.Add(context.CheckoutSessionId);
+                await SaveOutdatedBalanceAsync(_session, cancellationToken);
+                await _session.SaveChangesAsync(cancellationToken);
+            }
+
+            _log.PostedReturns.Add(context.CheckoutSessionId);
+        }
+    }
+}
