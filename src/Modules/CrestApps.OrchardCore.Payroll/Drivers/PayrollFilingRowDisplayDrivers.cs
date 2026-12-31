@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -94,12 +95,14 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
 {
     private readonly PayrollNames _names;
     private readonly ITaxFormManager _forms;
+    private readonly IStringLocalizerFactory _localizerFactory;
     private Dictionary<string, string> _formNames;
 
-    public PayrollFilingDisplayDriver(PayrollNames names, ITaxFormManager forms)
+    public PayrollFilingDisplayDriver(PayrollNames names, ITaxFormManager forms, IStringLocalizerFactory localizerFactory)
     {
         _names = names;
         _forms = forms;
+        _localizerFactory = localizerFactory;
     }
 
     public override async Task<IDisplayResult> DisplayAsync(PayrollFiling filing, BuildDisplayContext context)
@@ -139,7 +142,7 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
         _formNames ??= (await _forms.ListBySourceAsync(PayrollConstants.TaxFormSource))
             .Where(candidate => !string.IsNullOrEmpty(candidate.Name) && !string.IsNullOrEmpty(candidate.DisplayName))
             .GroupBy(candidate => candidate.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.First().DisplayName, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(group.First().DisplayName).Value, StringComparer.OrdinalIgnoreCase);
 
         return form is null ? null : _formNames.GetValueOrDefault(form, form);
     }

@@ -124,6 +124,7 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
                 Print = Enum.TryParse<TaxFormFieldPrint>(field.Print, out var print) ? print : TaxFormFieldPrint.Never,
                 IsText = field.IsText,
                 CanBeCorrected = field.CanBeCorrected,
+                IsCount = field.IsCount,
             })];
 
         // The handler refuses a value without a name or a year.
@@ -202,6 +203,7 @@ internal sealed class TaxFormDisplayDriver : DisplayDriver<TaxForm>
             Print = field.Print.ToString(),
             IsText = field.IsText,
             CanBeCorrected = field.CanBeCorrected,
+            IsCount = field.IsCount,
         })];
         model.Values = typed?.Values ?? [.. form.Values
             .OrderBy(value => value.Name, StringComparer.OrdinalIgnoreCase)

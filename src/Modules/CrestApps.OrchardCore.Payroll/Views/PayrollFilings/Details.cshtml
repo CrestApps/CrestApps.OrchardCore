@@ -206,7 +206,7 @@
                             </div>
                             @if (filing.Status == PayrollFilingStatus.Draft)
                             {
-                                <form asp-action="Correct" asp-route-id="@filing.ItemId" method="post" class="no-multisubmit">
+                                <form asp-action="Correct" asp-route-id="@filing.ItemId" asp-route-returnUrl="@(Context.Request.PathBase + Context.Request.Path)" method="post" class="no-multisubmit">
                                     <input type="hidden" name="Person" value="@key" />
                                     <input type="hidden" name="Box" value="@((string.IsNullOrEmpty(correction.ProfileId) ? "filing:" : "person:") + correction.Box)" />
                                     <input type="hidden" name="Remove" value="true" />
@@ -219,7 +219,7 @@
             }
             @if (Model.TypedBoxes.Count > 0)
             {
-                <form asp-action="Correct" asp-route-id="@filing.ItemId" method="post" class="no-multisubmit" data-typed-amount>
+                <form asp-action="Correct" asp-route-id="@filing.ItemId" asp-route-returnUrl="@(Context.Request.PathBase + Context.Request.Path)" method="post" class="no-multisubmit" data-typed-amount>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label for="typedBox" class="form-label">@T["Box or line"]</label>

@@ -43,6 +43,27 @@ internal static class PayRunTitles
         };
 
     /// <summary>
+    /// Names a run's status on its own, such as in a column.
+    /// </summary>
+    /// <param name="status">The run's status.</param>
+    /// <param name="S">The localizer.</param>
+    /// <returns>The status.</returns>
+    public static string StatusName(PayRunStatus status, IStringLocalizer S)
+        => status switch
+        {
+            PayRunStatus.Draft => S["Draft"],
+            PayRunStatus.Calculating => S["Calculating"],
+            PayRunStatus.Calculated => S["Calculated"],
+            PayRunStatus.PendingApproval => S["Waiting for approval"],
+            PayRunStatus.Approved => S["Approved"],
+            PayRunStatus.Processing => S["Processing"],
+            PayRunStatus.Paid => S["Paid"],
+            PayRunStatus.PartiallyPaid => S["Partly paid"],
+            PayRunStatus.Failed => S["Failed"],
+            _ => S["Cancelled"],
+        };
+
+    /// <summary>
     /// Makes a run's title.
     /// </summary>
     /// <param name="run">The run.</param>

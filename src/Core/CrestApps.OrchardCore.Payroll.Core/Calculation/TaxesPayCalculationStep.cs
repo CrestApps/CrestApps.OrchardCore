@@ -291,7 +291,9 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             request.SupplementalIncomeByKind[kind.Key] = categories.ToDictionary(category => category, category => PayCodeTaxMatrix.WagesFor(category, kind), StringComparer.Ordinal);
         }
 
-        request.ExtraWithholdingLeft = LeftExtraWithholding(context, categories);
+        // A bonus paid alone with a period of regular pay that is known took no extra withholding: it is for the regular one.
+        request.EarlierPayWasSupplemental = EarlierPayWasSupplemental(context);
+        request.ExtraWithholdingLeft = request.EarlierPayWasSupplemental && RegularPerPeriod(context, categories).Values.Any(amount => amount > 0);
 
         // A payment with no regular earnings of its own (a bonus paid alone) carries a period of the person's regular
         // pay, which the bonus method and the aggregate method add it to.
@@ -428,9 +430,8 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         return null;
     }
 
-    // Whether the period's earlier payments had only supplemental pay, with a period of regular pay that is known: none of
-    // them took the extra withholding, which is for the regular one.
-    private static bool LeftExtraWithholding(PayCalculationContext context, IEnumerable<string> categories)
+    // Whether the period had earlier payments, all of only supplemental pay.
+    private static bool EarlierPayWasSupplemental(PayCalculationContext context)
     {
         var prefix = PayAccumulators.CodeKey(string.Empty);
         var earlier = context.Accumulators.Totals
@@ -439,9 +440,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Where(code => code is { Class: PayCodeClass.Earning })
             .ToList();
 
-        return earlier.Count > 0
-            && earlier.TrueForAll(code => code.GetPayrollSettings().Supplemental)
-            && RegularPerPeriod(context, categories).Values.Any(amount => amount > 0);
+        return earlier.Count > 0 && earlier.TrueForAll(code => code.GetPayrollSettings().Supplemental);
     }
 
     // One state insures a person's work: the one on the profile, else the state they work in. Elsewhere than in the United

@@ -33,6 +33,8 @@ public sealed class CanadaRecordOfEmploymentTests
     private static readonly PayCode _premium = Code("SHIFT", PayCodeKinds.ShiftDifferential);
     private static readonly PayCode _vacation = Code("VAC", PayCodeKinds.PaidTimeOff);
     private static readonly PayCode _salary = Code("SAL", PayCodeKinds.Salary);
+    private static readonly PayCode _commission = Code("COM", PayCodeKinds.Commission);
+    private static readonly PayCode _tips = Code("TIPS", PayCodeKinds.Tips);
     private static readonly PayCode _pension = Code("RPP", PayCodeKinds.Contribution, PayCodeClass.Deduction, IncomeTaxCategories.IncomeTax);
 
     private static readonly RecordsOfEmployment _records = new(new PassThroughStringLocalizer<RecordsOfEmployment>());
@@ -261,6 +263,24 @@ public sealed class CanadaRecordOfEmploymentTests
     }
 
     [Fact]
+    public void TipsAfterTheLastDayPaid_AreAReturnToWork_AndACommissionIsAskedAbout()
+    {
+        var worked = Statement("2026-05-03", "2026-05-09", Line(_regular, 800m, 40m));
+        var tips = Record(PayFrequency.Weekly, "2026-05-03", "2026-05-09");
+        var commission = Record(PayFrequency.Weekly, "2026-05-03", "2026-05-09");
+        var hours = Record(PayFrequency.Weekly, "2026-05-03", "2026-05-09");
+
+        _records.Fill(tips, [worked, Statement("2026-07-05", "2026-07-11", Line(_tips, 200m, null))], Codes());
+        _records.Fill(commission, [worked, Statement("2026-07-05", "2026-07-11", Line(_commission, 200m, null))], Codes());
+        _records.Fill(hours, [worked, Statement("2026-07-05", "2026-07-11", Line(_commission, 200m, 30m))], Codes());
+
+        Assert.Equal((800m, 1000m, 800m), (tips.TotalEarnings, commission.TotalEarnings, hours.TotalEarnings));
+        Assert.StartsWith("The person worked again", Assert.Single(tips.Notes));
+        Assert.StartsWith("Commission paid", Assert.Single(commission.Notes));
+        Assert.StartsWith("The person worked again", Assert.Single(hours.Notes));
+    }
+
+    [Fact]
     public void ASchemaThatRedefinesAGroup_OrHasTheSameNameInTwoNamespaces_IsNotAGroupWithinItself()
     {
         static AgencyXmlSchemaFile File(string name, string space, string content)
@@ -437,7 +457,7 @@ public sealed class CanadaRecordOfEmploymentTests
     }
 
     private static Dictionary<string, PayCode> Codes()
-        => new[] { _regular, _overtime, _premium, _vacation, _salary, _pension }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
+        => new[] { _regular, _overtime, _premium, _vacation, _salary, _commission, _tips, _pension }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
 
     private static DateOnly Day(string text)
         => DateOnly.Parse(text, CultureInfo.InvariantCulture);

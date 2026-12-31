@@ -226,6 +226,12 @@ public sealed class PayRunTests
 
             await services.GetRequiredService<IPayRunService>().CalculateAsync(run, preparer, [setup.StaffMemberId]);
 
+            // Nothing here pays by check, which is said once: calculating someone else again doesn't repeat it.
+            await services.GetRequiredService<IPayRunService>().CalculateAsync(await services.GetRequiredService<IPayRunManager>().FindByIdAsync(setup.RunId), preparer, ["someone-else"]);
+            run = await services.GetRequiredService<IPayRunManager>().FindByIdAsync(setup.RunId);
+
+            Assert.Single(run.Issues, issue => issue.StaffMemberId == setup.StaffMemberId && issue.Message.StartsWith("Turn on the", StringComparison.Ordinal));
+
             return run;
         });
 

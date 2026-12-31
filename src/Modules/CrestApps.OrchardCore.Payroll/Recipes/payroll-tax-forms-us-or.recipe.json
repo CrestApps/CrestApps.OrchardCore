@@ -513,7 +513,8 @@
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
-              "CanBeCorrected": true
+              "CanBeCorrected": true,
+              "IsCount": true
             },
             {
               "Number": "24",
@@ -523,7 +524,8 @@
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
-              "CanBeCorrected": true
+              "CanBeCorrected": true,
+              "IsCount": true
             },
             {
               "Number": "27",
@@ -533,7 +535,8 @@
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",
-              "CanBeCorrected": false
+              "CanBeCorrected": false,
+              "IsCount": true
             },
             {
               "Number": "28",

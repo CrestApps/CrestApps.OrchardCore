@@ -117,6 +117,8 @@ public class TaxFormFieldViewModel
     public bool IsText { get; set; }
 
     public bool CanBeCorrected { get; set; }
+
+    public bool IsCount { get; set; }
 }
 
 /// <summary>

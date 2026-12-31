@@ -128,7 +128,8 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                                         ("AcceptsReportedAmounts", Boolean("Whether the source's records can report amounts to the field, such as pay codes for Payroll.")),
                                         ("Print", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Never", "Always", "WhenNotZero").Description("When a recipient field is printed on the recipient's statement.")),
                                         ("IsText", Boolean("Whether a recipient field holds a text instead of an amount, such as the occupation codes of a W-2's box 14b.")),
-                                        ("CanBeCorrected", Boolean("Whether a person can type the amount on a draft filing in place of what the formula gives.")))
+                                        ("CanBeCorrected", Boolean("Whether a person can type the amount on a draft filing in place of what the formula gives.")),
+                                        ("IsCount", Boolean("Whether the field counts people or statements instead of holding an amount of money.")))
                                     .Required("Number", "Level")
                                     .AdditionalProperties(false))
                                 .Description("The fields (the form's boxes and lines), in the order they are shown.")),

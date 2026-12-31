@@ -174,6 +174,12 @@ public sealed class TaxFormField
     /// gives, such as an amount the records can't tell. The filing keeps who typed it and why.
     /// </summary>
     public bool CanBeCorrected { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the field counts something, such as people or statements, instead of holding an amount of
+    /// money. A field whose formula only counts, or only adds up such fields, needs no mark.
+    /// </summary>
+    public bool IsCount { get; set; }
 }
 
 /// <summary>

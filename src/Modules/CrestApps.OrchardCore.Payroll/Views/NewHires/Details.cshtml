@@ -117,7 +117,7 @@ else
         <button type="submit" class="btn btn-primary">@T["Mark as reported"]</button>
         @if (hire.Report is not null)
         {
-            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("NotReported", new { employerId = hire.Profile.EmployerId, id = hire.Profile.ItemId, hiredOn })" formnovalidate>@T["Not reported yet"]</button>
+            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("NotReported", new { employerId = hire.Profile.EmployerId, id = hire.Profile.ItemId, hiredOn, returnUrl = Context.Request.PathBase + Context.Request.Path })" formnovalidate>@T["Not reported yet"]</button>
         }
         <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-employerId="@hire.Profile.EmployerId">@T["Back"]</a>
     </div>

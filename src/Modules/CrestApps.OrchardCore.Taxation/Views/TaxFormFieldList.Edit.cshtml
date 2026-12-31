@@ -25,6 +25,7 @@
                 <input type="hidden" name="@(name).Print" value="@(field.Print ?? "Never")" data-field-value="Print" />
                 <input type="hidden" name="@(name).IsText" value="@(field.IsText ? "true" : "false")" data-field-value="IsText" />
                 <input type="hidden" name="@(name).CanBeCorrected" value="@(field.CanBeCorrected ? "true" : "false")" data-field-value="CanBeCorrected" />
+                <input type="hidden" name="@(name).IsCount" value="@(field.IsCount ? "true" : "false")" data-field-value="IsCount" />
                 <button type="button" class="btn btn-sm btn-primary" data-field-edit>@T["Edit"]</button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-move="up" title="@T["Move up"]" aria-label="@T["Move up"]"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-move="down" title="@T["Move down"]" aria-label="@T["Move down"]"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
@@ -172,6 +173,13 @@
                             <input type="checkbox" class="form-check-input" id="taxFormFieldCorrected" data-field-input="CanBeCorrected" />
                             <label class="form-check-label" for="taxFormFieldCorrected">@T["Can be typed on a draft"]</label>
                             <span class="hint dashed">@T["A person can type the amount in place of the formula's; the filing keeps who and why."]</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6" data-amount-only>
+                        <div class="form-check form-switch">
+                            <input type="checkbox" class="form-check-input" id="taxFormFieldIsCount" data-field-input="IsCount" />
+                            <label class="form-check-label" for="taxFormFieldIsCount">@T["Is a count"]</label>
+                            <span class="hint dashed">@T["Such as a number of people or statements. It is shown as a whole number, not as money."]</span>
                         </div>
                     </div>
                     <div class="col-sm-6" data-recipient-only>

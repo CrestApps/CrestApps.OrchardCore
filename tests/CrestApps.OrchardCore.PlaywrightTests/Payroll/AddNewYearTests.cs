@@ -42,7 +42,7 @@ public sealed class AddNewYearTests : IClassFixture<PayrollSiteFixture>
         await Assertions.Expect(page.Page.Locator("[data-updates-new] li").First).ToBeVisibleAsync();
         await page.CheckAsync("payroll-tax-updates-review");
         await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add rules" }).ClickAsync();
-        await Assertions.Expect(page.Page.GetByText($"The rules of {jurisdiction} for 2027 are on this site.")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Page.GetByText($"The rules of {(jurisdiction == "US" ? "United States" : "Georgia")} for 2027 are on this site.")).ToBeVisibleAsync();
 
         // Assert
         await page.GotoAsync("Admin/taxation/payroll-tax-coverage?year=2027");

@@ -312,7 +312,7 @@ public sealed class PayrollFilingsController : Controller
                 .Where(box => !string.IsNullOrEmpty(box.Number))
                 .GroupBy(box => (box.Level, box.Number))
                 .ToDictionary(group => (group.Key.Level == CrestApps.OrchardCore.Taxation.Models.TaxFormFieldLevel.Recipient ? "person:" : "filing:") + group.Key.Number, group => group.First().Label, StringComparer.Ordinal) ?? [],
-            CountBoxes = (record?.Fields ?? []).Where(PayrollTaxFormCounts.IsCount).Select(box => box.Number).ToHashSet(StringComparer.Ordinal),
+            CountBoxes = PayrollTaxFormCounts.Of(record?.Fields),
             FiledOn = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
             EFiling = HttpContext.RequestServices.GetService<CrestApps.OrchardCore.Taxation.Services.IEFilingService>() is not null,
             Amends = await _filings.FindAmendedAsync(filing, HttpContext.RequestAborted),

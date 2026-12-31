@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Data.YesSql.Indexes;
@@ -264,78 +263,6 @@ public sealed class PayrollFilingManager : CatalogManager<PayrollFiling>, IPayro
             .Where(filing => filing.Status != PayrollFilingStatus.Amended)
             .OrderByDescending(filing => filing.CreatedUtc)
             .FirstOrDefault();
-}
-
-/// <summary>
-/// Checks deposits: an employer, a jurisdiction, a period, an amount above zero and the day it was paid.
-/// </summary>
-public sealed class TaxDepositHandler : CatalogEntryHandlerBase<TaxDeposit>
-{
-    private readonly IClock _clock;
-
-    internal readonly IStringLocalizer S;
-
-    /// <summary>Initializes a new instance of the <see cref="TaxDepositHandler"/> class.</summary>
-    /// <param name="clock">The clock.</param>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public TaxDepositHandler(IClock clock, IStringLocalizer<TaxDepositHandler> stringLocalizer)
-    {
-        _clock = clock;
-        S = stringLocalizer;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializedAsync(InitializedContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.CreatedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-        context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task ValidatingAsync(ValidatingContext<TaxDeposit> context, CancellationToken cancellationToken = default)
-    {
-        var deposit = context.Model;
-
-        if (string.IsNullOrEmpty(deposit.EmployerId) || string.IsNullOrEmpty(deposit.Jurisdiction))
-        {
-            context.Result.Fail(new ValidationResult(S["A deposit is of an employer's taxes to a jurisdiction."], [nameof(TaxDeposit.Jurisdiction)]));
-        }
-
-        if (deposit.PeriodStart == default || deposit.PeriodEnd < deposit.PeriodStart)
-        {
-            context.Result.Fail(new ValidationResult(S["Give the period the deposit pays."], [nameof(TaxDeposit.PeriodStart)]));
-        }
-
-        if (deposit.Amount <= 0)
-        {
-            context.Result.Fail(new ValidationResult(S["The amount is more than zero."], [nameof(TaxDeposit.Amount)]));
-        }
-
-        if (deposit.PaidOn == default)
-        {
-            context.Result.Fail(new ValidationResult(S["Give the day the deposit was made."], [nameof(TaxDeposit.PaidOn)]));
-        }
-
-        return Task.CompletedTask;
-    }
 }
 
 /// <summary>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Currencies;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Reports;
@@ -258,7 +259,7 @@ public sealed class CashRequirementReport : PayrollReportBase, IReport
             Day(run.PayDate, context),
             employers.GetValueOrDefault(run.EmployerId) ?? run.EmployerId,
             run.Number,
-            run.Status.ToString(),
+            PayRunTitles.StatusName(run.Status, S),
             Money(run.Totals.Net, null),
             Money(run.Totals.EmployerTaxes, null),
             Money(run.Totals.EmployerContributions, null),

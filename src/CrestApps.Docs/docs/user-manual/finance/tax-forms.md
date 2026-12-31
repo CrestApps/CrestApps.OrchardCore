@@ -89,6 +89,7 @@ Choose **Add field**, or **Edit** on a field, to open its dialog:
 - **Pay codes report to it** (Payroll): pay codes can name the field under **Tax form fields** on the pay code, and their amounts are added to the formula's. A field with no formula is then just the amounts of those pay codes, such as W-2 box 12D for 401(k) deferrals. Such a field is left off a statement when no pay code reported to it.
 - **On the printed statement** (recipient fields): **Not printed**, **Always printed** or **Printed when not zero**.
 - **Holds a text** (recipient fields): the formula gives a text, such as an occupation code, instead of an amount. W-2 box 14b is one. A text is never added up, and pay codes don't report to it.
+- **Is a count**: the field is a number of people or statements, shown as a whole number instead of money. A field whose formula only counts, such as `PEOPLE(...)`, or only adds up counts needs no mark.
 - **Can be typed on a draft**: whoever prepares the filing can type this amount in place of what the formula gives, with a reason, for what the records can't tell. See [Type an amount on a draft](payroll-filings.md#type-an-amount-on-a-draft).
 
 The chapter shows the fields that pay codes report to:

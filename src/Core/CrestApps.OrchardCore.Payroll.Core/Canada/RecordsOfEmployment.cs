@@ -21,8 +21,11 @@ public sealed class RecordsOfEmployment
         [PayCodeKinds.Regular, PayCodeKinds.Overtime, PayCodeKinds.DoubleTime, PayCodeKinds.Holiday, PayCodeKinds.PaidTimeOff, PayCodeKinds.CallBack, PayCodeKinds.Salary],
         StringComparer.OrdinalIgnoreCase);
 
-    // The kinds only someone at work is paid.
-    private static readonly HashSet<string> _work = new([PayCodeKinds.Regular, PayCodeKinds.Overtime, PayCodeKinds.DoubleTime, PayCodeKinds.Weekend, PayCodeKinds.CallBack], StringComparer.OrdinalIgnoreCase);
+    // The kinds only someone at work is paid, when the line has hours.
+    private static readonly HashSet<string> _work = new([PayCodeKinds.Regular, PayCodeKinds.Overtime, PayCodeKinds.DoubleTime, PayCodeKinds.Weekend, PayCodeKinds.CallBack, PayCodeKinds.Commission], StringComparer.OrdinalIgnoreCase);
+
+    // The kinds that need no hours to say so.
+    private static readonly HashSet<string> _workWithoutHours = new([PayCodeKinds.Salary, PayCodeKinds.Tips], StringComparer.OrdinalIgnoreCase);
 
     internal readonly IStringLocalizer S;
 
@@ -99,6 +102,17 @@ public sealed class RecordsOfEmployment
         if (backOn is { } back)
         {
             record.Notes.Add(S["The person worked again from {0}: pay from that day on isn't in this record.", back.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]);
+        }
+
+        // A commission may be paid long after the sale, so on its own it doesn't tell whether the person came back.
+        var commissionOn = paid
+            .Where(pay => pay.Key.PeriodStart > record.FinalPeriodEnd && !(pay.Key.PeriodStart >= backOn) && Earnings(pay.Value, codes).Where(pair => string.Equals(pair.Code.Kind, PayCodeKinds.Commission, StringComparison.OrdinalIgnoreCase)).Sum(pair => pair.Line.Amount) > 0)
+            .Select(pay => (DateOnly?)pay.Key.PeriodStart)
+            .Min();
+
+        if (commissionOn is { } commission)
+        {
+            record.Notes.Add(S["Commission paid for {0} or later is in the final pay period. If the person had come back to work by then, take it out: it is for another record.", commission.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]);
         }
 
         foreach (var ((from, to), group) in paid)
@@ -216,7 +230,7 @@ public sealed class RecordsOfEmployment
         var lines = Earnings(statements, codes).Where(pair => string.IsNullOrEmpty(pair.Line.RetroFor)).ToList();
 
         return lines.Where(pair => _work.Contains(pair.Code.Kind ?? string.Empty) && pair.Line.Amount != 0).Sum(pair => pair.Line.Hours ?? 0) > 0
-            || lines.Where(pair => string.Equals(pair.Code.Kind, PayCodeKinds.Salary, StringComparison.OrdinalIgnoreCase)).Sum(pair => pair.Line.Amount) > 0;
+            || lines.Where(pair => _workWithoutHours.Contains(pair.Code.Kind ?? string.Empty)).Sum(pair => pair.Line.Amount) > 0;
     }
 
     // Hours of time off paid out instead of taken aren't insurable.

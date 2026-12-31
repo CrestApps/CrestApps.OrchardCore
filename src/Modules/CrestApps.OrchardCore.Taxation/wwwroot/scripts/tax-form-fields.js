@@ -100,7 +100,8 @@
 				"AddToFiling",
 				"AcceptsReportedAmounts",
 				"IsText",
-				"CanBeCorrected"
+				"CanBeCorrected",
+				"IsCount"
 			].forEach((name) => input(name).checked = value(row, name).value === "true");
 			toggleRecipientOnly();
 			check();
@@ -129,7 +130,8 @@
 				"AddToFiling",
 				"AcceptsReportedAmounts",
 				"IsText",
-				"CanBeCorrected"
+				"CanBeCorrected",
+				"IsCount"
 			].forEach((name) => value(editing, name).value = input(name).checked ? "true" : "false");
 			const level = value(editing, "Level").value;
 			const body = card.querySelector(`table[data-field-list="${level}"] tbody`);

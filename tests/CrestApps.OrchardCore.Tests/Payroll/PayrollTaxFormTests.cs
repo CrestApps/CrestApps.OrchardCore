@@ -386,6 +386,23 @@ public sealed class PayrollTaxFormTests
     }
 
     [Fact]
+    public void TheCountsOfAForm_AreTheMarkedFields_ThoseThatOnlyCount_AndTheirSums()
+    {
+        var fields = new[]
+        {
+            new TaxFormField { Number = "7", Formula = "TAX('US-ID-SIT')" },
+            new TaxFormField { Number = "11", Formula = "[10] + [7]" },
+            new TaxFormField { Number = "12", Formula = "[10]" },
+            new TaxFormField { Number = "10", Formula = "[8] + [9]" },
+            new TaxFormField { Number = "8", Formula = "PEOPLE('US-ID-SIT')" },
+            new TaxFormField { Number = "9", IsCount = true },
+        };
+
+        Assert.Equal(["10", "12", "8", "9"], PayrollTaxFormCounts.Of(fields).Order(StringComparer.Ordinal));
+        Assert.Empty(PayrollTaxFormCounts.Of(null));
+    }
+
+    [Fact]
     public async Task TheManager_RefusesAFormWhoseFormulasDontWork_OrWhoseNameIsTaken()
     {
         await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore().AddTaxFormFunctions<UnitedStatesTaxFormFunctions>());

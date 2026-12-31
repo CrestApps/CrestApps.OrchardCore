@@ -130,7 +130,7 @@
         isNew = created;
 
         ['Number', 'Label', 'Level', 'Formula', 'Print'].forEach(name => input(name).value = value(row, name).value);
-        ['AddToFiling', 'AcceptsReportedAmounts', 'IsText', 'CanBeCorrected'].forEach(name => input(name).checked = value(row, name).value === 'true');
+        ['AddToFiling', 'AcceptsReportedAmounts', 'IsText', 'CanBeCorrected', 'IsCount'].forEach(name => input(name).checked = value(row, name).value === 'true');
 
         toggleRecipientOnly();
         check();
@@ -156,7 +156,7 @@
         }
 
         ['Number', 'Label', 'Level', 'Formula', 'Print'].forEach(name => value(editing, name).value = input(name).value.trim());
-        ['AddToFiling', 'AcceptsReportedAmounts', 'IsText', 'CanBeCorrected'].forEach(name => value(editing, name).value = input(name).checked ? 'true' : 'false');
+        ['AddToFiling', 'AcceptsReportedAmounts', 'IsText', 'CanBeCorrected', 'IsCount'].forEach(name => value(editing, name).value = input(name).checked ? 'true' : 'false');
 
         // A field moved to the other level moves to its list.
         const level = value(editing, 'Level').value;

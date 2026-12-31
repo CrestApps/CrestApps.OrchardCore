@@ -327,6 +327,33 @@ public sealed class CanadaIncomeTaxTests
             [province + "-PIT"] = provincial,
         };
 
+    [Fact]
+    public async Task TheExtraTaxAskedFor_IsTakenOnceAPeriod_FromTheRegularPay()
+    {
+        await using var harness = await CreateHarnessAsync();
+
+        Assert.Empty(await ImportRecipeAsync(harness));
+
+        async Task<decimal> FederalAsync(bool paidBefore, bool onlyBonus, string extra)
+        {
+            var request = Request("CA-ON", 26, new DateOnly(2026, 3, 13), 2500m, 0m);
+
+            request.Elections = [new IncomeTaxElection { Jurisdiction = "CA", Values = new() { ["ExtraWithholding"] = extra } }];
+            request.EarlierPayWasSupplemental = onlyBonus;
+
+            if (paidBefore)
+            {
+                request.TaxesToDate["CA-FIT"] = new IncomeTaxToDate { PeriodTaxableIncome = 1000m, YearTaxableIncome = 1000m };
+            }
+
+            return (await AmountsAsync(harness, request))["CA-FIT"];
+        }
+
+        Assert.Equal(40m, await FederalAsync(false, false, "40") - await FederalAsync(false, false, "0"));
+        Assert.Equal(0m, await FederalAsync(true, false, "40") - await FederalAsync(true, false, "0"));
+        Assert.Equal(40m, await FederalAsync(true, true, "40") - await FederalAsync(true, true, "0"));
+    }
+
     private static IncomeTaxRequest Request(string province, int periods, DateOnly payDate, decimal pay, decimal bonus)
     {
         var request = new IncomeTaxRequest

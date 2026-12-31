@@ -132,13 +132,15 @@ public sealed class NewHireTests
         await using var harness = await CreateHarnessAsync();
         var employerId = await SeedAsync(harness);
 
+        string[] workplaces = [];
+
         async Task<string> StateAsync(string home, params string[] accounts)
         {
             await harness.RunAsync(async services =>
             {
                 var employer = await EmployerAsync(services, employerId);
 
-                employer.WorkJurisdictions = [];
+                employer.WorkJurisdictions = [.. workplaces];
                 employer.Registrations = [.. accounts.Select(account => new EmployerTaxRegistration { Jurisdiction = account })];
                 await services.GetRequiredService<IEmployerManager>().UpdateAsync(employer);
 
@@ -157,6 +159,10 @@ public sealed class NewHireTests
         Assert.Equal("US-NY", await StateAsync("NY", "US", "US-CA", "US-NY"));
         Assert.Null(await StateAsync("NV", "US", "US-CA", "US-NY"));
         Assert.Null(await StateAsync("CA", "US"));
+
+        // A place of work in "US" names no state either.
+        workplaces = ["US"];
+        Assert.Equal("US-NY", await StateAsync("NY", "US-CA", "US-NY"));
     }
 
     [Fact]

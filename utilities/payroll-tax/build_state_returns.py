@@ -293,6 +293,13 @@ RETURNS = {
 VALUES = {("NM", "TRD41431"): [{"Name": "WorkersCompensationFee", "Year": 2026, "Amount": 4.80}], ("OR", "OQ"): [{"Name": "AssessmentRate", "Year": 2026, "Amount": 0.018, "Yearly": True}]}
 
 
+# Lines that count something and that the formula doesn't show as a count, because a person types them or it rounds hours.
+COUNTS = {
+    ("ID", "967"): {"9"}, ("IL", "IL941"): {"A1", "A2"}, ("KY", "K3"): {"K3.a"}, ("MT", "MW3"): {"2"}, ("NM", "TRD41431"): {"4"}, ("OR", "OQ"): {"23", "24", "27"},
+    ("PA", "REV1667"): {"1b"}, ("VT", "WHT434"): {"4"}, ("WV", "IT103"): {"Contractors"},
+}
+
+
 def field(number, label, what, state, whole):
     """Gets a line of the form."""
     typed = what == TYPED or isinstance(what, tuple)
@@ -383,6 +390,14 @@ def form(state, name, index, options, spec):
 
     built = fields(state, name, source["lines"], spec, options.get("whole", False))
     typed = [item["Number"] for item in built if item["CanBeCorrected"]]
+    counts = COUNTS.get((state, name), set())
+
+    if missing := counts - {item["Number"] for item in built}:
+        raise SystemExit(f"US-{state}-{name} has no line {', '.join(sorted(missing))} to count.")
+
+    for item in built:
+        if item["Number"] in counts:
+            item["IsCount"] = True
 
     if typed:
         instructions.append(f"Type these lines when they apply, because the records can't tell them: {', '.join(typed)}.")

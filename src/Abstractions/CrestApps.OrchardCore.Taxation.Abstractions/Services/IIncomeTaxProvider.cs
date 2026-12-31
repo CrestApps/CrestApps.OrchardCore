@@ -117,6 +117,12 @@ public sealed class IncomeTaxRequest
     /// </summary>
     public bool ExtraWithholdingLeft { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the earlier payments of the period had only supplemental pay. A method that
+    /// withholds on supplemental pay by itself, such as Canada's, took no extra withholding from them.
+    /// </summary>
+    public bool EarlierPayWasSupplemental { get; set; }
+
     /// <summary>Gets or sets the pay periods in a year.</summary>
     public int PeriodsPerYear { get; set; }
 

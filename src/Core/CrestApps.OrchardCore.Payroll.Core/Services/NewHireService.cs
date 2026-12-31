@@ -77,10 +77,10 @@ public sealed class NewHireService : INewHireService
                 continue;
             }
 
-            var (state, abroad) = await StateAsync(profile, employer, cancellationToken);
+            var (places, areAccounts) = await PlacesAsync(profile, employer, cancellationToken);
 
             // The list is the one United States law asks for.
-            if (abroad)
+            if (places.Count > 0 && !places.Any(IsUnitedStates))
             {
                 continue;
             }
@@ -90,16 +90,21 @@ public sealed class NewHireService : INewHireService
                 withoutHireDate++;
             }
 
-            hires.AddRange(found.Select(hire => new NewHire
+            foreach (var hire in found)
             {
-                Profile = profile,
-                Name = string.IsNullOrWhiteSpace(profile.LegalName) ? person.DisplayName : profile.LegalName,
-                HiredOn = hire.HiredOn,
-                LeftOn = hire.LeftOn,
-                Jurisdiction = state,
-                DueDate = UnitedStatesNewHires.DueDate(state, hire.HiredOn),
-                Report = (profile.NewHireReports ?? []).FirstOrDefault(report => report.HiredOn == hire.HiredOn && report.RemovedUtc is null),
-            }));
+                var state = StateOf(places, areAccounts, profile, hire.HiredOn);
+
+                hires.Add(new NewHire
+                {
+                    Profile = profile,
+                    Name = string.IsNullOrWhiteSpace(profile.LegalName) ? person.DisplayName : profile.LegalName,
+                    HiredOn = hire.HiredOn,
+                    LeftOn = hire.LeftOn,
+                    Jurisdiction = state,
+                    DueDate = UnitedStatesNewHires.DueDate(state, hire.HiredOn),
+                    Report = (profile.NewHireReports ?? []).FirstOrDefault(report => report.HiredOn == hire.HiredOn && report.RemovedUtc is null),
+                });
+            }
         }
 
         return new NewHireList
@@ -158,30 +163,40 @@ public sealed class NewHireService : INewHireService
             cancellationToken);
     }
 
-    // The state whose unemployment insurance covers the person, else the first state of the place they work.
-    private async Task<(string State, bool Abroad)> StateAsync(EmployeePayProfile profile, Employer employer, CancellationToken cancellationToken)
+    // Where the person works: the state whose unemployment insurance covers them, else their place of work. When nobody said
+    // which state that is, wherever the employer has accounts.
+    private async Task<(IReadOnlyList<string> Places, bool AreAccounts)> PlacesAsync(EmployeePayProfile profile, Employer employer, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrEmpty(profile.UnemploymentJurisdiction))
         {
-            return (profile.UnemploymentJurisdiction, !IsUnitedStates(profile.UnemploymentJurisdiction));
+            return ([profile.UnemploymentJurisdiction], false);
         }
 
         var places = await PayrollWorkSites.JurisdictionsAsync(_teams, null, profile, employer, cancellationToken);
 
-        if (places.Count == 0)
+        return places.Any(place => IsState(place) || !IsUnitedStates(place))
+            ? ([.. places], false)
+            : ([.. places, .. employer.Registrations.Select(registration => registration.Jurisdiction).Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))], true);
+    }
+
+    // An employer with accounts in one state has its people there; with more, the person works in the one they lived in when
+    // they were hired, when it is one of them.
+    private static string StateOf(IReadOnlyList<string> places, bool areAccounts, EmployeePayProfile profile, DateOnly hiredOn)
+    {
+        var states = places.Where(IsState).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        if (!areAccounts || states.Count == 1)
         {
-            places = [.. employer.Registrations.Select(registration => registration.Jurisdiction).Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))];
-
-            // Nobody said where the person works. An employer with accounts in one state has its people there; with more,
-            // the person works in the one they live in, when it is one of them.
-            var states = places.Where(place => IsUnitedStates(place) && place.Split('-').Length == 2).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var home = $"US-{profile.HomeAddress?.Region}";
-
-            return (states.Count == 1 ? states[0] : states.Find(state => state.Equals(home, StringComparison.OrdinalIgnoreCase)), places.Count > 0 && !places.Any(IsUnitedStates));
+            return states.FirstOrDefault();
         }
 
-        return (places.FirstOrDefault(place => IsUnitedStates(place) && place.Split('-').Length == 2), !places.Any(IsUnitedStates));
+        var home = $"US-{profile.HomeAddressOn(hiredOn)?.Region}";
+
+        return states.Find(state => state.Equals(home, StringComparison.OrdinalIgnoreCase));
     }
+
+    private static bool IsState(string jurisdiction)
+        => IsUnitedStates(jurisdiction) && jurisdiction.Split('-').Length == 2;
 
     private static bool IsUnitedStates(string jurisdiction)
         => jurisdiction.Equals("US", StringComparison.OrdinalIgnoreCase) || jurisdiction.StartsWith("US-", StringComparison.OrdinalIgnoreCase);

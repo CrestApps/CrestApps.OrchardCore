@@ -14,7 +14,7 @@
 {
     @if (await Scope.AuthorizeAsync(User, PayrollPermissions.ManagePayrollSettings, Model.EmployerId))
     {
-        <a class="text-nowrap" href="@(Url.RouteUrl("PayrollEmployersEdit", new { id = Model.EmployerId }) ?? Url.RouteUrl("PayrollCompany"))">@T["Assigned rates"]</a>
+        <a class="text-nowrap" href="@(Url.RouteUrl("PayrollEmployersEdit", new { id = Model.EmployerId }) ?? Url.RouteUrl("PayrollCompany"))">@T["Open the company page"]</a>
     }
 }
 else if (!string.IsNullOrEmpty(Model.TaxCode) && await AuthorizationService.AuthorizeAsync(User, TaxationPermissions.ManageIncomeTaxRules))

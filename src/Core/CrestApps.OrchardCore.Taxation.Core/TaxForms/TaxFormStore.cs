@@ -357,6 +357,7 @@ public sealed class TaxFormHandler : CatalogEntryHandlerBase<TaxForm>
                 box.AddToFiling = false;
                 box.AcceptsReportedAmounts = false;
                 box.CanBeCorrected = false;
+                box.IsCount = false;
             }
         }
 
