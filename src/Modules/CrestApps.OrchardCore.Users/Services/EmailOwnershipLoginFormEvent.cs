@@ -74,9 +74,10 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// The hold still refuses when a code can't sign in to the account: it turned on two-factor sign-in, it gained a role a
     /// mailbox never signs in to (an admin-panel role, or one kept to password sign-in), the site turned local sign-in off,
     /// or the "Sign in with an email code" feature is off, which leaves no page to ask for a code on. The user is told to
-    /// reset the password from the mailbox, which ends the hold and keeps the second factor, or to contact an administrator,
-    /// who can end it from the user's page (<see cref="Controllers.HeldCredentialsController"/>; review 4, Medium 4). A
-    /// second factor doesn't stand in for the hold: Orchard Core's external sign-in asks for none.
+    /// reset the password from the mailbox, which ends the hold and removes the external logins and passkeys nobody has
+    /// proved are the owner's (other two-factor methods stay), or to contact an administrator, who can end it from the
+    /// user's page (<see cref="Controllers.HeldCredentialsController"/>; review 4, Medium 4). A second factor doesn't stand
+    /// in for the hold: Orchard Core's external sign-in asks for none.
     /// </para>
     /// <para>
     /// The refusal e-mails nothing, or anyone could make the site mail the owner again and again. It links to the page that
