@@ -8,8 +8,8 @@ namespace CrestApps.OrchardCore.Core.Security;
 /// <summary>
 /// Keeps a list of content items to what its reader may open, for a feature that restricts single items, such as Content
 /// Access Control. Whoever lists content items for someone applies every registered one: the predicate in the query, and
-/// <see cref="IsReadableAsync"/> to the drafts <see cref="GetDraftsToCheckPredicateAsync"/> keeps, before the items are
-/// counted and paged, so that both stay right.
+/// <see cref="IsReadableAsync"/> to the drafts of the types in <see cref="GetContentTypesToCheckAsync"/>, before the items
+/// are counted and paged, so that both stay right.
 /// </summary>
 public interface IContentListRestriction
 {
@@ -22,14 +22,14 @@ public interface IContentListRestriction
     Task<Expression<Func<ContentItemIndex, bool>>> GetReadablePredicateAsync(ClaimsPrincipal reader, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// A predicate that keeps the drafts <see cref="IsReadableAsync"/> has to be asked about, because
-    /// <see cref="GetReadablePredicateAsync"/> can let one through that the reader may not open. The narrower it is, the
-    /// fewer items a list has to load for it. The default keeps every draft.
+    /// The content types whose drafts <see cref="IsReadableAsync"/> has to be asked about, because
+    /// <see cref="GetReadablePredicateAsync"/> can let one through that the reader may not open. The fewer they are, the
+    /// fewer items a list has to load, or to leave out when there are too many to load. The default is every type.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The predicate.</returns>
-    Task<Expression<Func<ContentItemIndex, bool>>> GetDraftsToCheckPredicateAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<Expression<Func<ContentItemIndex, bool>>>(index => !index.Published);
+    /// <returns>The names of the content types, or <see langword="null"/> for every type.</returns>
+    Task<IReadOnlyCollection<string>> GetContentTypesToCheckAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyCollection<string>>(null);
 
     /// <summary>
     /// Whether the reader may open this version of an item. The predicate knows the published versions only, and a draft

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Roles.Core;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
-using YesSql.Services;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Services;
 
@@ -32,14 +31,13 @@ internal sealed class ContentAccessListRestriction : IContentListRestriction
     public Task<Expression<Func<ContentItemIndex, bool>>> GetReadablePredicateAsync(ClaimsPrincipal reader, CancellationToken cancellationToken = default)
         => _filter.GetReadablePredicateAsync(reader, cancellationToken);
 
-    /// <inheritdoc/>
-    public async Task<Expression<Func<ContentItemIndex, bool>>> GetDraftsToCheckPredicateAsync(CancellationToken cancellationToken = default)
-    {
-        // Only an item of a restricted type has roles of its own.
-        var restrictedTypes = await ContentAccessRestriction.GetRestrictedTypesAsync(_contentDefinitionManager);
-
-        return index => !index.Published && index.ContentType.IsIn(restrictedTypes);
-    }
+    /// <summary>
+    /// The restricted types: only their items have roles of their own.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The names of the content types.</returns>
+    public async Task<IReadOnlyCollection<string>> GetContentTypesToCheckAsync(CancellationToken cancellationToken = default)
+        => await ContentAccessRestriction.GetRestrictedTypesAsync(_contentDefinitionManager);
 
     /// <inheritdoc/>
     public async Task<bool> IsReadableAsync(ContentItem contentItem, ClaimsPrincipal reader, CancellationToken cancellationToken = default)

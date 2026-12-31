@@ -17,8 +17,14 @@ namespace CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
 /// </remarks>
 internal sealed class PostgreSQLConnectionPools : IDisposable
 {
-    // Longer than Npgsql keeps an idle connection open (5 minutes), so a disposed pool is an empty one.
+    // Longer than an idle connection stays open, unless the connection string says otherwise, so a disposed pool is an
+    // empty one.
     internal static readonly TimeSpan IdleTime = TimeSpan.FromMinutes(10);
+
+    // How long an idle connection stays open, in seconds: long enough for the next turn of a chat. Npgsql's own 5 minutes
+    // would let each tenant of a host hold connections of a server they share, and outlast what a firewall or a load
+    // balancer lets an idle connection live.
+    private const int ConnectionIdleSeconds = 60;
 
     private readonly Dictionary<string, Pool> _pools = new(StringComparer.Ordinal);
     private readonly Lock _lock = new();
@@ -48,6 +54,24 @@ internal sealed class PostgreSQLConnectionPools : IDisposable
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(connectionString)));
 
         return server is null ? hash : $"{hash}|{server.Host}|{server.Address}";
+    }
+
+    /// <summary>
+    /// Lets the pool of a connection string close a connection that was idle for a minute. A connection string that says
+    /// how long an idle connection lives, or how often the pool looks, keeps what it says.
+    /// </summary>
+    /// <param name="builder">The connection string, which is changed.</param>
+    /// <returns>The same connection string.</returns>
+    public static NpgsqlConnectionStringBuilder CloseIdleConnectionsSooner(NpgsqlConnectionStringBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        if (!builder.ShouldSerialize("Connection Idle Lifetime") && !builder.ShouldSerialize("Connection Pruning Interval"))
+        {
+            builder.ConnectionIdleLifetime = ConnectionIdleSeconds;
+        }
+
+        return builder;
     }
 
     /// <summary>

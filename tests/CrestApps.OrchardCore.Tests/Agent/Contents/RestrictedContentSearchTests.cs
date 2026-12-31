@@ -94,6 +94,41 @@ public sealed class RestrictedContentSearchTests
         Assert.All(page, id => Assert.Contains(id, new[] { "item0", "item2", "item4" }));
     }
 
+    [Theory]
+    [InlineData("Editor")]
+    [InlineData("Member")]
+    public async Task MoreDraftsThanCanBeChecked_AreLeftOut_AndNoOtherDraft(string role)
+    {
+        // Arrange: whether the caller may open them can't be told without loading each one.
+        await using var harness = await CreateAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn(role));
+
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+
+            for (var number = 0; number <= 1_000; number++)
+            {
+                await session.SaveAsync(ContentAccessListFilteringTests.CreateItem($"handbook{number}", Restricted, ["Member"], order: number, published: false));
+            }
+
+            await session.SaveAsync(ContentAccessListFilteringTests.CreateItem("live", Restricted, ["Editor", "Member"], order: 2_000));
+            await session.SaveAsync(ContentAccessListFilteringTests.CreateItem("draft-page", Open, ["Member"], order: 2_001, published: false));
+        });
+
+        // Act
+        var found = await harness.RunAsync(
+            async services =>
+            {
+                var query = await CallerContentsListQuery.QueryAsync(services, new ContentOptionsViewModel(), TestContext.Current.CancellationToken);
+
+                return Ids(await query.ListAsync(TestContext.Current.CancellationToken));
+            },
+            commit: false);
+
+        // Assert
+        Assert.Equal(["draft-page", "live"], found);
+    }
+
     private static async Task<(string[] InTheQuery, string[] Found)> SearchAsync(ClaimsPrincipal caller)
     {
         await using var harness = await CreateAsync(caller);

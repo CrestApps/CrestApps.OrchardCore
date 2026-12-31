@@ -123,6 +123,25 @@ public sealed partial class VoiceListJourneyTests
     }
 
     [Fact]
+    public async Task ADeploymentWithoutVoices_OffersOnlyTheDefaultVoice()
+    {
+        // Arrange: the list is there, and it is empty. The saved voice belongs to some other deployment then, and a provider
+        // that gets a voice it doesn't have refuses the profile's instructions with it.
+        SkipWithoutHost();
+        var tenant = await CreateSiteAsync();
+        await using var page = await _site.OpenAsync(tenant.BaseAddress, Viewport.Desktop);
+        await page.SignInAsync(UserName(ProfileRole), TestSiteLogin.Password);
+        await page.Page.RouteAsync(RealtimeVoices(), route => route.FulfillAsync(new RouteFulfillOptions { ContentType = "application/json", Body = "{\"voices\":[]}" }));
+
+        // Act
+        await page.GotoAsync($"Admin/ai/profile/edit/{_recordId}");
+
+        // Assert
+        await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect")).ToHaveValueAsync(string.Empty);
+        await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect option")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task AnotherDeployment_WhoseListCannotBeLoaded_DoesNotTakeTheVoiceAlong()
     {
         // Arrange: a voice belongs to the deployment it was picked from.

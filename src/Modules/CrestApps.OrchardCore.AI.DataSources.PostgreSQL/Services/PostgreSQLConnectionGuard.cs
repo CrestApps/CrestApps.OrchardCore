@@ -132,7 +132,7 @@ internal sealed class PostgreSQLConnectionGuard
     {
         ArgumentNullException.ThrowIfNull(server);
 
-        return Pin(server.Builder, server.Host, server.Address, _allowHostIdentity).Build();
+        return Pin(PostgreSQLConnectionPools.CloseIdleConnectionsSooner(server.Builder), server.Host, server.Address, _allowHostIdentity).Build();
     }
 
     /// <summary>

@@ -159,8 +159,8 @@
                 var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
 
-                // Until the list is there, and when there is none, the voice stays as it was: showing the default voice
-                // instead would save the profile without its voice.
+                // Until the list is there, and when it can't be loaded, the voice stays as it was: showing the default
+                // voice instead would save the profile without its voice.
                 var voices = selectedVoice && deploymentName === selectedVoiceDeployment
                     ? '<option value="' + crestapps.html.escape(selectedVoice) + '">' + crestapps.html.escape(selectedVoice) + '</option>'
                     : '';
@@ -171,7 +171,7 @@
                     var response = await fetch(voicesUrl + '?deploymentName=' + encodeURIComponent(deploymentName), { credentials: 'same-origin' });
                     var result = await response.json();
 
-                    if (result && Array.isArray(result.voices) && result.voices.length) {
+                    if (result && Array.isArray(result.voices)) {
                         voices = crestapps.html.groupedOptions(result.voices, function (voice) { return voice.gender || 'Voices'; });
                     }
                 } catch (e) {

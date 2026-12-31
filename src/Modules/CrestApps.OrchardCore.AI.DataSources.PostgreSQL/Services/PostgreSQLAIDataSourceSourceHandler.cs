@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using CrestApps.Core;
@@ -110,27 +111,24 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            await using var connection = await pool.DataSource.OpenConnectionAsync(cancellationToken);
-            await using var command = connection.CreateCommand();
-            command.CommandText = $"""SELECT * FROM {quotedTableName} ORDER BY {sortColumn} LIMIT @limit OFFSET @offset""";
-            command.Parameters.AddWithValue("limit", BatchSize);
-            command.Parameters.AddWithValue("offset", offset);
+            var batchOffset = offset;
+            var documents = await ReadDocumentsAsync(
+                pool.DataSource,
+                dataSource,
+                command =>
+                {
+                    command.CommandText = $"""SELECT * FROM {quotedTableName} ORDER BY {sortColumn} LIMIT @limit OFFSET @offset""";
+                    command.Parameters.AddWithValue("limit", BatchSize);
+                    command.Parameters.AddWithValue("offset", batchOffset);
+                },
+                cancellationToken);
 
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            var rowCount = 0;
-
-            while (await reader.ReadAsync(cancellationToken))
+            foreach (var document in documents)
             {
-                rowCount++;
-                var row = ReadRow(reader);
-                var key = ResolveKey(row, dataSource.KeyFieldName);
-
-                yield return new KeyValuePair<string, SourceDocument>(
-                    key,
-                    ExtractDocument(row, dataSource.TitleFieldName, dataSource.ContentFieldName));
+                yield return document;
             }
 
-            if (rowCount < BatchSize)
+            if (documents.Count < BatchSize)
             {
                 yield break;
             }
@@ -156,30 +154,78 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var keyColumn = ResolveKeyColumn(dataSource);
 
-        await using var connection = await pool.DataSource.OpenConnectionAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
-        var parameterNames = new List<string>();
+        var documents = await ReadDocumentsAsync(
+            pool.DataSource,
+            dataSource,
+            command =>
+            {
+                var parameterNames = new List<string>();
 
-        for (var i = 0; i < ids.Length; i++)
+                for (var i = 0; i < ids.Length; i++)
+                {
+                    var parameterName = $"@id{i}";
+                    parameterNames.Add(parameterName);
+                    command.Parameters.AddWithValue(parameterName, ids[i]);
+                }
+
+                command.CommandText = $"""SELECT * FROM {quotedTableName} WHERE {keyColumn} IN ({string.Join(", ", parameterNames)})""";
+            },
+            cancellationToken);
+
+        foreach (var document in documents)
         {
-            var parameterName = $"@id{i}";
-            parameterNames.Add(parameterName);
-            command.Parameters.AddWithValue(parameterName, ids[i]);
+            yield return document;
         }
+    }
 
-        command.CommandText = $"""SELECT * FROM {quotedTableName} WHERE {keyColumn} IN ({string.Join(", ", parameterNames)})""";
+    // Reads the whole answer before it hands a document on. The caller embeds a document or asks a model about it, and the
+    // connection would wait for that, while other reads wait for the connection.
+    private static async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
+        NpgsqlDataSource pool,
+        AIDataSource dataSource,
+        Action<NpgsqlCommand> prepare,
+        CancellationToken cancellationToken)
+    {
+        for (var isFirstTry = true; ; isFirstTry = false)
+        {
+            await using var connection = await pool.OpenConnectionAsync(cancellationToken);
+
+            try
+            {
+                return await ReadDocumentsAsync(connection, dataSource, prepare, cancellationToken);
+            }
+            catch (NpgsqlException) when (isFirstTry && connection.State != ConnectionState.Open)
+            {
+                // The connection is gone, not only the command: most likely the server restarted, or the network dropped it,
+                // while it waited in the pool. The others in the pool are no better, so the second try signs in again.
+                pool.Clear();
+            }
+        }
+    }
+
+    private static async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
+        NpgsqlConnection connection,
+        AIDataSource dataSource,
+        Action<NpgsqlCommand> prepare,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        prepare(command);
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var documents = new List<KeyValuePair<string, SourceDocument>>();
 
         while (await reader.ReadAsync(cancellationToken))
         {
             var row = ReadRow(reader);
             var key = ResolveKey(row, dataSource.KeyFieldName);
 
-            yield return new KeyValuePair<string, SourceDocument>(
+            documents.Add(new KeyValuePair<string, SourceDocument>(
                 key,
-                ExtractDocument(row, dataSource.TitleFieldName, dataSource.ContentFieldName));
+                ExtractDocument(row, dataSource.TitleFieldName, dataSource.ContentFieldName)));
         }
+
+        return documents;
     }
 
     private static PostgreSQLSourceMetadata GetMetadata(AIDataSource dataSource)
@@ -218,7 +264,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
                 throw new InvalidOperationException(PostgreSQLConnectionGuard.NotApprovedError);
             }
 
-            return _connectionPools.Rent(PostgreSQLConnectionPools.GetKey(_options.ConnectionString), () => NpgsqlDataSource.Create(_options.ConnectionString));
+            return _connectionPools.Rent(PostgreSQLConnectionPools.GetKey(_options.ConnectionString), () => NpgsqlDataSource.Create(PostgreSQLConnectionPools.CloseIdleConnectionsSooner(new NpgsqlConnectionStringBuilder(_options.ConnectionString))));
         }
 
         var server = await _connectionGuard.CheckAsync(await ReadConnectionStringAsync(dataSource, metadata), cancellationToken);

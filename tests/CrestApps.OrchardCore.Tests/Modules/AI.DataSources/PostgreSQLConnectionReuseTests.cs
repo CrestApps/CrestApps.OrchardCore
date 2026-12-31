@@ -48,10 +48,51 @@ public sealed class PostgreSQLConnectionReuseTests
         Assert.Equal(1, server.Connections);
     }
 
+    [Fact]
+    public async Task ReadByIdsAsync_AfterTheServerClosedTheConnection_SignsInAgain()
+    {
+        // Arrange: the connection of the first read waits in the pool while the server restarts.
+        using var server = new FakePostgreSqlServer();
+        using var services = CreateServices(sharedConnectionString: null);
+        var dataSource = Source(server.ConnectionString());
+        await ReadAsync(services, dataSource);
+        server.CloseConnections();
+
+        // Act
+        var keys = await ReadAsync(services, dataSource);
+
+        // Assert
+        Assert.Equal(["1"], keys);
+        Assert.Equal(2, server.Connections);
+    }
+
+    [Fact]
+    public async Task AChatReadsWhileASyncWorksOnABatch_OnTheOnlyConnection()
+    {
+        // Arrange: the sync has its first document, and embeds it.
+        using var server = new FakePostgreSqlServer();
+        using var services = CreateServices(sharedConnectionString: null);
+        var dataSource = Source(server.ConnectionString() + ";Maximum Pool Size=1;Timeout=2");
+        await using var scope = services.CreateAsyncScope();
+        await using var sync = CreateHandler(scope).ReadAsync(dataSource, TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await sync.MoveNextAsync());
+
+        // Act
+        var keys = await ReadAsync(services, dataSource);
+
+        // Assert
+        Assert.Equal(["1"], keys);
+        Assert.False(await sync.MoveNextAsync());
+        Assert.Equal(1, server.Connections);
+    }
+
+    private static PostgreSQLAIDataSourceSourceHandler CreateHandler(AsyncServiceScope scope)
+        => ActivatorUtilities.CreateInstance<PostgreSQLAIDataSourceSourceHandler>(scope.ServiceProvider);
+
     private static async Task<string[]> ReadAsync(ServiceProvider services, AIDataSource dataSource)
     {
         await using var scope = services.CreateAsyncScope();
-        var handler = ActivatorUtilities.CreateInstance<PostgreSQLAIDataSourceSourceHandler>(scope.ServiceProvider);
+        var handler = CreateHandler(scope);
         var keys = new List<string>();
 
         await foreach (var document in handler.ReadByIdsAsync(dataSource, ["1"], TestContext.Current.CancellationToken))

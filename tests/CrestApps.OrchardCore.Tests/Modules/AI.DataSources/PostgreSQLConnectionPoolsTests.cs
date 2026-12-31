@@ -117,6 +117,20 @@ public sealed class PostgreSQLConnectionPoolsTests : IDisposable
         Assert.Same(reading.DataSource, await RentAndReturnAsync(ConnectionString));
     }
 
+    [Theory]
+    [InlineData("", 60)]
+    [InlineData(";Connection Idle Lifetime=300", 300)]
+    [InlineData(";ConnectionIdleLifetime=20", 20)]
+    [InlineData(";Connection Pruning Interval=90", 300)]
+    public async Task AnIdleConnection_ClosesAfterAMinute_UnlessTheConnectionStringSaysOtherwise(string setting, int seconds)
+    {
+        // Act: the longer it stays open, the more of them the tenants of a host hold on a server they share.
+        var pool = await RentAndReturnAsync(ConnectionString + setting);
+
+        // Assert
+        Assert.Equal(seconds, new NpgsqlConnectionStringBuilder(pool.ConnectionString).ConnectionIdleLifetime);
+    }
+
     [Fact]
     public void TheKey_HoldsNoPassword()
         => Assert.DoesNotContain("secret", PostgreSQLConnectionPools.GetKey(ConnectionString), StringComparison.OrdinalIgnoreCase);

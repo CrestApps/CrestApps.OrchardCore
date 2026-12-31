@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -13,6 +14,7 @@ internal sealed class FakePostgreSqlServer : IDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource _stop = new();
+    private readonly ConcurrentBag<TcpClient> _clients = [];
     private int _connections;
 
     public FakePostgreSqlServer()
@@ -38,6 +40,17 @@ internal sealed class FakePostgreSqlServer : IDisposable
     public string ConnectionString(string database = "articles")
         => $"Host=127.0.0.1;Port={Port};Database={database};Username=reader;Password=secret;SSL Mode=Disable;GSS Encryption Mode=Disable;Server Compatibility Mode=NoTypeLoading;No Reset On Close=true;Timeout=5;Command Timeout=5";
 
+    /// <summary>
+    /// Closes every connection, as a restart does. New ones are welcome.
+    /// </summary>
+    public void CloseConnections()
+    {
+        while (_clients.TryTake(out var client))
+        {
+            client.Close();
+        }
+    }
+
     public void Dispose()
     {
         _stop.Cancel();
@@ -60,6 +73,7 @@ internal sealed class FakePostgreSqlServer : IDisposable
                 return;
             }
 
+            _clients.Add(client);
             _ = Task.Run(() => ServeAsync(client), CancellationToken.None);
         }
     }
