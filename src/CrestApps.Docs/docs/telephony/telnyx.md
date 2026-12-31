@@ -519,8 +519,9 @@ leg outright, nothing was dialed: the provider logs a warning with the reason an
 phone dials the number from the browser as before. Such a call still cannot be transferred or merged, and the soft phone
 says so in the transfer panel and disables its checkbox in the active-call list. An agent leg Telnyx did not confirm
 (no answer within 10 seconds, or a lost one) is not dialed again from the browser: the result says that the outcome is
-unknown, as it does for a direct dial and for an extension added to a conference. A request that never reached Telnyx (no
-connection, or an open circuit breaker) counts as refused.
+unknown, as it does for a direct dial and for an extension added to a conference. A request that is known not to
+have left (the connection failed, or the circuit breaker was open) counts as refused. An attempt to connect that hangs
+for the 10 seconds counts as no answer, because the timeout doesn't tell the two apart.
 A Contact Center dial whose outcome is unknown is paused instead of placed again, as after a 5xx answer.
 
 The agent hears no ringback while the number rings: the agent's leg is answered and silent until the number answers,

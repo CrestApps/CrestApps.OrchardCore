@@ -29,9 +29,10 @@ public class TelnyxApiResult
     public string ErrorBody { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the command was sent but got no answer, such as after a timeout, so the provider may
-    /// have carried it out all the same. It is <see langword="false"/> when the provider answered, and when the command
-    /// never left.
+    /// Gets a value indicating whether the command got no answer, such as after a timeout, so the provider may have carried
+    /// it out all the same. A timeout doesn't tell whether the command was sent, so one that ends an attempt to connect
+    /// counts too. It is <see langword="false"/> when the provider answered, and when the command is known not to have left:
+    /// the connection was refused, or the circuit breaker was open.
     /// </summary>
     public bool Unanswered { get; init; }
 
@@ -66,8 +67,9 @@ public class TelnyxApiResult
         };
     }
 
-    // The resilience pipeline ends a slow command with Polly's TimeoutRejectedException, which is no cancellation. An open
-    // circuit breaker (BrokenCircuitException) and a connection that was never made sent nothing.
+    // The resilience pipeline ends a slow command with Polly's TimeoutRejectedException, which is no cancellation, and which
+    // is the same whether it waited for an answer or for the connection. An open circuit breaker (BrokenCircuitException)
+    // and a connection that failed sent nothing.
     private static bool MayHaveBeenSent(Exception exception)
         => exception switch
         {
