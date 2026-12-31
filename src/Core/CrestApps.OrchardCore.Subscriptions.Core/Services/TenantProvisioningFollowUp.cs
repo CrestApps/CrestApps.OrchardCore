@@ -174,6 +174,16 @@ public sealed class TenantProvisioningFollowUp
     internal async Task<bool> IsSiteToRunAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
         => await FindSubscriptionsAsync(job, cancellationToken) is not { Count: > 0 } subscriptions || !IsToBeSuspended(subscriptions[0]);
 
+    /// <summary>
+    /// Whether a site that was recorded is on: its subscription lets it run, and it does. Billing can fail to switch it on
+    /// again, or leave that to the person who disabled it.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    internal async Task<bool> IsSiteOnAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+        => await IsSiteToRunAsync(job, cancellationToken) &&
+            (!_shellHost.TryGetSettings(job.TenantName, out var tenant) || !tenant.IsDisabled());
+
     private bool IsToBeSuspended(Subscription subscription)
         => !subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete;
 

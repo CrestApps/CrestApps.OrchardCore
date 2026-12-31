@@ -291,7 +291,6 @@ internal sealed class TenantProvisioningRecorder
                 job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
             }
 
-            var isAnnounced = await IsAnnouncedAsync(job, followUp, CancellationToken.None);
 
             await jobStore.UpdateAsync(job, CancellationToken.None);
 
@@ -322,7 +321,7 @@ internal sealed class TenantProvisioningRecorder
                 throw new InvalidOperationException($"The provisioning job '{result.JobId}' was not saved.");
             }
 
-            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true, isAnnounced && IsEventOwed(job));
+            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true, IsEventOwed(job) && await IsAnnouncedAsync(job, followUp, CancellationToken.None));
         });
 
         return outcome;
@@ -330,7 +329,7 @@ internal sealed class TenantProvisioningRecorder
 
     // Whether workflows can be told of the job by now: a site that was created is announced once it runs.
     private static async Task<bool> IsAnnouncedAsync(TenantProvisioningJob job, TenantProvisioningFollowUp followUp, CancellationToken cancellationToken)
-        => job.Status != TenantProvisioningStatus.Succeeded || await followUp.IsSiteToRunAsync(job, cancellationToken);
+        => job.Status != TenantProvisioningStatus.Succeeded || await followUp.IsSiteOnAsync(job, cancellationToken);
 
     // In a child of the current shell scope, as in production, or with this service's own session outside a shell.
     private Task InOwnScopeAsync(Func<ITenantProvisioningJobStore, TenantProvisioningFollowUp, ISession, Task> work)

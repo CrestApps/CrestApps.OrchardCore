@@ -833,6 +833,31 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The customer paid, but billing couldn't switch the site on, which is only logged. Its owner is told once it is on.
+    /// </summary>
+    [Fact]
+    public async Task ASuspendedSiteThatStaysOffAfterThePayment_IsAnnouncedOnceItIsOn()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        await ProvisionAsync();
+        _lifecycle.Apply = _ => Task.CompletedTask;
+        await PayAsync();
+
+        // Act
+        await ProvisionAsync();
+        var toldWhileOff = _raised.Count;
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
+        await _shellHost.UpdateShellSettingsAsync(site.AsRunning());
+        await ProvisionAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(0, toldWhileOff);
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
+    }
+
+    /// <summary>
     /// The subscription of a suspended site ends before the customer pays. Nobody is told of the site any more, and the sweep
     /// stops looking at its job.
     /// </summary>
@@ -1248,6 +1273,41 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         // Assert
         Assert.Equal(1, queued);
         Assert.Equal(TenantProvisioningStatus.Pending, (await LoadJobAsync()).Status);
+    }
+
+    /// <summary>
+    /// Staff close a job between the moment the look reads which jobs are abandoned and the moment it reads the job. The
+    /// address they typed stays.
+    /// </summary>
+    [Fact]
+    public async Task AJobStaffClosedWhileTheLookRuns_StaysClosed()
+    {
+        // Arrange: the row of the index still says abandoned.
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active);
+        await MarkAsCreatedAsync();
+
+        await using (var session = _store.CreateSession())
+        {
+            await CreateJobStore(session).CreateAsync(new TenantProvisioningJob { ItemId = "other", TenantName = "other", Status = TenantProvisioningStatus.Abandoned, CreatedUtc = _now }, TestContext.Current.CancellationToken);
+            await session.FlushAsync(TestContext.Current.CancellationToken);
+
+            var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            await using var command = transaction.Connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """UPDATE "TenantProvisioning_TenantProvisioningJobIndex" SET "Status" = (SELECT "Status" FROM "TenantProvisioning_TenantProvisioningJobIndex" WHERE "ItemId" = 'other')""";
+            Assert.Equal(2, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var queued = await QueueUnrecordedAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(0, queued);
+        Assert.Equal((TenantProvisioningStatus.Succeeded, "https://store.example/" + SiteName), (job.Status, job.SiteUrl));
     }
 
     /// <summary>
