@@ -17,4 +17,13 @@ public sealed partial class AgentCheckoutService
             (completion is { Status: CheckoutCompletionStatus.Blocked, BlockingStepKey: CheckoutConstants.PaymentStepKey } &&
                 !string.IsNullOrEmpty(completion.ErrorMessage) &&
                 !AgentSiteUrls.IsHandoffUrl(checkout.EscalationUrl));
+
+    // The buyer was sent to their bank's page, and the checkout waits for its buyer again: their own page or the sweep heard
+    // first that the payment was declined, and the agent still has the link. One whose agent runs 3-D Secure itself waits for
+    // the agent.
+    private static bool IsAtBankNoMore(AgentCheckout checkout, CheckoutSession session)
+        => session?.Status == CheckoutSessionStatus.Pending &&
+            checkout.Authentication is null &&
+            !string.IsNullOrEmpty(checkout.EscalationUrl) &&
+            !AgentSiteUrls.IsHandoffUrl(checkout.EscalationUrl);
 }

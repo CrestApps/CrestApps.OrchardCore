@@ -282,6 +282,50 @@ public sealed class AgentCheckoutCompletionGateTests
     }
 
     /// <summary>
+    /// The buyer's own page, or the sweep, can hear of the decline first. It puts the checkout back to where it waits for its
+    /// buyer, so the agent's next read finds a checkout that isn't being paid, and must still let go of the bank's page.
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_WhenSomebodyElseHeardOfTheDeclineFirst_StillTellsTheAgent()
+    {
+        // Arrange
+        _storeCheckout.Status = CheckoutSessionStatus.Pending;
+        _checkout.EscalationUrl = "https://bank.example.com/approve";
+        _engine.Setup(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Blocked, BlockingStepKey = CheckoutConstants.PaymentStepKey, ErrorMessage = "The payment was declined." });
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(_checkout.EscalationUrl);
+        Assert.Equal((AgentMessageCodes.PaymentFailed, "The payment was declined."), (_checkout.PaymentMessage?.Code, _checkout.PaymentMessage?.Content));
+    }
+
+    /// <summary>
+    /// An open checkout that no bank was asked about isn't asked about either: a plain read makes no call to the provider, and
+    /// one whose agent runs 3-D Secure itself keeps what the agent was asked to do.
+    /// </summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("https://store.example.com/agentic-commerce/continue/token", false)]
+    [InlineData("https://bank.example.com/approve", true)]
+    public async Task GetAsync_OfAnOpenCheckoutThatWaitsForNoBank_AsksNobody(string link, bool authenticates)
+    {
+        // Arrange
+        _storeCheckout.Status = CheckoutSessionStatus.Pending;
+        _checkout.EscalationUrl = link;
+        _checkout.Authentication = authenticates ? new AgentPendingAuthentication() : null;
+
+        // Act
+        await _service.GetAsync(Context(), CheckoutId, TestContext.Current.CancellationToken);
+
+        // Assert
+        _engine.Verify(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(link, _checkout.EscalationUrl);
+    }
+
+    /// <summary>
     /// The bank asked for 3-D Secure again after the agent's result, so the buyer was sent to the store's own checkout to
     /// approve the payment. That attempt is over, but the checkout is open and waits for them there: a status read leaves the
     /// link and what the agent was told as they are.

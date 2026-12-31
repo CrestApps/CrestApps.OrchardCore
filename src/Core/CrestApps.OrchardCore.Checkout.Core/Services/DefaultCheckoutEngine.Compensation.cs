@@ -141,12 +141,13 @@ public sealed partial class DefaultCheckoutEngine
             Currency = attempt.Currency,
         }, cancellationToken);
 
-        if (recorded)
+        // Whoever cancels this checkout later doesn't list the same payment again. It is read again first: a refund commits, and
+        // the session then forgets the copy at hand.
+        if (recorded && await _attemptStore.ReloadAsync(attempt.ItemId, cancellationToken) is { } stored)
         {
-            // Whoever cancels this checkout later doesn't list the same payment again.
-            attempt.ReportedIssues = [.. attempt.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
+            stored.ReportedIssues = [.. stored.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
 
-            await _attemptStore.UpdateAsync(attempt, cancellationToken);
+            await _attemptStore.UpdateAsync(stored, cancellationToken);
         }
     }
 

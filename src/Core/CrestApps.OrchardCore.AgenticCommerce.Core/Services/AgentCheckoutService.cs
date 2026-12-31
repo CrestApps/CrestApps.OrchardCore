@@ -579,7 +579,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
         var session = await GetSessionAsync(checkout, cancellationToken);
 
-        if (session?.Status is CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending)
+        if (session?.Status is CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending || IsAtBankNoMore(checkout, session))
         {
             var completion = await _engine.TryCompleteAsync(session.SessionId, cancellationToken);
 
@@ -597,7 +597,10 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 checkout.Authentication = null;
             }
 
-            return;
+            if (session.Status != CheckoutSessionStatus.Pending)
+            {
+                return;
+            }
         }
 
         if (session?.Status == CheckoutSessionStatus.Completed)
