@@ -171,11 +171,11 @@ public sealed class AssistantCheckoutTests
             await contents.PublishAsync(product);
         });
 
-        var (_, _, visitors) = await AskTheAssistantAsync(new Request());
-        var (_, _, keys) = await AskTheAssistantAsync(new Request { WithAKey = true });
+        // The client isn't signed in, so this is a visitor's price of the same product.
+        var product = await client.GetAsync("products/" + productId);
+        var (_, _, total) = await AskTheAssistantAsync(new Request { WithAKey = true, ProductId = productId });
 
-        Assert.True(visitors > 0m);
-        Assert.Equal(visitors, keys);
+        Assert.Equal(product.Json["price"]["amount"].GetValue<decimal>(), total);
     }
 
     /// <summary>
@@ -423,7 +423,7 @@ public sealed class AssistantCheckoutTests
     private async Task<(string Link, string Cookies, decimal Total)> AskTheAssistantAsync(Request asked)
     {
         using var client = _fixture.CreateClient();
-        var productId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
+        var productId = asked.ProductId ?? await GuestCheckoutApiTests.FindPurchasableAsync(client);
         var product = await client.GetAsync("products/" + productId);
         var itemId = product.Json["sku"]?.GetValue<string>() is { Length: > 0 } sku ? sku : productId;
 
@@ -507,6 +507,9 @@ public sealed class AssistantCheckoutTests
         public bool FromTheShoppersPage { get; init; }
 
         public bool WithAKey { get; init; }
+
+        // The first product that can be bought now, unless a test needs one in particular.
+        public string ProductId { get; init; }
     }
 
     // As a web server's response once its first bytes are out: its headers can't be changed.
