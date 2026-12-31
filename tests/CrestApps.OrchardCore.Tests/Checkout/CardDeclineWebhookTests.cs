@@ -757,6 +757,16 @@ public sealed class CardDeclineWebhookTests
 
             return Task.FromResult(ids);
         }
+
+        public Task<IReadOnlyCollection<string>> ListEndedSessionIdsAsync(IEnumerable<string> sessionIds, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyCollection<string> ids = [.. _sessions
+                .Where(session => session.Status is CheckoutSessionStatus.Failed or CheckoutSessionStatus.Canceled or CheckoutSessionStatus.Expired)
+                .Select(session => session.SessionId)
+                .Intersect(sessionIds, StringComparer.Ordinal)];
+
+            return Task.FromResult(ids);
+        }
     }
 
     // A YesSql session whose commits are recorded among the lock events.

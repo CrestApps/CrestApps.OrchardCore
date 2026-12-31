@@ -75,6 +75,7 @@ public sealed class SiteFixture : IAsyncLifetime
         services => services.AddJourneyFollowUps(),
         services => services.AddAchFileTransport<JourneyBankConnection>(),
         services => services.AddInterruptedCheckouts(),
+        services => services.AddJourneyProviders(),
     ];
 
     // The Blank recipe sets no site theme, and a public page has no layout without one.

@@ -193,7 +193,6 @@
         "src/Modules/CrestApps.OrchardCore.Stripe/Views/StripeSettingsEnvironment.Edit.cshtml": 86,
         "src/Modules/CrestApps.OrchardCore.Subscriptions/Views/InstallmentPlans/Create.cshtml": 97,
         "src/Modules/CrestApps.OrchardCore.Subscriptions/Views/InstallmentPlans/Pay.cshtml": 10,
-        "src/Modules/CrestApps.OrchardCore.Subscriptions/Views/SubscriptionSignup.cshtml": 18,
         "src/Modules/CrestApps.OrchardCore.Surveys/Views/QuestionBanks/Bank.cshtml": 8,
         "src/Modules/CrestApps.OrchardCore.Surveys/Views/SurveyInvitationLink/Open.cshtml": 6,
         "src/Modules/CrestApps.OrchardCore.Surveys/Views/SurveyResponses/PreviewStart.cshtml": 6,

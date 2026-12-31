@@ -75,7 +75,9 @@ public sealed class TaxBanditsJourneyTests : IClassFixture<PayrollSiteFixture>
         await clientId.FillAsync("journey-client");
         await page.Page.Locator("input[name$='Live.ClientSecret.Value']").FillAsync("journey-secret");
         await page.Page.Locator("input[name$='Live.UserToken.Value']").FillAsync("journey-token");
-        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+
+        // Enter saves. It never presses "Test the connection", which comes first on the page.
+        await clientId.PressAsync("Enter");
         await Assertions.Expect(page.Page.GetByText("Returns are filed with these keys.")).ToBeVisibleAsync();
         await Assertions.Expect(clientId).ToHaveValueAsync("journey-client");
         Assert.DoesNotContain("journey-secret", await page.Page.ContentAsync(), StringComparison.Ordinal);

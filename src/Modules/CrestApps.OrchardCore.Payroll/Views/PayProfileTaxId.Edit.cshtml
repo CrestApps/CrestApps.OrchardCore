@@ -1,5 +1,8 @@
 @model PayProfileViewModel
 
+@* "Show the full number" submits the form pay-profile-tax-id of PayProfiles/Edit.cshtml: as a submit button of the editor's
+   form it would be the first, the one Enter in a field presses. *@
+
 <div class="ocat-wrapper">
     <span class="ocat-label">@T["On file"]</span>
     <div class="ocat-end">
@@ -12,7 +15,7 @@
             <span class="form-control-plaintext font-monospace">@Model.TaxIdHint</span>
             @if (Model.CanRevealTaxId)
             {
-                <button type="submit" class="btn btn-sm btn-outline-secondary" formaction="@Url.Action("TaxId", "PayProfiles", new { area = "CrestApps.OrchardCore.Payroll", id = Model.ProfileId, returnUrl = Context.Request.PathBase + Context.Request.Path })" formnovalidate>@T["Show the full number"]</button>
+                <button type="submit" form="pay-profile-tax-id" class="btn btn-sm btn-outline-secondary" formaction="@Url.Action("TaxId", "PayProfiles", new { area = "CrestApps.OrchardCore.Payroll", id = Model.ProfileId, returnUrl = Context.Request.PathBase + Context.Request.Path })">@T["Show the full number"]</button>
             }
         }
     </div>

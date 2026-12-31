@@ -95,6 +95,12 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     public List<string> DiscountCodes { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets which of <see cref="DiscountCodes"/> the store didn't recognize. They aren't looked up again until the
+    /// agent takes them off, since each lookup counts against the buyer's tries.
+    /// </summary>
+    public List<string> UnrecognizedDiscountCodes { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the billing address.
     /// </summary>
     public Address BillingAddress { get; set; }

@@ -2,7 +2,13 @@
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
-        <button class="btn btn-secondary" type="submit" formaction="@Url.Action("Test", "TaxBanditsSettings", new { area = TaxBanditsFeatures.TaxBandits })">@T["Test the connection"]</button>
+        <button class="btn btn-secondary" type="submit" form="taxbandits-connection-test" formaction="@Url.Action("Test", "TaxBanditsSettings", new { area = TaxBanditsFeatures.TaxBandits })">@T["Test the connection"]</button>
         <span class="hint d-block mt-1">@T["Signs in with the saved keys and files nothing. Save your changes first."]</span>
     </div>
 </div>
+
+@* The page is Orchard Core's, so the form the button submits goes in the layout's footer. As a submit button of the settings' form
+   the button would come before Save, and Enter in a field would press it. *@
+<zone Name="Footer">
+    <form method="post" id="taxbandits-connection-test" class="no-multisubmit"></form>
+</zone>
