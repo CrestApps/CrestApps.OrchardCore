@@ -579,28 +579,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
         var session = await GetSessionAsync(checkout, cancellationToken);
 
-        if (session?.Status is CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending || IsAtBankNoMore(checkout, session))
+        if (await RefreshPaymentAsync(checkout, session, cancellationToken))
         {
-            var completion = await _engine.TryCompleteAsync(session.SessionId, cancellationToken);
-
-            if (completion.IsCompleted)
-            {
-                MarkCompleted(checkout);
-
-                return;
-            }
-
-            if (HasPaymentFailed(checkout, completion))
-            {
-                checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, completion.ErrorMessage ?? S["The payment failed."]);
-                checkout.EscalationUrl = null;
-                checkout.Authentication = null;
-            }
-
-            if (session.Status != CheckoutSessionStatus.Pending)
-            {
-                return;
-            }
+            return;
         }
 
         if (session?.Status == CheckoutSessionStatus.Completed)

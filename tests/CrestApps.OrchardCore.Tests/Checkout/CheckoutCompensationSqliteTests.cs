@@ -64,6 +64,7 @@ public sealed class CheckoutCompensationSqliteTests : IAsyncLifetime
                     ObligationId = "obligation-" + id,
                     TransactionId = "pi_" + id,
                     ConfirmedAmount = 10m,
+                    ConfirmedTaxAmount = 0.8m,
                     Currency = "USD",
                     State = PaymentAttemptState.Succeeded,
                 }, cancellationToken);
@@ -117,7 +118,8 @@ public sealed class CheckoutCompensationSqliteTests : IAsyncLifetime
         }
 
         Assert.Equal(["pi_1", "pi_2", "pi_3"], asked.Order());
-        Assert.Equal((PaymentIssueKinds.RefundFailed, "pi_2"), (Assert.Single(issues).Kind, issues[0].ProviderReference));
+        // The buyer paid the tax too, so it is in what staff are asked to give back.
+        Assert.Equal((PaymentIssueKinds.RefundFailed, "pi_2", 10.8m), (Assert.Single(issues).Kind, issues[0].ProviderReference, issues[0].Amount));
 
         await using var check = _store.CreateSession();
         var saved = await new PaymentAttemptStore(check, _clock).GetBySessionAsync(SessionId, cancellationToken);

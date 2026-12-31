@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
+using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 
@@ -17,6 +18,36 @@ public sealed partial class AgentCheckoutService
             (completion is { Status: CheckoutCompletionStatus.Blocked, BlockingStepKey: CheckoutConstants.PaymentStepKey } &&
                 !string.IsNullOrEmpty(completion.ErrorMessage) &&
                 !AgentSiteUrls.IsHandoffUrl(checkout.EscalationUrl));
+
+    // Asks what became of the payment of a store checkout. Returns whether that settles it for now: the checkout is complete, or
+    // its payment is still with the provider.
+    private async Task<bool> RefreshPaymentAsync(AgentCheckout checkout, CheckoutSession session, CancellationToken cancellationToken)
+    {
+        var isBeingPaid = session?.Status is CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending;
+
+        if (!isBeingPaid && !IsAtBankNoMore(checkout, session))
+        {
+            return false;
+        }
+
+        var completion = await _engine.TryCompleteAsync(session.SessionId, cancellationToken);
+
+        if (completion.IsCompleted)
+        {
+            MarkCompleted(checkout);
+
+            return true;
+        }
+
+        if (HasPaymentFailed(checkout, completion))
+        {
+            checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, completion.ErrorMessage ?? S["The payment failed."]);
+            checkout.EscalationUrl = null;
+            checkout.Authentication = null;
+        }
+
+        return isBeingPaid;
+    }
 
     // The buyer was sent to their bank's page, and the checkout waits for its buyer again: their own page or the sweep heard
     // first that the payment was declined, and the agent still has the link. One whose agent runs 3-D Secure itself waits for

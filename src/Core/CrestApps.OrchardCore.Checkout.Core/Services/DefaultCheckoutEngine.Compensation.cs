@@ -137,7 +137,9 @@ public sealed partial class DefaultCheckoutEngine
             ReferenceId = session.SessionId,
             ProviderKey = attempt.ProviderKey,
             ProviderReference = attempt.TransactionId,
-            Amount = attempt.ConfirmedAmount > 0m ? attempt.ConfirmedAmount : attempt.ExpectedAmount,
+
+            // What the buyer paid, tax included: staff give back what the issue says.
+            Amount = attempt.ConfirmedAmount > 0m ? attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount : attempt.ExpectedAmount + attempt.ExpectedTaxAmount,
             Currency = attempt.Currency,
         }, cancellationToken);
 
