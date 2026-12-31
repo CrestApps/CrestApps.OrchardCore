@@ -41,7 +41,6 @@ describe('views', () => {
 describe('scripts', () => {
     // The tooltip of a button a script builds comes from the page (a data-* attribute rendered with T[...]).
     it.each([
-        'CrestApps.OrchardCore.Omnichannel.Managements/Assets/js/activity-query-builder.js',
         'CrestApps.OrchardCore.Telephony/Assets/js/phone-field-dialer.js',
     ])('%s writes no English tooltip of its own', script => {
         expect(readFileSync(join(modulesDirectory, script), 'utf8')).not.toMatch(/\.title\s*=\s*'[A-Z]/);

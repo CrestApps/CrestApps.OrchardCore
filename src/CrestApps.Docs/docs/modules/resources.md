@@ -270,3 +270,15 @@ The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a new
 | `Rows`, `Disabled` | The textarea's rows (14 by default) and a disabled textarea. |
 
 Only the owning module knows its e-mail's Liquid values, so it renders the preview. The script posts the body as `body`, the fields named in `PostFields` and the form's antiforgery token to `PreviewUrl`, 400 ms after the last change, and shows the answer to the latest change only. The endpoint answers JSON `{ "subject": "…", "html": "…" }`, or a `400` with `{ "errors": ["…"] }`, which shows above the preview. Render it the way the e-mails are rendered, for a made-up recipient rather than a real one, and check the caller's permission: see `CampaignsAdminController.Preview` in [Marketing](marketing.md#editing-and-previewing-the-e-mail).
+
+## DOMPurify on a page with the AI chat
+
+`dompurify` sets one `window.DOMPurify` for the page. On a page with the AI chat, `chat-output-guard` hardens that instance, so that a model's answer can't carry form elements, ids or data attributes, except the few the chat itself writes: every call to `DOMPurify.sanitize` on the page drops them, also a call your own script makes. A script that must keep them makes an instance of its own, which has none of the guard's rules and still removes scripts:
+
+```js
+const purify = DOMPurify(window);
+
+element.innerHTML = purify.sanitize(html);
+```
+
+Never pass a model's answer to an instance of your own: the guard protects only the page's one.
