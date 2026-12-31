@@ -124,10 +124,10 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task ACheckoutThatCannotBeSaved_DoesNotUndoWhatTheOneBeforeItRecorded()
+    public async Task ACheckoutThatCannotBeSaved_LeavesTheOnesBeforeAndAfterItStored()
     {
         // Arrange: something of the second checkout was saved by someone else since it was read.
-        await SeedPaidAsync("first", "second");
+        await SeedPaidAsync("first", "second", "third");
         await SeedBalanceAsync();
         _log.Outdated.Add("second");
 
@@ -136,7 +136,26 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
 
         // Assert: a completed checkout isn't completed again, so a receipt that is missing now is missing for good.
         Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync("first"), await GetStatusAsync("second")));
-        Assert.Equal(["first"], await GetReceiptsAsync());
+        Assert.Equal(CheckoutSessionStatus.Completed, await GetStatusAsync("third"));
+        Assert.Equal(["first", "third"], await GetReceiptsAsync());
+    }
+
+    [Fact]
+    public async Task ACheckoutThatFailsInEveryRun_DoesNotKeepReturnsFromBeingPosted()
+    {
+        // Arrange
+        await SeedPaidAsync("unfulfillable");
+        await SeedReturnedAsync("returned");
+        _log.Unfulfillable.Add("unfulfillable");
+
+        // Act
+        await SweepAsync();
+        await SweepAsync();
+
+        // Assert: it was posted once, and that was stored.
+        Assert.Equal(["unfulfillable", "unfulfillable"], _log.Completing);
+        Assert.Equal(["returned"], _log.PostedReturns);
+        Assert.NotNull((await GetAttemptAsync("returned")).ReturnPostedUtc);
     }
 
     [Fact]
@@ -180,6 +199,29 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
 
         // Then it starts over.
         Assert.Equal(100, (await SweepAsync()).Count);
+    }
+
+    [Fact]
+    public async Task WhenNoneAreLeftBehindTheLastOneRead_TheNextRunStartsOverAtOnce()
+    {
+        // Arrange: the first run stops after 100 of 101, and the one that was left ends before the next.
+        await SeedAsync([.. Enumerable.Range(0, 101).Select(number => CreatePaidButIncomplete("paid-" + number, _now.AddDays(-3)))]);
+        var first = await SweepAsync();
+
+        await using (var session = _store.CreateSession())
+        {
+            var last = Assert.Single(await session.Query<CheckoutSession, CheckoutSessionIndex>(index => index.SessionId == "paid-100").ListAsync(TestContext.Current.CancellationToken));
+            last.Status = CheckoutSessionStatus.Canceled;
+            await session.SaveAsync(last, cancellationToken: TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var second = await SweepAsync();
+
+        // Assert
+        Assert.Equal(100, first.Count);
+        Assert.Equal(first, second);
     }
 
     [Fact]
