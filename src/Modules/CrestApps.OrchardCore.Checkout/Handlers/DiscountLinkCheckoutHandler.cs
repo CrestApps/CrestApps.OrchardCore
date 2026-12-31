@@ -46,7 +46,17 @@ public sealed class DiscountLinkCheckoutHandler : CheckoutHandlerBase
         {
             var client = ClientNetworkKey.ForShopperOrSharedNetwork(httpContext, ClientNetworkKey.ForCheckoutId(context.Session.SessionId));
 
-            code = (await _couponService.FindCodeAsync(kept, client)).Coupon?.Code;
+            var (coupon, tooManyTries) = await _couponService.FindCodeAsync(kept, client);
+            code = coupon?.Code;
+
+            // Forgotten when no coupon has it, so that it counts once and not with every checkout the buyer starts.
+            if (coupon is null && !tooManyTries && !httpContext.Response.HasStarted)
+            {
+                httpContext.Response.Cookies.Delete(CheckoutConstants.DiscountLinkCookieName, new CookieOptions
+                {
+                    Path = string.IsNullOrEmpty(httpContext.Request.PathBase) ? "/" : httpContext.Request.PathBase.Value,
+                });
+            }
         }
 
         if (string.IsNullOrEmpty(code))

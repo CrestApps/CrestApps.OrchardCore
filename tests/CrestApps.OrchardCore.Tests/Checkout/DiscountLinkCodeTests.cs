@@ -45,6 +45,7 @@ public sealed class DiscountLinkCodeTests : IDisposable
     private readonly ServiceProvider _services;
     private DateTime _now = DateTime.UtcNow;
     private int _checkouts;
+    private DefaultHttpContext _lastStart;
 
     public DiscountLinkCodeTests()
     {
@@ -165,6 +166,32 @@ public sealed class DiscountLinkCodeTests : IDisposable
         Assert.Null(await OpenDiscountLinkAsync(address, "SPRING"));
     }
 
+    [Theory]
+    [InlineData("", "/")]
+    [InlineData("/store", "/store")]
+    public async Task ACodeThatIsntSigned_IsForgotten_WhenNoCouponHasIt(string pathBase, string path)
+    {
+        // A coupon that is gone: the browser of an honest buyer counts once, not with every checkout they start.
+        Assert.Empty(await StartCheckoutAsync(PublicAddress, "GONE", pathBase: pathBase));
+
+        var forgotten = Assert.Single(GetCookies());
+        Assert.Equal(CheckoutConstants.DiscountLinkCookieName, forgotten.Name.Value);
+        Assert.Equal(path, forgotten.Path.Value);
+        Assert.True(forgotten.Expires < DateTimeOffset.UtcNow);
+
+        // A code that a coupon has stays, and so does any code while the network is refused: it wasn't looked up.
+        Assert.Equal(["SPRING"], await StartCheckoutAsync(PublicAddress, "SPRING", pathBase: pathBase));
+        Assert.Empty(GetCookies());
+
+        for (var i = 0; i < 9; i++)
+        {
+            await OpenDiscountLinkAsync(PublicAddress, "WRONG" + i);
+        }
+
+        Assert.Empty(await StartCheckoutAsync(PublicAddress, "SPRING", pathBase: pathBase));
+        Assert.Empty(GetCookies());
+    }
+
     [Fact]
     public async Task AValueThatIsntACode_IsIgnored_AndCountsNothing()
     {
@@ -195,9 +222,11 @@ public sealed class DiscountLinkCodeTests : IDisposable
     }
 
     // Starts a checkout in a browser that keeps a value, and returns the codes on it.
-    private async Task<IReadOnlyList<string>> StartCheckoutAsync(string address, string kept, bool settlesBalance = false)
+    private async Task<IReadOnlyList<string>> StartCheckoutAsync(string address, string kept, bool settlesBalance = false, string pathBase = "")
     {
         var httpContext = Create(address);
+        httpContext.Request.PathBase = pathBase;
+        _lastStart = httpContext;
 
         if (kept is not null)
         {
@@ -221,6 +250,10 @@ public sealed class DiscountLinkCodeTests : IDisposable
 
         return controller;
     }
+
+    // The cookies the answer to the last checkout start sets.
+    private IList<SetCookieHeaderValue> GetCookies()
+        => SetCookieHeaderValue.ParseList([.. _lastStart.Response.Headers.SetCookie]);
 
     private static string GetKept(DefaultHttpContext httpContext)
         => SetCookieHeaderValue.ParseList([.. httpContext.Response.Headers.SetCookie])
