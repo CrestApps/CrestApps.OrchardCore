@@ -28,4 +28,7 @@ internal sealed class HiddenHitsFilter : IContentAccessQueryFilter
 
     public Task<IReadOnlySet<string>> GetHiddenAsync(IReadOnlyCollection<string> contentItemIds, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlySet<string>>(reader?.IsInRole("Member") == true ? new HashSet<string>() : contentItemIds.Where(_hidden).ToHashSet(StringComparer.Ordinal));
+
+    public Task<IReadOnlyCollection<string>> GetHiddenIdsAsync(IReadOnlyCollection<string> contentTypes, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyCollection<string>>([]);
 }

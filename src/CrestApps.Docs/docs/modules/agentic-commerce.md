@@ -369,7 +369,7 @@ To set it up, run the `AgenticCommerceAccountLinking` recipe, which turns on the
 
 ## Catalog and cart (UCP)
 
-With **UCP Catalog and Cart** on, `UcpCatalog` writes the products for agents from the same items as the product feeds: the same item ids, prices, photos and availability. Only items agents may see (**Show to AI agents**) are returned.
+With **UCP Catalog and Cart** on, `UcpCatalog` writes the products for agents from the same items as the product feeds: the same item ids, prices, photos and availability. Only items agents may see (**Show to AI agents**) are returned, and of products that are for some roles only ([Content Access Control](content-access-control.md)), those a visitor who isn't signed in may open. The AI tools `searchStoreProducts` and `getStoreProduct` return those their caller may open.
 
 - `catalog/search` takes `query`, `pagination.limit` (at most 50, 20 by default), `pagination.cursor` and `context.currency`, and returns `products` with `pagination.total_count` and `next_cursor`.
 - `catalog/lookup` takes up to 50 `ids`, either product ids or feed item ids. `catalog/product` takes one `id`.
