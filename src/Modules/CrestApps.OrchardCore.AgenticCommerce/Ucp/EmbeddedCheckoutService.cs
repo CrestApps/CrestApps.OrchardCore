@@ -283,6 +283,9 @@ public sealed class EmbeddedCheckoutService
                 AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
                 UserId = checkout.UserId,
 
+                // The page in the platform's frame asks, so a store checkout this starts stays with the browser that shows it.
+                IsBuyersBrowser = true,
+
                 // The embedded checkout's state request does nothing else with its unit of work, so a store checkout this
                 // starts commits its stock hold at once, and a buyer who just took the last units elsewhere gets the
                 // "someone else is buying" answer instead of a failed save at the end of the request.

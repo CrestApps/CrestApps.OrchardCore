@@ -251,6 +251,10 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
 
         // Assert
         Assert.True(seen?.OwnsUnitOfWork);
+
+        // The page in the platform's frame asks, so a guest's store checkout this starts stays with the browser that shows
+        // it (#1787).
+        Assert.True(seen.IsBuyersBrowser);
     }
 
     /// <summary>

@@ -270,6 +270,44 @@ public sealed class StoreAIToolsTests
         Assert.Equal("staff-1", harness.CheckoutContext.UserId);
     }
 
+    /// <summary>
+    /// #1787: a chat, an MCP client or a text provider only carries the shopper's words, so the checkout the tool starts
+    /// isn't given to its request, which would leave the hand-off link refused to the shopper.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_ForAVisitorOutsideTheStoresPages_IsNotFromTheirBrowser()
+    {
+        // Arrange
+        var harness = new CartHarness();
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.NotNull(harness.CheckoutContext);
+        Assert.False(harness.CheckoutContext.IsBuyersBrowser);
+    }
+
+    /// <summary>
+    /// The page the shopper has open runs a WebMCP call, so the checkout is their browser's from the start and the link
+    /// never offers it to anyone else.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_OverWebMcp_IsFromTheShoppersBrowser()
+    {
+        // Arrange
+        var harness = new CartHarness();
+        var service = harness.CreateStorefrontService();
+
+        // Act
+        await service.InvokeAsync(StartStoreCheckoutTool.ToolName, new Dictionary<string, object> { ["items"] = new[] { new { id = "item-1" } } }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotNull(harness.CheckoutContext);
+        Assert.True(harness.CheckoutContext.IsBuyersBrowser);
+        Assert.Null(harness.CheckoutContext.UserId);
+    }
+
     [Theory]
     [InlineData(false, null, false, null, false)]
     [InlineData(true, "user-1", true, "user-1", true)]
@@ -344,6 +382,7 @@ public sealed class StoreAIToolsTests
             collection.AddAuthorizationCore();
             collection.AddCoreAITool<GetStoreCartTool>(GetStoreCartTool.ToolName).AnonymousSafe().Selectable();
             collection.AddCoreAITool<AddToStoreCartTool>(AddToStoreCartTool.ToolName).AnonymousSafe().Selectable();
+            collection.AddCoreAITool<StartStoreCheckoutTool>(StartStoreCheckoutTool.ToolName).AnonymousSafe().Selectable();
 
             var services = collection.BuildServiceProvider();
 

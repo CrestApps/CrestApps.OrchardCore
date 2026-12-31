@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
+using YesSql;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
 
@@ -82,6 +84,8 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             PlatformId = AssistantPlatformId,
             Protocol = AgenticCommerceConstants.Protocols.Assistant,
             UserId = GetCallerUserId(services),
+            IsBuyersBrowser = IsShoppersPage,
+            OwnsUnitOfWork = RunsInAScopeOfItsOwn(services),
         }, new AgentCheckoutInput
         {
             Lines = lines,
@@ -103,5 +107,14 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             ["items"] = new JsonArray([.. view.Lines.Select(line => (JsonNode)new JsonObject { ["title"] = line.Title, ["quantity"] = line.Quantity, ["total"] = line.Total })]),
             ["problems"] = new JsonArray([.. view.Messages.Where(message => message.Type == AgentMessageType.Error && message.Code != AgentMessageCodes.Missing).Select(message => (JsonNode)message.Content)]),
         }.ToJsonString(JsonOptions);
+    }
+
+    // A chat turn or a web request saves what its tools did when it ends, and a commit in the middle would detach what it
+    // loaded. The call of an MCP client that keeps a session runs in a service scope of its own instead, which nothing
+    // saves: the checkout service commits the checkout there, or its link would open nothing.
+    private static bool RunsInAScopeOfItsOwn(IServiceProvider services)
+    {
+        return services.GetService<ISession>() is { } session &&
+            !ReferenceEquals(session, ShellScope.Services?.GetService<ISession>());
     }
 }

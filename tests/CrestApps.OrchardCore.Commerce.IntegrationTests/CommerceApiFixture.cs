@@ -60,6 +60,12 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     public Task<HttpClient> CreateAdminClientAsync(CancellationToken cancellationToken)
         => _host.CreateClientAsync(userName: TestSiteLogin.UserName, password: Password, cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// Creates a client that acts as a visitor's browser: it keeps cookies, isn't signed in and doesn't follow redirects.
+    /// </summary>
+    public Task<HttpClient> CreateBrowserClientAsync(CancellationToken cancellationToken)
+        => _host.CreateClientAsync(cancellationToken: cancellationToken);
+
     public Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
 

@@ -32,6 +32,14 @@ public abstract class AgentCommerceToolBase : AIFunction
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object> { ["Strict"] = false };
 
     /// <summary>
+    /// Gets a value indicating whether the page the shopper has open runs the tool (WebMCP), so the request and its cookies
+    /// are the shopper's browser's. The WebMCP endpoint sets the path, after it checked the page's antiforgery token; no
+    /// argument or header does. A chat, an MCP client or a text provider only carries the shopper's words.
+    /// </summary>
+    protected static bool IsShoppersPage
+        => AIToolCallPath.Current == AIToolCallPath.WebMcp;
+
+    /// <summary>
     /// Returns the signed-in caller's user id, or <see langword="null"/> for a visitor. The caller is the one
     /// <see cref="AIToolCallerPrincipal"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
     /// the turn, so the staff member is never taken for the buyer.
@@ -55,7 +63,7 @@ public abstract class AgentCommerceToolBase : AIFunction
 
         return httpContext is not null &&
             !AIToolCallerPrincipal.IsApplication(httpContext.User) &&
-            (AIToolCallPath.Current == AIToolCallPath.WebMcp || IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User))
+            (IsShoppersPage || IsSameUser(AIToolCallerPrincipal.Get(services), httpContext.User))
             ? httpContext
             : null;
     }
