@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Users.Filters;
 
@@ -16,9 +19,6 @@ namespace CrestApps.OrchardCore.Users.Filters;
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]
 internal sealed class KeepNotificationsAttribute : Attribute, IResourceFilter
 {
-    // The name Orchard Core gives the cookie unless the site's configuration changes it.
-    private const string CookieName = "orch_notify";
-
     /// <inheritdoc />
     public void OnResourceExecuting(ResourceExecutingContext context)
     {
@@ -31,15 +31,18 @@ internal sealed class KeepNotificationsAttribute : Attribute, IResourceFilter
             return;
         }
 
+        var configured = context.HttpContext.RequestServices?.GetService<IOptions<DisplayManagementCookieOptions>>()?.Value.Notify;
+        var name = string.IsNullOrEmpty(configured) ? DisplayManagementCookieOptions.DefaultNotify : configured;
+
         headers.Cookie = string.Join("; ", headers.Cookie
             .SelectMany(header => (header ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Where(cookie => !cookie.StartsWith(CookieName + "=", StringComparison.Ordinal)));
+            .Where(cookie => !cookie.StartsWith(name + "=", StringComparison.Ordinal)));
 
         var response = context.HttpContext.Response;
 
         response.OnStarting(() =>
         {
-            KeepCookie(response.Headers);
+            KeepCookie(response.Headers, name);
 
             return Task.CompletedTask;
         });
@@ -49,11 +52,12 @@ internal sealed class KeepNotificationsAttribute : Attribute, IResourceFilter
     /// Takes back the deletion of the notifications' cookie.
     /// </summary>
     /// <param name="headers">The response's headers.</param>
-    internal static void KeepCookie(IHeaderDictionary headers)
+    /// <param name="name">The cookie's name.</param>
+    internal static void KeepCookie(IHeaderDictionary headers, string name)
     {
         if (!StringValues.IsNullOrEmpty(headers.SetCookie))
         {
-            headers.SetCookie = headers.SetCookie.Where(cookie => cookie?.StartsWith(CookieName + "=;", StringComparison.Ordinal) != true).ToArray();
+            headers.SetCookie = headers.SetCookie.Where(cookie => cookie?.StartsWith(name + "=;", StringComparison.Ordinal) != true).ToArray();
         }
     }
 

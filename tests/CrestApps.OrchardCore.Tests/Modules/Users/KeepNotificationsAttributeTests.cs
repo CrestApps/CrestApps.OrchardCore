@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Users;
 
@@ -12,13 +14,16 @@ namespace CrestApps.OrchardCore.Tests.Modules.Users;
 /// </summary>
 public sealed class KeepNotificationsAttributeTests
 {
-    [Fact]
-    public void TheNotificationsCookie_IsHiddenFromThePage_AndTheOthersAreKept()
+    [Theory]
+    [InlineData(null, "orch_notify")]
+    [InlineData("renamed", "renamed")]
+    public void TheNotificationsCookie_IsHiddenFromThePage_AndTheOthersAreKept(string configured, string name)
     {
-        var httpContext = new DefaultHttpContext();
+        using var services = new ServiceCollection().Configure<DisplayManagementCookieOptions>(options => options.Notify = configured).BuildServiceProvider();
+        var httpContext = new DefaultHttpContext { RequestServices = services };
 
-        httpContext.Request.Headers.Cookie = "orchauth_Default=a=b; orch_notify=saved; antiforgery=token";
-        Assert.True(httpContext.Request.Cookies.ContainsKey("orch_notify"));
+        httpContext.Request.Headers.Cookie = $"orchauth_Default=a=b; {name}=saved; antiforgery=token";
+        Assert.True(httpContext.Request.Cookies.ContainsKey(name));
 
         new KeepNotificationsAttribute().OnResourceExecuting(new ResourceExecutingContext(new ActionContext(httpContext, new RouteData(), new ActionDescriptor()), [], []));
 
@@ -34,7 +39,7 @@ public sealed class KeepNotificationsAttributeTests
 
         response.Cookies.Append("other", "1");
         response.Cookies.Delete("orch_notify");
-        KeepNotificationsAttribute.KeepCookie(response.Headers);
+        KeepNotificationsAttribute.KeepCookie(response.Headers, "orch_notify");
 
         Assert.StartsWith("other=1", Assert.Single(response.Headers.SetCookie), StringComparison.Ordinal);
     }
