@@ -37,7 +37,14 @@ public sealed class ShipmentLabelJourneyTests
         await Expect(page.Page.Locator("[name='Ship.TrackingNumber']")).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("^94"));
         await CheckAsync(page, "label-kept-not-shipped");
 
-        // Assert 2: the label page, opened from a bookmark, sends them back rather than sell another.
+        // Assert 2: removing the shipment, which loses the label, asks first and names it.
+        await page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Remove", Exact = true }).ClickAsync();
+        var dialog = page.Page.Locator(".modal.show");
+        await Expect(dialog).ToContainTextAsync("a label that was paid for: USPS, tracking number 94");
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Keep it" }).ClickAsync();
+        await Expect(dialog).ToHaveCountAsync(0);
+
+        // Assert 3: the label page, opened from a bookmark, sends them back rather than sell another.
         await page.GotoAsync($"Admin/shipping/shipments/{shipmentId}/label");
         await Expect(page.Page.GetByText("This shipment already has its label.")).ToBeVisibleAsync();
         await Expect(page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Compare rates" })).ToHaveCountAsync(0);

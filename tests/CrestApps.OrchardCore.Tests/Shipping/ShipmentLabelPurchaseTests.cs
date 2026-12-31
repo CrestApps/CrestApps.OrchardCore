@@ -227,6 +227,7 @@ public sealed class ShipmentLabelPurchaseTests
                 .AddSingleton(Mock.Of<global::YesSql.ISession>())
                 .AddSingleton<IDistributedLock>(Lock)
                 .AddSingleton<ILogger<ShipmentLabelRecorder>>(NullLogger<ShipmentLabelRecorder>.Instance)
+                .AddSingleton(Mock.Of<global::YesSql.IStore>())
                 .AddSingleton<ShipmentLabelRecorder>()
                 .AddSingleton<SignedTokenService>(SignedLinkDoubles.Tokens())
                 .AddSingleton(typeof(IHtmlLocalizer<>), typeof(PassThroughHtmlLocalizer<>))

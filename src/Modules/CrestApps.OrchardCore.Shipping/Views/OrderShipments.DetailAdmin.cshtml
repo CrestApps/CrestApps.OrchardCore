@@ -107,7 +107,15 @@
                         @if (shipment.Status == ShipmentStatus.Pending)
                         {
                             <form asp-controller="ShipmentsAdmin" asp-action="Delete" asp-area="@ShippingConstants.Features.Shipping" asp-route-shipmentId="@shipment.ItemId" method="post" class="no-multisubmit">
-                                <button type="submit" class="btn btn-sm btn-danger">@T["Remove"]</button>
+                                @if (string.IsNullOrEmpty(shipment.LabelUrl))
+                                {
+                                    <button type="submit" class="btn btn-sm btn-danger">@T["Remove"]</button>
+                                }
+                                else
+                                {
+                                    @* The label was paid for and goes with the shipment. *@
+                                    <button type="submit" class="btn btn-sm btn-danger" data-url-af="RemoveUrl" data-title="@T["Remove shipment"]" data-message="@T["This shipment has a label that was paid for: {0}, tracking number {1}. Removing the shipment removes the label from here, and doesn't refund it. Its items can then be shipped with another label.", shipment.Carrier, shipment.TrackingNumber]" data-ok-text="@T["Remove shipment"]" data-cancel-text="@T["Keep it"]">@T["Remove"]</button>
+                                }
                             </form>
                         }
                     </div>

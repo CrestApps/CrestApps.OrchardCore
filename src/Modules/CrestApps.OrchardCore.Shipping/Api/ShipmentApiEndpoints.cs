@@ -170,13 +170,7 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        // What the request leaves out stays as the shipment has it, such as the carrier and tracking number of a label bought
-        // for it.
-        var details = new ShipmentDetails(
-            request?.Carrier ?? shipment.Carrier,
-            request?.TrackingNumber ?? shipment.TrackingNumber,
-            request?.TrackingUrl,
-            request?.Note ?? shipment.Note);
+        var details = ShipmentLabels.GetShipDetails(shipment, request?.Carrier, request?.TrackingNumber, request?.TrackingUrl, request?.Note);
         var result = await shipmentService.ShipAsync(shipment, details, httpContext.RequestAborted);
 
         return result.Succeeded

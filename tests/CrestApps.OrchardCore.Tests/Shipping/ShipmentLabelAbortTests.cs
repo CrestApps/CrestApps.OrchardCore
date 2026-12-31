@@ -177,8 +177,12 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     /// The buyer is told that the shipment left while it is being shipped. When something fails after that, staff mark it
     /// shipped by hand, and the buyer must not be told a second time.
     /// </summary>
-    [Fact]
-    public async Task Buy_WhenShippingFailsAfterTheBuyerWasEmailed_RemembersTheEmail()
+    /// <param name="commitFails">Whether the shipping fails when it is committed, because the shipment changed at that
+    /// moment, rather than in a handler.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Buy_WhenShippingFailsAfterTheBuyerWasEmailed_RemembersTheEmail(bool commitFails)
     {
         // Arrange
         using var aborted = new CancellationTokenSource();
@@ -186,7 +190,8 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         var quoted = await QuoteAsync(carrier);
 
         _emailSentUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
-        _shippingFailure = new InvalidOperationException("A later handler of the shipment failed.");
+        _shippingFailure = commitFails ? null : new InvalidOperationException("A later handler of the shipment failed.");
+        _shipping = commitFails ? ChangeNoteAsync : _shipping;
 
         // Act
         await BuyAsync(carrier, quoted);
@@ -232,6 +237,107 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
 
         Assert.True(applied);
         Assert.Equal((ShipmentStatus.Shipped, "Pre transit"), (shipment.Status, shipment.TrackingStatus));
+    }
+
+    /// <summary>
+    /// Someone removes the shipment while the carrier sells its label: the label can't be saved, and staff were told to print
+    /// it from a shipment that is gone.
+    /// </summary>
+    [Fact]
+    public async Task Buy_WhenTheShipmentIsRemovedMeanwhile_SaysThatTheLabelWasntSaved()
+    {
+        // Arrange
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+
+        carrier.Selling = async () =>
+        {
+            await using var session = _store.CreateSession();
+            var store = new ShipmentStore(session);
+
+            await store.DeleteAsync(await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        };
+
+        // Act
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+
+        Assert.Empty(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        var notice = Assert.Single(_notifier.Entries);
+        Assert.Equal(NotifyType.Error, notice.Type);
+    }
+
+    /// <summary>
+    /// Someone changes the shipment while the carrier sells its label. The label is paid for, so it goes on the shipment as it
+    /// is now, with the change.
+    /// </summary>
+    [Fact]
+    public async Task Buy_WhenTheShipmentChangesMeanwhile_KeepsTheLabelAndTheChange()
+    {
+        // Arrange
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+
+        carrier.Selling = ChangeNoteAsync;
+
+        // Act
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.Equal((ShipmentStatus.Shipped, "https://labels.example.com/1.pdf", "94001", "Fragile"), (shipment.Status, shipment.LabelUrl, shipment.TrackingNumber, shipment.Note));
+        Assert.Equal(NotifyType.Success, Assert.Single(_notifier.Entries).Type);
+    }
+
+    /// <summary>
+    /// Staff mark a waiting shipment shipped while a tracking update for it is handled. The update saved the whole shipment
+    /// as it had read it, which took it back to being packed; now it fails, and EasyPost sends it again.
+    /// </summary>
+    [Fact]
+    public async Task AShipmentShippedByHand_IsNotTakenBackByAnUpdateThatReadItBefore()
+    {
+        // Arrange
+        await using var updating = _store.CreateSession();
+        var before = await new ShipmentStore(updating).FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+        await using (var shipping = _store.CreateSession())
+        {
+            var store = new ShipmentStore(shipping);
+            var shipment = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+            shipment.Status = ShipmentStatus.Shipped;
+            await store.UpdateAsync(shipment, TestContext.Current.CancellationToken);
+            await shipping.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        before.TrackingStatus = "In transit";
+        await new ShipmentStore(updating).UpdateAsync(before, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<ConcurrencyException>(() => updating.SaveChangesAsync(TestContext.Current.CancellationToken));
+
+        // Assert
+        await using var check = _store.CreateSession();
+        Assert.Equal(ShipmentStatus.Shipped, (await new ShipmentStore(check).FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken)).Status);
+    }
+
+    // Someone else edits the shipment.
+    private async Task ChangeNoteAsync()
+    {
+        await using var session = _store.CreateSession();
+        var store = new ShipmentStore(session);
+        var shipment = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+        shipment.Note = "Fragile";
+        await store.UpdateAsync(shipment, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
     private async Task<bool> ApplyTrackingUpdateAsync()
@@ -310,6 +416,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             .AddSingleton<INotifier>(_notifier)
             .AddSingleton(session)
             .AddSingleton<ILogger<ShipmentLabelRecorder>>(NullLogger<ShipmentLabelRecorder>.Instance)
+            .AddSingleton(_store)
             .AddSingleton<ShipmentLabelRecorder>()
             .AddSingleton<IDistributedLock>(_lock)
             .AddSingleton(_tokens)
@@ -382,6 +489,11 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         public int Purchases
             => _purchases;
 
+        /// <summary>
+        /// Gets or sets what happens elsewhere while the label is being sold.
+        /// </summary>
+        public Func<Task> Selling { get; set; } = () => Task.CompletedTask;
+
         public string Name
             => "TestCarrier";
 
@@ -401,6 +513,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         public async Task<CarrierLabel> BuyLabelAsync(string quoteId, string rateId, CancellationToken cancellationToken = default)
         {
             _purchases++;
+            await Selling();
             await _aborted.CancelAsync();
 
             return new CarrierLabel

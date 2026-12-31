@@ -17,6 +17,8 @@ public sealed class ShipmentApiShipTests
     [Theory]
     [InlineData(null, null, "USPS", "94001")]
     [InlineData("UPS", "1Z999", "UPS", "1Z999")]
+    [InlineData(null, "1Z999", null, "1Z999")]
+    [InlineData("UPS", null, "UPS", null)]
     public async Task ShipAsync_KeepsTheTrackingTheShipmentHas_UnlessItIsGiven(string carrier, string number, string expectedCarrier, string expectedNumber)
     {
         // Arrange

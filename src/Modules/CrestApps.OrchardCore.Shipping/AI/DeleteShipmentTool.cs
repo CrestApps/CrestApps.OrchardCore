@@ -36,7 +36,7 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Removes a shipment that has not left yet and puts its items back among those still to ship.";
+    public override string Description => "Removes a shipment that has not left yet and puts its items back among those still to ship. A shipment with a label that was paid for is not removed from here.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -49,6 +49,12 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
         if (shipment is null)
         {
             return error;
+        }
+
+        // Its label was paid for and goes with it, which a person confirms on the order's page.
+        if (!string.IsNullOrEmpty(shipment.LabelUrl))
+        {
+            return $"Nothing was done: shipment {shipment.Number} has a label that was paid for, and removing the shipment loses it. Someone who no longer needs the label can remove the shipment on the order's page.";
         }
 
         var result = await services.GetRequiredService<IShipmentService>().DeleteAsync(shipment, cancellationToken);

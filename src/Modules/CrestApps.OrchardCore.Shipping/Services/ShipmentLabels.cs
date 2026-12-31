@@ -33,6 +33,26 @@ internal static class ShipmentLabels
     }
 
     /// <summary>
+    /// Gets what to ship a waiting shipment with, for a caller that may leave out what doesn't change: the tracking given or,
+    /// when none is, the shipment's own, such as its label's. A carrier or a number given alone is never joined with the
+    /// other one the shipment has, which belongs to another parcel.
+    /// </summary>
+    /// <param name="shipment">The waiting shipment.</param>
+    /// <param name="carrier">The carrier given, if any.</param>
+    /// <param name="trackingNumber">The tracking number given, if any.</param>
+    /// <param name="trackingUrl">The tracking link given, if any.</param>
+    /// <param name="note">The note given, or <see langword="null"/> to keep the shipment's.</param>
+    /// <returns>The details.</returns>
+    public static ShipmentDetails GetShipDetails(Shipment shipment, string carrier, string trackingNumber, string trackingUrl, string note = null)
+    {
+        ArgumentNullException.ThrowIfNull(shipment);
+
+        return string.IsNullOrWhiteSpace(carrier) && string.IsNullOrWhiteSpace(trackingNumber)
+            ? new ShipmentDetails(shipment.Carrier, shipment.TrackingNumber, trackingUrl, note ?? shipment.Note)
+            : new ShipmentDetails(carrier, trackingNumber, trackingUrl, note ?? shipment.Note);
+    }
+
+    /// <summary>
     /// Gets the shipping settings' ship-from address, or the store's address when it is empty.
     /// </summary>
     /// <param name="siteService">The site service.</param>

@@ -18,6 +18,7 @@ public sealed class ShipmentLabelRecorder
     private readonly IShipmentStore _shipments;
     private readonly IShipmentService _shipmentService;
     private readonly ISession _session;
+    private readonly IStore _store;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -26,16 +27,19 @@ public sealed class ShipmentLabelRecorder
     /// <param name="shipments">The shipments.</param>
     /// <param name="shipmentService">The service that ships them.</param>
     /// <param name="session">The session each step is committed with.</param>
+    /// <param name="store">The store, for what is saved after the session's commit failed.</param>
     /// <param name="logger">The logger.</param>
     public ShipmentLabelRecorder(
         IShipmentStore shipments,
         IShipmentService shipmentService,
         ISession session,
+        IStore store,
         ILogger<ShipmentLabelRecorder> logger)
     {
         _shipments = shipments;
         _shipmentService = shipmentService;
         _session = session;
+        _store = store;
         _logger = logger;
     }
 
@@ -51,18 +55,24 @@ public sealed class ShipmentLabelRecorder
         ArgumentNullException.ThrowIfNull(shipment);
         ArgumentNullException.ThrowIfNull(label);
 
-        if (!await SaveAsync(shipment, label))
-        {
-            return ShipmentLabelOutcome.NotSaved;
-        }
+        // The carrier took seconds to sell the label. The shipment is let go of and read again, so what someone changed on it
+        // meanwhile is kept.
+        _session.Detach(shipment, ShippingConstants.CollectionName);
 
-        return await ShipAsync(shipment.ItemId, label) ? ShipmentLabelOutcome.Shipped : ShipmentLabelOutcome.NotShipped;
+        return await SaveAsync(shipment.ItemId, label) ? await ShipAsync(shipment.ItemId, label) : ShipmentLabelOutcome.NotSaved;
     }
 
-    private async Task<bool> SaveAsync(Shipment shipment, CarrierLabel label)
+    private async Task<bool> SaveAsync(string shipmentId, CarrierLabel label)
     {
         try
         {
+            if (await _shipments.FindByIdAsync(shipmentId, CancellationToken.None) is not { } shipment)
+            {
+                LogRemoved(shipmentId, label);
+
+                return false;
+            }
+
             shipment.LabelUrl = label.LabelUrl;
             shipment.LabelCost = label.Amount;
             shipment.LabelCurrency = label.Currency;
@@ -79,7 +89,7 @@ public sealed class ShipmentLabelRecorder
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "A label was bought for shipment '{ShipmentId}', tracking number '{TrackingNumber}', but it couldn't be saved on the shipment.", shipment.ItemId, label.TrackingNumber);
+            _logger.LogError(exception, "The label of shipment '{ShipmentId}' was bought, tracking number '{TrackingNumber}', but it couldn't be saved on the shipment.", shipmentId, label.TrackingNumber);
 
             await _session.ResetAsync();
 
@@ -87,7 +97,7 @@ public sealed class ShipmentLabelRecorder
         }
     }
 
-    private async Task<bool> ShipAsync(string shipmentId, CarrierLabel label)
+    private async Task<ShipmentLabelOutcome> ShipAsync(string shipmentId, CarrierLabel label)
     {
         Shipment shipment = null;
 
@@ -98,7 +108,9 @@ public sealed class ShipmentLabelRecorder
 
             if (shipment is null)
             {
-                return false;
+                LogRemoved(shipmentId, label);
+
+                return ShipmentLabelOutcome.NotSaved;
             }
 
             var result = await _shipmentService.ShipAsync(shipment, new ShipmentDetails(label.Carrier, label.TrackingNumber, label.TrackingUrl, shipment.Note), CancellationToken.None);
@@ -107,23 +119,22 @@ public sealed class ShipmentLabelRecorder
             {
                 _logger.LogWarning("The label of shipment '{ShipmentId}' was bought, but the shipment couldn't be marked shipped: {Error}.", shipmentId, result.Error);
 
-                return false;
+                return ShipmentLabelOutcome.NotShipped;
             }
 
             await _session.SaveChangesAsync(CancellationToken.None);
 
-            return true;
+            return ShipmentLabelOutcome.Shipped;
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "The label of shipment '{ShipmentId}' was bought, but marking the shipment shipped stopped with an error.", shipmentId);
 
-            // Nothing a handler changed before the error is kept; the label was committed before it. The session is reset, not
-            // canceled: canceled, it would drop every later save without a word, those of the next tool call of a chat too.
+            // Nothing a handler changed before the error is kept; the label was committed before it.
             await _session.ResetAsync();
             await KeepShippedEmailAsync(shipmentId, shipment?.ShippedEmailSentUtc);
 
-            return false;
+            return ShipmentLabelOutcome.NotShipped;
         }
     }
 
@@ -137,19 +148,25 @@ public sealed class ShipmentLabelRecorder
 
         try
         {
-            if (await _shipments.FindByIdAsync(shipmentId, CancellationToken.None) is { } stored)
+            // In a session of its own: when it was the commit that failed, YesSql has canceled the request's session, which
+            // then drops every save without a word.
+            await using var session = _store.CreateSession();
+            var shipments = new ShipmentStore(session);
+
+            if (await shipments.FindByIdAsync(shipmentId, CancellationToken.None) is { } stored)
             {
                 stored.ShippedEmailSentUtc = sentUtc;
 
-                await _shipments.UpdateAsync(stored, CancellationToken.None);
-                await _session.SaveChangesAsync(CancellationToken.None);
+                await shipments.UpdateAsync(stored, CancellationToken.None);
+                await session.SaveChangesAsync(CancellationToken.None);
             }
         }
         catch (Exception exception)
         {
             _logger.LogError(exception, "The buyer was emailed that shipment '{ShipmentId}' left, but that couldn't be saved on the shipment.", shipmentId);
-
-            await _session.ResetAsync();
         }
     }
+
+    private void LogRemoved(string shipmentId, CarrierLabel label)
+        => _logger.LogError("The label of shipment '{ShipmentId}' was bought, tracking number '{TrackingNumber}', but the shipment was removed meanwhile.", shipmentId, label.TrackingNumber);
 }

@@ -635,7 +635,7 @@ A refund or a cancel answers with the amount given back, what happened (`message
 | --- | --- | --- | --- |
 | `GET` | `orders/{orderId}/shipments` | **Ship orders and update their shipments** | Lists the order's shipments, and how many of each line are still to ship. |
 | `POST` | `orders/{orderId}/shipments` | **Ship orders and update their shipments** | Packs lines of a paid order into a shipment: `lines` (each `lineId` and `quantity`; none packs everything left), `ship` (shipped now, the default, or kept to ship later), `carrier`, `trackingNumber`, `trackingUrl`, `note`. Takes an idempotency key. |
-| `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. What the request leaves out (`carrier`, `trackingNumber`, `note`) stays as the shipment has it, such as the tracking of a label bought for it. The buyer is emailed. |
+| `POST` | `shipments/{shipmentId}/ship` | **Ship orders and update their shipments** | Marks a kept shipment shipped, with its carrier and tracking. A request without a `carrier` and a `trackingNumber` keeps those the shipment has, such as a bought label's; one without a `note` keeps its note. The buyer is emailed. |
 | `POST` | `shipments/{shipmentId}/deliver` | **Ship orders and update their shipments** | Marks a shipment delivered. |
 
 These need the **Shipping API**.

@@ -105,6 +105,23 @@ public sealed class ShippingToolTests
         Assert.Empty(_shipmentService.Invocations);
     }
 
+    /// <summary>
+    /// Removing a shipment removes the label that was paid for it, which only a person on the order's page decides.
+    /// </summary>
+    [Fact]
+    public async Task DeleteShipment_ThatHasALabel_IsLeftToAPerson()
+    {
+        // Arrange
+        _shipment.LabelUrl = "https://labels.example.com/1.pdf";
+
+        // Act
+        var result = await InvokeAsync(DeleteShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1" });
+
+        // Assert
+        Assert.StartsWith("Nothing was done: shipment 1 has a label that was paid for", result, StringComparison.Ordinal);
+        Assert.Empty(_shipmentService.Invocations);
+    }
+
     [Fact]
     public async Task BuyShipmentLabel_RefusesARateThatWasNotQuoted_OrAnotherPrice()
     {
@@ -171,7 +188,8 @@ public sealed class ShippingToolTests
     /// </summary>
     [Theory]
     [InlineData(null, null, "UPS", "1Z999")]
-    [InlineData(null, "1Z000", "UPS", "1Z000")]
+    [InlineData(null, "94001", null, "94001")]
+    [InlineData("DHL", null, "DHL", null)]
     [InlineData("DHL", "JD0042", "DHL", "JD0042")]
     public async Task ShipShipment_KeepsTheTrackingTheShipmentHas_UnlessItIsGiven(string carrier, string number, string expectedCarrier, string expectedNumber)
     {
@@ -345,6 +363,7 @@ public sealed class ShippingToolTests
 
         services.AddSingleton(_shipments.Object);
         services.AddSingleton(_shipmentService.Object);
+        services.AddSingleton(Mock.Of<global::YesSql.IStore>());
         services.AddSingleton<ShipmentLabelRecorder>();
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
