@@ -189,7 +189,7 @@
                                 var selectAllGroupId = groupId + "_selectAll";
 
                                 <div class="mb-3 ps-tool-group" data-group-name="@groupKey">
-                                    <h5>@groupKey</h5>
+                                    <h2 class="h5">@groupKey</h2>
 
                                     <div class="form-check">
                                         <input class="form-check-input ps-group-toggle"
@@ -283,7 +283,7 @@
                 {
                 <div class="ocat-wrapper">
                     <div class="ocat-end-offset">
-                        <h5>@T["Tool instances"]</h5>
+                        <h2 class="h5">@T["Tool instances"]</h2>
                         <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
 
                         @for (var i = 0; i < (Model.PostSessionToolInstances?.Length ?? 0); i++)
