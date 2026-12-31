@@ -121,7 +121,7 @@ The paths come after the tenant's base address.
 
 A request body is at most 1 MB; a larger one gets `413`. The body is read once, exactly as sent, so its signature and digest can be checked.
 
-UCP answers a business outcome, such as changing a completed checkout, with HTTP `200` and the checkout with an error status and messages, as UCP asks. A missing checkout gets `404`, a busy one `409` and too many open checkouts `429`. A new checkout or cart is counted against the platform's allowance and made under the platform's lock, held only to count, make and commit it (the pricing comes before); when other requests hold that lock too long, the answer is `409` with `Retry-After`, not `429`. The store assistant's tool, which runs in the middle of a chat's own unit of work, is never committed under it, not even when its store checkout starts (the order's stock hold is committed, and checked, with the chat's own save), and is only counted before the pricing. ACP answers errors with a `4xx` status and an ACP error object (`type`, `code`, `message`, `param`).
+UCP answers a business outcome, such as a declined payment, with HTTP `200` and messages that say what went wrong, as UCP asks; a request the store refuses, such as completing without a payment instrument, has `ucp.status` `error` too. A checkout that can't be changed, completed or canceled any more gets that body with `409`, as the UCP conformance suite requires. A missing checkout gets `404`, a busy one `409` with `Retry-After`, and too many open checkouts `429`. A new checkout or cart is counted against the platform's allowance and made under the platform's lock, held only to count, make and commit it (the pricing comes before); when other requests hold that lock too long, the answer is `409` with `Retry-After`, not `429`. The store assistant's tool, which runs in the middle of a chat's own unit of work, is never committed under it, not even when its store checkout starts (the order's stock hold is committed, and checked, with the chat's own save), and is only counted before the pricing. ACP answers errors with a `4xx` status and an ACP error object (`type`, `code`, `message`, `param`).
 
 ### UCP profile and negotiation
 
@@ -203,6 +203,9 @@ The checkout and cart endpoints that change something take an `Idempotency-Key` 
 | Same body means | The same bytes (SHA-256 of the raw body) | Equal JSON, whatever the key order or number form (RFC 8785 canonical form) |
 | Same key, another body | `409 idempotency_conflict` | `422 idempotency_conflict` |
 | Same key, first request still running | `409 idempotency_in_flight` | `409 idempotency_in_flight` with `Retry-After: 1` |
+| Same key, first answer said busy (`409 conflict` with `Retry-After: 1`) | The request runs again | The request runs again |
+
+Only a final answer is kept. A server error, `429`, a request to correct (`400`, `422`) and a `409` with a `Retry-After` header aren't, so the same request with the same key runs again. The `409` of a checkout that can't change any more (completed, canceled or expired) has no `Retry-After`: it is final, and a retry gets it again.
 
 `IdempotencyPolicy` sets the header, the lifetime, the key length, the fingerprint and the answer for each case, so another protocol can keep its own rules on the same filter.
 
