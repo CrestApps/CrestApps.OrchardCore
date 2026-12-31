@@ -1015,7 +1015,7 @@ Every `IBackgroundTask` in the commerce projects runs through `BackgroundTaskTel
 | `ProductSaleScheduleBackgroundTask` | `indexed` | |
 | `OutreachBackgroundTask` | `batches` | `budget_exceeded` when it used all 100 batches of a run |
 
-Deferred work (`DeferredWork.Add`, span `crestapps.deferred.<name>` linked to the request, `crestapps.deferred_task.duration`): `product_search_refresh`, `loyalty_award`, `referral_reward`, `order_webhooks`, `booking_payment_workflow`, `booking_workflow`, `stripe_request_failed`, `account_detach_children`, `account_list_sync`.
+Deferred work (`DeferredWork.Add`, span `crestapps.deferred.<name>` linked to the request, `crestapps.deferred_task.duration`): `product_search_refresh`, `loyalty_award`, `referral_reward`, `order_webhooks`, `booking_payment_workflow`, `booking_workflow`, `stripe_request_failed`, `unconfirmed_ach_file`, `account_detach_children`, `account_list_sync`. The Contact Center adds `voice_media_copies`, and Telephony `telephony_call_observers`. `DeferredWork.AddEvenWhenUndone` queues work that runs also when a failed [MCP call](ai/mcp/server.md#when-changes-are-stored) undoes its changes, such as a notice about the failure or about something that was stored in a session of its own.
 
 ### Logging
 

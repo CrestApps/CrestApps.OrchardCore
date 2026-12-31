@@ -15,7 +15,7 @@ The **Payroll** module (`CrestApps.OrchardCore.Payroll`) runs payroll. Its first
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Payroll.PaySetup` | Pay Setup | none (turned on by Workforce Time Clock or Payroll) |
+| `CrestApps.OrchardCore.Payroll.PaySetup` | Pay Setup | [CrestApps Resources](resources.md), for the script of its lists (turned on by Workforce Time Clock or Payroll) |
 | `CrestApps.OrchardCore.Payroll` | Payroll | Pay Setup, Staff, Staff Compensation, Approvals, Addresses, Taxation's Income Tax (uses Teams, Banking, Recipes, Deployment and CrestApps Recipes when they are on; reads teams only while the Teams feature is on) |
 | `CrestApps.OrchardCore.Payroll.MultipleEmployers` | Multiple Employers | Payroll |
 | `CrestApps.OrchardCore.Payroll.UnitedStates` | United States Payroll Filings | Payroll, Taxation's United States Income Tax |

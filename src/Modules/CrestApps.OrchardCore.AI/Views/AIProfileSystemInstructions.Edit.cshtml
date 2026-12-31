@@ -32,6 +32,9 @@
             autoDownloadFontAwesome: false
         });
 
+        // The editor types into a box of its own, which has no label.
+        mde.codemirror.getInputField().setAttribute('aria-label', systemMessageElement.labels[0].textContent.trim());
+
         mde.codemirror.on('change', function () {
             document.dispatchEvent(new Event('contentpreview:render'));
         });
@@ -41,20 +44,13 @@
         }
 
         if (isRtl) {
-            const toolbarEditors = document.querySelectorAll('.editor-toolbar');
-
-            for (let i = 0; i < toolbarEditors.length; i++)
-            {
-                toolbarEditors[i].style.direction = 'rtl';
-                toolbarEditors[i].style.textAlign = 'right';
-            }
-
-            const mirrorContainers = document.querySelectorAll('.CodeMirror');
-
-            for (let i = 0; i < mirrorContainers.length; i++)
-            {
-                mirrorContainers[i].style.textAlign = 'right';
-            }
+            document.querySelectorAll('.editor-toolbar').forEach(toolbar => {
+                toolbar.style.direction = 'rtl';
+                toolbar.style.textAlign = 'right';
+            });
+            document.querySelectorAll('.CodeMirror').forEach(editor => {
+                editor.style.textAlign = 'right';
+            });
         }
     });
 </script>

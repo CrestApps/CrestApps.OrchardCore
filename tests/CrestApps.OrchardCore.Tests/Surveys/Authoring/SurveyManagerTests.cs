@@ -44,6 +44,98 @@ public sealed class SurveyManagerTests : IAsyncLifetime
         Assert.NotEmpty(first.Draft.Pages);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(SurveyTemplateNames.CustomerSatisfaction)]
+    public async Task CreateSurveyAsync_FromATemplate_ShowsRespondentsTheGivenTitle(string template)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _harness.Store.CreateSession();
+        var services = _harness.CreateServices(session);
+
+        // Act
+        var survey = await services.Manager.CreateSurveyAsync(new SurveyCreateRequest { Title = " Guest feedback ", Template = template }, cancellationToken);
+
+        // Assert
+        Assert.Equal("Guest feedback", survey.Title);
+        Assert.Equal("Guest feedback", survey.Draft.Title);
+    }
+
+    [Fact]
+    public async Task CreateSurveyAsync_FromADefinition_KeepsTheTitleRespondentsSee()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _harness.Store.CreateSession();
+        var services = _harness.CreateServices(session);
+
+        // Act
+        var survey = await services.Manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Guest feedback (copy)", Definition = AuthoringDefinitions.TwoPages() }, cancellationToken);
+
+        // Assert
+        Assert.Equal("Guest feedback (copy)", survey.Title);
+        Assert.Equal("Test", survey.Draft.Title);
+    }
+
+    [Fact]
+    public async Task CreateSurveyAsync_ARuleThatNamesAChoiceByItsText_ComparesTheChoicesId()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _harness.Store.CreateSession();
+        var services = _harness.CreateServices(session);
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[0].Questions[0].Choices[1].Text = "Sky blue";
+        definition.Pages[1].Visibility = RuntimeSurveys.ShowWhen("q1", Conditions.ConditionOperator.Is, "sky blue");
+
+        // Act: the copy gets new ids, and the rule follows them.
+        var survey = await services.Manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Colors", Definition = definition }, cancellationToken);
+
+        // Assert
+        Assert.Equal([survey.Draft.Pages[0].Questions[0].Choices[1].Id], survey.Draft.Pages[1].Visibility.Rule.Conditions[0].Values);
+    }
+
+    [Fact]
+    public async Task CreateSurveyAsync_FromATemplateWhoseRuleNamesAChoiceByItsText_ComparesTheChoicesId()
+    {
+        // Arrange: a template's JSON is stored as its author wrote it, and is corrected when a survey is made from it.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _harness.Store.CreateSession();
+        var services = _harness.CreateServices(session);
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[0].Questions[0].Choices[1].Text = "Sky blue";
+        definition.Pages[1].Visibility = RuntimeSurveys.ShowWhen("q1", Conditions.ConditionOperator.Is, "sky blue");
+        await services.TemplateStore.CreateAsync(new SurveyTemplate { ItemId = "colors", Name = "colors", Title = "Colors", Kind = SurveyKinds.Survey, Definition = definition }, cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+
+        // Act
+        var survey = await services.Manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Colors", Template = "colors" }, cancellationToken);
+
+        // Assert
+        Assert.Equal([survey.Draft.Pages[0].Questions[0].Choices[1].Id], survey.Draft.Pages[1].Visibility.Rule.Conditions[0].Values);
+    }
+
+    [Fact]
+    public async Task CreateSurveyAsync_ARuleOnAnAnswerThatIsNoChoice_KeepsItsValue()
+    {
+        // Arrange: a yes/no question stores true or false, also when a model gave it a list of choices.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _harness.Store.CreateSession();
+        var services = _harness.CreateServices(session);
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[0].Questions[1].Choices = [new SurveyChoice { Id = "c1", Value = "true", Text = "Yes" }, new SurveyChoice { Id = "c2", Value = "false", Text = "No" }];
+        definition.Pages[1].Visibility = RuntimeSurveys.ShowWhen("q2", Conditions.ConditionOperator.Is, "true");
+
+        // Act
+        var survey = await services.Manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Visits", Definition = definition }, cancellationToken);
+        var preview = await services.Publisher.PreviewAsync(survey, cancellationToken);
+
+        // Assert
+        Assert.Equal(["true"], survey.Draft.Pages[1].Visibility.Rule.Conditions[0].Values);
+        Assert.DoesNotContain("unknown-rule-choice", preview.Messages.Select(message => message.Code));
+    }
+
     [Fact]
     public async Task SaveDraftAsync_WhenSomeoneElseSaved_ReturnsBusy()
     {

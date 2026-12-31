@@ -90,7 +90,7 @@ public sealed partial class AgentCheckoutService
 
         try
         {
-            await ReleaseAsync(checkout, await GetSessionAsync(checkout, CancellationToken.None), CancellationToken.None);
+            await ReleaseAsync(checkout, await GetSessionAsync(checkout, CancellationToken.None), messages: [], CancellationToken.None);
 
             // Saved before the order is canceled below, so that saving it later doesn't undo that.
             await _session.SaveChangesAsync(CancellationToken.None);

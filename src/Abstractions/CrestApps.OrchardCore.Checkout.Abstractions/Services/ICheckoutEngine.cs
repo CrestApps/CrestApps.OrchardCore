@@ -77,6 +77,22 @@ public interface ICheckoutEngine
     Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cancels a checkout to replace it, such as with one for other items, unless the customer paid on it or is paying: a payment
+    /// they only opened is voided first, and one its provider won't void keeps the checkout. Money is never given back. Unlike
+    /// <see cref="CloseUnpaidAsync"/>, it doesn't wait for a payment whose provider was turned off.
+    /// </summary>
+    /// <param name="sessionId">The checkout session id.</param>
+    /// <param name="reason">The reason recorded for audit.</param>
+    /// <param name="cancellationToken">A token used to cancel the operation.</param>
+    /// <returns><see cref="CheckoutCompletionStatus.Canceled"/> when the checkout is canceled,
+    /// <see cref="CheckoutCompletionStatus.AlreadyCompleted"/> when it was completed, and
+    /// <see cref="CheckoutCompletionStatus.Pending"/> when it was paid or is being paid; it then stays as it is.</returns>
+    /// <remarks>By default it reports that the checkout couldn't be canceled, so an engine written before it existed never
+    /// lets a customer pay twice.</remarks>
+    Task<CheckoutCompletionResult> CancelUnlessPaidAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+        => Task.FromResult(new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending });
+
+    /// <summary>
     /// Closes a checkout whose payment the customer began and didn't finish, so the same debt can be charged another way.
     /// It is closed only when the provider confirms that nothing was taken and nothing can be any more. Unlike
     /// <see cref="CancelAsync"/>, it never gives money back.

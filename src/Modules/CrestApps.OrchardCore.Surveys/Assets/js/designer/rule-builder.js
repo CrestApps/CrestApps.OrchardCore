@@ -14,9 +14,37 @@
  * @typedef {{ operators: Operator[], texts: Record<string, string> }} Context
  */
 
+import { fullLabel, itemLabel } from './labels.js';
+
 const choiceOperators = new Set(['Is', 'IsNot', 'IsOneOf', 'IsNoneOf']);
 const multipleOperators = new Set(['IsOneOf', 'IsNoneOf']);
+// Comparisons of a text or a number: the answer of a choice question is the picked choice, so they never do what they say.
+const textOperators = new Set(['Contains', 'NotContains', 'StartsWith', 'EndsWith', 'GreaterThan', 'GreaterThanOrEqual', 'LessThan', 'LessThanOrEqual', 'Between']);
 const maxDepth = 3;
+
+/**
+ * Lists the operators a condition offers: a question with choices leaves out those that compare text or numbers, except
+ * the one a rule already has, so an older rule still shows what it does.
+ * @param {Operator[]} operators Every operator.
+ * @param {boolean} hasChoices Whether the condition reads a question with choices.
+ * @param {string} current The condition's operator.
+ * @returns {Operator[]} The operators to offer.
+ */
+export function offeredOperators(operators, hasChoices, current) {
+    return hasChoices ? operators.filter(operator => !textOperators.has(operator.value) || operator.value === current) : operators;
+}
+
+/**
+ * Names a control of a condition, so the rows of a rule can be told apart.
+ * @param {string} group The names of the groups the condition sits in, or an empty string.
+ * @param {string} pattern The name of a condition with {0} for its number.
+ * @param {number} index Its position, from 0.
+ * @param {string} label The control's own name.
+ * @returns {string} The full name, such as "Group 1: Condition 2: Value".
+ */
+export function conditionLabel(group, pattern, index, label) {
+    return fullLabel([group, itemLabel(pattern || '{0}', index)], label);
+}
 
 /**
  * @param {string} tag The tag.
@@ -130,20 +158,21 @@ function findSource(sources, key) {
  * @param {Context} context The operators and texts.
  * @param {() => void} changed Called after every change.
  * @param {number} depth The depth of the group.
+ * @param {string} [path] The names of the groups it sits in.
  */
-function renderRule(container, rule, sources, context, changed, depth) {
+function renderRule(container, rule, sources, context, changed, depth, path = '') {
     const texts = context.texts;
 
     container.replaceChildren();
 
     const rerender = () => {
-        renderRule(container, rule, sources, context, changed, depth);
+        renderRule(container, rule, sources, context, changed, depth, path);
         changed();
     };
 
     const match = /** @type {HTMLSelectElement} */ (element('select', 'form-select form-select-sm w-auto mb-1'));
 
-    match.setAttribute('aria-label', texts.all);
+    match.setAttribute('aria-label', fullLabel([path], texts.match ?? texts.all));
     match.append(option('All', texts.all, rule.match !== 'Any'), option('Any', texts.any, rule.match === 'Any'));
     match.addEventListener('change', () => {
         rule.match = match.value;
@@ -165,7 +194,7 @@ function renderRule(container, rule, sources, context, changed, depth) {
         container.append(renderCondition(condition, sources, context, changed, () => {
             rule.conditions?.splice(index, 1);
             rerender();
-        }, rerender));
+        }, rerender, label => conditionLabel(path, texts.condition, index, label)));
     });
 
     rule.groups.forEach((group, index) => {
@@ -173,14 +202,17 @@ function renderRule(container, rule, sources, context, changed, depth) {
         const inner = element('div');
         const remove = /** @type {HTMLButtonElement} */ (element('button', 'btn btn-sm btn-link text-danger p-0'));
 
+        const groupPath = fullLabel([path], itemLabel(texts.group ?? '{0}', index));
+
         remove.type = 'button';
         remove.textContent = texts.remove;
+        remove.setAttribute('aria-label', fullLabel([groupPath], texts.remove));
         remove.addEventListener('click', () => {
             rule.groups?.splice(index, 1);
             rerender();
         });
 
-        renderRule(inner, group, sources, context, changed, depth + 1);
+        renderRule(inner, group, sources, context, changed, depth + 1, groupPath);
         box.append(inner, remove);
         container.append(box);
     });
@@ -190,6 +222,7 @@ function renderRule(container, rule, sources, context, changed, depth) {
 
     addCondition.type = 'button';
     addCondition.textContent = texts.addCondition;
+    addCondition.setAttribute('aria-label', fullLabel([path], texts.addCondition));
     addCondition.disabled = sources.length === 0;
     addCondition.addEventListener('click', () => {
         rule.conditions?.push({ source: '', operator: 'Is', values: [] });
@@ -202,6 +235,7 @@ function renderRule(container, rule, sources, context, changed, depth) {
 
         addGroup.type = 'button';
         addGroup.textContent = texts.addGroup;
+        addGroup.setAttribute('aria-label', fullLabel([path], texts.addGroup));
         addGroup.disabled = sources.length === 0;
         addGroup.addEventListener('click', () => {
             rule.groups?.push({ match: 'Any', conditions: [{ source: '', operator: 'Is', values: [] }], groups: [] });
@@ -221,16 +255,17 @@ function renderRule(container, rule, sources, context, changed, depth) {
  * @param {() => void} changed Called after a value changes.
  * @param {() => void} removed Called when the condition is removed.
  * @param {() => void} rerender Called when the condition needs other inputs.
+ * @param {(label: string) => string} named Names a control of the condition.
  * @returns {HTMLElement} The row.
  */
-function renderCondition(condition, sources, context, changed, removed, rerender) {
+function renderCondition(condition, sources, context, changed, removed, rerender, named) {
     const texts = context.texts;
     const row = element('div', 'input-group input-group-sm mb-1 flex-nowrap');
     const { source, rowId } = findSource(sources, condition.source);
 
     const sourceSelect = /** @type {HTMLSelectElement} */ (element('select', 'form-select'));
 
-    sourceSelect.setAttribute('aria-label', texts.source);
+    sourceSelect.setAttribute('aria-label', named(texts.source));
     sourceSelect.append(option('', texts.chooseSource, !source));
 
     for (const item of sources) {
@@ -240,6 +275,11 @@ function renderCondition(condition, sources, context, changed, removed, rerender
     sourceSelect.addEventListener('change', () => {
         condition.source = sourceSelect.value;
         condition.values = [];
+
+        if (textOperators.has(condition.operator ?? 'Is') && (sources.find(item => item.id === condition.source)?.choices.length ?? 0) > 0) {
+            condition.operator = 'Is';
+        }
+
         rerender();
     });
     row.append(sourceSelect);
@@ -247,7 +287,7 @@ function renderCondition(condition, sources, context, changed, removed, rerender
     if (source && source.rows.length > 0) {
         const rowSelect = /** @type {HTMLSelectElement} */ (element('select', 'form-select'));
 
-        rowSelect.setAttribute('aria-label', texts.row);
+        rowSelect.setAttribute('aria-label', named(texts.row));
         rowSelect.append(option('', texts.anyRow, !rowId));
 
         for (const item of source.rows) {
@@ -263,9 +303,9 @@ function renderCondition(condition, sources, context, changed, removed, rerender
 
     const operatorSelect = /** @type {HTMLSelectElement} */ (element('select', 'form-select'));
 
-    operatorSelect.setAttribute('aria-label', texts.comparison);
+    operatorSelect.setAttribute('aria-label', named(texts.comparison));
 
-    for (const item of context.operators) {
+    for (const item of offeredOperators(context.operators, (source?.choices.length ?? 0) > 0, condition.operator ?? 'Is')) {
         operatorSelect.append(option(item.value, item.text, (condition.operator ?? 'Is') === item.value));
     }
 
@@ -282,11 +322,17 @@ function renderCondition(condition, sources, context, changed, removed, rerender
         if (source && source.choices.length > 0 && choiceOperators.has(condition.operator ?? 'Is')) {
             const valueSelect = /** @type {HTMLSelectElement} */ (element('select', 'form-select'));
 
-            valueSelect.setAttribute('aria-label', texts.value);
+            valueSelect.setAttribute('aria-label', named(texts.value));
             valueSelect.multiple = multipleOperators.has(condition.operator ?? 'Is');
 
             for (const item of source.choices) {
                 valueSelect.append(option(item.id, item.text, condition.values.includes(item.id)));
+            }
+
+            // A value that is not one of the choices shows as it is: without it the list would show its first choice, which
+            // the rule doesn't compare with.
+            for (const value of condition.values.filter(value => value && !source.choices.some(item => item.id === value))) {
+                valueSelect.append(option(value, value, true));
             }
 
             if (!valueSelect.multiple && condition.values.length === 0 && source.choices.length > 0) {
@@ -304,7 +350,7 @@ function renderCondition(condition, sources, context, changed, removed, rerender
             for (let i = 0; i < count; i++) {
                 const input = /** @type {HTMLInputElement} */ (element('input', 'form-control'));
 
-                input.setAttribute('aria-label', texts.value);
+                input.setAttribute('aria-label', named(texts.value));
                 input.value = condition.values[i] ?? '';
                 input.addEventListener('input', () => {
                     const values = condition.values ?? [];
@@ -321,7 +367,7 @@ function renderCondition(condition, sources, context, changed, removed, rerender
     const remove = /** @type {HTMLButtonElement} */ (element('button', 'btn btn-outline-danger'));
 
     remove.type = 'button';
-    remove.setAttribute('aria-label', texts.remove);
+    remove.setAttribute('aria-label', named(texts.remove));
     remove.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
     remove.addEventListener('click', removed);
     row.append(remove);
