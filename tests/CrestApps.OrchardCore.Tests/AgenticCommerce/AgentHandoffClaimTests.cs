@@ -336,7 +336,8 @@ public sealed class AgentHandoffClaimTests
 
     /// <summary>
     /// A platform's page can load its frame twice in a row. Both loads find the checkout free; the one that waits for the
-    /// other gets it, as its answer is the last the browser keeps. The first one's token then opens nothing.
+    /// other gets it, as its answer is sent last. The first one's token then opens nothing. The first load noted on the agent
+    /// checkout that a frame has it, so this one leaves that alone: the first load's page may be reading it.
     /// </summary>
     [Fact]
     public async Task Continue_InAFrameLoadedTwiceAtOnce_GivesTheCheckoutToTheLastLoad()
@@ -344,11 +345,12 @@ public sealed class AgentHandoffClaimTests
         // Arrange: while this load waits for the lock, the other one gets the checkout.
         var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
         var first = CreateTokens(new DefaultHttpContext());
+        var checkouts = new Mock<IAgentCheckoutStore>();
         var controller = CreateFramedController(session, whileWaiting: checkout =>
         {
             checkout.FramedCheckoutSessionId = "session-1";
             session.GuestTokenHash = first.Issue(CheckoutSessionStore.GuestTokenScope, "session-1");
-        }, out var token);
+        }, out var token, checkouts: checkouts);
 
         // Act
         await controller.Continue(token);
@@ -356,6 +358,7 @@ public sealed class AgentHandoffClaimTests
         // Assert
         Assert.True(CreateTokens(controller.HttpContext).Verify(CheckoutSessionStore.GuestTokenScope, "session-1", session.GuestTokenHash));
         Assert.False(first.Verify(CheckoutSessionStore.GuestTokenScope, "session-1", session.GuestTokenHash));
+        checkouts.Verify(store => store.UpdateAsync(It.IsAny<AgentCheckout>(), It.IsAny<CancellationToken>()), Times.Never());
     }
 
     /// <summary>
@@ -461,11 +464,11 @@ public sealed class AgentHandoffClaimTests
     }
 
     // A guest's load of a platform's frame, during which something else happens to the store checkout before it has the lock.
-    private AgentHandoffController CreateFramedController(CheckoutSession session, Action<AgentCheckout> whileWaiting, out string token, ILocker locker = null, Mock<IDistributedLock> locks = null)
+    private AgentHandoffController CreateFramedController(CheckoutSession session, Action<AgentCheckout> whileWaiting, out string token, ILocker locker = null, Mock<IDistributedLock> locks = null, Mock<IAgentCheckoutStore> checkouts = null)
     {
         var version = UcpConstants.Versions[0];
         var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = session.SessionId, PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version };
-        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts ??= new Mock<IAgentCheckoutStore>();
         checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
 
         var sessions = new Mock<ICheckoutSessionStore>();
