@@ -101,16 +101,6 @@ public sealed class AgentHandoffController : Controller
             return NotFound();
         }
 
-        // Before anything of the checkout is read here, so what follows shows it as it was given.
-        var claimed = claim && await ClaimAsync(checkoutId);
-
-        if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
-            string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
-            await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session)
-        {
-            return NotFound();
-        }
-
         // A platform that opens the link with ec_version shows the checkout inside its own page (UCP embedded checkout).
         // When the checkout can't be embedded, the buyer gets the ordinary hand-off.
         var embedded = Request.Query.ContainsKey(UcpConstants.Embedded.VersionParameter)
@@ -120,15 +110,24 @@ public sealed class AgentHandoffController : Controller
         // Given only by the buyer's own post, so a link preview that fetches the link first doesn't take the checkout. A
         // platform embedding the checkout opens it in its own frame, where the signed link authorizes it, as before; but a
         // GET with ec_version whose checkout can't be embedded falls back to the ordinary hand-off, and so to the post
-        // (review 4).
+        // (review 4). Given before it is read for the page, so the page shows it as it was given.
+        claim = claim ||
+            (embedded is not null &&
+            await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { } framed &&
+            await embedded.CanEmbedAsync(HttpContext, framed));
+
+        var claimed = claim && await ClaimAsync(checkoutId);
+
+        if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
+            string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
+            await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session)
+        {
+            return NotFound();
+        }
+
         if (!claimed && IsClaimable(session))
         {
-            claimed = embedded is not null && await embedded.CanEmbedAsync(HttpContext, checkout) && await ClaimAsync(checkoutId);
-
-            if (!claimed)
-            {
-                return View("Claim");
-            }
+            return View("Claim");
         }
 
         // Opened again in a browser the checkout wasn't given to, such as the buyer's phone after they paid on their laptop,

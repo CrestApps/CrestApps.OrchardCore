@@ -15,7 +15,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.Entities;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -71,22 +73,90 @@ public sealed partial class EmbeddedCheckoutBuyerTests
         }
     }
 
+    /// <summary>
+    /// A platform's page can load its frame twice in a row. Both show the buyer the checkout.
+    /// </summary>
+    [Fact]
+    public async Task ABuyerWhoIsSignedIn_CanOpenTheFrameTwiceAtOnce()
+    {
+        var (_, buyer) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (buyer)
+        {
+            for (var round = 0; round < 6; round++)
+            {
+                var link = await CreateCheckoutAsync();
+                var pages = await Task.WhenAll(
+                    buyer.GetStringAsync(link, TestContext.Current.CancellationToken),
+                    buyer.GetStringAsync(link, TestContext.Current.CancellationToken));
+
+                Assert.All(pages, page => Assert.Matches(ConfigPattern(), page));
+            }
+        }
+    }
+
+    /// <summary>
+    /// The agent can change the items while the frame opens, which starts another store checkout. The frame shows that one.
+    /// </summary>
+    [Fact]
+    public async Task AFrameOpenedWhileTheAgentChangesTheCheckout_ShowsTheNewOne()
+    {
+        // Arrange
+        var link = await CreateCheckoutAsync();
+        var replacement = await ReadSessionAsync(await CreateCheckoutAsync());
+        var (_, buyer) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (buyer)
+        {
+            Task<string> page = null;
+
+            // Act: the frame opens while the agent's call holds the checkout, which gets another store checkout.
+            await _fixture.InTenantAsync(async services =>
+            {
+                var checkouts = services.GetRequiredService<IAgentCheckoutStore>();
+                var checkoutId = ReadCheckoutId(services, link);
+                var (locker, locked) = await services.GetRequiredService<IDistributedLock>().TryAcquireLockAsync(AgentCheckoutService.GetLockKey(checkoutId), TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(1));
+
+                Assert.True(locked);
+
+                await using (locker)
+                {
+                    page = buyer.GetStringAsync(link, TestContext.Current.CancellationToken);
+
+                    await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+
+                    var checkout = await checkouts.FindByIdAsync(checkoutId, TestContext.Current.CancellationToken);
+
+                    checkout.CheckoutSessionId = replacement.SessionId;
+
+                    await checkouts.UpdateAsync(checkout, TestContext.Current.CancellationToken);
+                    await services.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+                }
+            });
+
+            // Assert
+            var config = JsonNode.Parse(ConfigPattern().Match(await page).Groups[1].Value);
+
+            Assert.Contains(replacement.SessionId, config["checkoutUrl"].GetValue<string>(), StringComparison.Ordinal);
+        }
+    }
+
     [GeneratedRegex("id=\"agent-embedded-checkout-config\">(.*?)</script>", RegexOptions.Singleline)]
     private static partial Regex ConfigPattern();
 
     private Task<(string SessionId, string OwnerId, string OrderUserId)> ReadSessionAsync(string link)
         => _fixture.InTenantAsync(async services =>
         {
-            var token = link[(link.LastIndexOf('/') + 1)..link.IndexOf('?', StringComparison.Ordinal)];
-            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(
-                services.GetRequiredService<AgentSiteUrls>().ReadHandoffToken(Uri.UnescapeDataString(token)),
-                TestContext.Current.CancellationToken);
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
             var session = await services.GetRequiredService<ICheckoutSessionStore>().GetAsync(checkout.CheckoutSessionId, TestContext.Current.CancellationToken);
 
             var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId, TestContext.Current.CancellationToken);
 
             return (session.SessionId, session.OwnerId, order.UserId);
         });
+
+    private static string ReadCheckoutId(IServiceProvider services, string link)
+        => services.GetRequiredService<AgentSiteUrls>().ReadHandoffToken(Uri.UnescapeDataString(link[(link.LastIndexOf('/') + 1)..link.IndexOf('?', StringComparison.Ordinal)]));
 
     // A checkout a platform started for a buyer the store doesn't know, as the link the platform frames.
     private async Task<string> CreateCheckoutAsync()
