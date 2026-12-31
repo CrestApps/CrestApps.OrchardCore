@@ -164,6 +164,40 @@ public sealed class AgentBusyAnswerIdempotencyTests
         _store.Verify(store => store.CreateAsync(It.IsAny<AgentCheckout>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(AgenticCommerceConstants.Protocols.Ucp)]
+    [InlineData(AgenticCommerceConstants.Protocols.Acp)]
+    public async Task ACheckoutMadeForAnAgentThatStoppedWaiting_IsWhatTheRetryGets(string protocol)
+    {
+        // Arrange: a payment handler of the site's own stops when the request is canceled.
+        using var agent = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        _checkouts
+            .Setup(service => service.CreateAsync(It.IsAny<AgentCheckoutContext>(), It.IsAny<AgentCheckoutInput>(), It.IsAny<CancellationToken>()))
+            .Callback(agent.Cancel)
+            .ReturnsAsync(() => Success());
+        _checkouts
+            .Setup(service => service.GetPaymentHandlersAsync(It.IsAny<AgentCheckoutContext>(), It.IsAny<AgentCheckoutView>(), It.IsAny<CancellationToken>()))
+            .Returns((AgentCheckoutContext _, AgentCheckoutView _, CancellationToken token) => token.IsCancellationRequested
+                ? Task.FromCanceled<IReadOnlyList<AgentPaymentHandlerDescriptor>>(token)
+                : Task.FromResult<IReadOnlyList<AgentPaymentHandlerDescriptor>>([]));
+
+        // Act: nobody reads the first answer.
+        await Record.ExceptionAsync(() => CreateAsync(protocol, agent.Token));
+
+        var retried = await CreateAsync(protocol, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status201Created, retried.StatusCode);
+        Assert.Equal(CheckoutId, retried.Json["id"].GetValue<string>());
+        _checkouts.Verify(service => service.CreateAsync(It.IsAny<AgentCheckoutContext>(), It.IsAny<AgentCheckoutInput>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    private Task<Answer> CreateAsync(string protocol, CancellationToken requestAborted)
+        => protocol == AgenticCommerceConstants.Protocols.Ucp
+            ? SendAsync(typeof(UcpEndpoints), "CreateAsync", protocol, UcpEndpoints.Idempotency, HttpMethods.Post, "/ucp/v1/checkout-sessions", Body, requestAborted: requestAborted)
+            : SendAsync(typeof(AcpEndpoints), "CreateAsync", protocol, AcpEndpoints.Idempotency, HttpMethods.Post, "/acp/checkout_sessions", Body, requestAborted: requestAborted);
+
     private Task<Answer> UpdateAsync(string protocol, string body = Body)
         => protocol == AgenticCommerceConstants.Protocols.Ucp
             ? SendAsync(typeof(UcpEndpoints), "UpdateAsync", protocol, UcpEndpoints.Idempotency, HttpMethods.Put, "/ucp/v1/checkout-sessions/" + CheckoutId, body)
@@ -181,7 +215,8 @@ public sealed class AgentBusyAnswerIdempotencyTests
         string method,
         string path,
         string body,
-        IDistributedLock allowanceLock = null)
+        IDistributedLock allowanceLock = null,
+        CancellationToken requestAborted = default)
     {
         var handler = endpoints.GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static);
         var site = new SiteSettings();
@@ -205,6 +240,7 @@ public sealed class AgentBusyAnswerIdempotencyTests
         {
             RequestServices = services,
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "agent-platform:" + PlatformId)], "test")),
+            RequestAborted = requestAborted,
         };
 
         httpContext.SetEndpoint(new Endpoint(null, new EndpointMetadataCollection(policy), path));
