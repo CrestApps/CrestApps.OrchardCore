@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
@@ -8,6 +9,9 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// </summary>
 public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
 {
+    // How many checkouts are looked up in one query, well within what a database takes as parameters.
+    private const int BatchSize = 500;
+
     private readonly ISession _session;
 
     /// <summary>
@@ -52,5 +56,24 @@ public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
         }
 
         return [.. ids.Distinct(StringComparer.Ordinal).Take(limit)];
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyCollection<string>> ListEndedSessionIdsAsync(IEnumerable<string> sessionIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sessionIds);
+
+        var ended = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var batch in sessionIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Chunk(BatchSize))
+        {
+            var found = await _session.QueryIndex<CheckoutSessionIndex>(index => index.SessionId.IsIn(batch) &&
+                    (index.Status == CheckoutSessionStatus.Failed || index.Status == CheckoutSessionStatus.Canceled || index.Status == CheckoutSessionStatus.Expired))
+                .ListAsync(cancellationToken);
+
+            ended.UnionWith(found.Select(index => index.SessionId));
+        }
+
+        return ended;
     }
 }

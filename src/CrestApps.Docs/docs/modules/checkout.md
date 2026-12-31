@@ -279,7 +279,7 @@ A gate that refuses because this checkout can't take a payment any more, while a
 
 Each use is a `CouponRedemption` in the coupon collection (`CouponRedemptionIndex`): **Held** with an expiry as long as the checkout can live (`CheckoutSettings.SessionLifetimeHours`), **Redeemed** when the checkout completes, **Released** when it is canceled, fails or expires, and **Returned** when its order is canceled (`ReturnAsync`, called by the Orders feature). A coupon has used `RedemptionCount`, plus uses recorded while its lock couldn't be taken, plus the live holds of other checkouts. Every change is made under the coupon's lock and committed before the lock is let go, so the second of two buyers racing for the last use is told it's gone. A limit per customer counts the customer's redeemed and held uses by account or by email, so a buyer who checks out as a guest with the same email is the same customer. The coupon's edit page lists its recent uses and how many are held.
 
-Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttemptLimiter`), since short codes can be guessed; a network that enters ten wrong codes in ten minutes is stopped for ten minutes.
+Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttemptLimiter`), since short codes can be guessed; a network that enters ten wrong codes in ten minutes is stopped for ten minutes. `CheckoutCouponService.TryApplyAsync` puts a code on a checkout as `ApplyAsync` does, and its `CheckoutCouponResult.IsUnrecognized` tells a caller that applies the same codes again and again, such as an agent checkout, which ones not to look up again.
 
 ### Ask an assistant
 

@@ -2,7 +2,8 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
 /// Finds the checkouts still being paid that one payer began, a signed-in customer or an agent platform's buyer, so the
-/// card-testing protection can cancel their payments once it blocks that payer.
+/// card-testing protection can cancel their payments once it blocks that payer, and tells which checkouts of a list ended.
+/// It reads the checkouts' index only, so a checkout handler can depend on it, which it can't on the session store.
 /// </summary>
 public interface ILiveCheckoutLookup
 {
@@ -16,4 +17,12 @@ public interface ILiveCheckoutLookup
     /// <param name="limit">The most checkouts to list.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists which of these checkouts ended without completing: they failed, were canceled or expired. A checkout that
+    /// isn't found is left out, as one that may still be paid is.
+    /// </summary>
+    /// <param name="sessionIds">The checkout session ids.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<IReadOnlyCollection<string>> ListEndedSessionIdsAsync(IEnumerable<string> sessionIds, CancellationToken cancellationToken = default);
 }

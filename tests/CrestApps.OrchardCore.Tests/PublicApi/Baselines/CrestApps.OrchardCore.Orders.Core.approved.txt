@@ -231,6 +231,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
     {
         public OrderBudgetHold() { }
         public decimal Amount { get; set; }
+        public string CheckoutSessionId { get; set; }
         public string Currency { get; set; }
         public System.DateTime HeldUtc { get; set; }
     }

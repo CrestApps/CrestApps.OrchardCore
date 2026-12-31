@@ -21,3 +21,10 @@
         }
     </div>
 </form>
+
+@if (!Model.IsNew)
+{
+    @* What "New secret" submits, to its own formaction. In a form of its own it doesn't come before Save in the editor's form,
+       whose first submit button is the one Enter in a field presses. *@
+    <form method="post" id="webhook-new-secret" class="no-multisubmit"></form>
+}
