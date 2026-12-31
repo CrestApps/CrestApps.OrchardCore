@@ -1,7 +1,11 @@
+using System.Text.Json;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data.Migration;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Subscriptions.Migrations;
 
@@ -13,16 +17,19 @@ internal sealed class TenantOnboardingMigrations : DataMigration
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly ResumableSteps _steps;
+    private readonly ISiteService _siteService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantOnboardingMigrations"/> class.
     /// </summary>
     /// <param name="contentDefinitionManager">The content definition manager used to update content part definitions.</param>
     /// <param name="steps">The resumable upgrade steps.</param>
-    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager, ResumableSteps steps)
+    /// <param name="siteService">The site service, which holds the onboarding settings.</param>
+    public TenantOnboardingMigrations(IContentDefinitionManager contentDefinitionManager, ResumableSteps steps, ISiteService siteService)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _steps = steps;
+        _siteService = siteService;
     }
 
     /// <summary>
@@ -48,7 +55,8 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     /// <returns>The migration version.</returns>
     public async Task<int> UpdateFrom1Async()
     {
-        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, new Dictionary<string, string> { [OnboardingSettingsStep.BuyerChoices] = bool.TrueString });
+        // The next version, which always follows, starts the step.
+        await _steps.RequestAsync(OnboardingSettingsStep.StepName, new Dictionary<string, string> { [OnboardingSettingsStep.BuyerChoices] = bool.TrueString });
 
         return 2;
     }
@@ -60,7 +68,19 @@ internal sealed class TenantOnboardingMigrations : DataMigration
     /// <returns>The migration version.</returns>
     public async Task<int> UpdateFrom2Async()
     {
-        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName);
+        var data = new Dictionary<string, string>();
+
+        try
+        {
+            // The settings are kept with the request, so a first run that fails doesn't lose what the upgrade began with.
+            data[OnboardingSettingsStep.SettingsKey] = OnboardingSettingsStep.Describe((await _siteService.GetSiteSettingsAsync()).GetOrCreate<SubscriptionOnboardingSettings>());
+        }
+        catch (JsonException)
+        {
+            // Settings that can't be read are reported by the step. Here they would undo every migration of this start.
+        }
+
+        await _steps.RequestAtActivationAsync(OnboardingSettingsStep.StepName, data);
 
         return 3;
     }

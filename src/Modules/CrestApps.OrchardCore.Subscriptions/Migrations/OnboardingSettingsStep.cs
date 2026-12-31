@@ -35,11 +35,13 @@ internal sealed class OnboardingSettingsStep : IResumableStep
     /// </summary>
     public const string BuyerChoices = "BuyerChoices";
 
+    /// <summary>
+    /// The data that keeps the settings the upgrade began with (<see cref="Describe"/>).
+    /// </summary>
+    public const string SettingsKey = "Settings";
+
     // The data that keeps, between runs, what the sites read so far were sold with.
     private const string SoldKey = "Sold";
-
-    // The data that keeps, between runs, the settings the upgrade began with.
-    private const string SettingsKey = "Settings";
 
     // How long one run reads sites; a run in the background goes on with the rest.
     private static readonly TimeSpan _maxTime = TimeSpan.FromSeconds(10);
@@ -134,7 +136,11 @@ internal sealed class OnboardingSettingsStep : IResumableStep
         await _siteService.UpdateSiteSettingsAsync(site);
     }
 
-    // The settings this step changes, and the ones it decides by.
-    private static string Describe(SubscriptionOnboardingSettings settings)
+    /// <summary>
+    /// Describes the settings this step changes, and the ones it decides by.
+    /// </summary>
+    /// <param name="settings">The onboarding settings.</param>
+    /// <returns>A text that differs when one of them does.</returns>
+    public static string Describe(SubscriptionOnboardingSettings settings)
         => $"{settings.AllowCustomPrefix}|{settings.AllowCustomDomains}|{settings.AllowPrefixOnStoreHost}|{settings.HasReservedHosts()}|{!string.IsNullOrWhiteSpace(settings.BaseDomain)}";
 }

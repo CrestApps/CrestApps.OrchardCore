@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
@@ -254,7 +255,7 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
         Assert.Equal(2, second);
         Assert.Equal(3, third);
         Assert.Contains(OnboardingSettingsStep.BuyerChoices, fromVersion1.Pending[OnboardingSettingsStep.StepName].Data);
-        Assert.Empty(fromVersion2.Pending[OnboardingSettingsStep.StepName].Data);
+        Assert.Equal([OnboardingSettingsStep.SettingsKey], fromVersion2.Pending[OnboardingSettingsStep.StepName].Data.Keys);
         Assert.Equal(["UpdateFrom1Async", "UpdateFrom2Async"], typeof(TenantOnboardingMigrations).GetMethods()
             .Select(method => method.Name)
             .Where(name => name.StartsWith("UpdateFrom", StringComparison.Ordinal))
@@ -264,10 +265,61 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
     private static ResumableStepsDocument Pending()
         => new() { Pending = { [OnboardingSettingsStep.StepName] = new ResumableStepContext() } };
 
+    /// <summary>
+    /// The settings a store has when its upgrade begins are kept as the step is asked for, so they are known even when the
+    /// first run fails before it keeps anything. A store from the first version asks twice; only the second starts a run.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SettingsChangedBeforeTheFirstRunThatWorks_AreLeftAlone(bool changed)
+    {
+        // Arrange
+        await SaveAsync(Site(1, prefix: null, domain: "shop1.example.net"), Site(2, prefix: "my-own"));
+        await using var session = _store.CreateSession();
+        var document = new ResumableStepsDocument();
+        var migrations = Migrations(document);
+        await migrations.UpdateFrom1Async();
+        await migrations.UpdateFrom2Async();
+
+        if (changed)
+        {
+            _site.Put(new SubscriptionOnboardingSettings { ReservedHosts = ["operator.com"] });
+        }
+
+        // Act
+        await ResumableStepKit.PassAsync(document, new OnboardingSettingsStep(session, _siteService.Object, _log));
+
+        // Assert
+        Assert.Empty(document.Pending);
+        Assert.False(Settings.AllowCustomDomains);
+        Assert.Equal(!changed, Settings.AllowCustomPrefix);
+        Assert.Equal(!changed, Settings.AllowPrefixOnStoreHost);
+    }
+
+    /// <summary>
+    /// The migrations of one start share a transaction, so settings that can't be read must not fail this one: the step is
+    /// asked for all the same, and reports them.
+    /// </summary>
+    [Fact]
+    public async Task SettingsThatCannotBeRead_DoNotFailTheMigration()
+    {
+        // Arrange
+        _site.Properties[nameof(SubscriptionOnboardingSettings)] = new JsonObject { [nameof(SubscriptionOnboardingSettings.ReservedHosts)] = "operator.com" };
+        var document = new ResumableStepsDocument();
+
+        // Act
+        var version = await Migrations(document).UpdateFrom2Async();
+
+        // Assert
+        Assert.Equal(3, version);
+        Assert.Empty(document.Pending[OnboardingSettingsStep.StepName].Data);
+    }
+
     private SubscriptionOnboardingSettings Settings => _site.GetOrCreate<SubscriptionOnboardingSettings>();
 
-    private static TenantOnboardingMigrations Migrations(ResumableStepsDocument document)
-        => new(Mock.Of<IContentDefinitionManager>(), CheckoutMigrationTestHelper.Steps(document));
+    private TenantOnboardingMigrations Migrations(ResumableStepsDocument document)
+        => new(Mock.Of<IContentDefinitionManager>(), CheckoutMigrationTestHelper.Steps(document), _siteService.Object);
 
     private static TenantProvisioningJob Site(int number, string prefix, string domain = null)
         => new()
