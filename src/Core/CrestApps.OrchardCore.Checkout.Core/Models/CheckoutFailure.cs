@@ -12,8 +12,8 @@ internal sealed class CheckoutFailure
 
     /// <summary>
     /// Gets or sets whether every handler did what follows the failure, such as letting go of what the checkout held. It is
-    /// saved together with that work, so it stays <see langword="false"/> when the work was rolled back, and all handlers run
-    /// again the next time the checkout is asked about.
+    /// saved together with that work, so it stays <see langword="false"/> when the work was rolled back. All handlers then run
+    /// again when <see cref="Services.CheckoutAnswers"/> next answers that the checkout failed, and only then.
     /// </summary>
     public bool IsFinished { get; set; }
 }
