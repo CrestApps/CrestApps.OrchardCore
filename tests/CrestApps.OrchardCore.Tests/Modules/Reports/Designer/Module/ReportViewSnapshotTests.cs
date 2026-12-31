@@ -269,27 +269,46 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(ReportsConstants.ContentsDataSource)]
-    [InlineData("Queries")]
-    public async Task QueryAsync_ScheduledViewOverOrchardCoreData_LooksAtTheDataSourceOfTheView(string source)
+    [InlineData("v1", ReportsConstants.ContentsDataSource, false)]
+    [InlineData("v1", "Queries", false)]
+    [InlineData("v1", ReportsConstants.UsersDataSource, true)]
+    [InlineData("v2", ReportsConstants.ContentsDataSource, false)]
+    [InlineData("v2", "Queries", false)]
+    public async Task QueryAsync_StoredResultThatDoesNotSayWhoseRowsItHolds_FollowsWhatTheViewReads(string viewId, string source, bool isShared)
     {
-        // Arrange
-        await using var services = Services(OrchardView("v1", source, ReportViewRefreshIntervals.Hourly));
-        await RefreshAsync(services, "v1");
+        // Arrange: v1 reads the source, and v2 reads v1.
+        await using var services = Services(OrchardView("v1", source, ReportViewRefreshIntervals.Hourly), ViewOverView("v2", "v1"));
+        await RefreshAsync(services, viewId);
         await using (var scope = services.CreateAsyncScope())
         {
             var store = scope.ServiceProvider.GetRequiredService<ReportViewSnapshotStore>();
-            var snapshot = await store.FindAsync("v1");
+            var snapshot = await store.FindAsync(viewId);
             snapshot.RowsRestricted = false;
+            snapshot.RowsNarrowed = null;
             await store.SaveAsync(snapshot, TestContext.Current.CancellationToken);
             await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         // Act
-        var table = await QueryAsync(services, "v1");
+        var table = await QueryAsync(services, viewId);
 
         // Assert
-        Assert.Equal(["designer"], table.Rows.Select(row => (string)row[0]));
+        string[] expected = isShared ? ["owner", "designer"] : ["designer"];
+        Assert.Equal(expected, table.Rows.Select(row => (string)row[0]));
+    }
+
+    [Fact]
+    public async Task QueryAsync_ScheduledViewOverAViewOfUsers_IsShared()
+    {
+        // Arrange
+        await using var services = Services(OrchardView("v1", ReportsConstants.UsersDataSource, ReportViewRefreshIntervals.Live), ViewOverView("v2", "v1"));
+        await RefreshAsync(services, "v2");
+
+        // Act
+        var table = await QueryAsync(services, "v2");
+
+        // Assert
+        Assert.Equal(["owner", "designer"], table.Rows.Select(row => (string)row[0]));
     }
 
     [Theory]
@@ -300,10 +319,7 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     public async Task QueryAsync_ScheduledViewOverAViewOfOrchardCoreData_RunsForAnotherReader(string source, int innerInterval)
     {
         // Arrange
-        var outer = OrchardView("v2", ReportsConstants.ViewsDataSource, ReportViewRefreshIntervals.Hourly);
-        outer.Query.DataSets[0].DataSet = "v1";
-        outer.Query.Columns = [Column("seenBy", "t.seenBy")];
-        await using var services = Services(OrchardView("v1", source, innerInterval), outer);
+        await using var services = Services(OrchardView("v1", source, innerInterval), ViewOverView("v2", "v1"));
 
         if (innerInterval > ReportViewRefreshIntervals.Live)
         {
@@ -862,6 +878,16 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
     {
         var view = ScopedView(id, refreshIntervalMinutes);
         view.Query.DataSets[0].Source = source;
+
+        return view;
+    }
+
+    // A scheduled view over another view.
+    private static ReportView ViewOverView(string id, string innerId)
+    {
+        var view = OrchardView(id, ReportsConstants.ViewsDataSource, ReportViewRefreshIntervals.Hourly);
+        view.Query.DataSets[0].DataSet = innerId;
+        view.Query.Columns = [Column("seenBy", "t.seenBy")];
 
         return view;
     }

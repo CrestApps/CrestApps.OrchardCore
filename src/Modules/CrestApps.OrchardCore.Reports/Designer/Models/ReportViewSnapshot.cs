@@ -80,9 +80,10 @@ public sealed class ReportViewSnapshot
 
     /// <summary>
     /// Gets or sets a value indicating whether a data set the refresh read left out rows for every reader alike, which a
-    /// view that reads this result has to know (see <c>ReportRowScope.MarkNarrowed</c>).
+    /// view that reads this result has to know (see <c>ReportRowScope.MarkNarrowed</c>). <see langword="null"/> when the
+    /// result doesn't say; the result of a view that reads another view is then its owner's until the next refresh.
     /// </summary>
-    public bool RowsNarrowed { get; set; }
+    public bool? RowsNarrowed { get; set; }
 }
 
 /// <summary>
