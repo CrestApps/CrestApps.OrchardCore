@@ -397,8 +397,12 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     /// Staff mark a waiting shipment shipped while a tracking update for it is handled. The update saved the whole shipment
     /// as it had read it, which took it back to being packed; now it fails, and EasyPost sends it again.
     /// </summary>
-    [Fact]
-    public async Task AShipmentShippedByHand_IsNotTakenBackByAnUpdateThatReadItBefore()
+    /// <param name="flushed">Whether something, such as a handler's query, makes the session write what changed before the
+    /// shipment is saved.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AShipmentShippedByHand_IsNotTakenBackByAnUpdateThatReadItBefore(bool flushed)
     {
         // Arrange
         await using var updating = _store.CreateSession();
@@ -416,6 +420,12 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
 
         // Act
         before.TrackingStatus = "In transit";
+
+        if (flushed)
+        {
+            await updating.FlushAsync(TestContext.Current.CancellationToken);
+        }
+
         await new ShipmentStore(updating).UpdateAsync(before, TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<ConcurrencyException>(() => updating.SaveChangesAsync(TestContext.Current.CancellationToken));
 

@@ -157,8 +157,17 @@ public sealed class EasyPostTrackingUpdater
 
         shipment.ModifiedUtc = _clock.UtcNow;
 
+        var delivered = status == "delivered";
+
+        // A parcel that arrived has left, though nobody marked its shipment shipped, such as one whose shipping failed after
+        // its label was bought. No later update would tell that it arrived.
+        if (delivered && shipment.Status == ShipmentStatus.Pending)
+        {
+            await _shipmentService.ShipAsync(shipment, details: null, cancellationToken);
+        }
+
         // Delivered moves the shipment on, which saves it; anything else just records where it is.
-        if (status == "delivered" && shipment.Status == ShipmentStatus.Shipped)
+        if (delivered && shipment.Status == ShipmentStatus.Shipped)
         {
             await _shipmentService.DeliverAsync(shipment, cancellationToken);
         }

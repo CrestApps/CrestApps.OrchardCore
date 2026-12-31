@@ -59,15 +59,20 @@ public sealed class ShipmentsAdminControllerTests
     }
 
     /// <summary>
-    /// The page was opened before the shipment's label was bought, so its empty fields know nothing of the label. They cleared
-    /// its tracking.
+    /// The page was opened before the shipment's label was bought, so it posts no tracking number, and the carrier the shipment
+    /// had then. That cleared the label's tracking.
     /// </summary>
     /// <param name="labelUrl">The label bought meanwhile, if any.</param>
-    /// <param name="expected">The number the shipment leaves with.</param>
+    /// <param name="carrier">The carrier posted.</param>
+    /// <param name="number">The tracking number posted.</param>
+    /// <param name="expectedCarrier">The carrier the shipment leaves with.</param>
+    /// <param name="expectedNumber">The number the shipment leaves with.</param>
     [Theory]
-    [InlineData("https://labels.example.com/1.pdf", "94001")]
-    [InlineData(null, null)]
-    public async Task Ship_FromAPageOlderThanTheLabel_KeepsTheLabelsTracking(string labelUrl, string expected)
+    [InlineData("https://labels.example.com/1.pdf", null, null, "USPS", "94001")]
+    [InlineData("https://labels.example.com/1.pdf", "UPS", " ", "USPS", "94001")]
+    [InlineData("https://labels.example.com/1.pdf", "UPS", "1Z999", "UPS", "1Z999")]
+    [InlineData(null, "UPS", null, "UPS", null)]
+    public async Task Ship_FromAPageOlderThanTheLabel_KeepsTheLabelsTracking(string labelUrl, string carrier, string number, string expectedCarrier, string expectedNumber)
     {
         // Arrange
         var shipment = new Shipment { ItemId = "shipment-1", OrderId = "order-1", Number = 1, LabelUrl = labelUrl, Carrier = "USPS", TrackingNumber = "94001" };
@@ -81,10 +86,10 @@ public sealed class ShipmentsAdminControllerTests
         using var controller = CreateController(shipments, service, new RecordingNotifier(), Mock.Of<ISession>());
 
         // Act
-        await controller.Ship("shipment-1", new ShipShipmentViewModel());
+        await controller.Ship("shipment-1", new ShipShipmentViewModel { Carrier = carrier, TrackingNumber = number });
 
         // Assert
-        Assert.Equal(expected, details.TrackingNumber);
+        Assert.Equal((expectedCarrier, expectedNumber), (details.Carrier, details.TrackingNumber));
     }
 
     /// <summary>
