@@ -72,7 +72,7 @@ public sealed class AssistantCheckoutJourneyTests
         var proceed = shopper.Page.GetByRole(AriaRole.Button, new() { Name = "Continue", Exact = true });
 
         await proceed.FocusAsync();
-        await proceed.PressAsync("Enter");
+        Assert.Equal(1, await PressTwiceAsync(shopper, proceed));
 
         // Assert 1: the checkout is theirs, and the link shows nobody else anything of it.
         await Assertions.Expect(shopper.Page).ToHaveURLAsync(new Regex("/Checkout/[^/]+", RegexOptions.IgnoreCase));
@@ -143,6 +143,37 @@ public sealed class AssistantCheckoutJourneyTests
 
         await shopper.GotoAsync("members/trail-guide");
         await Assertions.Expect(Heading(shopper)).ToHaveTextAsync("Members' Trail Guide: Five Quiet Routes");
+    }
+
+    // Presses Continue with the keyboard, clicks it again while the answer is on its way, and returns how often it was sent.
+    private static async Task<int> PressTwiceAsync(SitePage page, ILocator button)
+    {
+        var box = await button.BoundingBoxAsync();
+        var sent = 0;
+        var isSent = new TaskCompletionSource();
+        var goOn = new TaskCompletionSource();
+
+        await page.Page.RouteAsync("**/agentic-commerce/continue/**", async route =>
+        {
+            if (route.Request.Method == "POST" && Interlocked.Increment(ref sent) == 1)
+            {
+                isSent.SetResult();
+                await goOn.Task;
+            }
+
+            await route.ContinueAsync();
+        });
+
+        var pressed = page.Page.Keyboard.PressAsync("Enter");
+
+        await isSent.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await page.Page.Mouse.ClickAsync(box.X + (box.Width / 2), box.Y + (box.Height / 2));
+        goOn.SetResult();
+        await pressed;
+        await Assertions.Expect(page.Page).ToHaveURLAsync(new Regex("/Checkout/[^/]+", RegexOptions.IgnoreCase), new() { Timeout = 60_000 });
+        await page.Page.UnrouteAllAsync();
+
+        return sent;
     }
 
     private static ILocator Heading(SitePage page)

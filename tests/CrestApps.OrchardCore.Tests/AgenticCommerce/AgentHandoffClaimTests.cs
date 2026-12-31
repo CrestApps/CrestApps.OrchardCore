@@ -265,6 +265,42 @@ public sealed class AgentHandoffClaimTests
     }
 
     /// <summary>
+    /// The agent can change the items while the frame waits for the checkout, which gives it another store checkout. The
+    /// frame gets that one, and shows nothing of the one before.
+    /// </summary>
+    [Fact]
+    public async Task Continue_InAFrameWhileTheAgentChangesTheCheckout_GivesTheNewOne()
+    {
+        // Arrange: the agent's call lets the checkout go with another store checkout.
+        var version = UcpConstants.Versions[0];
+        var storeCheckoutId = "session-1";
+        var next = new CheckoutSession { SessionId = "session-2", Status = CheckoutSessionStatus.Pending };
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync("agent-checkout-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = storeCheckoutId, PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version });
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-2", It.IsAny<CancellationToken>())).ReturnsAsync(next);
+
+        var locks = new Mock<IDistributedLock>();
+        locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .Callback(() => storeCheckoutId = "session-2")
+            .ReturnsAsync((Mock.Of<ILocker>(), true));
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, "agent-checkout-1", TimeSpan.FromDays(2));
+        var controller = CreateController(checkouts.Object, sessions.Object, withEmbeddedCheckout: true, locks: locks.Object);
+        controller.HttpContext.Request.QueryString = new QueryString("?ec_version=" + version);
+
+        // Act
+        await controller.Continue(token);
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(next.GuestTokenHash));
+        sessions.Verify(store => store.GetAsync("session-1", It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    /// <summary>
     /// The agent can change the items right after the buyer took the checkout over, which gives it another store checkout.
     /// That one isn't given yet, so the page asks to continue again.
     /// </summary>
