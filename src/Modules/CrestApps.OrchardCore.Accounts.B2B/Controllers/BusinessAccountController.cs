@@ -104,11 +104,12 @@ public sealed class BusinessAccountController : Controller
     /// </summary>
     internal static async Task<IReadOnlyList<Order>> ListApprovalsAsync(IOrderStore orders, string accountId, CancellationToken cancellationToken)
     {
+        // An order can wait behind any number of newer checkouts, so they are all read.
         var (_, open) = await orders.PageAsync(new OrderQuery
         {
             AccountId = accountId,
             Statuses = [OrderStatus.Draft, OrderStatus.AwaitingPayment],
-        }, 0, 200, cancellationToken);
+        }, 0, int.MaxValue, cancellationToken);
 
         return [.. open.Where(order => order.Approval?.Status == OrderApprovalStatus.Pending).OrderBy(order => order.Approval.RequestedUtc)];
     }

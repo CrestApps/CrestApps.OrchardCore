@@ -1,0 +1,8 @@
+[
+  {
+    "action": "vite",
+    "name": "signup-price.js",
+    "source": "Assets/js/signup-price.js",
+    "dest": "wwwroot/scripts/signup-price.js"
+  }
+]

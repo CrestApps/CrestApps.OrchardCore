@@ -107,7 +107,7 @@ public sealed class TenantProvisioningJob : CatalogItem, ITimestampedModel
 
     /// <summary>
     /// Gets or sets the UTC time the job may next be attempted. It backs off after each failure so a
-    /// persistent fault does not spin.
+    /// persistent fault does not spin. A finished job has one only until its workflow event was raised.
     /// </summary>
     public DateTime? NextAttemptUtc { get; set; }
 

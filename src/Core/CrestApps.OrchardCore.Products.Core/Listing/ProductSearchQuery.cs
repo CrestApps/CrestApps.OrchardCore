@@ -34,6 +34,13 @@ public sealed class ProductSearchQuery
     public string Culture { get; set; }
 
     /// <summary>
+    /// Gets or sets the content item ids of the products to leave out of the page, the total and the facets, such as
+    /// those the visitor may not open. There can be thousands. A result is cached under the whole query, so the same
+    /// products in another order are searched again.
+    /// </summary>
+    public IReadOnlyList<string> ExcludedContentItemIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the product search index to search, or <see langword="null"/> for the database search.
     /// </summary>
     public string IndexProfileName { get; set; }

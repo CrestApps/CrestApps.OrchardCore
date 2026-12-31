@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Payments;
@@ -35,7 +36,6 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// </remarks>
 public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 {
-
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -1347,18 +1347,14 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
     {
         session.Status = CheckoutSessionStatus.Failed;
         session.ModifiedUtc = _clock.UtcNow;
+        KeepFailure(session, errorMessage, isFinished: false);
 
         await _sessionStore.SaveAsync(session, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
 
         CheckoutTelemetry.RecordSessionEnded(CheckoutTelemetry.SessionFailed, session.ModifiedUtc - session.CreatedUtc);
 
-        await _handlers.InvokeAsync((handler, context) => handler.FailedAsync(context), new CheckoutFlowFailedContext(flow), _logger);
-
-        // A failed handler may change the session, for example to stop naming an account it deleted as the owner, and
-        // the commit above detached it, so it is saved again.
-        await _sessionStore.SaveAsync(session, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        await FinishFailureAsync(session, flow, errorMessage);
 
         return new CheckoutCompletionResult
         {
@@ -1366,6 +1362,10 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             ErrorMessage = errorMessage,
         };
     }
+
+    // Kept on the checkout, so whoever asks how it went after it failed is told why as well.
+    private static void KeepFailure(CheckoutSession session, string reason, bool isFinished)
+        => session.Put(new CheckoutFailure { Reason = reason, IsFinished = isFinished });
 
     private static CheckoutCompletionResult Failed(CheckoutSession session, string errorMessage)
     {
