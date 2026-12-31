@@ -15,10 +15,13 @@ namespace CrestApps.OrchardCore.Shipping.Services;
 /// </remarks>
 public sealed class ShipmentLabelRecorder
 {
+    private const int MaxAttempts = 3;
+
     private readonly IShipmentStore _shipments;
     private readonly IShipmentService _shipmentService;
     private readonly ISession _session;
     private readonly IStore _store;
+    private readonly ShipmentSaver _saver;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -28,18 +31,21 @@ public sealed class ShipmentLabelRecorder
     /// <param name="shipmentService">The service that ships them.</param>
     /// <param name="session">The session each step is committed with.</param>
     /// <param name="store">The store, for what is saved after the session's commit failed.</param>
+    /// <param name="saver">Keeps what the buyer was told when the shipping fails.</param>
     /// <param name="logger">The logger.</param>
     public ShipmentLabelRecorder(
         IShipmentStore shipments,
         IShipmentService shipmentService,
         ISession session,
         IStore store,
+        ShipmentSaver saver,
         ILogger<ShipmentLabelRecorder> logger)
     {
         _shipments = shipments;
         _shipmentService = shipmentService;
         _session = session;
         _store = store;
+        _saver = saver;
         _logger = logger;
     }
 
@@ -67,40 +73,17 @@ public sealed class ShipmentLabelRecorder
     {
         try
         {
-            if (await _shipments.FindByIdAsync(shipmentId, CancellationToken.None) is not { } shipment)
+            try
             {
-                LogRemoved(shipmentId, label);
-
-                return ShipmentLabelOutcome.NotSaved;
+                return await SaveAsync(_shipments, _session, shipmentId, label);
             }
-
-            var waiting = shipment.Status == ShipmentStatus.Pending;
-
-            shipment.LabelUrl = label.LabelUrl;
-            shipment.LabelCost = label.Amount;
-            shipment.LabelCurrency = label.Currency;
-
-            // One that left meanwhile keeps its tracking: that is the parcel the buyer was told about.
-            if (waiting)
+            catch (ConcurrencyException)
             {
-                shipment.Carrier = label.Carrier;
-                shipment.TrackingNumber = label.TrackingNumber;
-
-                // Only a web link is shown to the buyer.
-                shipment.TrackingUrl = Uri.TryCreate(label.TrackingUrl, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? label.TrackingUrl : null;
+                // Someone changed the shipment between the read and the commit. YesSql cancels a session whose commit failed,
+                // which then drops every save without a word, so the label is saved in one of its own, and the shipment is
+                // left to be marked shipped by hand.
+                return await SaveInOwnSessionAsync(shipmentId, label) ?? ShipmentLabelOutcome.NotShipped;
             }
-
-            await _shipments.UpdateAsync(shipment, CancellationToken.None);
-            await _session.SaveChangesAsync(CancellationToken.None);
-
-            if (waiting)
-            {
-                return null;
-            }
-
-            _logger.LogWarning("The label of shipment '{ShipmentId}' was bought, tracking number '{TrackingNumber}', but the shipment had left meanwhile with other tracking.", shipmentId, label.TrackingNumber);
-
-            return ShipmentLabelOutcome.AlreadyLeft;
         }
         catch (Exception exception)
         {
@@ -110,6 +93,58 @@ public sealed class ShipmentLabelRecorder
 
             return ShipmentLabelOutcome.NotSaved;
         }
+    }
+
+    private async Task<ShipmentLabelOutcome?> SaveInOwnSessionAsync(string shipmentId, CarrierLabel label)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var session = _store.CreateSession();
+
+            try
+            {
+                return await SaveAsync(new ShipmentStore(session), session, shipmentId, label);
+            }
+            catch (ConcurrencyException) when (attempt < MaxAttempts)
+            {
+                _logger.LogWarning("Shipment '{ShipmentId}' changed again while its label was being saved; trying again.", shipmentId);
+            }
+        }
+    }
+
+    private async Task<ShipmentLabelOutcome?> SaveAsync(IShipmentStore shipments, ISession session, string shipmentId, CarrierLabel label)
+    {
+        if (await shipments.FindByIdAsync(shipmentId, CancellationToken.None) is not { } shipment)
+        {
+            LogRemoved(shipmentId, label);
+
+            return ShipmentLabelOutcome.NotSaved;
+        }
+
+        var waiting = shipment.Status == ShipmentStatus.Pending;
+
+        shipment.LabelUrl = label.LabelUrl;
+        shipment.LabelCost = label.Amount;
+        shipment.LabelCurrency = label.Currency;
+
+        // One that left meanwhile keeps its tracking: that is the parcel the buyer was told about.
+        if (waiting)
+        {
+            // Only a web link is shown to the buyer.
+            shipment.SetTracking(label.Carrier, label.TrackingNumber, Uri.TryCreate(label.TrackingUrl, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? label.TrackingUrl : null);
+        }
+
+        await shipments.UpdateAsync(shipment, CancellationToken.None);
+        await session.SaveChangesAsync(CancellationToken.None);
+
+        if (waiting)
+        {
+            return null;
+        }
+
+        _logger.LogWarning("The label of shipment '{ShipmentId}' was bought, tracking number '{TrackingNumber}', but the shipment had left meanwhile.", shipmentId, label.TrackingNumber);
+
+        return ShipmentLabelOutcome.AlreadyLeft;
     }
 
     private async Task<ShipmentLabelOutcome> ShipAsync(string shipmentId, CarrierLabel label)
@@ -147,38 +182,9 @@ public sealed class ShipmentLabelRecorder
 
             // Nothing a handler changed before the error is kept; the label was committed before it.
             await _session.ResetAsync();
-            await KeepShippedEmailAsync(shipmentId, shipment?.ShippedEmailSentUtc);
+            await _saver.KeepShippedEmailAsync(shipment);
 
             return ShipmentLabelOutcome.NotShipped;
-        }
-    }
-
-    // The buyer was told that the shipment left before the error, so they aren't told again when it is shipped by hand.
-    private async Task KeepShippedEmailAsync(string shipmentId, DateTime? sentUtc)
-    {
-        if (sentUtc is null)
-        {
-            return;
-        }
-
-        try
-        {
-            // In a session of its own: when it was the commit that failed, YesSql has canceled the request's session, which
-            // then drops every save without a word.
-            await using var session = _store.CreateSession();
-            var shipments = new ShipmentStore(session);
-
-            if (await shipments.FindByIdAsync(shipmentId, CancellationToken.None) is { } stored)
-            {
-                stored.ShippedEmailSentUtc = sentUtc;
-
-                await shipments.UpdateAsync(stored, CancellationToken.None);
-                await session.SaveChangesAsync(CancellationToken.None);
-            }
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(exception, "The buyer was emailed that shipment '{ShipmentId}' left, but that couldn't be saved on the shipment.", shipmentId);
         }
     }
 

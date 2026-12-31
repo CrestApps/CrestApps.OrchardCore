@@ -57,6 +57,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     private Exception _shippingFailure;
     private DateTime? _emailSentUtc;
     private Func<Task> _shipping = () => Task.CompletedTask;
+    private Func<Task> _saving;
     private readonly ArrivalLock _lock = new();
     private IStore _store;
 
@@ -298,6 +299,62 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Someone changes the shipment as its label is being saved, between the read and the commit, which refuses the save. The
+    /// label is paid for, so it is saved again on the shipment as it is now, and staff are told to mark it shipped.
+    /// </summary>
+    [Fact]
+    public async Task Buy_WhenTheShipmentChangesAsTheLabelIsSaved_SavesTheLabelAgain()
+    {
+        // Arrange
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+
+        _saving = ChangeNoteAsync;
+
+        // Act
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.Equal((ShipmentStatus.Pending, "https://labels.example.com/1.pdf", "94001", "Fragile"), (shipment.Status, shipment.LabelUrl, shipment.TrackingNumber, shipment.Note));
+        Assert.Equal(NotifyType.Warning, Assert.Single(_notifier.Entries).Type);
+    }
+
+    /// <summary>
+    /// Staff mark a shipment shipped, the buyer is emailed, and the save is refused because someone else changed the shipment.
+    /// Staff are told to try again, and the buyer must not be told again.
+    /// </summary>
+    [Fact]
+    public async Task ASaveThatIsRefused_RemembersWhatTheBuyerWasTold()
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var store = new ShipmentStore(session);
+        var shipment = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
+
+        shipment.Status = ShipmentStatus.Shipped;
+        shipment.TrackingNumber = "1Z999";
+        shipment.ShippedEmailSentUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+        shipment.ShippedEmailTrackingNumber = "1Z999";
+        await store.UpdateAsync(shipment, TestContext.Current.CancellationToken);
+        await ChangeNoteAsync();
+
+        // Act
+        var saved = await new ShipmentSaver(session, _store, NullLogger<ShipmentSaver>.Instance).TrySaveAsync(shipment);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var stored = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.False(saved);
+        Assert.Equal((ShipmentStatus.Pending, "Fragile", null), (stored.Status, stored.Note, stored.TrackingNumber));
+        Assert.Equal((shipment.ShippedEmailSentUtc, "1Z999"), (stored.ShippedEmailSentUtc, stored.ShippedEmailTrackingNumber));
+    }
+
+    /// <summary>
     /// Someone marks the shipment shipped by hand, and the buyer is told its tracking, while the carrier sells its label. The
     /// label is kept, but the shipment follows the parcel that left.
     /// </summary>
@@ -448,7 +505,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             .ReturnsAsync(AuthorizationResult.Success());
 
         var services = new ServiceCollection()
-            .AddSingleton<IShipmentStore>(shipments)
+            .AddSingleton(Interrupted(shipments))
             .AddSingleton(shipmentService.Object)
             .AddSingleton(orders.Object)
             .AddSingleton(carriers.Object)
@@ -458,7 +515,9 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             .AddSingleton<INotifier>(_notifier)
             .AddSingleton(session)
             .AddSingleton<ILogger<ShipmentLabelRecorder>>(NullLogger<ShipmentLabelRecorder>.Instance)
+            .AddSingleton<ILogger<ShipmentSaver>>(NullLogger<ShipmentSaver>.Instance)
             .AddSingleton(_store)
+            .AddSingleton<ShipmentSaver>()
             .AddSingleton<ShipmentLabelRecorder>()
             .AddSingleton<IDistributedLock>(_lock)
             .AddSingleton(_tokens)
@@ -481,6 +540,26 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         controller.Url = Mock.Of<IUrlHelper>();
 
         return controller;
+    }
+
+    // The store, with what happens elsewhere just before the first save.
+    private IShipmentStore Interrupted(ShipmentStore shipments)
+    {
+        var store = new Mock<IShipmentStore>();
+        store.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns((string id, CancellationToken token) => shipments.FindByIdAsync(id, token));
+        store.Setup(value => value.UpdateAsync(It.IsAny<Shipment>(), It.IsAny<CancellationToken>())).Returns(async (Shipment shipment, CancellationToken token) =>
+        {
+            var saving = Interlocked.Exchange(ref _saving, null);
+
+            if (saving is not null)
+            {
+                await saving();
+            }
+
+            await shipments.UpdateAsync(shipment, token);
+        });
+
+        return store.Object;
     }
 
     /// <summary>

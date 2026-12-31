@@ -12,8 +12,6 @@ using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
-using YesSql;
-using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
 
@@ -118,25 +116,12 @@ internal abstract class ShippingAIToolBase : AIFunction
     /// kept and the answer says so.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="shipment">The shipment, as it was changed.</param>
     /// <returns><see langword="null"/> when it was saved, or the sentence that says why not.</returns>
-    protected static async Task<string> CommitAsync(IServiceProvider services, CancellationToken cancellationToken)
-    {
-        var session = services.GetRequiredService<YesSqlSession>();
-
-        try
-        {
-            await session.SaveChangesAsync(cancellationToken);
-
-            return null;
-        }
-        catch (ConcurrencyException)
-        {
-            await session.CancelAsync();
-
-            return "Nothing was saved: the order or the shipment changed at the same moment. Read it again with getOrderFulfillment and retry in your next message.";
-        }
-    }
+    protected static async Task<string> CommitAsync(IServiceProvider services, Shipment shipment)
+        => await services.GetRequiredService<ShipmentSaver>().TrySaveAsync(shipment)
+            ? null
+            : "Nothing was saved: the order or the shipment changed at the same moment. Read it again with getOrderFulfillment and retry in your next message.";
 
     /// <summary>
     /// Turns a shipment service refusal into the sentence the order page shows.

@@ -74,7 +74,7 @@ internal sealed class UpdateShipmentStatusTool : ShippingAIToolBase
             return $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())} and can't be marked {status}.";
         }
 
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, result.Shipment) is { } commitError)
         {
             return commitError;
         }

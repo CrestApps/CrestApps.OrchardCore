@@ -197,7 +197,7 @@ Your EasyPost account is charged, the shipment is marked shipped with the carrie
 
 A shipment gets one label. Clicking **Buy label and ship** twice, or two people buying at the same moment, buys one: the second is told the shipment already has its label. Rates can be bought for an hour after you compare them, and only for the shipment they were compared for. If the order's address or your **Sending parcels** address changed in between, or the default carrier provider did, the page says the rates are out of date: click **Compare rates** again.
 
-If the label is bought but the shipment can't be marked shipped, the page warns you. The label is on the shipment with its carrier and tracking number, and **Buy label** is gone: print the label, then click **Mark shipped**. **Remove** asks first on a shipment with a label, because the label was paid for and goes with it.
+If the label is bought but the shipment can't be marked shipped, the page warns you. The label is on the shipment with its carrier and tracking number, and **Buy label** is gone: print the label, then click **Mark shipped**. **Remove** asks first on a shipment with a label, because the label was paid for and goes with it. If you send the parcel with another carrier instead, enter that carrier and its tracking number before you click **Mark shipped**: the buyer is emailed the number it leaves with.
 
 If someone marks the shipment shipped while its label is being bought, the shipment keeps the carrier and tracking number it left with. The label is kept too, and the page tells you its number: print it if you use it, or ask your carrier account for a refund.
 

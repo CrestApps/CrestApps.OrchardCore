@@ -37,7 +37,11 @@ internal sealed class ShippedEmailShipmentHandler : ShipmentEventHandlerBase
         var order = context.Order;
         var shipment = context.Shipment;
 
-        if (shipment.ShippedEmailSentUtc is not null || string.IsNullOrWhiteSpace(order.CustomerEmail) ||
+        // Told once per parcel: when shipping failed after the email, and the shipment then leaves with another tracking number,
+        // the buyer would follow the wrong one.
+        var told = shipment.ShippedEmailSentUtc is not null && shipment.ShippedEmailTrackingNumber == shipment.TrackingNumber;
+
+        if (told || string.IsNullOrWhiteSpace(order.CustomerEmail) ||
             !(await _siteService.GetSettingsAsync<ShippingSettings>()).SendShippedEmails ||
             !_emailSender.CanSend)
         {
@@ -76,6 +80,7 @@ internal sealed class ShippedEmailShipmentHandler : ShipmentEventHandlerBase
         if (sent)
         {
             shipment.ShippedEmailSentUtc = _clock.UtcNow;
+            shipment.ShippedEmailTrackingNumber = shipment.TrackingNumber;
         }
     }
 }

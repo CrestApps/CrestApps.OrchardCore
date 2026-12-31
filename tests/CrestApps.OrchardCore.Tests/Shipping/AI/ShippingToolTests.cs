@@ -367,6 +367,7 @@ public sealed class ShippingToolTests
         services.AddSingleton(_shipments.Object);
         services.AddSingleton(_shipmentService.Object);
         services.AddSingleton(Mock.Of<global::YesSql.IStore>());
+        services.AddSingleton<ShipmentSaver>();
         services.AddSingleton<ShipmentLabelRecorder>();
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);

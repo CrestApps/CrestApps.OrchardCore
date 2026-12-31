@@ -290,17 +290,10 @@ public sealed class DefaultShipmentService : IShipmentService
             return;
         }
 
-        var carrier = Clean(details.Carrier);
-        var trackingNumber = Clean(details.TrackingNumber);
-
         // The page that marks a waiting shipment shipped gives back its carrier and number, not the link stored with them
         // (a bought label's, or one entered when it was made), so the link stays while they do.
-        var storedUrl = carrier == shipment.Carrier && trackingNumber == shipment.TrackingNumber ? shipment.TrackingUrl : null;
-
-        shipment.Carrier = carrier;
-        shipment.TrackingNumber = trackingNumber;
+        shipment.SetTracking(Clean(details.Carrier), Clean(details.TrackingNumber), Clean(details.TrackingUrl));
         shipment.Note = Clean(details.Note);
-        shipment.TrackingUrl = Clean(details.TrackingUrl) ?? storedUrl;
 
         if (shipment.TrackingUrl is not null && (!Uri.TryCreate(shipment.TrackingUrl, UriKind.Absolute, out var url) || url.Scheme is not ("http" or "https")))
         {

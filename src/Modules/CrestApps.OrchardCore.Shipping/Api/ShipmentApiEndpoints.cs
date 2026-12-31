@@ -11,8 +11,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Security.Permissions;
-using YesSql;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.Api;
 
@@ -21,6 +19,8 @@ namespace CrestApps.OrchardCore.Shipping.Api;
 /// </summary>
 internal static class ShipmentApiEndpoints
 {
+    private const string ChangedElsewhere = "The shipment or its order was changed elsewhere at the same time. Read it again and retry.";
+
     // The Orders module's permission, by name: what lets a buyer see their own orders.
     private static readonly Permission _viewOwnOrders = new("ViewOwnOrders");
 
@@ -124,7 +124,7 @@ internal static class ShipmentApiEndpoints
         IAuthorizationService authorizationService,
         IOrderStore orders,
         IShipmentService shipmentService,
-        ISession session)
+        ShipmentSaver saver)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -152,9 +152,9 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
         }
 
-        if (await SaveAsync(session) is { } conflict)
+        if (!await saver.TrySaveAsync(result.Shipment))
         {
-            return conflict;
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, ChangedElsewhere);
         }
 
         return TypedResults.Created($"{httpContext.Request.PathBase}/{CommerceApi.RoutePrefix}/orders/{order.ItemId}/shipments", ToApi(result.Shipment));
@@ -167,7 +167,7 @@ internal static class ShipmentApiEndpoints
         IAuthorizationService authorizationService,
         IShipmentStore shipments,
         IShipmentService shipmentService,
-        ISession session)
+        ShipmentSaver saver)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -187,9 +187,9 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
         }
 
-        if (await SaveAsync(session) is { } conflict)
+        if (!await saver.TrySaveAsync(result.Shipment))
         {
-            return conflict;
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, ChangedElsewhere);
         }
 
         return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
@@ -201,7 +201,7 @@ internal static class ShipmentApiEndpoints
         IAuthorizationService authorizationService,
         IShipmentStore shipments,
         IShipmentService shipmentService,
-        ISession session)
+        ShipmentSaver saver)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, ShippingPermissions.FulfillOrders))
         {
@@ -220,28 +220,12 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, Describe(result.Error));
         }
 
-        if (await SaveAsync(session) is { } conflict)
+        if (!await saver.TrySaveAsync(result.Shipment))
         {
-            return conflict;
+            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, ChangedElsewhere);
         }
 
         return TypedResults.Ok(ToApi(result.Shipment ?? shipment));
-    }
-
-    // Saves the change before it is answered, or returns the conflict when someone else changed the same shipment or order. A
-    // request that was aborted doesn't stop it: the buyer may have been emailed already.
-    private static async Task<ProblemHttpResult> SaveAsync(ISession session)
-    {
-        try
-        {
-            await session.SaveChangesAsync(CancellationToken.None);
-
-            return null;
-        }
-        catch (ConcurrencyException)
-        {
-            return ApiProblems.Conflict(ApiProblems.Codes.Concurrency, "The shipment or its order was changed elsewhere at the same time. Read it again and retry.");
-        }
     }
 
     private static string Describe(ShipmentError error)

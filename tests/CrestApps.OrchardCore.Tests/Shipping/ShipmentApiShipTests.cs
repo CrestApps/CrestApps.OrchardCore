@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Shipping.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using YesSql;
 using ISession = YesSql.ISession;
@@ -42,7 +43,7 @@ public sealed class ShipmentApiShipTests
             TestSecurity.Granting(ShippingPermissions.FulfillOrders),
             shipments.Object,
             service.Object,
-            Mock.Of<ISession>());
+            new ShipmentSaver(Mock.Of<ISession>(), Mock.Of<IStore>(), NullLogger<ShipmentSaver>.Instance));
 
         // Assert
         Assert.Equal((expectedCarrier, expectedNumber, "Fragile"), (details.Carrier, details.TrackingNumber, details.Note));
@@ -72,7 +73,7 @@ public sealed class ShipmentApiShipTests
             TestSecurity.Granting(ShippingPermissions.FulfillOrders),
             shipments.Object,
             service.Object,
-            session.Object);
+            new ShipmentSaver(session.Object, Mock.Of<IStore>(), NullLogger<ShipmentSaver>.Instance));
 
         // Assert
         var problem = Assert.IsType<ProblemHttpResult>(answer.Result);

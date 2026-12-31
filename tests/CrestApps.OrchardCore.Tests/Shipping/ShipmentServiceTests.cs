@@ -189,23 +189,7 @@ public sealed class ShipmentServiceTests
     public async Task TheBuyerIsEmailedOnce_WhenAShipmentLeaves_WithItsTrackingLink()
     {
         var sent = new List<MailMessage>();
-        var email = new Mock<IEmailService>();
-        email.Setup(service => service.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Callback<MailMessage, string, CancellationToken>((message, _, _) => sent.Add(message))
-            .ReturnsAsync(Result.Success());
-
-        var services = new ServiceCollection().AddSingleton(email.Object).BuildServiceProvider();
-        var links = new Mock<IOrderLinkService>();
-        links.Setup(link => link.CreateUrlAsync(It.IsAny<Order>())).ReturnsAsync("https://store.example.com/orders/view/token");
-
-        var handler = new ShippedEmailShipmentHandler(
-            SiteService(),
-            new ShipmentEmailBuilder(HtmlEncoder.Default, new PassThroughStringLocalizer<ShipmentEmailBuilder>()),
-            links.Object,
-            CommerceEmailSenders.Create(services),
-            Clock());
-
-        var service = CreateService(handler);
+        var service = CreateService(EmailHandler(sent));
         var shipment = (await service.CreateAsync(_order, [new("cap", 2)], new ShipmentDetails("UPS", "1Z333"), ship: true, TestContext.Current.CancellationToken)).Shipment;
 
         var message = Assert.Single(sent);
@@ -220,6 +204,76 @@ public sealed class ShipmentServiceTests
         await service.DeliverAsync(shipment, TestContext.Current.CancellationToken);
 
         Assert.Single(sent);
+    }
+
+    /// <summary>
+    /// The buyer was emailed, and then the shipping failed, so the shipment is still waiting. They hear again only when it
+    /// leaves with another tracking number than the one they were told.
+    /// </summary>
+    /// <param name="number">The number it leaves with.</param>
+    /// <param name="emails">How many emails that sends.</param>
+    [Theory]
+    [InlineData("94001", 0)]
+    [InlineData("1Z999", 1)]
+    public async Task ABuyerAlreadyEmailed_IsEmailedAgain_OnlyForAnotherParcel(string number, int emails)
+    {
+        // Arrange
+        var sent = new List<MailMessage>();
+        var service = CreateService(EmailHandler(sent));
+        var shipment = (await service.CreateAsync(_order, [new("cap", 2)], new ShipmentDetails("USPS", "94001"), ship: false, TestContext.Current.CancellationToken)).Shipment;
+
+        shipment.ShippedEmailSentUtc = _now.AddHours(-1);
+        shipment.ShippedEmailTrackingNumber = "94001";
+
+        // Act
+        await service.ShipAsync(shipment, new ShipmentDetails("USPS", number), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(emails, sent.Count);
+        Assert.Equal(number, shipment.ShippedEmailTrackingNumber);
+    }
+
+    /// <summary>
+    /// A bought label's parcel is followed while its shipment still waits. When the shipment leaves as another parcel, what the
+    /// carrier said about the first one isn't shown beside the new number.
+    /// </summary>
+    /// <param name="number">The number it leaves with.</param>
+    /// <param name="status">The carrier's word that is left on it.</param>
+    [Theory]
+    [InlineData("94001", "Pre transit")]
+    [InlineData("1Z999", null)]
+    public async Task WhatTheCarrierSaid_StaysOnlyWithItsParcel(string number, string status)
+    {
+        // Arrange
+        var service = CreateService();
+        var shipment = (await service.CreateAsync(_order, [new("cap", 2)], new ShipmentDetails("USPS", "94001"), ship: false, TestContext.Current.CancellationToken)).Shipment;
+
+        shipment.TrackingStatus = "Pre transit";
+        shipment.TrackingEvents = [new ShipmentTrackingEvent { Utc = _now, Status = "Pre transit" }];
+
+        // Act
+        await service.ShipAsync(shipment, new ShipmentDetails("USPS", number), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((status, status is null ? 0 : 1), (shipment.TrackingStatus, shipment.TrackingEvents.Count));
+    }
+
+    private static ShippedEmailShipmentHandler EmailHandler(List<MailMessage> sent)
+    {
+        var email = new Mock<IEmailService>();
+        email.Setup(service => service.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback<MailMessage, string, CancellationToken>((message, _, _) => sent.Add(message))
+            .ReturnsAsync(Result.Success());
+
+        var links = new Mock<IOrderLinkService>();
+        links.Setup(link => link.CreateUrlAsync(It.IsAny<Order>())).ReturnsAsync("https://store.example.com/orders/view/token");
+
+        return new ShippedEmailShipmentHandler(
+            SiteService(),
+            new ShipmentEmailBuilder(HtmlEncoder.Default, new PassThroughStringLocalizer<ShipmentEmailBuilder>()),
+            links.Object,
+            CommerceEmailSenders.Create(new ServiceCollection().AddSingleton(email.Object).BuildServiceProvider()),
+            Clock());
     }
 
     private DefaultShipmentService CreateService(params IShipmentEventHandler[] extra)

@@ -64,7 +64,7 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
             return $"Nothing was done: shipment {shipment.Number} is {ToCamel(shipment.Status.ToString())}; only a shipment that has not left can be removed.";
         }
 
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, result.Shipment) is { } commitError)
         {
             return commitError;
         }

@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
-using YesSql;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.Controllers;
 
@@ -23,7 +21,7 @@ public sealed class ShipmentsAdminController : Controller
     private readonly IShipmentService _shipmentService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
-    private readonly ISession _session;
+    private readonly ShipmentSaver _saver;
 
     internal readonly IHtmlLocalizer H;
 
@@ -33,7 +31,7 @@ public sealed class ShipmentsAdminController : Controller
         IShipmentService shipmentService,
         IAuthorizationService authorizationService,
         INotifier notifier,
-        ISession session,
+        ShipmentSaver saver,
         IHtmlLocalizer<ShipmentsAdminController> htmlLocalizer)
     {
         _orders = orders;
@@ -41,7 +39,7 @@ public sealed class ShipmentsAdminController : Controller
         _shipmentService = shipmentService;
         _authorizationService = authorizationService;
         _notifier = notifier;
-        _session = session;
+        _saver = saver;
         H = htmlLocalizer;
     }
 
@@ -91,7 +89,11 @@ public sealed class ShipmentsAdminController : Controller
             return NotFound();
         }
 
-        var result = await _shipmentService.ShipAsync(shipment, new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note), HttpContext.RequestAborted);
+        // The page may be from before the shipment's label was bought, and its empty fields would clear the label's tracking.
+        var details = string.IsNullOrEmpty(shipment.LabelUrl)
+            ? new ShipmentDetails(model?.Carrier, model?.TrackingNumber, model?.TrackingUrl, shipment.Note)
+            : ShipmentLabels.GetShipDetails(shipment, model?.Carrier, model?.TrackingNumber, model?.TrackingUrl);
+        var result = await _shipmentService.ShipAsync(shipment, details, HttpContext.RequestAborted);
 
         await SaveAndNotifyAsync(result, H["Shipment {0} is on its way.", shipment.Number]);
 
@@ -110,10 +112,22 @@ public sealed class ShipmentsAdminController : Controller
 
     [HttpPost]
     [Admin("shipping/shipments/{shipmentId}/delete", "ShipmentsDelete")]
-    public async Task<IActionResult> Delete(string shipmentId)
-        => await ChangeAsync(shipmentId, (shipment, ct) => _shipmentService.DeleteAsync(shipment, ct), number => H["Shipment {0} was removed, and its items put back.", number]);
+    public async Task<IActionResult> Delete(string shipmentId, bool withLabel = false)
+        => await ChangeAsync(
+            shipmentId,
+            (shipment, ct) => _shipmentService.DeleteAsync(shipment, ct),
+            number => H["Shipment {0} was removed, and its items put back.", number],
 
-    private async Task<IActionResult> ChangeAsync(string shipmentId, Func<Models.Shipment, CancellationToken, Task<ShipmentResult>> change, Func<int, LocalizedHtmlString> success)
+            // The page asks before it removes a label that was paid for. One from before the label was bought didn't.
+            shipment => withLabel || string.IsNullOrEmpty(shipment.LabelUrl)
+                ? null
+                : H["Shipment {0} has a label that was paid for now, so it wasn't removed. Remove it again if you don't need the label.", shipment.Number]);
+
+    private async Task<IActionResult> ChangeAsync(
+        string shipmentId,
+        Func<Models.Shipment, CancellationToken, Task<ShipmentResult>> change,
+        Func<int, LocalizedHtmlString> success,
+        Func<Models.Shipment, LocalizedHtmlString> refuse = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, ShippingPermissions.FulfillOrders))
         {
@@ -127,6 +141,13 @@ public sealed class ShipmentsAdminController : Controller
             return NotFound();
         }
 
+        if (refuse?.Invoke(shipment) is { } refusal)
+        {
+            await _notifier.WarningAsync(refusal);
+
+            return BackToOrder(shipment.OrderId);
+        }
+
         var result = await change(shipment, HttpContext.RequestAborted);
 
         await SaveAndNotifyAsync(result, success(shipment.Number));
@@ -137,18 +158,13 @@ public sealed class ShipmentsAdminController : Controller
     private async Task<Models.Shipment> FindAsync(string shipmentId)
         => string.IsNullOrEmpty(shipmentId) ? null : await _shipments.FindByIdAsync(shipmentId, HttpContext.RequestAborted);
 
-    // Saves what was done before it is said to be done. A request that was aborted doesn't stop it: the buyer may have been
-    // emailed already.
+    // Saves what was done before it is said to be done.
     private async Task SaveAndNotifyAsync(ShipmentResult result, LocalizedHtmlString success)
     {
         switch (result.Error)
         {
             case ShipmentError.None:
-                try
-                {
-                    await _session.SaveChangesAsync(CancellationToken.None);
-                }
-                catch (ConcurrencyException)
+                if (!await _saver.TrySaveAsync(result.Shipment))
                 {
                     await _notifier.ErrorAsync(H["The shipment or its order changed at the same moment. Nothing was recorded; check the shipment and try again."]);
 

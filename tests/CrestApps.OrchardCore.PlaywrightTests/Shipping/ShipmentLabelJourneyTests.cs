@@ -48,6 +48,11 @@ public sealed class ShipmentLabelJourneyTests
         await page.GotoAsync($"Admin/shipping/shipments/{shipmentId}/label");
         await Expect(page.Page.GetByText("This shipment already has its label.")).ToBeVisibleAsync();
         await Expect(page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Compare rates" })).ToHaveCountAsync(0);
+
+        // Assert 4: staff who agree to lose the label can remove the shipment.
+        await page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Remove", Exact = true }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Remove shipment" }).ClickAsync();
+        await Expect(page.Page.GetByText("was removed, and its items put back.")).ToBeVisibleAsync();
     }
 
     [Theory]

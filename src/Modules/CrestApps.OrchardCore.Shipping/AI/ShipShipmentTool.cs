@@ -118,7 +118,7 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
             return Explain(result.Error);
         }
 
-        if (await CommitAsync(services, cancellationToken) is { } commitError)
+        if (await CommitAsync(services, result.Shipment) is { } commitError)
         {
             return commitError;
         }
