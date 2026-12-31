@@ -134,10 +134,10 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
         using var customer = await _store.CreateCustomerAsync();
         var bought = await _store.BuySiteAsync(customer);
         await SoldSiteStore.RunProvisioningAsync(_store.Host);
-        await SoldSiteStore.ForgetSiteAsync(_store.Host, bought);
+        await SoldSiteStore.ForgetSiteAsync(_store.Host, bought, attempts: 4);
         await SoldSiteStore.RemoveSetUpMarkAsync(_store.Host, bought.TenantName);
 
-        // Act 1: the next attempt.
+        // Act 1: the last attempt.
         await SoldSiteStore.RunProvisioningAsync(_store.Host);
 
         // Assert 1

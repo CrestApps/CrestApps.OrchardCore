@@ -271,10 +271,6 @@ public sealed class TenantProvisioningAdminController : Controller
         {
             await _notifier.SuccessAsync(H["The site was created."]);
         }
-        else if (status == TenantProvisioningStatus.Abandoned)
-        {
-            await _notifier.WarningAsync(H["The site was not created, and the job was abandoned. The error on the job says what to do."]);
-        }
         else
         {
             await _notifier.WarningAsync(H["The site was not created. The job is queued for another attempt."]);

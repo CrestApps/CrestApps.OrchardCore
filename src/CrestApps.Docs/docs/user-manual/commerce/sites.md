@@ -89,7 +89,7 @@ Each row also shows the **Site name** and when it was **Bought**. While a site i
 | **Being created** | Being created right now. |
 | **Created** | The site exists and the customer can sign in. |
 | **Retrying** | The last attempt failed and another is scheduled, with a longer wait after each failure. |
-| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. A job is also abandoned when the subscription the site was bought with ended before the site was built; its error then says so, and the site name is free again. A job whose site exists, but is disabled or can't be shown to be the one it created, is abandoned at once, and its error says so. See [A site that exists but isn't recorded](#a-site-that-exists-but-isnt-recorded). |
+| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. A job is also abandoned when the subscription the site was bought with ended before the site was built; its error then says so, and the site name is free again. |
 
 Each row shows the site name, its status, the **Owner**, when it was **Bought**, the number of **Attempts**, and the last error in red when there is one.
 
@@ -101,13 +101,13 @@ Each row shows the site name, its status, the **Owner**, when it was **Bought**,
 Use **Retry now** when a job is **Retrying** and you have fixed the cause, so you do not have to wait for the next scheduled attempt.
 
 1. Fix the cause shown in the error, for example the database for new sites.
-2. Click **Retry now** on the job. It is offered on **Waiting** and **Retrying** jobs; not on a job that is **Being created** or **Created**. An **Abandoned** job can't finish, so it is offered there only when [its site exists](#a-site-that-exists-but-isnt-recorded).
+2. Click **Retry now** on the job. It is offered on **Waiting** and **Retrying** jobs; not on a job that is **Being created** or **Created**, and not on an **Abandoned** one, which can't finish.
 3. In the confirmation, click **Retry now** to try creating the site immediately, or **Cancel**.
 
-The page then says *The site was created.*, or *The site was not created. The job is queued for another attempt.* When the job can't be tried again, it says *The site was not created, and the job was abandoned. The error on the job says what to do.* A retry starts a fresh count of attempts.
+The page then says *The site was created.* or *The site was not created. The job is queued for another attempt.* A retry starts a fresh count of attempts.
 
 :::warning[Abandoned jobs need a person]
-For safety, the administrator password the customer entered is discarded once a job is **Abandoned** after its last attempt, so the site can no longer create it and **Retry now** isn't offered. Create the site by hand, give the customer its administrator account, then close the job as described below, or refund the purchase.
+For safety, the administrator password the customer entered is discarded once a job is **Abandoned**, so the site can no longer create it and **Retry now** isn't offered. Create the site by hand, give the customer its administrator account, then close the job as described below, or refund the purchase.
 :::
 
 ### Check a job waiting for its payment
@@ -132,13 +132,13 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 
 ### A site that exists but isn't recorded
 
-The error *The site ... is set up, but nothing shows that this job finished it* means that the site is there and running, and that the customer can't see it yet. This happens to a site somebody finished by hand in its setup screen, and to a few sites sold with a preview version of 3.0.0 in which created sites weren't recorded; the others are recorded on their own after the upgrade. *The site ... was created, but it is disabled* means that the site was disabled before it was recorded. Don't create the site again.
+Some errors mean that the site is there, but the customer can't see it yet. Don't create the site again.
 
-1. Under **Tenants**, open the site and check that it is the one this customer bought: its name and address are those of the job.
-2. On **Site provisioning**, finish the job:
-   - **It is the customer's site.** Type its address in **Site URL (optional)** on the job's row and click **Mark as created**. The customer sees the site as **Ready**, and it is linked to their subscription.
-   - **It is the customer's site, but disabled.** Enable it under **Tenants** if it should run, then click **Retry now**.
-   - **It is another site**, such as one somebody tried the setup screen with. Remove it under **Tenants**, then click **Retry now**: the customer's site is created.
+| Error | What to do |
+| --- | --- |
+| *The site ... is set up, but nothing shows that this job finished it.* Somebody may have finished it by hand in its setup screen. | Under **Tenants**, check whether it is the site this customer bought. If it is, wait until the job is **Abandoned** (within three hours; **Retry now** starts the count again), then type the site's address on its row and click **Mark as created**. If it isn't, remove it under **Tenants** and click **Retry now**. |
+| *The site ... was created, but it is disabled.* | Enable it under **Tenants** if it is meant to run. The next attempt records it. |
+| *The site was created, but it could not be recorded with its subscription.* | Nothing, unless it stays: it is tried again on its own. Your administrator finds the cause in the log. |
 
 ## When the subscription ends
 

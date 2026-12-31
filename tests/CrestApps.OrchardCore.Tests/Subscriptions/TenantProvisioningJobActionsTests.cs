@@ -56,7 +56,6 @@ public sealed class TenantProvisioningJobActionsTests
             NextAttemptUtc = _now.AddHours(3),
             LastError = "The database was busy.",
             SiteUrl = "https://old.example.com",
-            ProtectedAdminPassword = "protected",
         };
 
         // Act
@@ -69,7 +68,6 @@ public sealed class TenantProvisioningJobActionsTests
         Assert.Null(job.NextAttemptUtc);
         Assert.Null(job.LastError);
         Assert.Equal("https://contoso.example.com", job.SiteUrl);
-        Assert.Null(job.ProtectedAdminPassword);
         Assert.Equal(7, job.AttemptCount);
     }
 

@@ -78,7 +78,7 @@ public sealed class SoldSiteJourneyTests
         var job = await BuyAsync(customer);
 
         await SoldSiteStore.RunProvisioningAsync(_site.Host);
-        await SoldSiteStore.ForgetSiteAsync(_site.Host, job);
+        await SoldSiteStore.ForgetSiteAsync(_site.Host, job, attempts: 4);
         await SoldSiteStore.RemoveSetUpMarkAsync(_site.Host, job.TenantName);
         await SoldSiteStore.RunProvisioningAsync(_site.Host);
 

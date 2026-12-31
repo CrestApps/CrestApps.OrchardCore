@@ -79,9 +79,6 @@ public static class TenantProvisioningJobActions
         job.NextAttemptUtc = null;
         job.LastError = null;
 
-        // Kept only while the job could still be retried.
-        job.ProtectedAdminPassword = null;
-
         if (!string.IsNullOrWhiteSpace(siteUrl))
         {
             job.SiteUrl = siteUrl.Trim();

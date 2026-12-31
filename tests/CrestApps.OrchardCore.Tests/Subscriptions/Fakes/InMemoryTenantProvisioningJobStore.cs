@@ -91,5 +91,5 @@ internal sealed class InMemoryTenantProvisioningJobStore : ITenantProvisioningJo
         => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>([.. _jobs.Values.Where(job => job.OwnerId == ownerId)]);
 
     public Task<IReadOnlyList<TenantProvisioningJob>> GetOpenAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>([.. _jobs.Values.Where(job => !job.IsTerminal || (job.Status == TenantProvisioningStatus.Abandoned && !string.IsNullOrEmpty(job.ProtectedAdminPassword))).OrderBy(job => job.CreatedUtc)]);
+        => Task.FromResult<IReadOnlyList<TenantProvisioningJob>>([.. _jobs.Values.Where(job => !job.IsTerminal).OrderBy(job => job.CreatedUtc)]);
 }

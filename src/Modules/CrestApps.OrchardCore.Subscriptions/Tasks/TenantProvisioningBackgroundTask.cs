@@ -33,10 +33,12 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
     // One site at a time per sweep. Setup is heavy, and a burst of purchases must not saturate the host.
     private const int MaxJobsPerRun = 3;
 
+    // How often the abandoned jobs are looked through for sites that exist.
+    private static readonly TimeSpan _unrecordedSitesInterval = TimeSpan.FromHours(1);
+
     private readonly ILogger _logger;
 
-    // The abandoned jobs are looked through once after the site starts, not on every run.
-    private bool _lookedForUnrecordedSites;
+    private DateTime _nextLookForUnrecordedSitesUtc;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantProvisioningBackgroundTask"/> class.
@@ -51,11 +53,11 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
 
     private async Task ProvisionDueAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
-        await QueueUnrecordedSitesAsync(cancellationToken);
-
         var jobStore = serviceProvider.GetRequiredService<ITenantProvisioningJobStore>();
         var provisioningService = serviceProvider.GetRequiredService<ITenantProvisioningService>();
         var clock = serviceProvider.GetRequiredService<IClock>();
+
+        await QueueUnrecordedSitesAsync(clock.UtcNow, cancellationToken);
 
         var due = await jobStore.GetDueAsync(clock.UtcNow, cancellationToken);
 
@@ -99,11 +101,12 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
             }
         }
     }
+
     // An abandoned job whose site exists is queued, so this run records it. It works in a scope of its own: a failure is
     // tried again on the next run and never stops the sites that are waiting.
-    private async Task QueueUnrecordedSitesAsync(CancellationToken cancellationToken)
+    private async Task QueueUnrecordedSitesAsync(DateTime utcNow, CancellationToken cancellationToken)
     {
-        if (_lookedForUnrecordedSites)
+        if (utcNow < _nextLookForUnrecordedSitesUtc)
         {
             return;
         }
@@ -116,7 +119,7 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
                 scope.ServiceProvider.GetRequiredService<TenantProvisioningFollowUp>(),
                 cancellationToken));
 
-            _lookedForUnrecordedSites = true;
+            _nextLookForUnrecordedSitesUtc = utcNow + _unrecordedSitesInterval;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

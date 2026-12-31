@@ -90,8 +90,9 @@ internal static class SoldSiteStore
     /// </summary>
     /// <param name="host">The host.</param>
     /// <param name="bought">The job, as it was before it ran.</param>
+    /// <param name="attempts">How many attempts the job had.</param>
     /// <param name="keepEntitlement">Whether the subscription keeps naming the site, as the defect of issue 1808 left it.</param>
-    public static Task ForgetSiteAsync(OrchardTestHost host, TenantProvisioningJob bought, bool keepEntitlement = false)
+    public static Task ForgetSiteAsync(OrchardTestHost host, TenantProvisioningJob bought, int attempts = 1, bool keepEntitlement = false)
         => host.InTenantAsync(ShellSettings.DefaultShellName, async services =>
         {
             var cancellationToken = TestContext.Current.CancellationToken;
@@ -99,6 +100,7 @@ internal static class SoldSiteStore
             var job = await jobs.FindByIdAsync(bought.ItemId, cancellationToken);
 
             job.Status = TenantProvisioningStatus.Running;
+            job.AttemptCount = attempts;
             job.CompletedUtc = null;
             job.SiteUrl = null;
             job.NextAttemptUtc = null;

@@ -493,14 +493,14 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     /// <summary>
     /// A person disabled the site, such as one whose job said that its name is in use, or billing did just before the process
     /// stopped. Nothing tells which: billing's mark stays when a person switches the site on and off again. Showing the
-    /// customer a site that doesn't answer helps nobody, so staff decide; a job that was given up is not queued only to be
-    /// given up again.
+    /// customer a site that doesn't answer helps nobody, so the job waits for staff, who enable the site; one that was given
+    /// up is not queued before that.
     /// </summary>
     [Theory]
     [InlineData(TenantProvisioningStatus.Failed, null)]
     [InlineData(TenantProvisioningStatus.Failed, "true")]
     [InlineData(TenantProvisioningStatus.Abandoned, null)]
-    public async Task ASiteThatWasDisabled_GoesToStaff(TenantProvisioningStatus status, string billingMark)
+    public async Task ASiteThatWasDisabled_IsRecordedOnceItIsEnabled(TenantProvisioningStatus status, string billingMark)
     {
         // Arrange
         await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant =>
@@ -518,20 +518,30 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         var job = await LoadJobAsync();
 
         Assert.Equal(0, queued);
-        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+        Assert.Equal(status, job.Status);
         Assert.Contains(status == TenantProvisioningStatus.Abandoned ? "already in use" : "it is disabled", job.LastError);
         Assert.Empty((await LoadSubscriptionAsync()).Entitlements);
+
+        // Act: staff enable it.
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
+        await _shellHost.UpdateShellSettingsAsync(site.AsRunning());
+        await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        await AssertLinkedAsync();
     }
 
     /// <summary>
     /// Billing suspends a site while its job is being recorded, and that is not saved. Saved again, the job names the version
-    /// billing left the site in, without which billing never switches it on again.
+    /// billing left the site in now, whatever an earlier attempt kept: without it billing never switches the site on again.
     /// </summary>
     [Fact]
     public async Task ASiteBillingSuspendsWhileItIsRecorded_KeepsItsVersion_WhenTheOutcomeIsSavedAgain()
     {
         // Arrange
-        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        await SeedAsync("buyer-1", job => job.SuspendedTenantVersionId = "version-of-an-earlier-attempt", subscription => subscription.Status = SubscriptionStatus.Paused);
         _lifecycle.OnChanged = () => _lifecycle.Contexts.Count == 1 ? SuspendWithoutSavingAsync() : Task.CompletedTask;
 
         // Act
@@ -620,8 +630,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// When that never works, the job is staff's after five tries: they are told, it says that the site exists, and they can
-    /// retry it or mark it as created.
+    /// When that never works the job is abandoned after five tries, and staff are told. They can mark it as created, and the
+    /// hourly look for such sites queues it again.
     /// </summary>
     [Fact]
     public async Task ProvisionAsync_WhenTheSiteCanNeverBeLinked_LeavesTheJobToStaff()
@@ -642,11 +652,20 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
         Assert.StartsWith("The site was created", job.LastError);
-        Assert.Contains("'Mark as created'", job.LastError);
-        Assert.True(TenantProvisioningJobActions.CanRetry(job));
+        Assert.Null(job.ProtectedAdminPassword);
         Assert.True(TenantProvisioningJobActions.CanMarkCreated(job));
         Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+
+        // Act: the database works again.
+        _lifecycle.OnChanged = null;
+        var queued = await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(1, queued);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
+        await AssertLinkedAsync();
     }
 
     /// <summary>
@@ -675,41 +694,6 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(told + 1, _lifecycle.Contexts.Count);
         Assert.Equal(statusByThen, _lifecycle.Contexts[^1].Subscription.Status);
         await AssertLinkedAsync();
-    }
-
-    /// <summary>
-    /// The password is only kept for staff while they could still retry the job, which nothing is built for once its
-    /// subscription ended.
-    /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AJobLeftToStaff_KeepsThePasswordOnlyUntilItsSubscriptionEnds(bool endedBefore)
-    {
-        // Arrange
-        await AddTenantAsync(savedBy: JobId, setUpBy: null);
-        await SeedStuckAsync(TenantProvisioningStatus.Failed, endedBefore ? SubscriptionStatus.Expired : SubscriptionStatus.Active);
-        await ProvisionAsync();
-        var left = await LoadJobAsync();
-
-        // Act
-        await using (var session = _store.CreateSession())
-        {
-            var subscriptions = new SubscriptionManager(CreateSubscriptionStore(session), [], NullLogger<CatalogManager<Subscription>>.Instance);
-            var subscription = await subscriptions.FindByIdAsync("sub-1", TestContext.Current.CancellationToken);
-
-            subscription.Status = SubscriptionStatus.Expired;
-            await new TenantProvisioningPaymentRelease(CreateJobStore(session), [], subscriptions, [], null, CreateClock()).AbandonEndedAsync(subscription, TestContext.Current.CancellationToken);
-            await session.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        // Assert
-        var ended = await LoadJobAsync();
-
-        Assert.Equal(TenantProvisioningStatus.Abandoned, left.Status);
-        Assert.Equal(endedBefore, left.ProtectedAdminPassword is null);
-        Assert.Null(ended.ProtectedAdminPassword);
-        Assert.Equal((left.Status, left.LastError), (ended.Status, ended.LastError));
     }
 
     /// <summary>
@@ -805,8 +789,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A site with nothing to tell whether the job or a person finished it, and no retry changes that. It isn't adopted: the
-    /// job goes to staff at once and says what to do, and marking it as created links the site to its subscription.
+    /// A site with nothing to tell whether the job or a person finished it isn't adopted: the job says what to do and is
+    /// abandoned after its last attempt, and marking it as created links the site to its subscription.
     /// </summary>
     [Theory]
     [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active, "sold-site")]
@@ -819,8 +803,12 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await AddTenantAsync(savedBy: JobId, setUpBy: null);
         await SeedStuckAsync(status, subscriptionStatus, featureProfile: featureProfile);
 
-        // Act
-        await ProvisionAsync();
+        // Act: the attempts that are left.
+        for (var attempt = 2; attempt <= 5; attempt++)
+        {
+            Assert.Empty(_raised);
+            await ProvisionAsync();
+        }
 
         var abandoned = await LoadJobAsync();
         var link = await MarkAsCreatedAsync();
@@ -828,7 +816,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         // Assert
         Assert.Equal(TenantProvisioningStatus.Abandoned, abandoned.Status);
         Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
-        Assert.Equal(2, abandoned.AttemptCount);
+        Assert.Null(abandoned.ProtectedAdminPassword);
         Assert.Contains("'Mark as created'", abandoned.LastError);
         Assert.Equal(HandMadeSiteLink.Linked, link);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
