@@ -1,7 +1,9 @@
 using System.Text;
 using System.Text.Encodings.Web;
+using CrestApps.Core;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -48,6 +50,7 @@ public sealed class B2BApprovalService
     private readonly IShopperCurrency _shopperCurrency;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
+    private readonly ILiveCheckoutLookup _checkouts;
 
     internal readonly IStringLocalizer S;
 
@@ -60,7 +63,8 @@ public sealed class B2BApprovalService
         IStringLocalizer<B2BApprovalService> stringLocalizer,
         IShopperCurrency shopperCurrency,
         IHttpContextAccessor httpContextAccessor,
-        LinkGenerator linkGenerator)
+        LinkGenerator linkGenerator,
+        ILiveCheckoutLookup checkouts)
     {
         _orders = orders;
         _orderService = orderService;
@@ -70,6 +74,7 @@ public sealed class B2BApprovalService
         _shopperCurrency = shopperCurrency;
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
+        _checkouts = checkouts;
         S = stringLocalizer;
     }
 
@@ -118,9 +123,10 @@ public sealed class B2BApprovalService
     /// <summary>
     /// Returns what the account's orders this calendar month (in UTC) spent or committed, in the store's currency: orders
     /// paid this month, orders asked to be approved this month and waiting or approved but not paid, and orders whose
-    /// payment began this month (their budget hold). An order counts in the month it was paid, asked for or held, not the
-    /// month it was made, so a checkout opened on a month's last day and paid after midnight counts in the new month. An
-    /// open checkout that committed nothing doesn't count; the abandoned order sweep cancels it.
+    /// payment began this month (their budget hold) in a checkout that hasn't ended. An order counts in the month it was
+    /// paid, asked for or held, not the month it was made, so a checkout opened on a month's last day and paid after
+    /// midnight counts in the new month. An open checkout that committed nothing doesn't count; the abandoned order sweep
+    /// cancels it.
     /// </summary>
     public async Task<decimal> GetSpentThisMonthAsync(B2BAccount account, string storeCurrency, string excludeOrderId = null, CancellationToken cancellationToken = default)
     {
@@ -128,12 +134,15 @@ public sealed class B2BApprovalService
 
         var now = _clock.UtcNow;
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // Every order counts, so each list is read in one query: an order that is paid or canceled between two pages would
+        // move another one off both.
         var (_, paid) = await _orders.PageAsync(new OrderQuery
         {
             AccountId = account.AccountId,
             Statuses = [OrderStatus.Paid],
             PaidOnOrAfter = monthStart,
-        }, 0, 1000, cancellationToken);
+        }, 0, int.MaxValue, cancellationToken);
 
         // An unpaid order may have been made in any month; when it was asked for or held decides, so only those asked for
         // or held this month are read.
@@ -142,13 +151,16 @@ public sealed class B2BApprovalService
             AccountId = account.AccountId,
             Statuses = _unpaidStatuses,
             BudgetCommittedOnOrAfter = monthStart,
-        }, 0, 1000, cancellationToken);
+        }, 0, int.MaxValue, cancellationToken);
 
+        // A hold is let go as its checkout ends, but something else that saves the order at that moment can win, and an order
+        // sent to pay has no sweep to finish it, so a hold also stops counting once its checkout ended.
+        var endedCheckouts = await _checkouts.ListEndedSessionIdsAsync(unpaid.Where(order => order.BudgetHold is not null).Select(GetPayingSessionId), cancellationToken);
         var spent = 0m;
 
         foreach (var order in paid.Concat(unpaid).Where(order => order.ItemId != excludeOrderId))
         {
-            if (GetCommitted(order, monthStart) is { } committed)
+            if (GetCommitted(order, monthStart, endedCheckouts) is { } committed)
             {
                 spent += await ToStoreCurrencyAsync(committed.Amount, committed.Currency, storeCurrency, cancellationToken);
             }
@@ -158,8 +170,9 @@ public sealed class B2BApprovalService
     }
 
     /// <summary>
-    /// Holds the order's total against its account's budget as its payment begins, until it's paid or canceled. The
-    /// caller holds the account's budget lock and commits before letting it go.
+    /// Holds the order's total against its account's budget as its payment begins, until it's paid or its checkout ends
+    /// unpaid (<see cref="ReleaseBudgetAsync"/>). The caller holds the account's budget lock and commits before letting it
+    /// go.
     /// </summary>
     public async Task HoldBudgetAsync(Order order, decimal total, string currency, CancellationToken cancellationToken = default)
     {
@@ -175,10 +188,39 @@ public sealed class B2BApprovalService
         await _orders.UpdateAsync(order, cancellationToken);
     }
 
+    /// <summary>
+    /// Lets go of what an order holds against its account's budget once the checkout that was paying it ended unpaid: it
+    /// failed, was canceled or expired. The hold stays while another checkout of the order is paying it, such as one
+    /// opened from the same pay link on another page, whose payment may still take the money.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    /// <param name="checkoutSessionId">The checkout that ended.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task ReleaseBudgetAsync(Order order, string checkoutSessionId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (order.BudgetHold is null)
+        {
+            return;
+        }
+
+        var payingSessionId = GetPayingSessionId(order);
+
+        if (!string.IsNullOrEmpty(payingSessionId) && !string.Equals(payingSessionId, checkoutSessionId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        order.BudgetHold = null;
+
+        await _orders.UpdateAsync(order, cancellationToken);
+    }
+
     // What an order takes from the month's budget: a paid order (read by when it was paid) its total; an unpaid one asked
     // for or held this month what an admin is asked to approve (or approved) or what its payment holds; an open checkout,
     // or an unpaid order asked for and held only in an earlier month, nothing.
-    private static (decimal Amount, string Currency)? GetCommitted(Order order, DateTime monthStart)
+    private static (decimal Amount, string Currency)? GetCommitted(Order order, DateTime monthStart, IReadOnlyCollection<string> endedCheckouts)
     {
         if (order.Status == OrderStatus.Paid)
         {
@@ -190,7 +232,8 @@ public sealed class B2BApprovalService
             return null;
         }
 
-        var heldThisMonth = order.BudgetHold is { } held && Since(held.HeldUtc, order) >= monthStart;
+        var heldThisMonth = order.BudgetHold is { } held && Since(held.HeldUtc, order) >= monthStart &&
+            !endedCheckouts.Contains(GetPayingSessionId(order));
 
         // What an admin is asked to approve, or approved, covers what its payment can hold.
         if (order.Approval is { Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved } approval)
@@ -204,6 +247,11 @@ public sealed class B2BApprovalService
             ? (order.BudgetHold.Amount, order.BudgetHold.Currency ?? order.Currency)
             : null;
     }
+
+    // The checkout an order's hold belongs to: the one whose payment began last, or, for an order that doesn't keep it, the
+    // one it is on.
+    private static string GetPayingSessionId(Order order)
+        => order.TryGet<CheckoutPaymentHold>(out var paying) ? paying.SessionId : order.CheckoutSessionId;
 
     // A time an order kept, or when it was made for one that didn't keep it.
     private static DateTime Since(DateTime utc, Order order)

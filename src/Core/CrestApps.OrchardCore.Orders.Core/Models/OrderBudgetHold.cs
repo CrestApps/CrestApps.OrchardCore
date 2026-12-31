@@ -2,7 +2,8 @@ namespace CrestApps.OrchardCore.Orders.Core.Models;
 
 /// <summary>
 /// What a business account's order holds of the account's monthly budget from the moment its payment began: the order
-/// counts against the budget at this amount until it's paid, when its total counts instead, or canceled.
+/// counts against the budget at this amount until it's paid, when its total counts instead, it's canceled, or the
+/// checkout that was paying it ends unpaid.
 /// </summary>
 public sealed class OrderBudgetHold
 {

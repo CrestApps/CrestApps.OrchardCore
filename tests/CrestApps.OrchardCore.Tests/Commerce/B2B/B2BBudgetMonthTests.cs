@@ -1,7 +1,16 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Accounts.B2B.Controllers;
+using CrestApps.OrchardCore.Accounts.B2B.Handlers;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
+using CrestApps.OrchardCore.Carts.Core.Services;
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core;
+using CrestApps.OrchardCore.Orders.Core.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -13,6 +22,7 @@ using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Modules;
@@ -38,6 +48,7 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
     private static readonly DateTime _afterMidnight = new(2026, 11, 1, 0, 10, 0, DateTimeKind.Utc);
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-b2b-budget-{Guid.NewGuid():N}.db");
+    private readonly List<string> _endedCheckouts = [];
     private IStore _store;
 
     public async ValueTask InitializeAsync()
@@ -227,6 +238,242 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
         Assert.Equal(40m, spent);
     }
 
+    /// <summary>
+    /// Issue 1798: an order the store sent to pay, or that was sent for approval, goes back to unpaid when its checkout
+    /// ends, and the hold its payment made kept counting against the budget for the rest of the month.
+    /// </summary>
+    [Theory]
+    [InlineData("failed")]
+    [InlineData("canceled")]
+    [InlineData("expired")]
+    public async Task AnOrderSentToPay_WhoseCheckoutEndsUnpaid_NoLongerCounts(string end)
+    {
+        // Arrange
+        await AddAsync(HeldOrder("sent-to-pay", checkoutSessionId: "session-1", payingSessionId: "session-1"));
+        Assert.Equal(30m, await GetSpentThisMonthAsync());
+
+        // Act
+        await EndCheckoutAsync("session-1", "sent-to-pay", end);
+
+        // Assert: it can still be paid, and holds nothing until it is.
+        await using var session = _store.CreateSession();
+        var order = await new OrderStore(session).FindByIdAsync("sent-to-pay", TestContext.Current.CancellationToken);
+
+        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Null(order.BudgetHold);
+        Assert.Equal(0m, await GetSpentThisMonthAsync());
+    }
+
+    /// <summary>
+    /// The hold belongs to the checkout whose payment began last. A second page of the same order that expires, whether
+    /// it was opened before or after that payment began, doesn't let go of money that may still be taken.
+    /// </summary>
+    [Theory]
+    [InlineData("session-1")]
+    [InlineData("session-2")]
+    public async Task ACheckoutThatExpires_WhileAnotherOneOfItsOrderIsPaying_LeavesTheHold(string orderSessionId)
+    {
+        // Arrange
+        await AddAsync(HeldOrder("two-pages", orderSessionId, payingSessionId: "session-1"));
+
+        // Act
+        await EndCheckoutAsync("session-2", "two-pages", "expired");
+
+        // Assert
+        Assert.Equal(30m, await GetSpentThisMonthAsync());
+    }
+
+    /// <summary>
+    /// Letting go of a hold is one write as the checkout ends. When something else saves the order at that moment and wins,
+    /// the hold is left on it, and no sweep comes back to an order sent to pay.
+    /// </summary>
+    [Theory]
+    [InlineData("session-1", 0)]
+    [InlineData("session-2", 30)]
+    public async Task AHoldLeftOnAnOrder_StopsCountingOnceItsCheckoutEnded(string endedSessionId, int expected)
+    {
+        // Arrange
+        _endedCheckouts.Add(endedSessionId);
+        await AddAsync(HeldOrder("left", checkoutSessionId: "session-1", payingSessionId: "session-1"));
+
+        // Act
+        var spent = await GetSpentThisMonthAsync();
+
+        // Assert
+        Assert.Equal(expected, spent);
+    }
+
+    /// <summary>
+    /// An approval asked for this month covers what its order's payment held, so the order still counts after a payment of it
+    /// ended.
+    /// </summary>
+    [Fact]
+    public async Task AnApprovedOrder_CountsAfterItsPaymentEnded_WhenItWasAskedForThisMonth()
+    {
+        // Arrange
+        var approved = HeldOrder("approved", checkoutSessionId: "session-1", payingSessionId: "session-1");
+        approved.Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, Amount = 30m, Currency = "USD", RequestedUtc = _afterMidnight };
+        var askedLastMonth = HeldOrder("asked-last-month", checkoutSessionId: "session-1", payingSessionId: "session-1");
+        askedLastMonth.Approval = new OrderApproval { Status = OrderApprovalStatus.Approved, Amount = 50m, Currency = "USD", RequestedUtc = _lastDayOfOctober };
+
+        await AddAsync(approved);
+        await AddAsync(askedLastMonth);
+        Assert.Equal(80m, await GetSpentThisMonthAsync());
+
+        // Act
+        await EndCheckoutAsync("session-1", "approved", "expired");
+        await EndCheckoutAsync("session-1", "asked-last-month", "expired");
+
+        // Assert
+        Assert.Equal(30m, await GetSpentThisMonthAsync());
+    }
+
+    /// <summary>
+    /// An order held before orders kept which checkout is paying them is let go by the checkout it is on.
+    /// </summary>
+    [Theory]
+    [InlineData("session-1", 0)]
+    [InlineData("session-2", 30)]
+    public async Task AHoldThatDoesntSayWhichCheckoutMadeIt_IsLetGoByTheOrdersOwnCheckout(string orderSessionId, int expected)
+    {
+        // Arrange
+        await AddAsync(HeldOrder("older", orderSessionId, payingSessionId: null));
+
+        // Act
+        await EndCheckoutAsync("session-1", "older", "expired");
+
+        // Assert
+        Assert.Equal(expected, await GetSpentThisMonthAsync());
+    }
+
+    /// <summary>
+    /// Issue 1798: the paid orders were read 1,000 at most, so an account with more of them in a month spent past its
+    /// budget unseen.
+    /// </summary>
+    [Fact]
+    public async Task MoreThanAThousandPaidOrders_AllCount()
+    {
+        // Arrange
+        await AddManyAsync(1001, i => new Order { ItemId = $"paid-{i}", Status = OrderStatus.Paid, Subtotal = 1m, Total = 1m, CreatedUtc = _now, PaidUtc = _now });
+
+        // Act
+        var spent = await GetSpentThisMonthAsync();
+
+        // Assert
+        Assert.Equal(1001m, spent);
+    }
+
+    /// <summary>
+    /// Issue 1798: unpaid orders asked for or held this month were read 1,000 at most too.
+    /// </summary>
+    [Fact]
+    public async Task MoreThanAThousandHeldOrders_AllCount()
+    {
+        // Arrange
+        await AddManyAsync(1001, i => new Order
+        {
+            ItemId = $"held-{i}",
+            Status = OrderStatus.AwaitingPayment,
+            Subtotal = 1m,
+            CreatedUtc = _now,
+            BudgetHold = new OrderBudgetHold { Amount = 1m, Currency = "USD", HeldUtc = _now },
+        });
+
+        // Act
+        var spent = await GetSpentThisMonthAsync();
+
+        // Assert
+        Assert.Equal(1001m, spent);
+    }
+
+    /// <summary>
+    /// The approvals an account's admin sees were looked for in the account's 200 newest unpaid orders, so an order waiting
+    /// behind newer open checkouts was never shown.
+    /// </summary>
+    [Fact]
+    public async Task AnApprovalBehindManyNewerUnpaidOrders_IsStillListed()
+    {
+        // Arrange
+        await AddAsync(new Order
+        {
+            ItemId = "waiting",
+            Status = OrderStatus.Draft,
+            Subtotal = 40m,
+            CreatedUtc = _now.AddDays(-2),
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending, Amount = 40m, Currency = "USD", RequestedUtc = _now.AddDays(-2) },
+        });
+        await AddManyAsync(1001, i => new Order { ItemId = $"open-{i}", Status = OrderStatus.Draft, Subtotal = 5m, CreatedUtc = _now.AddMinutes(-i) });
+
+        // Act
+        await using var session = _store.CreateSession();
+        var approvals = await BusinessAccountController.ListApprovalsAsync(new OrderStore(session), AccountId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("waiting", Assert.Single(approvals).ItemId);
+    }
+
+    // An order the store sent to pay, with a payment begun after midnight in the checkout that is paying it.
+    private static Order HeldOrder(string id, string checkoutSessionId, string payingSessionId)
+    {
+        var order = new Order
+        {
+            ItemId = id,
+            OrderNumber = id,
+            Status = OrderStatus.AwaitingPayment,
+            CheckoutSessionId = checkoutSessionId,
+            Subtotal = 30m,
+            CreatedUtc = _afterMidnight,
+            Invoice = new OrderInvoice { CreatedBy = "Store", SentUtc = _afterMidnight },
+            BudgetHold = new OrderBudgetHold { Amount = 30m, Currency = "USD", HeldUtc = _afterMidnight },
+        };
+
+        if (payingSessionId is not null)
+        {
+            order.Put(new CheckoutPaymentHold { SessionId = payingSessionId, HeldUtc = _afterMidnight });
+        }
+
+        return order;
+    }
+
+    // Ends an order's checkout as the engine does: every handler hears of it, in the order their features register them,
+    // and what they changed is committed once.
+    private async Task EndCheckoutAsync(string sessionId, string orderId, string end)
+    {
+        await using var session = _store.CreateSession();
+        await using var services = CreateServices(session);
+
+        var flow = new CheckoutFlow(new CheckoutSession { SessionId = sessionId, ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = orderId });
+
+        foreach (var handler in services.GetServices<ICheckoutHandler>())
+        {
+            await (end switch
+            {
+                "failed" => handler.FailedAsync(new CheckoutFlowFailedContext(flow)),
+                "canceled" => handler.CanceledAsync(new CheckoutFlowCanceledContext(flow, "The buyer left.")),
+                _ => handler.ExpiredAsync(new CheckoutFlowExpiredContext(flow)),
+            });
+        }
+
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task AddManyAsync(int count, Func<int, Order> create)
+    {
+        await using var session = _store.CreateSession();
+        var orders = new OrderStore(session);
+
+        for (var i = 0; i < count; i++)
+        {
+            var order = create(i);
+
+            order.AccountId = AccountId;
+            order.Currency = "USD";
+            await orders.CreateAsync(order, TestContext.Current.CancellationToken);
+        }
+
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
     private async Task AddAsync(Order order)
     {
         order.AccountId = AccountId;
@@ -241,23 +488,41 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
     private async Task<decimal> GetSpentThisMonthAsync()
     {
         await using var session = _store.CreateSession();
+        await using var services = CreateServices(session);
 
+        return await services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(TestB2BAccounts.Create(id: AccountId), "USD", cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    // The B2B services over the real order store, and the checkout handlers of the Orders and Accounts B2B features.
+    private ServiceProvider CreateServices(global::YesSql.ISession session)
+    {
+        var checkouts = new Mock<ILiveCheckoutLookup>();
+        checkouts.Setup(lookup => lookup.ListEndedSessionIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IEnumerable<string> ids, CancellationToken _) => [.. ids.Intersect(_endedCheckouts)]);
         var site = new Mock<ISite>();
         site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = "USD" });
         var siteService = new Mock<ISiteService>();
         siteService.Setup(value => value.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
-        var approvals = new B2BApprovalService(
-            new OrderStore(session),
-            Mock.Of<IOrderService>(),
-            siteService.Object,
-            CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()),
-            Mock.Of<IClock>(clock => clock.UtcNow == _now),
-            new PassThroughStringLocalizer<B2BApprovalService>(),
-            Mock.Of<IShopperCurrency>(),
-            Mock.Of<IHttpContextAccessor>(),
-            Mock.Of<LinkGenerator>());
-
-        return await approvals.GetSpentThisMonthAsync(TestB2BAccounts.Create(id: AccountId), "USD", cancellationToken: TestContext.Current.CancellationToken);
+        return new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IOrderStore>(new OrderStore(session))
+            .AddSingleton(Mock.Of<IOrderService>())
+            .AddSingleton(siteService.Object)
+            .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
+            .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == _now))
+            .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
+            .AddSingleton(Mock.Of<IShopperCurrency>())
+            .AddSingleton(Mock.Of<IHttpContextAccessor>())
+            .AddSingleton(Mock.Of<LinkGenerator>())
+            .AddSingleton(Mock.Of<ICartStore>())
+            .AddSingleton(checkouts.Object)
+            .AddSingleton(Mock.Of<ICheckoutPaymentProviderResolver>())
+            .AddSingleton(new B2BAccountService(Mock.Of<IB2BAccountStore>(), new HttpContextAccessor()))
+            .AddSingleton<B2BCheckoutStepService>()
+            .AddSingleton<B2BApprovalService>()
+            .AddSingleton<ICheckoutHandler, OrderCheckoutHandler>()
+            .AddSingleton<ICheckoutHandler, B2BCheckoutHandler>()
+            .BuildServiceProvider();
     }
 }

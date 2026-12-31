@@ -8,8 +8,8 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Accounts.B2B.Handlers;
 
 /// <summary>
-/// Adds the Business account step to an account buyer's checkout, before payment, and puts its purchase order number on the order
-/// as it completes.
+/// Adds the Business account step to an account buyer's checkout, before payment, puts its purchase order number on the order
+/// as it completes, and lets go of what the order holds of the account's budget when it ends unpaid.
 /// </summary>
 public sealed class B2BCheckoutHandler : CheckoutHandlerBase
 {
@@ -18,13 +18,26 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
 
     private readonly B2BCheckoutStepService _step;
     private readonly IOrderStore _orders;
+    private readonly B2BApprovalService _approvals;
 
     internal readonly IStringLocalizer S;
 
-    public B2BCheckoutHandler(B2BCheckoutStepService step, IOrderStore orders, IStringLocalizer<B2BCheckoutHandler> stringLocalizer)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="B2BCheckoutHandler"/> class.
+    /// </summary>
+    /// <param name="step">The Business account step.</param>
+    /// <param name="orders">The order store.</param>
+    /// <param name="approvals">The approvals and budgets of business accounts.</param>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public B2BCheckoutHandler(
+        B2BCheckoutStepService step,
+        IOrderStore orders,
+        B2BApprovalService approvals,
+        IStringLocalizer<B2BCheckoutHandler> stringLocalizer)
     {
         _step = step;
         _orders = orders;
+        _approvals = approvals;
         S = stringLocalizer;
     }
 
@@ -82,5 +95,43 @@ public sealed class B2BCheckoutHandler : CheckoutHandlerBase
 
         order.PurchaseOrderNumber = number;
         await _orders.UpdateAsync(order);
+    }
+
+    /// <inheritdoc/>
+    public override Task FailedAsync(CheckoutFlowFailedContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return ReleaseBudgetAsync(context.Flow.Session as CheckoutSession);
+    }
+
+    /// <inheritdoc/>
+    public override Task CanceledAsync(CheckoutFlowCanceledContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return ReleaseBudgetAsync(context.Flow.Session as CheckoutSession);
+    }
+
+    /// <inheritdoc/>
+    public override Task ExpiredAsync(CheckoutFlowExpiredContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return ReleaseBudgetAsync(context.Flow.Session as CheckoutSession);
+    }
+
+    // An order the store sent to pay, or that was sent for approval, outlives its checkout: it goes back to unpaid and
+    // would count against the account's budget for the rest of the month.
+    private async Task ReleaseBudgetAsync(CheckoutSession session)
+    {
+        if (string.IsNullOrEmpty(session?.ReferenceId) ||
+            !string.Equals(session.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ||
+            await _orders.FindByIdAsync(session.ReferenceId) is not { } order)
+        {
+            return;
+        }
+
+        await _approvals.ReleaseBudgetAsync(order, session.SessionId);
     }
 }

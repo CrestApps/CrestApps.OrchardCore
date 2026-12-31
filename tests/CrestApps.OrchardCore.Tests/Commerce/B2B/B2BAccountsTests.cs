@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -225,7 +226,8 @@ public sealed class B2BAccountsTests
             new PassThroughStringLocalizer<B2BApprovalService>(),
             Mock.Of<IShopperCurrency>(),
             Mock.Of<IHttpContextAccessor>(),
-            Mock.Of<LinkGenerator>());
+            Mock.Of<LinkGenerator>(),
+            Mock.Of<ILiveCheckoutLookup>());
     }
 
     private static ISiteService SiteService()

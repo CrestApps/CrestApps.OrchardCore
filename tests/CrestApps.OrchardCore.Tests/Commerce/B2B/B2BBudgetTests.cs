@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
@@ -153,6 +154,9 @@ public sealed class B2BBudgetTests
             orders.Setup(store => store.PageAsync(It.IsAny<OrderQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
                 .Returns((OrderQuery query, int _, int _, CancellationToken _) => PageAsync(query));
 
+            var checkouts = new Mock<ILiveCheckoutLookup>();
+            checkouts.Setup(lookup => lookup.ListEndedSessionIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
             var orderService = new Mock<IOrderService>();
             var site = new Mock<ISite>();
             site.Setup(value => value.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Currency = "USD" });
@@ -161,6 +165,7 @@ public sealed class B2BBudgetTests
 
             _services = new ServiceCollection()
                 .AddSingleton(orders.Object)
+                .AddSingleton(checkouts.Object)
                 .AddSingleton(orderService.Object)
                 .AddSingleton(siteService.Object)
                 .AddSingleton<ICommerceEmailSender>(CommerceEmailSenders.Create(new ServiceCollection().BuildServiceProvider()))
