@@ -20,7 +20,11 @@
                 <div class="form-text mt-0">@(Model.IsPaidByABuyer ? T["Your account's admins are emailed. Once one approves, pay the order from your orders."] : T["The account's admins are emailed. Once one approves, open the order's pay link again."])</div>
             </div>
         }
-        <span asp-validation-for="RequestApproval" class="text-danger d-block"></span>
+        @* Once it waits, the message above says all there is, and the step's summary repeats what was sent. *@
+        @if (Model.Approval?.Status != CrestApps.OrchardCore.Orders.Core.Models.OrderApprovalStatus.Pending)
+        {
+            <span asp-validation-for="RequestApproval" class="text-danger d-block"></span>
+        }
     </div>
 }
 
@@ -32,5 +36,5 @@
     }
     <input asp-for="PurchaseOrderNumber" class="form-control" maxlength="64" autocomplete="off" aria-required="@(Model.IsRequired ? "true" : "false")" />
     <span asp-validation-for="PurchaseOrderNumber" class="text-danger"></span>
-    <span class="hint">@(Model.IsRequired ? T["Your account's reference for this order. It's printed on the invoice."] : T["Optional. Your account's reference for this order, printed on the invoice."])</span>
+    <span class="hint">@(Model.IsRequired ? T["Your account's reference for this order. It's printed on the invoice."] : Model.IsPaidByABuyer ? T["Optional. Your account's reference for this order, printed on the invoice."] : T["Optional. The account's reference for this order, printed on the invoice."])</span>
 </div>
