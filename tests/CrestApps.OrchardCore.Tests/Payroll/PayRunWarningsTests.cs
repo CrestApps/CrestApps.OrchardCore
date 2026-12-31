@@ -60,12 +60,12 @@ public sealed class PayRunWarningsTests
         var statements = new[] { "lee", "kim" }.Select(person => new PayStatement { StaffMemberId = person, Payments = [new PayStatementPayment { Method = NetPayMethod.Check, Amount = 100 }] }).ToList();
 
         // It is still said when one person is calculated again.
-        var issue = Assert.Single(PayRunPaymentIssues.Of(services, new Employer(), statements, ["lee"], new PassThroughStringLocalizer<PayRunService>()));
+        var issue = Assert.Single(PayRunPaymentIssues.Of(services, new Employer(), statements, ["lee"], new PassThroughStringLocalizer<PaycheckPaymentMethod>()));
 
         Assert.Null(issue.StaffMemberId);
         Assert.False(issue.IsBlocker);
         Assert.Contains("'Funding account'", issue.Message, StringComparison.Ordinal);
-        Assert.Empty(PayRunPaymentIssues.Of(services, new Employer { FundingBankAccountId = "bank" }, statements, null, new PassThroughStringLocalizer<PayRunService>()));
+        Assert.Empty(PayRunPaymentIssues.Of(services, new Employer { FundingBankAccountId = "bank" }, statements, null, new PassThroughStringLocalizer<PaycheckPaymentMethod>()));
     }
 
     [Fact]
