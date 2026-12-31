@@ -293,7 +293,8 @@ public sealed class McpServerStartup : StartupBase
             };
         })
         .WithHttpTransport()
-        .WithCrestAppsHandlers();
+        .WithCrestAppsHandlers()
+        .WithShellScopes();
 
         // Keep sessions for initialize-handshake clients so GET and DELETE /mcp are mapped.
         services.AddTransient<IConfigureOptions<HttpServerTransportOptions>, McpHttpTransportOptionsConfiguration>();
@@ -319,6 +320,7 @@ public sealed class McpServerStartup : StartupBase
         // The origin check refuses web pages from origins that are not allowed and hosts that are not listed, which
         // stops DNS rebinding.
         routes.MapMcp(McpProtectedResource.EndpointPath)
+            .WaitForMcpRequests()
             .RequireMcpOriginCheck()
             .RequireAuthorization(McpServerPolicyName)
             .WithRateLimitGroup(AIConstants.RateLimitGroups.McpServer);
