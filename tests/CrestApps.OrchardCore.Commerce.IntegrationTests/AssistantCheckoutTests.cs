@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Indexes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core;
@@ -44,15 +45,17 @@ public sealed class AssistantCheckoutTests
     /// <summary>
     /// The request that runs the assistant is not the shopper's browser: a text provider's webhook, a chat connection whose
     /// response has already started, or the call of an MCP client that keeps a session, which the MCP library also runs in
-    /// a service scope of its own that nothing else saves.
+    /// a service scope of its own that nothing else saves. The client may sign in with a key that acts as a role: that is
+    /// still not the shopper.
     /// </summary>
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task TheLink_FromARequestThatIsNotTheShoppersBrowser_GivesTheCheckoutToTheShopperOnce(bool responseStarted, bool inAScopeOfItsOwn)
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, true, true)]
+    public async Task TheLink_FromARequestThatIsNotTheShoppersBrowser_GivesTheCheckoutToTheShopperOnce(bool responseStarted, bool inAScopeOfItsOwn, bool withAKey)
     {
-        var (link, _) = await AskTheAssistantAsync(new Request { ResponseStarted = responseStarted, InAScopeOfItsOwn = inAScopeOfItsOwn });
+        var (link, _) = await AskTheAssistantAsync(new Request { ResponseStarted = responseStarted, InAScopeOfItsOwn = inAScopeOfItsOwn, WithAKey = withAKey });
         using var shopper = await CreateBrowserAsync();
         using var other = await CreateBrowserAsync();
 
@@ -138,6 +141,11 @@ public sealed class AssistantCheckoutTests
             httpContext.Request.Scheme = _fixture.BaseAddress.Scheme;
             httpContext.Request.Host = new HostString(_fixture.BaseAddress.Authority);
 
+            if (asked.WithAKey)
+            {
+                httpContext.User = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = AIApiKeyKind.Server, Roles = ["Staff"] }, ["Staff"]);
+            }
+
             if (asked.ResponseStarted)
             {
                 httpContext.Features.Set<IHttpResponseFeature>(new StartedResponseFeature());
@@ -194,6 +202,8 @@ public sealed class AssistantCheckoutTests
         public bool ScopeIsSavedToo { get; init; }
 
         public bool FromTheShoppersPage { get; init; }
+
+        public bool WithAKey { get; init; }
     }
 
     // As a web server's response once its first bytes are out: its headers can't be changed.

@@ -257,6 +257,24 @@ public sealed class StoreAIToolsTests
         Assert.Null(harness.CheckoutContext.UserId);
     }
 
+    /// <summary>
+    /// #1787: a key that acts as a role signs a client in, such as an MCP client, but it is nobody's account. Taken for the
+    /// buyer, it owned the checkout, and the hand-off link was refused to every shopper.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_ForAClientWithAKeyThatActsAsARole_HasNoBuyer()
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = AIApiKeyKind.Server, Roles = ["Staff"] }, ["Staff"]) };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.NotNull(harness.CheckoutContext);
+        Assert.Null(harness.CheckoutContext.UserId);
+    }
+
     [Fact]
     public async Task StartStoreCheckout_ASignedInCaller_OwnsTheCheckout()
     {

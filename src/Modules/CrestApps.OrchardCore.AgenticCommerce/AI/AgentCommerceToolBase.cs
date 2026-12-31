@@ -40,13 +40,18 @@ public abstract class AgentCommerceToolBase : AIFunction
         => AIToolCallPath.Current == AIToolCallPath.WebMcp;
 
     /// <summary>
-    /// Returns the signed-in caller's user id, or <see langword="null"/> for a visitor. The caller is the one
+    /// Returns the user id of the person who signed in, or <see langword="null"/> for a visitor. The caller is the one
     /// <see cref="AIToolCallerPrincipal"/> gives: a phone or SMS customer stays a visitor even when a staff member's request starts
-    /// the turn, so the staff member is never taken for the buyer.
+    /// the turn, so the staff member is never taken for the buyer. Neither is a key or an application, such as an MCP client
+    /// whose key acts as a role: it speaks for a shopper, and nobody can sign in as it to pay.
     /// </summary>
     /// <param name="services">The services of the tool call.</param>
     protected static string GetCallerUserId(IServiceProvider services)
-        => AIToolCallerPrincipal.GetSignedIn(services)?.FindFirstValue(ClaimTypes.NameIdentifier);
+    {
+        return AIToolCallerPrincipal.IsSignedInUser(services)
+            ? AIToolCallerPrincipal.Get(services).FindFirstValue(ClaimTypes.NameIdentifier)
+            : null;
+    }
 
     /// <summary>
     /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
