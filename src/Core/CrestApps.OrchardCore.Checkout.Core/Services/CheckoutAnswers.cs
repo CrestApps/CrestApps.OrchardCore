@@ -8,25 +8,24 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// <summary>
 /// Tells a buyer who waits for it where their checkout stands.
 /// </summary>
+/// <remarks>
+/// When something the checkout touches was changed by someone else at the same moment, such as the stock a declined checkout
+/// lets go of, <see cref="ICheckoutEngine.TryCompleteAsync"/> throws. The scope saves nothing any more after such a conflict,
+/// and doesn't say so. These are for a caller that only answers. One that goes on to change or charge something calls the
+/// engine itself and lets the conflict end its work.
+/// </remarks>
 public static class CheckoutAnswers
 {
-    // One conflict can keep the outcome from being stored, and another what follows it.
-    private const int MaxTries = 3;
-
     /// <summary>
-    /// Completes a checkout for a page or an API route that only answers how that ended. When something the checkout touches
-    /// was changed by someone else at the same moment, such as the stock a declined checkout lets go of, the engine throws.
-    /// The checkout is then asked about again, in a scope of its own, and what a failed one still holds is let go.
+    /// Completes a checkout and says how that ended. A checkout that had ended before the conflict is answered as such, and
+    /// what a failed one still holds is let go.
     /// </summary>
-    /// <remarks>
-    /// The current scope saves nothing any more after such a conflict, and doesn't say so. A caller that goes on to change
-    /// or charge something calls <see cref="ICheckoutEngine.TryCompleteAsync"/> instead and lets the conflict end its work.
-    /// </remarks>
     /// <param name="engine">The checkout engine of the current scope.</param>
     /// <param name="services">The current services.</param>
     /// <param name="sessionId">The checkout.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>Where the checkout stands.</returns>
+    /// <exception cref="ConcurrencyException">The checkout could not be completed because of a conflict, and can be again.</exception>
     public static async Task<CheckoutCompletionResult> TryCompleteForAnswerAsync(
         this ICheckoutEngine engine,
         IServiceProvider services,
@@ -36,7 +35,23 @@ public static class CheckoutAnswers
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(services);
 
-        var result = await TryCompleteAsync(engine, services, sessionId, cancellationToken);
+        CheckoutCompletionResult result;
+
+        try
+        {
+            result = await engine.TryCompleteAsync(sessionId, cancellationToken);
+        }
+        catch (ConcurrencyException exception)
+        {
+            result = await GetEndedAsync(services, sessionId);
+
+            if (result is null)
+            {
+                throw;
+            }
+
+            GetLogger(services).LogWarning(exception, "Checkout '{SessionId}' ended, but something it touches was changed at the same moment.", sessionId);
+        }
 
         if (result?.Status == CheckoutCompletionStatus.Failed)
         {
@@ -46,23 +61,37 @@ public static class CheckoutAnswers
         return result;
     }
 
-    private static async Task<CheckoutCompletionResult> TryCompleteAsync(ICheckoutEngine engine, IServiceProvider services, string sessionId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Does the same for a page or a client that asks again until the checkout has ended. After a conflict that leaves it
+    /// open the answer is <see cref="CheckoutCompletionStatus.Pending"/>, and the next request completes it.
+    /// </summary>
+    /// <param name="engine">The checkout engine of the current scope.</param>
+    /// <param name="services">The current services.</param>
+    /// <param name="sessionId">The checkout.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>Where the checkout stands.</returns>
+    public static async Task<CheckoutCompletionResult> TryCompleteForPollAsync(
+        this ICheckoutEngine engine,
+        IServiceProvider services,
+        string sessionId,
+        CancellationToken cancellationToken = default)
     {
-        for (var tries = 1; ; tries++)
+        try
         {
-            try
-            {
-                // Once the first try changed something, the rest is done even when the buyer stops waiting.
-                return tries == 1
-                    ? await engine.TryCompleteAsync(sessionId, cancellationToken)
-                    : await CheckoutScopes.RunAsync(services, own => own.GetRequiredService<ICheckoutEngine>().TryCompleteAsync(sessionId, CancellationToken.None));
-            }
-            catch (ConcurrencyException exception) when (tries < MaxTries)
-            {
-                GetLogger(services).LogWarning(exception, "Something that checkout '{SessionId}' touches was changed at the same moment, so it is asked about again.", sessionId);
-            }
+            return await engine.TryCompleteForAnswerAsync(services, sessionId, cancellationToken);
+        }
+        catch (ConcurrencyException exception)
+        {
+            GetLogger(services).LogWarning(exception, "Checkout '{SessionId}' couldn't be completed because something it touches was changed at the same moment. The next request tries again.", sessionId);
+
+            return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
         }
     }
+
+    // Read in a scope of its own, because the current one may still have what it couldn't save.
+    private static Task<CheckoutCompletionResult> GetEndedAsync(IServiceProvider services, string sessionId)
+        => CheckoutScopes.RunAsync(services, async own =>
+            DefaultCheckoutEngine.GetFinishedResult(await own.GetRequiredService<ICheckoutSessionStore>().GetAsync(sessionId, CancellationToken.None)));
 
     // Does nothing for a checkout whose failure is finished, which is nearly every one.
     private static async Task FinishFailureAsync(IServiceProvider services, string sessionId)

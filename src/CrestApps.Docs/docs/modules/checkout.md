@@ -531,7 +531,12 @@ A checkout that is no longer live still has a page rather than a `404`: a comple
 
 `TryCompleteAsync` returns immediately with one of `Completed`, `AlreadyCompleted`, `Pending`, `Blocked`, `Failed`, or `NotFound`. It never waits in a loop for a provider to make up its mind, because that would tie up a web worker per customer and still time out behind a proxy.
 
-It throws a `ConcurrencyException` when something the checkout touches was changed at the same moment, such as the stock a declined checkout lets go of. The scope saves nothing any more then, so a caller that goes on to change or charge something lets the exception end its work. A page or an API route that only tells a waiting buyer how the payment went calls `TryCompleteForAnswerAsync` (`CheckoutAnswers` in `Checkout.Core`), which asks again in a scope of its own. It also lets go of what a failed checkout still holds, such as the balance of a gift card, when that was rolled back or a handler failed. The `FailedAsync` handlers of the checkout then run once more, so write them to be repeated. A checkout that failed keeps the reason, so asking again gives the same answer.
+It throws a `ConcurrencyException` when something the checkout touches was changed at the same moment, such as the stock a declined checkout lets go of. The scope saves nothing any more then, so a caller that goes on to change or charge something lets the exception end its work. A page or an API route that only tells a waiting buyer how the payment went calls one of the two methods of `CheckoutAnswers` in `Checkout.Core`:
+
+- `TryCompleteForPollAsync`, when the page or the client asks again by itself. A checkout that ended is answered as such, with the reason when it failed. Any other conflict is answered as `Pending`, and the next request completes the checkout.
+- `TryCompleteForAnswerAsync`, when it is asked once. It does the same, but throws a conflict that leaves the checkout open.
+
+Both let go of what a failed checkout still holds, such as the balance of a gift card, when that was rolled back or a handler failed. The `FailedAsync` handlers of the checkout then run once more, so write them to be repeated. A checkout that failed keeps the reason, so asking again gives the same answer.
 
 Instead the same call is driven from three independent directions, and the session lock plus the status transition make it idempotent no matter which arrives first:
 

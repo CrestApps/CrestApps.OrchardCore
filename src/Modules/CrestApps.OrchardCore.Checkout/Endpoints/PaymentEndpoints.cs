@@ -163,7 +163,7 @@ public static class PaymentEndpoints
             return TooManyStatusChecks(httpContext, polled.RetryAfter);
         }
 
-        var result = await engine.TryCompleteForAnswerAsync(httpContext.RequestServices, sessionId, cancellationToken);
+        var result = await engine.TryCompleteForPollAsync(httpContext.RequestServices, sessionId, cancellationToken);
 
         if (result.Status == CheckoutCompletionStatus.NotFound)
         {

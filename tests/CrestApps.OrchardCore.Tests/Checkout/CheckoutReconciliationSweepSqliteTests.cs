@@ -1,8 +1,10 @@
 using System.Diagnostics.Metrics;
 using System.Reflection;
 using System.Security.Claims;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Controllers;
 using CrestApps.OrchardCore.Checkout.Core.Handlers;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Checkout.Core.Models;
@@ -28,10 +30,16 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
+using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Entities;
 using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
@@ -433,19 +441,69 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
 
         if (isPaymentOutdatedFirst)
         {
-            // Before that, the save that would have stored the decline is refused as well.
+            // Before that, the save that would have stored the decline is refused as well, so the buyer's page asks again.
             _log.OutdatedPaymentsOnce.Add("declined");
+
+            Assert.Equal("Pending", GetStatus(await AskStatusAsync("declined", "buyer-1")));
+            Assert.Equal((CheckoutSessionStatus.PaymentPending, 10m), (await GetStatusAsync("declined"), await GetHeldOnGiftCardAsync()));
         }
 
         // Act
         var answer = await AskStatusAsync("declined", "buyer-1");
 
         // Assert: the buyer is told, and can use the gift card in the next checkout.
-        Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
-        Assert.Equal("Failed", JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value)["status"].GetValue<string>());
+        Assert.Equal((StatusCodes.Status200OK, "Failed"), (answer.StatusCode, GetStatus(answer)));
         Assert.Equal(0m, await GetHeldOnGiftCardAsync());
         Assert.Equal(["declined"], await GetReceiptsAsync());
-        Assert.Empty(_log.OutdatedPaymentsOnce);
+    }
+
+    [Theory]
+    [InlineData(false, "The payment was declined.", 0)]
+    [InlineData(true, "We could not complete your purchase. Please try again, or contact us if the problem continues.", 10)]
+    public async Task ADeclinedCheckout_SubmittedWithoutTheScript_IsToldWhatIsStored(bool isPaymentOutdatedFirst, string expected, int expectedHeld)
+    {
+        // Arrange: the buyer submits the last step, and this page isn't asked again by itself.
+        await SeedDeclinedWithGiftCardAsync();
+        _log.OutdatedFailuresOnce.Add("declined");
+
+        if (isPaymentOutdatedFirst)
+        {
+            _log.OutdatedPaymentsOnce.Add("declined");
+        }
+
+        // Act
+        var told = await SubmitAsync("declined");
+
+        // Assert: "declined" once that is stored, and "try again" while the checkout can still be paid.
+        Assert.Equal([expected], told);
+        Assert.Equal(expectedHeld, await GetHeldOnGiftCardAsync());
+    }
+
+    [Fact]
+    public async Task APaidCheckout_WhoseSaveWasRefused_IsCompletedByTheNextRequestOfTheBuyersPage()
+    {
+        // Arrange: the payment is saved by someone else at the moment the bank says it cleared.
+        var bought = CreateCheckout("bought", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateAttempt("bought"));
+        bought.Session.OwnerId = "buyer-1";
+        await SeedAsync(bought);
+        _log.OutdatedPaymentsOnce.Add("bought");
+
+        // Act 1
+        var first = await AskStatusAsync("bought", "buyer-1");
+
+        // Assert 1: the page keeps waiting. What follows a completed checkout is saved with the request that completes it, so
+        // it isn't completed where only an answer is looked up.
+        Assert.Equal((StatusCodes.Status200OK, "Pending"), (first.StatusCode, GetStatus(first)));
+        Assert.Equal(CheckoutSessionStatus.PaymentPending, await GetStatusAsync("bought"));
+        Assert.Empty(_log.Told);
+
+        // Act 2
+        var second = await AskStatusAsync("bought", "buyer-1");
+
+        // Assert 2: completed once, and what follows it is stored.
+        Assert.Equal("Completed", GetStatus(second));
+        Assert.Equal(["bought"], _log.Told);
+        Assert.Equal(["bought"], await GetReceiptsAsync());
     }
 
     [Fact]
@@ -558,8 +616,54 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             TestContext.Current.CancellationToken,
         ]);
 
+        // As at the end of a request.
+        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
         return Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
     }
+
+    // Completes a checkout as submitting its last step does, and returns the errors the buyer is shown.
+    private async Task<string[]> SubmitAsync(string sessionId)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var told = new List<string>();
+        var notifier = new Mock<INotifier>();
+        notifier
+            .Setup(value => value.AddAsync(NotifyType.Error, It.IsAny<LocalizedHtmlString>()))
+            .Callback((NotifyType _, LocalizedHtmlString message) =>
+            {
+                using var text = new StringWriter();
+                message.WriteTo(text, HtmlEncoder.Default);
+                told.Add(text.ToString());
+            })
+            .Returns(ValueTask.CompletedTask);
+
+        var controller = new CheckoutController(
+            scope.ServiceProvider.GetRequiredService<ICheckoutSessionStore>(),
+            scope.ServiceProvider.GetRequiredService<ICheckoutEngine>(),
+            Mock.Of<ICheckoutPaymentReleaseService>(),
+            Mock.Of<IDisplayManager<CheckoutFlow>>(),
+            Mock.Of<IUpdateModelAccessor>(),
+            Mock.Of<IShapeFactory>(),
+            notifier.Object,
+            scope.ServiceProvider.GetRequiredService<ISiteService>(),
+            _clock,
+            NullLogger<CheckoutController>.Instance,
+            new PassThroughHtmlLocalizer<CheckoutController>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider } },
+            Url = Mock.Of<IUrlHelper>(),
+        };
+
+        var complete = typeof(CheckoutController).GetMethod("CompleteAsync", BindingFlags.NonPublic | BindingFlags.Instance);
+        Assert.IsType<RedirectToRouteResult>(await (Task<IActionResult>)complete.Invoke(controller, [sessionId]));
+        await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return [.. told];
+    }
+
+    private static string GetStatus(IStatusCodeHttpResult answer)
+        => JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value)["status"].GetValue<string>();
 
     // Reports what became of a payment as a provider's notice does, in a request of its own that is saved at its end.
     private async Task<PaymentResolutionResult> ReportAsync(
