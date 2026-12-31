@@ -105,6 +105,120 @@ public static class AttemptLimiterShopperExtensions
     }
 
     /// <summary>
+    /// Counts one attempt under a key that says who shares the network
+    /// (<see cref="ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, string, bool)"/>): under the first policy for the
+    /// shopper, and under the second for a network every visitor may share. Any other key counts under the first alone.
+    /// </summary>
+    /// <param name="limiter">The limiter.</param>
+    /// <param name="policyName">The policy of one shopper.</param>
+    /// <param name="sharedNetworkPolicyName">The policy of a network that every visitor may share.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static async Task<AttemptLimitResult> AcquireForShopperAndSharedNetworkAsync(
+        this IAttemptLimiter limiter,
+        string policyName,
+        string sharedNetworkPolicyName,
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(limiter);
+        ArgumentException.ThrowIfNullOrEmpty(key);
+
+        var shopperKey = ClientNetworkKey.GetShopper(key);
+
+        if (ClientNetworkKey.GetSharedNetwork(key) is not { } networkKey)
+        {
+            return await limiter.AcquireAsync(policyName, shopperKey, cancellationToken);
+        }
+
+        if (shopperKey is null)
+        {
+            return await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
+        }
+
+        // A shopper who used up their own limit takes nothing from the others'. Acquiring at the limit counts nothing: it
+        // records the refusal, which asking doesn't. Should their window have ended meanwhile, it counts this attempt.
+        if (!(await limiter.PeekAsync(policyName, shopperKey, cancellationToken)).Allowed)
+        {
+            var shopper = await limiter.AcquireAsync(policyName, shopperKey, cancellationToken);
+
+            return shopper.Allowed
+                ? await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken)
+                : shopper;
+        }
+
+        // The network comes first: an attempt it refuses because of the others takes nothing from the shopper's own limit,
+        // whose window would go on after the network's ended.
+        var network = await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
+
+        return network.Allowed
+            ? await limiter.AcquireAsync(policyName, shopperKey, cancellationToken)
+            : network;
+    }
+
+    /// <summary>
+    /// Says, without counting, whether the shopper a key names
+    /// (<see cref="ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, string, bool)"/>) may still try, for what counts
+    /// only when it fails, such as a wrong code: neither they nor a network every visitor may share used up their limit.
+    /// Hold <see cref="AttemptLockExtensions.TryAcquireAttemptLockAsync"/> from here until the failure is recorded with
+    /// <see cref="RecordFailureForShopperAndSharedNetworkAsync"/>, or tries sent together all go ahead.
+    /// </summary>
+    /// <param name="limiter">The limiter.</param>
+    /// <param name="policyName">The policy of one shopper.</param>
+    /// <param name="sharedNetworkPolicyName">The policy of a network that every visitor may share.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static async Task<AttemptLimitResult> PeekForShopperAndSharedNetworkAsync(
+        this IAttemptLimiter limiter,
+        string policyName,
+        string sharedNetworkPolicyName,
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(limiter);
+        ArgumentException.ThrowIfNullOrEmpty(key);
+
+        var shopper = ClientNetworkKey.GetShopper(key) is { } shopperKey
+            ? await limiter.PeekAsync(policyName, shopperKey, cancellationToken)
+            : AttemptLimitResult.Unlimited;
+
+        return shopper.Allowed && ClientNetworkKey.GetSharedNetwork(key) is { } networkKey
+            ? await limiter.PeekAsync(sharedNetworkPolicyName, networkKey, cancellationToken)
+            : shopper;
+    }
+
+    /// <summary>
+    /// Counts one failure, such as a wrong code, of the shopper a key names
+    /// (<see cref="ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, string, bool)"/>), and of a network every visitor
+    /// may share.
+    /// </summary>
+    /// <param name="limiter">The limiter.</param>
+    /// <param name="policyName">The policy of one shopper.</param>
+    /// <param name="sharedNetworkPolicyName">The policy of a network that every visitor may share.</param>
+    /// <param name="key">The key.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static async Task RecordFailureForShopperAndSharedNetworkAsync(
+        this IAttemptLimiter limiter,
+        string policyName,
+        string sharedNetworkPolicyName,
+        string key,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(limiter);
+        ArgumentException.ThrowIfNullOrEmpty(key);
+
+        if (ClientNetworkKey.GetShopper(key) is { } shopperKey)
+        {
+            await limiter.RecordFailureAsync(policyName, shopperKey, cancellationToken);
+        }
+
+        if (ClientNetworkKey.GetSharedNetwork(key) is { } networkKey)
+        {
+            await limiter.RecordFailureAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
+        }
+    }
+
+    /// <summary>
     /// Whether every visitor may share the request's network: a loopback or private address, or none at all, as from a proxy
     /// that connects over a Unix socket.
     /// </summary>

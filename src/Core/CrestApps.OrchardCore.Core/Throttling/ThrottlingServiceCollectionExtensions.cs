@@ -52,6 +52,28 @@ public static class ThrottlingServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers the policy of a network every visitor may share, beside the policy of one shopper
+    /// (<see cref="AttemptLimiterShopperExtensions"/>). Its limit ends with its window and has no longer block: that would
+    /// hold back everybody there. Unless a tenant's configuration sets it, it is never stricter than the policy of one
+    /// shopper: a store that raised or turned off that one, as it had to when everybody counted under it, keeps what it set.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="name">The policy name.</param>
+    /// <param name="shopperPolicyName">The policy of one shopper.</param>
+    /// <param name="permitLimit">How many attempts the network may have in a window.</param>
+    /// <param name="window">The window.</param>
+    public static IServiceCollection AddSharedNetworkAttemptPolicy(this IServiceCollection services, string name, string shopperPolicyName, int permitLimit, TimeSpan window)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(shopperPolicyName);
+
+        services.AddAttemptPolicy(name, permitLimit, window);
+        services.Configure<SharedNetworkPolicyOptions>(options => options.ShopperPolicies[name] = shopperPolicyName);
+
+        return services;
+    }
+
+    /// <summary>
     /// Applies the overrides in a configuration section (by policy name) after the code registrations. A tenant's own
     /// <c>CrestApps_Throttling:AttemptPolicies</c> section is applied by <see cref="AddAttemptLimiter"/> already; this is for
     /// another section.
@@ -135,6 +157,42 @@ public static class ThrottlingServiceCollectionExtensions
         var sharedLimited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, sharedNetworkPermitLimit, window, ClientNetworkKey.NetworkOnly);
 
         options.AddGroupRateLimit(groupName, httpContext => AttemptLimiterShopperExtensions.IsSharedNetwork(httpContext)
+            ? sharedLimited(httpContext)
+            : limited(httpContext));
+
+        return options;
+    }
+
+    /// <summary>
+    /// Adds a built-in group limit, partitioned by a key of the caller's own, with a higher limit for the visitors of a
+    /// network everybody may share who can't be told apart
+    /// (<see cref="ClientNetworkKey.ForShopperOrSharedNetwork(HttpContext, string, bool)"/> without a shopper): they count
+    /// together. Don't tell them apart by what the request names, such as a checkout: nothing was looked up yet, so a made-up
+    /// one would get a limit of its own. It shows read-only under <b>Tools &gt; Rate Limits</b>. Call it only from a startup
+    /// that requires the Rate Limits feature.
+    /// </summary>
+    /// <param name="options">The rate limit options.</param>
+    /// <param name="groupName">The group the endpoints are tagged with.</param>
+    /// <param name="permitLimit">How many requests a key may make in the window.</param>
+    /// <param name="sharedNetworkPermitLimit">How many requests a network that every visitor may share may make in the window.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="getKey">Gets the key a request counts under.</param>
+    public static RateLimitsOptions AddShopperGroupRateLimit(this RateLimitsOptions options, string groupName, int permitLimit, int sharedNetworkPermitLimit, TimeSpan window, Func<HttpContext, string> getKey)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentException.ThrowIfNullOrWhiteSpace(groupName);
+        ArgumentNullException.ThrowIfNull(getKey);
+
+        if (options.HasGroupRateLimit(groupName))
+        {
+            return options;
+        }
+
+        // A shared network's key is never one of the others, so the two never share a partition.
+        var limited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, permitLimit, window, getKey);
+        var sharedLimited = RateLimitPartitionHelpers.CreateFixedWindowPolicy(groupName, sharedNetworkPermitLimit, window, getKey);
+
+        options.AddGroupRateLimit(groupName, httpContext => ClientNetworkKey.GetShopper(getKey(httpContext)) is null
             ? sharedLimited(httpContext)
             : limited(httpContext));
 
