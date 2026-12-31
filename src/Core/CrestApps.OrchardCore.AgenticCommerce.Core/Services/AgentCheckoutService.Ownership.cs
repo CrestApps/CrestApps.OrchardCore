@@ -37,23 +37,7 @@ public sealed partial class AgentCheckoutService
         await _sessions.SaveAsync(session, cancellationToken);
     }
 
-    // Lets go of a store checkout that is replaced or can't go on, and notes whose it was.
-    private async Task ReleaseAsync(AgentCheckout checkout, CheckoutSession session, CancellationToken cancellationToken)
-    {
-        await NoteBuyerAsync(checkout, session, cancellationToken);
-
-        if (session?.Status == CheckoutSessionStatus.Pending)
-        {
-            await _engine.CancelAsync(session.SessionId, "The agent changed the items.", cancellationToken);
-        }
-
-        checkout.CheckoutSessionId = null;
-        checkout.OrderId = null;
-        checkout.AppliedLines = null;
-        checkout.AppliedContact = null;
-        checkout.AppliedFulfillment = null;
-    }
-
+    // Notes whose store checkout is let go of (ReleaseAsync), so the one that replaces it goes to the same buyer.
     private async Task NoteBuyerAsync(AgentCheckout checkout, CheckoutSession session, CancellationToken cancellationToken)
     {
         if (session is null || (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)))

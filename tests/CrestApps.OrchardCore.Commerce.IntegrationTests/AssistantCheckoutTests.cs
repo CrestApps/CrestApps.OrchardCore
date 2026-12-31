@@ -48,9 +48,8 @@ public sealed class AssistantCheckoutTests
 
     /// <summary>
     /// The request that runs the assistant is not the shopper's browser: a text provider's webhook, a chat connection whose
-    /// response has already started, or the call of an MCP client that keeps a session, which the MCP library also runs in
-    /// a service scope of its own that nothing else saves. The client may sign in with a key that acts as a role: that is
-    /// still not the shopper.
+    /// response has already started, or the call of an MCP client. It may run the tool in a service scope of its own that
+    /// nothing else saves. The client may sign in with a key that acts as a role: that is still not the shopper.
     /// </summary>
     [Theory]
     [InlineData(false, false, false)]

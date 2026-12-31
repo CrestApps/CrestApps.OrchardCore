@@ -83,6 +83,11 @@ so a page of a list is still a full page and its pager and item count only count
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
 | Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full, the index has no more, or the request has read `MaxScannedHits` hits from the page's first one (3,000 by default; see [Configuration](#configuration)). Past the limit the page shows the hits found so far; Orchard's search page offers a next page only after a full one, so the searcher refines the terms to see past it. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
+| Product listing pages | `ContentAccessListRestriction` (`IContentListRestriction`) names the restricted products the visitor may not open, in one query of the role index, and the listing's search leaves them out, in the database or in a search server's index. Every page is full, and the total, the pager and the filter counts and ranges are those of the products the visitor can open. Each card is still checked. See [Products the visitor may not open](products.md#products-the-visitor-may-not-open). | Product Listing (`CrestApps.OrchardCore.Products.Listing`) |
+| Catalog API, `GET products` | The search leaves out the products the caller may not open, and each product is checked, as in `GET products/{id}`. The total counts what the caller can open. | Catalog API (`CrestApps.OrchardCore.Products.Api`) |
+| Products for AI agents | The UCP catalog (search, lookup and product) holds what a visitor who isn't signed in may open, since a platform shows it to anyone. The `searchStoreProducts` and `getStoreProduct` AI tools hold what their caller may open. | UCP Catalog and Cart, Agentic Commerce |
+| The products of a grouped product | Its page lists the ones the visitor may open. | Carts |
+| `listProducts` AI tool | Its query keeps the products its caller may open, as the content tools do, and each version it lists is checked with its own roles. | Products, AI Agent |
 | AI content tools (`searchForContentItems`, `listContentItems` and the tools that find an item by its title) | `ContentAccessListRestriction` (`IContentListRestriction` in `CrestApps.OrchardCore.Core`) keeps their query to what the person the assistant acts for may open, so counts and pages are right. A draft whose own roles leave that person out is left out of the results too. | AI Agent (`CrestApps.OrchardCore.AI.Agent`) |
 | Search index | `ContentAccessIndexHandler` adds each role of a restricted item to its document as the keyword field `Content.ContentAccessControl.RoleNames`, so a query, an AI data source or a custom search page can filter by the reader's roles. | Indexing (`OrchardCore.Indexing`) |
 | Preview and clone | The handler refuses `PreviewContent` and `CloneContent` on a restricted item. | |
@@ -100,11 +105,20 @@ visitor's: only restricted items are left out, others come back as Orchard Core 
   are saved. `ContentAccessDefinitionManager` wraps the content definition manager, so whenever a content type is
   stored with a different restriction (**Restrict content?** turned on or off, or a restricting role picker added or
   removed) the type's published items are indexed again once the definition is saved, however the type was changed:
-  the type editor, a recipe or deployment's content definition step, or code in a migration. While that runs, a
+  the type editor, a recipe or deployment's content definition step, or code in a migration. The
+  request that changes the type indexes its items right after it is saved, and keeps how far it got in a resumable
+  step (`RestrictedTypesReindexStep`), which is asked for in the transaction that saves the type. If the site stops,
+  or an item fails, the background task goes on from there about two minutes later. Only one of them indexes the items
+  of a type at a time (a distributed lock per type), and a type that changes again meanwhile starts again from its first
+  item. While that runs, a
   published item of a type just restricted is left out of lists for everyone but administrators (it fails closed).
   Just before a batch is written, the items deleted, unpublished or replaced since they were read are left alone, and
   the others are saved with a concurrency check: a batch an editor saved meanwhile is read again, and on the last try
-  each item is saved on its own, skipping one that still conflicts (it is indexed when next saved). A delete or a
+  each item is saved on its own, skipping one that still conflicts (it is indexed when next saved). An item that can't
+  be read or saved, such as one with a value another module's index can't hold, doesn't hold back the others of its batch.
+  The next runs try the batch again, in case the database was busy or an index table was missing. After five runs the
+  items that still fail are skipped and logged with their ids, and the work goes on with the next batch. A batch
+  whose items all fail is never skipped: it is tried until it works. A delete or a
   discarded draft in the instant between that check and the write can still be overwritten, as Orchard Core saves
   those without a concurrency check. Each item indexed again is queued for the search indexes, so the AI knowledge
   bases built from them copy it again with its new visibility.
@@ -214,12 +228,23 @@ feature's own list filters do (`index.ContentType.IsNotIn(restrictedTypes) || ..
 depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` feature
 (`ContentAccessControlConstants.Feature`) as a dependency.
 
+### Lists of another module
+
+A module that lists content items applies every registered `IContentListRestriction` (`CrestApps.OrchardCore.Core.Security`) instead of depending on this one; this module registers `ContentAccessListRestriction`:
+
+- `GetReadablePredicateAsync` gives a predicate for a YesSql query of `ContentItemIndex`.
+- `GetHiddenIdsAsync` (also as an extension that asks every registered restriction at once) gives the ids of the published items of some content types that the reader may not open, for a search that doesn't query the content items, such as one of a search server's index. It is one query, and none when no listed type is restricted or the reader is an administrator. It throws when the ids can't be read, so let the error through instead of searching without them. The list can be long: a store with thousands of members-only products gets thousands of ids.
+- `IsReadableAsync` checks one version of an item, such as a draft.
+
+A feature with a rule of its own that hides single items registers another `IContentListRestriction`, and the same lists follow it.
+
 ## AI knowledge bases
 
 An AI knowledge base built from a content index answers anyone allowed to query its profile, without this module's
 checks. So the module registers `ContentAccessIndexedDocumentVisibility` as an `IIndexedDocumentVisibility`: the AI data
 source sync leaves out every item restricted to roles that leave out `Anonymous`, and removes one restricted after it was
-indexed. Items with no role picked, and items of types without a restricting role picker, stay in. See
+indexed. A published item of a restricted type whose roles aren't indexed yet is left out too, until they are, as in lists.
+Items with no role picked, and items of types without a restricting role picker, stay in. See
 [Restricted content stays out](../ai/data-sources/index.md#restricted-content-stays-out).
 
 ## Restrict a content type in code

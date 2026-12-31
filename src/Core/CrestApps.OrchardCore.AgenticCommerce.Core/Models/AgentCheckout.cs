@@ -29,6 +29,12 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     public const string ProfileUrlProperty = "ucp.profile_url";
 
     /// <summary>
+    /// The value that holds the key of the shopper a checkout of the store's own assistant counts for, when they can be told
+    /// apart from the others (<see cref="Services.AgentCheckoutAllowance.GetShopperKey"/>).
+    /// </summary>
+    public const string ShopperProperty = "assistant.shopper";
+
+    /// <summary>
     /// Gets or sets the agent platform that made it.
     /// </summary>
     public string PlatformId { get; set; }
@@ -99,6 +105,12 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets the discount codes.
     /// </summary>
     public List<string> DiscountCodes { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets which of <see cref="DiscountCodes"/> the store didn't recognize. They aren't looked up again until the
+    /// agent takes them off, since each lookup counts against the buyer's tries.
+    /// </summary>
+    public List<string> UnrecognizedDiscountCodes { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the billing address.

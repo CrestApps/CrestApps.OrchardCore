@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -156,6 +158,40 @@ public sealed class GuestCheckoutApiTests
         Assert.Equal("api.buyer@example.invalid", order.CustomerEmail);
     }
 
+    /// <summary>
+    /// Issue 1794: the guest's payment succeeded and the server stopped before the checkout completed. Nobody but the guest can
+    /// cancel it, and the money it took is listed for a refund.
+    /// </summary>
+    [Fact]
+    public async Task AGuest_WhoCancelsACheckoutThatTookTheMoney_HasItListedForARefund()
+    {
+        // Arrange
+        using var guest = _fixture.CreateClient();
+        using var stranger = _fixture.CreateClient();
+        var checkoutId = await StartReadyToPayAsync(guest);
+        BrokenCheckouts.CantComplete[checkoutId] = true;
+
+        Assert.Equal(200, (await guest.PostAsync($"checkout/{checkoutId}/payment", new { paymentMethod = "test" })).Status);
+        Assert.False((await guest.PostAsync($"checkout/{checkoutId}/complete")).Json["completed"].GetValue<bool>());
+
+        // Act
+        var refused = await stranger.DeleteAsync($"checkout/{checkoutId}");
+        var issuesOfAStranger = await _fixture.ListIssuesAsync(checkoutId);
+        var canceled = await guest.DeleteAsync($"checkout/{checkoutId}");
+        var again = await guest.DeleteAsync($"checkout/{checkoutId}");
+
+        // Assert
+        Assert.Equal((404, 0), (refused.Status, issuesOfAStranger.Count));
+        Assert.True(canceled.Status == 200 && canceled.Json["status"].GetValue<string>() == "canceled", canceled.ToString());
+        Assert.Equal(404, again.Status);
+
+        var issue = Assert.Single(await _fixture.ListIssuesAsync(checkoutId));
+        var payment = Assert.Single(await _fixture.InTenantAsync(services => services.GetRequiredService<IPaymentAttemptStore>().GetBySessionAsync(checkoutId)));
+
+        Assert.Equal(PaymentAttemptState.Succeeded, payment.State);
+        Assert.Equal((PaymentIssueKinds.PaymentNotApplied, payment.ExpectedAmount + payment.ExpectedTaxAmount), (issue.Kind, issue.Amount));
+    }
+
     [Fact]
     public async Task AnEmptyCart_CantBeCheckedOut()
     {
@@ -198,6 +234,20 @@ public sealed class GuestCheckoutApiTests
     internal static async Task<string> CheckOutAsync(CommerceApiFixture fixture)
     {
         using var guest = fixture.CreateClient();
+        var checkoutId = await StartReadyToPayAsync(guest);
+
+        Assert.Equal(200, (await guest.PostAsync($"checkout/{checkoutId}/payment", new { paymentMethod = "test" })).Status);
+
+        var completed = await guest.PostAsync($"checkout/{checkoutId}/complete");
+
+        Assert.True(completed.Json["completed"].GetValue<bool>(), completed.ToString());
+
+        return completed.Json["orderId"].GetValue<string>();
+    }
+
+    // A checkout of a simple product with everything but the payment.
+    private static async Task<string> StartReadyToPayAsync(ApiClient guest)
+    {
         var productId = await FindPurchasableAsync(guest);
 
         Assert.Equal(200, (await guest.PostAsync("cart/lines", new { productId, quantity = 1 })).Status);
@@ -210,13 +260,8 @@ public sealed class GuestCheckoutApiTests
         var rates = await guest.PostAsync($"checkout/{checkoutId}/shipping-rates", new { address = _address });
 
         Assert.Equal(200, (await guest.PutAsync($"checkout/{checkoutId}/shipping", new { address = _address, rateId = rates.Json[0]["rateId"].GetValue<string>() })).Status);
-        Assert.Equal(200, (await guest.PostAsync($"checkout/{checkoutId}/payment", new { paymentMethod = "test" })).Status);
 
-        var completed = await guest.PostAsync($"checkout/{checkoutId}/complete");
-
-        Assert.True(completed.Json["completed"].GetValue<bool>(), completed.ToString());
-
-        return completed.Json["orderId"].GetValue<string>();
+        return checkoutId;
     }
 
     internal static async Task<string> FindPurchasableAsync(ApiClient client)
@@ -232,8 +277,10 @@ public sealed class GuestCheckoutApiTests
 
             var product = await client.GetAsync($"products/{item["id"]}");
 
-            // A product with variants or add-ons needs choices; a simple one in stock is enough here.
-            if (product.Json["variants"].AsArray().Count == 0 &&
+            // A product with variants or add-ons needs choices; a simple one in stock is enough here. The product of the
+            // agents' tests has no stock to count.
+            if (product.Json["sku"]?.GetValue<string>() != CommerceApiFixture.AgentsSku &&
+                product.Json["variants"].AsArray().Count == 0 &&
                 product.Json["addOns"].AsArray().Count == 0 &&
                 product.Json["prices"].AsArray().Count == 0 &&
                 product.Json["availability"]["canBuy"].GetValue<bool>())

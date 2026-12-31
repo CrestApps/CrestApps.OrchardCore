@@ -13,5 +13,5 @@ public sealed class RateLimitsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
         => services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(BookingsConstants.WaitlistRateLimitGroup, 10, TimeSpan.FromMinutes(10), networkOnly: true));
+            .AddNetworkGroupRateLimit(BookingsConstants.WaitlistRateLimitGroup, 10, 50, TimeSpan.FromMinutes(10)));
 }

@@ -22,7 +22,7 @@ Enabling a feature of this module enables the features it depends on:
 ## Content resources
 
 - The content item and content type resources return only published items the MCP caller may view (`ViewContent` per item); a draft or older version is returned only to a caller who may also preview or edit the item, and answers "not found" to anyone else.
-- The content type resource lists 50 items a page; pass the page in a `{page}` variable of the URI template.
+- The content type resource lists 50 items a page, up to page 200. When more follow, a second, plain-text content ends with the address of the next page: the page goes in the `{page}` variable of the path, or, when the path has none and ends with `{contentType}`, after the type as `?page=2`. When more follow but no address leads there, because the path has no place for a page or the list ends at page 200, the second content says so. A page that shows the caller none of its items names the next page too while more follow; when none follow, the second content says that the page has no items the caller can view.
 
 ## Documentation
 

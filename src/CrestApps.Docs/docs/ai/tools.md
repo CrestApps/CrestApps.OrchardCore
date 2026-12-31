@@ -1387,13 +1387,14 @@ The learner tools need **Access learning** and read only the signed-in person's 
 
 **Available when:** `CrestApps.OrchardCore.Surveys.AI` on
 
-`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**.
+`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**, and so does `add_survey_pages`, for a survey of your own (**Manage all surveys** for any survey).
 
 | Function | Description |
 | --- | --- |
 | `list_surveys` | Lists the site's surveys, polls and quizzes, with their status, published version and number of responses. |
 | `get_survey_results` | Gets the results of a survey's published version through each question type's analyzer: counts per choice, number statistics and a few written answers. Anonymous surveys with fewer responses than their minimum group size show no results. |
 | `create_survey_draft` | Drafts a new survey from instructions or a document, checks it against the survey definition JSON schema and saves it as a draft for the person to review. It never publishes. |
+| `add_survey_pages` | Drafts the next pages of a survey, with their endings, variables, quotas and scoring, and adds them after the last page of its draft, so a large survey is written a few pages at a time. It says what it left out because the survey has its own, and what is left to fix. It never publishes. |
 
 ### Scheduling tools
 
@@ -2188,9 +2189,9 @@ The tools act through the agreement's lifecycle service with the caller recorded
 | Function | Description |
 | --- | --- |
 | `listSiteProvisioningJobs` | Lists the jobs that create sold sites, newest first, with status, attempts, next attempt, last error, tenant name and site URL, and whether each can be retried or marked created. |
-| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site was created by hand, with its URL (`action: markCreated`). A job that waits for its payment is neither: its site is created once the payment arrives. |
+| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site exists, created by hand or left unrecorded by the job, with its URL (`action: markCreated`). A job that waits for its payment is neither: its site is created once the payment arrives. |
 
-A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password; create the site with the tenant tools, then mark the job created with the site's address, which the customer then sees. The site at that address is linked to its subscription, so it is suspended when the customer stops paying; the result says when no site was found there. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
+A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password. The answer tells whether the site exists already; if it doesn't, create it with the tenant tools. Then mark the job created with the site's address, which the customer then sees. The site at that address is linked to its subscription, so it is suspended when the customer stops paying; the result says when no site was found there. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
 
 ### Installment plan tools
 

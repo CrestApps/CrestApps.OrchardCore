@@ -37,7 +37,8 @@ public sealed class AgentCheckoutContext
     public string UserId { get; set; }
 
     /// <summary>
-    /// Gets or sets the address of the request's client, for rate limits on discount codes.
+    /// Gets or sets the address of the request's client, for rate limits on discount codes. The store's own assistant gives
+    /// the shopper its checkouts count for, as a keyed hash of the network or the user (<see cref="AgentCheckoutAllowance.GetShopperKey"/>).
     /// </summary>
     public string ClientAddress { get; set; }
 

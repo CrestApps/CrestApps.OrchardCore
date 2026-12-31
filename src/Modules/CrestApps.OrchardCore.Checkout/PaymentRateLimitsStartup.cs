@@ -21,8 +21,8 @@ public sealed class PaymentRateLimitsStartup : StartupBase
             .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Payment, 30, TimeSpan.FromMinutes(5), httpContext => GetPayerKey(httpContext, ClientNetworkKey.NetworkOnly))
             .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.PaymentStatus, 60, TimeSpan.FromMinutes(1), httpContext => GetPayerKey(httpContext, ClientNetworkKey.From))
             .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Start, 30, TimeSpan.FromMinutes(10), httpContext => ClientNetworkKey.ForShopper(httpContext))
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Checkout, 120, TimeSpan.FromMinutes(1), httpContext => GetPayerKey(httpContext, ClientNetworkKey.From))
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Code, 20, TimeSpan.FromMinutes(5))
+            .AddShopperGroupRateLimit(CheckoutConstants.RateLimitGroups.Checkout, 120, 1200, TimeSpan.FromMinutes(1), GetCheckoutPageKey)
+            .AddShopperGroupRateLimit(CheckoutConstants.RateLimitGroups.Code, 20, 200, TimeSpan.FromMinutes(5), GetCodeKey)
             .AddJsonRejectionHandler(
                 CheckoutConstants.RouteNames.BeginPayment,
                 CheckoutConstants.RouteNames.PaymentStatus,
@@ -44,11 +44,26 @@ public sealed class PaymentRateLimitsStartup : StartupBase
         }
 
         if (httpContext.User?.Identity?.IsAuthenticated != true &&
-            (httpContext.GetRouteValue("sessionId") ?? httpContext.GetRouteValue("id"))?.ToString() is { Length: > 0 } checkoutId)
+            GetCheckoutId(httpContext) is { Length: > 0 } checkoutId)
         {
             return ClientNetworkKey.ForCheckout(httpContext, checkoutId);
         }
 
         return ClientNetworkKey.From(httpContext);
     }
+
+    // The group also has a page whose route names no checkout, the one a transaction's pay link opens. Behind such a proxy
+    // its guests count together, against the higher limit.
+    private static string GetCheckoutPageKey(HttpContext httpContext)
+        => string.IsNullOrEmpty(GetCheckoutId(httpContext))
+            ? GetCodeKey(httpContext)
+            : GetPayerKey(httpContext, ClientNetworkKey.From);
+
+    // A signed-in shopper counts by their account and a guest by their network. Behind such a proxy the guests count
+    // together, against the higher limit: the always-on limits on wrong codes count each of their checkouts by itself.
+    private static string GetCodeKey(HttpContext httpContext)
+        => ClientNetworkKey.ForShopperOrSharedNetwork(httpContext, signedInByUser: true);
+
+    private static string GetCheckoutId(HttpContext httpContext)
+        => (httpContext.GetRouteValue("sessionId") ?? httpContext.GetRouteValue("id"))?.ToString();
 }

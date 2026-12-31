@@ -19,6 +19,7 @@ public sealed class SurveyPublisher : ISurveyPublisher
     private readonly ISurveyDefinitionDiffer _differ;
     private readonly SurveyBankDrawResolver _bankDrawResolver;
     private readonly IEnumerable<ISurveyObserver> _observers;
+    private readonly ISurveyControlRegistry _registry;
     private readonly IClock _clock;
     private readonly global::YesSql.ISession _session;
 
@@ -33,6 +34,7 @@ public sealed class SurveyPublisher : ISurveyPublisher
     /// <param name="differ">The definition differ.</param>
     /// <param name="bankDrawResolver">The bank draw resolver.</param>
     /// <param name="observers">The survey observers.</param>
+    /// <param name="registry">The question type registry.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="session">The YesSql session the survey is saved in.</param>
     public SurveyPublisher(
@@ -44,6 +46,7 @@ public sealed class SurveyPublisher : ISurveyPublisher
         ISurveyDefinitionDiffer differ,
         SurveyBankDrawResolver bankDrawResolver,
         IEnumerable<ISurveyObserver> observers,
+        ISurveyControlRegistry registry,
         IClock clock,
         global::YesSql.ISession session)
     {
@@ -55,6 +58,7 @@ public sealed class SurveyPublisher : ISurveyPublisher
         _differ = differ;
         _bankDrawResolver = bankDrawResolver;
         _observers = observers;
+        _registry = registry;
         _clock = clock;
         _session = session;
     }
@@ -199,6 +203,9 @@ public sealed class SurveyPublisher : ISurveyPublisher
         var messages = new List<SurveyValidationMessage>();
 
         messages.AddRange(await _bankDrawResolver.ResolveAsync(resolved, cancellationToken));
+
+        // A draft that came in another way than the survey manager (a recipe) may still name choices by their text.
+        SurveyRuleChoices.UseIds(resolved, _registry);
 
         var context = await _validator.ValidateAsync(survey, resolved, cancellationToken);
         messages.AddRange(context.Messages);

@@ -25,7 +25,7 @@ public interface ITenantProvisioningJobStore : ICatalog<TenantProvisioningJob>
     Task<TenantProvisioningJob> GetByTenantNameAsync(string tenantName, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns the jobs that are ready to be attempted.
+    /// Returns the jobs that are ready to be attempted, and the finished ones whose workflow event is still to be raised.
     /// </summary>
     /// <param name="asOfUtc">The UTC time to evaluate the back-off against.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

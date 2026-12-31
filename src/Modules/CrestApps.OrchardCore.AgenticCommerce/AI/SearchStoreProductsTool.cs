@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
+using CrestApps.OrchardCore.AI.Access;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -43,7 +44,7 @@ public sealed class SearchStoreProductsTool : AgentCommerceToolBase
         ArgumentNullException.ThrowIfNull(arguments);
 
         var limit = int.TryParse(Read(arguments, "limit"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? Math.Clamp(value, 1, 20) : 10;
-        var (products, total) = await arguments.Services.GetRequiredService<UcpCatalog>().SearchAsync(Read(arguments, "query"), 0, limit, currency: null, cancellationToken);
+        var (products, total) = await arguments.Services.GetRequiredService<UcpCatalog>().SearchAsync(Read(arguments, "query"), 0, limit, currency: null, AIToolCallerPrincipal.GetRightsHolder(arguments.Services), cancellationToken);
 
         return new JsonObject
         {

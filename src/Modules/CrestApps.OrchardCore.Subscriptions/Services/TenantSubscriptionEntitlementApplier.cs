@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.Logging;
+using OrchardCore;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
 
@@ -23,6 +24,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Services;
 public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlementApplier
 {
     private readonly IShellHost _shellHost;
+    private readonly IShellSettingsManager _shellSettingsManager;
     private readonly ShellSettings _shellSettings;
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly ILogger _logger;
@@ -31,16 +33,19 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
     /// Initializes a new instance of the <see cref="TenantSubscriptionEntitlementApplier"/> class.
     /// </summary>
     /// <param name="shellHost">The shell host used to read and update the tenant's state.</param>
+    /// <param name="shellSettingsManager">The settings manager used to save a tenant's settings under a version chosen here.</param>
     /// <param name="shellSettings">The settings of the tenant this code runs on.</param>
-    /// <param name="jobStore">The provisioning jobs, which tell which site a subscription bought and record billing's disable.</param>
+    /// <param name="jobStore">The provisioning jobs, which tell which site a subscription bought.</param>
     /// <param name="logger">The logger.</param>
     public TenantSubscriptionEntitlementApplier(
         IShellHost shellHost,
+        IShellSettingsManager shellSettingsManager,
         ShellSettings shellSettings,
         ITenantProvisioningJobStore jobStore,
         ILogger<TenantSubscriptionEntitlementApplier> logger)
     {
         _shellHost = shellHost;
+        _shellSettingsManager = shellSettingsManager;
         _shellSettings = shellSettings;
         _jobStore = jobStore;
         _logger = logger;
@@ -120,13 +125,11 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
             return;
         }
 
-        var suspendedByBilling = string.Equals(settings[SubscriptionConstants.SuspendedBySubscriptionSetting], "true", StringComparison.OrdinalIgnoreCase);
-
         if (settings.State == state)
         {
             // A running site whose billing mark stayed was switched back on by hand. The mark is cleared, so a later
             // disable by the operator isn't taken for billing's and undone by the subscriber.
-            if (state == TenantState.Running && suspendedByBilling)
+            if (state == TenantState.Running && !string.IsNullOrEmpty(settings[SubscriptionConstants.SuspendedBySubscriptionSetting]))
             {
                 settings[SubscriptionConstants.SuspendedBySubscriptionSetting] = null;
                 await _shellHost.UpdateShellSettingsAsync(settings);
@@ -139,10 +142,9 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
         // stays disabled, whatever the subscriber does: canceling at period end makes the agreement current, and that used to
         // switch the site back on. Orchard Core gives the settings a new version on every change, so an operator who switched
         // the site on by hand while the subscription was not current, and disabled it again later, leaves another version
-        // than the one billing recorded. An earlier version kept no record of what it disabled, so nothing tells a site it took
+        // than the one billing marked. An earlier version kept no record of what it disabled, so nothing tells a site it took
         // down from one an operator did, and both wait for the operator.
-        if (state == TenantState.Running &&
-            (!suspendedByBilling || !string.Equals(job.SuspendedTenantVersionId, settings.VersionId, StringComparison.Ordinal)))
+        if (state == TenantState.Running && !IsSuspendedByBilling(settings, job))
         {
             _logger.LogWarning(
                 "Tenant '{TenantName}' stays disabled although subscription '{SubscriptionId}' is current: a person disabled it or changed it after billing did, or it was disabled before billing recorded what it disables. Enable it under Tenants if it should run.",
@@ -152,14 +154,17 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
             return;
         }
 
-        settings.State = state;
-        settings[SubscriptionConstants.SuspendedBySubscriptionSetting] = state == TenantState.Disabled ? "true" : null;
+        if (state == TenantState.Disabled)
+        {
+            await SuspendAsync(settings);
+        }
+        else
+        {
+            settings.State = state;
+            settings[SubscriptionConstants.SuspendedBySubscriptionSetting] = null;
 
-        await _shellHost.UpdateShellSettingsAsync(settings);
-
-        // The shell host gave the settings their new version as it saved them.
-        job.SuspendedTenantVersionId = state == TenantState.Disabled ? settings.VersionId : null;
-        await _jobStore.UpdateAsync(job);
+            await _shellHost.UpdateShellSettingsAsync(settings);
+        }
 
         if (_logger.IsEnabled(LogLevel.Information))
         {
@@ -170,6 +175,35 @@ public sealed class TenantSubscriptionEntitlementApplier : ISubscriptionEntitlem
                 context.Subscription.ItemId,
                 context.Subscription.Status);
         }
+    }
+
+    // Whether billing disabled the site and nobody changed its settings since.
+    private static bool IsSuspendedByBilling(ShellSettings settings, TenantProvisioningJob job)
+    {
+        var suspendedVersionId = settings[SubscriptionConstants.SuspendedBySubscriptionSetting];
+
+        // A site disabled while the version was still kept on its job is only marked "true".
+        if (string.Equals(suspendedVersionId, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            suspendedVersionId = job.SuspendedTenantVersionId;
+        }
+
+        return !string.IsNullOrEmpty(suspendedVersionId) &&
+            string.Equals(suspendedVersionId, settings.VersionId, StringComparison.Ordinal);
+    }
+
+    // Disables the site and marks it with the version its settings have from then on, in the same save. Kept on the job
+    // instead, the version was lost when the request's own save failed after the tenant was already disabled, and the site
+    // stayed off for good. IShellHost.UpdateShellSettingsAsync chooses the version as it saves, too late to mark it, so this
+    // takes its steps with a version chosen first.
+    private async Task SuspendAsync(ShellSettings settings)
+    {
+        settings.VersionId = IdGenerator.GenerateId();
+        settings.State = TenantState.Disabled;
+        settings[SubscriptionConstants.SuspendedBySubscriptionSetting] = settings.VersionId;
+
+        await _shellSettingsManager.SaveSettingsAsync(settings);
+        await _shellHost.ReloadShellContextAsync(settings);
     }
 
     // The job that created the tenant for this subscription; null when its own job did not create it.

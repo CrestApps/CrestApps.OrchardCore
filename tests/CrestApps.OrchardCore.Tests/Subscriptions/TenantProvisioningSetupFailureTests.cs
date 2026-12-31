@@ -78,6 +78,28 @@ public sealed class TenantProvisioningSetupFailureTests
     }
 
     /// <summary>
+    /// Issue 1808: the mark that this job's own setup finished the site is only kept by a setup that did. The host can
+    /// finish this leftover in the setup wizard, and a retry must not take that site for the job's.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenSetupFails_LeavesNoMarkThatTheJobFinishedTheSite()
+    {
+        // Arrange
+        var harness = await Harness.CreateAsync();
+        harness.HttpContextAccessor.HttpContext = new DefaultHttpContext();
+
+        // Act
+        await harness.Service.ProvisionAsync("job-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(TenantState.Initializing, harness.RegisteredStateDuringSetup);
+        Assert.Equal("job-1", harness.MarkDuringSetup);
+        Assert.Null(harness.Settings.Saved["qasite1"][SubscriptionConstants.SetUpByJobSetting]);
+        Assert.True(harness.ShellHost.TryGetSettings("qasite1", out var registered));
+        Assert.Null(registered[SubscriptionConstants.SetUpByJobSetting]);
+    }
+
+    /// <summary>
     /// Selling-sites Mild (fix verification): setup ran on the provisioning service's own copy of the settings, which the
     /// shell host does not hold. Orchard marks the settings it is given as initializing, so the registered tenant stayed
     /// uninitialized while setup ran, and an early request to the new site built a setup shell instead of being answered
@@ -140,6 +162,13 @@ public sealed class TenantProvisioningSetupFailureTests
         /// </summary>
         public TenantState? RegisteredStateDuringSetup { get; private set; }
 
+        /// <summary>
+        /// The job the tenant the shell host holds names as the one that finished it, read at the same time.
+        /// </summary>
+        public string MarkDuringSetup { get; private set; }
+
+        public ShellHost ShellHost { get; private init; }
+
         public HttpContextAccessor HttpContextAccessor { get; private set; }
 
         public static async Task<Harness> CreateAsync()
@@ -161,7 +190,7 @@ public sealed class TenantProvisioningSetupFailureTests
 
             var jobs = new InMemoryTenantProvisioningJobStore(CreateJob("job-1", "buyer-a"), CreateJob("job-2", "buyer-b"));
 
-            var harness = new Harness { Table = table, Settings = settingsManager, Jobs = jobs };
+            var harness = new Harness { Table = table, Settings = settingsManager, Jobs = jobs, ShellHost = shellHost };
             var siteService = SiteServiceFactory.Create(new SubscriptionOnboardingSettings { AllowPrefixOnStoreHost = true });
             var httpContextAccessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext() };
 
@@ -170,7 +199,13 @@ public sealed class TenantProvisioningSetupFailureTests
                 siteService,
                 shellHost,
                 settingsManager,
-                CreateFailingSetupService(shellHost, httpContextAccessor, () => harness.RegisteredStateDuringSetup = shellHost.TryGetSettings("qasite1", out var registered) ? registered.State : null),
+                CreateFailingSetupService(shellHost, httpContextAccessor, () =>
+                {
+                    var registered = shellHost.TryGetSettings("qasite1", out var settings) ? settings : null;
+
+                    harness.RegisteredStateDuringSetup = registered?.State;
+                    harness.MarkDuringSetup = registered?[SubscriptionConstants.SetUpByJobSetting];
+                }),
                 _protection,
                 new LocalLock(NullLogger<LocalLock>.Instance),
                 SecretServices.Create(_protection),
@@ -182,6 +217,7 @@ public sealed class TenantProvisioningSetupFailureTests
                     Mock.Of<ISubscriptionManager>(),
                     jobs,
                     shellHost,
+                    settingsManager,
                     new FixedClock(_now),
                     [],
                     [],

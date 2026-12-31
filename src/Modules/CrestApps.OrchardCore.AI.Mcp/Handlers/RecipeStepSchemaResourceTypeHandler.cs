@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Recipes.Core.Services;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
@@ -43,7 +44,7 @@ public sealed class RecipeStepSchemaResourceTypeHandler : McpResourceTypeHandler
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Reading recipe step schema for step: {StepName}", stepName);
+            _logger.LogDebug("Reading recipe step schema for step: {StepName}", stepName.SanitizeLogValue());
         }
 
         var stepSchema = await _recipeSchemaService.GetStepSchemaAsync(stepName, cancellationToken);

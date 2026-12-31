@@ -55,7 +55,9 @@ UCP REST (UcpEndpoints)  UCP A2A (UcpA2aEndpoints)  UCP MCP (UcpMcpEndpoints)  A
   (`ReadInput`, `ReadUpdate`, `ReadPayment`) and an `AgentCheckoutResult` back into protocol JSON (`WriteAsync`).
   Statuses map in `ToStatus` (UCP `ready_for_complete`, ACP `ready_for_payment`, and so on).
 - **`AgentCheckoutService`** owns everything else: the `AgentCheckout` record, pricing, the order and store checkout,
-  the steps, discount codes, totals, messages, escalation, payment, expiry and the per-checkout lock.
+  the steps, discount codes, totals, messages, escalation, payment, expiry and the per-checkout lock. Every request
+  syncs the checkout, a GET included, so anything that counts tries, such as a wrong discount code, has to remember its
+  answer on the record (`UnrecognizedDiscountCodes`).
 - **ACP's two bindings share one code path.** `AcpCheckoutOperations` takes the REST body as a payload and returns an
   `AcpOperationResult` (status + body); REST turns it into an `IResult`, `AcpMcpEndpoints.ToResponse` into a tool
   result or a `-32000` JSON-RPC error with the ACP error in `data`. Sign-in is `AcpRequestFilter.SignInAsync` for both.
@@ -150,6 +152,11 @@ protocol sets its own `Lifetime`, `MaxKeyLength`, `MissingKey`, `InvalidKey`, `F
 body; ACP: SHA-256 of the RFC 8785 canonical JSON), `Conflict` (UCP 409, ACP 422), `InFlight`, `ReplayedHeader` and
 `EchoKey`. See `UcpEndpoints.Idempotency` and `AcpEndpoints.Idempotency`. Don't hand-roll key handling.
 
+Only a final answer is kept for a retry. A `409` that clears by itself (busy) must send `Retry-After`, set on the response
+before the endpoint returns its result: without it the answer is kept for the policy's `Lifetime` and the retry never
+runs. Answer busy only when nothing was done, or what was done is undone, since the retry does it all again. A final
+`409` (a checkout that can't change any more, a key used for another request) must not send it.
+
 ## Traps
 
 - **The agent principal must not own the store checkout.** Requests run as `agent-platform:{id}`, and
@@ -174,7 +181,8 @@ body; ACP: SHA-256 of the RFC 8785 canonical JSON), `Conflict` (UCP 409, ACP 422
 - **Totals must add up.** subtotal - discount + fulfillment + tax + fee = total (`AgentCheckoutService.BuildTotals`),
   and AP2 matches the mandate's total in minor units. Don't add a total line without keeping the sum.
 - **Business errors are not HTTP errors in UCP.** Answer the checkout with HTTP 200 and messages; only not found (404),
-  busy (409 + `Retry-After`) and too many (429) are HTTP errors.
+  busy (409 + `Retry-After`), a checkout that can't change any more (409, with the checkout as the body) and too many
+  (429) are HTTP errors.
 - **Test mode.** A test-mode platform must only see test handlers; every real handler returns `null` for it.
 - **Credentials never travel in recipes.** `AgentPlatformHandler.Populate` doesn't read `ApiKeyHash` or
   `ProtectedWebhookSecret`.

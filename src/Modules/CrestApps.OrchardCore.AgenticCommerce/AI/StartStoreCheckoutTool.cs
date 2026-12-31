@@ -1,9 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AI.Access;
+using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Core.Throttling;
@@ -26,6 +29,8 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
     /// The tool's name.
     /// </summary>
     public const string ToolName = "startStoreCheckout";
+
+    private const string ShopperHashPurpose = "AgenticCommerce.AssistantShopper";
 
     private static readonly JsonElement _schema = Schema("""
         {
@@ -98,6 +103,7 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             PlatformId = AssistantPlatformId,
             Protocol = AgenticCommerceConstants.Protocols.Assistant,
             UserId = shopperId,
+            ClientAddress = GetShopperHash(services),
             IsBuyersBrowser = IsShoppersPage,
             OwnsUnitOfWork = RunsInAScopeOfItsOwn(services),
         };
@@ -158,12 +164,37 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
         return ClientNetworkKey.ForShopper(httpContext, signedInByUser: !IsShoppersPage && GetCallerUserId(services) is not null);
     }
 
-    // A chat turn or a web request saves what its tools did when it ends, and a commit in the middle would detach what it
-    // loaded. The call of an MCP client that keeps a session runs in a service scope of its own instead, which nothing
-    // saves: the checkout service commits the checkout there, or its link would open nothing.
+    // A chat turn, a web request or an MCP client's call saves what its tools did when it ends, and a commit in the middle
+    // would detach what it loaded. Nothing saves a plain service scope a caller made for the tool: the checkout service
+    // commits the checkout there, or its link would open nothing.
     private static bool RunsInAScopeOfItsOwn(IServiceProvider services)
     {
         return services.GetService<ISession>() is { } session &&
             !ReferenceEquals(session, ShellScope.Services?.GetService<ISession>());
     }
+
+    // Only a keyed hash of who the checkout counts for is kept with it.
+    private static string GetShopperHash(IServiceProvider services)
+        => GetShopper(services) is { } shopper ? services.GetRequiredService<IKeyedHasher>().Hash(ShopperHashPurpose, shopper) : null;
+
+    // Who the checkout counts for: the shopper's network, signed in or not, as for the cart's own checkout. An IPv6 network is
+    // as wide as one site is usually given. The account counts only where every visitor may share the network. Null when the
+    // request isn't the shopper's own, such as on a phone call or from another company's AI server, or nobody can be told apart.
+    private static string GetShopper(IServiceProvider services)
+        => AIToolCallPath.Entry is not (AIToolCallPath.Mcp or AIToolCallPath.A2A) &&
+            (GetCallerRequest(services) ?? GetBrowserKeyRequest(services)) is { } request &&
+            ClientNetworkKey.SiteOf(ClientNetworkKey.ForShopper(request)) is { } shopper &&
+            !string.Equals(shopper, ClientNetworkKey.Unknown, StringComparison.Ordinal)
+            ? shopper
+            : null;
+
+    // Every visitor sends the same browser key, but each from their own browser, so only the network tells them apart. Any other
+    // key is sent by a server.
+    private static HttpContext GetBrowserKeyRequest(IServiceProvider services)
+        => services.GetService<IHttpContextAccessor>()?.HttpContext is { } request &&
+            request.User.HasClaim(claim => claim.Type == AIApiKeys.ProfileClaimType) &&
+            !ClientNetworkKey.IsUnappliedPrivateProxy(request) &&
+            IsSameUser(AIToolCallerPrincipal.Get(services), request.User)
+            ? request
+            : null;
 }

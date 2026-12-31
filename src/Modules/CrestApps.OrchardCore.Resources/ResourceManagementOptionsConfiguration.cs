@@ -43,6 +43,15 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 )
             .SetVersion("1.0.0");
 
+        // Opens the tab or panel of a field the browser refuses when its form is posted.
+        _manifest
+            .DefineScript("invalid-field")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/invalid-field.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/invalid-field.js"
+                )
+            .SetVersion("1.0.0");
+
         // The signature pad of the SignaturePad shape: the signer draws with a finger, a pen or the mouse.
         _manifest
             .DefineScript("signature-pad")

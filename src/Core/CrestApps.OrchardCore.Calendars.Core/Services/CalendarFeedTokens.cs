@@ -47,28 +47,16 @@ public static class CalendarFeedTokens
     }
 
     /// <summary>
-    /// Returns the calendar's feed secret, to show its address, or <see langword="null"/> when it has none.
+    /// Reads the calendar's feed secret, to show its address: none, the secret, or one that opens the feed but that the site
+    /// can't show any more.
     /// </summary>
     /// <param name="calendar">The calendar.</param>
     /// <param name="dataProtectionProvider">The tenant's data protection provider.</param>
-    public static string Read(Calendar calendar, IDataProtectionProvider dataProtectionProvider)
+    public static StoredToken Read(Calendar calendar, IDataProtectionProvider dataProtectionProvider)
     {
         ArgumentNullException.ThrowIfNull(calendar);
-        ArgumentNullException.ThrowIfNull(dataProtectionProvider);
 
-        if (string.IsNullOrEmpty(calendar.ProtectedFeedToken))
-        {
-            return string.IsNullOrEmpty(calendar.FeedToken) ? null : calendar.FeedToken;
-        }
-
-        try
-        {
-            return dataProtectionProvider.UnprotectSetting(ProtectionPurpose, calendar.ProtectedFeedToken);
-        }
-        catch (System.Security.Cryptography.CryptographicException)
-        {
-            return null;
-        }
+        return StoredToken.Read(dataProtectionProvider, ProtectionPurpose, calendar.FeedTokenHash, calendar.ProtectedFeedToken, calendar.FeedToken);
     }
 
     /// <summary>

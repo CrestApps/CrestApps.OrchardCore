@@ -34,6 +34,12 @@ public sealed class SurveyPageView
     public List<string> HiddenQuestionIds { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the ids of the hidden questions whose answer rules read as withheld, because a rule hides them. A
+    /// hidden question that is not listed has no choice carried forward to it, and rules read it as unanswered.
+    /// </summary>
+    public List<string> WithheldQuestionIds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the ids of the choices hidden now, by question id.
     /// </summary>
     public Dictionary<string, List<string>> HiddenChoiceIds { get; set; } = [];

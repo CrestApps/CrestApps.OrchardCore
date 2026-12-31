@@ -20,4 +20,21 @@ public enum HandMadeSiteLink
     /// running when the customer stops paying, until an operator disables it.
     /// </summary>
     SiteNotFound,
+
+    /// <summary>
+    /// The subscription names the site now, but the site could not be suspended, or switched on again, as the subscription
+    /// asks. The log has the error. Nothing tries again before the subscription changes, so an operator has to.
+    /// </summary>
+    StateNotChanged,
+
+    /// <summary>
+    /// The site is linked, or was sold without a subscription, and is disabled, but not by billing: it stays off, whatever the
+    /// customer pays, until an operator enables it.
+    /// </summary>
+    SiteDisabled,
+
+    /// <summary>
+    /// The job could not be saved as created, so it is still open and nothing was linked. The log has the error.
+    /// </summary>
+    NotSaved,
 }

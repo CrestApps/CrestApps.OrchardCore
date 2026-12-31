@@ -22,6 +22,21 @@
 @{
     var selected = Model.DefaultPrice;
     var formId = "signup-" + Model.ContentItemId;
+    var takesAmount = selected?.AllowCustomAmount == true;
+    var takesQuantity = selected?.AllowQuantity == true;
+
+    // A number input takes and posts its numbers with a dot, whatever the page's culture, so they are written invariantly.
+    string Number(decimal? value) => value?.ToString(CultureInfo.InvariantCulture);
+
+    // The buyer's own amount is more than zero. A price saved without an amount has 0, so the buyer is asked for one.
+    string Amount(ProductPrice price) => price.Amount > 0m ? Number(price.Amount) : null;
+    string Minimum(ProductPrice price) => Number(price?.MinimumAmount > 0m ? price.MinimumAmount : 0.01m);
+}
+
+@if (Model.Prices.Count > 1)
+{
+    @* The amount and quantity fields follow the chosen price. *@
+    <script asp-name="subscription-signup-price" at="Foot"></script>
 }
 
 <form method="post" asp-route="SubscriptionSignup" asp-route-contentItemId="@Model.ContentItemId" class="w-100" id="@formId">
@@ -36,8 +51,12 @@
 
                     <option value="@price.PriceId"
                             selected="@(price.PriceId == selected?.PriceId)"
-                            data-custom="@price.AllowCustomAmount.ToString().ToLowerInvariant()"
-                            data-quantity="@price.AllowQuantity.ToString().ToLowerInvariant()">
+                            data-custom="@(price.AllowCustomAmount ? "true" : "false")"
+                            data-quantity="@(price.AllowQuantity ? "true" : "false")"
+                            data-amount="@Amount(price)"
+                            data-minimum="@Minimum(price)"
+                            data-maximum="@Number(price.MaximumAmount)"
+                            data-max-quantity="@Number(price.MaximumQuantity)">
                         @(string.IsNullOrWhiteSpace(price.Name) ? priceText : price.Name + " — " + priceText)
                     </option>
                 }
@@ -49,53 +68,32 @@
         <input type="hidden" name="priceId" value="@selected.PriceId" />
     }
 
-    @* A number input takes and posts its numbers with a dot, whatever the page's culture, so they are written invariantly. *@
-    <div class="mb-2 @(selected?.AllowCustomAmount == true ? string.Empty : "d-none")" data-signup-custom>
+    @* A field the price doesn't use is disabled, not only hidden: the browser would post it, and check it against its limits. *@
+    <div class="mb-2 @(takesAmount ? string.Empty : "d-none")" data-signup-custom>
         <label class="form-label small text-body-secondary" for="@(formId)-amount">@T["Amount"]</label>
         <input type="number"
                step="0.01"
-               min="@(selected?.MinimumAmount?.ToString(CultureInfo.InvariantCulture) ?? "0")"
-               max="@(selected?.MaximumAmount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)"
+               min="@Minimum(selected)"
+               max="@Number(selected?.MaximumAmount)"
                name="customAmount"
                id="@(formId)-amount"
-               value="@(selected?.Amount.ToString(CultureInfo.InvariantCulture))"
-               class="form-control form-control-sm" />
+               value="@(takesAmount ? Amount(selected) : null)"
+               class="form-control form-control-sm"
+               required
+               disabled="@(!takesAmount)" />
     </div>
 
-    <div class="mb-2 @(selected?.AllowQuantity == true ? string.Empty : "d-none")" data-signup-quantity>
+    <div class="mb-2 @(takesQuantity ? string.Empty : "d-none")" data-signup-quantity>
         <label class="form-label small text-body-secondary" for="@(formId)-quantity">@T["Quantity"]</label>
         <input type="number"
                min="1"
-               max="@(selected?.MaximumQuantity?.ToString() ?? string.Empty)"
+               max="@Number(selected?.MaximumQuantity)"
                name="quantity"
                id="@(formId)-quantity"
                value="1"
-               class="form-control form-control-sm" />
+               class="form-control form-control-sm"
+               disabled="@(!takesQuantity)" />
     </div>
 
     <button type="submit" class="btn btn-primary w-100">@T["Sign up"]</button>
 </form>
-
-<script at="Foot">
-    document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('form[id^="signup-"]').forEach(form => {
-            const select = form.querySelector('[data-signup-price]');
-
-            if (!select) {
-                return;
-            }
-
-            // The amount and quantity inputs only apply to some prices, so they follow the selection.
-            // Leaving a stale amount visible would let somebody submit a figure the chosen price refuses,
-            // which the resolver rejects — correctly, but only after they thought they had bought it.
-            select.addEventListener('change', () => {
-                const option = select.options[select.selectedIndex];
-                const custom = form.querySelector('[data-signup-custom]');
-                const quantity = form.querySelector('[data-signup-quantity]');
-
-                custom?.classList.toggle('d-none', option.dataset.custom !== 'true');
-                quantity?.classList.toggle('d-none', option.dataset.quantity !== 'true');
-            });
-        });
-    });
-</script>

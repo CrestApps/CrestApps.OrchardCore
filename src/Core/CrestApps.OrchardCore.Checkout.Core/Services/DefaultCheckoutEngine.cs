@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Payments;
@@ -35,7 +36,6 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// </remarks>
 public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 {
-
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -221,7 +221,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await ReadStoredAsync(sessionId, withPayments: false, cancellationToken);
 
             if (session is null)
             {
@@ -384,7 +384,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await ReadStoredAsync(sessionId, withPayments: false, cancellationToken);
 
             if (GetFinishedResult(session) is { } finished)
             {
@@ -542,13 +542,17 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
     /// <inheritdoc/>
     public Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
-        => CancelAsync(sessionId, reason, onlyWhenUnpaid: false, cancellationToken);
+        => CancelAsync(sessionId, reason, CancelRule.Always, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<CheckoutCompletionResult> CancelUnlessPaidAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+        => CancelAsync(sessionId, reason, CancelRule.UnlessPaid, cancellationToken);
 
     /// <inheritdoc/>
     public Task<CheckoutCompletionResult> CloseUnpaidAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
-        => CancelAsync(sessionId, reason, onlyWhenUnpaid: true, cancellationToken);
+        => CancelAsync(sessionId, reason, CancelRule.WhenNothingCanBePaid, cancellationToken);
 
-    private async Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, bool onlyWhenUnpaid, CancellationToken cancellationToken)
+    private async Task<CheckoutCompletionResult> CancelAsync(string sessionId, string reason, CancelRule rule, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(sessionId);
 
@@ -556,7 +560,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         try
         {
-            var result = await CancelCoreAsync(sessionId, reason, onlyWhenUnpaid, cancellationToken);
+            var result = await CancelCoreAsync(sessionId, reason, rule, cancellationToken);
 
             CheckoutTelemetry.SetResult(telemetry, result.Status);
 
@@ -570,7 +574,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         }
     }
 
-    private async Task<CheckoutCompletionResult> CancelCoreAsync(string sessionId, string reason, bool onlyWhenUnpaid, CancellationToken cancellationToken)
+    private async Task<CheckoutCompletionResult> CancelCoreAsync(string sessionId, string reason, CancelRule rule, CancellationToken cancellationToken)
     {
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(CheckoutConstants.SessionLockPrefix + sessionId, _lockTimeout, _lockExpiration);
 
@@ -581,7 +585,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await ReadStoredAsync(sessionId, withPayments: true, cancellationToken);
 
             if (session is null)
             {
@@ -600,28 +604,24 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
                 return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled };
             }
 
-            if (onlyWhenUnpaid && !await TryVoidAttemptsAsync(session, reason, cancellationToken))
+            if (!await MayCancelAsync(session, reason, rule, cancellationToken))
             {
                 return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
             }
 
-            if (!onlyWhenUnpaid)
-            {
-                await CancelAttemptsAsync(session, reason, voidOnly: false, cancellationToken);
-            }
-
-            session.Status = CheckoutSessionStatus.Canceled;
-            session.ModifiedUtc = _clock.UtcNow;
-
-            await _sessionStore.SaveAsync(session, cancellationToken);
-            await _session.SaveChangesAsync(cancellationToken);
+            await EndAsCanceledAsync(session, reason, cancellationToken);
 
             CheckoutTelemetry.RecordSessionEnded(CheckoutTelemetry.SessionCancelled, session.ModifiedUtc - session.CreatedUtc);
 
             // The cancellation is durable before the handlers hear of it, and a handler that fails can't undo it;
             // whatever they let go is committed with it, still inside the lock.
             await _handlers.InvokeAsync((handler, context) => handler.CanceledAsync(context), new CheckoutFlowCanceledContext(new CheckoutFlow(session), reason), _logger);
-            await CommitHandlerWorkAsync(session, cancellationToken);
+            await CommitHandlerWorkAsync(session, CancellationToken.None);
+
+            if (rule != CancelRule.WhenNothingCanBePaid)
+            {
+                await CancelOpenPaymentsAsync(session, reason);
+            }
 
             return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled };
         }
@@ -661,7 +661,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await ReadStoredAsync(sessionId, withPayments: false, cancellationToken);
 
             if (session is null)
             {
@@ -1347,18 +1347,14 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
     {
         session.Status = CheckoutSessionStatus.Failed;
         session.ModifiedUtc = _clock.UtcNow;
+        KeepFailure(session, errorMessage, isFinished: false);
 
         await _sessionStore.SaveAsync(session, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
 
         CheckoutTelemetry.RecordSessionEnded(CheckoutTelemetry.SessionFailed, session.ModifiedUtc - session.CreatedUtc);
 
-        await _handlers.InvokeAsync((handler, context) => handler.FailedAsync(context), new CheckoutFlowFailedContext(flow), _logger);
-
-        // A failed handler may change the session, for example to stop naming an account it deleted as the owner, and
-        // the commit above detached it, so it is saved again.
-        await _sessionStore.SaveAsync(session, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken);
+        await FinishFailureAsync(session, flow, errorMessage);
 
         return new CheckoutCompletionResult
         {
@@ -1366,6 +1362,10 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             ErrorMessage = errorMessage,
         };
     }
+
+    // Kept on the checkout, so whoever asks how it went after it failed is told why as well.
+    private static void KeepFailure(CheckoutSession session, string reason, bool isFinished)
+        => session.Put(new CheckoutFailure { Reason = reason, IsFinished = isFinished });
 
     private static CheckoutCompletionResult Failed(CheckoutSession session, string errorMessage)
     {

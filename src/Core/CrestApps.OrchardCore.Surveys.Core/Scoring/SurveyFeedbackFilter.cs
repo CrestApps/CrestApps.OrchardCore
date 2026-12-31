@@ -14,8 +14,10 @@ public static class SurveyFeedbackFilter
     /// </summary>
     /// <param name="feedback">The scorer's feedback, or <see langword="null"/>.</param>
     /// <param name="shows">What the review policy allows for that answer now.</param>
+    /// <param name="marked">Whether the answer can be right or wrong (<see cref="SurveyScoringKeys.MarksAnswers"/>). A
+    /// scorer finds an answer wrong when nothing says what is right, so any other answer is not said to be either.</param>
     /// <returns>The feedback to show, or <see langword="null"/> when nothing shows.</returns>
-    public static SurveyAnswerFeedback ForCheckedAnswer(SurveyAnswerFeedback feedback, ReviewShows shows)
+    public static SurveyAnswerFeedback ForCheckedAnswer(SurveyAnswerFeedback feedback, ReviewShows shows, bool marked)
     {
         if (feedback is null || shows == ReviewShows.None)
         {
@@ -24,10 +26,10 @@ public static class SurveyFeedbackFilter
 
         return new SurveyAnswerFeedback
         {
-            Correct = (shows & (ReviewShows.Feedback | ReviewShows.RightAnswers | ReviewShows.Score)) != 0 ? feedback.Correct : null,
+            Correct = marked && (shows & (ReviewShows.Feedback | ReviewShows.RightAnswers | ReviewShows.Score)) != 0 ? feedback.Correct : null,
             RightAnswer = (shows & ReviewShows.RightAnswers) != 0 ? feedback.RightAnswer : null,
             CorrectChoiceIds = (shows & ReviewShows.RightAnswers) != 0 ? feedback.CorrectChoiceIds : [],
-            Feedback = (shows & ReviewShows.Feedback) != 0 ? feedback.Feedback : null,
+            Feedback = marked && (shows & ReviewShows.Feedback) != 0 ? feedback.Feedback : null,
             ChoiceFeedback = (shows & ReviewShows.Feedback) != 0 ? feedback.ChoiceFeedback : [],
             GeneralFeedback = (shows & ReviewShows.GeneralFeedback) != 0 ? feedback.GeneralFeedback : null,
         };

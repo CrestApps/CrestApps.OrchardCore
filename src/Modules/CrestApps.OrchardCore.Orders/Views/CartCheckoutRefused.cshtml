@@ -1,0 +1,9 @@
+@model CartCheckoutRefusedViewModel
+
+@* Why the checkout wasn't started, above the cart page's own content. *@
+
+<div class="alert alert-danger" role="alert">
+    @T.Plural(Model.MinutesToWait, "Your checkout isn't started: too many checkouts were started in a short time. Try again in 1 minute.", "Your checkout isn't started: too many checkouts were started in a short time. Try again in {0} minutes.")
+</div>
+
+@await DisplayAsync(Model.Cart)

@@ -68,20 +68,7 @@ public sealed class TransactionPayController : Controller
             return Redirect(own);
         }
 
-        var invoiceBuilder = HttpContext.RequestServices.GetService<ITransactionInvoiceBuilder>();
-
-        var invoice = invoiceBuilder is null ? null : await invoiceBuilder.BuildAsync(transaction, HttpContext.RequestAborted);
-        var canPay = IsPayable(transaction) && HttpContext.RequestServices.GetService<ICheckoutEngine>() is not null;
-
-        // The page's content is the TransactionPay shape, so a theme can override it.
-        return View(await _shapeFactory.CreateAsync<TransactionPayViewModel>("TransactionPay", model =>
-        {
-            model.Token = token;
-            model.Transaction = transaction;
-            model.Invoice = invoice;
-            model.CanPay = canPay;
-            model.AmountTooSmall = tooSmall;
-        }));
+        return await PageAsync(token, transaction, model => model.AmountTooSmall = tooSmall);
     }
 
     /// <summary>
@@ -121,9 +108,13 @@ public sealed class TransactionPayController : Controller
         // Every post starts a checkout, so it is held to the store's limit on checkouts started per client.
         if (await limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, signedInByUser: true, HttpContext.RequestAborted) is { Allowed: false } refused)
         {
-            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
+            ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, refused.RetryAfter);
 
-            return new EmptyResult();
+            return await PageAsync(token, transaction, model =>
+            {
+                model.MinutesToWait = ThrottlingServiceCollectionExtensions.GetMinutesToWait(refused.RetryAfter);
+                model.Amount = amount;
+            });
         }
 
         // The checkout belongs to whoever opened the link, a guest browser included; the settlement handler applies
@@ -148,6 +139,24 @@ public sealed class TransactionPayController : Controller
             sessionId = session.SessionId,
             step = session.CurrentStep,
         });
+    }
+
+    private async Task<ViewResult> PageAsync(string token, Transaction transaction, Action<TransactionPayViewModel> configure)
+    {
+        var invoiceBuilder = HttpContext.RequestServices.GetService<ITransactionInvoiceBuilder>();
+
+        var invoice = invoiceBuilder is null ? null : await invoiceBuilder.BuildAsync(transaction, HttpContext.RequestAborted);
+        var canPay = IsPayable(transaction) && HttpContext.RequestServices.GetService<ICheckoutEngine>() is not null;
+
+        // The page's content is the TransactionPay shape, so a theme can override it.
+        return View(nameof(Index), await _shapeFactory.CreateAsync<TransactionPayViewModel>("TransactionPay", model =>
+        {
+            model.Token = token;
+            model.Transaction = transaction;
+            model.Invoice = invoice;
+            model.CanPay = canPay;
+            configure(model);
+        }));
     }
 
     private async Task<Transaction> FindAsync(string token)

@@ -38,7 +38,8 @@ public interface IPaymentResolutionService
     /// <summary>
     /// Reports that a payment that had cleared was returned by the payer's bank. The return is saved on the payment, a
     /// payment issue is recorded for a person, and <c>IPaymentEvent.PaymentReturnedAsync</c> is raised, which takes the
-    /// payment back on the transactions it paid.
+    /// payment back on the transactions it paid. The result is <see cref="PaymentResolutionStatus.Applied"/> only when the
+    /// return is stored, and <see cref="PaymentResolutionStatus.TryAgain"/> when it couldn't be.
     /// </summary>
     /// <param name="payment">The payment, with the reason of the return.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>

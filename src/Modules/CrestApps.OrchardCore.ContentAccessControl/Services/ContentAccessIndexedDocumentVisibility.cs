@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Indexing;
 using CrestApps.OrchardCore.Roles.Core.Indexes;
 using OrchardCore;
@@ -9,15 +10,21 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Services;
 /// Tells the stores that copy search index documents, such as an AI knowledge base, which content items aren't for
 /// everyone: a published item restricted to roles that leave out <c>Anonymous</c>. An item of a type with a restricting
 /// role picker and no role picked has an <c>Anonymous</c> row in <see cref="ContentAccessRoleIndex"/> and is for
-/// everyone; an item of a type without one has no row and is for everyone too, as far as Content Access Control goes.
+/// everyone; an item of a type without one has no row and is for everyone too, as far as Content Access Control goes. A
+/// published item of a restricted type whose roles aren't indexed yet has no row either, and isn't for everyone until they
+/// are, as in lists. It is queued for the search indexes again then, so it is copied if it is for everyone.
 /// </summary>
 internal sealed class ContentAccessIndexedDocumentVisibility : IIndexedDocumentVisibility
 {
-    private readonly ISession _session;
+    private static readonly ClaimsPrincipal _visitor = new(new ClaimsIdentity());
 
-    public ContentAccessIndexedDocumentVisibility(ISession session)
+    private readonly ISession _session;
+    private readonly IContentAccessQueryFilter _filter;
+
+    public ContentAccessIndexedDocumentVisibility(ISession session, IContentAccessQueryFilter filter)
     {
         _session = session;
+        _filter = filter;
     }
 
     public async Task<bool> IsForEveryoneAsync(string documentId, CancellationToken cancellationToken = default)
@@ -31,7 +38,9 @@ internal sealed class ContentAccessIndexedDocumentVisibility : IIndexedDocumentV
             .Select(row => row.RoleName)
             .ToList();
 
-        return IsForEveryone(roles);
+        return roles.Count == 0
+            ? !(await _filter.GetHiddenAsync([documentId], _visitor, cancellationToken)).Contains(documentId)
+            : IsForEveryone(roles);
     }
 
     /// <summary>
