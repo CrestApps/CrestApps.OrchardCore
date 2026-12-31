@@ -509,7 +509,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
         await using (locker)
         {
-            var checkout = await _store.FindByIdAsync(id, cancellationToken);
+            var checkout = await ReadLockedAsync(context, id, cancellationToken);
 
             // A platform only sees its own checkouts; the store's background work sees all of them. A cart is not a
             // checkout: taking its id here would make it a store checkout (with stock held) outside the platform's cap.
@@ -1028,14 +1028,16 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
+        // Started for its owner, so it has the steps they need before the agent can pay.
+        var before = await FindBuyersSessionAsync(checkout, cancellationToken);
         var session = await _engine.StartAsync(new StartCheckoutRequest
         {
             ReferenceType = CheckoutReferenceTypes.Order,
             ReferenceId = created.Order.ItemId,
-            OwnerId = checkout.UserId,
+            OwnerId = checkout.UserId ?? before?.OwnerId,
         }, cancellationToken);
 
-        await SetOwnerAsync(session, previous, checkout, context, cancellationToken);
+        await SetOwnerAsync(session, before, checkout, context, cancellationToken);
 
         checkout.CheckoutSessionId = session.SessionId;
         checkout.OrderId = created.Order.ItemId;
@@ -1043,20 +1045,6 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         checkout.AppliedFulfillment = null;
 
         return session;
-    }
-
-    private async Task ReleaseAsync(AgentCheckout checkout, CheckoutSession session, CancellationToken cancellationToken)
-    {
-        if (session?.Status == CheckoutSessionStatus.Pending)
-        {
-            await _engine.CancelAsync(session.SessionId, "The agent changed the items.", cancellationToken);
-        }
-
-        checkout.CheckoutSessionId = null;
-        checkout.OrderId = null;
-        checkout.AppliedLines = null;
-        checkout.AppliedContact = null;
-        checkout.AppliedFulfillment = null;
     }
 
     private async Task ApplyCodesAsync(AgentCheckout checkout, CheckoutFlow flow, AgentCheckoutContext context, List<AgentCheckoutMessage> messages)

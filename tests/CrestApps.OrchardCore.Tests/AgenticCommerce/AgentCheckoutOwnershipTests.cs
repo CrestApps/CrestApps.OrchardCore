@@ -121,6 +121,38 @@ public sealed class AgentCheckoutOwnershipTests
         Assert.Null(session.GuestTokenHash);
     }
 
+    /// <summary>
+    /// A store checkout that replaces a signed-in buyer's is started for them, so it has the steps their account needs before
+    /// the agent can pay.
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_WhenASignedInBuyersCheckoutEnded_StartsTheNextOneForThem()
+    {
+        // Arrange
+        var ended = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Canceled, OwnerId = "buyer-1" };
+        var next = new CheckoutSession { SessionId = "session-2", Status = CheckoutSessionStatus.Pending };
+        var checkout = new AgentCheckout
+        {
+            ItemId = "agent-checkout-1",
+            PlatformId = "platform-1",
+            CheckoutSessionId = "session-1",
+            Lines = [new AgentCheckoutLineInput { ItemId = "item-1", Quantity = 1 }],
+            ExpiresUtc = _now.AddHours(1),
+        };
+        var started = new List<StartCheckoutRequest>();
+
+        // Act
+        var result = await CreateService(next, checkout, ended, started).GetAsync(
+            new AgentCheckoutContext { PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Acp },
+            checkout.ItemId,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error);
+        Assert.Equal("buyer-1", Assert.Single(started).OwnerId);
+        Assert.Equal("buyer-1", next.OwnerId);
+    }
+
     private static AgentCheckoutContext AssistantContext()
         => new() { PlatformId = "site-assistant", Protocol = AgenticCommerceConstants.Protocols.Assistant };
 
@@ -128,15 +160,26 @@ public sealed class AgentCheckoutOwnershipTests
         => new() { Lines = [new AgentCheckoutLineInput { ItemId = "item-1", Quantity = 1 }] };
 
     // The service over an engine that starts the given store checkout.
-    private static AgentCheckoutService CreateService(CheckoutSession session)
+    private static AgentCheckoutService CreateService(CheckoutSession session, AgentCheckout stored = null, CheckoutSession previous = null, List<StartCheckoutRequest> started = null)
     {
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        var sessions = new Mock<ICheckoutSessionStore>();
+
+        if (stored is not null)
+        {
+            checkouts.Setup(store => store.FindByIdAsync(stored.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+            sessions.Setup(store => store.GetAsync(previous.SessionId, It.IsAny<CancellationToken>())).ReturnsAsync(previous);
+        }
+
         var engine = new Mock<ICheckoutEngine>();
         var carts = new Mock<ICartService>();
         var orders = new Mock<IOrderService>();
         var items = new Mock<IAgentItemResolver>();
         var siteService = new Mock<ISiteService>();
 
-        engine.Setup(checkout => checkout.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(session);
+        engine.Setup(checkout => checkout.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>()))
+            .Callback((StartCheckoutRequest request, CancellationToken _) => started?.Add(request))
+            .ReturnsAsync(session);
         carts.Setup(service => service.PriceAsync(It.IsAny<Cart>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Cart cart, CancellationToken _) => new CartPricing
             {
@@ -150,8 +193,8 @@ public sealed class AgentCheckoutOwnershipTests
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings());
 
         return new AgentCheckoutService(
-            Mock.Of<IAgentCheckoutStore>(),
-            Mock.Of<ICheckoutSessionStore>(),
+            checkouts.Object,
+            sessions.Object,
             engine.Object,
             carts.Object,
             orders.Object,

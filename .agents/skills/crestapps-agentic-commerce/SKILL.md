@@ -159,7 +159,8 @@ body; ACP: SHA-256 of the RFC 8785 canonical JSON), `Conflict` (UCP 409, ACP 422
 - **A guest token belongs to a browser, not to the request.** The store's assistant runs for anonymous shoppers in requests
   that aren't theirs (a chat connection, an MCP client, a text provider's webhook), and a kept token there makes the
   hand-off link refuse the shopper. Set `AgentCheckoutContext.IsBuyersBrowser` only when the buyer's own browser makes the
-  request (the embedded checkout page, a WebMCP call); leave it `false` for everything else.
+  request (a WebMCP call); leave it `false` for everything else. A store checkout that replaces another one keeps its buyer:
+  `AgentCheckoutService.SetOwnerAsync` is the one place that decides whose it is.
 - **Money only moves through `ICheckoutEngine`.** Handlers prepare provider data; they never call a gateway. The ledger,
   reconciliation, refunds and issue recording depend on it.
 - **Delegated keys are server-only.** `PaymentEndpoints.SanitizeProviderData` drops `DelegatedCredential`,

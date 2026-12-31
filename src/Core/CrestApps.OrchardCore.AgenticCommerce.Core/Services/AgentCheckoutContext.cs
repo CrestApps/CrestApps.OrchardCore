@@ -58,13 +58,12 @@ public sealed class AgentCheckoutContext
     public bool OwnsUnitOfWork { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the request comes from the buyer's own browser: the embedded checkout page,
-    /// or a store page whose in-page assistant asks (WebMCP). A guest's store checkout started by it is that browser's from
-    /// the start, and the hand-off link offers it to no other; a signed-in person's is theirs by <see cref="UserId"/>. A
-    /// guest's embedded checkout page gets a token for it too, but not in a cookie a browser keeps in another site's page. Any
-    /// other request (a platform's, an MCP client's, a chat connection's, a text provider's) only speaks for the buyer, so
-    /// the checkout it starts belongs to nobody until the buyer opens the link. Only server code decides this value, never
-    /// the request's content.
+    /// Gets or sets a value indicating whether the request comes from the buyer's own browser: a store page whose in-page
+    /// assistant asks (WebMCP). A guest's store checkout started by it is that browser's from the start, and the hand-off
+    /// link offers it to no other; a signed-in person's is theirs by <see cref="UserId"/>. Any other request (a platform's,
+    /// an MCP client's, a chat connection's, a text provider's, an embedded checkout page's) only speaks for the buyer: the
+    /// checkout it starts belongs to the buyer of the one it replaces, or to nobody until the buyer opens the link. Only
+    /// server code decides this value, never the request's content.
     /// </summary>
     public bool IsBuyersBrowser { get; set; }
 

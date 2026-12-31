@@ -60,6 +60,12 @@ public sealed class AgentCheckout : CatalogItem, IModifiedUtcAwareModel
     public string FramedCheckoutSessionId { get; set; }
 
     /// <summary>
+    /// Gets or sets the last store checkout that was a buyer's when another one replaced it, if there was one. The ones after
+    /// it belong to the same buyer: the user it was given to, or the guest whose browser has its token.
+    /// </summary>
+    public string BuyersCheckoutSessionId { get; set; }
+
+    /// <summary>
     /// Gets or sets the order of the store checkout.
     /// </summary>
     public string OrderId { get; set; }

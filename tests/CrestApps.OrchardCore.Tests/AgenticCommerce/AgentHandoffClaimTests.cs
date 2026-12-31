@@ -233,6 +233,79 @@ public sealed class AgentHandoffClaimTests
     }
 
     /// <summary>
+    /// A shopper who is signed in can press Continue while their bank asks them to approve the agent's payment. The order that
+    /// is being paid is left alone; when that payment fails, the checkout and the order that come after it are theirs.
+    /// </summary>
+    [Fact]
+    public async Task Continue_SignedInWhileTheAgentsPaymentWaits_NotesTheShopperAndLeavesTheOrder()
+    {
+        // Arrange
+        var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-1", OrderId = "order-1" };
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.AwaitingProvider };
+        var order = new Order { ItemId = "order-1" };
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(session);
+
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, checkout.ItemId, TimeSpan.FromDays(2));
+        var controller = CreateController(checkouts.Object, sessions.Object, orders: orders.Object);
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "buyer-1")], "Test"));
+
+        // Act
+        await controller.ContinuePost(token);
+
+        // Assert
+        Assert.Equal(("buyer-1", "buyer-1"), (session.OwnerId, checkout.UserId));
+        Assert.Null(order.UserId);
+        checkouts.Verify(store => store.UpdateAsync(checkout, It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    /// <summary>
+    /// A guest signs in after they opened the checkout, and the agent starts another one. In the browser that had the first,
+    /// Continue gives it to their account; another one is told that it was opened elsewhere.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Continue_SignedInSinceTheirGuestCheckoutWasReplaced_GivesItToTheAccountInTheSameBrowser(bool inTheSameBrowser)
+    {
+        // Arrange
+        var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-2", BuyersCheckoutSessionId = "session-1", OrderId = "order-2" };
+        var session = new CheckoutSession { SessionId = "session-2", Status = CheckoutSessionStatus.Pending };
+        var order = new Order { ItemId = "order-2" };
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-2", It.IsAny<CancellationToken>())).ReturnsAsync(session);
+
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync("order-2", It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, checkout.ItemId, TimeSpan.FromDays(2));
+        var controller = CreateController(checkouts.Object, sessions.Object, orders: orders.Object);
+        var hash = CreateTokens(inTheSameBrowser ? controller.HttpContext : new DefaultHttpContext()).Issue(CheckoutSessionStore.GuestTokenScope, "session-1");
+        controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "buyer-1")], "Test"));
+        session.GuestTokenHash = hash;
+
+        // Act
+        await controller.ContinuePost(token);
+
+        // Assert
+        var buyer = inTheSameBrowser ? "buyer-1" : null;
+
+        Assert.Equal((buyer, buyer, buyer), (session.OwnerId, checkout.UserId, order.UserId));
+        Assert.Equal(inTheSameBrowser ? null : hash, session.GuestTokenHash);
+    }
+
+    /// <summary>
     /// The page that asks to continue can't be shown in a platform's frame. While the agent's call holds the checkout, the
     /// frame opens the same address again.
     /// </summary>

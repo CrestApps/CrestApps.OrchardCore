@@ -122,9 +122,7 @@ public sealed class AgentHandoffController : Controller
             await ClaimAsync(checkoutId, toAccount: claim);
         }
 
-        if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
-            string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
-            await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session)
+        if (await FindAsync(checkoutId) is not var (checkout, session))
         {
             return NotFound();
         }
@@ -132,7 +130,7 @@ public sealed class AgentHandoffController : Controller
         // Not given yet, or the agent's call holds it right now. The page that asks to continue can't be shown in a frame,
         // which opens the same address again instead: each try waits for the lock, which runs out long before a browser
         // stops following redirects.
-        if (IsClaimable(session))
+        if (IsClaimable(checkout, session))
         {
             if (framed)
             {
@@ -148,6 +146,9 @@ public sealed class AgentHandoffController : Controller
 
             return View("Claim");
         }
+
+        // One that replaced a guest's checkout goes on in the browser that has the token of the one before.
+        _guestTokens.CarryOver(CheckoutSessionStore.GuestTokenScope, session.SessionId, session.GuestTokenHash);
 
         // Opened again in a browser the checkout wasn't given to, such as the buyer's phone after they paid on their laptop,
         // the checkout and its confirmation would answer 404 there. That browser is told where the order stands and how to
@@ -185,10 +186,15 @@ public sealed class AgentHandoffController : Controller
 
     // The checkout goes to the browser the agent sends the buyer to, the way the store gives out a new checkout: to the
     // signed-in user, or to a guest who holds its token. It is given once: the link opened again, by anyone who got hold of
-    // it, doesn't hand the checkout over a second time. A checkout made for a linked buyer stays theirs.
-    private static bool IsClaimable(CheckoutSession session)
+    // it, doesn't hand the checkout over a second time. A checkout made for a linked buyer stays theirs. A guest who signed in
+    // since can take one that replaced theirs to their account, in the browser that has its token.
+    private bool IsClaimable(AgentCheckout checkout, CheckoutSession session)
         => (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
-            session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
+            session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true ||
+            (User.Identity?.IsAuthenticated == true &&
+                string.IsNullOrEmpty(session.OwnerId) &&
+                !string.IsNullOrEmpty(checkout.BuyersCheckoutSessionId) &&
+                _guestTokens.CarryOver(CheckoutSessionStore.GuestTokenScope, session.SessionId, session.GuestTokenHash));
 
     // Whether a load of the frame gave the checkout to a guest, who isn't paying yet. A platform's page can load its frame
     // twice in a row: both loads of a guest find the checkout free, and the one that waited gets it, as its answer is sent
@@ -199,10 +205,11 @@ public sealed class AgentHandoffController : Controller
             string.IsNullOrEmpty(session.OwnerId) &&
             !string.IsNullOrEmpty(session.GuestTokenHash);
 
-    private async Task<CheckoutSession> FindSessionAsync(string checkoutId)
-        => await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { CheckoutSessionId.Length: > 0 } checkout
-            ? await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted)
-            : null;
+    private async Task<(AgentCheckout Checkout, CheckoutSession Session)?> FindAsync(string checkoutId)
+        => await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { CheckoutSessionId.Length: > 0 } checkout &&
+            await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is { } session
+                ? (checkout, session)
+                : null;
 
     // Gives the checkout to this browser, and its order to the account of a signed-in shopper who pressed Continue. Does
     // nothing when it isn't to be given, or when something else changes it right now. The agent's calls change it under the
@@ -214,12 +221,12 @@ public sealed class AgentHandoffController : Controller
         if (!toAccount)
         {
             // A frame of a checkout that was given before takes nothing, so it waits for nobody and holds nothing up.
-            if (await FindSessionAsync(checkoutId) is not { } seen || !IsClaimable(seen))
+            if (await FindAsync(checkoutId) is not { } seen || !IsClaimable(seen.Checkout, seen.Session))
             {
                 return;
             }
 
-            free = seen.SessionId;
+            free = seen.Session.SessionId;
         }
 
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
@@ -243,9 +250,8 @@ public sealed class AgentHandoffController : Controller
             // What this request read before it had the lock may have changed since.
             await _session.ResetAsync();
 
-            if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { CheckoutSessionId.Length: > 0 } checkout ||
-                await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session ||
-                !(IsClaimable(session) || (userId is null && session.SessionId == free && IsAGuestsFrame(checkout, session))))
+            if (await FindAsync(checkoutId) is not var (checkout, session) ||
+                !(IsClaimable(checkout, session) || (userId is null && session.SessionId == free && IsAGuestsFrame(checkout, session))))
             {
                 return;
             }
@@ -273,16 +279,21 @@ public sealed class AgentHandoffController : Controller
 
                 // A shopper who is signed in buys with their account, as in the store's own checkout. An order that has a
                 // user keeps them, and one that is paid, or being paid, is left to the store's own check of the buyer's
-                // email address. The agent checkout is for them too, so a store checkout that replaces this one is theirs.
-                if (toAccount &&
-                    userId is not null &&
-                    session.Status == CheckoutSessionStatus.Pending &&
-                    await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is { UserId: null or "" } order)
+                // email address. The agent checkout is for them too, so a store checkout that replaces this one is theirs, with
+                // its order. Once it is paid none does, and the platform's call may still be working on the agent checkout.
+                if (toAccount && userId is not null && session.Status != CheckoutSessionStatus.Completed)
                 {
-                    order.UserId = checkout.UserId = userId;
+                    checkout.UserId = userId;
 
-                    await _orders.UpdateAsync(order, HttpContext.RequestAborted);
                     await _checkouts.UpdateAsync(checkout, HttpContext.RequestAborted);
+
+                    if (session.Status == CheckoutSessionStatus.Pending &&
+                        await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is { UserId: null or "" } order)
+                    {
+                        order.UserId = userId;
+
+                        await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+                    }
                 }
 
                 await _session.SaveChangesAsync(HttpContext.RequestAborted);
