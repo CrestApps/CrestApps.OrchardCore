@@ -24,13 +24,31 @@ public sealed class OrderPayLinks
     }
 
     /// <summary>
-    /// Returns whether the order is one the store sent the buyer to pay, that its pay page can open a checkout for: it
-    /// has an invoice, isn't paid or canceled, and its quote and approval let it be paid.
+    /// Returns whether the order is one the store sent the buyer to pay, that still waits for it: it has an invoice, isn't
+    /// paid or canceled, and its quote and approval let it be paid.
     /// </summary>
-    public bool CanPayByLink(Order order)
+    public bool IsWaitingForPayment(Order order)
         => order?.Invoice is not null &&
             order.Status is OrderStatus.Draft or OrderStatus.AwaitingPayment &&
             QuoteService.CanPay(order, _clock.UtcNow);
+
+    /// <summary>
+    /// Returns whether the order's pay page can open a checkout for it: it waits for its payment, and its currency is known.
+    /// </summary>
+    public async Task<bool> CanPayByLinkAsync(Order order)
+        => IsWaitingForPayment(order) &&
+            (!OrderCurrencyService.IsOnHold(order) || await _serviceProvider.GetRequiredService<OrderCurrencyService>().CanPayAsync(order));
+
+    /// <summary>
+    /// Returns whether the order can't be paid until staff checked it, since nothing tells its currency: neither its products
+    /// nor a payment that is on its way.
+    /// </summary>
+    public async Task<bool> WaitsForStoreAsync(Order order)
+        => IsWaitingForPayment(order) &&
+            OrderCurrencyService.IsOnHold(order) &&
+            _serviceProvider.GetRequiredService<OrderCurrencyService>() is { } currencies &&
+            !await currencies.CanPayAsync(order) &&
+            !await currencies.IsBeingPaidAsync(order);
 
     /// <summary>
     /// Returns the link that pays the order, or <see langword="null"/> when it can't be paid.
@@ -46,7 +64,7 @@ public sealed class OrderPayLinks
             return null;
         }
 
-        if (orderPayUrl is not null && CanPayByLink(order))
+        if (orderPayUrl is not null && await CanPayByLinkAsync(order))
         {
             return orderPayUrl;
         }

@@ -127,7 +127,9 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public const string DeclineSpike = "DeclineSpike";
         public const string DiscountRedemptionFailed = "DiscountRedemptionFailed";
         public const string GatewaySubscriptionChangeFailed = "GatewaySubscriptionChangeFailed";
+        public const string OrderChargedInAnotherCurrency = "OrderChargedInAnotherCurrency";
         public const string OrderNotDelivered = "OrderNotDelivered";
+        public const string OrderWithoutCurrency = "OrderWithoutCurrency";
         public const string PayerNotTold = "PayerNotTold";
         public const string PaymentNotApplied = "PaymentNotApplied";
         public const string PaymentNotConfirmed = "PaymentNotConfirmed";

@@ -272,7 +272,7 @@ public sealed class CartService : ICartService
             cart.Lines.Add(line);
         }
 
-        cart.Currency = resolved.Price.Currency;
+        TakeCurrency(cart, resolved);
 
         if (!await SaveAsync(cart, isNew, cancellationToken))
         {
@@ -500,6 +500,11 @@ public sealed class CartService : ICartService
                     : S["Only {0} left. Lower the quantity to check out.", evaluated.MaxQuantity]);
             }
 
+            if (problem is null)
+            {
+                TakeCurrency(cart, resolved);
+            }
+
             var unitPrice = evaluated?.UnitPrice ?? line.AddedUnitPrice;
 
             lines.Add(new CartLinePricing
@@ -524,7 +529,8 @@ public sealed class CartService : ICartService
         return new CartPricing
         {
             Cart = cart,
-            Currency = cart.Currency,
+            // With nothing that can be bought, the amounts shown are in the currency of the first price.
+            Currency = cart.Currency ?? lines.Find(line => line.Price is not null)?.Price.Currency,
             Lines = lines,
         };
     }
@@ -636,15 +642,19 @@ public sealed class CartService : ICartService
 
         if (!string.IsNullOrEmpty(currency) && !string.Equals(price.Currency, currency, StringComparison.OrdinalIgnoreCase))
         {
-            return resolved with { Problem = S["{0} is priced in {1}, and your cart is in {2}.", title, price.Currency, currency] };
+            return resolved with { Problem = S["{0} is priced in {1}, and this order is in {2}.", title, price.Currency, currency] };
         }
 
         return resolved;
     }
 
-    // The currency the cart is priced in: the shopper's, or else the one its lines were added in.
+    // A line that can be bought gives a cart its currency, whether it's added or the cart was put together from products.
+    private static void TakeCurrency(Cart cart, ResolvedLine line)
+        => cart.Currency = line.Price.Currency;
+
+    // The currency the cart is priced in: the shopper's, unless it keeps its own, or else the one its lines were added in.
     private async Task<string> GetCurrencyAsync(Cart cart, CancellationToken cancellationToken)
-        => (_shopperCurrency is null ? null : await _shopperCurrency.GetCurrencyAsync(cancellationToken)) ??
+        => (_shopperCurrency is null || cart?.KeepsCurrency == true ? null : await _shopperCurrency.GetCurrencyAsync(cancellationToken)) ??
             (cart?.Lines.Count > 0 ? cart.Currency : null);
 
     // A cart moving to another currency, because the shopper changed market, keeps what its lines now cost there as
@@ -667,7 +677,8 @@ public sealed class CartService : ICartService
     // Prices a line through the handlers: its details and add-ons, from the product's price for the quantity.
     private async Task<CartLineEvaluateContext> EvaluateAsync(ResolvedLine resolved, CartLine line, int quantity, string cartId, CancellationToken cancellationToken)
     {
-        var context = new CartLineEvaluateContext((amount, token) => ConvertProductAmountAsync(resolved, amount, token))
+        var amounts = new LineAmountConverter(_shopperCurrency, resolved);
+        var context = new CartLineEvaluateContext(amounts.ConvertAsync)
         {
             Line = line,
             ContentItem = resolved.ContentItem,
@@ -686,22 +697,12 @@ public sealed class CartService : ICartService
             await handler.EvaluateAsync(context, cancellationToken);
         }
 
-        return context;
-    }
-
-    // An amount in the product's own currency, such as an add-on's price, in the currency the line is priced in.
-    private async Task<decimal> ConvertProductAmountAsync(ResolvedLine resolved, decimal amount, CancellationToken cancellationToken)
-    {
-        if (amount == 0m ||
-            _shopperCurrency is null ||
-            resolved.Price is null ||
-            string.IsNullOrEmpty(resolved.Product?.Currency) ||
-            string.Equals(resolved.Product.Currency, resolved.Price.Currency, StringComparison.OrdinalIgnoreCase))
+        if (amounts.HasFailed)
         {
-            return amount;
+            context.Problem ??= S["{0} can't be bought with these options, because they have no price in {1}.", resolved.Title, resolved.Price.Currency];
         }
 
-        return await _shopperCurrency.ConvertAsync(amount, resolved.Product.Currency, resolved.Price.Currency, isPrice: false, cancellationToken) ?? amount;
+        return context;
     }
 
     private LocalizedString QuantityProblem(ResolvedLine resolved, int quantity)
@@ -785,30 +786,5 @@ public sealed class CartService : ICartService
         var user = _httpContextAccessor.HttpContext?.User;
 
         return user?.Identity?.IsAuthenticated == true ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
-    }
-
-    private sealed record ResolvedLine(LocalizedString Problem)
-    {
-        public ContentItem ContentItem { get; init; }
-
-        public ISellableProduct Product { get; init; }
-
-        public PriceResult Price { get; init; }
-
-        public string Title { get; init; }
-
-        public int MaxQuantity { get; init; } = 1;
-
-        /// <summary>
-        /// Gets the product's part, whose quantity rules the line follows.
-        /// </summary>
-        public ProductPart ProductPart { get; init; }
-
-        /// <summary>
-        /// Gets whether <see cref="MaxQuantity"/> is what's left in stock rather than what the price allows.
-        /// </summary>
-        public bool LimitedByStock { get; init; }
-
-        public DateTime? ReleaseDateUtc { get; init; }
     }
 }

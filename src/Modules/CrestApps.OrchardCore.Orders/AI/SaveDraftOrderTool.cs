@@ -74,6 +74,10 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
             "additionalProperties": false
           }
         },
+        "currency": {
+          "type": "string",
+          "description": "The currency the order is to be in, such as USD. Give it when a draft's products are no longer sold in the draft's currency; for an existing order, give the lines too, with their quoted prices in that currency."
+        },
         "note": {
           "type": "string",
           "description": "A note for the buyer on the invoice, or 'none' to clear it."
@@ -108,6 +112,14 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        var isPriceOnly = ReadBool(arguments, "priceOnly") == true;
+
+        // Before the order is read: the session forgets what it read when it commits, and wouldn't see that someone changed it.
+        if (!isPriceOnly && await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
+        {
+            return earlierError;
+        }
+
         Order order = null;
 
         if (ReadString(arguments, "orderId") is not null)
@@ -137,6 +149,15 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
             return linesError;
         }
 
+        var currency = ReadString(arguments, "currency");
+
+        // The saved lines' quoted prices are in the order's currency, so they can't confirm another.
+        if (currency is not null && order is not null && ReadJson(arguments, "lines") is null &&
+            !string.Equals(currency, order.Currency, StringComparison.OrdinalIgnoreCase))
+        {
+            return "Nothing was saved: to move the order to another currency, give its lines too, with their quoted prices in that currency.";
+        }
+
         var dueText = ReadString(arguments, "payByDate");
         var due = order?.Invoice?.DueUtc;
 
@@ -164,62 +185,34 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
             Note = note is null ? order?.Invoice?.Note : string.Equals(note, "none", StringComparison.OrdinalIgnoreCase) ? null : note,
             DueUtc = due,
             AddsToOrderId = order is null ? ReadString(arguments, "addsToOrderId") : order.Invoice.AddsToOrderId,
+            ShownCurrency = currency,
             Lines = lines,
         };
 
         var drafts = services.GetRequiredService<DraftOrderService>();
 
-        if (ReadBool(arguments, "priceOnly") == true)
+        if (isPriceOnly)
         {
-            var pricing = await drafts.PriceAsync(input, order?.CartId, order?.Currency, order, cancellationToken);
-            var priced = pricing.Lines.Select(line =>
-            {
-                var quoted = input.Lines.FirstOrDefault(entry => entry.LineId == line.Line.LineId)?.UnitPrice;
-
-                return new
-                {
-                    lineId = line.Line.LineId,
-                    productId = line.Line.ContentItemId,
-                    variantId = line.Line.VariantId,
-                    title = line.Title,
-                    quantity = line.Line.Quantity,
-                    catalogUnitPrice = line.UnitPrice,
-                    quotedUnitPrice = quoted,
-                    lineTotal = quoted is { } price ? price * line.Line.Quantity : line.LineTotal,
-                    problem = line.Problem?.Value,
-                };
-            }).ToArray();
-
-            return Json(new
-            {
-                priced = true,
-                saved = false,
-                currency = pricing.Currency,
-                lines = priced,
-                subtotal = priced.Sum(line => line.lineTotal),
-                message = "Priced for the buyer; nothing was saved. Shipping and tax are added when the buyer pays.",
-            });
-        }
-
-        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
-        {
-            return earlierError;
+            return await PriceOnlyAsync(drafts, input, order, cancellationToken);
         }
 
         var session = services.GetRequiredService<YesSqlSession>();
-        var (saved, problems) = await drafts.SaveAsync(order, input, GetActor(caller), cancellationToken);
-
-        if (problems.Count > 0)
-        {
-            // As the editor: what the save began, such as stock held for new lines, is discarded with it.
-            await session.CancelAsync();
-            MarkClosed(services);
-
-            return $"Nothing was saved: {string.Join(" ", problems)}";
-        }
+        Order saved;
 
         try
         {
+            // Closing the pages the buyer has open can collide too.
+            (saved, var problems) = await drafts.SaveAsync(order, input, GetActor(caller), cancellationToken);
+
+            if (problems.Count > 0)
+            {
+                // As the editor: what the save began, such as stock held for new lines, is discarded with it.
+                await session.CancelAsync();
+                MarkClosed(services);
+
+                return $"Nothing was saved: {string.Join(" ", problems)}";
+            }
+
             await session.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyException)
@@ -227,7 +220,7 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
             await session.CancelAsync();
             MarkClosed(services);
 
-            return "Nothing was saved: the stock changed at the same moment. Try again in your next message.";
+            return "Nothing was saved: the order or its stock changed at the same moment. Try again in your next message.";
         }
 
         return Json(new
@@ -256,6 +249,39 @@ internal sealed class SaveDraftOrderTool : OrdersAIToolBase
             message = order is null
                 ? $"Order {saved.OrderNumber} saved as a draft, with its items held from stock. Send the invoice with sendOrderInvoice when it's ready."
                 : $"Order {saved.OrderNumber} saved.",
+        });
+    }
+
+    private static async Task<object> PriceOnlyAsync(DraftOrderService drafts, DraftOrderInput input, Order order, CancellationToken cancellationToken)
+    {
+        var pricing = await drafts.PriceAsync(input, order?.CartId, order?.Currency, order, cancellationToken);
+        var priced = pricing.Lines.Select(line =>
+        {
+            var quoted = input.Lines.FirstOrDefault(entry => entry.LineId == line.Line.LineId)?.UnitPrice;
+
+            return new
+            {
+                lineId = line.Line.LineId,
+                productId = line.Line.ContentItemId,
+                variantId = line.Line.VariantId,
+                title = line.Title,
+                quantity = line.Line.Quantity,
+                catalogUnitPrice = line.UnitPrice,
+                quotedUnitPrice = quoted,
+                lineTotal = DraftOrderService.GetLineTotal(pricing, line, quoted),
+                problem = line.Problem?.Value,
+            };
+        }).ToArray();
+
+        return Json(new
+        {
+            priced = true,
+            saved = false,
+            currency = pricing.Currency,
+            lines = priced,
+            subtotal = priced.Sum(line => line.lineTotal),
+            currencyProblem = drafts.GetCurrencyProblem(input, order, pricing),
+            message = "Priced for the buyer; nothing was saved. Shipping and tax are added when the buyer pays.",
         });
     }
 
