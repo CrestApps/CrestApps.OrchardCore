@@ -1,0 +1,113 @@
+{
+  "name": "IncomeTaxUnitedStatesMassachusetts2026",
+  "displayName": "United States Payroll Taxes: Massachusetts for 2026",
+  "description": "Adds Massachusetts's taxes on wages for pay dates in 2026: income tax withholding, by the state's published formula and the lines of its withholding certificate. It applies to employers registered in US-MA. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": false,
+  "categories": [
+    "taxation"
+  ],
+  "tags": [
+    "income tax",
+    "payroll",
+    "taxes",
+    "united states",
+    "massachusetts"
+  ],
+  "steps": [
+    {
+      "name": "Feature",
+      "enable": [
+        "CrestApps.OrchardCore.Taxation.IncomeTax",
+        "CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates"
+      ]
+    },
+    {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "4pa35t7ccb3gw5mzncr563hf8r",
+          "Name": "Massachusetts income tax 2026-01-01 Brackets",
+          "EffectiveFromUtc": "2026-01-01T00:00:00Z",
+          "EffectiveToUtc": "2026-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 1107750,
+              "Rate": 0.05,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 1107750,
+              "Maximum": null,
+              "Rate": 0.09,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "IncomeTaxRules",
+      "Rules": [
+        {
+          "ItemId": "47qc77747y8b5mge264sybqtm7",
+          "TaxCode": "US-MA-SIT",
+          "Name": "Massachusetts income tax",
+          "Jurisdiction": "US-MA",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "Difference",
+          "DeductedTaxCodes": [
+            "US-SS-EE",
+            "US-MED-EE",
+            "US-MED-ADD"
+          ],
+          "SupplementalBasis": "YearToDate",
+          "Tables": {
+            "Brackets": "4pa35t7ccb3gw5mzncr563hf8r"
+          },
+          "Parameters": {
+            "ExemptionsAreAllowances": 1,
+            "DeductedTaxesLimit": 2000,
+            "FirstAllowance": 4400,
+            "Allowance": 1000,
+            "NoTaxBelow.Single.1+": 8000,
+            "NoTaxBelow.Single.1+/52": 154,
+            "NoTaxBelow.Single.1+/26": 308,
+            "NoTaxBelow.Single.1+/24": 333,
+            "NoTaxBelow.Single.1+/12": 667,
+            "NoTaxBelow.HeadOfHousehold.1+": 8000,
+            "NoTaxBelow.HeadOfHousehold.1+/52": 154,
+            "NoTaxBelow.HeadOfHousehold.1+/26": 308,
+            "NoTaxBelow.HeadOfHousehold.1+/24": 333,
+            "NoTaxBelow.HeadOfHousehold.1+/12": 667,
+            "Credit.HeadOfHousehold": 120,
+            "Credit.HeadOfHousehold/52": 2.31,
+            "Credit.HeadOfHousehold/26": 4.62,
+            "Credit.HeadOfHousehold/24": 5,
+            "Credit.HeadOfHousehold/12": 10,
+            "AllowanceCredit:SpecialExemptions": 110,
+            "AllowanceCredit:SpecialExemptions/52": 2.12,
+            "AllowanceCredit:SpecialExemptions/26": 4.23,
+            "AllowanceCredit:SpecialExemptions/24": 4.58,
+            "AllowanceCredit:SpecialExemptions/12": 9.17
+          },
+          "SourceId": "us-ma-circular-m-2026",
+          "SourcePage": "12",
+          "Evidence": "Compared"
+        }
+      ]
+    }
+  ]
+}

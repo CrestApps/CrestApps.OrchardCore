@@ -589,7 +589,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P3-15 The other two that fit today's method: Virginia, Massachusetts** (size M; needs 01-P3-1)
   - Build: as 01-P3-1, one pull request each, with the same limit until 01-P2-7. Massachusetts deducts Social Security and Medicare and has a surtax.
   - Checks: every published cell or example of each guide; the hand-worked 2025 cases in the test project still pass with 2025 figures; the Massachusetts surtax above its threshold.
-  - Virginia is built for both years. Open: Massachusetts, whose guide couldn't be read.
+  - Virginia is built for both years, and Massachusetts for 2026 from the final Circular M. Open: Massachusetts 2027, a draft on 2026-12-31.
 - **01-P3-2 Flat rate, simple: Illinois, Indiana, Kentucky, North Carolina, Pennsylvania** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)
   - Build: five recipes. Indiana needs two dependent amounts. North Carolina rounds to the dollar.
   - Checks: as the exit check; Pennsylvania wages include a retirement deferral.
@@ -600,7 +600,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P3-4 Flat or nearly flat, with a twist: Arizona, Colorado, Ohio, Utah** (size L; needs 01-P3-1, 01-P2-3)
   - Build: Arizona's chosen percent; Colorado from the final 2027 DR 1098, with brackets; Ohio's state tax only; Utah's credit that phases out.
   - Checks: Colorado on 2026-12-31 and 2027-01-01 with the old and new shape; no Arizona form on file uses the state's default.
-  - Built for Arizona and Ohio. Open: Colorado and Utah, whose guides couldn't be read.
+  - Built for Arizona, Ohio and Colorado (both years; the results equal the department's own DR 1098 calculators). Open: Utah, whose guide couldn't be read.
 - **01-P3-5 Brackets, allowances lower the income: Hawaii, Kansas, Oklahoma, Vermont, West Virginia** (size L; needs 01-P3-1, 01-P2-3)
   - Built for Hawaii, Kansas, Oklahoma and West Virginia. Open: Vermont. The 2027 rule of Hawaii needs a second look: see the pull request.
 - **01-P3-6 Brackets by status: District of Columbia, Minnesota, Missouri, Nebraska, New Jersey, Rhode Island** (size L; needs 01-P3-1, 01-P2-3, 01-P2-5)

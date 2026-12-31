@@ -68,6 +68,12 @@ public sealed class StateWorkedExampleTests
             shipped.Rules.Add(new IncomeTaxRule { ItemId = "federal", Name = "Federal tax of the example", TaxCode = "US-FIT", Jurisdiction = "US", Category = IncomeTaxCategories.IncomeTax, Payer = IncomeTaxPayer.Employee, Method = "Percentage", Rate = federal.Value / wage * 100m, Enabled = true });
         }
 
+        // Social Security and Medicare, for a state that deducts them.
+        if (example["federalTaxes"] is not null)
+        {
+            shipped.Rules.AddRange(ShippedTaxRules.Read($"united-states-{year}").Rules.Where(rule => rule.TaxCode is "US-SS-EE" or "US-MED-EE"));
+        }
+
         var places = new List<string> { "US", state };
 
         if (jurisdiction != state)
@@ -79,9 +85,16 @@ public sealed class StateWorkedExampleTests
         List<IncomeTaxElection> elections = values.Remove("@", out var reads)
             ? [new() { Jurisdiction = reads, Values = values }, new() { Jurisdiction = state, Values = values.Where(value => value.Key == "ExtraWithholding").ToDictionary() }]
             : [new() { Jurisdiction = state, Values = values }];
+
+        // The federal form a state's tax reads, beside the state's own certificate.
+        if (example["federalForm"] is JsonObject form)
+        {
+            elections.Add(new() { Jurisdiction = "US", Values = form.ToDictionary(field => field.Key, field => field.Value!.GetValue<string>(), StringComparer.Ordinal) });
+        }
+
         var lives = example["certificate"]?["YonkersResident"]?.GetValue<bool>() == false ? places.Take(2).ToList() : places;
         var bonus = Money(example["supplemental"]);
-        var pay = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = wage };
+        var pay = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = wage, [IncomeTaxCategories.SocialInsurance] = wage };
 
         // Act
         var result = await shipped.Provider().CalculateAsync(new IncomeTaxRequest
@@ -93,7 +106,7 @@ public sealed class StateWorkedExampleTests
             PayDate = DateOnly.Parse(map["dates"]?[year]?.GetValue<string>() ?? $"{year}-06-15", CultureInfo.InvariantCulture),
             PeriodsPerYear = periods,
             Income = bonus is null ? pay : [],
-            SupplementalIncome = bonus is null ? [] : new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = bonus.Value },
+            SupplementalIncome = bonus is null ? [] : new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = bonus.Value, [IncomeTaxCategories.SocialInsurance] = bonus.Value },
             RegularIncomePerPeriod = pay,
             Currency = "USD",
         }, TestContext.Current.CancellationToken);

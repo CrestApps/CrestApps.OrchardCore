@@ -27,9 +27,9 @@ ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"
 YEARS = (2026, 2027)
 
 NAMES = {
-    "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CT": "Connecticut", "DE": "Delaware",
+    "AL": "Alabama", "AR": "Arkansas", "AZ": "Arizona", "CA": "California", "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware",
     "GA": "Georgia", "HI": "Hawaii", "IA": "Iowa", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "KS": "Kansas",
-    "LA": "Louisiana", "MD": "Maryland", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
+    "LA": "Louisiana", "MA": "Massachusetts", "MD": "Maryland", "MN": "Minnesota", "MO": "Missouri", "MS": "Mississippi", "MT": "Montana",
     "NC": "North Carolina", "ND": "North Dakota", "NE": "Nebraska", "NJ": "New Jersey", "NM": "New Mexico",
     "NY": "New York", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania", "PR": "Puerto Rico",
     "SC": "South Carolina", "VA": "Virginia", "WI": "Wisconsin", "WV": "West Virginia",
@@ -234,6 +234,16 @@ def california(r, f, b):
     r.field(SupplementalRate=percent(rates["other"]["value"]), SupplementalRates={"Bonus": percent(rates["bonusesAndStockOptions"]["value"])})
 
 
+def colorado(r, f, b):
+    d = value(f["defaultAllowance"])
+    r.set(StandardDeduction=d["single"], StandardDeduction__MarriedFilingJointly=d["marriedFilingJointly"], StandardDeduction__HeadOfHousehold=d["headOfHousehold"], DeductionReplacesStandard=1, ReadsFederalForm=1, FederalExemption=1)
+    if "rate" in f:
+        r.set(Rate=percent(value(f["rate"])))
+    else:
+        base = value(f["lowerBracketWithholding"])
+        r.table("Brackets", brackets(b["all"], lambda row: base[str(row["over"])]))
+
+
 def connecticut(r, f, b):
     exemptions = value(f["exemption"])
     for code in ("A", "B", "C", "D", "F"):
@@ -310,6 +320,16 @@ def kansas(r, f, b):
 def louisiana(r, f, b):
     d = value(f["standardDeduction"])
     r.set(Rate=percent(b["all"][0]["rate"]), StandardDeduction__SingleOrSeparate=d["1"], StandardDeduction__MarriedOrHeadOfHousehold=d["2"])
+
+
+def massachusetts(r, f, b):
+    r.table("Brackets", brackets(b["all"]))
+    r.set(ExemptionsAreAllowances=1, DeductedTaxesLimit=value(f["deductedTaxesLimit"]), FirstAllowance=value(f["firstExemption"]), Allowance=value(f["furtherExemption"]))
+    # Only for someone who claims an exemption, whatever else the certificate says.
+    for name, figure in (("NoTaxBelow.Single.1+", "noWithholdingBelow"), ("NoTaxBelow.HeadOfHousehold.1+", "noWithholdingBelow"), ("Credit.HeadOfHousehold", "headOfHouseholdValue"), ("AllowanceCredit:SpecialExemptions", "blindnessValue")):
+        r.put(name, value(f[figure])["annual"])
+        per_period(r, name, value(f[figure]))
+    r.field(DeductedTaxCodes=["US-SS-EE", "US-MED-EE", "US-MED-ADD"], SupplementalBasis="YearToDate")
 
 
 def maryland(r, f, b):
@@ -499,8 +519,8 @@ def wisconsin(r, f, b):
 
 
 BUILDERS = {
-    "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CT": connecticut, "DE": delaware, "GA": georgia,
-    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "LA": louisiana, "MD": maryland,
+    "AL": alabama, "AR": arkansas, "AZ": arizona, "CA": california, "CO": colorado, "CT": connecticut, "DE": delaware, "GA": georgia,
+    "HI": hawaii, "IA": iowa, "ID": idaho, "IL": illinois, "IN": indiana, "KS": kansas, "LA": louisiana, "MA": massachusetts, "MD": maryland,
     "MN": minnesota, "MO": missouri, "MS": mississippi, "MT": montana, "NC": north_carolina, "ND": north_dakota,
     "NE": nebraska, "NJ": new_jersey, "NM": new_mexico, "NY": new_york, "OH": ohio, "OK": oklahoma, "OR": oregon,
     "PA": pennsylvania, "PR": puerto_rico, "SC": south_carolina, "VA": virginia, "WI": wisconsin, "WV": west_virginia,
@@ -691,8 +711,8 @@ def build(state, year):
 # What each guide tells the employer of a resident who works in another state that withholds: "residency.residentCredit"
 # in the facts has the words and the page. A state that isn't here says nothing, or asks for its tax in full.
 RESIDENT_CREDIT = {
-    **dict.fromkeys(("CA", "CT", "IN", "KS", "MN", "MO", "NJ", "NY"), "Difference"),
-    **dict.fromkeys(("AL", "GA", "IL", "LA", "MS", "NC", "PA", "PR", "SC"), "NotWithheld"),
+    **dict.fromkeys(("CA", "CT", "IN", "KS", "MA", "MN", "MO", "NJ", "NY"), "Difference"),
+    **dict.fromkeys(("AL", "CO", "GA", "IL", "LA", "MS", "NC", "PA", "PR", "SC"), "NotWithheld"),
 }
 
 

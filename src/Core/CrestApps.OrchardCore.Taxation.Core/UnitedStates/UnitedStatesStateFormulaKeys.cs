@@ -117,4 +117,16 @@ public static class UnitedStatesStateFormulaKeys
 
     /// <summary>1 when a person with no status of their own on file is withheld on by the federal Form W-4.</summary>
     public const string ReadsFederalForm = "ReadsFederalForm";
+
+    /// <summary>
+    /// 1 when nothing is withheld on a person whose federal Form W-4 claims exemption and who gave the state no
+    /// certificate of its own.
+    /// </summary>
+    public const string FederalExemption = "FederalExemption";
+
+    /// <summary>1 when the deduction amount on the certificate, zero included, replaces the standard deduction.</summary>
+    public const string DeductionReplacesStandard = "DeductionReplacesStandard";
+
+    /// <summary>1 when the exemptions of the certificate are the allowances, for a form that counts exemptions.</summary>
+    public const string ExemptionsAreAllowances = "ExemptionsAreAllowances";
 }

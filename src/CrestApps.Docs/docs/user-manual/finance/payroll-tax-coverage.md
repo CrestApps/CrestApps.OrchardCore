@@ -27,7 +27,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Arizona | Entered | Entered | Entered | Not included | — |
 | Arkansas | Compared | Compared | Entered | Not included | — |
 | California | Compared | Compared | Entered | Entered | California employment training tax, California disability insurance (SDI) |
-| Colorado | Not included | Not included | Entered | Not included | Colorado family and medical leave insurance (FAMLI) |
+| Colorado | Compared | Compared | Entered | Not included | Colorado family and medical leave insurance (FAMLI) |
 | Connecticut | Compared | Compared | Entered | Entered | Connecticut paid leave |
 | Delaware | Compared | Compared | Entered | Not included | Delaware operations and technology tax |
 | District of Columbia | Not included | Not included | Entered | Not included | District of Columbia administrative assessment, District of Columbia paid family leave |
@@ -43,7 +43,7 @@ The federal taxes (income tax, Social Security, Medicare and federal unemploymen
 | Louisiana | Compared | Compared | Entered | Entered | — |
 | Maine | Not included | Not included | Entered | Not included | Maine competitive skills scholarship fund, Maine unemployment program administrative fund, Maine paid family and medical leave |
 | Maryland | Compared | Not included | Entered | Not included | Maryland family and medical leave insurance (FAMLI) |
-| Massachusetts | Not included | Not included | Not included | Not included | — |
+| Massachusetts | Compared | Not included | Not included | Not included | — |
 | Michigan | Not included | Not included | Entered | Entered | — |
 | Minnesota | Compared | Compared | Entered | Entered | Minnesota additional assessment |
 | Mississippi | Compared | Entered | Entered | Not included | — |

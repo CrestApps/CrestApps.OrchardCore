@@ -1,0 +1,8 @@
+{
+  "source": "us-ma-circular-m-2026",
+  "cells": 5610,
+  "wageInBracket": "middle",
+  "rounding": "not stated; amounts are printed to the cent",
+  "page": 2,
+  "notes": "Pages 2-11. status 'all': no filing status. The document does not say which wage of the bracket it used; the cells equal the formula at the middle, with Social Security and Medicare at 7.65% deducted up to the period's part of $2,000 and the year's exemptions. The first row of each table ($1 to the first limit) says 5.0% with no exemptions and is not a cell. Read by script and counted: 102 rows x 11 columns x 5 periods."
+}

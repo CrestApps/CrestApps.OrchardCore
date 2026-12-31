@@ -233,9 +233,10 @@ public sealed partial class IncomeTaxRulesProvider
             : 0m;
 
         // Paid apart, for a state that doesn't withhold on it with the pay of a period.
-        var apart = !flat && !ownSupplemental && withholding is not null && regular <= 0 && supplemental > 0 ? rule.SupplementalBasis : IncomeTaxSupplementalBasis.Period;
+        var byYear = !flat && !ownSupplemental && withholding is not null && supplemental > 0 && rule.SupplementalBasis == IncomeTaxSupplementalBasis.YearToDate;
+        var apart = byYear || (!flat && !ownSupplemental && withholding is not null && regular <= 0 && supplemental > 0) ? rule.SupplementalBasis : IncomeTaxSupplementalBasis.Period;
 
-        if (!flat && !ownSupplemental)
+        if (!flat && !ownSupplemental && !byYear)
         {
             regular += supplemental;
             supplemental = 0;
@@ -316,7 +317,7 @@ public sealed partial class IncomeTaxRulesProvider
             return null;
         }
 
-        var line = Line(rule, taxable, tax, flat ? supplemental + excess : excess, subject);
+        var line = Line(rule, taxable, tax, flat || byYear ? supplemental + excess : excess, subject);
 
         line.LocalCode = IncomeTaxLocalCodes.Used(rule, election);
 
@@ -439,11 +440,29 @@ public sealed partial class IncomeTaxRulesProvider
 
             if (pay.Supplemental > 0)
             {
-                tax += FlatSupplemental(rule, request, pay.Supplemental, pay.Share);
+                tax += pay.Apart == IncomeTaxSupplementalBasis.YearToDate
+                    ? await SupplementalOfYearAsync(rule, withholding, request, election, pay, others, cancellationToken)
+                    : FlatSupplemental(rule, request, pay.Supplemental, pay.Share);
             }
         }
 
         return tax;
+    }
+
+    // Supplemental income over a year of the regular pay and the year's earlier supplemental income: the year's tax with
+    // it less the year's tax without it. With no regular pay to go by, all of it is taxed, with no allowances.
+    private async Task<decimal> SupplementalOfYearAsync(IncomeTaxRule rule, IIncomeTaxWithholdingMethod withholding, IncomeTaxRequest request, IncomeTaxElection election, PeriodPay pay, IReadOnlyList<IncomeTaxLine> others, CancellationToken cancellationToken)
+    {
+        var periods = Math.Max(1, request.PeriodsPerYear);
+        var regular = (pay.Prior + pay.Regular) * periods;
+        var year = regular + (IncomeOf(request.YearSupplementalIncome, rule) * pay.Share);
+        var certificate = regular > 0 ? election : WithoutAllowances(election);
+        IReadOnlyList<IncomeTaxLine> taxes = regular > 0
+            ? [.. others.Where(line => rule.DeductedTaxCodes?.Contains(line.TaxCode, StringComparer.OrdinalIgnoreCase) == true).Select(line => new IncomeTaxLine { TaxCode = line.TaxCode, Amount = line.Amount * periods })]
+            : [];
+
+        return Math.Max(0, await WithholdAsync(rule, withholding, request, certificate, year + pay.Supplemental, 0, taxes, cancellationToken, periods: 1)
+            - await WithholdAsync(rule, withholding, request, certificate, year, 0, taxes, cancellationToken, periods: 1));
     }
 
     // The tax less the credit for the state a person worked in, with the extra withholding, and never over the most of a week or a year.

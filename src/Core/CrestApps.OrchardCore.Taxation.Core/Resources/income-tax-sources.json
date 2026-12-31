@@ -154,6 +154,20 @@
     "url": "https://denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Department-of-Finance/Our-Divisions/Treasury/Business-Tax-Information/Business-Tax-FAQ"
   },
   {
+    "id": "us-co-dr1098-2026",
+    "agency": "Colorado Department of Revenue",
+    "title": "DR 1098, 2026 Colorado Withholding Worksheet for Employers",
+    "edition": "10/21/25",
+    "url": "https://tax.colorado.gov/sites/default/files/documents/DR_1098_Colorado_Withholding_Worksheet_for_Employees.pdf"
+  },
+  {
+    "id": "us-co-dr1098-2027",
+    "agency": "Colorado Department of Revenue",
+    "title": "DR 1098, 2027 Colorado Withholding Worksheet for Employers",
+    "edition": "11/17/26",
+    "url": "https://tax.colorado.gov/sites/default/files/2026-11/DR_1098_2027.pdf"
+  },
+  {
     "id": "us-co-famli-calculator",
     "agency": "Colorado FAMLI Division",
     "title": "Premium and benefits calculator",
@@ -670,6 +684,13 @@
     "title": "2027 unemployment insurance contribution rate table",
     "edition": "2027",
     "url": "https://www.laworks.net/Downloads/UI/wts/2027ratetable.pdf"
+  },
+  {
+    "id": "us-ma-circular-m-2026",
+    "agency": "Massachusetts Department of Revenue",
+    "title": "Circular M, Income Tax Withholding Tables at 5.0% Effective January 1, 2026",
+    "edition": "Rev. 12/25",
+    "url": "https://www.mass.gov/doc/massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2026/download"
   },
   {
     "id": "us-md-famli-2027",

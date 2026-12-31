@@ -20,4 +20,10 @@ public enum IncomeTaxSupplementalBasis
     /// On its own, without the person's allowances, as in New Jersey.
     /// </summary>
     Alone,
+
+    /// <summary>
+    /// With a year of the regular pay and the year's earlier supplemental pay, whether it is paid apart or with regular
+    /// pay, as in Massachusetts: a higher rate on a year's wages over an amount is reached by the year, not by the period.
+    /// </summary>
+    YearToDate,
 }

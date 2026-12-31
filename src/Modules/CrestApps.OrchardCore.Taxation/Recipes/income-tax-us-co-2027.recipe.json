@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesColorado2027",
   "displayName": "United States Payroll Taxes: Colorado for 2027",
-  "description": "Adds Colorado's taxes on wages for pay dates in 2027: local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Colorado's figures for 2027 could not be read from an official document. It applies to employers registered in US-CO. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Colorado's taxes on wages for pay dates in 2027: income tax withholding, by the state's published formula and the lines of its withholding certificate, local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. It applies to employers registered in US-CO. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -25,8 +25,92 @@
       ]
     },
     {
+      "name": "TaxTable",
+      "TaxTables": [
+        {
+          "ItemId": "48n5wf2427wtdhe6cfj5m972ae",
+          "Name": "Colorado income tax 2027-01-01 Brackets",
+          "EffectiveFromUtc": "2027-01-01T00:00:00Z",
+          "EffectiveToUtc": "2027-12-31T00:00:00Z",
+          "Rows": [
+            {
+              "Minimum": 0,
+              "Maximum": 25000,
+              "Rate": 0.037,
+              "FixedAmount": 0,
+              "BaseAmount": 0
+            },
+            {
+              "Minimum": 25000,
+              "Maximum": 100000,
+              "Rate": 0.042,
+              "FixedAmount": 0,
+              "BaseAmount": 925
+            },
+            {
+              "Minimum": 100000,
+              "Maximum": 500000,
+              "Rate": 0.044,
+              "FixedAmount": 0,
+              "BaseAmount": 4075
+            },
+            {
+              "Minimum": 500000,
+              "Maximum": 750000,
+              "Rate": 0.074,
+              "FixedAmount": 0,
+              "BaseAmount": 21675
+            },
+            {
+              "Minimum": 750000,
+              "Maximum": 1000000,
+              "Rate": 0.079,
+              "FixedAmount": 0,
+              "BaseAmount": 40175
+            },
+            {
+              "Minimum": 1000000,
+              "Maximum": null,
+              "Rate": 0.084,
+              "FixedAmount": 0,
+              "BaseAmount": 59925
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "IncomeTaxRules",
       "Rules": [
+        {
+          "ItemId": "432jnwhsvwt2emnyat11bmza5q",
+          "TaxCode": "US-CO-SIT",
+          "Name": "Colorado income tax",
+          "Jurisdiction": "US-CO",
+          "Category": "IncomeTax",
+          "Payer": "Employee",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "UnitedStatesStateFormula",
+          "Method": "UnitedStatesStateFormula",
+          "UsesElections": true,
+          "ResidentCredit": "NotWithheld",
+          "Tables": {
+            "Brackets": "48n5wf2427wtdhe6cfj5m972ae"
+          },
+          "Parameters": {
+            "StandardDeduction": 5500,
+            "StandardDeduction.MarriedFilingJointly": 11000,
+            "StandardDeduction.HeadOfHousehold": 8500,
+            "DeductionReplacesStandard": 1,
+            "ReadsFederalForm": 1,
+            "FederalExemption": 1
+          },
+          "SourceId": "us-co-dr1098-2027",
+          "SourcePage": "1-2",
+          "Evidence": "Compared"
+        },
         {
           "ItemId": "45bcfm77qhb638ez4xhacrh1ht",
           "TaxCode": "US-CO-DENVER-OPT-EE",

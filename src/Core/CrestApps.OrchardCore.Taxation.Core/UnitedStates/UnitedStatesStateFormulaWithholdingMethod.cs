@@ -59,6 +59,9 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
         new(UnitedStatesStateFormulaKeys.RoundTo, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("The pay's tax is rounded to"), Required: false),
         new(UnitedStatesStateFormulaKeys.RoundDown, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Cut off instead of rounded (1 for yes)"), Required: false),
         new(UnitedStatesStateFormulaKeys.ReadsFederalForm, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Reads the federal Form W-4 (1 for yes)"), Required: false),
+        new(UnitedStatesStateFormulaKeys.FederalExemption, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("Exempt on the federal Form W-4 is exempt here (1 for yes)"), Required: false),
+        new(UnitedStatesStateFormulaKeys.DeductionReplacesStandard, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("The certificate's deduction replaces the standard one (1 for yes)"), Required: false),
+        new(UnitedStatesStateFormulaKeys.ExemptionsAreAllowances, LocalizationSource.Create<UnitedStatesStateFormulaWithholdingMethod>("The certificate's exemptions are the allowances (1 for yes)"), Required: false),
     ];
 
     /// <inheritdoc />
@@ -102,6 +105,11 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
             return Math.Max(0m, fixedAmount);
         }
 
+        if (IsExemptByFederalForm(context))
+        {
+            return 0m;
+        }
+
         var formula = new Formula(context);
 
         if (!formula.HasStatus && formula.Parameter(UnitedStatesStateFormulaKeys.NoCertificateRate) is { } noCertificateRate)
@@ -127,6 +135,14 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
 
         return Math.Max(0m, formula.Round(tax) - Math.Max(0m, context.Amount(UnitedStatesStateFormulaFields.ReducedWithholding)));
     }
+
+    // Exempt on the federal form, with nothing on file of the state's own: a certificate of the state is worked out.
+    private static bool IsExemptByFederalForm(IncomeTaxWithholdingContext context)
+        => context.Parameter(UnitedStatesStateFormulaKeys.FederalExemption) == 1m
+            && context.ElectionOf(UnitedStatesIncomeTax.Jurisdiction)?.Value(UnitedStatesIncomeTax.Fields.Exempt) == "true"
+            && context.AmountOrNull(UnitedStatesStateFormulaFields.DeductionAmount) is null
+            && context.AmountOrNull(UnitedStatesStateFormulaFields.CreditAmount) is null
+            && context.AmountOrNull(UnitedStatesStateCertificateFields.ExtraWithholding) is null;
 
     // The inputs of the method, then each narrowed name the rule gives a value for (one status, one count).
 #pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
@@ -157,7 +173,7 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
 
             // The state's own certificate wins; a form from before 2020 counts allowances and may have its own amounts.
             var status = context.Value(UnitedStatesStateFormulaFields.RateTable) ?? context.Value(UnitedStatesStateFormulaFields.FilingStatus);
-            var ownAllowances = context.Value(UnitedStatesStateFormulaFields.Allowances);
+            var ownAllowances = context.Value(context.Parameter(UnitedStatesStateFormulaKeys.ExemptionsAreAllowances) == 1m ? UnitedStatesStateCertificateFields.Exemptions : UnitedStatesStateFormulaFields.Allowances);
             var olderFederalForm = federal?.Value(UnitedStatesIncomeTax.Fields.FormYear) == "2019";
 
             if (status is null && federal is not null)
@@ -208,13 +224,16 @@ public sealed class UnitedStatesStateFormulaWithholdingMethod : IIncomeTaxWithho
                 return 0m;
             }
 
+            var claimed = certificateAmounts ? _context.AmountOrNull(UnitedStatesStateFormulaFields.DeductionAmount) : null;
+            var replaced = claimed is not null && Parameter(UnitedStatesStateFormulaKeys.DeductionReplacesStandard) == 1m;
+
             var taxable = _annual
-                - (await AmountAsync(UnitedStatesStateFormulaKeys.StandardDeduction, cancellationToken) ?? 0m)
+                - (replaced ? 0m : await AmountAsync(UnitedStatesStateFormulaKeys.StandardDeduction, cancellationToken) ?? 0m)
                 - (await AmountAsync(UnitedStatesStateFormulaKeys.PersonalExemption, cancellationToken) ?? 0m)
                 - PercentDeduction(allowances)
                 - await DeductedTaxesAsync(cancellationToken)
                 - await AllowancesAsync(allowances, certificateAmounts, cancellationToken)
-                - (certificateAmounts ? Math.Max(0m, _context.Amount(UnitedStatesStateFormulaFields.DeductionAmount)) : 0m);
+                - Math.Max(0m, claimed ?? 0m);
 
             taxable = Midpoint(Math.Max(0m, taxable));
 

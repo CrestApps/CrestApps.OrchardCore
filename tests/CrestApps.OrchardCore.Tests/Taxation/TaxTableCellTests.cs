@@ -72,6 +72,11 @@ public sealed class TaxTableCellTests
             shipped.Tables.AddRange(federal.Tables);
         }
 
+        if (convention.DeductsSocialInsurance)
+        {
+            shipped.Rules.AddRange(ShippedTaxRules.Read($"united-states-{year}").Rules.Where(rule => rule.TaxCode is "US-SS-EE" or "US-MED-EE"));
+        }
+
         if (convention.StatusIsLocalRate)
         {
             foreach (var status in cells.Select(cell => cell.Status).Distinct().Where(status => status.All(char.IsDigit)))
@@ -202,13 +207,13 @@ public sealed class TaxTableCellTests
 
         return new IncomeTaxRequest
         {
-            RegisteredJurisdictions = convention.Federal is not null || convention.DeductsFederal || parts.Length == 1 ? ["US", state] : [state],
+            RegisteredJurisdictions = convention.Federal is not null || convention.DeductsFederal || convention.DeductsSocialInsurance || parts.Length == 1 ? ["US", state] : [state],
             HomeJurisdictions = nonresident ? ["US", state] : places,
             WorkJurisdictions = places,
             Elections = elections,
             PayDate = DateOnly.Parse($"{year}-{convention.Dates?.GetValueOrDefault(year) ?? "06-15"}", CultureInfo.InvariantCulture),
             PeriodsPerYear = PeriodsOf(convention, cell.Period),
-            Income = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = wage },
+            Income = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.IncomeTax] = wage, [IncomeTaxCategories.SocialInsurance] = wage },
             Currency = "USD",
         };
     }
@@ -328,6 +333,9 @@ public sealed class TaxTableCellTests
         public Dictionary<string, string> Values { get; set; }
 
         public bool ReadsFederalForm { get; set; }
+
+        // Social Security and Medicare are taken off the wages first.
+        public bool DeductsSocialInsurance { get; set; }
 
         // The amounts of the rule the tables leave out or have their own of, such as a step the guide says comes first.
         public Dictionary<string, decimal> Parameters { get; set; }

@@ -649,7 +649,7 @@ Form W-4's election adds **Nonresident alien** (`UnitedStatesIncomeTax.Fields.No
 
 Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, with the state's income tax, unemployment insurance, disability, paid leave, other wage taxes and local taxes. The user manual's [Payroll tax coverage](../user-manual/finance/payroll-tax-coverage.md) lists them.
 
-**A state's formula is data.** The method `UnitedStatesStateFormula` (`UnitedStatesStateFormulaWithholdingMethod`) works out a year: wages times the periods, less deductions and allowances, on brackets or one rate, plus amounts added, less credits, and back to a period with the state's rounding. Every amount is a parameter named in `UnitedStatesStateFormulaKeys`, and a parameter's name can end with a filing status or certificate code (`StandardDeduction.C`). A state never has code of its own.
+**A state's formula is data.** The method `UnitedStatesStateFormula` (`UnitedStatesStateFormulaWithholdingMethod`) works out a year: wages times the periods, less deductions and allowances, on brackets or one rate, plus amounts added, less credits, and back to a period with the state's rounding. Every amount is a parameter named in `UnitedStatesStateFormulaKeys`, and a parameter's name can end with a filing status or certificate code (`StandardDeduction.C`). A state never has code of its own. With `ReadsFederalForm`, a person without the state's own certificate is withheld on by the federal Form W-4; `FederalExemption` follows its exempt claim too, and `DeductionReplacesStandard` lets the state certificate's deduction, zero included, replace the standard one (Colorado's DR 0004).
 
 **Certificates.** `UnitedStatesStateCertificates` has each state's withholding certificate as an election field set, with the form's own lines, statuses and codes.
 
@@ -657,7 +657,7 @@ Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, wit
 
 | Field | Use |
 | --- | --- |
-| `SupplementalRates`, `SupplementalBasis` | A flat rate for each kind of supplemental pay (New York's bonus rate), and what it is taken on. |
+| `SupplementalRates`, `SupplementalBasis` | A flat rate for each kind of supplemental pay (New York's bonus rate), and how supplemental pay without a flat rate is withheld on: with the pay of the period (`Period`), with a year of the regular pay when it is paid apart (`Year`), on its own (`Alone`), or always with a year of the regular pay and the year's earlier supplemental pay (`YearToDate`, for Massachusetts' surtax). |
 | `ResidentCredit` | What the home state withholds from someone the state of work withholds on: its whole tax (`None`), what its tax is over the other one (`Difference`), or nothing on those wages (`NotWithheld`). |
 | `NewPayerValue` | The rate of an employer the agency hasn't assigned one, with `PayerValue`. |
 | `MinimumEmployees`, `MaximumEmployees` | The employer sizes the rule is for, counted from `IncomeTaxPayerFacts.Employees`. |

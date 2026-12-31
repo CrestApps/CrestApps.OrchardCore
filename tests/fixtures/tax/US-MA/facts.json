@@ -1,28 +1,232 @@
 {
   "jurisdiction": "US-MA",
-  "status": "unavailable",
+  "status": "partial",
   "gaps": [
-    "www.mass.gov refuses automated requests (reported before this work started, so it was not requested again). No other official address that serves Circular M was found.",
-    "Everything is missing: rate, surtax threshold, exemptions, tables, M-4, returns for 2026 and 2027.",
-    "According to a search result the 2027 Circular M is still a draft dated December 11, 2026; the final one has to be checked."
+    "2027: only a draft of Circular M (as of December 11, 2026, subject to change) is published. Its figures are not recorded: a pay dated in 2027 stops until the final one is out. The 2026 one came out on January 8, 2026.",
+    "Contributions to the Massachusetts and United States retirement systems count toward the $2,000 deduction too. Only Social Security and Medicare are deducted: a public employer that has those contributions withholds slightly more.",
+    "Returns (M-941 and others) were not read."
   ],
-  "sources": [],
-  "addressesNotRead": [
-    "https://www.mass.gov/doc/massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2026/download",
-    "https://www.mass.gov/doc/draft-massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2027/download",
-    "https://www.mass.gov/info-details/massachusetts-withholding-tax-guide"
+  "sources": [
+    {
+      "id": "us-ma-circular-m-2026",
+      "agency": "Massachusetts Department of Revenue",
+      "title": "Circular M, Income Tax Withholding Tables at 5.0% Effective January 1, 2026",
+      "edition": "Rev. 12/25",
+      "url": "https://www.mass.gov/doc/massachusetts-circular-m-income-tax-withholding-tables-at-50-effective-january-1-2026/download",
+      "sha256": "d3f12716311bb9977c9597de25c89a79523d50a5bdc293ab7e68368a453f79a8",
+      "fetched": "2026-12-31",
+      "pages": 14,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ma-m4",
+      "agency": "Massachusetts Department of Revenue",
+      "title": "Form M-4, Massachusetts Employee's Withholding Exemption Certificate",
+      "edition": "Rev. 3/24",
+      "url": "https://www.mass.gov/doc/form-m-4-massachusetts-employees-withholding-exemption-certificate/download",
+      "sha256": "7c070a908342c958d48d74cc92ba55b87b71a2971eee696e54b6647ac319d580",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ma-withholding-guide",
+      "agency": "Massachusetts Department of Revenue",
+      "title": "Massachusetts Withholding Tax Guide (web page)",
+      "edition": "read 2026-12-31",
+      "url": "https://www.mass.gov/info-details/massachusetts-withholding-tax-guide",
+      "sha256": "ce5cc33fefb24164305efb2eb0a095fc8494819b904ca8b8c9f8216c5fadaae4",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-ma-830cmr62b21",
+      "agency": "Massachusetts Department of Revenue",
+      "title": "830 CMR 62B.2.1: Withholding of Taxes on Wages and Other Payments (web page)",
+      "edition": "read 2026-12-31",
+      "url": "https://www.mass.gov/regulations/830-CMR-62b21-withholding-of-taxes-on-wages-and-other-payments",
+      "sha256": "02d4b2fdaee7529d8d5e25ef7390f04004b0dde9691e9ca68ae4191cf364917f",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    }
   ],
-  "confirmedByOtherStates": [],
-  "incomeTax": [],
-  "certificate": null,
-  "residency": null,
-  "pretax": null,
+  "incomeTax": [
+    {
+      "source": "us-ma-circular-m-2026",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31",
+      "steps": [
+        "Wages less the Social Security, Medicare and Massachusetts, United States or Railroad retirement contributions, $2,000 a year at most (step 1) [p. 12]",
+        "Less the exemption factors (step 2): $4,400 a year for one exemption, $1,000 x the number + $3,400 for more [p. 12]",
+        "x pay periods; 5% to $1,107,750 and 9% above (steps 3 and 4); / pay periods (step 5) [p. 12]",
+        "Less the head of household and blindness tax values (steps 6 and 7) [p. 12]",
+        "Nothing is withheld when one or more exemptions are claimed and wages are under $8,000 a year [p. 12]",
+        "Supplemental wages: 5%, and 9% of what passes $1,107,750 with the annualized regular wages (less the deductions above) and the year's earlier supplemental wages (section G) [p. 13]"
+      ],
+      "statuses": [],
+      "figures": {
+        "rate": {
+          "value": 0.05,
+          "page": 12
+        },
+        "deductedTaxesLimit": {
+          "value": 2000,
+          "page": 12
+        },
+        "firstExemption": {
+          "value": 4400,
+          "page": 12
+        },
+        "furtherExemption": {
+          "value": 1000,
+          "page": 12
+        },
+        "exemptionFactors": {
+          "value": {
+            "weekly": {
+              "one": 85,
+              "each": 19,
+              "plus": 66
+            },
+            "biweekly": {
+              "one": 169,
+              "each": 38,
+              "plus": 131
+            },
+            "semimonthly": {
+              "one": 183,
+              "each": 42,
+              "plus": 141
+            },
+            "monthly": {
+              "one": 367,
+              "each": 83,
+              "plus": 284
+            },
+            "daily": {
+              "one": 12,
+              "each": 3,
+              "plus": 9
+            }
+          },
+          "page": 12
+        },
+        "headOfHouseholdValue": {
+          "value": {
+            "weekly": 2.31,
+            "biweekly": 4.62,
+            "semimonthly": 5.0,
+            "monthly": 10.0,
+            "daily": 0.33,
+            "annual": 120
+          },
+          "page": 12
+        },
+        "blindnessValue": {
+          "value": {
+            "weekly": 2.12,
+            "biweekly": 4.23,
+            "semimonthly": 4.58,
+            "monthly": 9.17,
+            "daily": 0.3,
+            "annual": 110
+          },
+          "page": 12
+        },
+        "noWithholdingBelow": {
+          "value": {
+            "weekly": 154,
+            "biweekly": 308,
+            "semimonthly": 333,
+            "monthly": 667,
+            "daily": 22,
+            "annual": 8000
+          },
+          "page": 12
+        }
+      },
+      "brackets": {
+        "all": [
+          {
+            "over": 0,
+            "rate": 0.05
+          },
+          {
+            "over": 1107750,
+            "rate": 0.09
+          }
+        ],
+        "_page": 12
+      },
+      "noCertificate": "No exemptions [us-ma-m4 p. 1]",
+      "supplemental": "Section G, p. 13: see the last step.",
+      "rounding": "None stated; the tables are to the cent.",
+      "extraNotes": [
+        "The exemption factors of each pay period are the year's rounded to whole dollars. The rule uses the year's (line f), as the tables of the same document do: with the rounded ones the tables could not be reproduced. The difference is 2 cents a pay at most.",
+        "The $2,000 is spread over the year, as the tables do. Step 1 can also be read as deducting all of the contributions until they reach $2,000; the year's tax is the same.",
+        "Full-time student box D of Form M-4 and Form M-4-MS: do not withhold [p. 2; us-ma-m4 p. 1]"
+      ]
+    }
+  ],
+  "certificate": {
+    "form": "M-4",
+    "edition": "Rev. 3/24",
+    "source": "us-ma-m4",
+    "fields": [
+      {
+        "name": "Exemptions",
+        "label": "Total number of withholding exemptions (line 4)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "AdditionalWithholding",
+        "label": "Additional withholding per pay period (line 5)",
+        "kind": "amount",
+        "values": []
+      },
+      {
+        "name": "HeadOfHousehold",
+        "label": "You will file as head of household (A)",
+        "kind": "bool",
+        "values": []
+      },
+      {
+        "name": "SpecialExemptions",
+        "label": "You are blind (B); your spouse is blind and not subject to withholding (C)",
+        "kind": "count",
+        "values": []
+      },
+      {
+        "name": "Exempt",
+        "label": "Full-time student whose income will not exceed $8,000 (D)",
+        "kind": "bool",
+        "values": []
+      }
+    ],
+    "exemptRule": "The student box has no end date on the form"
+  },
+  "residency": {
+    "nonresidents": "Withhold on wages for services performed in Massachusetts [us-ma-withholding-guide]",
+    "reciprocity": [],
+    "residentCredit": "Withhold the Massachusetts amount less the amount another state requires to be withheld on the same wages [us-ma-830cmr62b21 (9)(b)]",
+    "convenience": null
+  },
+  "pretax": "Wages as in federal withholding (Internal Revenue Code § 3401(a) as in effect), with contributions of public employees to Massachusetts retirement systems included [us-ma-830cmr62b21 (3), (10)]",
   "returns": null,
   "check": {
-    "cells": 0,
-    "matched": 0,
-    "examples": 0,
-    "matchedExamples": 0,
-    "differences": []
+    "cells": 5610,
+    "matched": 5582,
+    "examples": 1,
+    "matchedExamples": 1,
+    "differences": [
+      "28 cells: see tests/fixtures/tax/cells.json"
+    ]
   }
 }
