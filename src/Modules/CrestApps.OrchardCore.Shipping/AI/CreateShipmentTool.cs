@@ -68,6 +68,9 @@ internal sealed class CreateShipmentTool : ShippingAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
+
+    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         if (!TryReadLines(arguments, out var lines))

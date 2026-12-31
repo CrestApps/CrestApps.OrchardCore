@@ -82,6 +82,8 @@ public sealed class ShipmentLabelRecorder
                 // Someone changed the shipment between the read and the commit. YesSql cancels a session whose commit failed,
                 // which then drops every save without a word, so the label is saved in one of its own, and the shipment is
                 // left to be marked shipped by hand.
+                _saver.CloseSession();
+
                 return await SaveInOwnSessionAsync(shipmentId, label) ?? ShipmentLabelOutcome.NotShipped;
             }
         }
@@ -90,6 +92,7 @@ public sealed class ShipmentLabelRecorder
             _logger.LogError(exception, "The label of shipment '{ShipmentId}' was bought, tracking number '{TrackingNumber}', but it couldn't be saved on the shipment.", shipmentId, label.TrackingNumber);
 
             await _session.ResetAsync();
+            _saver.CloseSession();
 
             return ShipmentLabelOutcome.NotSaved;
         }
@@ -185,8 +188,10 @@ public sealed class ShipmentLabelRecorder
         {
             _logger.LogError(exception, "The label of shipment '{ShipmentId}' was bought, but marking the shipment shipped stopped with an error.", shipmentId);
 
-            // Nothing a handler changed before the error is kept; the label was committed before it.
+            // Nothing a handler changed before the error is kept; the label was committed before it. It may have been the commit
+            // that failed.
             await _session.ResetAsync();
+            _saver.CloseSession();
             await _saver.KeepShippedEmailAsync(shipment);
 
             return ShipmentLabelOutcome.NotShipped;

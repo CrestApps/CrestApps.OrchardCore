@@ -442,13 +442,16 @@ public sealed class FulfillmentSender
 
         if (blocked is not null)
         {
-            if (shipment?.Status == ShipmentStatus.Pending && request.Reason == FulfillmentReasons.RetryLater)
+            // The partner asked to wait, so it certainly does not have the order: free the units it held.
+            var release = shipment?.Status == ShipmentStatus.Pending && request.Reason == FulfillmentReasons.RetryLater;
+            var settled = await SettledAsync(request, blocked.NothingToSend ? FulfillmentRequestStatus.NothingToSend : FulfillmentRequestStatus.NeedsAttention, blocked.Reason, null, blocked.Arguments, cancellationToken);
+
+            if (release && !_sessionUnusable)
             {
-                // The partner asked to wait, so it certainly does not have the order: free the units it held.
-                await ReleaseAsync(request, shipment);
+                await ReleaseAsync(settled.Request, shipment);
             }
 
-            return await SettledAsync(request, blocked.NothingToSend ? FulfillmentRequestStatus.NothingToSend : FulfillmentRequestStatus.NeedsAttention, blocked.Reason, null, blocked.Arguments, cancellationToken);
+            return settled;
         }
 
         if (shipment?.Status is ShipmentStatus.Shipped or ShipmentStatus.Delivered)
@@ -617,9 +620,7 @@ public sealed class FulfillmentSender
                 return await SettleAsync(request, FulfillmentRequestStatus.Sent, FulfillmentReasons.Sent, result.Message, [result.ExternalOrderId ?? string.Empty], token);
 
             case FulfillmentSubmitStatus.NothingToSend:
-                await ReleaseAsync(request, shipment);
-
-                return await SettleAsync(request, FulfillmentRequestStatus.NothingToSend, FulfillmentReasons.PartnerNothingToSend, result.Message, [], token);
+                return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NothingToSend, FulfillmentReasons.PartnerNothingToSend, result.Message, [], token), shipment);
 
             case FulfillmentSubmitStatus.RetryLater when request.Attempts < MaxAttempts:
                 // The shipment stays reserved and is reused on the next attempt.
@@ -629,14 +630,10 @@ public sealed class FulfillmentSender
 
             case FulfillmentSubmitStatus.RetryLater:
                 // The partner certainly did not create the order: release the units so they can be shipped another way.
-                await ReleaseAsync(request, shipment);
-
-                return await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.GaveUp, result.Message, [request.Attempts.ToString(CultureInfo.InvariantCulture)], token);
+                return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.GaveUp, result.Message, [request.Attempts.ToString(CultureInfo.InvariantCulture)], token), shipment);
 
             case FulfillmentSubmitStatus.Refused:
-                await ReleaseAsync(request, shipment);
-
-                return await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Refused, result.Message, [], token);
+                return await ReleaseAsync(await SettleAsync(request, FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Refused, result.Message, [], token), shipment);
 
             default:
                 // Unclear: the units stay reserved, so nobody ships them by hand until a person decides.
@@ -644,31 +641,38 @@ public sealed class FulfillmentSender
         }
     }
 
-    private async Task ReleaseAsync(FulfillmentRequest request, Shipment shipment)
+    // Frees the units of a settled request the partner certainly has no order for. Its outcome is saved first, so a shipment that
+    // changes at this moment doesn't take it along.
+    private async Task<FulfillmentRequest> ReleaseAsync(FulfillmentRequest settled, Shipment shipment)
     {
-        ShipmentResult deleted;
-
         try
         {
-            deleted = await _shipments.DeleteAsync(shipment, withLabel: false, CancellationToken.None);
+            if (settled is null)
+            {
+                return null;
+            }
+
+            var released = await _shipments.DeleteAsync(shipment, withLabel: false, CancellationToken.None);
+
+            if (released.Succeeded)
+            {
+                settled.ShipmentId = null;
+                await _store.UpdateAsync(settled, CancellationToken.None);
+                await _store.CommitAsync(CancellationToken.None);
+            }
+            else if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                // Shipped by hand, or given a label that was paid for: it stays, and so does the link to it.
+                _logger.LogWarning("The shipment '{ShipmentId}' of order '{OrderNumber}' could not be released: {Error}.", shipment.ItemId, settled.OrderNumber, released.Error);
+            }
         }
         catch (ConcurrencyException)
         {
-            // Someone changed the shipment at this moment. The outcome isn't saved, and the request is looked at again.
             _sessionUnusable = true;
-
-            return;
+            settled.ShipmentId = shipment.ItemId;
         }
 
-        if (deleted.Succeeded)
-        {
-            request.ShipmentId = null;
-        }
-        else if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            // Shipped by hand, or given a label that was paid for: it stays, and so does the link to it.
-            _logger.LogWarning("The shipment '{ShipmentId}' of order '{OrderNumber}' could not be released: {Error}.", shipment.ItemId, request.OrderNumber, deleted.Error);
-        }
+        return settled;
     }
 
     private async Task<FulfillmentSendResult> SettledAsync(FulfillmentRequest request, FulfillmentRequestStatus status, string reason, string message, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
@@ -695,10 +699,7 @@ public sealed class FulfillmentSender
         catch (ConcurrencyException)
         {
             _sessionUnusable = true;
-        }
 
-        if (_sessionUnusable)
-        {
             if (_logger.IsEnabled(LogLevel.Warning))
             {
                 _logger.LogWarning("The fulfillment request '{RequestId}' of order '{OrderNumber}' was changed by another worker; its outcome {Status} ({ExternalOrderId}) was not saved.", request.ItemId, request.OrderNumber, status, request.ExternalOrderId);

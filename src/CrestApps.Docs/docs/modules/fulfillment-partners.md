@@ -29,7 +29,7 @@ What a partner is sent is a Shipping shipment, so the order page, the order's fu
 - Before the partner is called, the engine creates a **pending** shipment with the partner's lines (`IShipmentService.CreateAsync(..., ship: false)`, noted "Sent to *partner*"). The shipment and the request's **Sending** status are saved in one commit, so the units are reserved before anything leaves.
 - Only what is left is sent: the quantities come from `IShipmentService.GetRemainingAsync`, and only physical lines (`ShippingOrderRateService.IsPhysical`) count. If an order had three units and one was shipped by hand, the partner gets two.
 - When the partner accepts, the shipment stays pending and its note gets the partner's order id. Typing the carrier and tracking number on it (`ShipAsync`) marks it shipped and updates the order's fulfillment status.
-- When the partner refuses, or reports nothing to send, the shipment is deleted and the units are free again. One that got a shipping label meanwhile stays, because the label was paid for. When the outcome is unclear, the shipment stays, so nobody ships the units by hand by mistake, and **Send again** reuses it instead of reserving more.
+- When the partner refuses, or reports nothing to send, that is saved, and then the shipment is deleted and the units are free again. One that got a shipping label meanwhile stays, because the label was paid for. When the outcome is unclear, the shipment stays, so nobody ships the units by hand by mistake, and **Send again** reuses it instead of reserving more.
 - If a reserved shipment was shipped by hand meanwhile, sending again sends nothing.
 
 ## Assigning lines

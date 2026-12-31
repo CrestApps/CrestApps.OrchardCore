@@ -470,27 +470,6 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A Shipping tool commits the chat message's session before it works in one of its own. That has to let go of what was only
-    /// read, or a later tool would save the order as it was before the shipping.
-    /// </summary>
-    [Fact]
-    public async Task ACommit_LetsGoOfWhatTheSessionOnlyRead()
-    {
-        // Arrange
-        await using var session = _store.CreateSession();
-        var store = new ShipmentStore(session);
-        var before = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
-
-        // Act
-        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
-        await ChangeNoteAsync();
-        var after = await store.FindByIdAsync(ShipmentId, TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Equal((null, "Fragile"), (before.Note, after.Note));
-    }
-
-    /// <summary>
     /// A label was bought, its shipment couldn't be marked shipped, and nobody did it by hand. When the carrier delivers the
     /// parcel, the shipment is shipped and delivered. While a shipment handler still fails, what the carrier said and that the
     /// buyer was emailed are kept, and the update EasyPost sends again finishes it from where it stopped.
@@ -516,6 +495,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         var emailed = new DateTime(2026, 11, 20, 11, 30, 0, DateTimeKind.Utc);
         var failing = true;
         var shippings = 0;
+        var left = new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc);
 
         async Task FailAsync()
         {
@@ -539,6 +519,9 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             service.Setup(value => value.ShipAsync(It.IsAny<Shipment>(), null, It.IsAny<CancellationToken>())).Returns(async (Shipment shipment, ShipmentDetails _, CancellationToken token) =>
             {
                 shippings++;
+
+                // Told before the handlers run, as webhooks and workflows are.
+                Assert.Equal(left, shipment.ShippedUtc);
                 shipment.Status = ShipmentStatus.Shipped;
                 shipment.ShippedEmailSentUtc ??= emailed;
 
@@ -583,7 +566,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         Assert.Equal((false, true), (first, second));
         Assert.Equal((reached, "Delivered", emailed), (afterFirst.Status, afterFirst.TrackingStatus, afterFirst.ShippedEmailSentUtc));
         Assert.Equal((ShipmentStatus.Delivered, "Delivered", emailed), (afterSecond.Status, afterSecond.TrackingStatus, afterSecond.ShippedEmailSentUtc));
-        Assert.Equal(new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc), afterSecond.ShippedUtc);
+        Assert.Equal(left, afterSecond.ShippedUtc);
         Assert.Equal(shipped, shippings);
     }
 

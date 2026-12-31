@@ -45,6 +45,9 @@ internal sealed class DeleteShipmentTool : ShippingAIToolBase
     public override JsonElement JsonSchema => _jsonSchema;
 
     /// <inheritdoc/>
+    protected override bool ChangesShipments => true;
+
+    /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
         var (shipment, error) = await FindShipmentAsync(services, arguments, cancellationToken);

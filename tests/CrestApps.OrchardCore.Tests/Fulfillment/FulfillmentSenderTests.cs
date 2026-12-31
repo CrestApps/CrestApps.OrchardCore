@@ -237,11 +237,11 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Someone changes the shipment as a refused request frees its units. The session saves nothing more, so the request stays as
-    /// it was stored, to be looked at again, and nobody is asked to look at an outcome that wasn't saved.
+    /// Someone changes the shipment as a refused request frees its units. What the partner said is saved before that, so a person
+    /// sees it, and the shipment stays with the request.
     /// </summary>
     [Fact]
-    public async Task SendAsync_WhenTheShipmentChangesAsItIsReleased_SavesNothingAndAsksNobodyYet()
+    public async Task SendAsync_WhenTheShipmentChangesAsItIsReleased_KeepsWhatThePartnerSaid()
     {
         // Arrange
         await _harness.RecordAsync();
@@ -252,9 +252,12 @@ public sealed class FulfillmentSenderTests : IAsyncLifetime
         await _harness.SendAsync(Partner);
 
         // Assert
-        Assert.Empty(_harness.Attention);
-        Assert.Equal(FulfillmentRequestStatus.Sending, Assert.Single(await _harness.LoadRequestsAsync()).Status);
-        Assert.Single(await _harness.LoadShipmentsAsync());
+        var request = Assert.Single(await _harness.LoadRequestsAsync());
+        var shipment = Assert.Single(await _harness.LoadShipmentsAsync());
+
+        Assert.Single(_harness.Attention);
+        Assert.Equal((FulfillmentRequestStatus.NeedsAttention, FulfillmentReasons.Refused, "The address is not valid."), (request.Status, request.Reason, request.Message));
+        Assert.Equal(shipment.ItemId, request.ShipmentId);
     }
 
     [Fact]

@@ -21,7 +21,8 @@ public interface IShipmentService
     Task<ShipmentResult> CreateAsync(Order order, IEnumerable<ShipmentLineRequest> lines, ShipmentDetails details, bool ship, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marks a pending shipment shipped, with its carrier and tracking number.
+    /// Marks a pending shipment shipped, with its carrier and tracking number, now or when its <see cref="Shipment.ShippedUtc"/>
+    /// already says it left.
     /// </summary>
     Task<ShipmentResult> ShipAsync(Shipment shipment, ShipmentDetails details, CancellationToken cancellationToken = default);
 

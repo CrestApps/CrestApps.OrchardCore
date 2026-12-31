@@ -197,7 +197,9 @@ public sealed class DefaultShipmentService : IShipmentService
         var now = _clock.UtcNow;
 
         shipment.Status = ShipmentStatus.Shipped;
-        shipment.ShippedUtc = now;
+
+        // Whoever ships it later than it left, as the carrier told, set when it did.
+        shipment.ShippedUtc ??= now;
         shipment.ModifiedUtc = now;
 
         var context = new ShipmentContext(order, shipment);

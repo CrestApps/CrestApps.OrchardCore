@@ -11,10 +11,7 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
-using YesSql;
-using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Shipping.AI;
 
@@ -43,6 +40,11 @@ internal abstract class ShippingAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
+    /// <summary>
+    /// Gets whether the tool changes shipments, or buys something for one.
+    /// </summary>
+    protected virtual bool ChangesShipments => false;
+
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -59,30 +61,14 @@ internal abstract class ShippingAIToolBase : AIFunction
             return $"Nothing was done: '{unknown}' is not an argument of {Name}. Use only the arguments the tool declares.";
         }
 
-        if (ShellScope.Current is null)
+        // The tool calls of a chat message share one session. YesSql cancels a session whose commit failed, which then drops every
+        // save without a word, so nothing more is changed, or paid for, in this message.
+        if (ChangesShipments && services.GetRequiredService<ShipmentSaver>().SessionClosed)
         {
-            return await InvokeAsync(arguments, services, caller, cancellationToken);
+            return "Nothing was done: an earlier change in this message was refused, so nothing more can be saved in it. Ask again in your next message.";
         }
 
-        // The tool calls of a chat message share one scope. YesSql cancels a session whose commit failed, which then drops every
-        // save without a word, so each call has a session of its own: a label isn't paid for and lost because an earlier call,
-        // of any module, collided with another change.
-        // What the earlier calls changed is written first, which also lets go of what they read: a later call of another module
-        // reads the order as this one leaves it.
-        try
-        {
-            await services.GetRequiredService<YesSqlSession>().SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyException)
-        {
-            return "Nothing was done: an earlier change in this message conflicted with someone else's and was not saved. Read the order again and retry in your next message.";
-        }
-
-        object result = null;
-
-        await ShellScope.UsingChildScopeAsync(async scope => result = await InvokeAsync(arguments, scope.ServiceProvider, caller, cancellationToken));
-
-        return result;
+        return await InvokeAsync(arguments, services, caller, cancellationToken);
     }
 
     /// <summary>

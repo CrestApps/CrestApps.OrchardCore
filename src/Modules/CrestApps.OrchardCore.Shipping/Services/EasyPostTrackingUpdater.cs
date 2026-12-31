@@ -133,16 +133,11 @@ public sealed class EasyPostTrackingUpdater
             await TryMoveAsync(trackingNumber, ShipmentStatus.Shipped, shipment => _shipmentService.DeliverAsync(shipment, CancellationToken.None));
 
     // It left when the carrier first had it, not when it arrived.
-    private async Task<ShipmentResult> ShipAsync(Shipment shipment)
+    private Task<ShipmentResult> ShipAsync(Shipment shipment)
     {
-        var result = await _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None);
+        shipment.ShippedUtc = shipment.TrackingEvents.Where(entry => entry.Status != PreTransitStatus).MinBy(entry => entry.Utc)?.Utc;
 
-        if (result.Succeeded && shipment.TrackingEvents.Where(entry => entry.Status != PreTransitStatus).MinBy(entry => entry.Utc) is { } first)
-        {
-            shipment.ShippedUtc = first.Utc;
-        }
-
-        return result;
+        return _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None);
     }
 
     // The tracking is saved already, so a shipment handler that fails doesn't lose what the carrier said. Nothing here stops for an

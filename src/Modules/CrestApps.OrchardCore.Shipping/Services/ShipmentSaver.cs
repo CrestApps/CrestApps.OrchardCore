@@ -30,6 +30,17 @@ public sealed class ShipmentSaver
     }
 
     /// <summary>
+    /// Gets whether a commit of the session failed. YesSql cancels such a session, which then drops every save without a word.
+    /// </summary>
+    public bool SessionClosed { get; private set; }
+
+    /// <summary>
+    /// Says that a commit of the session failed.
+    /// </summary>
+    public void CloseSession()
+        => SessionClosed = true;
+
+    /// <summary>
     /// Commits the session. A request that was aborted doesn't stop it: the buyer may have been emailed already.
     /// </summary>
     /// <param name="shipment">The shipment, as it was changed.</param>
@@ -44,6 +55,7 @@ public sealed class ShipmentSaver
         }
         catch (ConcurrencyException)
         {
+            CloseSession();
             await KeepShippedEmailAsync(shipment);
 
             return false;
@@ -75,6 +87,8 @@ public sealed class ShipmentSaver
         }
         catch (ConcurrencyException)
         {
+            CloseSession();
+
             return null;
         }
     }

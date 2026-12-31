@@ -16,9 +16,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Entities;
-using OrchardCore.Environment.Shell;
-using OrchardCore.Environment.Shell.Builders;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -141,64 +138,32 @@ public sealed class ShippingToolTests
     }
 
     /// <summary>
-    /// A chat message makes its tool calls in one scope. YesSql cancels a session whose commit failed and then drops every save
-    /// without a word, so a call after one that collided said that it was done, and nothing was saved.
+    /// A chat message makes its tool calls with one session. YesSql cancels it when a commit fails and then drops every save without
+    /// a word, so a call after one that collided said that it was done, or bought a label, and nothing was saved.
     /// </summary>
     [Fact]
-    public async Task ACallAfterOneThatCollided_IsReallySaved()
+    public async Task ACallAfterOneThatCollided_ChangesAndBuysNothing()
     {
-        // Arrange: the message's own session is the first. The commit of the first call's fails, and it saves nothing after that.
-        var sessions = 0;
-        var saved = new List<int>();
+        // Arrange
+        var session = new Mock<YesSqlSession>();
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new ConcurrencyException(new Document()));
 
+        var services = Build(configure: collection => collection.AddSingleton(session.Object));
+
+        await KeepQuoteAsync(services);
         _shipment.Status = ShipmentStatus.Shipped;
         _shipmentService.Setup(service => service.DeliverAsync(_shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(_shipment));
 
-        ShellContext shell = null;
-        var shells = new Mock<IShellHost>();
-        shells.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
-
-        await using var provider = Build(configure: services => services.AddSingleton(shells.Object).AddScoped(_ =>
-        {
-            var number = Interlocked.Increment(ref sessions);
-            var canceled = false;
-            var session = new Mock<YesSqlSession>();
-            session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Returns(() =>
-            {
-                if (number == 2 && !canceled)
-                {
-                    canceled = true;
-
-                    return Task.FromException(new ConcurrencyException(new Document()));
-                }
-
-                if (!canceled)
-                {
-                    saved.Add(number);
-                }
-
-                return Task.CompletedTask;
-            });
-
-            return session.Object;
-        }));
-        shell = new ShellContext { Settings = new ShellSettings { Name = "Default" }, ServiceProvider = provider, IsActivated = true };
-
-        var arguments = new Dictionary<string, object> { ["shipmentId"] = "shipment-1", ["status"] = "delivered" };
-        string first = null;
-        string second = null;
-
         // Act
-        await new ShellScope(shell).UsingAsync(async scope =>
-        {
-            first = await InvokeAsync(UpdateShipmentStatusTool.TheName, scope.ServiceProvider, new(arguments));
-            second = await InvokeAsync(UpdateShipmentStatusTool.TheName, scope.ServiceProvider, new(arguments));
-        }, activateShell: false);
+        var collided = await InvokeAsync(UpdateShipmentStatusTool.TheName, services, new() { ["shipmentId"] = "shipment-1", ["status"] = "delivered" });
+        var change = await InvokeAsync(UpdateShipmentStatusTool.TheName, services, new() { ["shipmentId"] = "shipment-1", ["status"] = "delivered" });
+        var purchase = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
 
         // Assert
-        Assert.StartsWith("Nothing was saved", first, StringComparison.Ordinal);
-        Assert.Contains("Shipment 1 was delivered.", second, StringComparison.Ordinal);
-        Assert.Equal([1, 1, 3], saved);
+        Assert.StartsWith("Nothing was saved: the order or the shipment changed at the same moment.", collided, StringComparison.Ordinal);
+        Assert.All([change, purchase], answer => Assert.StartsWith("Nothing was done: an earlier change in this message was refused", answer, StringComparison.Ordinal));
+        _shipmentService.Verify(service => service.DeliverAsync(_shipment, It.IsAny<CancellationToken>()), Times.Once);
+        _carrier.Verify(carrier => carrier.BuyLabelAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -446,7 +411,7 @@ public sealed class ShippingToolTests
         services.AddSingleton(_shipments.Object);
         services.AddSingleton(_shipmentService.Object);
         services.AddSingleton(Mock.Of<global::YesSql.IStore>());
-        services.AddScoped<ShipmentSaver>();
+        services.AddSingleton<ShipmentSaver>();
         services.AddSingleton<ShipmentLabelRecorder>();
         services.AddSingleton(_orders.Object);
         services.AddSingleton(_carriers.Object);
