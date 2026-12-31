@@ -1,6 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Conditions;
+using CrestApps.OrchardCore.Surveys.Core.Controls.Boolean;
+using CrestApps.OrchardCore.Surveys.Core.Controls.Calculated;
+using CrestApps.OrchardCore.Surveys.Core.Logic;
 using CrestApps.OrchardCore.Surveys.Models;
 using OrchardCore;
 
@@ -9,7 +14,7 @@ namespace CrestApps.OrchardCore.Surveys.Core.Services;
 /// <summary>
 /// Copies definitions and questions, and gives copies new ids while keeping every reference between them.
 /// </summary>
-public static class SurveyDefinitionCloner
+public static partial class SurveyDefinitionCloner
 {
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.General);
 
@@ -34,21 +39,20 @@ public static class SurveyDefinitionCloner
     /// and rewrites every reference to the old ids.
     /// </summary>
     /// <param name="definition">The definition, changed in place.</param>
-    /// <returns>The map from old to new ids.</returns>
-    public static IReadOnlyDictionary<string, string> RegenerateIds(SurveyDefinition definition)
+    /// <param name="survey">The survey the copy goes in, whose items keep their ids, or <see langword="null"/> when the copy
+    /// is a survey of its own: a copied question may carry choices forward from one of its questions.</param>
+    /// <returns>The new ids by the old ones, without those of branches, bands and quotas, which nothing refers to: an AI
+    /// model may give one the id of a question.</returns>
+    public static SurveyIdMap RegenerateIds(SurveyDefinition definition, SurveyDefinition survey = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var map = new SurveyIdMap();
 
         string Next(string id)
         {
             var next = IdGenerator.GenerateId();
-
-            if (!string.IsNullOrEmpty(id))
-            {
-                map[id] = next;
-            }
+            map.AddItem(id, next);
 
             return next;
         }
@@ -64,12 +68,12 @@ public static class SurveyDefinitionCloner
 
             foreach (var branch in page.Branches)
             {
-                branch.Id = Next(branch.Id);
+                branch.Id = IdGenerator.GenerateId();
             }
 
             foreach (var question in page.Questions)
             {
-                AssignNewIds(question, Next);
+                AssignNewIds(question, map);
             }
         }
 
@@ -80,19 +84,27 @@ public static class SurveyDefinitionCloner
 
         foreach (var category in definition.ScoreCategories)
         {
-            category.Id = Next(category.Id);
+            var next = IdGenerator.GenerateId();
+            map.AddCategory(category.Id, next);
+            category.Id = next;
         }
 
         foreach (var band in definition.ScoreBands)
         {
-            band.Id = Next(band.Id);
+            band.Id = IdGenerator.GenerateId();
         }
 
         foreach (var quota in definition.Quotas)
         {
-            quota.Id = Next(quota.Id);
+            quota.Id = IdGenerator.GenerateId();
         }
 
+        foreach (var question in definition.Pages.SelectMany(page => page.Questions))
+        {
+            CarryChoices(question, survey, map);
+        }
+
+        GiveFormulaChoices(definition, survey, map);
         RemapReferences(definition, map);
 
         return map;
@@ -102,25 +114,17 @@ public static class SurveyDefinitionCloner
     /// Gives a question and its choices and rows new ids, and rewrites the references inside the question.
     /// </summary>
     /// <param name="question">The question, changed in place.</param>
-    /// <returns>The map from old to new ids.</returns>
-    public static IReadOnlyDictionary<string, string> RegenerateIds(SurveyQuestion question)
+    /// <param name="survey">The survey the copy goes in, whose items keep their ids, or <see langword="null"/>: the question
+    /// may carry choices forward from one of its questions.</param>
+    /// <returns>The new ids by the old ones.</returns>
+    public static SurveyIdMap RegenerateIds(SurveyQuestion question, SurveyDefinition survey = null)
     {
         ArgumentNullException.ThrowIfNull(question);
 
-        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var map = new SurveyIdMap();
 
-        AssignNewIds(question, id =>
-        {
-            var next = IdGenerator.GenerateId();
-
-            if (!string.IsNullOrEmpty(id))
-            {
-                map[id] = next;
-            }
-
-            return next;
-        });
-
+        AssignNewIds(question, map);
+        CarryChoices(question, survey, map);
         RemapQuestion(question, map);
 
         return map;
@@ -138,8 +142,8 @@ public static class SurveyDefinitionCloner
     /// </summary>
     /// <param name="question">The new copy of the question, changed in place.</param>
     /// <param name="previous">The earlier copy.</param>
-    /// <returns>The map from the new copy's ids to the kept ids.</returns>
-    public static IReadOnlyDictionary<string, string> KeepIds(SurveyQuestion question, SurveyQuestion previous)
+    /// <returns>The kept ids by the new copy's ids.</returns>
+    public static SurveyIdMap KeepIds(SurveyQuestion question, SurveyQuestion previous)
         => KeepIds(question, previous, null);
 
     /// <summary>
@@ -151,19 +155,19 @@ public static class SurveyDefinitionCloner
     /// <param name="previous">The earlier copy.</param>
     /// <param name="positionMatches">Receives, for each item matched by its position only, the earlier text and the new
     /// text; <see langword="null"/> to report nothing.</param>
-    /// <returns>The map from the new copy's ids to the kept ids.</returns>
-    public static IReadOnlyDictionary<string, string> KeepIds(SurveyQuestion question, SurveyQuestion previous, ICollection<SurveyPositionMatch> positionMatches)
+    /// <returns>The kept ids by the new copy's ids.</returns>
+    public static SurveyIdMap KeepIds(SurveyQuestion question, SurveyQuestion previous, ICollection<SurveyPositionMatch> positionMatches)
     {
         ArgumentNullException.ThrowIfNull(question);
 
-        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var map = new SurveyIdMap();
 
         if (previous is null)
         {
             return map;
         }
 
-        var keptChoices = Match(question.Choices, previous.Choices, choice => choice.Id, (choice, id) => choice.Id = id, choice => choice.Value, choice => choice.Text, choice => choice.Retired, map, positionMatches);
+        var keptChoices = Match(question.Choices, previous.Choices, choice => choice.Id, (choice, id) => choice.Id = id, choice => choice.Value, choice => choice.Text, choice => choice.Retired, (id, kept) => map.AddChoice(question.Id, id, kept), positionMatches);
 
         foreach (var choice in keptChoices)
         {
@@ -171,7 +175,7 @@ public static class SurveyDefinitionCloner
             question.Choices.Add(choice);
         }
 
-        var keptRows = Match(question.Rows, previous.Rows, row => row.Id, (row, id) => row.Id = id, row => row.Name, row => row.Text, row => row.Retired, map, positionMatches);
+        var keptRows = Match(question.Rows, previous.Rows, row => row.Id, (row, id) => row.Id = id, row => row.Name, row => row.Text, row => row.Retired, (id, kept) => map.AddRow(question.Id, id, kept), positionMatches);
 
         foreach (var row in keptRows)
         {
@@ -196,7 +200,7 @@ public static class SurveyDefinitionCloner
         Func<T, string> key,
         Func<T, string> text,
         Func<T, bool> retired,
-        Dictionary<string, string> map,
+        Action<string, string> addKept,
         ICollection<SurveyPositionMatch> positionMatches)
         where T : class
     {
@@ -259,14 +263,8 @@ public static class SurveyDefinitionCloner
                 continue;
             }
 
-            var oldId = id(incoming[i]);
             var keptId = id(matched[i]);
-
-            if (!string.IsNullOrEmpty(oldId))
-            {
-                map[oldId] = keptId;
-            }
-
+            addKept(id(incoming[i]), keptId);
             setId(incoming[i], keptId);
         }
 
@@ -303,22 +301,106 @@ public static class SurveyDefinitionCloner
         return positional ? null : trimmed;
     }
 
-    private static void AssignNewIds(SurveyQuestion question, Func<string, string> next)
+    private static void AssignNewIds(SurveyQuestion question, SurveyIdMap map)
     {
-        question.Id = next(question.Id);
+        var questionId = IdGenerator.GenerateId();
+        map.AddItem(question.Id, questionId);
+        question.Id = questionId;
 
         foreach (var choice in question.Choices)
         {
-            choice.Id = next(choice.Id);
+            // A yes or no question is answered true or false whatever its choices, so a choice an AI model gave that id
+            // keeps it, and with it the right answer and the rules. An id is unique within its question only.
+            var next = choice.Id is BooleanValues.True or BooleanValues.False ? choice.Id : IdGenerator.GenerateId();
+            map.AddChoice(questionId, choice.Id, next);
+            choice.Id = next;
         }
 
         foreach (var row in question.Rows)
         {
-            row.Id = next(row.Id);
+            var next = IdGenerator.GenerateId();
+            map.AddRow(questionId, row.Id, next);
+            row.Id = next;
         }
     }
 
-    private static void RemapReferences(SurveyDefinition definition, Dictionary<string, string> map)
+    // A question that carries choices forward offers those of the other question, and its key and the rules on it name them.
+    private static void CarryChoices(SurveyQuestion question, SurveyDefinition survey, SurveyIdMap map)
+    {
+        if (!string.IsNullOrEmpty(question.ChoicesFrom))
+        {
+            map.CarryChoices(question.Id, question.ChoicesFrom, survey is null ? null : SurveyDefinitions.FindQuestion(survey, question.ChoicesFrom));
+        }
+    }
+
+    // A choice without a value of its own counts as its id in a formula (see SurveyChoiceControlHandlerBase), so a rule on a
+    // calculated variable or question can name a choice of a question the formula reads.
+    private static void GiveFormulaChoices(SurveyDefinition definition, SurveyDefinition survey, SurveyIdMap map)
+    {
+        var questions = definition.Pages.SelectMany(page => page.Questions).ToList();
+        var variables = (definition.Variables ?? []).Where(variable => variable?.Kind == VariableKind.Calculated && !string.IsNullOrEmpty(variable.Name)).ToList();
+        var valued = questions.SelectMany(question => question.Choices).Where(choice => choice.Value is not null).Select(choice => choice.Id).ToHashSet(StringComparer.Ordinal);
+        var fields = new Dictionary<string, (string QuestionId, string Formula)>(StringComparer.OrdinalIgnoreCase);
+
+        // A formula names the questions it reads. A name the survey already has is that question, not the copy, which gets
+        // another name.
+        var uncopied = SurveyDefinitions.Questions(survey).Select(item => item.Question.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var question in questions.Where(question => !string.IsNullOrEmpty(question.Name) && !uncopied.Contains(question.Name)))
+        {
+            fields.TryAdd(question.Name, (question.Id, FormulaOf(question)));
+        }
+
+        foreach (var variable in variables)
+        {
+            fields.TryAdd(variable.Name, (null, variable.Formula));
+            fields.TryAdd(SurveyConditionSources.VariablePrefix + variable.Name, (null, variable.Formula));
+        }
+
+        foreach (var variable in variables)
+        {
+            Give(SurveyConditionSources.VariablePrefix + variable.Name, variable.Formula, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+
+        foreach (var question in questions)
+        {
+            Give(question.Id, FormulaOf(question), new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        }
+
+        void Give(string sourceId, string formula, HashSet<string> read)
+        {
+            foreach (var name in FormulaField().Matches(formula ?? string.Empty).Select(match => match.Groups[1].Value.Trim()))
+            {
+                // A row of a question is read as the name of the question, a dot and the name of the row.
+                if (!read.Add(name) || (!fields.TryGetValue(name, out var field) && !fields.TryGetValue(name.Split('.', 2)[0], out field)))
+                {
+                    continue;
+                }
+
+                if (field.Formula is not null)
+                {
+                    Give(sourceId, field.Formula, read);
+                }
+                else if (field.QuestionId is not null)
+                {
+                    map.GiveChoices(sourceId, field.QuestionId, choiceId => !valued.Contains(choiceId));
+                }
+            }
+        }
+    }
+
+    // The formula of a question that has one, whatever its type is named.
+    private static string FormulaOf(SurveyQuestion question)
+    {
+        var setting = question.Settings?.FirstOrDefault(item => string.Equals(item.Key, nameof(CalculatedSettings.Formula), StringComparison.OrdinalIgnoreCase)).Value;
+
+        return setting is JsonValue value && value.TryGetValue(out string formula) ? formula : null;
+    }
+
+    [GeneratedRegex(@"\[([^\[\]]+)\]")]
+    private static partial Regex FormulaField();
+
+    private static void RemapReferences(SurveyDefinition definition, SurveyIdMap map)
     {
         foreach (var page in definition.Pages)
         {
@@ -327,12 +409,12 @@ public static class SurveyDefinitionCloner
             foreach (var branch in page.Branches)
             {
                 RemapRule(branch.Rule, map);
-                branch.TargetId = Map(branch.TargetId, map);
+                branch.TargetId = map.Item(branch.TargetId);
             }
 
             foreach (var question in page.Questions)
             {
-                question.PoolId = Map(question.PoolId, map);
+                question.PoolId = map.Item(question.PoolId);
                 RemapQuestion(question, map);
             }
         }
@@ -345,15 +427,15 @@ public static class SurveyDefinitionCloner
         foreach (var quota in definition.Quotas)
         {
             RemapRule(quota.Rule, map);
-            quota.EndingId = Map(quota.EndingId, map);
+            quota.EndingId = map.Item(quota.EndingId);
         }
 
         RemapTranslations(definition, map);
     }
 
-    // Translation keys name items by id (title:{question}, choice:{question}:{choice}...; see SurveyTextKeys), so every
-    // id segment after the kind follows its item.
-    private static void RemapTranslations(SurveyDefinition definition, Dictionary<string, string> map)
+    // Translation keys name items by id (title:{question}, choice:{question}:{choice}...; see SurveyTextKeys), so the ids
+    // after the kind follow their items.
+    private static void RemapTranslations(SurveyDefinition definition, SurveyIdMap map)
     {
         if (definition.Translations is not { Count: > 0 })
         {
@@ -391,21 +473,17 @@ public static class SurveyDefinitionCloner
     /// its original, whose key names an old id is added again under the new ids. The original keys stay.
     /// </summary>
     /// <param name="definition">The definition holding both the items and their copies, changed in place.</param>
-    /// <param name="map">The map from the ids of the items to the ids of their copies.</param>
-    public static void CopyTranslations(SurveyDefinition definition, IReadOnlyDictionary<string, string> map)
+    /// <param name="map">The ids of the copies by the ids of the items.</param>
+    public static void CopyTranslations(SurveyDefinition definition, SurveyIdMap map)
     {
         ArgumentNullException.ThrowIfNull(definition);
-
-        if (map is not { Count: > 0 })
-        {
-            return;
-        }
+        ArgumentNullException.ThrowIfNull(map);
 
         CopyKeys(definition.Translations, map);
         CopyKeys(definition.TranslationSources, map);
     }
 
-    private static void CopyKeys(Dictionary<string, Dictionary<string, string>> cultures, IReadOnlyDictionary<string, string> map)
+    private static void CopyKeys(Dictionary<string, Dictionary<string, string>> cultures, SurveyIdMap map)
     {
         foreach (var texts in (cultures ?? []).Values)
         {
@@ -426,29 +504,31 @@ public static class SurveyDefinitionCloner
         }
     }
 
-    private static string RemapKey(string key, IReadOnlyDictionary<string, string> map)
+    private static string RemapKey(string key, SurveyIdMap map)
     {
         if (string.IsNullOrEmpty(key) || !key.Contains(':'))
         {
             return key;
         }
 
-        var parts = key.Split(':');
+        var parts = key.Split(':', 3);
 
-        for (var i = 1; i < parts.Length; i++)
+        if (parts.Length == 3)
         {
-            parts[i] = Map(parts[i], map);
+            parts[2] = parts[0] == "row" ? map.Row(parts[1], parts[2]) : map.OwnChoice(parts[1], parts[2]);
         }
+
+        parts[1] = map.Item(parts[1]);
 
         return string.Join(':', parts);
     }
 
-    private static void RemapQuestion(SurveyQuestion question, IReadOnlyDictionary<string, string> map)
+    private static void RemapQuestion(SurveyQuestion question, SurveyIdMap map)
     {
         RemapVisibility(question.Visibility, map);
         RemapRule(question.RequiredWhen, map);
         RemapRule(question.EnabledWhen, map);
-        question.ChoicesFrom = Map(question.ChoicesFrom, map);
+        question.ChoicesFrom = map.Item(question.ChoicesFrom);
 
         foreach (var choice in question.Choices)
         {
@@ -462,14 +542,14 @@ public static class SurveyDefinitionCloner
             return;
         }
 
-        scoring.CategoryId = Map(scoring.CategoryId, map);
-        scoring.ChoicePoints = scoring.ChoicePoints.ToDictionary(pair => Map(pair.Key, map), pair => pair.Value, StringComparer.Ordinal);
-        scoring.CorrectChoiceIds = scoring.CorrectChoiceIds.Select(id => Map(id, map)).ToList();
-        scoring.Pairs = scoring.Pairs.ToDictionary(pair => Map(pair.Key, map), pair => Map(pair.Value, map), StringComparer.Ordinal);
-        scoring.ChoiceFeedback = scoring.ChoiceFeedback.ToDictionary(pair => Map(pair.Key, map), pair => pair.Value, StringComparer.Ordinal);
+        scoring.CategoryId = map.Category(scoring.CategoryId);
+        scoring.ChoicePoints = scoring.ChoicePoints.ToDictionary(pair => map.Choice(question.Id, pair.Key), pair => pair.Value, StringComparer.Ordinal);
+        scoring.CorrectChoiceIds = scoring.CorrectChoiceIds.Select(id => map.Choice(question.Id, id)).ToList();
+        scoring.Pairs = scoring.Pairs.ToDictionary(pair => map.Row(question.Id, pair.Key), pair => map.Choice(question.Id, pair.Value), StringComparer.Ordinal);
+        scoring.ChoiceFeedback = scoring.ChoiceFeedback.ToDictionary(pair => map.Choice(question.Id, pair.Key), pair => pair.Value, StringComparer.Ordinal);
     }
 
-    private static void RemapVisibility(SurveyVisibility visibility, IReadOnlyDictionary<string, string> map)
+    private static void RemapVisibility(SurveyVisibility visibility, SurveyIdMap map)
     {
         if (visibility is not null)
         {
@@ -477,7 +557,7 @@ public static class SurveyDefinitionCloner
         }
     }
 
-    private static void RemapRule(ConditionRule rule, IReadOnlyDictionary<string, string> map)
+    private static void RemapRule(ConditionRule rule, SurveyIdMap map)
     {
         if (rule is null)
         {
@@ -491,8 +571,10 @@ public static class SurveyDefinitionCloner
                 continue;
             }
 
+            // The values name choices of the question the condition reads, of a row of it too.
+            var questionId = condition.Source?.Split('.', 2)[0];
+            condition.Values = condition.Values?.Select(value => map.Choice(questionId, value)).ToList() ?? [];
             condition.Source = MapSource(condition.Source, map);
-            condition.Values = condition.Values?.Select(value => Map(value, map)).ToList() ?? [];
         }
 
         foreach (var group in rule.Groups ?? [])
@@ -501,7 +583,7 @@ public static class SurveyDefinitionCloner
         }
     }
 
-    private static string MapSource(string source, IReadOnlyDictionary<string, string> map)
+    private static string MapSource(string source, SurveyIdMap map)
     {
         if (string.IsNullOrEmpty(source))
         {
@@ -511,7 +593,7 @@ public static class SurveyDefinitionCloner
         // A category score source names the category by id (or by name, which stays).
         if (source.StartsWith("score:", StringComparison.Ordinal))
         {
-            return "score:" + Map(source.Substring(6), map);
+            return "score:" + map.Category(source.Substring(6));
         }
 
         if (source.Contains(':'))
@@ -523,12 +605,11 @@ public static class SurveyDefinitionCloner
 
         if (dot < 0)
         {
-            return Map(source, map);
+            return map.Item(source);
         }
 
-        return Map(source.Substring(0, dot), map) + "." + Map(source.Substring(dot + 1), map);
-    }
+        var questionId = source.Substring(0, dot);
 
-    private static string Map(string id, IReadOnlyDictionary<string, string> map)
-        => id is not null && map.TryGetValue(id, out var next) ? next : id;
+        return map.Item(questionId) + "." + map.Row(questionId, source.Substring(dot + 1));
+    }
 }

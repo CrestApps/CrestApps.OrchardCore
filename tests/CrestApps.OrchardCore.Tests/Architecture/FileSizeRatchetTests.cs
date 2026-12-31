@@ -123,11 +123,11 @@ public sealed class FileSizeRatchetTests
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Invitations/SurveyInvitationService.cs"] = 1724, // raised for main's #1628 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Qti/QtiItemParser.cs"] = 1244,
         ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyMaintenanceService.cs"] = 1011,
-        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2539,
-        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Services/SurveyDefinitionValidator.cs"] = 1099,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2328,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Services/SurveyDefinitionValidator.cs"] = 1089,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/QuestionBanksController.cs"] = 805,
         ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyResponsesController.cs"] = 829,
-        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyRunnerController.cs"] = 1100,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyRunnerController.cs"] = 1091,
         ["src/Modules/CrestApps.OrchardCore.Surveys/DataSources/SurveysDataSetBase.cs"] = 996,
         // Existing debt from main's #1410-#1555 (AI tools and agents, mailing lists, waivers, Bookings, Memberships and Skills),
         // baselined when PR #1319 merged main; remove as it is paid down.

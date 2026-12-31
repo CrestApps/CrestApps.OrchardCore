@@ -44,12 +44,23 @@ The feature also registers reusable scripts that other modules can require by na
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
+| `invalid-field` | – | Shows a field the browser refuses when its tab, collapsed panel or `<details>` is closed, described [below](#fields-in-closed-tabs). |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
 | `signature-pad` | – | The signature pad of the `SignaturePad` shape, described below. Its functions are also `window.CrestAppsSignaturePad`. |
 | `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
 | `fullcalendar` | – | [FullCalendar](https://fullcalendar.io/) 7 global build (`FullCalendar.Calendar`), with the day grid, time grid, list, multi-month and interaction plugins. |
 | `fullcalendar-locales` | `fullcalendar` | Every FullCalendar translation; pass the page culture as the calendar's `locale`. |
 | `fullcalendar-theme` | `fullcalendar` | The FullCalendar classic theme. FullCalendar 7 draws nothing without a theme; pair it with the `fullcalendar-theme` and `fullcalendar-palette` styles. |
+
+## Fields in closed tabs
+
+A browser checks a form before it posts it. When it refuses a field that is in a tab or a panel the person has not opened, it has nowhere to show its message, so **Save** seems to do nothing. `invalid-field` opens the tab, the collapsed panel or the `<details>` first, then puts the cursor in the field with the browser's message. It needs no markup:
+
+```html
+<script asp-name="invalid-field" at="Foot"></script>
+```
+
+Add it to a page whose form has required fields or limits on more than one tab. The AI profile editor uses it.
 
 ## Date range picker
 

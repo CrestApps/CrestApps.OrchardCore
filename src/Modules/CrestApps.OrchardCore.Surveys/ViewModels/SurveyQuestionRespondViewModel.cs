@@ -36,6 +36,12 @@ public class SurveyQuestionRespondViewModel
     public bool Hidden { get; set; }
 
     /// <summary>
+    /// Gets or sets whether a rule hides the question, so the rules the runner script evaluates read its answer as
+    /// withheld. They read a question hidden because nothing is carried forward to it as unanswered.
+    /// </summary>
+    public bool Withheld { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the question can be checked with immediate feedback.
     /// </summary>
     public bool CanCheck { get; set; }
