@@ -81,6 +81,7 @@ public sealed class BookingPageJourneyTests
         await Expect(customer.Page.Locator("#CustomerEmail")).ToHaveValueAsync(email);
         await Expect(customer.Page.Locator("#Notes")).ToHaveValueAsync("My left knee.");
         await Expect(customer.Page.Locator("input[name='Start']:checked")).ToHaveCountAsync(1);
+        await Expect(BookButton(customer)).ToHaveCountAsync(1);
         Assert.Equal([$"response: POST {refused.Url}: 429"], customer.Problems);
         customer.ClearProblems();
         await CheckAsync(customer, "booking-limit-reached");
@@ -105,13 +106,23 @@ public sealed class BookingPageJourneyTests
         await Expect(visitor.Page).ToHaveURLAsync(new Regex("/book/manage/"));
         refused = await SendAsync(customer);
 
-        // Assert 3: no time is left to show, and what they typed is still there.
+        // Assert 3: no time is left to show, and what they typed is still there. There is nothing to send, so no button and no
+        // Enter sends it.
         Assert.Equal(429, refused.Status);
         await Expect(customer.Page.Locator(".alert-danger")).ToContainTextAsync("Your time isn't booked");
         await Expect(customer.Page.Locator("label[for^='slot-']")).ToHaveCountAsync(0);
         await Expect(customer.Page.Locator("#CustomerName")).ToHaveValueAsync("Ana Reyes");
         await Expect(customer.Page.Locator("#CustomerEmail")).ToHaveValueAsync(email);
         await Expect(customer.Page.Locator("#Notes")).ToHaveValueAsync("My left knee.");
+        await Expect(BookButton(customer)).ToHaveCountAsync(0);
+        await customer.Page.EvaluateAsync("""
+            () => document.addEventListener('submit', event => {
+              event.preventDefault();
+              document.body.dataset.sent = 'yes';
+            })
+            """);
+        await customer.Page.Locator("#CustomerName").PressAsync("Enter");
+        Assert.Null(await customer.Page.Locator("body").GetAttributeAsync("data-sent"));
         customer.ClearProblems();
         await CheckAsync(customer, "booking-limit-reached-no-time-left");
     }
@@ -121,6 +132,9 @@ public sealed class BookingPageJourneyTests
 
     private static IPageAssertions Expect(IPage page)
         => Assertions.Expect(page);
+
+    private static ILocator BookButton(SitePage page)
+        => page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Book", Exact = true });
 
     private static async Task OpenAsync(SitePage page, string day, string type = Consultation)
     {
@@ -150,7 +164,7 @@ public sealed class BookingPageJourneyTests
     private static async Task<IResponse> SendAsync(SitePage page)
     {
         var answer = await page.Page.RunAndWaitForResponseAsync(
-            () => page.Page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Book", Exact = true }).ClickAsync(),
+            () => BookButton(page).ClickAsync(),
             response => response.Request.Method == "POST");
 
         await page.Page.WaitForLoadStateAsync(LoadState.NetworkIdle);
