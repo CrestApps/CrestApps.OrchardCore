@@ -6,7 +6,9 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.Webhooks.Core.Signatures;
 using CrestApps.OrchardCore.Webhooks.Models;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Shipping.Services;
 
@@ -25,12 +27,29 @@ public sealed class EasyPostTrackingUpdater
     private readonly IShipmentStore _shipments;
     private readonly IShipmentService _shipmentService;
     private readonly IClock _clock;
+    private readonly ISession _session;
+    private readonly IDistributedLock _distributedLock;
 
-    public EasyPostTrackingUpdater(IShipmentStore shipments, IShipmentService shipmentService, IClock clock)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="EasyPostTrackingUpdater"/> class.
+    /// </summary>
+    /// <param name="shipments">The shipments.</param>
+    /// <param name="shipmentService">The service that delivers them.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="session">The session an update is committed with.</param>
+    /// <param name="distributedLock">The lock a shipment's label is bought under.</param>
+    public EasyPostTrackingUpdater(
+        IShipmentStore shipments,
+        IShipmentService shipmentService,
+        IClock clock,
+        ISession session,
+        IDistributedLock distributedLock)
     {
         _shipments = shipments;
         _shipmentService = shipmentService;
         _clock = clock;
+        _session = session;
+        _distributedLock = distributedLock;
     }
 
     /// <summary>
@@ -53,15 +72,54 @@ public sealed class EasyPostTrackingUpdater
     }
 
     /// <summary>
-    /// Applies a tracker update. Returns whether a shipment was found for it.
+    /// Applies a tracker update and commits it.
     /// </summary>
-    public async Task<bool> ApplyAsync(JsonObject update, CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// EasyPost sends the first update as soon as it sells a label, and the label's tracking number is saved before its
+    /// shipment is shipped. The update waits for that under the label's lock, so neither overwrites the other.
+    /// </remarks>
+    /// <param name="update">The update.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="false"/> when the shipment is still being shipped and the update has to be sent again.</returns>
+    public async Task<bool> TryApplyAndSaveAsync(JsonObject update, CancellationToken cancellationToken = default)
     {
-        if (update?["result"] is not JsonObject tracker || tracker["tracking_code"]?.GetValue<string>() is not { Length: > 0 } trackingNumber)
+        if (GetTrackingNumber(update) is not { } trackingNumber || await _shipments.FindByTrackingNumberAsync(trackingNumber, cancellationToken) is not { } shipment)
+        {
+            return true;
+        }
+
+        var (locker, locked) = await ShipmentLabels.TryLockAsync(_distributedLock, shipment.ItemId);
+
+        if (!locked)
         {
             return false;
         }
 
+        await using (locker)
+        {
+            // Let go of, so it is read again as it is inside the lock.
+            _session.Detach(shipment, ShippingConstants.CollectionName);
+
+            if (await ApplyAsync(update, cancellationToken))
+            {
+                await _session.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Applies a tracker update. Returns whether a shipment was found for it.
+    /// </summary>
+    public async Task<bool> ApplyAsync(JsonObject update, CancellationToken cancellationToken = default)
+    {
+        if (GetTrackingNumber(update) is not { } trackingNumber)
+        {
+            return false;
+        }
+
+        var tracker = (JsonObject)update["result"];
         var shipment = await _shipments.FindByTrackingNumberAsync(trackingNumber, cancellationToken);
 
         if (shipment is null)
@@ -111,6 +169,9 @@ public sealed class EasyPostTrackingUpdater
 
         return true;
     }
+
+    private static string GetTrackingNumber(JsonObject update)
+        => (update?["result"] as JsonObject)?["tracking_code"]?.GetValue<string>() is { Length: > 0 } trackingNumber ? trackingNumber : null;
 
     // A detail with no time can't be placed in the history. Stamped with the time it arrived, it would look newer on every
     // delivery and let a replay through, so it's left out.

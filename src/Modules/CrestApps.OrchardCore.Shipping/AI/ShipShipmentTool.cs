@@ -39,11 +39,11 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
         },
         "carrier": {
           "type": "string",
-          "description": "The carrier, such as UPS."
+          "description": "The carrier, such as UPS. Leave it out to keep the one a pending shipment has, such as its label's."
         },
         "trackingNumber": {
           "type": "string",
-          "description": "The tracking number."
+          "description": "The tracking number. Leave it out to keep the one a pending shipment has, such as its label's."
         },
         "trackingUrl": {
           "type": "string",
@@ -92,7 +92,14 @@ internal sealed class ShipShipmentTool : ShippingAIToolBase
                 return $"Nothing was done: shipment {shipment.Number} has already left ({ToCamel(shipment.Status.ToString())}).";
             }
 
-            result = await shipmentService.ShipAsync(shipment, new ShipmentDetails(ReadString(arguments, "carrier"), ReadString(arguments, "trackingNumber"), ReadString(arguments, "trackingUrl"), shipment.Note), cancellationToken);
+            // What wasn't given stays as the shipment has it, such as the carrier and tracking number of a label bought for it.
+            var details = new ShipmentDetails(
+                ReadString(arguments, "carrier") ?? shipment.Carrier,
+                ReadString(arguments, "trackingNumber") ?? shipment.TrackingNumber,
+                ReadString(arguments, "trackingUrl"),
+                shipment.Note);
+
+            result = await shipmentService.ShipAsync(shipment, details, cancellationToken);
         }
         else
         {

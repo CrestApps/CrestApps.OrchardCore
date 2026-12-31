@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -12,6 +13,7 @@ using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using CrestApps.OrchardCore.Shipping.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.Authorization;
@@ -53,6 +55,9 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     private readonly RecordingNotifier _notifier = new();
     private ShipmentResult _shippingRefusal;
     private Exception _shippingFailure;
+    private DateTime? _emailSentUtc;
+    private Func<Task> _shipping = () => Task.CompletedTask;
+    private readonly ArrivalLock _lock = new();
     private IStore _store;
 
     public async ValueTask InitializeAsync()
@@ -168,6 +173,78 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         Assert.Contains("94001", text.ToString(), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// The buyer is told that the shipment left while it is being shipped. When something fails after that, staff mark it
+    /// shipped by hand, and the buyer must not be told a second time.
+    /// </summary>
+    [Fact]
+    public async Task Buy_WhenShippingFailsAfterTheBuyerWasEmailed_RemembersTheEmail()
+    {
+        // Arrange
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+
+        _emailSentUtc = new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc);
+        _shippingFailure = new InvalidOperationException("A later handler of the shipment failed.");
+
+        // Act
+        await BuyAsync(carrier, quoted);
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.Equal(_emailSentUtc, shipment.ShippedEmailSentUtc);
+        Assert.Equal((ShipmentStatus.Pending, "https://labels.example.com/1.pdf", "94001"), (shipment.Status, shipment.LabelUrl, shipment.TrackingNumber));
+        Assert.Null(shipment.ShippedUtc);
+    }
+
+    /// <summary>
+    /// EasyPost sends the first tracking update as soon as it sells the label, when the label is saved and its shipment is
+    /// being shipped. The update read the shipment before it was shipped and saved that copy after, which took it back to
+    /// being packed.
+    /// </summary>
+    [Fact]
+    public async Task Buy_WhileTheCarrierSendsTheFirstTrackingUpdate_KeepsBothTheShippingAndTheUpdate()
+    {
+        // Arrange: the update arrives while the shipment's handlers run.
+        using var aborted = new CancellationTokenSource();
+        var carrier = new AbortingCarrier(aborted);
+        var quoted = await QuoteAsync(carrier);
+        var update = Task.FromResult(false);
+
+        _shipping = () =>
+        {
+            var arrived = _lock.WaitForRequestAsync("SHIPMENT_LABEL_" + ShipmentId);
+            update = Task.Run(ApplyTrackingUpdateAsync, TestContext.Current.CancellationToken);
+
+            return arrived.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        };
+
+        // Act
+        await BuyAsync(carrier, quoted);
+        var applied = await update;
+
+        // Assert
+        await using var check = _store.CreateSession();
+        var shipment = Assert.Single(await new ShipmentStore(check).ListByOrderAsync(_order.ItemId, TestContext.Current.CancellationToken));
+
+        Assert.True(applied);
+        Assert.Equal((ShipmentStatus.Shipped, "Pre transit"), (shipment.Status, shipment.TrackingStatus));
+    }
+
+    private async Task<bool> ApplyTrackingUpdateAsync()
+    {
+        await using var session = _store.CreateSession();
+        var updater = new EasyPostTrackingUpdater(new ShipmentStore(session), Mock.Of<IShipmentService>(), new TestClock(new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc)), session, _lock);
+
+        return await updater.TryApplyAndSaveAsync(JsonNode.Parse("""
+            {"description":"tracker.created","result":{"tracking_code":"94001","status":"pre_transit","tracking_details":[
+              {"datetime":"2026-11-20T11:59:00Z","message":"Label created","status":"pre_transit"}]}}
+            """) as JsonObject, TestContext.Current.CancellationToken);
+    }
+
     private async Task BuyAsync(AbortingCarrier carrier, ShipmentLabelViewModel quoted)
     {
         await using var session = _store.CreateSession();
@@ -200,9 +277,12 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
                     return _shippingRefusal;
                 }
 
+                await _shipping();
+
                 shipment.Status = ShipmentStatus.Shipped;
                 shipment.Carrier = details.Carrier;
                 shipment.TrackingNumber = details.TrackingNumber;
+                shipment.ShippedEmailSentUtc = _emailSentUtc;
                 await shipments.UpdateAsync(shipment, cancellationToken);
 
                 // A handler fails after the shipment was changed.
@@ -231,7 +311,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             .AddSingleton(session)
             .AddSingleton<ILogger<ShipmentLabelRecorder>>(NullLogger<ShipmentLabelRecorder>.Instance)
             .AddSingleton<ShipmentLabelRecorder>()
-            .AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance))
+            .AddSingleton<IDistributedLock>(_lock)
             .AddSingleton(_tokens)
             .AddSingleton(typeof(IHtmlLocalizer<>), typeof(PassThroughHtmlLocalizer<>))
             .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
@@ -252,6 +332,40 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         controller.Url = Mock.Of<IUrlHelper>();
 
         return controller;
+    }
+
+    /// <summary>
+    /// The site's lock, which tells when someone asks for a key.
+    /// </summary>
+    private sealed class ArrivalLock : IDistributedLock
+    {
+        private readonly LocalLock _inner = new(NullLogger<LocalLock>.Instance);
+        private string _awaitedKey;
+        private TaskCompletionSource _arrived;
+
+        public Task WaitForRequestAsync(string key)
+        {
+            _arrived = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _awaitedKey = key;
+
+            return _arrived.Task;
+        }
+
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => _inner.AcquireLockAsync(key, expiration);
+
+        public Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+        {
+            if (key == _awaitedKey)
+            {
+                _arrived.TrySetResult();
+            }
+
+            return _inner.TryAcquireLockAsync(key, timeout, expiration);
+        }
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => _inner.IsLockAcquiredAsync(key);
     }
 
     /// <summary>

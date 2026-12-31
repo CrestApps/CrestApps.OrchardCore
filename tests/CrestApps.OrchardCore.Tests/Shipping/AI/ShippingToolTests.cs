@@ -165,6 +165,32 @@ public sealed class ShippingToolTests
         Assert.Contains("could not be marked shipped", result.GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A shipment whose label was bought, but that couldn't be marked shipped, has its carrier and tracking number. The chat
+    /// then ships it by its id alone, which cleared them: the buyer got an email with no tracking.
+    /// </summary>
+    [Theory]
+    [InlineData(null, null, "UPS", "1Z999")]
+    [InlineData(null, "1Z000", "UPS", "1Z000")]
+    [InlineData("DHL", "JD0042", "DHL", "JD0042")]
+    public async Task ShipShipment_KeepsTheTrackingTheShipmentHas_UnlessItIsGiven(string carrier, string number, string expectedCarrier, string expectedNumber)
+    {
+        // Arrange
+        _shipment.Carrier = "UPS";
+        _shipment.TrackingNumber = "1Z999";
+        _shipment.Note = "Fragile";
+        ShipmentDetails details = null;
+        _shipmentService.Setup(service => service.ShipAsync(_shipment, It.IsAny<ShipmentDetails>(), It.IsAny<CancellationToken>()))
+            .Callback((Shipment _, ShipmentDetails given, CancellationToken _) => details = given)
+            .ReturnsAsync(ShipmentResult.Success(_shipment));
+
+        // Act
+        await InvokeAsync(ShipShipmentTool.TheName, Build(), new() { ["shipmentId"] = "shipment-1", ["carrier"] = carrier, ["trackingNumber"] = number });
+
+        // Assert
+        Assert.Equal((expectedCarrier, expectedNumber, "Fragile"), (details.Carrier, details.TrackingNumber, details.Note));
+    }
+
     [Fact]
     public async Task BuyShipmentLabel_SeesALabelBoughtSinceTheShipmentWasRead()
     {

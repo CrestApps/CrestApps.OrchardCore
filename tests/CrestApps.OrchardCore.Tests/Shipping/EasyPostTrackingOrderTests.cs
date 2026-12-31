@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
 using Moq;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Shipping;
@@ -91,6 +92,6 @@ public sealed class EasyPostTrackingOrderTests
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
 
-        return new EasyPostTrackingUpdater(store.Object, Mock.Of<IShipmentService>(), clock.Object);
+        return new EasyPostTrackingUpdater(store.Object, Mock.Of<IShipmentService>(), clock.Object, Mock.Of<global::YesSql.ISession>(), Mock.Of<IDistributedLock>());
     }
 }

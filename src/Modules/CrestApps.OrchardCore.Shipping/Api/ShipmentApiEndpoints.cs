@@ -152,7 +152,7 @@ internal static class ShipmentApiEndpoints
         return TypedResults.Created($"{httpContext.Request.PathBase}/{CommerceApi.RoutePrefix}/orders/{order.ItemId}/shipments", ToApi(result.Shipment));
     }
 
-    private static async Task<Results<Ok<ApiShipment>, ProblemHttpResult>> ShipAsync(
+    internal static async Task<Results<Ok<ApiShipment>, ProblemHttpResult>> ShipAsync(
         string shipmentId,
         ApiShipRequest request,
         HttpContext httpContext,
@@ -170,7 +170,14 @@ internal static class ShipmentApiEndpoints
             return ApiProblems.NotFound();
         }
 
-        var result = await shipmentService.ShipAsync(shipment, new ShipmentDetails(request?.Carrier, request?.TrackingNumber, request?.TrackingUrl, request?.Note), httpContext.RequestAborted);
+        // What the request leaves out stays as the shipment has it, such as the carrier and tracking number of a label bought
+        // for it.
+        var details = new ShipmentDetails(
+            request?.Carrier ?? shipment.Carrier,
+            request?.TrackingNumber ?? shipment.TrackingNumber,
+            request?.TrackingUrl,
+            request?.Note ?? shipment.Note);
+        var result = await shipmentService.ShipAsync(shipment, details, httpContext.RequestAborted);
 
         return result.Succeeded
             ? TypedResults.Ok(ToApi(result.Shipment ?? shipment))

@@ -81,7 +81,7 @@ public sealed class ShipmentLabelRecorder
         {
             _logger.LogError(exception, "A label was bought for shipment '{ShipmentId}', tracking number '{TrackingNumber}', but it couldn't be saved on the shipment.", shipment.ItemId, label.TrackingNumber);
 
-            await _session.CancelAsync();
+            await _session.ResetAsync();
 
             return false;
         }
@@ -89,10 +89,14 @@ public sealed class ShipmentLabelRecorder
 
     private async Task<bool> ShipAsync(string shipmentId, CarrierLabel label)
     {
+        Shipment shipment = null;
+
         try
         {
             // Read again: the commit detached the copy the label was saved with, and saving that one would add a shipment.
-            if (await _shipments.FindByIdAsync(shipmentId, CancellationToken.None) is not { } shipment)
+            shipment = await _shipments.FindByIdAsync(shipmentId, CancellationToken.None);
+
+            if (shipment is null)
             {
                 return false;
             }
@@ -114,10 +118,38 @@ public sealed class ShipmentLabelRecorder
         {
             _logger.LogError(exception, "The label of shipment '{ShipmentId}' was bought, but marking the shipment shipped stopped with an error.", shipmentId);
 
-            // Nothing a handler changed before the error is kept; the label was committed before it.
-            await _session.CancelAsync();
+            // Nothing a handler changed before the error is kept; the label was committed before it. The session is reset, not
+            // canceled: canceled, it would drop every later save without a word, those of the next tool call of a chat too.
+            await _session.ResetAsync();
+            await KeepShippedEmailAsync(shipmentId, shipment?.ShippedEmailSentUtc);
 
             return false;
+        }
+    }
+
+    // The buyer was told that the shipment left before the error, so they aren't told again when it is shipped by hand.
+    private async Task KeepShippedEmailAsync(string shipmentId, DateTime? sentUtc)
+    {
+        if (sentUtc is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await _shipments.FindByIdAsync(shipmentId, CancellationToken.None) is { } stored)
+            {
+                stored.ShippedEmailSentUtc = sentUtc;
+
+                await _shipments.UpdateAsync(stored, CancellationToken.None);
+                await _session.SaveChangesAsync(CancellationToken.None);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The buyer was emailed that shipment '{ShipmentId}' left, but that couldn't be saved on the shipment.", shipmentId);
+
+            await _session.ResetAsync();
         }
     }
 }

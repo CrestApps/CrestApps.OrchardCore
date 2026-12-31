@@ -13,6 +13,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Entities;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -157,7 +158,7 @@ public sealed class CarrierShippingTests
         Assert.False(EasyPostTrackingUpdater.IsSigned(body, signature, "another"));
         Assert.False(EasyPostTrackingUpdater.IsSigned(body + " ", signature, "whsec"));
 
-        Assert.True(await new EasyPostTrackingUpdater(store.Object, shipments.Object, clock.Object).ApplyAsync(JsonNode.Parse(body) as JsonObject, TestContext.Current.CancellationToken));
+        Assert.True(await new EasyPostTrackingUpdater(store.Object, shipments.Object, clock.Object, Mock.Of<global::YesSql.ISession>(), Mock.Of<IDistributedLock>()).ApplyAsync(JsonNode.Parse(body) as JsonObject, TestContext.Current.CancellationToken));
 
         Assert.Equal("Delivered", shipment.TrackingStatus);
         Assert.Equal(["Delivered", "Out for delivery"], shipment.TrackingEvents.Select(entry => entry.Message));
