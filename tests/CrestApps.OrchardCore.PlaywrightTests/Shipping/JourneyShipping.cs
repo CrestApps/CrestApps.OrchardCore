@@ -27,6 +27,11 @@ internal static class JourneyShipping
     public const string FailsToShip = "-FAIL";
 
     /// <summary>
+    /// A part of the number of an order whose label the carrier gives no web address for.
+    /// </summary>
+    public const string LabelWithoutLink = "-NOLINK";
+
+    /// <summary>
     /// Adds the carrier and the failing handler.
     /// </summary>
     /// <param name="services">The services of a tenant.</param>
@@ -147,7 +152,7 @@ internal static class JourneyShipping
                 Currency = "USD",
                 TrackingNumber = number.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 TrackingUrl = "https://track.example.com/" + number,
-                LabelUrl = "https://labels.example.com/" + number + ".pdf",
+                LabelUrl = quoteId.Contains(LabelWithoutLink, StringComparison.Ordinal) ? null : "https://labels.example.com/" + number + ".pdf",
             });
         }
     }

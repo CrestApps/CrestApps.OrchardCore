@@ -72,6 +72,29 @@ public sealed class ShipmentLabelJourneyTests
         await CheckAsync(page, "label-bought-shipped");
     }
 
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task ALabelWithoutALink_ShowsOnTheShipment_WithWhereToPrintIt(string viewportName)
+    {
+        // Arrange
+        await using var page = await OpenSiteAsync(viewportName);
+        var (orderId, shipmentId) = await JourneyShipping.CreateOrderAsync(_site.Host, NewNumber() + JourneyShipping.LabelWithoutLink + JourneyShipping.FailsToShip);
+
+        // Act: the label is bought, and a colleague opens the order later, without the notice.
+        await BuyLabelAsync(page, orderId);
+        await Expect(page.Page.GetByText("Print the label in the carrier account, then choose 'Mark shipped'")).ToBeVisibleAsync();
+        await page.GotoAsync($"Admin/orders/{orderId}");
+
+        // Assert: the shipment says that it has its label, and offers neither a print button nor another label.
+        await Expect(page.Page.GetByText("Label bought. Print it in the carrier account.")).ToBeVisibleAsync();
+        await Expect(page.Page.Locator("a[title='Print label']")).ToHaveCountAsync(0);
+        await Expect(BuyLabelLink(page)).ToHaveCountAsync(0);
+        await CheckAsync(page, "label-without-link");
+
+        await page.GotoAsync($"Admin/shipping/shipments/{shipmentId}/label");
+        await Expect(page.Page.GetByText("This shipment already has its label. Print it in the carrier account.")).ToBeVisibleAsync();
+    }
+
     private static ILocatorAssertions Expect(ILocator locator)
         => Assertions.Expect(locator);
 

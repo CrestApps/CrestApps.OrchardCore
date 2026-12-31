@@ -74,6 +74,11 @@
                                 <span>· @shipment.TrackingStatus</span>
                             }
                         </div>
+                        @if (shipment.HasLabel && string.IsNullOrEmpty(shipment.LabelUrl))
+                        {
+                            @* The carrier gave no web address, so there is no print button. *@
+                            <div class="small">@T["Label bought. Print it in the carrier account."]</div>
+                        }
                     </div>
                     <div class="text-nowrap d-flex flex-wrap justify-content-end gap-1">
                         @* The shipment's packing slip: its lines and number, printed from the order. *@
