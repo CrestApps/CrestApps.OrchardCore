@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Orders;
@@ -87,6 +88,6 @@ public sealed class OrderOpenCheckoutsTests
 
         var payments = new OrderPayments(_fixture.Payments, Mock.Of<IPaymentRefundStore>(), Mock.Of<ICheckoutPaymentProviderResolver>(), _fixture.Checkouts);
 
-        return new OrderOpenCheckouts(payments, _fixture.Checkouts, _engine.Object);
+        return new OrderOpenCheckouts(payments, _fixture.Checkouts, new ServiceCollection().AddSingleton(_engine.Object).BuildServiceProvider());
     }
 }

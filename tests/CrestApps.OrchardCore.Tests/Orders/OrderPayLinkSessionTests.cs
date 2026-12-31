@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.DisplayManagement;
 using OrchardCore.Modules;
 using YesSql;
 using ISession = YesSql.ISession;
@@ -210,6 +211,7 @@ public sealed class OrderPayLinkSessionTests
             .AddSingleton<OrderOpenCheckouts>()
             .AddSingleton(session ?? Mock.Of<ISession>())
             .AddSingleton(Mock.Of<IAuthorizationService>())
+            .AddSingleton(Mock.Of<IShapeFactory>())
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 10, 20, 12, 0, 0, DateTimeKind.Utc)))
             .AddSingleton<global::CrestApps.OrchardCore.Orders.Services.OrderPayLinks>()
             .AddSingleton(Mock.Of<global::CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(global::CrestApps.OrchardCore.Throttling.AttemptLimitResult.Unlimited)))

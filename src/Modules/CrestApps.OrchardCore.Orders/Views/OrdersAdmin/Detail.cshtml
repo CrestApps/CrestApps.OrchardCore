@@ -188,7 +188,7 @@
                             @T["Canceled {0:g}: {1} rejected it.", await LocalAsync(order.CanceledUtc ?? order.ModifiedUtc), order.Approval?.DecidedBy ?? T["the approver"].Value]
                             @if (!string.IsNullOrEmpty(order.Approval?.Note))
                             {
-                                <span>@order.Approval.Note</span>
+                                <span style="white-space: pre-line">@order.Approval.Note</span>
                             }
                             break;
                         default:

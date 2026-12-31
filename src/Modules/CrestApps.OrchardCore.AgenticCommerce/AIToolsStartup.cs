@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.AgenticCommerce.AI;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Products.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -34,6 +35,9 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddScoped<UcpCatalog>();
+
+        // startStoreCheckout keeps only a keyed hash of the shopper it counts for.
+        services.AddTenantRemoteAddressProtector();
 
         // Anyone may call these: they read the public catalog, or act on the caller's own cart and checkout, and none of
         // them pays. WebMCP offers them to storefront visitors when its storefront tools are on.

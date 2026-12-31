@@ -55,7 +55,11 @@ public interface ICheckoutHandler
     Task CompletedAsync(CheckoutFlowCompletedContext context);
 
     /// <summary>
-    /// Triggered when a session fails.
+    /// Triggered when a session fails. When a handler fails, or what the handlers did can't be saved, every handler is
+    /// triggered again for the same session each time the checkout page or the checkout API tries to complete it and answers
+    /// that it failed, until all of them succeed and that is saved. So what it does has to be repeatable. Don't count on
+    /// another run either: nothing triggers them again in the background, nor when a register, an agent or a provider's notice
+    /// sees the payment fail.
     /// </summary>
     /// <param name="context">The failed context.</param>
     Task FailedAsync(CheckoutFlowFailedContext context);

@@ -92,6 +92,31 @@ public sealed class AccessibilityCheckerTests
     }
 
     [Fact]
+    public async Task ACardsStretchedLink_ShowsTheFocusOnTheCard_AndOneThatDrawsNothingIsStillFound()
+    {
+        // Arrange
+        await using var page = await _site.OpenAsync(Viewport.Desktop, signedIn: false);
+        await page.Page.SetContentAsync("""
+            <!DOCTYPE html>
+            <html lang="en">
+              <head><title>Cards</title><style>
+                div { position: relative; padding: 20px; }
+                a:focus-visible { outline: none; }
+                a::after { position: absolute; inset: 0; content: ""; }
+                a.ring:focus-visible::after { outline: 2px solid blue; }
+              </style></head>
+              <body><h1>Cards</h1><div><a class="ring" href="#lamp">Lamp</a></div><div><a href="#tent">Tent</a></div></body>
+            </html>
+            """);
+
+        // Act
+        var findings = await AccessibilityChecker.CheckAsync(page.Page, tabPresses: 2);
+
+        // Assert
+        Assert.Equal(["focus-visible: a \"Tent\": no outline or shadow when focused"], findings);
+    }
+
+    [Fact]
     public async Task TheCloseButtonOfOrchardCoresNotification_IsUpstream_AndASmallOneOfOursIsNot()
     {
         // Arrange: the notification of an Orchard Core theme, and a toast and an alert as this repository makes them.

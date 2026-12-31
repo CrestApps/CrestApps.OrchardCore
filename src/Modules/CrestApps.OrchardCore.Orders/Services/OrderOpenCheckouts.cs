@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Orders.Services;
 
@@ -14,22 +14,22 @@ public sealed class OrderOpenCheckouts
 {
     private readonly OrderPayments _payments;
     private readonly ICheckoutSessionStore _checkouts;
-    private readonly ICheckoutEngine _engine;
+    private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OrderOpenCheckouts"/> class.
     /// </summary>
     /// <param name="payments">Lists every checkout the order was opened in.</param>
     /// <param name="checkouts">The checkouts, for the currency each one bills.</param>
-    /// <param name="engine">Closes a checkout, and the payment its buyer opened in it.</param>
+    /// <param name="serviceProvider">Finds the engine that closes a checkout, and the payment its buyer opened in it.</param>
     public OrderOpenCheckouts(
         OrderPayments payments,
         ICheckoutSessionStore checkouts,
-        ICheckoutEngine engine)
+        IServiceProvider serviceProvider)
     {
         _payments = payments;
         _checkouts = checkouts;
-        _engine = engine;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -59,27 +59,8 @@ public sealed class OrderOpenCheckouts
         return CloseAsync(draft, "The store changed the order.", exceptCurrency: null, cancellationToken);
     }
 
-    /// <summary>
-    /// Closes a checkout in a scope of its own, which commits only its own work. The caller's session goes on with what it read,
-    /// also when what the checkout held meets somebody else's change.
-    /// </summary>
-    /// <param name="engine">The engine to close it with when there is no scope, such as in a test.</param>
-    /// <param name="close">Closes the checkout.</param>
-    internal static async Task<CheckoutCompletionResult> InOwnScopeAsync(ICheckoutEngine engine, Func<ICheckoutEngine, Task<CheckoutCompletionResult>> close)
-    {
-        if (ShellScope.Current is null)
-        {
-            return await close(engine);
-        }
-
-        CheckoutCompletionResult result = null;
-
-        await ShellScope.UsingChildScopeAsync(async scope => result = await close(scope.ServiceProvider.GetRequiredService<ICheckoutEngine>()));
-
-        return result;
-    }
-
-    // Returns whether none is left, and whether one was closed.
+    // Returns whether none is left, and whether one was closed. Each is closed in a scope of its own, so the caller's session goes on
+    // with the order as it read it.
     private async Task<(bool IsClear, bool HasClosed)> CloseAsync(Order order, string reason, string exceptCurrency, CancellationToken cancellationToken)
     {
         var hasClosed = false;
@@ -92,7 +73,8 @@ public sealed class OrderOpenCheckouts
                 continue;
             }
 
-            if (await InOwnScopeAsync(_engine, engine => engine.CloseUnpaidAsync(checkoutId, reason, cancellationToken)) is not { Status: CheckoutCompletionStatus.Canceled })
+            if (await CheckoutScopes.RunAsync(_serviceProvider, services => services.GetRequiredService<ICheckoutEngine>().CloseUnpaidAsync(checkoutId, reason, cancellationToken))
+                is not { Status: CheckoutCompletionStatus.Canceled })
             {
                 return (false, hasClosed);
             }

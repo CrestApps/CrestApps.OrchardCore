@@ -35,6 +35,8 @@ A cart always shows today's prices. If a price changed since a product was added
 
 Guests do not need an account to use a cart. If a guest signs in, what they put in the cart is kept and joins anything already in their account's cart. A cart nobody changes is cleared after 30 days for guests and 90 days for signed-in users.
 
+A buyer can start 60 checkouts, quote requests and requests to book an hour, counted by their address or account, so that a script can't hold your stock. Over that, the page they were on says so and when to try again, and keeps what they typed. If buyers who started nothing read it, they share an address with others: an office network, or a proxy or content delivery network in front of your site that hides their own. Ask your administrator to turn on the **Reverse Proxy** feature and have it use the forwarded address, or to raise the limit (see the [Technical Manual](../../modules/commerce-rate-limits.md#attempt-policies)).
+
 ## Shipped orders
 
 With the [Shipping](shipping.md) feature on, an order with goods shows where it ships, how, and its shipments: each with what's in it, the carrier and the tracking link. The orders list and the order page say whether an order is *Unfulfilled*, *Partially fulfilled* or *Fulfilled*. See [Ship an order](shipping.md#ship-an-order). An order the buyer picks up from one of your locations shows **Pick up at** instead of where it ships; see [Store pickup](shipping.md#store-pickup).

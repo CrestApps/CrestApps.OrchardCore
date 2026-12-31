@@ -815,6 +815,9 @@ public sealed class ContentAccessListFilteringTests
 
         public Task<IReadOnlySet<string>> GetHiddenAsync(IReadOnlyCollection<string> contentItemIds, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
             => throw new TimeoutException();
+
+        public Task<IReadOnlyCollection<string>> GetHiddenIdsAsync(IReadOnlyCollection<string> contentTypes, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+            => throw new TimeoutException();
     }
 
     [Fact]

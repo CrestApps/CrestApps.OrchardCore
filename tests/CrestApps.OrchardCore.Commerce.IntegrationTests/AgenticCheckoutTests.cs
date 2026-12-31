@@ -28,7 +28,7 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// Universal Commerce Protocol too.
 /// </summary>
 [Collection(CommerceApiCollection.Name)]
-public sealed class AgenticCheckoutTests
+public sealed partial class AgenticCheckoutTests
 {
     private const string ApiVersion = "2026-04-17";
 

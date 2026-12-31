@@ -5,10 +5,12 @@ using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
+using CrestApps.OrchardCore.Orders.ViewModels;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrchardCore.DisplayManagement;
 using OrchardCore.RateLimits;
 using YesSql;
 
@@ -31,6 +33,7 @@ public sealed class OrderPayController : Controller
     private readonly OrderOpenCheckouts _openCheckouts;
     private readonly ISession _session;
     private readonly IAttemptLimiter _limiter;
+    private readonly IShapeFactory _shapeFactory;
 
     public OrderPayController(
         IOrderStore orders,
@@ -43,7 +46,8 @@ public sealed class OrderPayController : Controller
         OrderCurrencyIssues issues,
         OrderOpenCheckouts openCheckouts,
         ISession session,
-        IAttemptLimiter limiter)
+        IAttemptLimiter limiter,
+        IShapeFactory shapeFactory)
     {
         _orders = orders;
         _links = links;
@@ -56,6 +60,7 @@ public sealed class OrderPayController : Controller
         _openCheckouts = openCheckouts;
         _session = session;
         _limiter = limiter;
+        _shapeFactory = shapeFactory;
     }
 
     [HttpGet("orders/view/{token}/pay", Name = OrderConstants.RouteNames.Pay)]
@@ -65,7 +70,9 @@ public sealed class OrderPayController : Controller
         var orderId = string.IsNullOrEmpty(token) ? null : _links.GetOrderId(token);
         var order = string.IsNullOrEmpty(orderId) ? null : await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted);
 
-        return order is null ? NotFound() : await PayAsync(order, Url.RouteUrl(OrderConstants.RouteNames.View, new { token }));
+        return order is null
+            ? NotFound()
+            : await PayAsync(order, Url.RouteUrl(OrderConstants.RouteNames.View, new { token }), Url.RouteUrl(OrderConstants.RouteNames.Pay, new { token }), opensUnsent: false);
     }
 
     [HttpGet("account/orders/{orderId}/pay", Name = "AccountOrderPay")]
@@ -81,10 +88,13 @@ public sealed class OrderPayController : Controller
             return NotFound();
         }
 
-        return await PayAsync(order, Url.RouteUrl("AccountOrder", new { orderId }));
+        // As AccountOrdersController.Detail decides it.
+        var opensUnsent = order.Quote is not null || order.Approval is not null;
+
+        return await PayAsync(order, Url.RouteUrl("AccountOrder", new { orderId }), Url.RouteUrl("AccountOrderPay", new { orderId }), opensUnsent);
     }
 
-    private async Task<IActionResult> PayAsync(Order order, string orderUrl)
+    private async Task<IActionResult> PayAsync(Order order, string orderUrl, string payUrl, bool opensUnsent)
     {
         // Paid already, canceled, or not an order to pay this way: the order's page says where it stands.
         if (!_payLinks.IsWaitingForPayment(order))
@@ -135,9 +145,16 @@ public sealed class OrderPayController : Controller
         // Every other open starts a checkout, so what keeps scanners from piling them up is a limit per network.
         if (await _limiter.AcquireForShopperAsync(CheckoutConstants.AttemptPolicies.CheckoutStartNetwork, HttpContext, cancellationToken: HttpContext.RequestAborted) is { Allowed: false } refused)
         {
-            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
+            ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, refused.RetryAfter);
 
-            return new EmptyResult();
+            return View("Refused", await _shapeFactory.CreateAsync<OrderPayRefusedViewModel>("OrderPayRefused", model =>
+            {
+                model.MinutesToWait = ThrottlingServiceCollectionExtensions.GetMinutesToWait(refused.RetryAfter);
+                model.PayUrl = payUrl;
+
+                // Before the store sent the order, its page may not open, so there is nothing to link to.
+                model.OrderUrl = order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null && !opensUnsent ? null : orderUrl;
+            }));
         }
 
         try
