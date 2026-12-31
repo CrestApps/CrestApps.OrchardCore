@@ -767,6 +767,9 @@ public sealed class CardDeclineWebhookTests
 
             return Task.FromResult(ids);
         }
+
+        public Task<bool> MayStillTakeMoneyAsync(CheckoutPaymentHold hold, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException("The card-testing protection asks for no hold.");
     }
 
     // A YesSql session whose commits are recorded among the lock events.

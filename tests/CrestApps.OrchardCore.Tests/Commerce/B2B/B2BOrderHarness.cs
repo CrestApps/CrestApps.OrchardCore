@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
@@ -18,7 +19,6 @@ using CrestApps.OrchardCore.Tests.Checkout.Fakes;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Transactions.Models;
-using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +45,7 @@ internal sealed class B2BOrderHarness
     private readonly List<Order> _orders = [];
     private readonly InMemoryCheckoutSessionStore _sessions = new();
     private readonly InMemoryPaymentAttemptStore _attempts = new();
+    private readonly LocalLock _lock = new(NullLogger<LocalLock>.Instance);
     private readonly ServiceProvider _services;
 
     public B2BOrderHarness(Action<B2BAccountPart> configure, decimal? euroRate = null)
@@ -75,6 +76,14 @@ internal sealed class B2BOrderHarness
         var checkouts = new Mock<ILiveCheckoutLookup>();
         checkouts.Setup(lookup => lookup.ListEndedSessionIdsAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
+        checkouts.Setup(lookup => lookup.MayStillTakeMoneyAsync(It.IsAny<CheckoutPaymentHold>(), It.IsAny<CancellationToken>()))
+            .Returns(async (CheckoutPaymentHold hold, CancellationToken cancellationToken) => await CheckoutPaymentHoldStates.GetAsync(
+                hold,
+                (await _sessions.GetAsync(hold.SessionId, cancellationToken))?.Status,
+                _attempts,
+                _lock,
+                DateTime.UtcNow,
+                cancellationToken: cancellationToken) != CheckoutPaymentHoldState.Free);
 
         var currency = new Mock<IShopperCurrency>();
         currency.Setup(value => value.ConvertAsync(It.IsAny<decimal>(), "EUR", "USD", false, It.IsAny<CancellationToken>()))
@@ -96,11 +105,7 @@ internal sealed class B2BOrderHarness
             .AddSingleton(Mock.Of<IHttpContextAccessor>())
             .AddSingleton(Mock.Of<LinkGenerator>())
             .AddSingleton(Mock.Of<global::YesSql.ISession>())
-            .AddSingleton<ICheckoutSessionStore>(_sessions)
-            .AddSingleton<IPaymentAttemptStore>(_attempts)
-            .AddSingleton(Mock.Of<ICheckoutPaymentReleaseService>())
-            .AddSingleton<ICheckoutPaymentHoldService, CheckoutPaymentHoldService>()
-            .AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance))
+            .AddSingleton<IDistributedLock>(_lock)
             .AddSingleton(new B2BAccountService(accounts.Object, new HttpContextAccessor()))
             .AddSingleton<B2BApprovalService>()
             .AddSingleton<B2BCheckoutStepService>()
