@@ -298,15 +298,16 @@ public sealed class StoreAIToolsTests
     }
 
     [Theory]
-    [InlineData(AIApiKeyKind.Browser, "203.0.113.7")]
-    [InlineData(AIApiKeyKind.Server, null)]
-    public async Task StartStoreCheckout_CountsVisitorsWithTheSitesBrowserKeyByTheirNetwork(AIApiKeyKind kind, string expected)
+    [InlineData(AIApiKeyKind.Browser, "203.0.113.7", "203.0.113.7")]
+    [InlineData(AIApiKeyKind.Browser, "10.0.0.4", null)]
+    [InlineData(AIApiKeyKind.Server, "203.0.113.7", null)]
+    public async Task StartStoreCheckout_CountsVisitorsWithTheSitesBrowserKeyByTheirNetwork(AIApiKeyKind kind, string address, string expected)
     {
         // Arrange: a visitor's browser sends a browser key itself; a server key is sent by a server, for anyone.
         var harness = new CartHarness
         {
             RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Kind = kind, AllowedProfileIds = ["profile-1"] }, []),
-            RequestAddress = "203.0.113.7",
+            RequestAddress = address,
         };
 
         // Act

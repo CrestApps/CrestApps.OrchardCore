@@ -328,7 +328,10 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
         // Assert
         if (ownsUnitOfWork)
         {
-            Assert.Contains((await get).View.Messages, message => message.Code == AgentMessageCodes.OutOfStock && message.Content.Contains("Someone else is buying"));
+            var result = await get;
+
+            Assert.Contains(result.View.Messages, message => message.Code == AgentMessageCodes.OutOfStock && message.Content.Contains("Someone else is buying"));
+            Assert.Null(result.Checkout.OrderId);
         }
         else
         {

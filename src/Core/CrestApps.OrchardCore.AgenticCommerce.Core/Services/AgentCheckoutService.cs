@@ -874,6 +874,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         checkout.PaymentMessage = null;
         checkout.EscalationUrl = null;
         checkout.Authentication = null;
+
         ForgetTheRequest(checkout);
     }
 
@@ -1000,6 +1001,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
     private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
     {
+        // No order is made for an agent that stopped waiting while the items were priced.
         cancellationToken.ThrowIfCancellationRequested();
 
         // The store checkout of the old items is replaced: it releases what it held, and the new order cancels the old
@@ -1022,12 +1024,10 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
-        if (!await CommitStockHoldAsync(context, messages))
+        if (!await CommitStockHoldAsync(checkout, created.Order.ItemId, context, messages, cancellationToken))
         {
             return null;
         }
-
-        checkout.OrderId = created.Order.ItemId;
 
         var session = await _engine.StartAsync(new StartCheckoutRequest
         {

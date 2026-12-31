@@ -120,10 +120,12 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             ? shopper
             : null;
 
-    // Every visitor sends the same browser key, but each from their own browser. Any other key is sent by a server.
+    // Every visitor sends the same browser key, but each from their own browser, so only the network tells them apart. Any other
+    // key is sent by a server.
     private static HttpContext GetBrowserKeyRequest(IServiceProvider services)
         => services.GetService<IHttpContextAccessor>()?.HttpContext is { } request &&
             request.User.HasClaim(claim => claim.Type == AIApiKeys.ProfileClaimType) &&
+            !ClientNetworkKey.IsUnappliedPrivateProxy(request) &&
             IsSameUser(AIToolCallerPrincipal.Get(services), request.User)
             ? request
             : null;

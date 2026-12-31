@@ -148,8 +148,11 @@ public sealed partial class AgentCheckoutService
     // assistant's tool, inside a chat turn) is never committed under it: a commit would detach the documents it loaded,
     // and its later save would add second copies of them. Its hold is committed, and checked, with its own unit of work,
     // where a conflict fails that whole save instead.
-    private async Task<bool> CommitStockHoldAsync(AgentCheckoutContext context, List<AgentCheckoutMessage> messages)
+    private async Task<bool> CommitStockHoldAsync(AgentCheckout checkout, string orderId, AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
     {
+        // Named before it is stored: a new checkout that isn't made after all lets go of the order it names.
+        checkout.OrderId = orderId;
+
         if (context is { OwnsUnitOfWork: false })
         {
             return true;
@@ -157,14 +160,14 @@ public sealed partial class AgentCheckoutService
 
         try
         {
-            // Not canceled halfway, so it is always known whether the order is stored.
-            await _session.SaveChangesAsync(CancellationToken.None);
+            await _session.SaveChangesAsync(cancellationToken);
 
             return true;
         }
         catch (ConcurrencyException)
         {
             await _session.CancelAsync();
+            checkout.OrderId = null;
             messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.OutOfStock, null, S["Someone else is buying the same items right now. Try again."]));
 
             return false;
