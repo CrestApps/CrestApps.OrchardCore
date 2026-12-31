@@ -16,8 +16,8 @@ internal enum SoldSiteState
     CreatedByJob,
 
     /// <summary>
-    /// The job's own setup finished the site, and it was disabled since: by a person, or by billing just before the process
-    /// stopped. Nothing tells which for sure.
+    /// The job's own setup finished the site, and it was disabled since. Nothing shows that billing did it, which can be
+    /// lost when the process stops.
     /// </summary>
     Disabled,
 

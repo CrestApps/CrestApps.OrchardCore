@@ -310,13 +310,13 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
             job.FeatureProfile = result.FeatureProfile;
 
+            // What billing left the site in when it suspended it during an earlier try, which was not saved. It tells billing's
+            // disable from a person's, and billing switches a site on again only while the job names that version.
+            job.SuspendedTenantVersionId ??= tried.SuspendedTenantVersionId;
+
             if (failure is null)
             {
                 Complete(job, _clock.UtcNow);
-
-                // What billing left the site in when it suspended it during the first try, which was not saved. Billing switches
-                // a site on again only while the job names that version.
-                job.SuspendedTenantVersionId ??= tried.SuspendedTenantVersionId;
             }
             else
             {
@@ -385,8 +385,13 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         job.LastError = failure;
 
-        if (result.Next == AfterFailure.WaitForPerson ||
-            (result.Next == AfterFailure.Retry && !result.IsUnrecorded && (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))))
+        if (result.IsUnrecorded)
+        {
+            // The site exists, so the job is never given up as not created. It is tried again until it can be recorded.
+            job.Status = TenantProvisioningStatus.Failed;
+        }
+        else if (result.Next == AfterFailure.WaitForPerson ||
+            (result.Next == AfterFailure.Retry && (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))))
         {
             // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
             // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,

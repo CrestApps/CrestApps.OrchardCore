@@ -45,6 +45,7 @@ public static class UnrecordedSites
             }
 
             job.Status = TenantProvisioningStatus.Pending;
+            job.AttemptCount = 0;
             job.NextAttemptUtc = null;
             await jobStore.UpdateAsync(job, cancellationToken);
 

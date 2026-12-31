@@ -484,6 +484,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         var job = await LoadJobAsync();
 
         Assert.Equal((TenantProvisioningStatus.Succeeded, "/" + SiteName, null), (job.Status, job.SiteUrl, job.LastError));
+        Assert.Equal(status == TenantProvisioningStatus.Abandoned ? 1 : 2, job.AttemptCount);
         await AssertLinkedAsync();
         Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? 0 : 1, _lifecycle.Contexts.Count);
         Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? [SubscribedTenantSetupSucceededEvent.EventName] : [], _raised);
@@ -531,20 +532,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         // Arrange
         await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
-        _lifecycle.OnChanged = async () =>
-        {
-            Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
-
-            if (site.IsDisabled())
-            {
-                return;
-            }
-
-            site.AsDisabled();
-            await _shellHost.UpdateShellSettingsAsync(site);
-            (await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken)).SuspendedTenantVersionId = site.VersionId;
-            await CurrentSession.CancelAsync();
-        };
+        _lifecycle.OnChanged = () => _lifecycle.Contexts.Count == 1 ? SuspendWithoutSavingAsync() : Task.CompletedTask;
 
         // Act
         var status = await ProvisionAsync();
@@ -603,11 +591,13 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     /// A site is never closed as created without its subscription, which could then not suspend it. While the two can't be
     /// saved the job is retried and says why, nobody is told, and the attempt that can save them links the site.
     /// </summary>
-    [Fact]
-    public async Task ProvisionAsync_WhenTheSiteCannotBeLinked_KeepsTheJobOpen_UntilItCan()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task ProvisionAsync_WhenTheSiteCannotBeLinked_KeepsTheJobOpen_UntilItCan(int earlierAttempts)
     {
         // Arrange
-        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        await SeedAsync("buyer-1", job => job.AttemptCount = earlierAttempts, subscription => subscription.Status = SubscriptionStatus.Paused);
         _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
 
         // Act
@@ -625,6 +615,34 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.NotNull(open.ProtectedAdminPassword);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// Billing suspended the site and nothing could be saved at all. The next attempt still knows billing's disable from a
+    /// person's by its version, records the site, and has it switched on again when the subscription is current by then.
+    /// </summary>
+    [Theory]
+    [InlineData(SubscriptionStatus.Paused)]
+    [InlineData(SubscriptionStatus.Active)]
+    public async Task ASiteBillingSuspendedWhileNothingCouldBeSaved_IsRecordedByTheNextAttempt(SubscriptionStatus statusByThen)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = SuspendWithoutSavingAsync;
+        await ProvisionAsync();
+        await SetSubscriptionStatusAsync(statusByThen);
+
+        // Act
+        _lifecycle.OnChanged = null;
+        var told = _lifecycle.Contexts.Count;
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal(_tenants.Saved[SiteName].VersionId, (await LoadJobAsync()).SuspendedTenantVersionId);
+        Assert.Equal(told + 1, _lifecycle.Contexts.Count);
+        Assert.Equal(statusByThen, _lifecycle.Contexts[^1].Subscription.Status);
         await AssertLinkedAsync();
     }
 
@@ -847,6 +865,32 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
         Assert.Equal(1, _setup.Runs);
         await AssertLinkedAsync();
+    }
+
+    // Suspends the site as billing does, which also leaves the version on the job, and loses what the session holds.
+    private async Task SuspendWithoutSavingAsync()
+    {
+        Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
+
+        if (!site.IsDisabled())
+        {
+            site.AsDisabled();
+            await _shellHost.UpdateShellSettingsAsync(site);
+            (await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken)).SuspendedTenantVersionId = site.VersionId;
+        }
+
+        await CurrentSession.CancelAsync();
+    }
+
+    private async Task SetSubscriptionStatusAsync(SubscriptionStatus status)
+    {
+        await using var session = _store.CreateSession();
+        var subscriptions = CreateSubscriptionStore(session);
+        var subscription = await subscriptions.FindByIdAsync("sub-1", TestContext.Current.CancellationToken);
+
+        subscription.Status = status;
+        await subscriptions.UpdateAsync(subscription, TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
     // What the 'Retry now' button does before it runs the job.

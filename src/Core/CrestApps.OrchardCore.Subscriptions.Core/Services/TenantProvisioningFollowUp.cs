@@ -138,8 +138,10 @@ public sealed class TenantProvisioningFollowUp
         // The subscription stopped being current while the site was being built (it lapsed, was paused or was canceled
         // outright), and the transition that did it found no site to suspend; nothing else would follow to suspend it. The
         // same goes for an entitlement recorded while its job was not: it acts only once the job says the site was created.
-        // One still waiting for its first payment is being started by that payment, which released this job.
-        if (!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete)
+        // One still waiting for its first payment is being started by that payment, which released this job. A site suspended
+        // while it was being recorded is switched on again when the subscription is current by now.
+        if ((!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete) ||
+            (created is not null && IsSuspendedByBilling(created, job)))
         {
             // Saved first: the site's entitlement acts only on a tenant its job records as created.
             await _jobStore.UpdateAsync(job, cancellationToken);
@@ -174,8 +176,14 @@ public sealed class TenantProvisioningFollowUp
             return SoldSiteState.Unproven;
         }
 
-        return tenant.IsRunning() ? SoldSiteState.CreatedByJob : SoldSiteState.Disabled;
+        return tenant.IsRunning() || IsSuspendedByBilling(tenant, job) ? SoldSiteState.CreatedByJob : SoldSiteState.Disabled;
     }
+
+    // Whether billing disabled the site and nobody changed it since: Orchard Core gives a tenant a new version on every change.
+    private static bool IsSuspendedByBilling(ShellSettings tenant, TenantProvisioningJob job)
+        => tenant.IsDisabled() &&
+            !string.IsNullOrEmpty(job.SuspendedTenantVersionId) &&
+            string.Equals(job.SuspendedTenantVersionId, tenant.VersionId, StringComparison.Ordinal);
 
     // Whether the site's subscription names the tenant as created by this job, which is only added once the job's own setup
     // finished the site.
