@@ -294,7 +294,7 @@ public sealed class StoreAIToolsTests
         await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
 
         // Assert
-        Assert.Equal(expected, harness.CheckoutContext.ClientAddress);
+        Assert.Equal(expected is null ? null : "hash of " + expected, harness.CheckoutContext.ClientAddress);
     }
 
     [Theory]
@@ -312,7 +312,7 @@ public sealed class StoreAIToolsTests
         await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
 
         // Assert
-        Assert.Equal(expected, harness.CheckoutContext.ClientAddress);
+        Assert.Equal(expected is null ? null : "hash of " + expected, harness.CheckoutContext.ClientAddress);
     }
 
     [Theory]
@@ -332,7 +332,7 @@ public sealed class StoreAIToolsTests
         await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
 
         // Assert
-        Assert.Equal(expected, harness.CheckoutContext.ClientAddress);
+        Assert.Equal(expected is null ? null : "hash of " + expected, harness.CheckoutContext.ClientAddress);
     }
 
     [Theory]
@@ -490,7 +490,14 @@ public sealed class StoreAIToolsTests
                 .Callback((AgentCheckoutContext context, AgentCheckoutInput _, CancellationToken _) => CheckoutContext = context)
                 .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
 
+            var hasher = new Mock<IKeyedHasher>();
+
+            hasher
+                .Setup(value => value.Hash(It.IsAny<string>(), It.IsAny<string>()))
+                .Returns((string _, string value) => "hash of " + value);
+
             return new ServiceCollection()
+                .AddSingleton(hasher.Object)
                 .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = HasRequest ? httpContext : null })
                 .AddSingleton(Carts.Object)
                 .AddSingleton(resolver.Object)

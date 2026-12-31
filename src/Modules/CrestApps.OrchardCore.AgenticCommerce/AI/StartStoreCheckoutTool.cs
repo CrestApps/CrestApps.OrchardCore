@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
@@ -23,6 +24,8 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
     /// The tool's name.
     /// </summary>
     public const string ToolName = "startStoreCheckout";
+
+    private const string ShopperHashPurpose = "AgenticCommerce.AssistantShopper";
 
     private static readonly JsonElement _schema = Schema("""
         {
@@ -87,7 +90,7 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             PlatformId = AssistantPlatformId,
             Protocol = AgenticCommerceConstants.Protocols.Assistant,
             UserId = GetCallerUserId(services),
-            ClientAddress = GetShopper(services),
+            ClientAddress = GetShopperHash(services),
         }, new AgentCheckoutInput
         {
             Lines = lines,
@@ -110,6 +113,10 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             ["problems"] = new JsonArray([.. view.Messages.Where(message => message.Type == AgentMessageType.Error && message.Code != AgentMessageCodes.Missing).Select(message => (JsonNode)message.Content)]),
         }.ToJsonString(JsonOptions);
     }
+
+    // Only a keyed hash of who the checkout counts for is kept with it.
+    private static string GetShopperHash(IServiceProvider services)
+        => GetShopper(services) is { } shopper ? services.GetRequiredService<IKeyedHasher>().Hash(ShopperHashPurpose, shopper) : null;
 
     // Who the checkout counts for: the shopper's network, signed in or not, as for the cart's own checkout. An IPv6 network is
     // as wide as one site is usually given. The account counts only where every visitor may share the network. Null when the
