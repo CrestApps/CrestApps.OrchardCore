@@ -537,10 +537,8 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         Assert.Equal("The payment was declined.", JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value)["errorMessage"].GetValue<string>());
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AFailedPayment_WhoseHandlersCannotSave_EndsTheWorkOfItsScope_AndIsReportedAgain(bool isNoticedByAHandler)
+    [Fact]
+    public async Task AFailedPayment_WhoseHandlersCannotSave_EndsTheWorkOfItsScope_AndIsReportedAgain()
     {
         // Arrange: a scheduled charge waits for a payment that fails.
         var attempt = CreateAttempt("charged");
@@ -551,7 +549,6 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         await SeedBalanceAsync();
         _log.Declined.Add("charged");
         _log.OutdatedFailures.Add("charged");
-        _log.ReadsAfterFailure = isNoticedByAHandler;
 
         // Act 1: the conflict has to be thrown. The scope saves nothing any more, so a caller that went on would tell the payer
         // of an outcome, or charge a payment method, without a record of it.

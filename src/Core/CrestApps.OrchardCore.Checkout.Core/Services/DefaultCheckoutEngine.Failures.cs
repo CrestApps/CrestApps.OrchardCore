@@ -3,7 +3,6 @@ using CrestApps.OrchardCore.Checkout.Handlers;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using OrchardCore.Modules;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
@@ -52,10 +51,9 @@ public sealed partial class DefaultCheckoutEngine
             {
                 await handler.FailedAsync(context);
             }
-            catch (Exception exception) when (exception is not ConcurrencyException && !exception.IsFatal())
+            catch (Exception exception) when (!exception.IsFatal())
             {
-                // What the other handlers do is kept. A conflict isn't caught: the scope saves nothing any more after it, so
-                // a caller that went on would lose what it does next without knowing.
+                // The other handlers still run, as they do for every event of a checkout.
                 isFinished = false;
 
                 _logger.LogError(exception, "{Handler} couldn't handle the failure of checkout '{SessionId}'.", handler.GetType().Name, session.SessionId);

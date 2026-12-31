@@ -53,6 +53,7 @@ public static class CheckoutAnswers
             GetLogger(services).LogWarning(exception, "Checkout '{SessionId}' ended, but something it touches was changed at the same moment.", sessionId);
         }
 
+        // Also when nothing was thrown: an error of a handler, a conflict it noticed included, is only logged.
         if (result?.Status == CheckoutCompletionStatus.Failed)
         {
             await FinishFailureAsync(services, sessionId);
