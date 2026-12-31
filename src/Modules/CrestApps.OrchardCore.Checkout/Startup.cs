@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using OrchardCore.Settings.Deployment;
 using OrchardCore.RateLimits;
@@ -119,6 +120,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<CouponEditViewModel, CouponEditDisplayDriver>();
         services.AddScoped<ICheckoutDiscountProvider, CouponDiscountProvider>();
         services.AddScoped<ICheckoutHandler, CouponRedemptionCheckoutHandler>();
+        services.AddSignedLinks();
         services.AddScoped<ICheckoutHandler, DiscountLinkCheckoutHandler>();
         services.AddScoped<ICouponRedemptionService, CouponRedemptionService>();
         services.AddScoped<ICouponIssuer, DefaultCouponIssuer>();

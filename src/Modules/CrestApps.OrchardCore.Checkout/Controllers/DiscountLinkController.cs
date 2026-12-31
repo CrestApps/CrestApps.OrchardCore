@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.Throttling;
 using OrchardCore.RateLimits;
 using Microsoft.AspNetCore.Http;
@@ -19,6 +20,7 @@ public sealed class DiscountLinkController : Controller
     private static readonly TimeSpan _lifetime = TimeSpan.FromDays(7);
 
     private readonly CheckoutCouponService _couponService;
+    private readonly SignedTokenService _tokens;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
 
@@ -26,11 +28,13 @@ public sealed class DiscountLinkController : Controller
 
     public DiscountLinkController(
         CheckoutCouponService couponService,
+        SignedTokenService tokens,
         INotifier notifier,
         IClock clock,
         IHtmlLocalizer<DiscountLinkController> htmlLocalizer)
     {
         _couponService = couponService;
+        _tokens = tokens;
         _notifier = notifier;
         _clock = clock;
         H = htmlLocalizer;
@@ -56,7 +60,9 @@ public sealed class DiscountLinkController : Controller
         }
         else if (coupon is not null && coupon.IsRedeemable(_clock.UtcNow))
         {
-            Response.Cookies.Append(CheckoutConstants.DiscountLinkCookieName, coupon.Code, new CookieOptions
+            var kept = _tokens.Protect(CheckoutConstants.DiscountLinkCookieName, coupon.Code, _lifetime);
+
+            Response.Cookies.Append(CheckoutConstants.DiscountLinkCookieName, kept, new CookieOptions
             {
                 HttpOnly = true,
                 IsEssential = true,

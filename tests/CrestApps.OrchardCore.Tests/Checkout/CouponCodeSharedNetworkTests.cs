@@ -9,8 +9,10 @@ using CrestApps.OrchardCore.Checkout.Drivers;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Throttling;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -164,7 +166,7 @@ public sealed class CouponCodeSharedNetworkTests
             .Callback<NotifyType, LocalizedHtmlString>((_, message) => notices.Add(message.Value))
             .Returns(ValueTask.CompletedTask);
 
-        var controller = new DiscountLinkController(coupons, notifier.Object, Mock.Of<IClock>(), new EchoHtmlLocalizer<DiscountLinkController>())
+        var controller = new DiscountLinkController(coupons, new SignedTokenService(new EphemeralDataProtectionProvider(), new Clock()), notifier.Object, Mock.Of<IClock>(), new EchoHtmlLocalizer<DiscountLinkController>())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
             Url = Mock.Of<IUrlHelper>(helper => helper.Content(It.IsAny<string>()) == "/"),

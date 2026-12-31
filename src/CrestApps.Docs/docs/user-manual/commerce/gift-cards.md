@@ -66,7 +66,7 @@ A gift card is sold like any product, and your [tax setup](taxes.md) applies to 
 | --- | --- |
 | **Amount** | What the card holds. Required, more than zero. |
 | **Currency** | The three-letter currency code, such as *USD*. A card only pays toward orders in its currency. |
-| **Code** | Optional. Leave it blank to have a 16-character code made up, which nobody can guess. Or type your own, 8 to 32 letters and digits, such as a code printed on a physical card. Two cards can't share a code. |
+| **Code** | Optional. Leave it blank to have a 16-character code made up, which nobody can guess. Or type your own, 8 to 32 letters and digits, such as a code printed on a physical card. Codes with letters and digits are harder to guess, so give a code of digits only at least 12. Two cards can't share a code. |
 | **Recipient's name** | Who the card is for. Used to greet them in the email. |
 | **Recipient's email** | Where the card is sent. Required when **Email the card** is ticked. |
 | **Expires** | Optional date and time, in the site's time zone, after which the card can't be used. Leave blank for a card that never expires; some places require that. |
