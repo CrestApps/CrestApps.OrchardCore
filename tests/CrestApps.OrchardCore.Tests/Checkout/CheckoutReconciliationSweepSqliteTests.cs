@@ -3,12 +3,15 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Handlers;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Endpoints;
 using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Checkout.Migrations;
+using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Core.Services;
@@ -68,6 +71,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             new CheckoutSessionCustomerIndexProvider(),
             new PaymentAttemptIndexProvider(),
             new PaymentRefundIndexProvider(),
+            new CheckoutTenderHoldIndexProvider(),
         ]);
         await _store.InitializeAsync(cancellationToken);
 
@@ -76,6 +80,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             await connection.OpenAsync(cancellationToken);
             await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
             await CheckoutMigrationTestHelper.Create(new SchemaBuilder(_store.Configuration, transaction)).CreateAsync();
+            await new CheckoutTenderMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -402,14 +407,42 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         // Act
         var answer = await AskStatusAsync("declined", "buyer-1");
 
-        // Assert: the payment failed, once, and the buyer is told that and why.
+        // Assert: the payment failed, and the buyer is told that and why, also when what the checkout held can't be let go
+        // the second time either.
         Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
 
         var told = JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value);
         Assert.Equal(("Failed", "The payment was declined."), (told["status"].GetValue<string>(), told["errorMessage"]?.GetValue<string>()));
         Assert.Equal((CheckoutSessionStatus.Failed, PaymentAttemptState.Failed), (await GetStatusAsync("declined"), await GetPaymentAsync("declined")));
-        Assert.Equal(["declined"], _log.Failed);
+        Assert.Equal(["declined", "declined"], _log.Failed);
         Assert.Empty(await GetReceiptsAsync());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeclinedCheckout_WhoseHandlersCouldNotSaveOnce_LetsGoOfTheGiftCardItHeld(bool isNoticedByAHandler)
+    {
+        // Arrange: a gift card pays a part, the bank refuses the rest, and the first save of what is let go is refused. A
+        // handler that reads something saves what is waiting first, so it can be the one that notices.
+        var declined = CreateCheckout("declined", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateAttempt("declined"));
+        declined.Session.OwnerId = "buyer-1";
+        await SeedAsync(declined);
+        await SeedGiftCardHoldAsync("declined", 10m);
+        await SeedBalanceAsync();
+        _log.Declined.Add("declined");
+        _log.OutdatedFailuresOnce.Add("declined");
+        _log.ReadsAfterFailure = isNoticedByAHandler;
+        Assert.Equal(10m, await GetHeldOnGiftCardAsync());
+
+        // Act
+        var answer = await AskStatusAsync("declined", "buyer-1");
+
+        // Assert: the buyer is told, and can use the gift card in the next checkout.
+        Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
+        Assert.Equal("Failed", JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value)["status"].GetValue<string>());
+        Assert.Equal(0m, await GetHeldOnGiftCardAsync());
+        Assert.Equal(["declined"], await GetReceiptsAsync());
     }
 
     [Fact]
@@ -621,6 +654,34 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         }
     }
 
+    // What the checkout's gift card pays, held from the moment its payment was begun.
+    private async Task SeedGiftCardHoldAsync(string sessionId, decimal amount)
+    {
+        await using var session = _store.CreateSession();
+        await session.SaveAsync(
+            new CheckoutTenderHold
+            {
+                ItemId = "hold-" + sessionId,
+                SessionId = sessionId,
+                ProviderKey = "gift-card",
+                Reference = "card-1",
+                Currency = "USD",
+                Amount = amount,
+                Status = CheckoutTenderHoldStatus.Held,
+                CreatedUtc = _now,
+            },
+            cancellationToken: TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // What another checkout can't use of the gift card.
+    private async Task<decimal> GetHeldOnGiftCardAsync()
+    {
+        await using var scope = _services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<ICheckoutTenderLedger>().GetHeldByOthersAsync("gift-card", "card-1", "another", TestContext.Current.CancellationToken);
+    }
+
     private static async Task SaveOutdatedBalanceAsync(ISession session, CancellationToken cancellationToken)
     {
         var balance = await session.Query<Balance>().FirstOrDefaultAsync(cancellationToken);
@@ -687,7 +748,9 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         services.AddScoped<ICheckoutReconciliationService, CheckoutReconciliationService>();
         services.AddScoped<ICheckoutEngine, DefaultCheckoutEngine>();
         services.AddScoped<IPaymentResolutionService, DefaultPaymentResolutionService>();
+        services.AddScoped<ICheckoutHandler, TenderCheckoutHandler>();
         services.AddScoped<ICheckoutHandler, Fulfillment>();
+        services.AddScoped<ICheckoutTenderLedger, CheckoutTenderLedger>();
         services.AddScoped<IPaymentEvent, Books>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
@@ -719,6 +782,11 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
 
         // The checkouts of which what follows their failure can't be saved, because of something someone else saved since.
         public HashSet<string> OutdatedFailures { get; } = [];
+
+        // The same, but only the first time.
+        public HashSet<string> OutdatedFailuresOnce { get; } = [];
+
+        public bool ReadsAfterFailure { get; set; }
 
         public List<string> Failed { get; } = [];
 
@@ -837,9 +905,14 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             _log.Failed.Add(sessionId);
             await _session.SaveAsync(new Receipt { SessionId = sessionId });
 
-            if (_log.OutdatedFailures.Contains(sessionId))
+            if (_log.OutdatedFailures.Contains(sessionId) || _log.OutdatedFailuresOnce.Remove(sessionId))
             {
                 await SaveOutdatedBalanceAsync(_session, TestContext.Current.CancellationToken);
+            }
+
+            if (_log.ReadsAfterFailure)
+            {
+                await _session.Query<Balance>().FirstOrDefaultAsync(TestContext.Current.CancellationToken);
             }
         }
 

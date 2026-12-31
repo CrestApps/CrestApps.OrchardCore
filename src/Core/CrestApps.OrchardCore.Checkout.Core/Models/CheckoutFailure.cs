@@ -9,4 +9,10 @@ internal sealed class CheckoutFailure
     /// Gets or sets the reason, suitable for showing to the customer.
     /// </summary>
     public string Reason { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether what follows the failure is stored, such as letting go of what the checkout held. It is saved
+    /// together with that work, so it stays <see langword="false"/> when the work was rolled back.
+    /// </summary>
+    public bool IsFinished { get; set; }
 }

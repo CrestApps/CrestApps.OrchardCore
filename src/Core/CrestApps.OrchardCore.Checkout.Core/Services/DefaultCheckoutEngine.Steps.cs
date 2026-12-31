@@ -130,12 +130,6 @@ public sealed partial class DefaultCheckoutEngine
         }
     }
 
-    // Kept on the checkout, so whoever asks how it went after it failed is told why as well.
-    private static void KeepFailureReason(CheckoutSession session, string reason)
-    {
-        session.Put(new CheckoutFailure { Reason = reason });
-    }
-
     // The answer for a checkout that is missing or already finished, or null when it can still be completed.
     private static CheckoutCompletionResult GetFinishedResult(CheckoutSession session)
     {
