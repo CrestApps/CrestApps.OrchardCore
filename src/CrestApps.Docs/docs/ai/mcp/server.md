@@ -362,7 +362,7 @@ The system automatically constructs the full URI by prepending the scheme and a 
 | **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below); paths outside the folder, links that leave it, dot-prefixed files and files over the size limit are refused |
 | **Media** (`media`) | `{path}` | Orchard Core media library files the caller may view. The folder permissions are checked while the **Secure Media** feature is on; without it, media files are public. |
 | **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item the caller may view, by ID or version. Drafts and older versions need the permission to preview or edit the item. |
-| **Content type** (`content-type`) | `{contentType}` | List the published content items of a type that the caller may view |
+| **Content type** (`content-type`) | `{contentType}`, `{page}` | List the published content items of a type that the caller may view, 50 at a time (see [below](#content-types-with-more-than-50-items)) |
 | **Recipe schema** (`recipe-schema`) | *(none)* | Full JSON schema for all recipe steps |
 | **Recipe step schema** (`recipe-step-schema`) | `{stepName}` | JSON schema for a specific recipe step |
 | **Recipe** (`recipe`) | `{recipeName}` | Recipe content by name |
@@ -382,6 +382,30 @@ Each resource instance has a URI that is auto-constructed by the system as:
 - **`{path}`**: the user-defined path portion with optional variable placeholders
 
 When creating a resource in the admin UI, you only provide the **path** portion. The system automatically prepends the scheme and resource ID.
+
+### Content types with more than 50 items
+
+A **Content type** resource answers with one page of at most 50 published items, the latest published first. When more items follow, the answer has a second, plain-text content that ends with the address of the next page:
+
+```
+More items of this type follow: read page 2 at content-type://abc123/Article?page=2
+```
+
+The client reads that address, and goes on. Only an answer without an address ends the list. Items the caller may not view are left out after a page is read, so a page can hold fewer than 50 items, or none, and still name the next page while more items follow. A caller who may view only some items, such as their own, reaches them by following the addresses.
+
+When a page has no item for the caller and no more items follow, the second content is `This page has no items you can view.` That is also the answer for a content type without items, for a name that no type has, and for a page after the last one.
+
+The address of a page depends on the path of the resource:
+
+| Path | First page | Page 2 |
+|------|------------|--------|
+| `{contentType}` | `content-type://abc123/Article` | `content-type://abc123/Article?page=2` |
+| `{contentType}/{page}` | `content-type://abc123/Article/1` | `content-type://abc123/Article/2` |
+
+- A path that ends with `{contentType}` needs no change. Don't add `{page}` to a resource that clients already read: with `{contentType}/{page}`, an address without a page, such as `content-type://abc123/Article`, is refused. Add a second resource instead.
+- A path with something after `{contentType}`, such as `list/{contentType}/all`, has no place for a page unless it has `{page}`. Without it, a client gets only the first page, and is told that `{page}` is missing when more items follow.
+- A page is a whole number from 1 to 200; any other page is refused. When items are left after page 200, the second content says that the list ends there.
+- Only `?page=` directly after the content type is read as a page. Any other query after the type counts as part of its name, so the page has no items.
 
 ### Where File resources read from
 
