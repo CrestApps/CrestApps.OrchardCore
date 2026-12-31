@@ -159,7 +159,7 @@ internal sealed partial class SmsOmnichannelEventHandler : IOmnichannelEventHand
         ILocalLock localLock,
         IEnumerable<IMessagingAIConversationStarter> aiConversationStarters,
         IOptions<DocumentJsonSerializerOptions> jsonSerializerOptions,
-        IRedactorProvider redactorProvider,
+        [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider,
         IToolRegistry toolRegistry,
         IAIToolAccessGate accessGate,
         IOptions<AIToolDefinitionOptions> toolDefinitions,

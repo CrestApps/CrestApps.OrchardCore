@@ -13,8 +13,9 @@ using Moq;
 namespace CrestApps.OrchardCore.Tests.Surveys.AI;
 
 /// <summary>
-/// Who may call <c>get_survey_results</c>: whoever may view the responses of that survey, with the permission for every
-/// survey, the one for their own, or the access another module grants.
+/// Who may call the tools that name a survey: <c>get_survey_results</c> whoever may view its responses, and
+/// <c>add_survey_pages</c> whoever may change it, with the permission for every survey, the one for their own, or the
+/// access another module grants.
 /// </summary>
 public sealed class SurveysToolAccessTests
 {
@@ -37,6 +38,21 @@ public sealed class SurveysToolAccessTests
         Assert.Equal(expected, decision.IsAllowed);
     }
 
+    [Theory]
+    [InlineData("parking", "ManageSurveys", true)]
+    [InlineData("parking", "ManageOwnSurveys", false)]
+    [InlineData("lunch", "ManageOwnSurveys", true)]
+    [InlineData("lunch", "ViewSurveyResponses", false)]
+    [InlineData("missing", "ManageSurveys", false)]
+    public async Task AddingPages_NeedsToChangeTheSurvey(string survey, string held, bool expected)
+    {
+        // Act
+        var decision = await DecideAsync(survey, held, SurveysAIConstants.Tools.AddSurveyPages);
+
+        // Assert
+        Assert.Equal(expected, decision.IsAllowed);
+    }
+
     [Fact]
     public async Task AccessThatAnotherModuleGrants_IsEnough()
     {
@@ -45,7 +61,7 @@ public sealed class SurveysToolAccessTests
         provider.Setup(value => value.GrantsAsync(It.IsAny<ClaimsPrincipal>(), _othersSurvey, SurveyOperation.ViewResponses, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         // Act
-        var decision = await DecideAsync("parking", "nothing", provider.Object);
+        var decision = await DecideAsync("parking", "nothing", accessProviders: provider.Object);
 
         // Assert
         Assert.True(decision.IsAllowed);
@@ -63,7 +79,7 @@ public sealed class SurveysToolAccessTests
         Assert.Equal(notAllowed.Reason.Replace("parking", "nothing", StringComparison.Ordinal), missing.Reason);
     }
 
-    private async Task<AIToolAccessDecision> DecideAsync(string survey, string held, params ISurveyAccessProvider[] accessProviders)
+    private async Task<AIToolAccessDecision> DecideAsync(string survey, string held, string tool = SurveysAIConstants.Tools.GetSurveyResults, params ISurveyAccessProvider[] accessProviders)
     {
         var surveys = new Mock<ISurveyManager>();
         surveys.Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -83,7 +99,7 @@ public sealed class SurveysToolAccessTests
 
         await using var provider = services.BuildServiceProvider();
 
-        return await AIToolAccessTestServices.DecideAsync(SurveysAIConstants.Tools.GetSurveyResults, provider, new() { ["survey"] = survey });
+        return await AIToolAccessTestServices.DecideAsync(tool, provider, new() { ["survey"] = survey });
     }
 
     private Survey Find(Func<Survey, bool> predicate)

@@ -605,6 +605,94 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(["changed my mind"], handler.CanceledReasons);
     }
 
+    /// <summary>
+    /// Issue 1794: a payment that succeeded is left as it is when its checkout is canceled, so the handlers hear of the
+    /// cancellation while it can still be saved with what they record.
+    /// </summary>
+    [Fact]
+    public async Task CancelAsync_TellsTheHandlersBeforeTheCheckoutIsCanceled_AndLeavesASucceededPaymentAlone()
+    {
+        // Arrange: the payment succeeded, and the checkout never completed.
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = ConfirmingProvider();
+        var refunds = new RecordingRefundService();
+        var handler = new RecordingHandler();
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler, refunds);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.State = PaymentAttemptState.Succeeded;
+
+        // Act
+        var result = await engine.CancelAsync("session-1", "abandoned", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Canceled, result.Status);
+        Assert.Equal([("abandoned", CheckoutSessionStatus.AwaitingProvider)], handler.Canceling);
+        Assert.Equal(["abandoned"], handler.CanceledReasons);
+        Assert.Equal(PaymentAttemptState.Succeeded, attempt.State);
+        Assert.Equal(0, provider.CancelCallCount);
+        Assert.Empty(refunds.Requests);
+    }
+
+    [Fact]
+    public async Task CancelAsync_WhenAHandlerCannotRecordTheCancellation_LeavesTheCheckoutAndItsPaymentOpen()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = new RecordingProvider(ProviderKey);
+        var handler = new RecordingHandler { OnCanceling = () => throw new InvalidOperationException("The database is down.") };
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.CancelAsync("session-1", "abandoned", TestContext.Current.CancellationToken));
+
+        // Assert: nothing was canceled or given back at the provider either, which the open checkout wouldn't know of.
+        Assert.Equal(CheckoutSessionStatus.AwaitingProvider, (await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(PaymentAttemptState.Pending, Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(0, provider.CancelCallCount);
+        Assert.Empty(handler.CanceledReasons);
+    }
+
+    /// <summary>
+    /// What replaces a checkout must not have the buyer pay twice. Only the provider knows of a payment the buyer just made, and
+    /// it refuses to void one that was taken or is on its way. One that was turned off is never waited for.
+    /// </summary>
+    [Theory]
+    [InlineData(PaymentAttemptState.Succeeded, false, ProviderKey, true, false)]
+    [InlineData(PaymentAttemptState.Pending, true, ProviderKey, true, false)]
+    [InlineData(PaymentAttemptState.Pending, false, ProviderKey, false, false)]
+    [InlineData(PaymentAttemptState.Pending, false, ProviderKey, true, true)]
+    [InlineData(PaymentAttemptState.Pending, false, "turned-off", true, true)]
+    [InlineData(PaymentAttemptState.Failed, false, ProviderKey, true, true)]
+    public async Task CancelUnlessPaidAsync_KeepsACheckoutThatWasPaid_AndNoOther(PaymentAttemptState state, bool isSettling, string providerKey, bool canBeVoided, bool cancels)
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var provider = new RecordingProvider(ProviderKey) { CancelSucceeds = canBeVoided };
+        var handler = new RecordingHandler();
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        attempt.State = state;
+        attempt.SettlingUtc = isSettling ? DateTime.UtcNow : null;
+        attempt.ProviderKey = providerKey;
+
+        // Act
+        var result = await engine.CancelUnlessPaidAsync("session-1", "replaced", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(cancels ? CheckoutCompletionStatus.Canceled : CheckoutCompletionStatus.Pending, result.Status);
+        Assert.Equal(cancels ? CheckoutSessionStatus.Canceled : CheckoutSessionStatus.AwaitingProvider, (await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(cancels ? ["replaced"] : [], handler.CanceledReasons);
+
+        // Never more than voided: money that was taken isn't given back without somebody deciding it.
+        Assert.All(provider.Cancels, cancel => Assert.True(cancel.VoidOnly));
+    }
+
     [Fact]
     public async Task ExpireAsync_TellsTheHandlers_ButNotForACompletedCheckout()
     {
@@ -1089,7 +1177,7 @@ public sealed class DefaultCheckoutEngineTests
             refundService ?? new RecordingRefundService(),
             handler is null ? [] : [handler],
             distributedLock.Object,
-            new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object,
+            new Mock<ISession>().Object,
             clock ?? new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
             paymentRecorders: new CheckoutPaymentRecorders(paymentIssues));
@@ -1122,7 +1210,10 @@ public sealed class DefaultCheckoutEngineTests
 
         public int BeginCallCount { get; private set; }
 
-        public int CancelCallCount { get; private set; }
+        public int CancelCallCount
+            => Cancels.Count;
+
+        public List<CancelPaymentContext> Cancels { get; } = [];
 
         public async Task<PaymentBeginResult> BeginAsync(BeginPaymentContext context, CancellationToken cancellationToken = default)
         {
@@ -1143,7 +1234,7 @@ public sealed class DefaultCheckoutEngineTests
 
         public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
         {
-            CancelCallCount++;
+            Cancels.Add(context);
 
             return Task.FromResult(CancelSucceeds ? PaymentCancelResult.Success() : PaymentCancelResult.Failure("can't cancel"));
         }
@@ -1180,7 +1271,19 @@ public sealed class DefaultCheckoutEngineTests
 
         public List<string> CanceledReasons { get; } = [];
 
+        public List<(string Reason, CheckoutSessionStatus Status)> Canceling { get; } = [];
+
+        public Action OnCanceling { get; set; }
+
         public int ExpiredCount { get; private set; }
+
+        public override Task CancelingAsync(CheckoutFlowCancelingContext context, CancellationToken cancellationToken = default)
+        {
+            Canceling.Add((context.Reason, ((CheckoutSession)context.Flow.Session).Status));
+            OnCanceling?.Invoke();
+
+            return Task.CompletedTask;
+        }
 
         public override Task CanceledAsync(CheckoutFlowCanceledContext context)
         {

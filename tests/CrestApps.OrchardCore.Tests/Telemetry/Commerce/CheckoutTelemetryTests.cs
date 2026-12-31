@@ -171,7 +171,7 @@ public sealed class CheckoutTelemetryTests
             new Mock<ICheckoutRefundService>().Object,
             [],
             distributedLock.Object,
-            new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object,
+            new Mock<ISession>().Object,
             clock,
             NullLogger<DefaultCheckoutEngine>.Instance);
 

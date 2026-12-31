@@ -19,10 +19,282 @@
 		url.searchParams.set("draft", version);
 		return url.toString();
 	}
+	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/designer/labels.js
+	/**
+	* Puts the parts a control sits in before its own name.
+	* @param {string[]} parts The parts, from the outermost to the innermost.
+	* @param {string} label The control's own name.
+	* @returns {string} The full name.
+	*/
+	function fullLabel(parts, label) {
+		return [...parts, label].filter(Boolean).join(": ");
+	}
+	/**
+	* Names one item of a list.
+	* @param {string} pattern The name with {0} for the item's number, such as "Branch {0}".
+	* @param {number} index The item's position, from 0.
+	* @returns {string} The name.
+	*/
+	function itemLabel(pattern, index) {
+		return pattern.replace("{0}", String(index + 1));
+	}
+	/**
+	* Lists the named parts a control sits in, from the outermost to the innermost.
+	* @param {Element} control The control.
+	* @returns {string[]} The names.
+	*/
+	function partsOf(control) {
+		/** @type {string[]} */
+		const parts = [];
+		for (let element = control.parentElement; element; element = element.parentElement) if (element.hasAttribute("data-repeater-item")) {
+			const list = element.parentElement;
+			const pattern = (list?.closest("[data-repeater]") ?? null)?.dataset.partLabel;
+			if (list && pattern) parts.unshift(itemLabel(pattern, Array.from(list.children).filter((item) => item.hasAttribute("data-repeater-item")).indexOf(element)));
+		} else if (element.dataset.partLabel && !element.hasAttribute("data-repeater")) parts.unshift(element.dataset.partLabel);
+		return parts;
+	}
+	/**
+	* Names every control of the repeated parts under a root. It may run again after rows were added, moved or removed.
+	* @param {ParentNode} root Where to look.
+	*/
+	function labelParts(root) {
+		root.querySelectorAll("[data-part-label] [aria-label], [data-part-label] button").forEach((node) => {
+			const control = node;
+			control.dataset.ownLabel ??= control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "";
+			const parts = partsOf(control);
+			if (parts.length > 0 && control.dataset.ownLabel) control.setAttribute("aria-label", fullLabel(parts, control.dataset.ownLabel));
+		});
+	}
+	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/designer/page-tools.js
+	/**
+	* @typedef {{ kind: 'question' | 'page', id: string }} Item
+	* @typedef {{ id: string, title: string, questions: { id: string, title: string }[] }} OutlinePage
+	* @typedef {{ type: string, preset?: string, name: string }} QuestionType
+	* @typedef {object} DesignerActions
+	* @property {() => OutlinePage[]} outline Lists the pages and questions.
+	* @property {() => Item | null} open Gets the item open in the editor.
+	* @property {() => QuestionType[]} types Lists the question types.
+	* @property {() => boolean} isDirty Whether the open item has unsaved changes.
+	* @property {(item: Item) => Promise<boolean>} edit Opens an item.
+	* @property {(command: Record<string, any>) => Promise<string | null>} send Changes the outline and gets the new item's id.
+	* @property {() => Promise<string[]>} save Saves the open item and gets the problems that stopped it.
+	* @property {() => string[]} buttons Lists the buttons of the open item.
+	* @property {(button: string) => boolean} press Presses a button of the open item.
+	*/
+	var nextStep = "Read its fields with page_list_form_fields and fill them in with page_set_form_field. Press a button of buttons with surveys_press_button, such as the one that adds a branch, a condition or a choice, then read the fields again. Save it with surveys_save_item.";
+	/**
+	* Makes the tools.
+	* @param {DesignerActions} designer What the designer can do.
+	* @returns {any[]} The tools, as document.modelContext.registerTool takes them.
+	*/
+	function createPageTools(designer) {
+		const requireSaved = () => {
+			if (designer.isDirty()) throw new Error("The open item has unsaved changes. Save it with surveys_save_item first, or ask the user what to do with them.");
+		};
+		const requireOpen = () => {
+			const item = designer.open();
+			if (!item) throw new Error("No page or question is open. Open one with surveys_open_item.");
+			return item;
+		};
+		/**
+		* @param {Item} item The item.
+		*/
+		const open = async (item) => {
+			if (!await designer.edit(item)) throw new Error("The item could not be opened. Read the outline again with surveys_read_outline.");
+			return {
+				open: item,
+				buttons: designer.buttons(),
+				next: nextStep
+			};
+		};
+		/**
+		* @param {Record<string, any>} command The command.
+		* @param {'question' | 'page'} kind What it adds.
+		*/
+		const add = async (command, kind) => {
+			requireSaved();
+			const id = await designer.send(command);
+			if (!id) throw new Error("Nothing was added: the designer refused the change. Read the page to see why.");
+			return await open({
+				kind,
+				id
+			});
+		};
+		return [
+			{
+				name: "surveys_read_outline",
+				title: "Read survey outline",
+				description: "Lists the pages and questions of the survey draft in the designer, with their ids and titles, the question types it can add, and the page or question open in the editor.",
+				inputSchema: {
+					type: "object",
+					properties: {}
+				},
+				annotations: {
+					readOnlyHint: true,
+					untrustedContentHint: true
+				},
+				execute: async () => ({
+					pages: designer.outline(),
+					open: designer.open(),
+					questionTypes: designer.types()
+				})
+			},
+			{
+				name: "surveys_open_item",
+				title: "Open page or question",
+				description: "Opens a page or a question of the survey in the designer's editor, so its fields can be read and changed. A page holds its branches and when it shows; a question holds its choices, its rules and when it shows.",
+				inputSchema: {
+					type: "object",
+					properties: { id: {
+						type: "string",
+						description: "The id of the page or question, as surveys_read_outline lists it."
+					} },
+					required: ["id"]
+				},
+				annotations: { untrustedContentHint: true },
+				execute: async (input) => {
+					const id = String(input?.id ?? "");
+					const pages = designer.outline();
+					const isPage = pages.some((page) => page.id === id);
+					if (!isPage && !pages.some((page) => page.questions.some((question) => question.id === id))) throw new Error("The survey has no page or question with that id. Read the outline with surveys_read_outline.");
+					requireSaved();
+					return await open({
+						kind: isPage ? "page" : "question",
+						id
+					});
+				}
+			},
+			{
+				name: "surveys_add_page",
+				title: "Add survey page",
+				description: "Adds an empty page at the end of the survey draft and opens it in the editor. Respondents see nothing until the user publishes the survey.",
+				inputSchema: {
+					type: "object",
+					properties: {}
+				},
+				annotations: {
+					consequentialHint: true,
+					untrustedContentHint: true
+				},
+				execute: async () => await add({ command: "addPage" }, "page")
+			},
+			{
+				name: "surveys_add_question",
+				title: "Add survey question",
+				description: "Adds a question at the end of a page of the survey draft and opens it in the editor. Respondents see nothing until the user publishes the survey.",
+				inputSchema: {
+					type: "object",
+					properties: {
+						pageId: {
+							type: "string",
+							description: "The id of the page, as surveys_read_outline lists it."
+						},
+						questionType: {
+							type: "string",
+							description: "The name of a question type, as surveys_read_outline lists it in questionTypes."
+						}
+					},
+					required: ["pageId", "questionType"]
+				},
+				annotations: {
+					consequentialHint: true,
+					untrustedContentHint: true
+				},
+				execute: async (input) => {
+					const wanted = String(input?.questionType ?? "").trim().toLowerCase();
+					const types = designer.types();
+					const type = types.find((item) => item.name.toLowerCase() === wanted) ?? types.find((item) => !item.preset && item.type.toLowerCase() === wanted);
+					if (!type) throw new Error(`There is no question type "${input?.questionType ?? ""}". Use one of: ${types.map((item) => item.name).join(", ")}.`);
+					if (!designer.outline().some((page) => page.id === input?.pageId)) throw new Error("The survey has no page with that id. Read the outline with surveys_read_outline.");
+					return await add({
+						command: "addQuestion",
+						pageId: input.pageId,
+						controlType: type.type,
+						preset: type.preset || void 0
+					}, "question");
+				}
+			},
+			{
+				name: "surveys_press_button",
+				title: "Press editor button",
+				description: "Presses a button of the page or question open in the designer, such as \"Add branch\", \"Branch 1: Add condition\" or \"Choice 3: Remove\". It changes only the open editor: nothing is saved until surveys_save_item.",
+				inputSchema: {
+					type: "object",
+					properties: { button: {
+						type: "string",
+						description: "The name of the button, as buttons lists it in the answer of the other tools."
+					} },
+					required: ["button"]
+				},
+				annotations: { untrustedContentHint: true },
+				execute: async (input) => {
+					const item = requireOpen();
+					if (!designer.press(String(input?.button ?? ""))) throw new Error(`The open item has no button "${input?.button ?? ""}". Its buttons are: ${designer.buttons().join(", ")}.`);
+					return {
+						open: item,
+						buttons: designer.buttons(),
+						next: nextStep
+					};
+				}
+			},
+			{
+				name: "surveys_save_item",
+				title: "Save page or question",
+				description: "Saves the page or question open in the designer to the survey draft. When a value is refused nothing is saved, and the answer lists the problems. Respondents see nothing until the user publishes the survey.",
+				inputSchema: {
+					type: "object",
+					properties: {}
+				},
+				annotations: {
+					consequentialHint: true,
+					untrustedContentHint: true
+				},
+				execute: async () => {
+					const item = requireOpen();
+					const problems = await designer.save();
+					return problems.length > 0 ? {
+						saved: false,
+						open: item,
+						problems
+					} : {
+						saved: true,
+						open: item
+					};
+				}
+			}
+		];
+	}
+	/**
+	* Registers the tools with the page's ModelContext, when it has one.
+	* @param {any} modelContext The page's document.modelContext, or undefined.
+	* @param {any[]} tools The tools.
+	*/
+	function registerPageTools(modelContext, tools) {
+		if (typeof modelContext?.registerTool !== "function") return;
+		for (const tool of tools) Promise.resolve(modelContext.registerTool(tool)).catch((error) => console.warn(`The page tool "${tool.name}" could not be registered.`, error));
+	}
 	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/designer/panel.js
 	/**
 	* @typedef {{ kind: 'question' | 'page', id: string }} PanelItem
 	*/
+	var ownFields = /* @__PURE__ */ new Set([
+		"draftVersion",
+		"__RequestVerificationToken",
+		"__Invariant"
+	]);
+	/**
+	* Reads a form as text to tell whether its author changed it.
+	* @param {HTMLFormElement} form the form
+	* @returns {string} the values of its fields, without those the page itself changes
+	*/
+	function formValues(form) {
+		/** @type {string[]} */
+		const values = [];
+		new FormData(form).forEach((value, key) => {
+			if (!ownFields.has(key)) values.push(`${key}=${typeof value === "string" ? value : value.name}`);
+		});
+		return values.join("&");
+	}
 	/**
 	* Works out whether a delete in the outline closes the editor panel: only when the delete went through and the item
 	* open in the panel is gone from the new outline (deleted, or on the page that was deleted). Unsaved edits of any other
@@ -167,7 +439,40 @@
 		"IsNoneOf"
 	]);
 	var multipleOperators = /* @__PURE__ */ new Set(["IsOneOf", "IsNoneOf"]);
+	var textOperators = /* @__PURE__ */ new Set([
+		"Contains",
+		"NotContains",
+		"StartsWith",
+		"EndsWith",
+		"GreaterThan",
+		"GreaterThanOrEqual",
+		"LessThan",
+		"LessThanOrEqual",
+		"Between"
+	]);
 	var maxDepth = 3;
+	/**
+	* Lists the operators a condition offers: a question with choices leaves out those that compare text or numbers, except
+	* the one a rule already has, so an older rule still shows what it does.
+	* @param {Operator[]} operators Every operator.
+	* @param {boolean} hasChoices Whether the condition reads a question with choices.
+	* @param {string} current The condition's operator.
+	* @returns {Operator[]} The operators to offer.
+	*/
+	function offeredOperators(operators, hasChoices, current) {
+		return hasChoices ? operators.filter((operator) => !textOperators.has(operator.value) || operator.value === current) : operators;
+	}
+	/**
+	* Names a control of a condition, so the rows of a rule can be told apart.
+	* @param {string} group The names of the groups the condition sits in, or an empty string.
+	* @param {string} pattern The name of a condition with {0} for its number.
+	* @param {number} index Its position, from 0.
+	* @param {string} label The control's own name.
+	* @returns {string} The full name, such as "Group 1: Condition 2: Value".
+	*/
+	function conditionLabel(group, pattern, index, label) {
+		return fullLabel([group, itemLabel(pattern || "{0}", index)], label);
+	}
 	/**
 	* @param {string} tag The tag.
 	* @param {string} [className] The classes.
@@ -271,16 +576,17 @@
 	* @param {Context} context The operators and texts.
 	* @param {() => void} changed Called after every change.
 	* @param {number} depth The depth of the group.
+	* @param {string} [path] The names of the groups it sits in.
 	*/
-	function renderRule(container, rule, sources, context, changed, depth) {
+	function renderRule(container, rule, sources, context, changed, depth, path = "") {
 		const texts = context.texts;
 		container.replaceChildren();
 		const rerender = () => {
-			renderRule(container, rule, sources, context, changed, depth);
+			renderRule(container, rule, sources, context, changed, depth, path);
 			changed();
 		};
 		const match = element("select", "form-select form-select-sm w-auto mb-1");
-		match.setAttribute("aria-label", texts.all);
+		match.setAttribute("aria-label", fullLabel([path], texts.match ?? texts.all));
 		match.append(option("All", texts.all, rule.match !== "Any"), option("Any", texts.any, rule.match === "Any"));
 		match.addEventListener("change", () => {
 			rule.match = match.value;
@@ -298,19 +604,21 @@
 			container.append(renderCondition(condition, sources, context, changed, () => {
 				rule.conditions?.splice(index, 1);
 				rerender();
-			}, rerender));
+			}, rerender, (label) => conditionLabel(path, texts.condition, index, label)));
 		});
 		rule.groups.forEach((group, index) => {
 			const box = element("div", "border-start border-2 ps-2 ms-1 mb-1");
 			const inner = element("div");
 			const remove = element("button", "btn btn-sm btn-link text-danger p-0");
+			const groupPath = fullLabel([path], itemLabel(texts.group ?? "{0}", index));
 			remove.type = "button";
 			remove.textContent = texts.remove;
+			remove.setAttribute("aria-label", fullLabel([groupPath], texts.remove));
 			remove.addEventListener("click", () => {
 				rule.groups?.splice(index, 1);
 				rerender();
 			});
-			renderRule(inner, group, sources, context, changed, depth + 1);
+			renderRule(inner, group, sources, context, changed, depth + 1, groupPath);
 			box.append(inner, remove);
 			container.append(box);
 		});
@@ -318,6 +626,7 @@
 		const addCondition = element("button", "btn btn-sm btn-outline-secondary");
 		addCondition.type = "button";
 		addCondition.textContent = texts.addCondition;
+		addCondition.setAttribute("aria-label", fullLabel([path], texts.addCondition));
 		addCondition.disabled = sources.length === 0;
 		addCondition.addEventListener("click", () => {
 			rule.conditions?.push({
@@ -332,6 +641,7 @@
 			const addGroup = element("button", "btn btn-sm btn-outline-secondary");
 			addGroup.type = "button";
 			addGroup.textContent = texts.addGroup;
+			addGroup.setAttribute("aria-label", fullLabel([path], texts.addGroup));
 			addGroup.disabled = sources.length === 0;
 			addGroup.addEventListener("click", () => {
 				rule.groups?.push({
@@ -357,25 +667,27 @@
 	* @param {() => void} changed Called after a value changes.
 	* @param {() => void} removed Called when the condition is removed.
 	* @param {() => void} rerender Called when the condition needs other inputs.
+	* @param {(label: string) => string} named Names a control of the condition.
 	* @returns {HTMLElement} The row.
 	*/
-	function renderCondition(condition, sources, context, changed, removed, rerender) {
+	function renderCondition(condition, sources, context, changed, removed, rerender, named) {
 		const texts = context.texts;
 		const row = element("div", "input-group input-group-sm mb-1 flex-nowrap");
 		const { source, rowId } = findSource(sources, condition.source);
 		const sourceSelect = element("select", "form-select");
-		sourceSelect.setAttribute("aria-label", texts.source);
+		sourceSelect.setAttribute("aria-label", named(texts.source));
 		sourceSelect.append(option("", texts.chooseSource, !source));
 		for (const item of sources) sourceSelect.append(option(item.id, item.label, source?.id === item.id));
 		sourceSelect.addEventListener("change", () => {
 			condition.source = sourceSelect.value;
 			condition.values = [];
+			if (textOperators.has(condition.operator ?? "Is") && (sources.find((item) => item.id === condition.source)?.choices.length ?? 0) > 0) condition.operator = "Is";
 			rerender();
 		});
 		row.append(sourceSelect);
 		if (source && source.rows.length > 0) {
 			const rowSelect = element("select", "form-select");
-			rowSelect.setAttribute("aria-label", texts.row);
+			rowSelect.setAttribute("aria-label", named(texts.row));
 			rowSelect.append(option("", texts.anyRow, !rowId));
 			for (const item of source.rows) rowSelect.append(option(item.id, item.text, item.id === rowId));
 			rowSelect.addEventListener("change", () => {
@@ -385,8 +697,8 @@
 			row.append(rowSelect);
 		}
 		const operatorSelect = element("select", "form-select");
-		operatorSelect.setAttribute("aria-label", texts.comparison);
-		for (const item of context.operators) operatorSelect.append(option(item.value, item.text, (condition.operator ?? "Is") === item.value));
+		operatorSelect.setAttribute("aria-label", named(texts.comparison));
+		for (const item of offeredOperators(context.operators, (source?.choices.length ?? 0) > 0, condition.operator ?? "Is")) operatorSelect.append(option(item.value, item.text, (condition.operator ?? "Is") === item.value));
 		operatorSelect.addEventListener("change", () => {
 			condition.operator = operatorSelect.value;
 			rerender();
@@ -397,9 +709,10 @@
 		if (!operator?.noValue) {
 			if (source && source.choices.length > 0 && choiceOperators.has(condition.operator ?? "Is")) {
 				const valueSelect = element("select", "form-select");
-				valueSelect.setAttribute("aria-label", texts.value);
+				valueSelect.setAttribute("aria-label", named(texts.value));
 				valueSelect.multiple = multipleOperators.has(condition.operator ?? "Is");
 				for (const item of source.choices) valueSelect.append(option(item.id, item.text, condition.values.includes(item.id)));
+				for (const value of condition.values.filter((value) => value && !source.choices.some((item) => item.id === value))) valueSelect.append(option(value, value, true));
 				if (!valueSelect.multiple && condition.values.length === 0 && source.choices.length > 0) condition.values = [source.choices[0].id];
 				valueSelect.addEventListener("change", () => {
 					condition.values = Array.from(valueSelect.selectedOptions).map((item) => item.value);
@@ -410,7 +723,7 @@
 				const count = operator?.twoValues ? 2 : 1;
 				for (let i = 0; i < count; i++) {
 					const input = element("input", "form-control");
-					input.setAttribute("aria-label", texts.value);
+					input.setAttribute("aria-label", named(texts.value));
 					input.value = condition.values[i] ?? "";
 					input.addEventListener("input", () => {
 						const values = condition.values ?? [];
@@ -424,7 +737,7 @@
 		}
 		const remove = element("button", "btn btn-outline-danger");
 		remove.type = "button";
-		remove.setAttribute("aria-label", texts.remove);
+		remove.setAttribute("aria-label", named(texts.remove));
 		remove.innerHTML = "<i class=\"fa-solid fa-xmark\" aria-hidden=\"true\"></i>";
 		remove.addEventListener("click", removed);
 		row.append(remove);
@@ -495,6 +808,7 @@
 		const wire = (root) => {
 			initRepeaters(root, (item) => wire(item));
 			initRuleBuilders(root, context);
+			labelParts(document);
 		};
 		const versionInput = settingsForm?.querySelector("[data-survey-draft-version]") ?? null;
 		let knownVersion = versionInput?.value ?? "";
@@ -535,32 +849,18 @@
 			panel.prepend(alert);
 			setTimeout(() => alert.remove(), 6e3);
 		};
-		/**
-		* Reads a form as text to tell whether it changed. The draft version and the antiforgery token are left out, since
-		* saves made on this page change them.
-		* @param {HTMLFormElement} form The form.
-		* @returns {string} The form's values.
-		*/
-		const snapshot = (form) => {
-			/** @type {string[]} */
-			const values = [];
-			new FormData(form).forEach((value, key) => {
-				if (key !== "draftVersion" && key !== "__RequestVerificationToken") values.push(`${key}=${typeof value === "string" ? value : value.name}`);
-			});
-			return values.join("&");
-		};
 		const panelForm = () => panel.querySelector("form[data-survey-panel-form]");
 		let panelBaseline = "";
 		let settingsBaseline = "";
 		const resetPanelBaseline = () => {
 			const form = panelForm();
-			panelBaseline = form ? snapshot(form) : "";
+			panelBaseline = form ? formValues(form) : "";
 		};
 		const isPanelDirty = () => {
 			const form = panelForm();
-			return !!form && snapshot(form) !== panelBaseline;
+			return !!form && formValues(form) !== panelBaseline;
 		};
-		const isSettingsDirty = () => !!settingsForm && snapshot(settingsForm) !== settingsBaseline;
+		const isSettingsDirty = () => !!settingsForm && formValues(settingsForm) !== settingsBaseline;
 		/**
 		* Saves the question or page open in the panel and shows the editor the server returns.
 		* @param {HTMLFormElement} form The panel's form.
@@ -592,37 +892,52 @@
 		/**
 		* Loads an editor into the panel.
 		* @param {string} url The editor's URL.
+		* @returns {Promise<boolean>} Whether it was loaded.
 		*/
 		const loadPanel = async (url) => {
-			if (isPanelDirty() && !window.confirm(context.texts.discardPanel)) return;
+			if (isPanelDirty() && !window.confirm(context.texts.discardPanel)) return false;
 			const response = await fetch(url, {
 				headers: { "X-Requested-With": "XMLHttpRequest" },
 				credentials: "same-origin"
 			});
 			if (!response.ok) {
 				showError(context.texts.failed);
-				return;
+				return false;
 			}
 			panel.innerHTML = await response.text();
 			wire(panel);
 			resetPanelBaseline();
 			/** @type {HTMLElement | null} */ panel.querySelector("input:not([type=hidden]), textarea, select")?.focus();
+			return true;
 		};
 		/**
 		* Opens the editor of a question.
 		* @param {string} id The question id.
+		* @returns {Promise<boolean>} Whether it opened.
 		*/
-		const editQuestion = (id) => {
+		const editQuestion = async (id) => {
 			const url = outline()?.dataset.questionUrl;
-			if (url && id) loadPanel(url.replace("__question__", encodeURIComponent(id)));
+			return !!url && !!id && await loadPanel(url.replace("__question__", encodeURIComponent(id)));
 		};
 		/**
 		* Opens the editor of a page.
 		* @param {string} id The page id.
+		* @returns {Promise<boolean>} Whether it opened.
 		*/
-		const editPage = (id) => {
+		const editPage = async (id) => {
 			const url = outline()?.dataset.pageUrl;
-			if (url && id) loadPanel(url.replace("__page__", encodeURIComponent(id)));
+			return !!url && !!id && await loadPanel(url.replace("__page__", encodeURIComponent(id)));
+		};
+		/**
+		* Gets the question or page open in the panel.
+		* @returns {{ kind: 'question' | 'page', id: string } | null} The item, or null.
+		*/
+		const openItem = () => {
+			const form = panelForm();
+			return form?.dataset.surveyPanelId ? {
+				kind: form.dataset.surveyPanelKind === "page" ? "page" : "question",
+				id: form.dataset.surveyPanelId
+			} : null;
 		};
 		/**
 		* Sends an outline command and shows the new outline.
@@ -687,14 +1002,8 @@
 				if (id && command === "duplicate") editQuestion(id);
 				else if (id && (command === "addPage" || command === "duplicatePage")) editPage(id);
 				else if (command === "delete" || command === "deletePage") {
-					const form = panelForm();
-					const kind = form?.dataset.surveyPanelKind === "page" ? "page" : "question";
-					const open = form?.dataset.surveyPanelId ? {
-						kind,
-						id: form.dataset.surveyPanelId
-					} : null;
 					const inOutline = (itemKind, itemId) => !!outline()?.querySelector(`[data-${itemKind === "page" ? "page" : "question"}-id="${CSS.escape(itemId)}"]`);
-					if (shouldClosePanel(id !== null, open, inOutline)) {
+					if (shouldClosePanel(id !== null, openItem(), inOutline)) {
 						panel.innerHTML = "";
 						resetPanelBaseline();
 					}
@@ -822,7 +1131,69 @@
 			draggedQuestion = null;
 			outlineHost.querySelectorAll(".opacity-50").forEach((item) => item.classList.remove("opacity-50"));
 		});
+		document.addEventListener("click", (event) => {
+			if (event.target.closest("[data-repeater-remove]")) labelParts(document);
+		});
+		document.addEventListener("dragend", () => labelParts(document));
+		document.addEventListener("change", (event) => {
+			if (event.target.matches("[data-rule-value]")) labelParts(document);
+		});
+		const shownText = (element) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+		const panelButtons = () => Array.from(panelForm()?.querySelectorAll("button[type=\"button\"]:not(:disabled)") ?? []).map((button) => ({
+			button,
+			name: button.getAttribute("aria-label") ?? shownText(button)
+		})).filter((item) => item.name !== "");
+		const pageTools = createPageTools({
+			outline: () => Array.from(outlineHost.querySelectorAll(".card[data-page-id]")).map((page) => ({
+				id: /** @type {HTMLElement} */ page.dataset.pageId ?? "",
+				title: shownText(page.querySelector("[data-survey-edit-page]")),
+				questions: Array.from(page.querySelectorAll("[data-survey-edit-question]")).map((question) => ({
+					id: /** @type {HTMLElement} */ question.dataset.surveyEditQuestion ?? "",
+					title: shownText(question)
+				}))
+			})),
+			open: openItem,
+			types: () => Array.from(document.querySelectorAll("[data-survey-add-question]")).map((node) => {
+				const type = node;
+				return {
+					type: type.dataset.controlType ?? "",
+					preset: type.dataset.preset || void 0,
+					name: shownText(type.querySelector(".fw-semibold"))
+				};
+			}),
+			isDirty: isPanelDirty,
+			edit: (item) => item.kind === "page" ? editPage(item.id) : editQuestion(item.id),
+			send,
+			save: async () => {
+				const form = panelForm();
+				if (!form) return [];
+				const refused = Array.from(form.querySelectorAll("input:invalid, select:invalid, textarea:invalid")).map((node) => {
+					const field = node;
+					return `${shownText(field.labels?.[0] ?? null) || field.getAttribute("aria-label") || field.name}: ${field.validationMessage}`;
+				});
+				if (refused.length > 0) return refused;
+				if (await savePanel(form)) return [];
+				const problems = Array.from(panel.querySelectorAll(".validation-summary-errors li, .field-validation-error, [role=\"alert\"]")).map(shownText).filter(Boolean);
+				return problems.length > 0 ? Array.from(new Set(problems)) : [context.texts.failed];
+			},
+			buttons: () => panelButtons().map((item) => item.name),
+			press: (name) => {
+				const found = panelButtons().find((item) => item.name.toLowerCase() === name.trim().toLowerCase());
+				found?.button.click();
+				return !!found;
+			}
+		});
+		if ("modelContext" in document) registerPageTools(
+			/** @type {any} */
+			document.modelContext,
+			pageTools
+		);
+		else window.addEventListener("load", () => registerPageTools(
+			/** @type {any} */
+			document.modelContext,
+			pageTools
+		), { once: true });
 		wire(document);
-		settingsBaseline = settingsForm ? snapshot(settingsForm) : "";
+		settingsBaseline = settingsForm ? formValues(settingsForm) : "";
 	}
 })();

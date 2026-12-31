@@ -132,6 +132,11 @@ namespace CrestApps.OrchardCore.Checkout
         public CheckoutFlowCanceledContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, string reason) { }
         public string Reason { get; }
     }
+    public sealed class CheckoutFlowCancelingContext : CrestApps.OrchardCore.Checkout.CheckoutFlowContextBase
+    {
+        public CheckoutFlowCancelingContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow, string reason) { }
+        public string Reason { get; }
+    }
     public sealed class CheckoutFlowCompletedContext : CrestApps.OrchardCore.Checkout.CheckoutFlowContextBase
     {
         public CheckoutFlowCompletedContext(CrestApps.OrchardCore.Checkout.CheckoutFlow flow) { }
@@ -404,6 +409,7 @@ namespace CrestApps.OrchardCore.Checkout.Handlers
         public virtual System.Threading.Tasks.Task ActivatedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatedContext context) { }
         public virtual System.Threading.Tasks.Task ActivatingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatingContext context) { }
         public virtual System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCanceledContext context) { }
+        public virtual System.Threading.Tasks.Task CancelingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCancelingContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task CompletedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletedContext context) { }
         public virtual System.Threading.Tasks.Task CompletingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletingContext context) { }
         public virtual System.Threading.Tasks.Task ExpiredAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowExpiredContext context) { }
@@ -418,6 +424,7 @@ namespace CrestApps.OrchardCore.Checkout.Handlers
         System.Threading.Tasks.Task ActivatedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatedContext context);
         System.Threading.Tasks.Task ActivatingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatingContext context);
         System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCanceledContext context);
+        System.Threading.Tasks.Task CancelingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCancelingContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task CompletedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletedContext context);
         System.Threading.Tasks.Task CompletingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletingContext context);
         System.Threading.Tasks.Task ExpiredAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowExpiredContext context);
@@ -1047,6 +1054,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.PaymentBeginOutcome> BeginPaymentAsync(string sessionId, CrestApps.OrchardCore.Checkout.Services.BeginPaymentOptions options, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CancelAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CancelUnlessPaidAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> CloseUnpaidAsync(string sessionId, string reason, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutCompletionResult> ExpireAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.CheckoutSession> StartAsync(CrestApps.OrchardCore.Checkout.Services.StartCheckoutRequest request, System.Threading.CancellationToken cancellationToken = default);

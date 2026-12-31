@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
@@ -16,13 +17,15 @@ using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.ContentManagement;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
 /// <summary>
 /// An AI agent platform buying over the Agentic Commerce Protocol, end to end, with the test payment provider; and
 /// the guarantees that matter most to a buyer: a checkout is paid once, however many times, and however quickly, the
-/// agent asks to complete it.
+/// agent asks to complete it, and an agent told that a checkout is busy can complete it by asking again, over the
+/// Universal Commerce Protocol too.
 /// </summary>
 [Collection(CommerceApiCollection.Name)]
 public sealed class AgenticCheckoutTests
@@ -105,6 +108,118 @@ public sealed class AgenticCheckoutTests
         await AssertPaidOnceAsync(id);
     }
 
+    /// <summary>
+    /// Issue 1786: the 409 that says another request holds the checkout was kept under the idempotency key, so the retry
+    /// it asks for got it again for a day (two over UCP), and the checkout could only be paid under a new key.
+    /// </summary>
+    [Theory]
+    [InlineData(AgenticCommerceConstants.Protocols.Acp)]
+    [InlineData(AgenticCommerceConstants.Protocols.Ucp)]
+    public async Task ABusyComplete_RetriedWithTheSameKey_PaysOnce(string protocol)
+    {
+        var overUcp = protocol == AgenticCommerceConstants.Protocols.Ucp;
+
+        using var agent = await CreatePlatformAsync(protocol);
+        var id = overUcp ? await CreateReadyUcpCheckoutAsync(agent) : await CreateReadyCheckoutAsync(agent);
+        var path = (overUcp ? "checkout-sessions/" : "checkout_sessions/") + id + "/complete";
+        var payment = overUcp ? UcpPayment("tok_test_success") : Payment("tok_test_success");
+        var key = Guid.NewGuid().ToString();
+        ApiResponse busy = null;
+
+        // Another request holds the checkout for longer than this one waits for it.
+        await _fixture.InTenantAsync(async services =>
+        {
+            var (locker, locked) = await services.GetRequiredService<IDistributedLock>().TryAcquireLockAsync("agent-checkout:" + id, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2));
+
+            Assert.True(locked);
+
+            await using (locker)
+            {
+                busy = await agent.SendAsync(path, payment, key);
+            }
+        });
+
+        Assert.Equal(409, busy.Status);
+        Assert.Equal("conflict", busy.Json["code"].GetValue<string>());
+
+        var retried = await agent.SendAsync(path, payment, key);
+
+        Assert.True(retried.Status == 200, retried.ToString());
+        Assert.Equal("completed", retried.Json["status"].GetValue<string>());
+
+        // The answer that did the work is kept, so sending it once more gets it back and pays nothing.
+        var replayed = await agent.SendAsync(path, payment, key);
+
+        Assert.Equal(200, replayed.Status);
+        Assert.True(JsonNode.DeepEquals(retried.Json, replayed.Json), replayed.ToString());
+
+        await AssertPaidOnceAsync(id);
+
+        // A completed checkout can't be completed again, which is final: another key's 409 is kept and comes back whole.
+        var finalKey = Guid.NewGuid().ToString();
+        var refused = await agent.SendAsync(path, payment, finalKey);
+        var refusedAgain = await agent.SendAsync(path, payment, finalKey);
+
+        Assert.Equal(409, refused.Status);
+        Assert.Equal(409, refusedAgain.Status);
+        Assert.True(JsonNode.DeepEquals(refused.Json, refusedAgain.Json), refusedAgain.ToString());
+    }
+
+    /// <summary>
+    /// Issue 1786: a new checkout is priced, ordered and its stock held before it is counted against the platform's
+    /// allowance, and all of that is let go when the allowance is busy. Its retry must leave one checkout, holding the stock
+    /// once.
+    /// </summary>
+    [Fact]
+    public async Task ABusyCreate_RetriedWithTheSameKey_OpensOneCheckout()
+    {
+        using var acp = await CreatePlatformAsync(AgenticCommerceConstants.Protocols.Acp);
+        using var ucp = await CreatePlatformAsync(AgenticCommerceConstants.Protocols.Ucp);
+        var sku = await FindItemIdAsync();
+        var held = await GetHeldAsync(sku);
+        var acpKey = Guid.NewGuid().ToString();
+        var ucpKey = Guid.NewGuid().ToString();
+        var busy = new List<ApiResponse>();
+
+        // Other requests of both platforms are opening checkouts for longer than these wait for them. The two are sent one
+        // after the other, since both take the store's next order number.
+        await _fixture.InTenantAsync(async services =>
+        {
+            var locks = services.GetRequiredService<IDistributedLock>();
+            var (acpLocker, acpLocked) = await locks.TryAcquireLockAsync(AgentCheckoutAllowance.GetLockKey(acp.PlatformId), TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2));
+            var (ucpLocker, ucpLocked) = await locks.TryAcquireLockAsync(AgentCheckoutAllowance.GetLockKey(ucp.PlatformId), TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(2));
+
+            Assert.True(acpLocked && ucpLocked);
+
+            await using (acpLocker)
+            await using (ucpLocker)
+            {
+                busy.Add(await acp.SendAsync("checkout_sessions", await NewCheckoutAsync(), acpKey));
+                busy.Add(await ucp.SendAsync("checkout-sessions", await NewUcpCheckoutAsync(), ucpKey));
+            }
+        });
+
+        Assert.Equal(["409 conflict", "409 conflict"], busy.Select(answer => $"{answer.Status} {answer.Json["code"]}"));
+        Assert.Equal(held, await GetHeldAsync(sku));
+
+        foreach (var (agent, path, body, key) in new[]
+        {
+            (acp, "checkout_sessions", await NewCheckoutAsync(), acpKey),
+            (ucp, "checkout-sessions", await NewUcpCheckoutAsync(), ucpKey),
+        })
+        {
+            var made = await agent.SendAsync(path, body, key);
+            var again = await agent.SendAsync(path, body, key);
+
+            Assert.True(made.Status == 201, made.ToString());
+            Assert.Equal(201, again.Status);
+            Assert.Equal(made.Json["id"].GetValue<string>(), again.Json["id"].GetValue<string>());
+            Assert.Equal(1, await _fixture.InTenantAsync(services => services.GetRequiredService<IAgentCheckoutStore>().CountOpenAsync(agent.PlatformId)));
+        }
+
+        Assert.Equal(held + 2, await GetHeldAsync(sku));
+    }
+
     [Fact]
     public async Task ADeclinedPayment_ThenASuccess_PaysOnce()
     {
@@ -136,6 +251,37 @@ public sealed class AgenticCheckoutTests
         var completed = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
 
         Assert.Equal("completed", completed.Json["status"].GetValue<string>());
+
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// Issue 1794: the buyer's payment succeeded and the server stopped before the checkout completed. The agent can't cancel it
+    /// then, so nothing is listed for a refund, and the money pays for the order once the checkout completes.
+    /// </summary>
+    [Fact]
+    public async Task AnAgent_CantCancelACheckoutThatTookTheMoney_AndItStillCompletes()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        var checkoutId = await _fixture.InTenantAsync(async services => (await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id)).CheckoutSessionId);
+        BrokenCheckouts.CantComplete[checkoutId] = true;
+
+        var paid = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+        Assert.NotEqual("completed", paid.Json?["status"]?.GetValue<string>());
+
+        // Act
+        var refused = await agent.SendAsync("checkout_sessions/" + id + "/cancel", body: null);
+        var issues = await _fixture.ListIssuesAsync(checkoutId);
+
+        BrokenCheckouts.CantComplete.TryRemove(checkoutId, out _);
+        var later = await agent.GetAsync("checkout_sessions/" + id);
+
+        // Assert
+        Assert.True(refused.Status is >= 400 and < 500, refused.ToString());
+        Assert.Empty(issues);
+        Assert.Equal("completed", later.Json["status"].GetValue<string>());
 
         await AssertPaidOnceAsync(id);
     }
@@ -313,17 +459,69 @@ public sealed class AgenticCheckoutTests
             },
         };
 
+    private static object UcpPayment(string token)
+        => new
+        {
+            payment = new
+            {
+                instruments = new[]
+                {
+                    new
+                    {
+                        id = "instrument-1",
+                        handler_id = "test",
+                        type = "card",
+                        credential = new { type = "test", token },
+                    },
+                },
+            },
+        };
+
+    // The same checkout as CreateReadyCheckoutAsync makes, over UCP.
+    private async Task<string> CreateReadyUcpCheckoutAsync(AgentClient agent)
+    {
+        var created = await agent.SendAsync("checkout-sessions", await NewUcpCheckoutAsync());
+
+        Assert.True(created.Status == 201, created.ToString());
+        Assert.Equal("ready_for_complete", created.Json["status"].GetValue<string>());
+
+        return created.Json["id"].GetValue<string>();
+    }
+
+    private async Task<object> NewUcpCheckoutAsync()
+        => new
+        {
+            line_items = new[] { new { item = new { id = await FindItemIdAsync() }, quantity = 1 } },
+            buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Buyer" },
+            fulfillment = new
+            {
+                methods = new[]
+                {
+                    new
+                    {
+                        type = "shipping",
+                        destinations = new[]
+                        {
+                            new
+                            {
+                                id = "home",
+                                full_name = "Agent Buyer",
+                                street_address = "500 Pine St",
+                                address_locality = "Seattle",
+                                address_region = "WA",
+                                address_country = "US",
+                                postal_code = "98101",
+                            },
+                        },
+                    },
+                },
+            },
+        };
+
     // A checkout with an item, the buyer and a shipping address: everything but the payment.
     private async Task<string> CreateReadyCheckoutAsync(AgentClient agent)
     {
-        var itemId = await FindItemIdAsync();
-        var created = await agent.SendAsync("checkout_sessions", new
-        {
-            line_items = new[] { new { id = itemId, quantity = 1 } },
-            currency = "usd",
-            buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Buyer" },
-            fulfillment_details = new { name = "Agent Buyer", email = "agent.buyer@example.com", address = _address },
-        });
+        var created = await agent.SendAsync("checkout_sessions", await NewCheckoutAsync());
 
         Assert.True(created.Status == 201 || created.Status == 200, created.ToString());
         Assert.Equal("ready_for_payment", created.Json["status"].GetValue<string>());
@@ -407,6 +605,26 @@ public sealed class AgenticCheckoutTests
             await orders.UpdateAsync(order);
         });
 
+    private async Task<object> NewCheckoutAsync()
+        => new
+        {
+            line_items = new[] { new { id = await FindItemIdAsync(), quantity = 1 } },
+            currency = "usd",
+            buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Buyer" },
+            fulfillment_details = new { name = "Agent Buyer", email = "agent.buyer@example.com", address = _address },
+        };
+
+    // The units of an item that open checkouts hold.
+    private Task<int> GetHeldAsync(string sku)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var item = await services.GetRequiredService<IStockItemStore>().FindBySkuAsync(sku);
+
+            Assert.NotNull(item);
+
+            return item.Reserved;
+        });
+
     private async Task AssertPaidOnceAsync(string checkoutId)
     {
         await _fixture.InTenantAsync(async services =>
@@ -442,41 +660,47 @@ public sealed class AgenticCheckoutTests
         return product.Json["sku"]?.GetValue<string>() is { Length: > 0 } sku ? sku : productId;
     }
 
-    private async Task<AgentClient> CreatePlatformAsync()
+    private async Task<AgentClient> CreatePlatformAsync(string protocol = AgenticCommerceConstants.Protocols.Acp)
     {
         var apiKey = AgentPlatformApiKeys.Create();
+        var platformId = IdGenerator.GenerateId();
 
         await _fixture.InTenantAsync(async services =>
         {
             await services.GetRequiredService<IAgentPlatformStore>().CreateAsync(new AgentPlatform
             {
-                ItemId = IdGenerator.GenerateId(),
+                ItemId = platformId,
                 Name = "Test agent " + Guid.NewGuid().ToString("N")[..6],
                 Enabled = true,
                 TestMode = true,
-                Protocols = [AgenticCommerceConstants.Protocols.Acp],
+                Protocols = [protocol],
                 ApiKeyHash = AgentPlatformApiKeys.Hash(apiKey),
                 ApiKeyHint = AgentPlatformApiKeys.Hint(apiKey),
                 CreatedUtc = DateTime.UtcNow,
             });
         });
 
-        return new AgentClient(new HttpClient { BaseAddress = new Uri(_fixture.BaseAddress, "acp/") }, apiKey);
+        var prefix = protocol == AgenticCommerceConstants.Protocols.Ucp ? "ucp/v1/" : "acp/";
+
+        return new AgentClient(new HttpClient { BaseAddress = new Uri(_fixture.BaseAddress, prefix) }, apiKey, platformId);
     }
 
     /// <summary>
-    /// An agent platform calling the store's ACP endpoints with its API key.
+    /// An agent platform calling the store's ACP or UCP endpoints with its API key.
     /// </summary>
     private sealed class AgentClient : IDisposable
     {
         private readonly HttpClient _http;
 
-        public AgentClient(HttpClient http, string apiKey)
+        public AgentClient(HttpClient http, string apiKey, string platformId)
         {
             _http = http;
+            PlatformId = platformId;
             _http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             _http.DefaultRequestHeaders.Add("API-Version", ApiVersion);
         }
+
+        public string PlatformId { get; }
 
         public Task<ApiResponse> GetAsync(string path)
             => SendAsync(HttpMethod.Get, path, body: null, idempotencyKey: null);

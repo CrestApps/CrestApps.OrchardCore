@@ -6,15 +6,18 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Recipes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Recipes.Models;
@@ -322,6 +325,12 @@ public sealed class NamedRecipeStepHandlerTests
             "CrestApps.OrchardCore.AI.Recipes.CreateAIProfileFromTemplateStep, CrestApps.OrchardCore.AI",
             profileManager.Object,
             templateManager.Object,
+            new AIProfileTemplateProfileFactory(
+                profileManager.Object,
+                [],
+                Options.Create(new DefaultAIOptions()),
+                Options.Create(new AIToolDefinitionOptions()),
+                NullLogger<AIProfileTemplateProfileFactory>.Instance),
             Array.Empty<CrestApps.OrchardCore.AI.Core.IAIProfileTemplateApplicationHandler>(),
             Activator.CreateInstance(typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>).MakeGenericType(stepType)),
             null);

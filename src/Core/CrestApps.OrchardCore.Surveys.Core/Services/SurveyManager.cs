@@ -27,7 +27,7 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
     private readonly SurveyVersionStore _versionStore;
     private readonly SurveyCollectorStore _collectorStore;
     private readonly ISurveyResponseQueries _responseQueries;
-    private readonly IEnumerable<ISurveyTemplateProvider> _templateProviders;
+    private readonly SurveyDefinitionBuilder _definitions;
     private readonly IEnumerable<ISurveyObserver> _observers;
     private readonly ISiteService _siteService;
     private readonly SurveyAnonymitySecrets _secrets;
@@ -41,7 +41,7 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
     /// <param name="versionStore">The version store.</param>
     /// <param name="collectorStore">The collector store.</param>
     /// <param name="responseQueries">The response queries.</param>
-    /// <param name="templateProviders">The template providers.</param>
+    /// <param name="definitions">Builds the definition of a new survey and prepares a draft to be stored.</param>
     /// <param name="observers">The survey observers.</param>
     /// <param name="siteService">The site service.</param>
     /// <param name="secrets">The anonymity secrets.</param>
@@ -54,7 +54,7 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
         SurveyVersionStore versionStore,
         SurveyCollectorStore collectorStore,
         ISurveyResponseQueries responseQueries,
-        IEnumerable<ISurveyTemplateProvider> templateProviders,
+        SurveyDefinitionBuilder definitions,
         IEnumerable<ISurveyObserver> observers,
         ISiteService siteService,
         SurveyAnonymitySecrets secrets,
@@ -68,7 +68,7 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
         _versionStore = versionStore;
         _collectorStore = collectorStore;
         _responseQueries = responseQueries;
-        _templateProviders = templateProviders;
+        _definitions = definitions;
         _observers = observers;
         _siteService = siteService;
         _secrets = secrets;
@@ -83,22 +83,7 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
 
         var settings = await _siteService.GetSettingsAsync<SurveySettings>() ?? new SurveySettings();
         var survey = await NewAsync(data: null, cancellationToken);
-        var definition = request.Definition is not null
-            ? SurveyDefinitionCloner.Clone(request.Definition)
-            : await BuildFromTemplateAsync(request.Template, cancellationToken);
-
-        if (definition is null)
-        {
-            definition = new SurveyDefinition();
-        }
-        else
-        {
-            // A template or a passed-in definition is copied with new ids, so two surveys never share one.
-            SurveyDefinitionCloner.RegenerateIds(definition);
-        }
-
-        definition.Title ??= request.Title;
-        SurveyDefinitions.EnsureBasics(definition);
+        var definition = await _definitions.BuildAsync(request, cancellationToken);
 
         survey.Title = string.IsNullOrWhiteSpace(request.Title) ? definition.Title : request.Title.Trim();
         // The staff pages show the kind, so a kind that is not a plain name (from a template, a copy or the AI tool) is
@@ -154,7 +139,7 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
             return SurveyErrorCode.Busy;
         }
 
-        SurveyDefinitions.EnsureBasics(draft);
+        _definitions.Prepare(draft);
         survey.Draft = draft;
         survey.DraftModifiedUtc = NextDraftStamp(survey.DraftModifiedUtc);
         survey.HasUnpublishedChanges = true;
@@ -456,26 +441,6 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
             }
         }
         while (removed >= SurveyDataPurger.BatchSize);
-    }
-
-    private async Task<SurveyDefinition> BuildFromTemplateAsync(string template, CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(template))
-        {
-            return null;
-        }
-
-        foreach (var provider in _templateProviders)
-        {
-            var definition = await provider.BuildAsync(template, cancellationToken);
-
-            if (definition is not null)
-            {
-                return definition;
-            }
-        }
-
-        return null;
     }
 
     private async Task<string> UniqueNameAsync(string baseName, CancellationToken cancellationToken)

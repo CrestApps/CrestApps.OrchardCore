@@ -2,6 +2,7 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Drivers;
+using CrestApps.OrchardCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
@@ -142,7 +143,8 @@ internal static class VoiceMediaAudioUpload
         item.ProviderName = result.ProviderReference is null ? null : result.ProviderName;
         item.MediaReference = result.ProviderReference;
 
-        ShellScope.AddDeferredTask(scope => ReconcileReplacedAudioAsync(scope, item.ItemId, VoiceMediaAssetCopies.Snapshot(item), result.Replaced));
+        // When the clip is not saved after all, this removes the copies that were just made.
+        DeferredWork.AddEvenWhenUndone("voice_media_copies", scope => ReconcileReplacedAudioAsync(scope, item.ItemId, VoiceMediaAssetCopies.Snapshot(item), result.Replaced));
 
         return new VoiceMediaAudioUploadResult(VoiceMediaAudioUploadStatus.Stored, result);
     }

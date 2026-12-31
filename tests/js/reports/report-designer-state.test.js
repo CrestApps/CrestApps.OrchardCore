@@ -821,3 +821,38 @@ describe('viewer features', () => {
         expect(interactions.nextSort('Descending')).toBe('None');
     });
 });
+
+describe('calculated fields that lost their data set', () => {
+    const broken = () => ({
+        query: {
+            dataSets: [],
+            calculatedFields: [{ name: 'Role', label: 'Role in capitals', expression: 'UPPER([Roles.Name])' }, { name: 'Two', label: 'Two', expression: '1 + 1' }],
+            filters: [{ id: 'f1', stage: 'Rows', field: 'Role' }, { id: 'f2', stage: 'Rows', field: 'Two' }],
+            columns: [{ id: 'c1', field: 'Role' }, { id: 'c2', field: 'Two' }],
+            sorts: [{ columnId: 'c1' }],
+        },
+        visuals: [],
+    });
+
+    it('are the ones the server did not describe', () => {
+        expect(designer.undescribedCalculatedFields(broken().query, [{ key: 'Two' }]).map(item => item.name)).toEqual(['Role']);
+        expect(designer.undescribedCalculatedFields({}, null)).toEqual([]);
+    });
+
+    it('are known to be broken only when the server got past the data sets', () => {
+        expect(designer.checksCalculatedFields([{ key: designer.ROW_COUNT_FIELD }, { key: 'Two' }])).toBe(true);
+        expect(designer.checksCalculatedFields([])).toBe(false);
+        expect(designer.checksCalculatedFields(null)).toBe(false);
+    });
+
+    it('are deleted with the columns, filters and sorts that use them', () => {
+        const value = broken();
+
+        designer.removeCalculatedField(value, 'Role');
+
+        expect(value.query.calculatedFields.map(item => item.name)).toEqual(['Two']);
+        expect(value.query.columns.map(item => item.id)).toEqual(['c2']);
+        expect(value.query.filters.map(item => item.id)).toEqual(['f2']);
+        expect(value.query.sorts).toEqual([]);
+    });
+});
