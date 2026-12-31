@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -271,6 +272,70 @@ public sealed class StoreAIToolsTests
     }
 
     [Theory]
+    [InlineData("203.0.113.7", false, false, "203.0.113.7")]
+    [InlineData("203.0.113.7", true, false, "203.0.113.7")]
+    [InlineData("2001:db8:1:2::7", false, false, "2001:db8:1::/48")]
+    [InlineData("10.0.0.4", true, false, "user:staff-1")]
+    [InlineData("10.0.0.4", false, false, null)]
+    [InlineData(null, false, false, null)]
+    [InlineData("203.0.113.7", true, true, null)]
+    public async Task StartStoreCheckout_NamesTheShopperItCountsFor(string address, bool isSignedIn, bool isAnotherCaller, string expected)
+    {
+        // Arrange: a shopper counts by their network, or by their account when every visitor may share it, unless the request
+        // is somebody else's.
+        var harness = new CartHarness
+        {
+            RequestUser = isSignedIn ? _staff : new ClaimsPrincipal(new ClaimsIdentity()),
+            RequestAddress = address,
+            PublishedCaller = isAnotherCaller ? new ClaimsPrincipal(new ClaimsIdentity()) : null,
+        };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(expected is null ? null : "hash of " + expected, harness.CheckoutContext.ClientAddress);
+    }
+
+    [Theory]
+    [InlineData(AIToolCallPath.Chat, "203.0.113.7")]
+    [InlineData(AIToolCallPath.WebMcp, "203.0.113.7")]
+    [InlineData(AIToolCallPath.Mcp, null)]
+    [InlineData(AIToolCallPath.A2A, null)]
+    public async Task StartStoreCheckout_CountsByNetworkOnlyWhereTheShoppersOwnBrowserCalls(string path, string expected)
+    {
+        // Arrange: another company's AI server calls the MCP server and the A2A host, for many buyers from one address.
+        var harness = new CartHarness { RequestAddress = "203.0.113.7" };
+        using var callPath = AIToolCallPath.Begin(path);
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(expected is null ? null : "hash of " + expected, harness.CheckoutContext.ClientAddress);
+    }
+
+    [Theory]
+    [InlineData(AIApiKeyKind.Browser, "203.0.113.7", "203.0.113.7")]
+    [InlineData(AIApiKeyKind.Browser, "10.0.0.4", null)]
+    [InlineData(AIApiKeyKind.Server, "203.0.113.7", null)]
+    public async Task StartStoreCheckout_CountsVisitorsWithTheSitesBrowserKeyByTheirNetwork(AIApiKeyKind kind, string address, string expected)
+    {
+        // Arrange: a visitor's browser sends a browser key itself; a server key is sent by a server, for anyone.
+        var harness = new CartHarness
+        {
+            RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "key-1", Kind = kind, AllowedProfileIds = ["profile-1"] }, []),
+            RequestAddress = address,
+        };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(expected is null ? null : "hash of " + expected, harness.CheckoutContext.ClientAddress);
+    }
+
+    [Theory]
     [InlineData(false, null, false, null, false)]
     [InlineData(true, "user-1", true, "user-1", true)]
     [InlineData(true, "user-1", true, "user-2", false)]
@@ -314,6 +379,8 @@ public sealed class StoreAIToolsTests
         public ClaimsPrincipal RequestUser { get; init; } = new(new ClaimsIdentity());
 
         public ClaimsPrincipal PublishedCaller { get; init; }
+
+        public string RequestAddress { get; init; }
 
         public AgentCheckoutContext CheckoutContext { get; private set; }
 
@@ -382,6 +449,7 @@ public sealed class StoreAIToolsTests
             {
                 User = RequestUser,
             };
+            httpContext.Connection.RemoteIpAddress = RequestAddress is null ? null : IPAddress.Parse(RequestAddress);
 
             if (ResponseStarted)
             {
@@ -422,7 +490,14 @@ public sealed class StoreAIToolsTests
                 .Callback((AgentCheckoutContext context, AgentCheckoutInput _, CancellationToken _) => CheckoutContext = context)
                 .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
 
+            var hasher = new Mock<IKeyedHasher>();
+
+            hasher
+                .Setup(value => value.Hash(It.IsAny<string>(), It.IsAny<string>()))
+                .Returns((string _, string value) => "hash of " + value);
+
             return new ServiceCollection()
+                .AddSingleton(hasher.Object)
                 .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = HasRequest ? httpContext : null })
                 .AddSingleton(Carts.Object)
                 .AddSingleton(resolver.Object)

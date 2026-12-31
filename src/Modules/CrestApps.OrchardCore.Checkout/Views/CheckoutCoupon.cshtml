@@ -44,8 +44,10 @@
         {
             @* Applying a code is its own submit. The pay button hands the form to the payment script, which
                never posts it, so a code typed here would otherwise be dropped and the customer charged full
-               price with no error shown. *@
-            <div class="input-group">
+               price with no error shown. Enter would press the pay button too, the first one of the form, so the
+               box takes Enter for its own button (data-enter-box, the crestapps-browser helpers). *@
+            <script asp-name="crestapps-browser" at="Foot"></script>
+            <div class="input-group" data-enter-box>
                 <input asp-for="Code" class="form-control" autocomplete="off" placeholder="@(Model.Applied.Count > 0 ? T["Add another code"] : T["Enter a code"])" value="" />
                 <button type="submit"
                         class="btn btn-secondary"

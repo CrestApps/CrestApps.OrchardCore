@@ -181,9 +181,8 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             checkout.SetProperty(DelegatedAuthentication.AgentRunsThreeDSecureProperty, "true");
         }
 
-        var view = await SyncAsync(checkout, context, cancellationToken);
-
-        return await OpenWithinAllowanceAsync(checkout, view, context, settings, cancellationToken);
+        // The order made for it holds stock before the checkout is counted.
+        return await OpenAsync(checkout, context, settings, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -414,7 +413,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             checkout.Status = AgentCheckoutStatus.Canceled;
             checkout.IntentTrace = intentTrace;
-            checkout.Signals = [];
+            ForgetTheRequest(checkout);
             checkout.ModifiedUtc = _clock.UtcNow;
 
             return new AgentCheckoutResult
@@ -615,7 +614,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             }
 
             checkout.Status = AgentCheckoutStatus.Expired;
-            checkout.Signals = [];
+            ForgetTheRequest(checkout);
             checkout.ModifiedUtc = _clock.UtcNow;
         }
     }
@@ -886,8 +885,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         checkout.EscalationUrl = null;
         checkout.Authentication = null;
 
-        // What the agent observed about the buyer was for the risk check; it isn't kept after the payment settles.
-        checkout.Signals = [];
+        ForgetTheRequest(checkout);
     }
 
     // Applies what the agent asked for to the store checkout, then returns where the checkout stands.
@@ -1013,6 +1011,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
     private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
     {
+        // No order is made for an agent that stopped waiting while the items were priced.
+        cancellationToken.ThrowIfCancellationRequested();
+
         // The store checkout of the old items is replaced: it releases what it held, and the new order cancels the old
         // one, as a buyer who changes their cart and checks out again does.
         if (!await ReleaseAsync(checkout, previous, messages, cancellationToken))
@@ -1036,7 +1037,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
-        if (!await CommitStockHoldAsync(context, messages, cancellationToken))
+        if (!await CommitStockHoldAsync(checkout, created.Order.ItemId, context, messages, cancellationToken))
         {
             return null;
         }
@@ -1058,7 +1059,6 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         }
 
         checkout.CheckoutSessionId = session.SessionId;
-        checkout.OrderId = created.Order.ItemId;
         checkout.AppliedContact = null;
         checkout.AppliedFulfillment = null;
 

@@ -30,8 +30,11 @@
             </ul>
         }
 
-        @* Applying a card is its own submit: the pay button hands the form to the payment script, which never posts it. *@
-        <div class="input-group">
+        @* Applying a card is its own submit: the pay button hands the form to the payment script, which never posts it.
+           Enter would press the pay button too, the first one of the form, so the box takes Enter for its own button
+           (data-enter-box, the crestapps-browser helpers). *@
+        <script asp-name="crestapps-browser" at="Foot"></script>
+        <div class="input-group" data-enter-box>
             <input asp-for="GiftCardCode" class="form-control font-monospace" autocomplete="off" placeholder="@(Model.Applied.Count > 0 ? T["Add another gift card"] : T["Enter a gift card code"])" value="" />
             <button type="submit"
                     class="btn btn-outline-secondary"

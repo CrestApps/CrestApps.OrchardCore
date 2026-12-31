@@ -121,6 +121,9 @@ internal sealed class InMemoryCheckoutSessionStore : ICheckoutSessionStore
         return session;
     }
 
+    public Task<IReadOnlyList<CheckoutSession>> GetNextStaleAsync(string cursor, CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default)
+        => GetStaleAsync(status, modifiedBeforeUtc, take, cancellationToken);
+
     public Task<IReadOnlyList<CheckoutSession>> GetStaleAsync(CheckoutSessionStatus status, DateTime modifiedBeforeUtc, int take, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<CheckoutSession>>(_sessions.Values
             .Where(session => session.Status == status && session.ModifiedUtc < modifiedBeforeUtc)

@@ -49,8 +49,9 @@ public sealed class AcpCheckoutOperations
 
         var result = await _checkouts.CreateAsync(request.Context, AcpCheckoutMapper.ReadInput(body), cancellationToken);
 
+        // The checkout is made, so its answer is written, and kept for a retry, also when the agent stopped waiting.
         return result.Succeeded
-            ? AcpOperationResult.Success(await _mapper.WriteAsync(request, result, cancellationToken), StatusCodes.Status201Created)
+            ? AcpOperationResult.Success(await _mapper.WriteAsync(request, result, CancellationToken.None), StatusCodes.Status201Created)
             : Fail(result);
     }
 

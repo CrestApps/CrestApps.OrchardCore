@@ -204,6 +204,7 @@ The bar is for the page's own form. These keep their buttons where they are:
 - Never put `data-url-af="RemoveUrl"` on a button with a `formaction` or `asp-action` of its own: after the question the dialog posts the form to the form's address, so Delete saves. Use a link that posts to its own address: `<a role="button" asp-action="Delete" asp-route-id="..." data-url-af="RemoveUrl UnsafeUrl" data-title="..." data-message="...">`. Pass names as they are (`@T["Delete {0}?", name]`).
 - Never put `@T["..."]` inside a quoted string of a script: an apostrophe, in English or in a translation, ends the string and stops the whole script. Write `@Json.Serialize(T["..."].Value)`, which is a complete string; fill in arguments with `.replace('{0}', () => value)`, because `.Value` drops them.
 - Submit each button, including `formaction` ones and those that a script confirms first.
+- Press Enter in every field too. When the form's first submit button isn't the safe one (**Send test** comes before **Send** and **Save draft** in a campaign) and the buttons need the form's fields, start the form with a hidden button that saves: `<button type="submit" name="submit" value="save" class="visually-hidden" tabindex="-1" aria-hidden="true">`. A field with a button of its own, such as the test's address, goes in a `data-enter-box` with it (`crestapps-browser`), and Enter there presses that button.
 
 ## Reference
 

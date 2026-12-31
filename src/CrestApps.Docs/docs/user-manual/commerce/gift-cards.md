@@ -123,7 +123,7 @@ Under **Email the card**, click **Send** to send the code to the recipient's ema
 
 <YouTube video="gift-cards" title="Paying with a gift card" start={242} end={273} />
 
-On the checkout's **Payment** step, the buyer types the code in the **Gift card** box under the order summary and clicks **Apply**. Dashes, spaces and capital letters don't matter. The box then lists the card by its last four characters, with how much it pays (*$30 used*) and what will be left on it (*$20 left after this order*), and the summary shows the new amount **Due now**. The buyer can add another card, or click **Remove** to take one off. See [Checkout](checkout.md#gift-cards-store-credit-and-points).
+On the checkout's **Payment** step, the buyer types the code in the **Gift card** box under the order summary and clicks **Apply** or presses Enter. Dashes, spaces and capital letters don't matter. The box then lists the card by its last four characters, with how much it pays (*$30 used*) and what will be left on it (*$20 left after this order*), and the summary shows the new amount **Due now**. The buyer can add another card, or click **Remove** to take one off. See [Checkout](checkout.md#gift-cards-store-credit-and-points).
 
 A card pays the one-time part of an order, up to what's on it. When the cards pay everything, no card payment is needed, and the button reads **Place order**. A card can't pay toward a subscription's recurring charges, a payment of an existing balance (a transaction or a pay link), or a payment plan that saves a card to charge later.
 
