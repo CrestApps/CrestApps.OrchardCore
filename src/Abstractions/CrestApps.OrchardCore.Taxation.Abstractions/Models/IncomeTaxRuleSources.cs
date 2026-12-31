@@ -88,6 +88,7 @@ public static class IncomeTaxRuleSources
         nameof(IncomeTaxRule.FixedAmount),
         nameof(IncomeTaxRule.HourlyAmount),
         nameof(IncomeTaxRule.QuarterlyAmount),
+        nameof(IncomeTaxRule.WeeklyAmount),
         nameof(IncomeTaxRule.MonthlyAmount),
         nameof(IncomeTaxRule.MonthlyThreshold),
         nameof(IncomeTaxRule.Parameters),
@@ -207,6 +208,7 @@ public static class IncomeTaxRuleSources
         yield return (nameof(IncomeTaxRule.WeeklyMaximum), rule.WeeklyMaximum is not null, () => rule.WeeklyMaximum = null);
         yield return (nameof(IncomeTaxRule.HourlyAmount), rule.HourlyAmount is not null, () => rule.HourlyAmount = null);
         yield return (nameof(IncomeTaxRule.QuarterlyAmount), rule.QuarterlyAmount is not null, () => rule.QuarterlyAmount = null);
+        yield return (nameof(IncomeTaxRule.WeeklyAmount), rule.WeeklyAmount is not null, () => rule.WeeklyAmount = null);
         yield return (nameof(IncomeTaxRule.MonthlyAmount), rule.MonthlyAmount is not null, () => rule.MonthlyAmount = null);
         yield return (nameof(IncomeTaxRule.MonthlyThreshold), rule.MonthlyThreshold is not null, () => rule.MonthlyThreshold = null);
         yield return (nameof(IncomeTaxRule.SupplementalBasis), rule.SupplementalBasis != IncomeTaxSupplementalBasis.Period, () => rule.SupplementalBasis = IncomeTaxSupplementalBasis.Period);

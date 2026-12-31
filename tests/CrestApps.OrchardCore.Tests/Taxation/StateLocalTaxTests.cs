@@ -211,7 +211,7 @@ public sealed class StateLocalTaxTests
     }
 
     [Theory]
-    [InlineData("US-OH", "US-OH-COLUMBUS", true)]
+    [InlineData("US-OH", "US-OH-COLUMBUS", false)]
     [InlineData("US-KY", "US-KY-DANVILLE", true)]
     [InlineData("US-KY", "US-KY-LEXINGTON", false)]
     [InlineData("US-NJ", "US-NJ-TRENTON", false)]
@@ -302,6 +302,66 @@ public sealed class StateLocalTaxTests
         request.TaxesToDate[rule.TaxCode] = new IncomeTaxToDate { MonthTax = taken, MonthTaxableIncome = earlier };
 
         Assert.Equal(expected, Assert.Single((await rules.Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Lines).Amount);
+    }
+
+    [Theory]
+    [InlineData("18000", "2026-06-15", 2.5)]
+    [InlineData("03352", "2026-06-15", 1.95)]
+    [InlineData("86492", "2026-06-30", 0d)]
+    [InlineData("86492", "2026-07-01", 1d)]
+    [InlineData("9158", "2026-04-30", null)]
+    [InlineData("9158", "2026-05-01", 2d)]
+    [InlineData("00000", "2027-06-15", 0d)]
+    public async Task AnOhioMunicipalitysTax_IsForTheWorkThere_AtTheRateOfTheDay(string code, string payDate, double? percent)
+    {
+        var request = Request("US-OH", null, ("WorkLocalCode", code));
+
+        request.PayDate = DateOnly.Parse(payDate, System.Globalization.CultureInfo.InvariantCulture);
+
+        var result = await ShippedTaxRules.Read($"us-oh-{payDate[..4]}").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        if (percent is null)
+        {
+            Assert.Equal(IncomeTaxProblemCodes.NoLocalCode, Assert.Single(result.Problems, problem => problem.TaxCode == "US-OH-MUNI").Code);
+
+            return;
+        }
+
+        Assert.DoesNotContain(result.Problems, problem => problem.TaxCode == "US-OH-MUNI");
+        Assert.Equal(Pay * (decimal)percent.Value / 100m, result.Lines.Where(line => line.TaxCode == "US-OH-MUNI").Sum(line => line.Amount), 2);
+    }
+
+    [Fact]
+    public async Task AnOhioMunicipalitysTax_IsOnRetirementDeferralsToo()
+    {
+        var request = Request("US-OH", null, ("WorkLocalCode", "18000"));
+
+        request.Income["IncomeTax@US-OH-MUNI"] = Pay + 100m;
+
+        var line = Assert.Single((await ShippedTaxRules.Read("us-oh-2027").Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Lines, line => line.TaxCode == "US-OH-MUNI");
+
+        Assert.Equal(Math.Round((Pay + 100m) * 0.025m, 2), line.Amount, 2);
+        Assert.Equal("18000", line.LocalCode);
+    }
+
+    [Theory]
+    [InlineData("US-WV-HUNTINGTON", 52, 0, 0, 5)]
+    [InlineData("US-WV-HUNTINGTON", 26, 0, 0, 10)]
+    [InlineData("US-WV-HUNTINGTON", 24, 0, 0, 10.83)]
+    [InlineData("US-WV-HUNTINGTON", 26, 10, 10, 0)]
+    [InlineData("US-WV-HUNTINGTON", 26, 0, 255, 5)]
+    [InlineData("US-WV-MORGANTOWN", 26, 0, 0, 6)]
+    public async Task AWestVirginiaServiceFee_IsForEachWeek_AndOnceAPeriod(string place, int periods, decimal period, decimal year, decimal expected)
+    {
+        var request = Request("US-WV", null);
+
+        request.PeriodsPerYear = periods;
+        request.WorkJurisdictions = ["US", "US-WV", place];
+        request.TaxesToDate[place + "-OPT-EE"] = new IncomeTaxToDate { PeriodTax = period, YearTax = year };
+
+        var result = await ShippedTaxRules.Read("us-wv-2027").Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, Assert.Single(result.Lines, line => line.Jurisdiction == place).Amount, 2);
     }
 
     // A figure of the state's register, by the code of a place.

@@ -312,6 +312,12 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? QuarterlyAmount { get; set; }
 
     /// <summary>
+    /// Gets or sets an amount for each week of work, such as a city's service fee, or <see langword="null"/>. A pay takes
+    /// as many weeks as its period has, once however many payments the period has.
+    /// </summary>
+    public decimal? WeeklyAmount { get; set; }
+
+    /// <summary>
     /// Gets or sets an amount taken once a calendar month, such as a city's occupational tax, on the first pay of the
     /// month that brings the month's pay to <see cref="MonthlyThreshold"/>.
     /// </summary>

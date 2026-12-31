@@ -146,6 +146,24 @@ public sealed class StateWageTaxTests
     }
 
     [Theory]
+    [InlineData(9, 0, 0)]
+    [InlineData(10, 1.6, 1.6)]
+    [InlineData(24, 1.6, 1.6)]
+    [InlineData(25, 4, 4)]
+    public async Task DelawarePaidLeave_IsForTheLeavesAnEmployerOfThatSizeHasToOffer(int employees, decimal employee, decimal employer)
+    {
+        var rules = ShippedTaxRules.Read("us-de-2027");
+        var request = Request(rules, rules.Rules.First(candidate => candidate.TaxCode == "US-DE-PFMLP-EE"), 1000m);
+
+        request.PayerFacts.Employees["US-DE"] = employees;
+
+        var lines = (await rules.Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Lines.Where(line => line.TaxCode.StartsWith("US-DE-PFML", StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(employee, lines.Where(line => line.Payer == IncomeTaxPayer.Employee).Sum(line => line.Amount), 2);
+        Assert.Equal(employer, lines.Where(line => line.Payer == IncomeTaxPayer.Employer).Sum(line => line.Amount), 2);
+    }
+
+    [Theory]
     [InlineData(5, false)]
     [InlineData(6, true)]
     public async Task MassachusettsMedicalAssistance_IsOwedFromSixEmployees(int employees, bool owed)

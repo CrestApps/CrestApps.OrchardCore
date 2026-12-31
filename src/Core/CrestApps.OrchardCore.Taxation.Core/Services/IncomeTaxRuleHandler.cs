@@ -252,7 +252,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         }
 
         if (rule.FixedAmount is < 0 || rule.WageBase is < 0 || rule.AllowanceAmount is < 0 || rule.ExemptionAllowance is < 0 || rule.WageThreshold is < 0 || rule.SupplementalExcessThreshold is < 0 || rule.YearlyExemption is < 0 || rule.YearlyMaximum is < 0
-            || rule.MonthlyAmount is < 0 || rule.MonthlyThreshold is < 0 || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.QuarterlyAmount is < 0 || rule.NewPayerValue is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
+            || rule.MonthlyAmount is < 0 || rule.MonthlyThreshold is < 0 || rule.PaymentThreshold is < 0 || rule.WeeklyMaximum is < 0 || rule.HourlyAmount is < 0 || rule.QuarterlyAmount is < 0 || rule.WeeklyAmount is < 0 || rule.NewPayerValue is < 0 || rule.MinimumEmployees is < 0 || rule.MaximumEmployees is < 0)
         {
             context.Result.Fail(new ValidationResult(S["An amount is zero or more."], [nameof(IncomeTaxRule.WageBase)]));
         }
@@ -383,7 +383,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             context.Result.Fail(new ValidationResult(S["Enter the rate, or use the payer's own rate."], [nameof(IncomeTaxRule.Rate)]));
         }
 
-        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null && rule.QuarterlyAmount is null && rule.MonthlyAmount is null && !IncomeTaxLocalCodes.Has(rule) && rule.PayerValue != IncomeTaxPayerValueKinds.HourlyAmount)
+        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) && rule.FixedAmount is null && rule.HourlyAmount is null && rule.QuarterlyAmount is null && rule.WeeklyAmount is null && rule.MonthlyAmount is null && !IncomeTaxLocalCodes.Has(rule) && rule.PayerValue != IncomeTaxPayerValueKinds.HourlyAmount)
         {
             context.Result.Fail(new ValidationResult(S["Enter the amount each pay, each hour, each month or each quarter."], [nameof(IncomeTaxRule.FixedAmount)]));
         }

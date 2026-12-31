@@ -28,6 +28,7 @@ public sealed record PayCodeStateTreatment(string Jurisdiction, string Category,
         new("US-CA", "Unemployment", ["W2:12W"], PayCodeTaxTreatment.Taxed, "us-ca-de231tp", "9"),
         new("US-NJ", "IncomeTax", ["W2:12E", "W2:12F", "W2:12G", "W2:12H", "W2:12S"], PayCodeTaxTreatment.Taxed, "us-nj-njwt-2025", "6-7"),
         new("US-NJ", "IncomeTax", ["W2:10"], PayCodeTaxTreatment.Taxed, "us-nj-njwt-2025", "16"),
+        new("US-OH-MUNI", "IncomeTax", ["W2:12D", "W2:12E", "W2:12F", "W2:12G", "W2:12H", "W2:12S"], PayCodeTaxTreatment.Taxed, "us-oh-orc-718-01", "1"),
         new("US-PA", "IncomeTax", ["W2:12D", "W2:12E", "W2:12F", "W2:12G", "W2:12H", "W2:12S"], PayCodeTaxTreatment.Taxed, "us-pa-rev415", "8"),
         new("US-PA", "IncomeTax", ["W2:10"], PayCodeTaxTreatment.Taxed, "us-pa-pitguide-compensation", "32"),
     ];

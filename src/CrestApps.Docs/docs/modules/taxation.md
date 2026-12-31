@@ -662,7 +662,7 @@ Each state and year is a recipe, `income-tax-us-{state}-{year}.recipe.json`, wit
 | `NewPayerValue` | The rate of an employer the agency hasn't assigned one, with `PayerValue`. |
 | `MinimumEmployees`, `MaximumEmployees` | The employer sizes the rule is for, counted from `IncomeTaxPayerFacts.Employees`. |
 | `Program` | A program a person can be exempt from, or an employer can have its own plan for. |
-| `HourlyAmount`, `WeeklyMaximum`, `MonthlyAmount`, `MonthlyThreshold`, `QuarterlyAmount` | Amounts by the hour, week, month (a head tax) and quarter. |
+| `HourlyAmount`, `WeeklyAmount`, `WeeklyMaximum`, `MonthlyAmount`, `MonthlyThreshold`, `QuarterlyAmount` | Amounts by the hour, week (a city's service fee), month (a head tax) and quarter. |
 | `EndsForGood` | The tax was abolished, so no later rule is expected. |
 | `SourceId`, `SourcePage`, `Evidence` | The document the figures were read from, and how far they were compared with it (`Entered`, `Compared`, `Checked`, `Reviewed`). A change made on the site sets it back. |
 

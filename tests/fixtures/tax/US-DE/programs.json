@@ -60,12 +60,59 @@
       "pages": 1,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-de-pfl-guide",
+      "agency": "Delaware Department of Labor, Division of Paid Leave",
+      "title": "Employer and TPA Guide to Delaware Paid Leave",
+      "edition": "December 1, 2025",
+      "url": "https://laborfiles.delaware.gov/main/pfl/Employer_and_TPAs_Guide_to_DPL.pdf",
+      "sha256": "5d3f315ba895b0d5c0d2c6ba51c10dc8c9f735b37579b1b5757bab515847214c",
+      "fetched": "2026-12-31",
+      "pages": 40,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-de-pfl-regulations",
+      "agency": "Delaware Department of Labor, Division of Paid Leave",
+      "title": "19 DE Admin. Code 1401, Regulations for Delaware Paid Leave",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://laborfiles.delaware.gov/main/pfl/PFML_Regulations.pdf",
+      "sha256": "c35b72ff7a40db3a333e593a4b6adf0df79407b4032d34a467fd4ef5dea286a6",
+      "fetched": "2026-12-31",
+      "pages": 31,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-irs-p15-2026",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2026",
+      "url": "https://www.irs.gov/pub/irs-prior/p15--2026.pdf",
+      "sha256": "b46c3622439d8521e3a0faca4cd5b5ece3451b526f65f06a5e38d5c9f804c88b",
+      "fetched": "2026-12-29",
+      "pages": 59,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ct-irs-p15-2027",
+      "agency": "Internal Revenue Service",
+      "title": "Publication 15, Employer's Tax Guide (social security wage base)",
+      "edition": "2027",
+      "url": "https://www.irs.gov/pub/irs-pdf/p15.pdf",
+      "sha256": "e7c28836faf33d732b88f5467ac689d9a3dbf0a14f75c7470c6d96902e7c6ff8",
+      "fetched": "2026-12-29",
+      "pages": 60,
+      "effectiveFrom": "2027-01-01",
+      "effectiveTo": "2027-12-31"
     }
   ],
   "gaps": [
     "2027 unemployment wage base and new employer rate: not published on labor.delaware.gov. A new tax system takes full effect in 2027: a benefit ratio rate plus industry and employer size add-ons, plus a 0.175% add-on for administration and technology. The calculator page (us-de-ui-calculator-2027) still calls it \"newly proposed\".",
     "The employer FAQ gives other wage bases ($18,500 in one answer) without a year. The dated 2026 table ($14,500) is recorded.",
-    "Delaware Paid Leave contribution rates for 2026 and 2027: the agency's pages only say \"less than 1%\". The rates are in documents on laborfiles.delaware.gov (main/pfl/Employer_and_TPAs_Guide_to_DPL.pdf, main/pfl/Healthy_Delaware_Families_Act.pdf, main/pfl/PFML_Regulations.pdf), a host that is not on the allowed list.",
     "The UI employer handbook is also on laborfiles.delaware.gov."
   ],
   "unemployment": {
@@ -101,18 +148,100 @@
   },
   "programs": [
     {
-      "code": "PFML",
-      "name": "Delaware Paid Leave",
+      "code": "PFMLP",
+      "name": "Delaware Paid Leave: parental",
       "kind": "leave",
       "years": {
-        "2026": null,
-        "2027": null
+        "2026": {
+          "employeeRate": 0.0016,
+          "employerRate": 0.0016,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 295.2,
+          "yearlyMaximumEmployer": 295.2,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-de-pfl-guide",
+          "page": 35,
+          "wageBaseSource": "us-co-irs-p15-2026",
+          "wageBasePage": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0032,
+          "note": "0.32% in all, at most half from the employee. Owed with 10 or more employees in Delaware.",
+          "wageBaseNote": "The guide (p. 36) expects 183,600 for 2026; the federal limit it follows is 184,500."
+        },
+        "2027": {
+          "employeeRate": 0.0016,
+          "employerRate": 0.0016,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 307.68,
+          "yearlyMaximumEmployer": 307.68,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-de-pfl-guide",
+          "page": 35,
+          "wageBaseSource": "us-ct-irs-p15-2027",
+          "wageBasePage": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0032,
+          "note": "0.32% in all, at most half from the employee. Owed with 10 or more employees in Delaware.",
+          "rateNote": "The rates renew at those of the Act unless the regulation is changed, with 90 days' notice (us-de-pfl-regulations p. 12, 6.6). The regulation read on 2026-12-31 has no new rate."
+        }
       },
       "sizeRules": "Employees working in Delaware: nine or fewer, exempt (may join voluntarily); 10 to 24, parental leave only; 25 or more, full coverage. Contributions began January 1, 2025.",
       "splitRules": "Employers can require employees to contribute up to half the cost.",
       "privatePlan": "Approved private insurance or a self-insured plan may replace the state plan. Private plans must start on January 1, April 1, July 1 or October 1, 2026 (us-de-paid-leave-employers).",
       "exemptions": "Employers with nine or fewer employees, the federal government, and seasonal operations that shut down for a month or more.",
-      "taxableWages": ""
+      "taxableWages": "Social Security wages earned in Delaware, up to the federal limit (us-de-pfl-guide p. 36)."
+    },
+    {
+      "code": "PFMLM",
+      "name": "Delaware Paid Leave: medical and family caregiving",
+      "kind": "leave",
+      "years": {
+        "2026": {
+          "employeeRate": 0.0024,
+          "employerRate": 0.0024,
+          "wageBase": 184500,
+          "yearlyMaximumEmployee": 442.8,
+          "yearlyMaximumEmployer": 442.8,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2026-01-01",
+          "source": "us-de-pfl-guide",
+          "page": 35,
+          "wageBaseSource": "us-co-irs-p15-2026",
+          "wageBasePage": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0048,
+          "note": "0.40% medical and 0.08% family caregiving in all, at most half from the employee. Owed with 25 or more employees in Delaware.",
+          "wageBaseNote": "The guide (p. 36) expects 183,600 for 2026; the federal limit it follows is 184,500."
+        },
+        "2027": {
+          "employeeRate": 0.0024,
+          "employerRate": 0.0024,
+          "wageBase": 192300,
+          "yearlyMaximumEmployee": 461.52,
+          "yearlyMaximumEmployer": 461.52,
+          "weeklyMaximum": null,
+          "perHour": null,
+          "effectiveFrom": "2027-01-01",
+          "source": "us-de-pfl-guide",
+          "page": 35,
+          "wageBaseSource": "us-ct-irs-p15-2027",
+          "wageBasePage": 2,
+          "yearlyMaximumNote": "Computed as rate x wage base.",
+          "totalRate": 0.0048,
+          "note": "0.40% medical and 0.08% family caregiving in all, at most half from the employee. Owed with 25 or more employees in Delaware.",
+          "rateNote": "The rates renew at those of the Act unless the regulation is changed, with 90 days' notice (us-de-pfl-regulations p. 12, 6.6). The regulation read on 2026-12-31 has no new rate."
+        }
+      },
+      "sizeRules": "Employees working in Delaware: nine or fewer, exempt (may join voluntarily); 10 to 24, parental leave only; 25 or more, full coverage. Contributions began January 1, 2025.",
+      "splitRules": "Employers can require employees to contribute up to half the cost.",
+      "privatePlan": "Approved private insurance or a self-insured plan may replace the state plan. Private plans must start on January 1, April 1, July 1 or October 1, 2026 (us-de-paid-leave-employers).",
+      "exemptions": "Employers with nine or fewer employees, the federal government, and seasonal operations that shut down for a month or more.",
+      "taxableWages": "Social Security wages earned in Delaware, up to the federal limit (us-de-pfl-guide p. 36)."
     }
   ],
   "wageFile": {

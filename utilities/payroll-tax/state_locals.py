@@ -23,6 +23,11 @@ TAXES = {
     # employer withholds it (Form TD 269) is exempt from; the employer still owes its own part.
     ("CO", "DENEE"): {"category": SOCIAL, "program": "US-CO-DENVER-OPT"},
     ("CO", "DENER"): {"category": SOCIAL},
+    ("CO", "GWV"): {"category": SOCIAL, "program": "US-CO-GREENWOODVILLAGE-OPT"},
+    ("CO", "GWVER"): {"category": SOCIAL},
+    # An amount for each week worked. Someone whose other employer withholds it is exempt from the program.
+    ("WV", "HTGN"): {"category": SOCIAL, "program": "US-WV-HUNTINGTON-OPT"},
+    ("WV", "MGTN"): {"category": SOCIAL, "program": "US-WV-MORGANTOWN-OPT"},
     # Kentucky's occupational license fees: gross pay for work done in the place, retirement deferrals included. The
     # school districts' part is for residents who work in the county, and the county's mental health tax is on its own.
     ("KY", None): {"category": SOCIAL, "workOnly": True},
@@ -93,12 +98,14 @@ def city(state, tax, version, start, end, add, rule_of):
         add(rule, place + suffix, name, start, end, {**common, "Source": "FlatRate", "Method": "Percentage", "Rate": percent(rate), **fields})
 
     if version.get("fixedAmount") is not None:
-        if version.get("fixedPer") != "month":
+        amount = {"month": "MonthlyAmount", "week": "WeeklyAmount"}.get(version.get("fixedPer"))
+        if not amount:
             raise ValueError(f"US-{state} {tax['code']}: an amount per {version.get('fixedPer')}")
         rule = rule_of({**version, "figures": {"amount": {"page": version.get("page")}}}, {})
         threshold = version.get("threshold")
         add(rule, place + ("-OPT-ER" if employer else "-OPT-EE"), tax["name"], start, end, {
-            **common, "ByPlaceOfWork": True, "Source": "FixedAmount", "Method": "FixedAmount", "MonthlyAmount": number(version["fixedAmount"]),
+            **common, "ByPlaceOfWork": True, "Source": "FixedAmount", "Method": "FixedAmount", amount: number(version["fixedAmount"]),
+            **({"YearlyMaximum": number(version["yearlyMaximum"])} if version.get("yearlyMaximum") else {}),
             **({"Program": more["program"]} if more.get("program") else {}),
             **({"MonthlyThreshold": number(threshold["amount"] if isinstance(threshold, dict) else threshold)} if threshold else {})})
         return
@@ -152,6 +159,17 @@ def pennsylvania_lst(tax, version, year, start, end, add, rule_of, steps, bracke
         "ExceptJurisdictions": ["US-PA-PHILADELPHIA"], "Source": "FixedAmount", "Method": "FixedAmount"})
 
 
+def ohio_municipalities(tax, version, year, start, end, add, rule_of, steps, brackets):
+    """The rate of the municipality the work is done in; the home's is withheld only when the person asks for it."""
+    rule = rule_of({**version, "figures": {"rates": {"page": version.get("page")}}}, {})
+    for row in read("OH", version["files"][0]):
+        rule.put("WorkLocalRate." + row["code"], percent(row["rate"]))
+    rule.put("WorkLocalRate." + tax["outsideCode"], 0)
+    rule.put("LocalCodeRequired", 1)
+    add(rule, "US-OH-MUNI", tax["name"], start, end, {
+        "Jurisdiction": "US-OH-MUNI", "CollectedBy": "US-OH", "ElectionsFrom": "US-OH", "UsesElections": True, "ByPlaceOfWork": True})
+
+
 def portland(tax, version, year, start, end, add, rule_of, steps, brackets):
     """The employer handbooks' formula: Oregon's subtractions come off the year's wages, then the rates above the threshold."""
     deductions = tax.get("withholdingDeductions", {}).get(str(year))
@@ -169,6 +187,7 @@ def portland(tax, version, year, start, end, add, rule_of, steps, brackets):
 BY_CODE = {
     ("PA", "EIT"): pennsylvania_eit,
     ("PA", "LST"): pennsylvania_lst,
+    ("OH", "MUNI"): ohio_municipalities,
     ("OR", "METROSHS"): portland,
     ("OR", "MULTPFA"): portland,
 }

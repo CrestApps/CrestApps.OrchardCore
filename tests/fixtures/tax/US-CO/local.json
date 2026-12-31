@@ -2,7 +2,7 @@
   "jurisdiction": "US-CO",
   "status": "partial",
   "gaps": [
-    "Aurora, Glendale, Greenwood Village and Sheridan: nothing recorded. auroragov.org, www.glendale.co.us, www.greenwoodvillage.com and www.ci.sheridan.co.us are not allowed by the network settings. To be read by a person: https://auroragov.org/business_services/taxes/occupational_privilege_tax (a search listing says Aurora repealed its tax from January 1, 2025; not confirmed from the page), https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT",
+    "Aurora, Glendale and Sheridan: nothing recorded. The hosts www.auroragov.org, www.glendale.co.us and www.ci.sheridan.co.us are not allowed by the network settings. To be read by a person: https://auroragov.org/business_services/taxes/occupational_privilege_tax (a search listing says Aurora repealed its tax from January 1, 2025; not confirmed from the page)",
     "Those four entries stand for the employee part; an employer part of the same tax may exist and needs its own entry once read",
     "Denver: the ordinance (Revised Municipal Code, chapter 53, article VI) was not read; the page and the guide give the figures. The guide is of January 2021 and still names Aurora as a city with this tax",
     "Denver W-2: no box 19 or 20 rule was found on these pages"
@@ -52,6 +52,18 @@
       "url": "https://www.denvergov.org/content/dam/denvergov/Portals/571/documents/Forms/OccupationalPrivilegeTaxWithholdingCertificate.pdf",
       "sha256": "139a6417f8458f5dfa6528e12681b3330675a1ccb125680f6ee7050ca478dd31",
       "fetched": "2026-12-30",
+      "pages": 1,
+      "effectiveFrom": null,
+      "effectiveTo": null
+    },
+    {
+      "id": "us-co-greenwood-opt",
+      "agency": "City of Greenwood Village",
+      "title": "Occupational Privilege Tax (web page)",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT",
+      "sha256": "b78247e51174b6a3a8af36ccd589b13468a91d8e356817d32a4f09fdd8353e7e",
+      "fetched": "2026-12-31",
       "pages": 1,
       "effectiveFrom": null,
       "effectiveTo": null
@@ -239,18 +251,129 @@
       "place": "Greenwood Village",
       "jurisdiction": "US-CO-GREENWOOD VILLAGE",
       "level": "City",
-      "name": "Greenwood Village occupational privilege tax",
+      "name": "Greenwood Village employee occupational privilege tax",
       "payer": "employee",
       "kind": "headTax",
       "years": {
-        "2026": [],
-        "2027": []
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 250,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-greenwood-opt",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 250,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-greenwood-opt",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2026-12-31)."
+          }
+        ]
       },
-      "wages": null,
-      "rules": [],
+      "wages": "250 or more earned in a calendar month [us-co-greenwood-opt p. 1]",
+      "rules": [
+        "2.00 a month from the employee and 2.00 from the employer [us-co-greenwood-opt p. 1]",
+        "Work in several cities with such a tax: owed to the one with the most work [us-co-greenwood-opt p. 1]",
+        "Several employers: only the primary one withholds and pays it [us-co-greenwood-opt p. 1]"
+      ],
       "returns": null,
-      "w2": null,
-      "status": "unavailable"
+      "w2": null
+    },
+    {
+      "code": "GWVER",
+      "place": "Greenwood Village",
+      "jurisdiction": "US-CO-GREENWOOD VILLAGE",
+      "level": "City",
+      "name": "Greenwood Village business occupational privilege tax",
+      "payer": "employer",
+      "kind": "headTax",
+      "years": {
+        "2026": [
+          {
+            "effectiveFrom": "2026-01-01",
+            "effectiveTo": "2026-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 250,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-greenwood-opt",
+            "page": 1
+          }
+        ],
+        "2027": [
+          {
+            "effectiveFrom": "2027-01-01",
+            "effectiveTo": "2027-12-31",
+            "residentRate": null,
+            "nonresidentRate": null,
+            "rate": null,
+            "fixedAmount": 2,
+            "fixedPer": "month",
+            "exemptionPerAllowance": null,
+            "threshold": {
+              "amount": 250,
+              "per": "month"
+            },
+            "wageBase": null,
+            "yearlyMaximum": null,
+            "minimumEmployees": null,
+            "minimumQuarterlyPayroll": null,
+            "source": "us-co-greenwood-opt",
+            "page": 1,
+            "note": "The city's standing page: no end date and no change for 2027 announced on it (read 2026-12-31)."
+          }
+        ]
+      },
+      "wages": "250 or more earned in a calendar month [us-co-greenwood-opt p. 1]",
+      "rules": [
+        "2.00 a month from the employee and 2.00 from the employer [us-co-greenwood-opt p. 1]",
+        "Work in several cities with such a tax: owed to the one with the most work [us-co-greenwood-opt p. 1]",
+        "Several employers: only the primary one withholds and pays it [us-co-greenwood-opt p. 1]",
+        "Owners, partners and officers under 250 a month: the employer part only. Religious and charitable organizations may be exempt from it [us-co-greenwood-opt p. 1]"
+      ],
+      "returns": null,
+      "w2": null
     },
     {
       "code": "SHER",

@@ -15,6 +15,14 @@
         <span class="hint">@T["In place of an amount each pay, such as a workers' benefit fund assessment."]</span>
     </div>
 </div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="WeeklyAmount">
+    <label asp-for="WeeklyAmount" class="ocat-label">@T["Each week"]</label>
+    <div class="ocat-limited">
+        <input asp-for="WeeklyAmount" class="form-control" inputmode="decimal" />
+        <span asp-validation-for="WeeklyAmount" class="text-danger"></span>
+        <span class="hint">@T["For each week of the pay period, such as a city's service fee: twice the amount on a pay every two weeks."]</span>
+    </div>
+</div>
 <div class="ocat-limited-wrapper" asp-validation-class-for="MonthlyAmount">
     <label asp-for="MonthlyAmount" class="ocat-label">@T["Each month"]</label>
     <div class="ocat-limited">

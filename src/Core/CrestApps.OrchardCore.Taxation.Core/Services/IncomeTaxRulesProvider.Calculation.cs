@@ -359,6 +359,17 @@ public sealed partial class IncomeTaxRulesProvider
             return true;
         }
 
+        // An amount for each week of the period, however much is earned in it.
+        if (rule.WeeklyAmount is { } weekly)
+        {
+            var toDate = ToDate(rule, request);
+            var weeks = Math.Max(0m, Math.Round(weekly * 52m / Math.Max(1, request.PeriodsPerYear), 2, MidpointRounding.AwayFromZero) - toDate.PeriodTax);
+
+            line = subject <= 0 ? null : Line(rule, subject, rule.YearlyMaximum is { } weekMaximum ? Math.Min(weeks, Math.Max(0m, weekMaximum - toDate.YearTax)) : weeks, 0, subject);
+
+            return true;
+        }
+
         // An amount a year by the place of work, such as Pennsylvania's local services tax: a small one at once, a larger
         // one in equal parts of the year's pays, never more than the year's in all.
         if (IncomeTaxLocalCodes.YearlyAmount(rule, certificate) is { } localAmount)

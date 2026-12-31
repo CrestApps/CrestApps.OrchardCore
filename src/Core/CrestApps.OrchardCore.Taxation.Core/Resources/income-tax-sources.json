@@ -84,6 +84,13 @@
     "url": "https://workforce.alabama.gov/employers/faq/"
   },
   {
+    "id": "us-ar-employer-services",
+    "agency": "Arkansas Division of Reemployment",
+    "title": "Employer services (web page), 2026 tax rates",
+    "edition": "2026",
+    "url": "https://reemployment.arkansas.gov/employer-services/"
+  },
+  {
     "id": "us-ar-formula-2026-01",
     "agency": "Arkansas Department of Finance and Administration",
     "title": "Withholding Tax Formula Method",
@@ -182,6 +189,13 @@
     "url": "https://famli.colorado.gov/employers"
   },
   {
+    "id": "us-co-greenwood-opt",
+    "agency": "City of Greenwood Village",
+    "title": "Occupational Privilege Tax (web page)",
+    "edition": "as fetched 2026-12-31",
+    "url": "https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT"
+  },
+  {
     "id": "us-ct-2027",
     "agency": "Connecticut Department of Labor",
     "title": "Important information regarding unemployment insurance tax and benefits for 2027",
@@ -243,6 +257,13 @@
     "title": "Employer's Guide - Withholding Regulations and Employer's Duties (web page, sections 1 to 24; section numbers are used instead of pages)",
     "edition": "Tax computation table effective January 1, 2025",
     "url": "https://revenue.delaware.gov/employers-guide-withholding-regulations-employers-duties/"
+  },
+  {
+    "id": "us-de-pfl-guide",
+    "agency": "Delaware Department of Labor, Division of Paid Leave",
+    "title": "Employer and TPA Guide to Delaware Paid Leave",
+    "edition": "December 1, 2025",
+    "url": "https://laborfiles.delaware.gov/main/pfl/Employer_and_TPAs_Guide_to_DPL.pdf"
   },
   {
     "id": "us-de-ui-faq",
@@ -628,6 +649,13 @@
     "title": "Ordinance #2024-13, chapter 110 (scan)",
     "edition": "Passed January 13, 2025",
     "url": "https://web.sos.ky.gov/occupationaltaxes/229-1331.pdf"
+  },
+  {
+    "id": "us-ky-wage-base",
+    "agency": "Kentucky Office of Unemployment Insurance",
+    "title": "Taxable wage base and surcharge (web page)",
+    "edition": "November 19, 2026",
+    "url": "https://ui.ky.gov/Redesign/ResourcePages/TaxableWageBase.aspx"
   },
   {
     "id": "us-ky-walton-243-1390",
@@ -1085,6 +1113,13 @@
     "url": "https://www.tax.ny.gov/forms/publications/wt/nys50-t-y.htm"
   },
   {
+    "id": "us-oh-muni-rates",
+    "agency": "Ohio Department of Taxation",
+    "title": "Ohio municipal income tax rate database table",
+    "edition": "as downloaded 2026-12-31",
+    "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads"
+  },
+  {
     "id": "us-oh-percentage-2025",
     "agency": "Ohio Department of Taxation",
     "title": "Employer Withholding Taxes - Percentage Method",
@@ -1435,11 +1470,25 @@
     "url": "https://www.revenue.wi.gov/dor%20publications/pb166.pdf"
   },
   {
+    "id": "us-wv-huntington-fee",
+    "agency": "City of Huntington",
+    "title": "City Service Fee (web page)",
+    "edition": "as fetched 2026-12-31",
+    "url": "https://www.cityofhuntington.com/business/taxes-and-fees/city-service-fee/"
+  },
+  {
     "id": "us-wv-it100-2a-2026",
     "agency": "West Virginia Tax Division",
     "title": "IT-100.2A, Tables for Percentage Method of Withholding",
     "edition": "March 2026",
     "url": "https://tax.wv.gov/Documents/Withholding/it100.2a.pdf"
+  },
+  {
+    "id": "us-wv-morgantown-letter",
+    "agency": "City of Morgantown, Finance Department",
+    "title": "Municipal Service Fee letter for new businesses",
+    "edition": "as fetched 2026-12-31",
+    "url": "https://morgantownwv.gov/DocumentCenter/View/5347/MSF-Letter-for-New-Business"
   },
   {
     "id": "us-wy-wage-base",

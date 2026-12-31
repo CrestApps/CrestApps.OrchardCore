@@ -109,7 +109,7 @@ internal sealed class EmployerTaxChoices
     /// <returns>The choices.</returns>
     public async Task<IList<SelectListItem>> ProgramsAsync()
         => [.. (await RulesAsync())
-            .Where(rule => !string.IsNullOrWhiteSpace(rule.Program) && rule.MonthlyAmount is null)
+            .Where(rule => !string.IsNullOrWhiteSpace(rule.Program) && rule.MonthlyAmount is null && rule.WeeklyAmount is null)
             .GroupBy(rule => rule.Program.Trim(), StringComparer.OrdinalIgnoreCase)
             .OrderBy(group => group.Key, StringComparer.Ordinal)
             .Select(group => new SelectListItem(group.OrderByDescending(rule => rule.EffectiveFrom).First().Name, group.Key))];

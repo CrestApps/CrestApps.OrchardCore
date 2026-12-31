@@ -225,6 +225,7 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
             model.FixedAmount = Text(rule.FixedAmount);
             model.HourlyAmount = Text(rule.HourlyAmount);
             model.QuarterlyAmount = Text(rule.QuarterlyAmount);
+            model.WeeklyAmount = Text(rule.WeeklyAmount);
             model.MonthlyAmount = Text(rule.MonthlyAmount);
             model.MonthlyThreshold = Text(rule.MonthlyThreshold);
             model.PayerValue = rule.PayerValue;
@@ -246,6 +247,7 @@ internal sealed class IncomeTaxFixedAmountDisplayDriver : IncomeTaxRuleSourceDis
         rule.FixedAmount = Number(model.FixedAmount, nameof(model.FixedAmount), context);
         rule.HourlyAmount = Number(model.HourlyAmount, nameof(model.HourlyAmount), context);
         rule.QuarterlyAmount = Number(model.QuarterlyAmount, nameof(model.QuarterlyAmount), context);
+        rule.WeeklyAmount = Number(model.WeeklyAmount, nameof(model.WeeklyAmount), context);
         rule.MonthlyAmount = Number(model.MonthlyAmount, nameof(model.MonthlyAmount), context);
         rule.MonthlyThreshold = Number(model.MonthlyThreshold, nameof(model.MonthlyThreshold), context);
         rule.PayerValue = IncomeTaxPayerValueKinds.Find(model.PayerValue);

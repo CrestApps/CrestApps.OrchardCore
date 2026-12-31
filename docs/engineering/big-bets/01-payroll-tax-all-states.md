@@ -653,7 +653,7 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P4-3 Paid leave: Colorado, Connecticut, Delaware, District of Columbia, Maine, Maryland, Massachusetts, Minnesota, Oregon, Washington** (size L; needs 01-P2-9, 01-P4-5)
   - Build: with size thresholds, private plans and the employer's choice to pay the employee's share (an employer contribution, not a wage). Maryland from 2027-01-01 and Virginia from 2028-04-01, each once its rate is published.
   - Checks: each size boundary; the wage base where the state follows Social Security's; W-2 box 14a labels for the states that require them.
-  - Built for Colorado, Connecticut, the District of Columbia, Maine, Maryland, Massachusetts, Oregon and Washington. Open: Delaware and Minnesota, whose figures couldn't be read in full, and Virginia, which starts in 2028.
+  - Built for Colorado, Connecticut, Delaware, the District of Columbia, Maine, Maryland, Massachusetts, Oregon and Washington. Open: Minnesota, whose figures couldn't be read in full, and Virginia, which starts in 2028.
 - **01-P4-4 Other statewide wage taxes** (size M; needs 01-P4-5)
   - Build: California training tax; Oregon statewide transit tax and workers' benefit fund; Washington long-term care and workers' compensation per hour; Vermont child care contribution; New Mexico quarterly fee; Massachusetts medical assistance contribution; the New York commuter transportation tax.
   - Checks: per hour amounts; a quarterly fee taken once; the commuter tax by quarterly payroll size and zone.
@@ -673,15 +673,15 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
 - **01-P5-3 Ohio school districts and municipalities** (size L; needs 01-P3-4)
   - Build: both school district bases; municipal tax by work place with the rule for occasional days (20 days, to confirm) and a credit choice for the home city. Rates are imported from the state's rate files, not typed.
   - Checks: day 20 and day 21 in one city; a district with the earned income base.
-  - Built: school districts, both bases. Open: municipal tax. The state's rate files couldn't be opened, and the rule for occasional days and the credit of the home city aren't built. A pay warns about a city that has no rule.
+  - Built: school districts, both bases, and municipal tax by the code of the place of work, from the state's rate tables of December 31, 2026. Open: the rates that change on January 1, 2027, once the state lists them; the rule for occasional days and the credit of the home city.
 - **01-P5-4 Pennsylvania local taxes** (size L; needs 01-P3-2, 01-P2-7)
   - Build: E18. Earned income tax as the higher of the home resident rate and the work nonresident rate; local services tax per period with its low-income exemption; Philadelphia and Pittsburgh. Rates imported from the state's register by subdivision code.
   - Checks: both directions of the higher-of rule; a services tax at its yearly maximum spread over 26 pays; Philadelphia's mid-year change.
   - Built from the state's register: earned income tax, local services tax and Philadelphia. Open: Pittsburgh's payroll expense tax.
 - **01-P5-5 Kentucky, Alabama and West Virginia local taxes** (size M; needs 01-P3-2, 01-P3-5, 01-P3-9)
-  - Built for 31 places in Kentucky. Open: Kentucky's other places, Alabama and West Virginia.
+  - Built for 31 places in Kentucky, and for Huntington and Morgantown in West Virginia. Open: Kentucky's other places, Alabama and four West Virginia cities.
 - **01-P5-6 Regional and employer local taxes: Oregon transit districts, Portland area income taxes and Eugene's payroll tax, Colorado occupational taxes, Newark and Jersey City** (size M; needs 01-P3-4, 01-P3-6, 01-P3-9)
-  - Built for TriMet, Lane Transit, the Metro and Multnomah taxes, Denver, Newark and Jersey City. Open: Eugene, Aurora, Glendale, Greenwood Village and Sheridan.
+  - Built for TriMet, Lane Transit, the Metro and Multnomah taxes, Denver, Greenwood Village, Newark and Jersey City, and the weekly fees of Huntington and Morgantown. Open: Eugene, Aurora, Glendale and Sheridan, and the fees of Charleston, Parkersburg, Weirton and Wheeling.
 
 ### Phase 6: deposits, returns and files (United States)
 

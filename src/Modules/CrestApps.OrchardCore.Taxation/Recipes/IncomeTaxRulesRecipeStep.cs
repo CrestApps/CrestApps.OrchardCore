@@ -106,6 +106,7 @@ internal sealed class IncomeTaxRulesRecipeStepSchema : IRecipeStep
                             ("WeeklyMaximum", Number("The most tax for a week of work, such as a disability program's weekly limit.")),
                             ("HourlyAmount", Number("An amount for each hour worked, such as a workers' benefit fund assessment.")),
                             ("QuarterlyAmount", Number("An amount taken once a calendar quarter, on the last pay of the quarter, such as a workers' compensation fee.")),
+                            ("WeeklyAmount", Number("An amount for each week of the pay period, such as a city's service fee.")),
                             ("MonthlyAmount", Number("An amount taken once a calendar month, such as a city's occupational privilege tax.")),
                             ("MonthlyThreshold", Number("The pay of a calendar month from which MonthlyAmount is owed; any pay when left out.")),
                             ("MinimumEmployees", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Description("The fewest employees an employer has for the rule to apply.")),

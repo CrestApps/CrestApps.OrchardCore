@@ -27,6 +27,7 @@ SURCHARGES = {
     ("DC", "ADMIN", "employer"): "rate",
     ("DE", "OPTECH", "employer"): "rate",
     ("HI", "E&T", "employer"): "rate",
+    ("AR", "ADMIN", "employer"): "rate",
     ("MA", "COVID", "employer"): "assigned",
     ("MA", "WTF", "employer"): "rate",
     ("MA", "EMAC", "employer"): "own",
@@ -56,6 +57,8 @@ PROGRAMS = {
     ("CT", "PFML"): {"category": SOCIAL},
     ("DC", "UPL"): {"category": UNEMPLOYMENT},
     ("HI", "TDI"): {"category": SOCIAL, "assigned": ("employee",)},
+    ("DE", "PFMLP"): {"category": SOCIAL, "paid": True, "minimum": 10, "everyone": True},
+    ("DE", "PFMLM"): {"category": SOCIAL, "paid": True, "minimum": 25, "everyone": True},
     ("MA", "PFML"): {"category": SOCIAL, "paid": True, "minimum": 25},
     ("MD", "FAMLI"): {"category": SOCIAL, "paid": True, "minimum": 15},
     ("ME", "PFML"): {"category": SOCIAL, "paid": True, "minimum": 15},
@@ -79,6 +82,9 @@ PROGRAMS = {
 
 # What a pay statement calls each: the agency's name, in sentence case.
 TITLES = {
+    ("AR", "ADMIN"): "Arkansas administrative assessment",
+    ("DE", "PFMLP"): "Delaware Paid Leave: parental",
+    ("DE", "PFMLM"): "Delaware Paid Leave: medical and family caregiving",
     ("DC", "ADMIN"): "District of Columbia administrative assessment",
     ("DE", "OPTECH"): "Delaware operations and technology tax",
     ("OH", "TCSF"): "Ohio technology and customer service fee",
@@ -275,7 +281,7 @@ def rules(state, year, item_id):
         if figures.get("employeeRate"):
             rate = percent(figures["employeeRate"])
             own = {"PayerValue": "Rate", "NewPayerValue": rate} if "employee" in assigned else {"Rate": rate, **paid}
-            add(f"{code}-EE" if both else code, f"{title} (employee)" if both else title, "Employee", **common, **own,
+            add(f"{code}-EE" if both else code, f"{title} (employee)" if both else title, "Employee", **common, **own, **(size if how.get("everyone") else {}),
                 WageBase=None if base is None else number(base), YearlyMaximum=None if maximum is None else number(maximum), WeeklyMaximum=figures.get("weeklyMaximum"))
         if figures.get("employerRate"):
             rate = percent(figures["employerRate"])

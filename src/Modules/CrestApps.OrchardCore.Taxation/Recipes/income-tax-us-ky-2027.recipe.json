@@ -1,7 +1,7 @@
 {
   "name": "IncomeTaxUnitedStatesKentucky2027",
   "displayName": "United States Payroll Taxes: Kentucky for 2027",
-  "description": "Adds Kentucky's taxes on wages for pay dates in 2027: local taxes. Income tax isn't included: Kentucky's figures for 2027 could not be read from an official document. It applies to employers registered in US-KY. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
+  "description": "Adds Kentucky's taxes on wages for pay dates in 2027: local taxes, and unemployment insurance and the other taxes and contributions the state collects on wages. Income tax isn't included: Kentucky's figures for 2027 could not be read from an official document. It applies to employers registered in US-KY. Every figure names the official document it was read from. Compare the amounts with the state's current publication before paying people with them.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -657,6 +657,25 @@
           "Rate": 1.15,
           "SourceId": "us-ky-whitesville-246-1364",
           "SourcePage": "4",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "4q9bnh0dxcqtx211mq4h94011v",
+          "TaxCode": "US-KY-SUI",
+          "Name": "Kentucky unemployment insurance",
+          "Jurisdiction": "US-KY",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2027-01-01",
+          "EffectiveTo": "2027-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "PayerValue": "Rate",
+          "NewPayerValue": 2.7,
+          "WageBase": 12000,
+          "SourceId": "us-ky-wage-base",
+          "SourcePage": "1",
           "Evidence": "Entered"
         }
       ]

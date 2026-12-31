@@ -184,6 +184,8 @@ public class IncomeTaxFixedAmountViewModel
 
     public string QuarterlyAmount { get; set; }
 
+    public string WeeklyAmount { get; set; }
+
     public string MonthlyAmount { get; set; }
 
     public string MonthlyThreshold { get; set; }

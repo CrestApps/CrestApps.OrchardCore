@@ -12,26 +12,55 @@
       "pages": 6,
       "effectiveFrom": "2026-07-01",
       "effectiveTo": null
+    },
+    {
+      "id": "us-ar-employer-services",
+      "agency": "Arkansas Division of Reemployment",
+      "title": "Employer services (web page), 2026 tax rates",
+      "edition": "2026",
+      "url": "https://reemployment.arkansas.gov/employer-services/",
+      "sha256": "9b228f0a4803beee8f8b0a1fb246f65cf704f1249c8e004038a5265a590bf17e",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
     }
   ],
   "gaps": [
-    "The employer pages of dws.arkansas.gov now redirect to reemployment.arkansas.gov, which the network settings do not allow. Needed: reemployment.arkansas.gov/employer-services/.",
-    "The administrative assessment (stabilization rate) that is added to the new employer rate, and the 2027 wage base and rate: only on that host."
+    "The 2027 wage base, rates and assessment: the state's page still shows 2026 only (2026-12-31)."
   ],
   "unemployment": {
-    "agency": "Arkansas Division of Workforce Services",
+    "agency": "Arkansas Division of Reemployment",
     "years": {
       "2026": {
         "wageBase": 7000,
-        "source": "us-dol-sigpros-2026-07",
+        "source": "us-ar-employer-services",
         "page": 1,
         "newEmployerRate": 0.018,
-        "rateNote": "Read from the U.S. Department of Labor's July 2026 publication, not from the state agency. The publication calls it the base rate: higher rates may apply by industry or for other reasons in state law. It does not show surcharges or assessments collected with the tax."
+        "rateNote": "1.8%, from the U.S. Department of Labor. The state's page gives 2.0% with the 0.2% it calls the stabilization rate, which is a tax of its own here.",
+        "rateSource": "us-dol-sigpros-2026-07",
+        "ratePage": 1
       },
       "2027": null
     },
     "employeeShare": null,
-    "surcharges": []
+    "surcharges": [
+      {
+        "name": "Administrative assessment (stabilization rate)",
+        "code": "ADMIN",
+        "rate": 0.002,
+        "payer": "employer",
+        "wageBase": "same",
+        "source": "us-ar-employer-services",
+        "page": 1,
+        "includedInNewEmployerRate": false,
+        "years": {
+          "2026": 0.002,
+          "2027": null
+        },
+        "note": "On top of the employer's contribution rate."
+      }
+    ]
   },
   "programs": [],
   "wageFile": {

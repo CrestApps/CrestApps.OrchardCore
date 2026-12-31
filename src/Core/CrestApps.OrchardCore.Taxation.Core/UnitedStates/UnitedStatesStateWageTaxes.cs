@@ -24,7 +24,7 @@ public static class UnitedStatesStateWageTaxes
     {
         [IncomeTaxCategories.Unemployment] =
         [
-            "US-AK-SUI-EE", "US-CA-ETT", "US-CA-SDI", "US-DC-ADMIN", "US-DC-UPL", "US-HI-ET", "US-MA-COVID", "US-MA-WTF", "US-ME-CSSF", "US-ME-UPAF", "US-MN-ADDL",
+            "US-AK-SUI-EE", "US-AR-ADMIN", "US-CA-ETT", "US-CA-SDI", "US-DC-ADMIN", "US-DC-UPL", "US-HI-ET", "US-MA-COVID", "US-MA-WTF", "US-ME-CSSF", "US-ME-UPAF", "US-MN-ADDL",
             "US-MT-AFT", "US-NJ-SUI-EE", "US-NJ-WF", "US-NJ-WF-EE", "US-NM-WCFEE-EE", "US-NM-WCFEE-ER", "US-NY-RSF", "US-OH-TCSF", "US-OR-WBF-EE", "US-OR-WBF-ER",
             "US-PA-SUI-EE", "US-PR-ESPECIAL", "US-SD-ADMFEE", "US-SD-INVFEE", "US-WA-WC-EE", "US-WA-WC-ER",
         ],
@@ -42,7 +42,10 @@ public static class UnitedStatesStateWageTaxes
     private static readonly (string TaxCode, string Category)[] _optional =
     [
         ("US-DE-OPTECH", IncomeTaxCategories.Unemployment),
-        ("US-DE-PFML", IncomeTaxCategories.SocialInsurance),
+        ("US-DE-PFMLM-EE", IncomeTaxCategories.SocialInsurance),
+        ("US-DE-PFMLM-ER", IncomeTaxCategories.SocialInsurance),
+        ("US-DE-PFMLP-EE", IncomeTaxCategories.SocialInsurance),
+        ("US-DE-PFMLP-ER", IncomeTaxCategories.SocialInsurance),
         ("US-MA-EMAC", IncomeTaxCategories.Unemployment),
         ("US-MD-FAMLI-EE", IncomeTaxCategories.SocialInsurance),
         ("US-MD-FAMLI-ER", IncomeTaxCategories.SocialInsurance),

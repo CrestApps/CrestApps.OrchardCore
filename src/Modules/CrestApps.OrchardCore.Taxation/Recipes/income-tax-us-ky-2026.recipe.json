@@ -736,8 +736,8 @@
           "PayerValue": "Rate",
           "NewPayerValue": 2.7,
           "WageBase": 12000,
-          "SourceId": "us-dol-sigpros-2026-07",
-          "SourcePage": "2",
+          "SourceId": "us-ky-wage-base",
+          "SourcePage": "1",
           "Evidence": "Entered"
         }
       ]

@@ -853,6 +853,21 @@
       "pages": 2
     },
     {
+      "id": "us-ar-employer-services",
+      "jurisdictions": [
+        "US-AR"
+      ],
+      "agency": "Arkansas Division of Reemployment",
+      "title": "Employer services (web page), 2026 tax rates",
+      "edition": "2026",
+      "url": "https://reemployment.arkansas.gov/employer-services/",
+      "sha256": "9b228f0a4803beee8f8b0a1fb246f65cf704f1249c8e004038a5265a590bf17e",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": "2026-12-31"
+    },
+    {
       "id": "us-ar-formula-2026-01",
       "jurisdictions": [
         "US-AR"
@@ -1681,9 +1696,23 @@
       "pages": 1
     },
     {
+      "id": "us-co-greenwood-opt",
+      "jurisdictions": [
+        "US-CO"
+      ],
+      "agency": "City of Greenwood Village",
+      "title": "Occupational Privilege Tax (web page)",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://www.greenwoodvillage.com/1220/Occupational-Privilege-Tax-OPT",
+      "sha256": "b78247e51174b6a3a8af36ccd589b13468a91d8e356817d32a4f09fdd8353e7e",
+      "fetched": "2026-12-31",
+      "pages": 1
+    },
+    {
       "id": "us-co-irs-p15-2026",
       "jurisdictions": [
         "US-CO",
+        "US-DE",
         "US-MA"
       ],
       "agency": "Internal Revenue Service",
@@ -1842,6 +1871,7 @@
       "id": "us-ct-irs-p15-2027",
       "jurisdictions": [
         "US-CT",
+        "US-DE",
         "US-MA"
       ],
       "agency": "Internal Revenue Service",
@@ -2383,6 +2413,19 @@
       "effectiveFrom": "2026-01-01"
     },
     {
+      "id": "us-de-pfl-guide",
+      "jurisdictions": [
+        "US-DE"
+      ],
+      "agency": "Delaware Department of Labor, Division of Paid Leave",
+      "title": "Employer and TPA Guide to Delaware Paid Leave",
+      "edition": "December 1, 2025",
+      "url": "https://laborfiles.delaware.gov/main/pfl/Employer_and_TPAs_Guide_to_DPL.pdf",
+      "sha256": "5d3f315ba895b0d5c0d2c6ba51c10dc8c9f735b37579b1b5757bab515847214c",
+      "fetched": "2026-12-31",
+      "pages": 40
+    },
+    {
       "id": "us-de-pfl-hours-wage",
       "jurisdictions": [
         "US-DE"
@@ -2393,6 +2436,19 @@
       "sha256": "9d0aee8123fc1de839b8c58092d9a7b8ac748bbc819a0ea296d28cb8bd8fa1a4",
       "fetched": "2026-12-30",
       "pages": 1
+    },
+    {
+      "id": "us-de-pfl-regulations",
+      "jurisdictions": [
+        "US-DE"
+      ],
+      "agency": "Delaware Department of Labor, Division of Paid Leave",
+      "title": "19 DE Admin. Code 1401, Regulations for Delaware Paid Leave",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://laborfiles.delaware.gov/main/pfl/PFML_Regulations.pdf",
+      "sha256": "c35b72ff7a40db3a333e593a4b6adf0df79407b4032d34a467fd4ef5dea286a6",
+      "fetched": "2026-12-31",
+      "pages": 31
     },
     {
       "id": "us-de-table-biweekly",
@@ -4425,6 +4481,19 @@
       "effectiveFrom": "2024-01-01"
     },
     {
+      "id": "us-ky-employer-guide-2026",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Office of Unemployment Insurance",
+      "title": "Employer Guide",
+      "edition": "2026",
+      "url": "https://ui.ky.gov/Documents/KY-OUI_Employer%20Guide_2026.pdf",
+      "sha256": "948364e5b02f266a13b46598059f5d2bf1849084059862cd37fac2c137480cb1",
+      "fetched": "2026-12-31",
+      "pages": 50
+    },
+    {
       "id": "us-ky-fayette-schools-60-171",
       "jurisdictions": [
         "US-KY"
@@ -4756,6 +4825,19 @@
       "pages": 4
     },
     {
+      "id": "us-ky-scuf",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Office of Unemployment Insurance",
+      "title": "Service Capacity Upgrade Fund (web page)",
+      "edition": "August 3, 2026",
+      "url": "https://ui.ky.gov/Redesign/ResourcePages/ScufInformation.aspx",
+      "sha256": "b13d4782d097ec4513dcbd0113088f33a54bc01632121548c2952409a3a316ab",
+      "fetched": "2026-12-31",
+      "pages": 1
+    },
+    {
       "id": "us-ky-shelby-county-153-1384",
       "jurisdictions": [
         "US-KY"
@@ -4836,6 +4918,19 @@
       "pages": 15,
       "effectiveFrom": "2026-01-01",
       "effectiveTo": "2026-12-31"
+    },
+    {
+      "id": "us-ky-wage-base",
+      "jurisdictions": [
+        "US-KY"
+      ],
+      "agency": "Kentucky Office of Unemployment Insurance",
+      "title": "Taxable wage base and surcharge (web page)",
+      "edition": "November 19, 2026",
+      "url": "https://ui.ky.gov/Redesign/ResourcePages/TaxableWageBase.aspx",
+      "sha256": "e5559935d391665c9eef6e2950a23ce9b357e079f33f08ac404597049e63163e",
+      "fetched": "2026-12-31",
+      "pages": 1
     },
     {
       "id": "us-ky-walton-243-1321",
@@ -8228,6 +8323,19 @@
       "pages": 3
     },
     {
+      "id": "us-oh-jedd-rates",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio JEDD/JEDZ income tax rate database table",
+      "edition": "as downloaded 2026-12-31",
+      "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads",
+      "sha256": "c8bb486ace2e7f0c16804d31f4ad40ed28bd7c104948507816928a4f02f89184",
+      "fetched": "2026-12-31",
+      "pages": 1
+    },
+    {
       "id": "us-oh-monthly-2025",
       "jurisdictions": [
         "US-OH"
@@ -8255,6 +8363,32 @@
       "fetched": "2026-12-29",
       "pages": 3,
       "effectiveFrom": "2026-08-01"
+    },
+    {
+      "id": "us-oh-muni-fips",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio municipal FIPS codes",
+      "edition": "as downloaded 2026-12-31",
+      "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads",
+      "sha256": "e7c6f83d7eaff12a6ec238565d303984b8fb3a6cfe083dcfaf8896e73af83d94",
+      "fetched": "2026-12-31",
+      "pages": 1
+    },
+    {
+      "id": "us-oh-muni-rates",
+      "jurisdictions": [
+        "US-OH"
+      ],
+      "agency": "Ohio Department of Taxation",
+      "title": "Ohio municipal income tax rate database table",
+      "edition": "as downloaded 2026-12-31",
+      "url": "https://thefinder.tax.ohio.gov/?tab=fileDownloads",
+      "sha256": "0ca71c12cc32c034813dac3b9e166393603c36ffb41017baa41e0211276426df",
+      "fetched": "2026-12-31",
+      "pages": 1
     },
     {
       "id": "us-oh-municipal-rates-2025",
@@ -10882,6 +11016,32 @@
       "pages": 17
     },
     {
+      "id": "us-wv-charleston-regulations",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "City of Charleston, City Collector",
+      "title": "City Service Fee Administrative Regulations",
+      "edition": "December 2022",
+      "url": "https://www.charlestonwv.gov/sites/default/files/documents/2022-12/CSF%20ADMINISTRATIVE%20REGULATIONS%2012.22.pdf",
+      "sha256": "b7751a80fca6d5d94bde2594db06546e7dd12a222cb5c81ca8f28dd39c7870bd",
+      "fetched": "2026-12-31",
+      "pages": 4
+    },
+    {
+      "id": "us-wv-huntington-fee",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "City of Huntington",
+      "title": "City Service Fee (web page)",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://www.cityofhuntington.com/business/taxes-and-fees/city-service-fee/",
+      "sha256": "c795b5f2d5e4fd0507f7559ca7845b0073b97da0cc6123e79b5daeb763d094e8",
+      "fetched": "2026-12-31",
+      "pages": 1
+    },
+    {
       "id": "us-wv-it100-2a-2026",
       "jurisdictions": [
         "US-WV"
@@ -10977,6 +11137,20 @@
       "pages": 11,
       "effectiveFrom": "2025-01-01",
       "effectiveTo": "2025-12-31"
+    },
+    {
+      "id": "us-wv-morgantown-letter",
+      "jurisdictions": [
+        "US-WV"
+      ],
+      "agency": "City of Morgantown, Finance Department",
+      "title": "Municipal Service Fee letter for new businesses",
+      "edition": "as fetched 2026-12-31",
+      "url": "https://morgantownwv.gov/DocumentCenter/View/5347/MSF-Letter-for-New-Business",
+      "sha256": "43583b27de3dca4fdcb1829075cc57f20de1479b93d354b6614b8f05b0eee6d5",
+      "fetched": "2026-12-31",
+      "pages": 1,
+      "effectiveFrom": "2016-01-01"
     },
     {
       "id": "us-wv-ratecut-2026",

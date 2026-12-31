@@ -623,7 +623,25 @@
           "PayerValue": "Rate",
           "NewPayerValue": 1.8,
           "WageBase": 7000,
-          "SourceId": "us-dol-sigpros-2026-07",
+          "SourceId": "us-ar-employer-services",
+          "SourcePage": "1",
+          "Evidence": "Entered"
+        },
+        {
+          "ItemId": "40hegrqpj723yef53wwnfc88mw",
+          "TaxCode": "US-AR-ADMIN",
+          "Name": "Arkansas administrative assessment",
+          "Jurisdiction": "US-AR",
+          "Category": "Unemployment",
+          "Payer": "Employer",
+          "EffectiveFrom": "2026-01-01",
+          "EffectiveTo": "2026-12-31",
+          "Enabled": true,
+          "Source": "FlatRate",
+          "Method": "Percentage",
+          "Rate": 0.2,
+          "WageBase": 7000,
+          "SourceId": "us-ar-employer-services",
           "SourcePage": "1",
           "Evidence": "Entered"
         }

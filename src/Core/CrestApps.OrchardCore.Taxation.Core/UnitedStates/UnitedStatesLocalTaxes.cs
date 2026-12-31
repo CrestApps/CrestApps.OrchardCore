@@ -15,6 +15,7 @@ public static class UnitedStatesLocalTaxes
     private static readonly (string TaxCode, bool ByPlaceOfWork, string[] Except)[] _byCode =
     [
         ("US-IN-CIT", false, []),
+        ("US-OH-MUNI", true, []),
         ("US-PA-EIT", false, ["US-PA-PHILADELPHIA"]),
         ("US-PA-LST", true, ["US-PA-PHILADELPHIA"]),
     ];
@@ -28,7 +29,7 @@ public static class UnitedStatesLocalTaxes
     // Cities whose tax is only on work done there: an occupational tax or a service fee.
     private static readonly string[] _citiesOfWork =
     [
-        "US-AL-BIRMINGHAM-EIT", "US-CO-DENVER-OPT-EE", "US-CO-DENVER-OPT-ER", "US-CO-GLENDALE-OPT-EE", "US-CO-GREENWOODVILLAGE-OPT-EE",
+        "US-AL-BIRMINGHAM-EIT", "US-CO-DENVER-OPT-EE", "US-CO-DENVER-OPT-ER", "US-CO-GLENDALE-OPT-EE", "US-CO-GREENWOODVILLAGE-OPT-EE", "US-CO-GREENWOODVILLAGE-OPT-ER",
         "US-CO-SHERIDAN-OPT-EE", "US-WV-CHARLESTON-OPT-EE", "US-WV-HUNTINGTON-OPT-EE", "US-WV-MORGANTOWN-OPT-EE", "US-WV-PARKERSBURG-OPT-EE",
         "US-WV-WEIRTON-OPT-EE", "US-WV-WHEELING-OPT-EE",
     ];
@@ -89,8 +90,8 @@ public static class UnitedStatesLocalTaxes
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // Nearly every Ohio municipality has an income tax, and Kentucky's register has 229 districts.
-        services.Configure<IncomeTaxCoverageOptions>(options => options.StatesWithUnlistedPlaces.UnionWith(["US-KY", "US-OH"]));
+        // Kentucky's register has 229 districts.
+        services.Configure<IncomeTaxCoverageOptions>(options => options.StatesWithUnlistedPlaces.Add("US-KY"));
 
         return services.AddIncomeTaxCoverage([.. Create()]);
     }
