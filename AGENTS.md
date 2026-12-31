@@ -962,6 +962,8 @@ services.AddScoped<IEventHandler, MyEventHandler>();
 services.AddDataMigration<MyMigrations>();
 ```
 
+A migration never creates or publishes content items. The migrations of all features enabled together share one transaction, and the content handlers of a feature whose tables don't exist yet fail in it: Orchard Core only logs that, and the tables of every feature are rolled back. Ask for an `IResumableStep` instead (`AddResumableStep<T>()`, `ResumableSteps.RequestAsync(name)`), and check in it that the items were really saved. When people expect the content at once, also run the step from a deferred task, as `CountrySeedMigrations` does; the pending step is what runs it again after a failure.
+
 ### Navigation
 ```csharp
 services.AddNavigationProvider<MyAdminMenu>();

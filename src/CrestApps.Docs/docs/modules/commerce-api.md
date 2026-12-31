@@ -229,8 +229,8 @@ The same request with the same key within 24 hours gets the first answer back, a
 
 - Make a **new key for each new action**, and reuse a key only to send the very same request again.
 - The endpoints that take a key (`WithIdempotency`) are those that place, pay, refund or move something: starting a checkout, beginning a payment, asking for a return, refunding and canceling an order, packing a shipment, creating a coupon, receiving, adjusting and moving stock, and the point of sale's shifts, cash movements, sales, payments and returns. Other endpoints ignore the header. Completing a checkout needs no key: it's safe to call again as it is.
-- Only a final answer is kept, an error such as a `400` too. After changing a request to fix it, send it with a new key.
-- An answer that may turn out differently a moment later isn't kept, so the same key tries the work again: a server error (`500` and up), `429`, and a `409` with the code `concurrency` or `idempotency-in-progress`.
+- Only a final answer is kept. A request refused with a `400` isn't, so the corrected request may come with the same key or a new one.
+- An answer that may turn out differently a moment later isn't kept, so the same key tries the work again: a server error (`500` and up), `429`, a `409` with the code `concurrency` or `idempotency-in-progress`, and any other `409` that says when to try again in a `Retry-After` header.
 
 ### Guest cart and checkout tokens
 
