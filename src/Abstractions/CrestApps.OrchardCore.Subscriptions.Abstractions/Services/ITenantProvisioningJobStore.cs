@@ -40,7 +40,8 @@ public interface ITenantProvisioningJobStore : ICatalog<TenantProvisioningJob>
 
     /// <summary>
     /// Returns the jobs whose site is neither built nor given up: waiting for its payment, queued, running, or failed and
-    /// due to be retried. Their names, prefixes and hosts are held, so a later purchase can't take them first.
+    /// due to be retried, and those left to staff that can still be retried. Their names, prefixes and hosts are held, so a
+    /// later purchase can't take them first.
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyList<TenantProvisioningJob>> GetOpenAsync(CancellationToken cancellationToken = default);

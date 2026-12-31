@@ -91,11 +91,15 @@ public sealed class TenantProvisioningJobStore : DocumentCatalog<TenantProvision
                 x => x.Status == TenantProvisioningStatus.AwaitingPayment ||
                     x.Status == TenantProvisioningStatus.Pending ||
                     x.Status == TenantProvisioningStatus.Running ||
-                    x.Status == TenantProvisioningStatus.Failed,
+                    x.Status == TenantProvisioningStatus.Failed ||
+                    x.Status == TenantProvisioningStatus.Abandoned,
                 collection: CollectionName)
             .OrderBy(x => x.CreatedUtc)
             .ListAsync(cancellationToken);
 
-        return records.ToArray();
+        // An abandoned job that keeps its password is left to staff, who may remove the site under its name and retry it.
+        return records
+            .Where(job => job.Status != TenantProvisioningStatus.Abandoned || !string.IsNullOrEmpty(job.ProtectedAdminPassword))
+            .ToArray();
     }
 }

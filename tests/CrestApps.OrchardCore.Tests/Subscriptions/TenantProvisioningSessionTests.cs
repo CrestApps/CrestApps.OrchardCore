@@ -611,11 +611,42 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         // Assert
         Assert.Equal((TenantProvisioningStatus.Failed, TenantProvisioningStatus.Failed, 0), (status, open.Status, raisedWhileOpen));
         Assert.Contains("could not be recorded with its subscription", open.LastError);
+        Assert.Equal(1, open.AttemptCount);
         Assert.NotNull(open.NextAttemptUtc);
         Assert.NotNull(open.ProtectedAdminPassword);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
         await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// When that never works, the job is staff's after five tries: they are told, it says that the site exists, and they can
+    /// retry it or mark it as created.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSiteCanNeverBeLinked_LeavesTheJobToStaff()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.AttemptCount = 4, subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
+
+        // Act
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            Assert.Empty(_raised);
+            await ProvisionAsync();
+        }
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+        Assert.StartsWith("The site was created", job.LastError);
+        Assert.Contains("'Mark as created'", job.LastError);
+        Assert.True(TenantProvisioningJobActions.CanRetry(job));
+        Assert.True(TenantProvisioningJobActions.CanMarkCreated(job));
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+        Assert.Equal(1, _setup.Runs);
     }
 
     /// <summary>
@@ -858,6 +889,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.True(_shellHost.TryGetSettings(SiteName, out var tried));
         await _tenants.RemoveSettingsAsync(tried);
         await _shellHost.RemoveShellSettingsAsync(tried.AsDisabled());
+        var heldMeanwhile = await GetOpenJobsAsync();
         await RetryAsync();
         var status = await ProvisionAsync();
 
@@ -865,6 +897,17 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
         Assert.Equal(1, _setup.Runs);
         await AssertLinkedAsync();
+
+        // The name was held for this customer while the site was gone, and isn't any more.
+        Assert.Equal(JobId, Assert.Single(heldMeanwhile).ItemId);
+        Assert.Empty(await GetOpenJobsAsync());
+    }
+
+    private async Task<IReadOnlyList<TenantProvisioningJob>> GetOpenJobsAsync()
+    {
+        await using var session = _store.CreateSession();
+
+        return await CreateJobStore(session).GetOpenAsync(TestContext.Current.CancellationToken);
     }
 
     // Suspends the site as billing does, which also leaves the version on the job, and loses what the session holds.
