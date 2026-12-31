@@ -15,6 +15,8 @@ user_manual: user-manual/administration/theme-designer
 
 The Theme Designer keeps several looks for one site. Each is an **appearance profile**: a named set of front-end templates, admin templates, stylesheets and scripts, and with the [Theme Designer Layers](#layers-and-widgets) feature also of widgets. At most one profile is published, and visitors see the site with it. With none published they see the theme as it is.
 
+<YouTube video="theme-designer-site-from-chat" title="Video of building and designing a whole website from the admin chat widget" />
+
 - A profile is published as a whole. Switching from one profile to another, such as from Standard to Holiday and back, is one step and leaves nothing of the first behind.
 - Changing a profile, the published one included, changes nothing for visitors until it is published again.
 - Everyone who may design works on the same profiles. Each person chooses which profile they preview while they browse.

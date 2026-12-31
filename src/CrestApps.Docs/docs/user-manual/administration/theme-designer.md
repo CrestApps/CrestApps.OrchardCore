@@ -10,6 +10,8 @@ The Theme Designer lets you change how your site looks, its colors, fonts, heade
 
 You can ask the AI chat widget to do the work for you, for example "make the site look like a modern bakery, with warm colors and rounded cards", or "put the menu in a dark header with the logo on the left".
 
+<YouTube video="theme-designer-site-from-chat" title="Video of building and designing a whole website from the admin chat widget" />
+
 | | |
 | --- | --- |
 | **Menu** | Design > Appearance and styling, and Design > Layers |
@@ -146,6 +148,8 @@ A recipe, or another page of the admin, can add templates, stylesheets and scrip
 - **Remove from the site**, which deletes it for everyone at once.
 
 ## Ask the AI to restyle the site
+
+<YouTube video="theme-designer-site-from-chat" title="Video of asking the assistant for a design, previewing it and asking for a change" start={263} end={361} />
 
 For a new look, the assistant starts with a [starter design](#start-with-a-starter-design), which takes one **Allow**, and changes it to what you describe. You can also ask for something no design has, such as a menu on the left.
 
