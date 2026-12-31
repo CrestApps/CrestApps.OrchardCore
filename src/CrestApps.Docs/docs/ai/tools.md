@@ -2188,9 +2188,9 @@ The tools act through the agreement's lifecycle service with the caller recorded
 | Function | Description |
 | --- | --- |
 | `listSiteProvisioningJobs` | Lists the jobs that create sold sites, newest first, with status, attempts, next attempt, last error, tenant name and site URL, and whether each can be retried or marked created. |
-| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site was created by hand, with its URL (`action: markCreated`). A job that waits for its payment is neither: its site is created once the payment arrives. |
+| `resolveSiteProvisioningJob` | Retries a job (`action: retry`), or closes an abandoned job whose site exists, created by hand or left unrecorded by the job, with its URL (`action: markCreated`). A job that waits for its payment is neither: its site is created once the payment arrives. |
 
-A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password; create the site with the tenant tools, then mark the job created with the site's address, which the customer then sees. The site at that address is linked to its subscription, so it is suspended when the customer stops paying; the result says when no site was found there. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
+A retry resets the job and queues it: the Tenant Provisioning background task, which runs every minute, creates the site, and `listSiteProvisioningJobs` shows the outcome. A retry is refused once the job no longer holds the administrator password. The answer tells whether the site exists already; if it doesn't, create it with the tenant tools. Then mark the job created with the site's address, which the customer then sees. The site at that address is linked to its subscription, so it is suspended when the customer stops paying; the result says when no site was found there. The administrator password, user name and email kept by the job and the customer's contact email are never returned.
 
 ### Installment plan tools
 

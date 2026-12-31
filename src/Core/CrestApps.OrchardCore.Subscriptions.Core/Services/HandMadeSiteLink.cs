@@ -20,4 +20,10 @@ public enum HandMadeSiteLink
     /// running when the customer stops paying, until an operator disables it.
     /// </summary>
     SiteNotFound,
+
+    /// <summary>
+    /// The subscription names the site now, but the site could not be suspended, or switched on again, as the subscription
+    /// asks. The log has the error. Nothing tries again before the subscription changes, so an operator has to.
+    /// </summary>
+    StateNotChanged,
 }

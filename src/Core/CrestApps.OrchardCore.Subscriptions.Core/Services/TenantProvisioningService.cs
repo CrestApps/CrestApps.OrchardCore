@@ -93,7 +93,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         _serviceProvider = serviceProvider;
         _clock = clock;
         _logger = logger;
-        _recorder = new TenantProvisioningRecorder(jobStore, followUp, session, shellHost, shellSettingsManager, clock, logger);
+        _recorder = new TenantProvisioningRecorder(jobStore, followUp, session, shellHost, clock, logger);
     }
 
     /// <inheritdoc/>

@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
-using OrchardCore.Environment.Shell.Models;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
 using ISession = YesSql.ISession;
@@ -35,7 +34,6 @@ internal sealed class TenantProvisioningRecorder
     private readonly TenantProvisioningFollowUp _followUp;
     private readonly ISession _session;
     private readonly IShellHost _shellHost;
-    private readonly IShellSettingsManager _shellSettingsManager;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -46,7 +44,6 @@ internal sealed class TenantProvisioningRecorder
     /// <param name="followUp">What follows an attempt, used outside a shell scope.</param>
     /// <param name="session">The caller's session, which is committed before a job is taken.</param>
     /// <param name="shellHost">The shell host, which holds the tenant under the site's name.</param>
-    /// <param name="shellSettingsManager">The manager that tells how the tenant is stored.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public TenantProvisioningRecorder(
@@ -54,7 +51,6 @@ internal sealed class TenantProvisioningRecorder
         TenantProvisioningFollowUp followUp,
         ISession session,
         IShellHost shellHost,
-        IShellSettingsManager shellSettingsManager,
         IClock clock,
         ILogger logger)
     {
@@ -62,7 +58,6 @@ internal sealed class TenantProvisioningRecorder
         _followUp = followUp;
         _session = session;
         _shellHost = shellHost;
-        _shellSettingsManager = shellSettingsManager;
         _clock = clock;
         _logger = logger;
     }
@@ -255,6 +250,13 @@ internal sealed class TenantProvisioningRecorder
             // exists is recorded all the same; a failure is recorded only on a job that is still this attempt's.
             if (job.Status == TenantProvisioningStatus.Succeeded || (failure is not null && (job.IsTerminal || !isOwn)))
             {
+                if (failure is not null)
+                {
+                    _logger.LogError(
+                        "Attempt {Attempt} for the provisioning job '{JobId}' failed, and is not recorded because another attempt has the job: {Error}",
+                        result.Attempt, result.JobId, failure);
+                }
+
                 outcome = new ProvisioningOutcome(job, failure, IsRecorded: false);
 
                 return;
@@ -276,9 +278,8 @@ internal sealed class TenantProvisioningRecorder
             }
 
             // Saved with the outcome that workflows are to be told of it, so a process that stops before they were still tells
-            // them. Nobody is told that a site is ready once its subscription has ended: it is only recorded to be suspended.
-            if (job.IsTerminal &&
-                (failure is not null || !TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, CancellationToken.None), _clock.UtcNow)))
+            // them. Nobody is told that a site is ready when it is only recorded to be suspended.
+            if (job.IsTerminal && (failure is not null || await followUp.IsSiteToRunAsync(job, CancellationToken.None)))
             {
                 job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
             }
@@ -294,7 +295,7 @@ internal sealed class TenantProvisioningRecorder
 
                 tried.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
 
-                if (asked is not null && !await IsStoredAsync(job.TenantName, asked.Value))
+                if (asked is not null && !await followUp.IsSiteStoredAsync(job, asked.Value, byBilling: true))
                 {
                     // Nothing else would suspend the site, or switch it on again, once the job is closed. The job stays open and
                     // is tried again.
@@ -316,25 +317,6 @@ internal sealed class TenantProvisioningRecorder
         });
 
         return outcome;
-    }
-
-    // Whether the tenant is stored in that state. The one held in memory doesn't tell: when saving it failed it keeps the state
-    // that was asked for. It is loaded again then, so that the next try asks once more.
-    private async Task<bool> IsStoredAsync(string tenantName, TenantState state)
-    {
-        var stored = await _shellSettingsManager.LoadSettingsAsync(tenantName);
-
-        if (stored is null || stored.State == state)
-        {
-            return true;
-        }
-
-        if (_shellHost.TryGetSettings(tenantName, out var held) && held.State != stored.State)
-        {
-            await _shellHost.ReloadShellContextAsync(stored, eventSource: false);
-        }
-
-        return false;
     }
 
     // In a child of the current shell scope, as in production, or with this service's own session outside a shell.

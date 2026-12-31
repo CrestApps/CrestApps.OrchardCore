@@ -402,6 +402,34 @@ public sealed class DeferredPaymentReleaseTests
     }
 
     /// <summary>
+    /// A job was given up because its subscription had ended, although its site is there. Once the subscription is restored
+    /// its payments are due as usual, and staff aren't told to refund them.
+    /// </summary>
+    [Fact]
+    public async Task APaymentOfARestoredSubscription_IsNoPaymentIssue_WhenItsSiteExists()
+    {
+        // Arrange
+        var obligation = CheckoutObligations.Recurring(new BillingDurationKey(DurationType.Month, 1));
+        var job = new TenantProvisioningJob { ItemId = "job-1", CheckoutSessionId = "session-1", TenantName = "shop1" };
+        TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _now, siteExists: true);
+
+        var subscription = new Subscription { ItemId = "subscription-1", CheckoutSessionId = "session-1", ObligationId = obligation, Status = SubscriptionStatus.Active };
+        var recorder = new Mock<IPaymentIssueRecorder>();
+        var release = CreateRelease(new InMemoryTenantProvisioningJobStore(job), subscriptions: new InMemorySubscriptionStore(subscription), issues: recorder.Object);
+
+        // Act
+        await new TenantProvisioningPaymentReceivedHandler(release).StatusChangedAsync(
+            new Transaction { ItemId = "next-cycle", CheckoutSessionId = "session-1", ObligationId = obligation, AmountPaid = 20m, Currency = "USD", Status = TransactionStatus.Paid },
+            TransactionStatus.Outstanding,
+            TransactionStatus.Paid,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        recorder.Verify(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+    }
+
+    /// <summary>
     /// Round 4 (Medium): canceling a subscription that waited for its first payment gave up its site, and a payment that
     /// arrived afterwards was kept with nothing built and nothing recorded. It is recorded as a payment issue now, also when
     /// a site is there that its job couldn't record.

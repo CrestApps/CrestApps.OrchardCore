@@ -136,6 +136,7 @@ public sealed class HandMadeSiteLinkTests
             subscriptions.Object,
             new InMemoryTenantProvisioningJobStore([_job, .. otherJobs ?? []]),
             shellHost.Object,
+            Mock.Of<IShellSettingsManager>(),
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 28, 0, 0, 0, DateTimeKind.Utc)),
             [],
             [],

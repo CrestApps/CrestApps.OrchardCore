@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 public sealed class TenantProvisioningPaymentRelease
 {
     private const string EndedSubscriptionError = "The subscription this site was bought with ended before the site was built, so it was not created.";
-    private const string EndedSubscriptionOfSiteError = "The subscription this site was bought with has ended, but the site exists and is not recorded with it. Check it under Tenants. If it is this customer's site, use 'Mark as created', which suspends it.";
+    internal const string EndedSubscriptionOfSiteError = "The subscription this site was bought with has ended, but the site exists and is not recorded with it. Check it under Tenants. If it is this customer's site, use 'Mark as created', which suspends it.";
     private const string UnpayableError = "The balance this site was bought with was canceled or written off before it was paid, so the site was not created.";
     private const string StaffAbandonedError = "Staff gave up this site before its payment arrived, so it was not created.";
 
@@ -204,7 +204,10 @@ public sealed class TenantProvisioningPaymentRelease
         // ended, its balance was canceled, or staff gave it up. Staff must see it to refund it or apply it by hand.
         if (givenUpUnpaid)
         {
-            if (PaysForSiteOf(justPaid, job, subscriptions))
+            // A site that exists is delivered: a payment of its subscription, once that is restored, is due as usual.
+            var isDue = job.LastError == EndedSubscriptionOfSiteError && !HaveEnded(subscriptions, _clock.UtcNow);
+
+            if (!isDue && PaysForSiteOf(justPaid, job, subscriptions))
             {
                 await RecordPaidAfterGivenUpAsync(justPaid, job, cancellationToken);
             }

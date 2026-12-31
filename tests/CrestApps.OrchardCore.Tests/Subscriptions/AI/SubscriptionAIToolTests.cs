@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Subscriptions.AI;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -48,6 +49,8 @@ public sealed class SubscriptionAIToolTests
         CheckoutSessionId = "session-secret",
         GuestContactEmail = "guest@example.com",
     };
+
+    private ShellSettings _site;
 
     private readonly TenantProvisioningJob _abandoned = new()
     {
@@ -298,6 +301,28 @@ public sealed class SubscriptionAIToolTests
         _jobs.Verify(store => store.UpdateAsync(It.IsAny<TenantProvisioningJob>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// The job stopped although its site is there. Told to create it by hand, the assistant would set up a second, empty one.
+    /// </summary>
+    [Fact]
+    public async Task ResolveSiteProvisioningJob_WhenTheSiteExists_NeverSaysToCreateIt()
+    {
+        // Arrange
+        _abandoned.ProtectedAdminPassword = null;
+        _abandoned.LastError = "The site was created, but it could not be recorded with its subscription.";
+        _site = new ShellSettings { Name = _abandoned.TenantName }.AsRunning();
+        _site[SubscriptionConstants.ProvisioningJobSetting] = _abandoned.ItemId;
+
+        // Act
+        var result = await InvokeAsync(ResolveSiteProvisioningJobTool.TheName, Build(), new() { ["jobId"] = "job-1", ["action"] = "retry" });
+
+        // Assert
+        Assert.Contains("don't create it again", result, StringComparison.Ordinal);
+        Assert.Contains(_abandoned.LastError, result, StringComparison.Ordinal);
+        Assert.Contains("markCreated", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("create it by hand", result, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ResolveSiteProvisioningJob_SaysAnUnpaidSiteWaitsForItsPayment_AndNeverToBuildItByHand()
     {
@@ -502,7 +527,8 @@ public sealed class SubscriptionAIToolTests
         services.AddSingleton(_cards.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(Mock.Of<YesSqlSession>());
-        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>()));
+        services.AddSingleton(Mock.Of<IShellHost>(host => host.GetAllSettings() == Array.Empty<ShellSettings>() && host.TryGetSettings(_abandoned.TenantName, out _site) == (_site != null)));
+        services.AddSingleton(Mock.Of<IShellSettingsManager>());
         services.AddSingleton<TenantProvisioningFollowUp>();
         services.AddSingleton<IDistributedCache>(_cache);
         services.AddSingleton<IDistributedLock>(new FakeDistributedLock());

@@ -23,6 +23,7 @@ public sealed class TenantProvisioningFollowUp
     private readonly ISubscriptionManager _subscriptionManager;
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly IShellHost _shellHost;
+    private readonly IShellSettingsManager _shellSettingsManager;
     private readonly IClock _clock;
     private readonly IEnumerable<ISubscriptionLifecycleHandler> _lifecycleHandlers;
     private readonly IEnumerable<IWorkflowManager> _workflowManagers;
@@ -34,6 +35,7 @@ public sealed class TenantProvisioningFollowUp
     /// <param name="subscriptionManager">The subscriptions, which gain the entitlement to the site once it exists.</param>
     /// <param name="jobStore">The durable provisioning job store.</param>
     /// <param name="shellHost">The shell host, which holds the created tenant's id.</param>
+    /// <param name="shellSettingsManager">The manager that tells how a tenant is stored.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="lifecycleHandlers">The handlers told when a subscription stopped being current while its site was built.</param>
     /// <param name="workflowManagers">The workflow manager, when Workflows is enabled; a site without it still provisions.</param>
@@ -42,6 +44,7 @@ public sealed class TenantProvisioningFollowUp
         ISubscriptionManager subscriptionManager,
         ITenantProvisioningJobStore jobStore,
         IShellHost shellHost,
+        IShellSettingsManager shellSettingsManager,
         IClock clock,
         IEnumerable<ISubscriptionLifecycleHandler> lifecycleHandlers,
         IEnumerable<IWorkflowManager> workflowManagers,
@@ -50,6 +53,7 @@ public sealed class TenantProvisioningFollowUp
         _subscriptionManager = subscriptionManager;
         _jobStore = jobStore;
         _shellHost = shellHost;
+        _shellSettingsManager = shellSettingsManager;
         _clock = clock;
         _lifecycleHandlers = lifecycleHandlers;
         _workflowManagers = workflowManagers;
@@ -145,7 +149,7 @@ public sealed class TenantProvisioningFollowUp
         // same goes for an entitlement recorded while its job was not: it acts only once the job says the site was created.
         // One still waiting for its first payment is being started by that payment, which released this job. A site suspended
         // while it was being recorded is switched on again when the subscription is current by now.
-        if ((!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete) ||
+        if (IsToBeSuspended(subscription) ||
             (created is not null && IsSuspendedByBilling(created, job)))
         {
             // Saved first: the site's entitlement acts only on a tenant its job records as created.
@@ -159,6 +163,61 @@ public sealed class TenantProvisioningFollowUp
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Whether a site runs once it is recorded: it has no subscription, or one that is current or waits for its first
+    /// payment. Any other is only recorded to be suspended.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    internal async Task<bool> IsSiteToRunAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+        => await FindSubscriptionsAsync(job, cancellationToken) is not { Count: > 0 } subscriptions || !IsToBeSuspended(subscriptions[0]);
+
+    private bool IsToBeSuspended(Subscription subscription)
+        => !subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete;
+
+    /// <summary>
+    /// Whether the job's site is stored in a state its subscription asked for. The tenant held in memory doesn't tell: when
+    /// saving it failed it keeps the state that was asked for. It is loaded again then, so that the next try asks once more.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    /// <param name="state">The state that was asked for.</param>
+    /// <param name="byBilling">
+    /// Whether a disabled site must also be known as disabled by billing, which switches no other site on again.
+    /// </param>
+    internal async Task<bool> IsSiteStoredAsync(TenantProvisioningJob job, TenantState state, bool byBilling)
+    {
+        var stored = await _shellSettingsManager.LoadSettingsAsync(job.TenantName);
+
+        if (stored is null)
+        {
+            return true;
+        }
+
+        if (stored.State == state)
+        {
+            return state != TenantState.Disabled || !byBilling || IsSuspendedByBilling(stored, job);
+        }
+
+        if (_shellHost.TryGetSettings(job.TenantName, out var held) && held.State != stored.State)
+        {
+            await _shellHost.ReloadShellContextAsync(stored, eventSource: false);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a site that is set up exists for a job that isn't recorded as created, so nobody has to create it by hand.
+    /// </summary>
+    /// <param name="job">The provisioning job, not recorded as created.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<bool> HasUnrecordedSiteAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        return await InspectSiteAsync(job, cancellationToken) != SoldSiteState.NotSetUp;
     }
 
     /// <summary>
@@ -264,9 +323,11 @@ public sealed class TenantProvisioningFollowUp
 
         job.TenantName = tenant.Name;
 
-        await GrantEntitlementAsync(job, cancellationToken);
+        var asked = await GrantEntitlementAsync(job, cancellationToken);
 
-        return HandMadeSiteLink.Linked;
+        return asked is null || await IsSiteStoredAsync(job, asked.Value, byBilling: false)
+            ? HandMadeSiteLink.Linked
+            : HandMadeSiteLink.StateNotChanged;
     }
 
     // The set-up tenant at the job's address, or the one the job saved itself when it has none.

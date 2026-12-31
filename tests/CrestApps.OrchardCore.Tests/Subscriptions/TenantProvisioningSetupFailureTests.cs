@@ -217,6 +217,7 @@ public sealed class TenantProvisioningSetupFailureTests
                     Mock.Of<ISubscriptionManager>(),
                     jobs,
                     shellHost,
+                    settingsManager,
                     new FixedClock(_now),
                     [],
                     [],
