@@ -31,6 +31,9 @@ public sealed class PayRunWarningsTests
 
     [Theory]
     [InlineData("OT", null)]
+    [InlineData("HOL", null)]
+    [InlineData("REG15", null)]
+    [InlineData("PRED", null)]
     [InlineData("PTO", PayrollConstants.TimeOffPayoutSourceKind)]
     public async Task HoursASalaryDoesNotPay_AreWarnedAbout(string code, string sourceKind)
     {
@@ -49,6 +52,17 @@ public sealed class PayRunWarningsTests
 
         Assert.Contains("this run pays no salaries", Assert.Single(alone.Warnings), StringComparison.Ordinal);
         Assert.Empty(withAmount.Warnings);
+    }
+
+    [Theory]
+    [InlineData("OT", "BONUS")]
+    [InlineData("REG", "EXPENSE")]
+    [InlineData("REG", "TIPS")]
+    public async Task AnAmountThatDoesNotPayForTheHours_DoesNotHideThatTheyAddNoPay(string hours, string amount)
+    {
+        var context = await EarnAsync(includeSalary: false, new PayInput { PayCodeId = hours, Hours = 8 }, new PayInput { PayCodeId = amount, Amount = 50 });
+
+        Assert.Contains("this run pays no salaries", Assert.Single(context.Warnings), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -96,6 +110,11 @@ public sealed class PayRunWarningsTests
                 new PayCode { ItemId = "OT", Code = "OT", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Overtime, Multiplier = 1.5m },
                 new PayCode { ItemId = "PTO", Code = "PTO", Class = PayCodeClass.Earning, Kind = PayCodeKinds.PaidTimeOff },
                 new PayCode { ItemId = "BONUS", Code = "BONUS", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Bonus },
+                new PayCode { ItemId = "HOL", Code = "HOL", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Holiday, Multiplier = 1.5m },
+                new PayCode { ItemId = "REG15", Code = "REG15", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Regular, Multiplier = 1.5m },
+                new PayCode { ItemId = "PRED", Code = "PRED", Class = PayCodeClass.Earning, Kind = PayCodeKinds.PredictabilityPay },
+                new PayCode { ItemId = "TIPS", Code = "TIPS", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Tips },
+                new PayCode { ItemId = "EXPENSE", Code = "EXPENSE", Class = PayCodeClass.Reimbursement, Kind = PayCodeKinds.Reimbursement },
             }.ToDictionary(code => code.ItemId, StringComparer.Ordinal),
             PeriodStart = new DateOnly(2027, 5, 31),
             PeriodEnd = new DateOnly(2027, 6, 13),

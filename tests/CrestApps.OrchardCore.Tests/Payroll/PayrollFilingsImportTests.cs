@@ -59,6 +59,26 @@ public sealed class PayrollFilingsImportTests
         second[nameof(PayrollFiling.AmendsId)] = kept.ItemId;
         second[nameof(PayrollFiling.Status)] = nameof(PayrollFilingStatus.Draft);
         Assert.Empty(await ImportAsync<PayrollFilingsRecipeStep>(harness, PayrollConstants.FilingsRecipeStepName, PayrollFilingsRecipeStep.EntriesName, second));
+
+        // And so is another amendment of it, but it can't become a second filing by dropping what it amends, nor can a
+        // filing of another period be moved there.
+        var third = second.DeepClone().AsObject();
+
+        third[nameof(PayrollFiling.ItemId)] = CrestApps.Core.UniqueId.GenerateId();
+        Assert.Empty(await ImportAsync<PayrollFilingsRecipeStep>(harness, PayrollConstants.FilingsRecipeStepName, PayrollFilingsRecipeStep.EntriesName, third));
+
+        third[nameof(PayrollFiling.AmendsId)] = null;
+        Assert.Contains("under another id", Assert.Single(await ImportAsync<PayrollFilingsRecipeStep>(harness, PayrollConstants.FilingsRecipeStepName, PayrollFilingsRecipeStep.EntriesName, third)), StringComparison.Ordinal);
+
+        var moved = filed.DeepClone().AsObject();
+
+        moved[nameof(PayrollFiling.ItemId)] = CrestApps.Core.UniqueId.GenerateId();
+        moved[nameof(PayrollFiling.Status)] = nameof(PayrollFilingStatus.Draft);
+        moved[nameof(PayrollFiling.Quarter)] = 3;
+        Assert.Empty(await ImportAsync<PayrollFilingsRecipeStep>(harness, PayrollConstants.FilingsRecipeStepName, PayrollFilingsRecipeStep.EntriesName, moved));
+
+        moved[nameof(PayrollFiling.Quarter)] = 4;
+        Assert.Contains("under another id", Assert.Single(await ImportAsync<PayrollFilingsRecipeStep>(harness, PayrollConstants.FilingsRecipeStepName, PayrollFilingsRecipeStep.EntriesName, moved)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +86,7 @@ public sealed class PayrollFilingsImportTests
     {
         await using var harness = await PayRunTests.CreateHarnessAsync(services => services.AddPayrollFilingsCore());
         var filing = JsonNode.Parse("""{ "EmployerId": "nobody", "Form": "US-941", "Year": 2026, "Quarter": 4 }""")!.AsObject();
-        var deposit = JsonNode.Parse("""{ "EmployerId": "nobody", "Jurisdiction": "US", "PeriodStart": "2026-11-01", "PeriodEnd": "2026-11-30", "Amount": 10, "PaidOn": "2026-12-10" }""")!.AsObject();
+        var deposit = JsonNode.Parse("""{ "EmployerId": "nobody", "Jurisdiction": "US", "PeriodStart": "2026-09-01", "PeriodEnd": "2026-09-30", "Amount": 10, "PaidOn": "2026-10-15" }""")!.AsObject();
 
         Assert.Contains("(nobody)", Assert.Single(await ImportAsync<PayrollFilingsRecipeStep>(harness, PayrollConstants.FilingsRecipeStepName, PayrollFilingsRecipeStep.EntriesName, filing)), StringComparison.Ordinal);
         Assert.Contains("(nobody)", Assert.Single(await ImportAsync<TaxDepositsRecipeStep>(harness, PayrollConstants.TaxDepositsRecipeStepName, TaxDepositsRecipeStep.EntriesName, deposit)), StringComparison.Ordinal);

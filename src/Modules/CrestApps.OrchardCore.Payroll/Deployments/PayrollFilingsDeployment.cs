@@ -306,16 +306,41 @@ internal sealed class PayrollFilingsRecipeStep : CatalogRecipeStep<PayrollFiling
             result.Fail(new ValidationResult(S["The filing {0} of {1} is of an employer this site doesn't have ({2}): import the employers first.", entry.Form, entry.Period, entry.EmployerId], [nameof(PayrollFiling.EmployerId)]));
         }
 
-        if (entry.Status != PayrollFilingStatus.Amended
-            && await _filings.FindByIdAsync(entry.ItemId) is null
-            && await FindCurrentAsync(entry) is { } current
-            && current.AmendsId != entry.ItemId
-            && entry.AmendsId != current.ItemId)
+        if (await IsSecondAsync(entry))
         {
             result.Fail(new ValidationResult(S["The employer already has a filing {0} of {1} under another id.", entry.Form, entry.Period], [nameof(PayrollFiling.Form)]));
         }
 
         return result;
+    }
+
+    // Whether the import adds a filing to a period that has one, or moves one there. One the site already has where it is
+    // stays, and so do several amendments of one filing, which the site lets a user start.
+    private async ValueTask<bool> IsSecondAsync(PayrollFiling entry)
+    {
+        if (entry.Status == PayrollFilingStatus.Amended || string.IsNullOrEmpty(entry.EmployerId) || string.IsNullOrEmpty(entry.Form))
+        {
+            return false;
+        }
+
+        if (await _filings.FindByIdAsync(entry.ItemId) is { } stored
+            && stored.Status != PayrollFilingStatus.Amended
+            && PayrollFilingAmendments.MayAmend(entry, stored)
+            && string.Equals(stored.AmendsId ?? string.Empty, entry.AmendsId ?? string.Empty, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (await _filings.FindAmendedAsync(entry) is not null)
+        {
+            return false;
+        }
+
+        return (await _filings.ListByEmployersAsync([entry.EmployerId])).Any(other => other.Status != PayrollFilingStatus.Amended
+            && other.ItemId != entry.ItemId
+            && PayrollFilingAmendments.MayAmend(entry, other)
+            && other.AmendsId != entry.ItemId
+            && (string.IsNullOrEmpty(entry.AmendsId) || other.AmendsId != entry.AmendsId));
     }
 
     private async ValueTask<PayrollFiling> FindCurrentAsync(PayrollFiling filing)

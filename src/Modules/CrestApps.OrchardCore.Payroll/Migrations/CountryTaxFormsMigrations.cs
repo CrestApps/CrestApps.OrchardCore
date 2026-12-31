@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Taxation.Core.TaxForms;
+using CrestApps.OrchardCore.Taxation.Models;
 using OrchardCore.Data.Migration;
 
 namespace CrestApps.OrchardCore.Payroll.Migrations;
@@ -86,8 +87,27 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
             Checks = true,
             FilingInstructions = true,
             Description = "The employer's annual federal unemployment (FUTA) return: payments to employees, the part exempt or over each person's wage base, the taxable wages, the tax at the federal rule's rate, the deposits and the balance.",
+            Configure = PutLineFiveInOrder,
         },
     ];
+
+    // Form 940 was shipped with line 5 before line 3. It moves only while it is still first and lines 3 and 4 don't use it.
+    private static bool PutLineFiveInOrder(TaxForm form)
+    {
+        var five = form.Fields.FirstOrDefault();
+        var three = form.Fields.FirstOrDefault(field => field.Number == "3");
+        var four = form.Fields.FirstOrDefault(field => field.Number == "4");
+
+        if (five?.Number != "5" || three is null || four is null || new[] { three, four }.Any(field => field.Formula?.Contains("[5]", StringComparison.Ordinal) == true))
+        {
+            return false;
+        }
+
+        form.Fields.Remove(five);
+        form.Fields.Insert(form.Fields.IndexOf(four) + 1, five);
+
+        return true;
+    }
 
     public async Task<int> CreateAsync()
     {

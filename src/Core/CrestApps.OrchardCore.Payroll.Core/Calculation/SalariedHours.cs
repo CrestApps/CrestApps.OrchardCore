@@ -122,14 +122,35 @@ internal static class SalariedHours
 
     /// <summary>
     /// Gets whether the salary of the pay covers hours that have no rate of their own: leave taken and regular hours are
-    /// part of it, overtime and leave paid out instead of taken aren't.
+    /// part of it; overtime, premiums, holiday or weekend hours and leave paid out instead of taken aren't.
     /// </summary>
     /// <param name="context">The calculation, with its salary.</param>
     /// <param name="input">The hours.</param>
     /// <param name="code">Their pay code.</param>
     /// <returns>Whether it does.</returns>
     public static bool ArePaidBySalary(PayCalculationContext context, PayInput input, PayCode code)
-        => code.Class == PayCodeClass.Earning && !IsOvertime(code) && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind && IsSalaried(context);
+        => IsPartOfSalary(input, code) && IsSalaried(context);
+
+    /// <summary>
+    /// Gets whether an amount on a pay without a salary says what hours with no rate of their own are for: regular hours
+    /// or leave entered with a salary, a bonus or a commission, for the taxes that go by the hour. Overtime and premiums
+    /// are pay of their own, and an expense paid back or tips pay for no hours.
+    /// </summary>
+    /// <param name="context">The calculation.</param>
+    /// <param name="input">The hours.</param>
+    /// <param name="code">Their pay code.</param>
+    /// <returns>Whether it does.</returns>
+    public static bool ArePaidByAmount(PayCalculationContext context, PayInput input, PayCode code)
+        => IsPartOfSalary(input, code)
+            && (context.GrossUp is not null || context.Inputs.Any(other => other.Amount is > 0 && context.Code(other.PayCodeId) is
+            {
+                Class: PayCodeClass.Earning,
+                Kind: PayCodeKinds.Salary or PayCodeKinds.Regular or PayCodeKinds.PaidTimeOff or PayCodeKinds.Bonus or PayCodeKinds.Commission,
+            }));
+
+    private static bool IsPartOfSalary(PayInput input, PayCode code)
+        => code is { Class: PayCodeClass.Earning, Kind: PayCodeKinds.Regular or PayCodeKinds.PaidTimeOff, Multiplier: <= 1 }
+            && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind;
 
     // Whether the pay has the salary of its period. An amount with a salary code on a run that pays no salaries, entered or
     // grossed up, such as a missed part of one, is for no more hours.

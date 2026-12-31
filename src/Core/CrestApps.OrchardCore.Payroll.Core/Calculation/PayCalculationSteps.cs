@@ -280,8 +280,7 @@ public sealed class EarningsPayCalculationStep : IPayCalculationStep
                 }
                 else if (!context.IncludeSalary && context.Pay.PayBasis == StaffPayBasis.Salary && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind)
                 {
-                    // Hours entered with an amount say what it is for.
-                    if (context.GrossUp is null && !context.Inputs.Any(other => other.Amount is > 0))
+                    if (!SalariedHours.ArePaidByAmount(context, input, code))
                     {
                         context.Warnings.Add(S["{0} hours of {1} add no pay: this run pays no salaries. Enter an amount to pay for them.", input.Hours, code.Code]);
                     }

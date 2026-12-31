@@ -399,9 +399,19 @@ public sealed class UnitedStatesFormsTests
                     form["Checks"] = new JsonArray();
                 }
 
-                if (upgrade.Configure is not null)
+                if (upgrade.Form == UnitedStatesTaxForms.Form941)
                 {
                     form["Properties"]!["PayrollTaxFormSettings"]!["Workers"] = "Employees";
+                }
+
+                // Form 940 had line 5 first.
+                if (upgrade.Form == UnitedStatesTaxForms.Form940)
+                {
+                    var fields = form["Fields"]!.AsArray();
+                    var five = fields.Single(field => field!["Number"]!.GetValue<string>() == "5");
+
+                    fields.Remove(five);
+                    fields.Insert(0, five);
                 }
 
                 form["Description"] = upgrade.Description ?? form["Description"]!.GetValue<string>();
