@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -119,12 +120,33 @@ public sealed class AssistantCheckoutTests
         await _fixture.InTenantAsync(async services =>
         {
             var session = services.GetRequiredService<ISession>();
-            var checkoutId = services.GetRequiredService<AgentSiteUrls>().ReadHandoffToken(Uri.UnescapeDataString(link[(link.LastIndexOf('/') + 1)..]));
+            var checkoutId = ReadCheckoutId(services, link);
             var checkouts = await session.Query<AgentCheckout, AgentCheckoutIndex>(index => index.ItemId == checkoutId, collection: AgenticCommerceStorage.CollectionName).ListAsync(TestContext.Current.CancellationToken);
             var checkout = Assert.Single(checkouts);
 
             Assert.Equal(1, await session.Query<CheckoutSession, CheckoutSessionIndex>(index => index.SessionId == checkout.CheckoutSessionId).CountAsync(TestContext.Current.CancellationToken));
             Assert.Equal(1, await session.Query<Order, OrderIndex>(index => index.ItemId == checkout.OrderId, collection: OrderConstants.CollectionName).CountAsync(TestContext.Current.CancellationToken));
+        });
+    }
+
+    /// <summary>
+    /// A checkout keeps the address and browser of the guest who starts it. Those of a text provider, an MCP client or a
+    /// staff member who only runs the assistant aren't the shopper's; the shopper's own page's are.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false, null, null)]
+    [InlineData(false, true, null, null)]
+    [InlineData(true, false, "203.0.113.9", "Request/1.0")]
+    public async Task TheCheckout_KeepsTheAddressAndBrowserOfTheShopperOnly(bool fromTheShoppersPage, bool responseStarted, string address, string browser)
+    {
+        var (link, _, _) = await AskTheAssistantAsync(new Request { FromTheShoppersPage = fromTheShoppersPage, ResponseStarted = responseStarted });
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var checkout = await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(ReadCheckoutId(services, link), TestContext.Current.CancellationToken);
+            var session = await services.GetRequiredService<ICheckoutSessionStore>().GetAsync(checkout.CheckoutSessionId, TestContext.Current.CancellationToken);
+
+            Assert.Equal((address, browser), (session.IPAddress, session.AgentInfo));
         });
     }
 
@@ -169,6 +191,8 @@ public sealed class AssistantCheckoutTests
 
             httpContext.Request.Scheme = _fixture.BaseAddress.Scheme;
             httpContext.Request.Host = new HostString(_fixture.BaseAddress.Authority);
+            httpContext.Request.Headers.UserAgent = "Request/1.0";
+            httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.9");
 
             if (asked.WithAKey)
             {
@@ -203,6 +227,9 @@ public sealed class AssistantCheckoutTests
                 checkout["total"].GetValue<decimal>());
         });
     }
+
+    private static string ReadCheckoutId(IServiceProvider services, string link)
+        => services.GetRequiredService<AgentSiteUrls>().ReadHandoffToken(Uri.UnescapeDataString(link[(link.LastIndexOf('/') + 1)..]));
 
     private Task<HttpClient> CreateBrowserAsync()
         => _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);

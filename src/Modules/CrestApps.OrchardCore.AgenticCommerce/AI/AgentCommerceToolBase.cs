@@ -61,8 +61,9 @@ public abstract class AgentCommerceToolBase : AIFunction
     /// </summary>
     /// <remarks>
     /// The request's user changes for everything that reads it meanwhile. That is safe because a key or an application
-    /// makes each call on a request of its own. A chat hub, whose connection several calls share, signs in with the site's
-    /// cookie only: its user is the shopper, so nothing changes there.
+    /// makes each call on a request of its own, and a staff member's request that runs a customer's turn runs nothing
+    /// else. A chat hub, whose connection several calls share, signs in with the site's cookie only and runs no customer's
+    /// turn for staff: its user is the shopper, so nothing changes there.
     /// </remarks>
     /// <typeparam name="T">The result type.</typeparam>
     /// <param name="services">The services of the tool call.</param>
