@@ -344,7 +344,11 @@ public sealed class AgentHandoffClaimTests
         // Arrange: while this load waits for the lock, the other one gets the checkout.
         var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
         var first = CreateTokens(new DefaultHttpContext());
-        var controller = CreateFramedController(session, whileWaiting: () => session.GuestTokenHash = first.Issue(CheckoutSessionStore.GuestTokenScope, "session-1"), out var token);
+        var controller = CreateFramedController(session, whileWaiting: checkout =>
+        {
+            checkout.FramedCheckoutSessionId = "session-1";
+            session.GuestTokenHash = first.Issue(CheckoutSessionStore.GuestTokenScope, "session-1");
+        }, out var token);
 
         // Act
         await controller.Continue(token);
@@ -355,21 +359,41 @@ public sealed class AgentHandoffClaimTests
     }
 
     /// <summary>
-    /// A load that starts after the checkout was given takes nothing.
+    /// A load that starts after the checkout was given takes nothing, and doesn't wait for the agent's call to end.
     /// </summary>
     [Fact]
     public async Task Continue_InAFrameLoadedAfterTheCheckoutWasGiven_TakesNothing()
     {
         // Arrange
         var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, GuestTokenHash = "of-the-browser-that-has-it" };
-        var controller = CreateFramedController(session, whileWaiting: () => { }, out var token);
+        var locks = new Mock<IDistributedLock>();
+        var controller = CreateFramedController(session, whileWaiting: checkout => checkout.FramedCheckoutSessionId = "session-1", out var token, locks: locks);
+
+        // Act
+        var result = await controller.Continue(token);
+
+        // Assert
+        locks.Verify(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()), Times.Never());
+        Assert.Equal("Elsewhere", Assert.IsType<ViewResult>(result).ViewName);
+        Assert.Equal("of-the-browser-that-has-it", session.GuestTokenHash);
+    }
+
+    /// <summary>
+    /// A guest who presses Continue while a frame waits keeps the checkout.
+    /// </summary>
+    [Fact]
+    public async Task Continue_InAFrameThatWaited_LeavesWhatAGuestTookWithContinue()
+    {
+        // Arrange
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+        var controller = CreateFramedController(session, whileWaiting: _ => session.GuestTokenHash = "of-the-guest-who-continued", out var token);
 
         // Act
         var result = await controller.Continue(token);
 
         // Assert
         Assert.Equal("Elsewhere", Assert.IsType<ViewResult>(result).ViewName);
-        Assert.Equal("of-the-browser-that-has-it", session.GuestTokenHash);
+        Assert.Equal("of-the-guest-who-continued", session.GuestTokenHash);
     }
 
     /// <summary>
@@ -386,7 +410,11 @@ public sealed class AgentHandoffClaimTests
     {
         // Arrange
         var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
-        var controller = CreateFramedController(session, whileWaiting: () => (session.OwnerId, session.GuestTokenHash, session.Status) = (ownerId, tokenHash, status), out var token);
+        var controller = CreateFramedController(session, whileWaiting: checkout =>
+        {
+            checkout.FramedCheckoutSessionId = "session-1";
+            (session.OwnerId, session.GuestTokenHash, session.Status) = (ownerId, tokenHash, status);
+        }, out var token);
 
         if (isSignedIn)
         {
@@ -401,8 +429,8 @@ public sealed class AgentHandoffClaimTests
     }
 
     /// <summary>
-    /// The load that waited has the token that counts, so its answer has to reach the browser last: a frame keeps the lock
-    /// until its answer is sent. Continue lets it go at once.
+    /// The load that waited has the token that counts, so its answer has to be sent last: a frame keeps the lock until its
+    /// answer is sent. Continue lets it go at once.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -415,7 +443,7 @@ public sealed class AgentHandoffClaimTests
         var isReleased = false;
         var locker = new Mock<ILocker>();
         locker.Setup(value => value.DisposeAsync()).Callback(() => isReleased = true).Returns(ValueTask.CompletedTask);
-        var controller = CreateFramedController(session, whileWaiting: () => { }, out var token, locker.Object);
+        var controller = CreateFramedController(session, whileWaiting: _ => { }, out var token, locker.Object);
 
         controller.HttpContext.Features.Set<IHttpResponseFeature>(response);
 
@@ -433,19 +461,19 @@ public sealed class AgentHandoffClaimTests
     }
 
     // A guest's load of a platform's frame, during which something else happens to the store checkout before it has the lock.
-    private AgentHandoffController CreateFramedController(CheckoutSession session, Action whileWaiting, out string token, ILocker locker = null)
+    private AgentHandoffController CreateFramedController(CheckoutSession session, Action<AgentCheckout> whileWaiting, out string token, ILocker locker = null, Mock<IDistributedLock> locks = null)
     {
         var version = UcpConstants.Versions[0];
+        var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = session.SessionId, PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version };
         var checkouts = new Mock<IAgentCheckoutStore>();
-        checkouts.Setup(store => store.FindByIdAsync("agent-checkout-1", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = session.SessionId, PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version });
+        checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
 
         var sessions = new Mock<ICheckoutSessionStore>();
         sessions.Setup(store => store.GetAsync(session.SessionId, It.IsAny<CancellationToken>())).ReturnsAsync(session);
 
-        var locks = new Mock<IDistributedLock>();
+        locks ??= new Mock<IDistributedLock>();
         locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
-            .Callback(whileWaiting)
+            .Callback(() => whileWaiting(checkout))
             .ReturnsAsync((locker ?? Mock.Of<ILocker>(), true));
 
         token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, "agent-checkout-1", TimeSpan.FromDays(2));

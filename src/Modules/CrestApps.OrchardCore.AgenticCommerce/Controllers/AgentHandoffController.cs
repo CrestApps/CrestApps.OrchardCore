@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
@@ -189,9 +190,14 @@ public sealed class AgentHandoffController : Controller
         => (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
             session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
 
-    // Whether a guest has the checkout and isn't paying yet.
-    private static bool IsAGuests(CheckoutSession session)
-        => session.Status == CheckoutSessionStatus.Pending && string.IsNullOrEmpty(session.OwnerId) && !string.IsNullOrEmpty(session.GuestTokenHash);
+    // Whether a load of the frame gave the checkout to a guest, who isn't paying yet. A platform's page can load its frame
+    // twice in a row: both loads of a guest find the checkout free, and the one that waited gets it, as its answer is sent
+    // last. What a guest took with Continue stays theirs.
+    private static bool IsAGuestsFrame(AgentCheckout checkout, CheckoutSession session)
+        => checkout.FramedCheckoutSessionId == session.SessionId &&
+            session.Status == CheckoutSessionStatus.Pending &&
+            string.IsNullOrEmpty(session.OwnerId) &&
+            !string.IsNullOrEmpty(session.GuestTokenHash);
 
     private async Task<CheckoutSession> FindSessionAsync(string checkoutId)
         => await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { CheckoutSessionId.Length: > 0 } checkout
@@ -203,11 +209,20 @@ public sealed class AgentHandoffController : Controller
     // same lock, so it is read, given and saved inside it, as a whole.
     private async Task ClaimAsync(string checkoutId, bool toAccount)
     {
-        // A platform's page can load its frame twice in a row. Both loads of a guest find the checkout free, and the one
-        // that waits for the other gets it, since its answer, with the token, is the last the browser keeps.
-        var free = !toAccount && User.Identity?.IsAuthenticated != true && await FindSessionAsync(checkoutId) is { } seen && IsClaimable(seen)
-            ? seen.SessionId
-            : null;
+        string free = null;
+
+        if (!toAccount)
+        {
+            // A frame of a checkout that was given before takes nothing, so it waits for nobody and holds nothing up.
+            if (await FindSessionAsync(checkoutId) is not { } seen || !IsClaimable(seen))
+            {
+                return;
+            }
+
+            free = seen.SessionId;
+        }
+
+        var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         var (locker, locked) = await _locks.TryAcquireLockAsync(AgentCheckoutService.GetLockKey(checkoutId), _lockTimeout, _lockExpiration);
 
         if (!locked)
@@ -215,8 +230,8 @@ public sealed class AgentHandoffController : Controller
             return;
         }
 
-        // A frame keeps the lock until its answer is sent. The answer of a load that waited, with the token that counts, then
-        // always reaches the browser after the other one's.
+        // A frame keeps the lock until its answer is sent, so the server sends the answer of a load that waited, with the token
+        // that counts, after the other one's. A slow connection can still turn them around.
         if (!toAccount)
         {
             Response.RegisterForDisposeAsync(locker);
@@ -230,12 +245,10 @@ public sealed class AgentHandoffController : Controller
 
             if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { CheckoutSessionId.Length: > 0 } checkout ||
                 await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session ||
-                !(IsClaimable(session) || (session.SessionId == free && IsAGuests(session))))
+                !(IsClaimable(session) || (userId is null && session.SessionId == free && IsAGuestsFrame(checkout, session))))
             {
                 return;
             }
-
-            var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
 
             session.OwnerId = userId;
             session.GuestTokenHash = userId is null
@@ -245,6 +258,13 @@ public sealed class AgentHandoffController : Controller
             try
             {
                 await _sessions.SaveAsync(session, HttpContext.RequestAborted);
+
+                if (!toAccount && userId is null)
+                {
+                    checkout.FramedCheckoutSessionId = session.SessionId;
+
+                    await _checkouts.UpdateAsync(checkout, HttpContext.RequestAborted);
+                }
 
                 // A shopper who is signed in buys with their account, as in the store's own checkout. An order that has a
                 // user keeps them, and one that is paid, or being paid, is left to the store's own check of the buyer's

@@ -283,7 +283,8 @@ public sealed class EmbeddedCheckoutService
                 AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
                 UserId = checkout.UserId,
 
-                // The page in the platform's frame asks, so a store checkout this starts stays with the browser that shows it.
+                // The page in the platform's frame asks, so a store checkout this starts in place of a signed-in buyer's is
+                // theirs again. A guest's frame gets a token for it, but not in a cookie a browser keeps in another site's page.
                 IsBuyersBrowser = true,
 
                 // The embedded checkout's state request does nothing else with its unit of work, so a store checkout this

@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
 using OrchardCore.Entities;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
@@ -146,6 +147,68 @@ public sealed partial class EmbeddedCheckoutBuyerTests
                 Assert.Equal(HttpStatusCode.OK, step.StatusCode);
             }
         }
+    }
+
+    /// <summary>
+    /// The same for a guest. The second load may be told that the checkout is open elsewhere when the first one has it
+    /// already; it opens in their browser either way.
+    /// </summary>
+    [Fact]
+    public async Task AGuest_CanOpenTheFrameTwiceAtOnce()
+    {
+        for (var round = 0; round < 6; round++)
+        {
+            var link = await CreateCheckoutAsync();
+
+            using var guest = await _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);
+
+            var pages = await Task.WhenAll(
+                guest.GetStringAsync(link, TestContext.Current.CancellationToken),
+                guest.GetStringAsync(link, TestContext.Current.CancellationToken));
+            var shown = pages.Select(page => ConfigPattern().Match(page)).First(match => match.Success);
+
+            using var step = await guest.GetAsync(JsonNode.Parse(shown.Groups[1].Value)["checkoutUrl"].GetValue<string>(), TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, step.StatusCode);
+        }
+    }
+
+    /// <summary>
+    /// A buyer can load the frame again while the agent's call holds the checkout: it is theirs, so it opens at once, and
+    /// the load holds nothing afterwards.
+    /// </summary>
+    [Fact]
+    public async Task AFrameOfACheckoutThatWasGiven_OpensWhileTheAgentHoldsIt()
+    {
+        // Arrange
+        var link = await CreateCheckoutAsync();
+
+        using var guest = await _fixture.CreateBrowserClientAsync(TestContext.Current.CancellationToken);
+        await guest.GetStringAsync(link, TestContext.Current.CancellationToken);
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var locks = services.GetRequiredService<IDistributedLock>();
+            var key = AgentCheckoutService.GetLockKey(ReadCheckoutId(services, link));
+            var (locker, locked) = await locks.TryAcquireLockAsync(key, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(1));
+
+            Assert.True(locked);
+
+            await using (locker)
+            {
+                // Act: a load that waited would take 10 seconds.
+                var page = await guest.GetStringAsync(link, TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
+
+                // Assert
+                Assert.Matches(ConfigPattern(), page);
+            }
+
+            var (free, isFree) = await locks.TryAcquireLockAsync(key, TimeSpan.Zero, TimeSpan.FromMinutes(1));
+
+            Assert.True(isFree);
+
+            await free.DisposeAsync();
+        });
     }
 
     [GeneratedRegex("id=\"agent-embedded-checkout-config\">(.*?)</script>", RegexOptions.Singleline)]
