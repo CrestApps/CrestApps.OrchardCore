@@ -18,6 +18,7 @@ Enable a feature under **Configuration > Features**, or with the `Feature` step 
 Enabling a feature of this module enables the features it depends on:
 
 - [`CrestApps.OrchardCore.PhoneNumbers`](../CrestApps.OrchardCore.PhoneNumbers/README.md)
+- [`CrestApps.OrchardCore.Resources`](../CrestApps.OrchardCore.Resources/README.md), with the Local Do Not Call Registry
 
 ## Extension points
 
