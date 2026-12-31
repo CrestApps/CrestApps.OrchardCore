@@ -1,6 +1,8 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Checkout.Handlers;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
@@ -44,6 +46,16 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     public RefusableLock Locks { get; } = new();
 
     /// <summary>
+    /// Gets what happens while a checkout is canceled.
+    /// </summary>
+    public CanceledCheckoutHook CanceledCheckouts { get; } = new();
+
+    /// <summary>
+    /// Gets what can keep an order from being canceled.
+    /// </summary>
+    public CanceledOrderHook CanceledOrders { get; } = new();
+
+    /// <summary>
     /// Gets the password of the tenant's administrator.
     /// </summary>
     public const string Password = TestSiteLogin.Password;
@@ -54,7 +66,11 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         {
             ApplicationAssembly = typeof(CommerceApiFixture).Assembly,
             Name = "commerce",
-            ConfigureOrchard = builder => builder.ConfigureServices(services => services.AddSingleton<IDistributedLock>(Locks), order: int.MaxValue),
+            ConfigureOrchard = builder => builder
+                .ConfigureServices(services => services.AddSingleton<ICheckoutHandler>(CanceledCheckouts), order: int.MinValue)
+                .ConfigureServices(services => services
+                    .AddSingleton<IDistributedLock>(Locks)
+                    .AddSingleton<IOrderEventHandler>(CanceledOrders), order: int.MaxValue),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);

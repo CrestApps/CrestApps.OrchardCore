@@ -402,9 +402,11 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         // Act
         var answer = await AskStatusAsync("declined", "buyer-1");
 
-        // Assert: the payment failed, once, and that is what the buyer is told.
+        // Assert: the payment failed, once, and the buyer is told that and why.
         Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
-        Assert.Contains("\"status\":\"Failed\"", JsonSerializer.Serialize(((IValueHttpResult)answer).Value), StringComparison.Ordinal);
+
+        var told = JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value);
+        Assert.Equal(("Failed", "The payment was declined."), (told["status"].GetValue<string>(), told["errorMessage"]?.GetValue<string>()));
         Assert.Equal((CheckoutSessionStatus.Failed, PaymentAttemptState.Failed), (await GetStatusAsync("declined"), await GetPaymentAsync("declined")));
         Assert.Equal(["declined"], _log.Failed);
         Assert.Empty(await GetReceiptsAsync());

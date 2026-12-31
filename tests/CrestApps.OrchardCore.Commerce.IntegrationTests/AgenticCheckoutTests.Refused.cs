@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell.Scope;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -24,31 +25,16 @@ public sealed partial class AgenticCheckoutTests
         using var agent = await CreatePlatformAsync();
         var sku = await FindItemIdAsync();
         var held = await CountHeldUnitsAsync(sku);
-        ApiResponse busy;
+        var orders = await ListAgentOrdersAsync();
 
         // Act 1: no lock can be taken while the agent opens a checkout.
-        _fixture.Locks.Refuses = key =>
-            key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal) ||
-            key.StartsWith(CheckoutConstants.SessionLockPrefix, StringComparison.Ordinal);
-
-        try
-        {
-            busy = await agent.SendAsync("checkout_sessions", new
-            {
-                line_items = new[] { new { id = sku, quantity = 1 } },
-                currency = "usd",
-            });
-        }
-        finally
-        {
-            _fixture.Locks.Refuses = null;
-        }
+        var busy = await OpenRefusedCheckoutAsync(agent, sku, isItsOwnLockBusy: true);
 
         // Assert 1: refused, and what was started for it is let go.
         Assert.Equal(409, busy.Status);
         Assert.Equal(held, await CountHeldUnitsAsync(sku));
 
-        var refused = await FindNewestAgentOrderAsync();
+        var refused = await FindRefusedOrderAsync(orders);
         Assert.Equal((OrderStatus.Canceled, OrderCancelReason.CheckoutCanceled), (refused.Status, refused.CancelReason));
 
         // Act 2: the agent asks again.
@@ -63,6 +49,86 @@ public sealed partial class AgenticCheckoutTests
         await AssertPaidOnceAsync(id);
     }
 
+    /// <summary>
+    /// The store checkout's lock is free, but the same stock changes at the moment it is let go, so what the engine did is
+    /// rolled back and its scope saves nothing any more.
+    /// </summary>
+    [Fact]
+    public async Task ANewCheckoutRefusedAsBusy_LetsGoOfItsStock_WhenTheStockChangesAtThatMoment()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        var held = await CountHeldUnitsAsync(sku);
+        var orders = await ListAgentOrdersAsync();
+
+        _fixture.CanceledCheckouts.Once = async () =>
+        {
+            // The scope that cancels has read the item, and someone else saves it first.
+            await ShellScope.Services.GetRequiredService<IStockItemStore>().FindBySkuAsync(sku, cancellationToken: TestContext.Current.CancellationToken);
+            await ShellScope.UsingChildScopeAsync(async scope =>
+            {
+                var items = scope.ServiceProvider.GetRequiredService<IStockItemStore>();
+                var item = await items.FindBySkuAsync(sku, cancellationToken: TestContext.Current.CancellationToken);
+                item.OnHand++;
+                await items.UpdateAsync(item, TestContext.Current.CancellationToken);
+            });
+        };
+
+        // Act
+        var busy = await OpenRefusedCheckoutAsync(agent, sku, isItsOwnLockBusy: false);
+
+        // Assert
+        Assert.Null(_fixture.CanceledCheckouts.Once);
+        Assert.Equal(409, busy.Status);
+        Assert.Equal(held, await CountHeldUnitsAsync(sku));
+        Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
+    }
+
+    [Fact]
+    public async Task ANewCheckoutRefusedAsBusy_IsStillAnsweredAsBusy_WhenItsOrderCannotBeCanceled()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        ApiResponse busy;
+        _fixture.CanceledOrders.Fails = true;
+
+        // Act
+        try
+        {
+            busy = await OpenRefusedCheckoutAsync(agent, sku, isItsOwnLockBusy: true);
+        }
+        finally
+        {
+            _fixture.CanceledOrders.Fails = false;
+        }
+
+        // Assert: the agent is told to try again, not that the store broke.
+        Assert.Equal("409 conflict", $"{busy.Status} {busy.Json["code"]}");
+    }
+
+    // Opens a checkout while the lock of the platform's allowance can't be taken, and perhaps no store checkout's either.
+    private async Task<ApiResponse> OpenRefusedCheckoutAsync(AgentClient agent, string sku, bool isItsOwnLockBusy)
+    {
+        _fixture.Locks.Refuses = key =>
+            key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal) ||
+            (isItsOwnLockBusy && key.StartsWith(CheckoutConstants.SessionLockPrefix, StringComparison.Ordinal));
+
+        try
+        {
+            return await agent.SendAsync("checkout_sessions", new
+            {
+                line_items = new[] { new { id = sku, quantity = 1 } },
+                currency = "usd",
+            });
+        }
+        finally
+        {
+            _fixture.Locks.Refuses = null;
+        }
+    }
+
     // The units of an item that unpaid orders hold.
     private Task<int> CountHeldUnitsAsync(string sku)
         => _fixture.InTenantAsync(async services =>
@@ -74,11 +140,17 @@ public sealed partial class AgenticCheckoutTests
             return item.Reserved;
         });
 
-    private Task<Order> FindNewestAgentOrderAsync()
+    private Task<Order[]> ListAgentOrdersAsync()
         => _fixture.InTenantAsync(async services =>
         {
-            var (_, orders) = await services.GetRequiredService<IOrderStore>().PageAsync(new OrderQuery(), 0, 50, TestContext.Current.CancellationToken);
+            var (count, orders) = await services.GetRequiredService<IOrderStore>().PageAsync(new OrderQuery(), 0, 500, TestContext.Current.CancellationToken);
 
-            return orders.Where(order => order.Channel == AgenticCommerceStorage.OrderChannel).MaxBy(order => order.CreatedUtc);
+            Assert.InRange(count, 0, 500);
+
+            return orders.Where(order => order.Channel == AgenticCommerceStorage.OrderChannel).ToArray();
         });
+
+    // The one order a refused checkout had made.
+    private async Task<Order> FindRefusedOrderAsync(Order[] before)
+        => Assert.Single(await ListAgentOrdersAsync(), order => !before.Any(earlier => earlier.ItemId == order.ItemId));
 }

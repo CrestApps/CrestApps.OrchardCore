@@ -1,7 +1,11 @@
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Orders.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell.Scope;
 using YesSql;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
@@ -46,32 +50,33 @@ public sealed partial class AgentCheckoutService
     }
 
     // A new checkout that is refused lets go of what was started for it. The engine doesn't cancel a checkout whose lock it
-    // can't take, because somebody may be paying it. Nobody can be paying this one, or ever will: its id never left this
-    // request. So its order is canceled here then, which lets go of the stock. The store checkout itself expires like any
-    // other.
+    // can't take, because somebody may be paying it, and what it did is rolled back when the same stock changes at that
+    // moment. Nobody can be paying this one, or ever will: its id never left this request. So its order is canceled here
+    // when it is still open, which lets go of the stock. A store checkout that is left expires like any other.
     private async Task LetGoOfRefusedAsync(AgentCheckout checkout, CancellationToken cancellationToken)
     {
         var orderId = checkout.OrderId;
 
         await ReleaseAsync(checkout, await GetSessionAsync(checkout, cancellationToken), cancellationToken);
 
-        // An order the engine canceled with its checkout is left as it is.
-        if (string.IsNullOrEmpty(orderId) ||
-            await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { } order ||
-            !await _orders.CancelAsync(order, OrderCancelReason.CheckoutCanceled, cancellationToken))
+        if (string.IsNullOrEmpty(orderId))
         {
             return;
         }
 
         try
         {
+            // What this request changed is saved first, so that saving it later doesn't undo the cancellation. That is made in
+            // a scope of its own, because this one saves nothing any more when the engine's work was rolled back.
             await _session.SaveChangesAsync(cancellationToken);
+            await CheckoutScopes.RunAsync(ShellScope.Services, async services =>
+                await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, cancellationToken) is { } order &&
+                await services.GetRequiredService<IOrderService>().CancelAsync(order, OrderCancelReason.CheckoutCanceled, cancellationToken));
         }
-        catch (ConcurrencyException exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            await _session.CancelAsync();
-
-            _logger.LogWarning(exception, "What order '{OrderNumber}' of a refused agent checkout held couldn't be let go right away; it is when its hold expires.", order.OrderNumber);
+            // The agent is told that it was refused all the same.
+            _logger.LogError(exception, "Order '{OrderId}' of a refused agent checkout couldn't be canceled. What it holds is let go when the hold expires.", orderId);
         }
     }
 

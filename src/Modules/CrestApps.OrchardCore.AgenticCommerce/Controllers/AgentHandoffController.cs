@@ -159,5 +159,5 @@ public sealed class AgentHandoffController : Controller
     // status polls have, counted per checkout, and past it the page shows the checkout as it stands.
     private async Task<bool> TryCompleteAsync(string sessionId)
         => (await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentStatus, "agent-handoff:" + sessionId, HttpContext.RequestAborted)).Allowed &&
-            (await _engine.TryCompleteForAnswerAsync(HttpContext.RequestServices, sessionId, HttpContext.RequestAborted)).IsCompleted;
+            (await _engine.TryCompleteAsync(sessionId, HttpContext.RequestAborted)).IsCompleted;
 }

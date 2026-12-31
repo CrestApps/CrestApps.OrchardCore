@@ -1,9 +1,11 @@
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Models;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
@@ -148,10 +150,17 @@ public sealed partial class DefaultCheckoutEngine
                 Status = session.Status == CheckoutSessionStatus.Canceled
                     ? CheckoutCompletionStatus.Canceled
                     : CheckoutCompletionStatus.Failed,
+                ErrorMessage = session.TryGet<CheckoutFailure>(out var failure) ? failure.Reason : null,
             };
         }
 
         return null;
+    }
+
+    // Kept on the checkout, so whoever asks how it went after it failed is told why as well.
+    private static void KeepFailureReason(CheckoutSession session, string reason)
+    {
+        session.Put(new CheckoutFailure { Reason = reason });
     }
 
     // Not every obligation is settled yet.

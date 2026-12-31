@@ -35,7 +35,6 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// </remarks>
 public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 {
-
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -1347,6 +1346,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
     {
         session.Status = CheckoutSessionStatus.Failed;
         session.ModifiedUtc = _clock.UtcNow;
+        KeepFailureReason(session, errorMessage);
 
         await _sessionStore.SaveAsync(session, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
