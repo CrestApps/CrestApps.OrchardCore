@@ -271,10 +271,6 @@ internal sealed class TenantProvisioningRecorder
 
             job.FeatureProfile = result.FeatureProfile;
 
-            // What billing left the site in when it suspended it during an earlier try, which was not saved. It tells billing's
-            // disable from a person's, and billing switches a site on again only while the job names that version.
-            job.SuspendedTenantVersionId = tried.SuspendedTenantVersionId ?? job.SuspendedTenantVersionId;
-
             if (failure is null)
             {
                 Complete(job, _clock.UtcNow);
@@ -299,8 +295,6 @@ internal sealed class TenantProvisioningRecorder
             if (failure is null)
             {
                 var asked = await followUp.GrantEntitlementAsync(job, CancellationToken.None);
-
-                tried.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
 
                 if (asked is not null && !await followUp.IsSiteStoredAsync(job, asked.Value, byBilling: true))
                 {
@@ -446,8 +440,6 @@ internal sealed class TenantProvisioningRecorder
 
         // The site exists, also when its setup reported an error.
         public bool IsCreated { get; set; }
-
-        public string SuspendedTenantVersionId { get; set; }
     }
 }
 

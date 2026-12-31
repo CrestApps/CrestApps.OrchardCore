@@ -37,6 +37,31 @@ public static class DeferredWork
     }
 
     /// <summary>
+    /// Queues work that has to run also when what the current shell scope changed is undone, such as a notice about a failure
+    /// or about something stored in a session of its own, or removing a file whose record was not saved, and measures it.
+    /// </summary>
+    /// <param name="name">The name of the work, in snake_case from a bounded set.</param>
+    /// <param name="work">The work, which receives the scope it runs in.</param>
+    public static void AddEvenWhenUndone(string name, Func<ShellScope, Task> work)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentNullException.ThrowIfNull(work);
+
+        var traceParent = TraceContextPropagation.Capture();
+
+        ShellScope.AddDeferredTask(new WorkEvenWhenUndone(scope => RunAsync(name, traceParent, scope, work)).RunAsync);
+    }
+
+    /// <summary>
+    /// Determines whether a deferred task was queued with <see cref="AddEvenWhenUndone"/>. Whoever drops the deferred tasks of
+    /// a scope whose changes are undone keeps these.
+    /// </summary>
+    /// <param name="deferredTask">The deferred task.</param>
+    /// <returns><see langword="true"/> when it has to run.</returns>
+    public static bool RunsEvenWhenUndone(Func<ShellScope, Task> deferredTask)
+        => deferredTask?.Target is WorkEvenWhenUndone;
+
+    /// <summary>
     /// Runs deferred work and measures it. <see cref="Add(string, Func{ShellScope, Task})"/> calls it; call it directly
     /// for work that is deferred by other means, such as a <c>ShellScope.UsingChildScopeAsync</c> call queued elsewhere.
     /// </summary>
@@ -74,5 +99,12 @@ public static class DeferredWork
 
             throw;
         }
+    }
+
+    // The mark of the work: a deferred task is a delegate, and this is the object it belongs to.
+    private sealed class WorkEvenWhenUndone(Func<ShellScope, Task> work)
+    {
+        public Task RunAsync(ShellScope scope)
+            => work(scope);
     }
 }

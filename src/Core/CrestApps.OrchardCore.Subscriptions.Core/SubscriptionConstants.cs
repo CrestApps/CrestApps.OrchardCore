@@ -131,7 +131,9 @@ public static class SubscriptionConstants
 
     /// <summary>
     /// The shell setting the Sites feature sets on a sold tenant it disabled because its subscription stopped being
-    /// current, so a payment brings back only a site billing took down, never one an operator disabled.
+    /// current, so a payment brings back only a site billing took down, never one an operator disabled. It holds the
+    /// version the tenant's settings got with that change. Orchard Core gives them a new version on every change, so the
+    /// mark counts only while the two are equal.
     /// </summary>
     public const string SuspendedBySubscriptionSetting = "SuspendedBySubscription";
 

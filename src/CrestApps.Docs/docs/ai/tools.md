@@ -1387,13 +1387,14 @@ The learner tools need **Access learning** and read only the signed-in person's 
 
 **Available when:** `CrestApps.OrchardCore.Surveys.AI` on
 
-`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**.
+`list_surveys` lists every survey and needs **View responses of all surveys**. `get_survey_results` needs that permission too, or **View responses of own surveys** for a survey of your own. `create_survey_draft` needs **Manage own surveys**, and so does `add_survey_pages`, for a survey of your own (**Manage all surveys** for any survey).
 
 | Function | Description |
 | --- | --- |
 | `list_surveys` | Lists the site's surveys, polls and quizzes, with their status, published version and number of responses. |
 | `get_survey_results` | Gets the results of a survey's published version through each question type's analyzer: counts per choice, number statistics and a few written answers. Anonymous surveys with fewer responses than their minimum group size show no results. |
 | `create_survey_draft` | Drafts a new survey from instructions or a document, checks it against the survey definition JSON schema and saves it as a draft for the person to review. It never publishes. |
+| `add_survey_pages` | Drafts the next pages of a survey, with their endings, variables, quotas and scoring, and adds them after the last page of its draft, so a large survey is written a few pages at a time. It says what it left out because the survey has its own, and what is left to fix. It never publishes. |
 
 ### Scheduling tools
 

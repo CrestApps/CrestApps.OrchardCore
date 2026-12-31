@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Handlers;
 using CrestApps.OrchardCore.Tests.Agent;
@@ -74,6 +75,38 @@ public sealed class ContentResourceAuthorizationTests
         var result = await handler.ReadAsync(Resource(), new Dictionary<string, string> { ["contentType"] = "Page", ["page"] = page }, TestContext.Current.CancellationToken);
 
         Assert.Contains("page", Text(result), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Page?page=0")]
+    [InlineData("Page?page=abc")]
+    [InlineData("Page?page=100000")]
+    [InlineData("Page?page=201")]
+    [InlineData("Page?page=-1")]
+    [InlineData("Page?page=")]
+    [InlineData("Page?page=2&culture=fr")]
+    [InlineData("Page?page=2?page=3")]
+    public async Task ContentByType_RefusesAPageOutOfRangeInTheQuery_WithoutQuerying(string address)
+    {
+        // Arrange
+        const string template = "content-type://r1/{contentType}";
+        var session = new Mock<ISession>(MockBehavior.Strict);
+        var handler = new ContentByTypeResourceTypeHandler(
+            session.Object,
+            Mock.Of<IAuthorizationService>(),
+            new ServiceCollection().BuildServiceProvider(),
+            Options.Create(new DocumentJsonSerializerOptions()),
+            NullLogger<ContentByTypeResourceTypeHandler>.Instance);
+        Assert.True(McpResourceUri.TryMatch(template, "content-type://r1/" + address, out var variables));
+
+        // Act
+        var result = await handler.ReadAsync(
+            new McpResource { ItemId = "r1", Resource = new Resource { Uri = template, Name = "pages" } },
+            variables,
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("The page must be a number from 1 to 200.", Text(result));
     }
 
     private static ContentByIdResourceTypeHandler CreateByIdHandler(ContentItem item, params string[] granted)

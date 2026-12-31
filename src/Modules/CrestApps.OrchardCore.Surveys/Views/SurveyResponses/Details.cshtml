@@ -25,7 +25,7 @@
             <dt class="col-sm-3">@T["Survey"]</dt>
             <dd class="col-sm-9">@Model.Survey.Title @if (Model.ShowsVersion) { <text>(@T["version {0}", response.VersionNumber])</text> }</dd>
             <dt class="col-sm-3">@T["Status"]</dt>
-            <dd class="col-sm-9">@response.Status @(response.IsTest ? T["(test)"].Value : string.Empty)</dd>
+            <dd class="col-sm-9"><partial name="_SurveyResponseStatus" model="response.Status" /> @(response.IsTest ? T["(test)"].Value : string.Empty)</dd>
             <dt class="col-sm-3">@T["Respondent"]</dt>
             <dd class="col-sm-9">@await RespondentNames.GetAsync(response, Model.Survey)</dd>
             <dt class="col-sm-3">@T["Started"]</dt>

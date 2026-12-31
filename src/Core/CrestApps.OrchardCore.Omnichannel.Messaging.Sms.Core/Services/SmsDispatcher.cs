@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using Microsoft.Extensions.Compliance.Redaction;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
@@ -53,7 +54,7 @@ public sealed class SmsDispatcher : ISmsDispatcher
         IContentManager contentManager,
         IContactOptOutResolver optOutResolver,
         IClock clock,
-        IRedactorProvider redactorProvider,
+        [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider,
         IEnumerable<ISmsMediaSender> mediaSenders,
         ILogger<SmsDispatcher> logger)
     {

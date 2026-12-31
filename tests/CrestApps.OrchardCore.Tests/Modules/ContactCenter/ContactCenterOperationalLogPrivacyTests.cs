@@ -1,15 +1,17 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using CrestApps.Core.Support;
-using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Telephony.Hubs;
 using CrestApps.OrchardCore.Telephony.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.Extensions.Compliance.Classification;
 using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.Environment.Shell;
 
@@ -59,6 +61,42 @@ public sealed partial class ContactCenterOperationalLogPrivacyTests
         // Assert
         Assert.DoesNotContain(request.To, description, StringComparison.Ordinal);
         Assert.DoesNotContain(request.From, description, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TelephonyHub_WhenAnotherModuleSetsUpRedactionThatErasesNothing_StillErasesCustomerAddresses(bool otherModuleFirst)
+    {
+        // Arrange: whichever feature starts first, the hub is built from the tenant's services, as a request builds it.
+        var services = new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(new ShellSettings())
+            .AddSingleton<IStringLocalizer<TelephonyHub>, PassThroughStringLocalizer<TelephonyHub>>();
+
+        if (otherModuleFirst)
+        {
+            services.AddRedaction(builder => builder.SetFallbackRedactor<NullRedactor>());
+        }
+
+        services.AddLogRedaction();
+
+        if (!otherModuleFirst)
+        {
+            services.AddRedaction(builder => builder.SetFallbackRedactor<NullRedactor>());
+        }
+
+        using var provider = services.BuildServiceProvider();
+        var hub = ActivatorUtilities.CreateInstance<TelephonyHub>(provider);
+
+        // Act
+        var description = InvokeDescribe(hub, "DescribeDialRequest", new DialRequest { To = SentinelE164, From = SentinelSecondaryE164 });
+        var other = provider.GetRequiredService<IRedactorProvider>().GetRedactor(new DataClassification("Other", "Name")).Redact(SentinelUserId);
+
+        // Assert: the other module's own redaction is as it set it up.
+        Assert.DoesNotContain(SentinelE164, description, StringComparison.Ordinal);
+        Assert.DoesNotContain(SentinelSecondaryE164, description, StringComparison.Ordinal);
+        Assert.Equal(SentinelUserId, other);
     }
 
     [Fact]
@@ -134,16 +172,11 @@ public sealed partial class ContactCenterOperationalLogPrivacyTests
 
     private static TelephonyHub CreateTelephonyHub()
     {
-        var redactorProvider = new ServiceCollection()
-            .AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet))
-            .BuildServiceProvider()
-            .GetRequiredService<IRedactorProvider>();
-
         return new TelephonyHub(
             NullLogger<TelephonyHub>.Instance,
             new PassThroughStringLocalizer<TelephonyHub>(),
             new ShellSettings(),
-            redactorProvider);
+            RedactorProviderFactory.Create());
     }
 
     private static string InvokeDescribe(TelephonyHub hub, string methodName, object argument)

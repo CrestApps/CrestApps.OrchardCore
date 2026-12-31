@@ -22,7 +22,7 @@ Create a survey from a template, then design its questions and set who may respo
 <YouTube video="surveys-create-a-survey" title="Video of creating a survey from a template" start={136} end={179} />
 
 1. Go to **Surveys** → **Surveys** and select **Add survey**.
-2. Enter a **Title**. You can enter a **Technical name** (lowercase letters, digits and dashes), or leave it empty to make one from the title.
+2. Enter a **Title**. Respondents see it too; change what they see with **Title respondents see** in the designer. You can enter a **Technical name** (lowercase letters, digits and dashes), or leave it empty to make one from the title.
 3. Under **Start from**, pick a template. **Blank survey** is always there. The others are the site's [survey templates](./templates.md): out of the box **Customer satisfaction**, **Net promoter score**, **Employee engagement**, **Event feedback**, **Quiz** and **Poll**, plus **Course feedback** when Learning surveys are on. **Manage templates** opens the template list.
 4. Select **Create**. The designer opens.
 

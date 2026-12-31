@@ -50,7 +50,7 @@
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="newProfileModalTitle">@T["New AI profile"]</h5>
+                <h2 class="modal-title h5" id="newProfileModalTitle">@T["New AI profile"]</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
             </div>
             <div class="modal-body">
@@ -78,10 +78,10 @@
                             <div class="col" data-profile-picker-card data-category="@blank" data-search="@blankSearch">
                                 <div class="card h-100">
                                     <div class="card-body">
-                                        <h5 class="card-title d-flex align-items-baseline gap-2">
+                                        <h3 class="card-title h5 d-flex align-items-baseline gap-2">
                                             <i class="fa-regular fa-file fa-fw text-primary" aria-hidden="true"></i>
                                             <span>@blankTitle</span>
-                                        </h5>
+                                        </h3>
                                         <p class="card-text text-body-secondary mb-0">@blankDescription</p>
                                     </div>
                                     <div class="card-footer d-flex align-items-center gap-2">
@@ -99,10 +99,10 @@
                                 <div class="col" data-profile-picker-card data-category="@category" data-search="@search">
                                     <div class="card h-100 @(scenario.IsAvailable ? null : "bg-body-tertiary")">
                                         <div class="card-body">
-                                            <h5 class="card-title d-flex align-items-baseline gap-2">
+                                            <h3 class="card-title h5 d-flex align-items-baseline gap-2">
                                                 <i class="@GetIcon(scenario) fa-fw @(scenario.IsAvailable ? "text-primary" : "text-body-secondary")" aria-hidden="true"></i>
                                                 <span class="@(scenario.IsAvailable ? null : "text-body-secondary")">@scenario.Title</span>
-                                            </h5>
+                                            </h3>
                                             @if (!string.IsNullOrEmpty(scenario.Description))
                                             {
                                                 <p class="card-text text-body-secondary mb-0">@scenario.Description</p>

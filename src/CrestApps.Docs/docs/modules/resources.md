@@ -44,12 +44,23 @@ The feature also registers reusable scripts that other modules can require by na
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `crestapps-repeater` | – | **Add** and **Remove** buttons for the rows of a list edited in a form, described below. |
+| `invalid-field` | – | Shows a field the browser refuses when its tab, collapsed panel or `<details>` is closed, described [below](#fields-in-closed-tabs). |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
 | `signature-pad` | – | The signature pad of the `SignaturePad` shape, described below. Its functions are also `window.CrestAppsSignaturePad`. |
 | `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
 | `fullcalendar` | – | [FullCalendar](https://fullcalendar.io/) 7 global build (`FullCalendar.Calendar`), with the day grid, time grid, list, multi-month and interaction plugins. |
 | `fullcalendar-locales` | `fullcalendar` | Every FullCalendar translation; pass the page culture as the calendar's `locale`. |
 | `fullcalendar-theme` | `fullcalendar` | The FullCalendar classic theme. FullCalendar 7 draws nothing without a theme; pair it with the `fullcalendar-theme` and `fullcalendar-palette` styles. |
+
+## Fields in closed tabs
+
+A browser checks a form before it posts it. When it refuses a field that is in a tab or a panel the person has not opened, it has nowhere to show its message, so **Save** seems to do nothing. `invalid-field` opens the tab, the collapsed panel or the `<details>` first, then puts the cursor in the field with the browser's message. It needs no markup:
+
+```html
+<script asp-name="invalid-field" at="Foot"></script>
+```
+
+Add it to a page whose form has required fields or limits on more than one tab. The AI profile editor uses it.
 
 ## Date range picker
 
@@ -270,3 +281,15 @@ The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a new
 | `Rows`, `Disabled` | The textarea's rows (14 by default) and a disabled textarea. |
 
 Only the owning module knows its e-mail's Liquid values, so it renders the preview. The script posts the body as `body`, the fields named in `PostFields` and the form's antiforgery token to `PreviewUrl`, 400 ms after the last change, and shows the answer to the latest change only. The endpoint answers JSON `{ "subject": "…", "html": "…" }`, or a `400` with `{ "errors": ["…"] }`, which shows above the preview. Render it the way the e-mails are rendered, for a made-up recipient rather than a real one, and check the caller's permission: see `CampaignsAdminController.Preview` in [Marketing](marketing.md#editing-and-previewing-the-e-mail).
+
+## DOMPurify on a page with the AI chat
+
+`dompurify` sets one `window.DOMPurify` for the page. On a page with the AI chat, `chat-output-guard` hardens that instance, so that a model's answer can't carry form elements, ids or data attributes, except the few the chat itself writes: every call to `DOMPurify.sanitize` on the page drops them, also a call your own script makes. A script that must keep them makes an instance of its own, which has none of the guard's rules and still removes scripts:
+
+```js
+const purify = DOMPurify(window);
+
+element.innerHTML = purify.sanitize(html);
+```
+
+Never pass a model's answer to an instance of your own: the guard protects only the page's one.

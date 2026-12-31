@@ -43,6 +43,10 @@ public abstract class CheckoutHandlerBase : ICheckoutHandler
         => Task.CompletedTask;
 
     /// <inheritdoc/>
+    public virtual Task CancelingAsync(CheckoutFlowCancelingContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <inheritdoc/>
     public virtual Task CanceledAsync(CheckoutFlowCanceledContext context)
         => Task.CompletedTask;
 

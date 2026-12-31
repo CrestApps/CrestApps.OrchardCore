@@ -23,6 +23,7 @@ public static class SurveysAuthoringServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.TryAddScoped<SurveyDefinitionBuilder>();
         services.TryAddScoped<SurveyManager>();
         services.TryAddScoped<ISurveyManager>(provider => provider.GetRequiredService<SurveyManager>());
         services.TryAddScoped<INamedCatalogManager<Survey>>(provider => provider.GetRequiredService<SurveyManager>());

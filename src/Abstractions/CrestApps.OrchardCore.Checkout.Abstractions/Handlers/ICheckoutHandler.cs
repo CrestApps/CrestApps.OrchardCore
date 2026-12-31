@@ -61,6 +61,18 @@ public interface ICheckoutHandler
     Task FailedAsync(CheckoutFlowFailedContext context);
 
     /// <summary>
+    /// Triggered while a session is being canceled, inside its lock and before a payment provider gives anything back. What a
+    /// handler writes here is saved together with the cancellation, and a handler that throws keeps the session from being
+    /// canceled. Use it for what must never be missed, such as money already taken for it: nothing looks at a canceled session
+    /// again.
+    /// </summary>
+    /// <param name="context">The canceling context.</param>
+    /// <param name="cancellationToken">A token used to cancel the operation.</param>
+    /// <remarks>By default it does nothing, so a handler written before it existed still works.</remarks>
+    Task CancelingAsync(CheckoutFlowCancelingContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Triggered after a session is canceled before it completed, so what it held, such as an order or reserved
     /// stock, can be let go.
     /// </summary>

@@ -2,11 +2,9 @@ using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
-using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
 using OrchardCore.Workflows.Services;
 using ISession = YesSql.ISession;
@@ -286,9 +284,19 @@ public sealed class TenantProvisioningFollowUp
 
     // Whether billing disabled the site and nobody changed it since: Orchard Core gives a tenant a new version on every change.
     private static bool IsSuspendedByBilling(ShellSettings tenant, TenantProvisioningJob job)
-        => tenant.IsDisabled() &&
-            !string.IsNullOrEmpty(job.SuspendedTenantVersionId) &&
-            string.Equals(job.SuspendedTenantVersionId, tenant.VersionId, StringComparison.Ordinal);
+    {
+        var suspendedVersionId = tenant[SubscriptionConstants.SuspendedBySubscriptionSetting];
+
+        // A site disabled while the version was still kept on its job is only marked "true".
+        if (string.Equals(suspendedVersionId, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            suspendedVersionId = job.SuspendedTenantVersionId;
+        }
+
+        return tenant.IsDisabled() &&
+            !string.IsNullOrEmpty(suspendedVersionId) &&
+            string.Equals(suspendedVersionId, tenant.VersionId, StringComparison.Ordinal);
+    }
 
     // Whether the site's subscription names the tenant as created by this job, which is only added once the job's own setup
     // finished the site.
@@ -419,45 +427,10 @@ public sealed class TenantProvisioningFollowUp
             _logger.LogError(exception, "The provisioning job '{JobId}' could not be saved as created.", job.ItemId);
         }
 
-        // Nothing of the job is saved later with the request, and the database is free for what is still kept of it.
+        // Nothing of the job is saved later with the request.
         await session.CancelAsync();
-        await KeepSuspensionAsync(job);
 
         return HandMadeSiteLink.NotSaved;
-    }
-
-    // Billing can have suspended the site before its job failed to save. The version it left the site in is saved on its own
-    // then: it tells billing's disable from a person's, and without it the site would stay off once the customer pays.
-    private async Task KeepSuspensionAsync(TenantProvisioningJob job)
-    {
-        if (!_shellHost.TryGetSettings(job.TenantName, out var tenant) || !IsSuspendedByBilling(tenant, job) || ShellScope.Current is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await ShellScope.UsingChildScopeAsync(async scope =>
-            {
-                var jobStore = scope.ServiceProvider.GetRequiredService<ITenantProvisioningJobStore>();
-                var stored = await jobStore.FindByIdAsync(job.ItemId, CancellationToken.None);
-
-                if (stored is not null)
-                {
-                    stored.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
-                    await jobStore.UpdateAsync(stored, CancellationToken.None);
-                    await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(CancellationToken.None);
-                }
-            });
-        }
-        catch (Exception exception)
-        {
-            _logger.LogError(
-                exception,
-                "Billing suspended the site '{TenantName}', and the provisioning job '{JobId}' could not record it. Enable the site under Tenants once its customer paid.",
-                job.TenantName,
-                job.ItemId);
-        }
     }
 
     // The set-up tenant at the job's address, or the one the job saved itself when it has none.
