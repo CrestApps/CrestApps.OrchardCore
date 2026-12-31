@@ -121,6 +121,8 @@ everybody to what you set for one network, so one shopper can use it up: configu
 you lower `coupon-code`, lower `coupon-code-proxy` too: it keeps its number. On a site for an office network without a proxy,
 where each visitor has a private address of their own, set the `-proxy` policies to the numbers of one network.
 
+**What a refused buyer sees.** Over `checkout-start-network`, the answer is the page the buyer was on, with an alert that says what wasn't started and in how many minutes to try again: the cart, the quote request, the request to book, a transaction's pay page and a plan's sign-up page, each with what the buyer typed or chose. An order's pay link has no page of its own, so it shows a small one with the message, a link to try again and one to the order. Over `booking-waitlist-join-network`, the message is under the waitlist's form, or on a page that leads back when the browser runs no scripts. The status is `429` with a `Retry-After` header each time. Scripts and API clients keep the problem+json answer: the commerce API, and a waitlist post with `Accept: application/json`.
+
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's
 declines or wrong codes don't stop the platform's other buyers. The platform as a whole also counts against the much higher
@@ -239,7 +241,9 @@ a shared cache and lock (Orchard Core's Redis features); otherwise each server c
   `AddSharedNetworkAttemptPolicy`, which keeps it at least as wide as the first. `AddShopperGroupRateLimit` takes such a key
   for a group limit.
 - A page a person sees answers a refusal with the page: `ThrottlingServiceCollectionExtensions.SetTooManyRequests` sets the
-  `429` status and the `Retry-After` header. `WriteTooManyRequestsAsync` writes the JSON answer for scripts and API clients.
+  `429` status and the `Retry-After` header, and `GetMinutesToWait` gives the minutes the page tells them to wait.
+  `WriteTooManyRequestsAsync` writes the JSON answer for scripts and API clients, with a message of your own when a script
+  shows it to a person.
 - `RateLimitsOptions.AddClientGroupRateLimit(group, permitLimit, window, networkOnly)` registers a built-in group limit,
   from a startup that requires the Rate Limits feature, and `AddJsonRejectionHandler(routeNames)` answers a refusal with
   JSON. Tag the route with `.WithRateLimitGroup(group)` or `[RateLimitGroup(group)]` and give it a route name.

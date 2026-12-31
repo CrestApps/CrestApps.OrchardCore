@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Bookings.Services;
+using CrestApps.OrchardCore.Bookings.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Parties.Models;
@@ -64,9 +65,7 @@ public sealed class BookingWaitlistController : Controller
 
         if (await limiter.AcquireForShopperAndSharedNetworkAsync(BookingsConstants.WaitlistJoinAttemptPolicy, BookingsConstants.WaitlistJoinProxyAttemptPolicy, client, HttpContext.RequestAborted) is { Allowed: false } refused)
         {
-            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, refused.RetryAfter, HttpContext.RequestAborted);
-
-            return new EmptyResult();
+            return await RefuseAsync(refused.RetryAfter, returnUrl);
         }
 
         var item = string.IsNullOrEmpty(contentItemId) ? null : await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
@@ -101,7 +100,7 @@ public sealed class BookingWaitlistController : Controller
         };
         var succeeded = result == BookingWaitlistJoinResult.Joined;
 
-        if (Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase))
+        if (IsSentByScript())
         {
             return Json(new { succeeded, message = message.Value });
         }
@@ -117,6 +116,14 @@ public sealed class BookingWaitlistController : Controller
 
         return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect("~/");
     }
+
+    /// <summary>
+    /// Leads to the site's home page. A refused post shows a page at this address, and the market picker of the site's header
+    /// returns the shopper to the address they are on.
+    /// </summary>
+    [HttpGet("bookings/waitlist")]
+    public IActionResult ReturnToSite()
+        => Redirect("~/");
 
     [HttpGet("bookings/waitlist/offer", Name = "BookingWaitlistOffer")]
     public async Task<IActionResult> Offer(string token, [FromServices] SignedTokenService tokens, [FromServices] IBookingWaitlistStore entries)
@@ -149,4 +156,32 @@ public sealed class BookingWaitlistController : Controller
 
         return Redirect(Url.RouteUrl(values));
     }
+
+    // The product's page sends the form with a script, which shows the message under it. Without scripts the form posts, and
+    // the answer is a page of its own that leads back: the product isn't read for a refused post.
+    private async Task<IActionResult> RefuseAsync(TimeSpan retryAfter, string returnUrl)
+    {
+        var message = S.Plural(
+            ThrottlingServiceCollectionExtensions.GetMinutesToWait(retryAfter),
+            "You weren't added to the waitlist: too many requests were made in a short time. Try again in 1 minute.",
+            "You weren't added to the waitlist: too many requests were made in a short time. Try again in {0} minutes.");
+
+        if (IsSentByScript())
+        {
+            await ThrottlingServiceCollectionExtensions.WriteTooManyRequestsAsync(HttpContext, retryAfter, message, HttpContext.RequestAborted);
+
+            return new EmptyResult();
+        }
+
+        ThrottlingServiceCollectionExtensions.SetTooManyRequests(HttpContext, retryAfter);
+
+        return View("Refused", new BookingWaitlistRefusedViewModel
+        {
+            Message = message,
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/"),
+        });
+    }
+
+    private bool IsSentByScript()
+        => Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
 }

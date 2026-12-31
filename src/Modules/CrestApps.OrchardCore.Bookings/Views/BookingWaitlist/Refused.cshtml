@@ -1,0 +1,13 @@
+@model BookingWaitlistRefusedViewModel
+
+@* The page's content is the BookingWaitlistRefused shape, so a theme can override it. *@
+
+<zone Name="Title">
+    <breadcrumb name="BookingWaitlistRefused" title="@T["Join the waitlist"]" />
+</zone>
+
+<div class="container my-4" style="max-width: 40rem;">
+    <h1 class="h3 mb-3">@T["Join the waitlist"]</h1>
+
+    @await DisplayAsync(await New.BookingWaitlistRefused(Message: Model.Message, ReturnUrl: Model.ReturnUrl))
+</div>

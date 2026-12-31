@@ -238,12 +238,30 @@ public static class ThrottlingServiceCollectionExtensions
     }
 
     /// <summary>
+    /// The minutes a page tells a person to wait when a limit refused them: whole, rounded up, and at least one.
+    /// </summary>
+    /// <param name="retryAfter">How long to wait.</param>
+    public static int GetMinutesToWait(TimeSpan retryAfter)
+        => Math.Max(1, (int)Math.Ceiling(retryAfter.TotalMinutes));
+
+    /// <summary>
     /// Writes a 429 problem+json response with a <c>Retry-After</c> header.
     /// </summary>
     /// <param name="httpContext">The request.</param>
     /// <param name="retryAfter">How long to wait.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public static async Task WriteTooManyRequestsAsync(HttpContext httpContext, TimeSpan retryAfter, CancellationToken cancellationToken = default)
+    public static Task WriteTooManyRequestsAsync(HttpContext httpContext, TimeSpan retryAfter, CancellationToken cancellationToken = default)
+        => WriteTooManyRequestsAsync(httpContext, retryAfter, "Too many attempts. Wait a moment, then try again.", cancellationToken);
+
+    /// <summary>
+    /// Writes a 429 problem+json response with a <c>Retry-After</c> header and a message of the caller's own, for a script
+    /// that shows it to a person.
+    /// </summary>
+    /// <param name="httpContext">The request.</param>
+    /// <param name="retryAfter">How long to wait.</param>
+    /// <param name="message">What happened and when to try again, in the person's language.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public static async Task WriteTooManyRequestsAsync(HttpContext httpContext, TimeSpan retryAfter, string message, CancellationToken cancellationToken = default)
     {
         var seconds = SetTooManyRequests(httpContext, retryAfter);
 
@@ -254,10 +272,10 @@ public static class ThrottlingServiceCollectionExtensions
             type = "https://tools.ietf.org/html/rfc6585#section-4",
             title = "Too many requests.",
             status = StatusCodes.Status429TooManyRequests,
-            detail = "Too many attempts. Wait a moment, then try again.",
+            detail = message,
 
             // The storefront scripts (checkout-payment.js) show errorMessage; without it a buyer sees a generic failure.
-            errorMessage = "Too many attempts. Wait a moment, then try again.",
+            errorMessage = message,
             retryAfter = seconds,
         }), cancellationToken);
     }

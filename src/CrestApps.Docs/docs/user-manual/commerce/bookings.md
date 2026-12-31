@@ -98,7 +98,7 @@ A booking can say who each person is: a user, a contact or a customer, such as t
 
 ## Waitlist
 
-Tick **Keep a waitlist for full dates** on a departure to let shoppers join a waitlist when a date is full. They give their name and email, how many places they need and, when signed in, who the places are for.
+Tick **Keep a waitlist for full dates** on a departure to let shoppers join a waitlist when a date is full. They give their name and email, how many places they need and, when signed in, who the places are for. A shopper who asks too often in an hour reads when to try again.
 
 When places free up, the first person waiting is sent an email with a link to book them. The places are kept for them for the **Offer hours** you set (24 by default). If they don't book in time, the places go to the next person.
 

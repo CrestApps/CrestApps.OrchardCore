@@ -51,4 +51,10 @@ public class SubscriptionSignupConfirmViewModel
     /// Gets or sets the unit the billing period is counted in.
     /// </summary>
     public DurationType DurationType { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many minutes to wait before trying again, when the buyer's checkout wasn't started because too many
+    /// were.
+    /// </summary>
+    public int? MinutesToWait { get; set; }
 }

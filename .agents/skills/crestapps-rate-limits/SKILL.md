@@ -108,7 +108,10 @@ give it a `guestKey` from the route: nothing was looked up yet, so a made-up id 
 
 A page that a person posts answers an attempt policy's refusal with the page, never with JSON: call
 `ThrottlingServiceCollectionExtensions.SetTooManyRequests(httpContext, retryAfter)` (the 429 status and `Retry-After`), add
-an error that says when to try again, and show the form again with what was typed (`BookingPagesController`). A group limit
+an error that says when to try again (`GetMinutesToWait(retryAfter)`, with `S.Plural` or `T.Plural`), and show the form again
+with what was typed (`BookingPagesController`, `QuotesController`). Draw the message in the MVC view around a shape a theme can
+override, not in the shape. A post from another module's page asks that module for it (`ICartPageBuilder`). When a script
+sends the form, `WriteTooManyRequestsAsync(httpContext, retryAfter, message)` gives it the sentence to show. A group limit
 refuses before the action runs: the route's rejection handler answers, or else Orchard Core's own `429` page when its
 Diagnostics feature is on, and an empty `429` without it.
 
