@@ -142,11 +142,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         {
             (failure, next) = await SetupAsync(job, cancellationToken);
         }
-        catch (OperationCanceledException exception)
+        catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             telemetry.Fail(exception);
 
-            // Preserve cancellation semantics; the job stays claimable and is retried.
+            // Preserve cancellation semantics; the job stays claimable and is retried. A timeout of something the setup
+            // called is no such cancellation: it is recorded like any other error, and the site can exist by then.
             throw;
         }
         catch (Exception exception)

@@ -457,6 +457,7 @@ public sealed class DeferredPaymentReleaseTests
         // Assert
         var recorded = Assert.Single(issues);
         Assert.Equal(PaymentIssueKinds.PaymentNotApplied, recorded.Kind);
+        Assert.Contains(siteExists ? "The site exists." : "so the site was not created.", recorded.Message);
         Assert.Equal(("Transaction", "first-cycle", 20m), (recorded.ReferenceType, recorded.ReferenceId, recorded.Amount));
         Assert.Equal(TenantProvisioningStatus.Abandoned, Assert.Single(jobs.Jobs).Status);
     }

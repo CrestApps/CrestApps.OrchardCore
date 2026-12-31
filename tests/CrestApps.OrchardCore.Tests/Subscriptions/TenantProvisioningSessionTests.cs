@@ -79,6 +79,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         _shellHost = new ShellHost(_tenants, Mock.Of<IShellContextFactory>(), new RunningShellTable(), Mock.Of<IExtensionManager>(), NullLogger<ShellHost>.Instance);
         _setup = new OrchardLikeSetupService(_shellHost);
+        _lifecycle.Suspend = SuspendAsync;
 
         var store = new ShellSettings { Name = ShellSettings.DefaultShellName }.AsRunning();
         await _tenants.SaveSettingsAsync(store);
@@ -358,7 +359,13 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         // Arrange
         await SeedAsync("buyer-1");
-        _setup.AfterSetup = () => throw new OperationCanceledException("The host is stopping.");
+        using var stopping = new CancellationTokenSource();
+        _stopping = stopping.Token;
+        _setup.AfterSetup = () =>
+        {
+            stopping.Cancel();
+            stopping.Token.ThrowIfCancellationRequested();
+        };
 
         await Assert.ThrowsAsync<OperationCanceledException>(ProvisionAsync);
 
@@ -367,6 +374,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
         // Act
         _setup.AfterSetup = null;
+        _stopping = TestContext.Current.CancellationToken;
         var status = await ProvisionAsync();
 
         // Assert
@@ -544,7 +552,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         // Arrange
         await SeedAsync("buyer-1", job => job.SuspendedTenantVersionId = "version-of-an-earlier-attempt", subscription => subscription.Status = SubscriptionStatus.Paused);
-        _lifecycle.OnChanged = () => _lifecycle.Contexts.Count == 1 ? SuspendWithoutSavingAsync() : Task.CompletedTask;
+        _lifecycle.OnChanged = () => _lifecycle.Contexts.Count == 1 ? CurrentSession.CancelAsync() : Task.CompletedTask;
 
         // Act
         var status = await ProvisionAsync();
@@ -645,6 +653,78 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
         await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The subscription ended and its site can't be suspended, such as while the tenants can't be saved. Closing the job would
+    /// leave the site running with nothing left to suspend it, so it stays open until that works.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSiteCannotBeSuspended_KeepsTheJobOpen_UntilItCan()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired);
+        _lifecycle.Suspend = null;
+
+        // Act
+        await ProvisionAsync();
+        var open = await LoadJobAsync();
+
+        _lifecycle.Suspend = SuspendAsync;
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Failed, open.Status);
+        Assert.Contains("could not be recorded with its subscription", open.LastError);
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.True(_tenants.Saved[SiteName].IsDisabled());
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A subscription that already names its site can expire at the moment the site is recorded. The expiry leaves the site
+    /// alone, because its job isn't recorded yet, so the two must not both be saved.
+    /// </summary>
+    [Fact]
+    public async Task RecordingASiteItsSubscriptionAlreadyNames_ConflictsWithAnotherChangeOfTheSubscription()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Active, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, _tenants.Saved[SiteName].TenantId)));
+
+        await using var expiry = _store.CreateSession();
+        var subscriptions = CreateSubscriptionStore(expiry);
+        var expiring = await subscriptions.FindByIdAsync("sub-1", TestContext.Current.CancellationToken);
+
+        // Act
+        var status = await ProvisionAsync();
+
+        expiring.Status = SubscriptionStatus.Expired;
+        await subscriptions.UpdateAsync(expiring, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        await Assert.ThrowsAsync<ConcurrencyException>(() => expiry.SaveChangesAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>
+    /// Something the setup called timed out, which .NET reports as a cancellation although nobody canceled the attempt. The
+    /// error was lost: the job stayed "being created", and was never abandoned however often it happened.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSetupTimesOut_RecordsTheError()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.DuringSetup = () => throw new TaskCanceledException("The request timed out.");
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Failed, status);
+        Assert.Equal("The request timed out.", (await LoadJobAsync()).LastError);
     }
 
     /// <summary>
@@ -855,7 +935,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         // Arrange
         await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
-        _lifecycle.OnChanged = SuspendWithoutSavingAsync;
+        _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
         await ProvisionAsync();
         await SetSubscriptionStatusAsync(statusByThen);
 
@@ -1117,19 +1197,23 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         return await CreateJobStore(session).GetDueAsync(asOfUtc, TestContext.Current.CancellationToken);
     }
 
-    // Suspends the site as billing does, which also leaves the version on the job, and loses what the session holds.
-    private async Task SuspendWithoutSavingAsync()
+    // Suspends the site as billing does, which also leaves the version on the job.
+    private async Task SuspendAsync()
     {
         Assert.True(_shellHost.TryGetSettings(SiteName, out var site));
 
-        if (!site.IsDisabled())
+        if (site.IsDisabled())
         {
-            site.AsDisabled();
-            await _shellHost.UpdateShellSettingsAsync(site);
-            (await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken)).SuspendedTenantVersionId = site.VersionId;
+            return;
         }
 
-        await CurrentSession.CancelAsync();
+        site.AsDisabled();
+        await _shellHost.UpdateShellSettingsAsync(site);
+
+        if (ShellScope.Current is not null)
+        {
+            (await CreateJobStore(CurrentSession).FindByIdAsync(JobId, TestContext.Current.CancellationToken)).SuspendedTenantVersionId = site.VersionId;
+        }
     }
 
     private async Task SetSubscriptionStatusAsync(SubscriptionStatus status)
@@ -1460,13 +1544,25 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     {
         public List<SubscriptionLifecycleContext> Contexts { get; } = [];
 
+        // Suspends the site of a subscription that isn't current. Without it nothing does, as when that fails: the error is
+        // logged and goes no further.
+        public Func<Task> Suspend { get; set; }
+
         public Func<Task> OnChanged { get; set; }
 
-        public override Task ChangedAsync(SubscriptionLifecycleContext context)
+        public override async Task ChangedAsync(SubscriptionLifecycleContext context)
         {
             Contexts.Add(context);
 
-            return OnChanged is null ? Task.CompletedTask : OnChanged();
+            if (Suspend is not null && !context.Subscription.IsCurrent(_now))
+            {
+                await Suspend();
+            }
+
+            if (OnChanged is not null)
+            {
+                await OnChanged();
+            }
         }
     }
 

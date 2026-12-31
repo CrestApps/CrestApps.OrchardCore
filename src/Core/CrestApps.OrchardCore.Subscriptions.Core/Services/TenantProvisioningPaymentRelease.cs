@@ -276,7 +276,9 @@ public sealed class TenantProvisioningPaymentRelease
         => _issues.RecordAsync(new PaymentIssue
         {
             Kind = PaymentIssueKinds.PaymentNotApplied,
-            Message = $"A payment arrived for the site '{job.TenantName}', which was given up before it was paid for, so the site was not created. Refund the payment or create the site by hand.",
+            Message = job.LastError == EndedSubscriptionOfSiteError
+                ? $"A payment arrived for the site '{job.TenantName}', whose subscription had ended. The site exists. Refund the payment or apply it by hand."
+                : $"A payment arrived for the site '{job.TenantName}', which was given up before it was paid for, so the site was not created. Refund the payment or create the site by hand.",
             Error = job.LastError,
             ReferenceType = "Transaction",
             ReferenceId = paid.ItemId,

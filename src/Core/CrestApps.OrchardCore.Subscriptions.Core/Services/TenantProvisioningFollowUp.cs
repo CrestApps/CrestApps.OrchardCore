@@ -80,18 +80,22 @@ public sealed class TenantProvisioningFollowUp
     /// </summary>
     /// <param name="job">The provisioning job whose site was created.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>
+    /// Whether the site is as its subscription asks: <see langword="false"/> when the subscription isn't current and the site
+    /// could not be suspended, which the log explains.
+    /// </returns>
     /// <remarks>
     /// The site exists for as long as the subscription does. The entitlement lets the site be suspended when the customer
     /// stops paying, and keeps it from ever reaching a tenant this job did not create.
     /// </remarks>
-    public async Task GrantEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    public async Task<bool> GrantEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
         var subscriptions = await FindSubscriptionsAsync(job, cancellationToken);
         var subscription = subscriptions.Count > 0 ? subscriptions[0] : null;
 
         if (subscription is null)
         {
-            return;
+            return true;
         }
 
         if (job.SubscriptionId is null)
@@ -122,8 +126,6 @@ public sealed class TenantProvisioningFollowUp
                 Value = job.TenantName,
                 Data = data,
             });
-
-            await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
         }
         else if (!string.IsNullOrEmpty(tenantId) &&
             HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
@@ -131,9 +133,11 @@ public sealed class TenantProvisioningFollowUp
         {
             // This job's site was recorded on the subscription but not on the job, and removed before the job was tried again.
             entitlement.Data[SubscriptionConstants.EntitlementData.TenantId] = tenantId;
-
-            await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
         }
+
+        // Saved also when it has the entitlement already. A change of the subscription at the same moment, such as its expiry,
+        // left the site alone, because its job wasn't recorded yet: the two saves conflict, and the later one starts again.
+        await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
 
         // The subscription stopped being current while the site was being built (it lapsed, was paused or was canceled
         // outright), and the transition that did it found no site to suspend; nothing else would follow to suspend it. The
@@ -149,7 +153,11 @@ public sealed class TenantProvisioningFollowUp
                 (handler, context) => handler.ChangedAsync(context),
                 new SubscriptionLifecycleContext(subscription, subscription.Status),
                 _logger);
+
+            return subscription.IsCurrent(_clock.UtcNow) || !_shellHost.TryGetSettings(job.TenantName, out var site) || !site.IsRunning();
         }
+
+        return true;
     }
 
     /// <summary>

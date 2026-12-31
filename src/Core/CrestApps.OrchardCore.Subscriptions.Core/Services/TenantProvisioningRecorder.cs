@@ -238,14 +238,13 @@ internal sealed class TenantProvisioningRecorder
                 return;
             }
 
-            // Orchard starts the new site once it is saved as finished, and an error there fails a setup whose site exists.
-            var failure = result.Failure is not null &&
-                !result.IsUnrecorded &&
-                await followUp.InspectSiteAsync(job, CancellationToken.None) == SoldSiteState.CreatedByJob
-                    ? null
-                    : result.Failure;
+            // Orchard starts the new site once it is saved as finished, and an error there fails a setup whose site exists. Billing
+            // can have suspended that site during an earlier try, so what was found then still counts.
+            tried.IsCreated = tried.IsCreated ||
+                result.Failure is null ||
+                await followUp.InspectSiteAsync(job, CancellationToken.None) == SoldSiteState.CreatedByJob;
 
-            tried.IsCreated |= failure is null;
+            var failure = tried.IsCreated && !result.IsUnrecorded ? null : result.Failure;
 
             // The setup can outlive this attempt's lock, and another attempt have the job, or have closed it. A site that
             // exists is recorded all the same; a failure is recorded only on a job that is still this attempt's.
@@ -286,8 +285,15 @@ internal sealed class TenantProvisioningRecorder
 
             if (failure is null)
             {
-                await followUp.GrantEntitlementAsync(job, CancellationToken.None);
+                var isAsItsSubscriptionAsks = await followUp.GrantEntitlementAsync(job, CancellationToken.None);
+
                 tried.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
+
+                if (!isAsItsSubscriptionAsks)
+                {
+                    // Nothing else would suspend it once the job is closed, so the job stays open and is tried again.
+                    throw new InvalidOperationException($"The site of the provisioning job '{result.JobId}' could not be suspended, and its subscription is not current.");
+                }
             }
 
             await session.SaveChangesAsync(CancellationToken.None);
