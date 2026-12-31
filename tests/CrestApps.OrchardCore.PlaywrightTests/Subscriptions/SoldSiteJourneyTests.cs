@@ -92,6 +92,7 @@ public sealed class SoldSiteJourneyTests
         // Act
         await Row(staff, job.TenantName).GetByLabel("Site URL").FillAsync(new Uri(_site.SiteUrl, job.Prefix).ToString());
         await Row(staff, job.TenantName).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Mark as created" }).ClickAsync();
+        await Expect(staff.Page.GetByRole(AriaRole.Dialog)).ToContainTextAsync($"Is the site {job.TenantName} set up, and is it this customer's?");
         await staff.Page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Mark as created" }).ClickAsync();
 
         // Assert 2
