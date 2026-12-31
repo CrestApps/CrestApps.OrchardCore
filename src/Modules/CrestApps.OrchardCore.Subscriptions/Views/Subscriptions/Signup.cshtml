@@ -1,3 +1,5 @@
+@using Microsoft.AspNetCore.Mvc.Localization
+@using CrestApps.OrchardCore.Subscriptions.ViewModels
 @using OrchardCore.DisplayManagement
 @model IShape
 
@@ -6,5 +8,12 @@
 </zone>
 
 <div class="container my-4" style="max-width: 640px;">
+    @if (((SubscriptionSignupConfirmViewModel)Model).MinutesToWait is { } minutes)
+    {
+        <div class="alert alert-danger" role="alert">
+            @T.Plural(minutes, "Your sign-up isn't started: too many checkouts were started in a short time. Try again in 1 minute.", "Your sign-up isn't started: too many checkouts were started in a short time. Try again in {0} minutes.")
+        </div>
+    }
+
     @await DisplayAsync(Model)
 </div>
