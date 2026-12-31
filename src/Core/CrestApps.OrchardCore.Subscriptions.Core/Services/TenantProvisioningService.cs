@@ -178,14 +178,27 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 : SubscriptionsTelemetry.ProvisioningFailed);
         }
 
-        // Nobody is told that a site is ready once its subscription has ended: it was only recorded to be suspended. A workflow
-        // that fails on the database must not take the next job of the sweep with it.
-        if (outcome.IsRecorded && (outcome.Failure is not null || !claim.SubscriptionEnded))
+        // Nobody is told that a site is ready once its subscription has ended: it was only recorded to be suspended.
+        if (outcome.IsRecorded && !(outcome.Failure is null && outcome.SubscriptionEnded))
         {
-            await InOwnScopeAsync((_, followUp, _) => followUp.RaiseAsync(outcome.Job, outcome.Failure));
+            await RaiseAsync(outcome);
         }
 
         return outcome.Job.Status;
+    }
+
+    // Tells workflows of an outcome that is already saved. A workflow that fails on the database takes neither that outcome nor
+    // the next job of the sweep with it, also when the error only shows as the unit of work closes.
+    private async Task RaiseAsync(RecordedOutcome outcome)
+    {
+        try
+        {
+            await InOwnScopeAsync((_, followUp, _) => followUp.RaiseAsync(outcome.Job, outcome.Failure));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "What the workflows did with the outcome of the provisioning job '{JobId}' could not be saved. The outcome itself is.", outcome.Job.ItemId);
+        }
     }
 
     // Takes the job for one attempt. It is saved in a unit of work of its own: the caller's session can have been cancelled by
@@ -206,7 +219,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             // to Pending), never because somebody ran it.
             if (job is null || job.IsTerminal || job.Status == TenantProvisioningStatus.AwaitingPayment)
             {
-                claim = new Claim(job, SubscriptionEnded: false, SubscriptionsTelemetry.ProvisioningSkipped);
+                claim = new Claim(job, SubscriptionsTelemetry.ProvisioningSkipped);
 
                 return;
             }
@@ -219,7 +232,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             if (subscriptionEnded && await followUp.InspectSiteAsync(job, cancellationToken) == SoldSiteState.NotSetUp)
             {
                 TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow);
-                claim = new Claim(job, subscriptionEnded, SubscriptionsTelemetry.ProvisioningAbandoned);
+                claim = new Claim(job, SubscriptionsTelemetry.ProvisioningAbandoned);
             }
             else
             {
@@ -229,7 +242,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 // The next attempt is scheduled before the work starts, so a process that dies mid-setup still leaves
                 // a job that becomes due again rather than one stuck in Running forever.
                 job.NextAttemptUtc = _clock.UtcNow.Add(GetBackOff(job.AttemptCount));
-                claim = new Claim(job, subscriptionEnded, Refusal: null);
+                claim = new Claim(job, Refusal: null);
             }
 
             await jobStore.UpdateAsync(job, cancellationToken);
@@ -264,7 +277,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             // A conflict, such as a payment that renews the subscription at the same moment, is gone now.
             return await SaveOutcomeAsync(result, tried, cancellationToken);
         }
-        catch (Exception exception) when (result.Failure is null && exception is not OperationCanceledException)
+        catch (Exception exception) when (tried.IsCreated && exception is not OperationCanceledException)
         {
             _logger.LogError(exception, "The tenant for the provisioning job '{JobId}' was created but it could not be recorded with its subscription entitlement.", result.JobId);
         }
@@ -287,7 +300,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             // The first try was saved, and only what followed it failed.
             if (isOwn && job.IsTerminal && job.Status == tried.Status)
             {
-                outcome = new RecordedOutcome(job, tried.Failure, IsRecorded: true);
+                outcome = new RecordedOutcome(job, tried.Failure, tried.SubscriptionEnded, IsRecorded: true);
 
                 return;
             }
@@ -299,11 +312,13 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                     ? null
                     : result.Failure;
 
+            tried.IsCreated |= failure is null;
+
             // The setup can outlive this attempt's lock, and another attempt have the job, or have closed it. A site that
             // exists is recorded all the same; a failure is recorded only on a job that is still this attempt's.
             if (job.Status == TenantProvisioningStatus.Succeeded || (failure is not null && (job.IsTerminal || !isOwn)))
             {
-                outcome = new RecordedOutcome(job, failure, IsRecorded: false);
+                outcome = new RecordedOutcome(job, failure, SubscriptionEnded: false, IsRecorded: false);
 
                 return;
             }
@@ -332,6 +347,9 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             {
                 await followUp.GrantEntitlementAsync(job, cancellationToken);
                 tried.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
+
+                // Read now, not when the job was claimed: a payment or an expiry can have changed it during the setup.
+                tried.SubscriptionEnded = TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow);
             }
 
             await session.SaveChangesAsync(cancellationToken);
@@ -344,7 +362,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 throw new InvalidOperationException($"The provisioning job '{result.JobId}' was not saved.");
             }
 
-            outcome = new RecordedOutcome(job, failure, IsRecorded: true);
+            outcome = new RecordedOutcome(job, failure, tried.SubscriptionEnded, IsRecorded: true);
         });
 
         return outcome;
@@ -436,7 +454,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 return ($"The site '{job.TenantName}' was created, but it is disabled. Check the site under Tenants. If it is meant to run, enable it there, and the job records it.", AfterFailure.SiteExists);
 
             case SoldSiteState.Unproven:
-                return ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is not this customer's site, remove it, then retry. If it is, use 'Mark as created' once the job is abandoned.", AfterFailure.SiteExists);
+                return ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is this customer's site, use 'Mark as created' once the job is abandoned. If it isn't, remove it, then retry, or create the site by hand once the job is abandoned.", AfterFailure.SiteExists);
         }
 
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
@@ -717,7 +735,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     }
 
     // The job taken for an attempt, or why it was not: the outcome to report.
-    private sealed record Claim(TenantProvisioningJob Job, bool SubscriptionEnded, string Refusal);
+    private sealed record Claim(TenantProvisioningJob Job, string Refusal);
 
     // What came of the setup of one attempt: no failure when the site was created.
     private sealed record AttemptResult(string JobId, int Attempt, string FeatureProfile, string Failure, AfterFailure Next)
@@ -733,9 +751,15 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         public string Failure { get; set; }
 
+        // The site exists, also when its setup reported an error.
+        public bool IsCreated { get; set; }
+
+        public bool SubscriptionEnded { get; set; }
+
         public string SuspendedTenantVersionId { get; set; }
     }
 
-    // The job as it is saved, why the attempt failed, and whether this attempt is what the job records.
-    private sealed record RecordedOutcome(TenantProvisioningJob Job, string Failure, bool IsRecorded);
+    // The job as it is saved, why the attempt failed, whether the subscription of a created site has ended, and whether this
+    // attempt is what the job records.
+    private sealed record RecordedOutcome(TenantProvisioningJob Job, string Failure, bool SubscriptionEnded, bool IsRecorded);
 }

@@ -556,15 +556,28 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A workflow told of the new site can fail on the database, which cancels the session. The site stays recorded, so the
-    /// customer isn't told of it again.
+    /// A workflow told of the new site can fail on the database, which cancels the session, or only shows when the unit of
+    /// work closes. The site stays recorded, nobody who retried the job gets an error for it, and the customer isn't told
+    /// of it again.
     /// </summary>
-    [Fact]
-    public async Task ProvisionAsync_WhenAWorkflowCancelsTheSession_KeepsTheSiteRecorded_AndTellsOnce()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProvisionAsync_WhenAWorkflowFailsOnTheDatabase_KeepsTheSiteRecorded_AndTellsOnce(bool asTheScopeCloses)
     {
         // Arrange
         await SeedAsync("buyer-1");
-        _onRaised = () => CurrentSession.CancelAsync();
+        _onRaised = () =>
+        {
+            if (!asTheScopeCloses)
+            {
+                return CurrentSession.CancelAsync();
+            }
+
+            ShellScope.RegisterBeforeDispose(_ => throw new InvalidOperationException("The commit failed."));
+
+            return Task.CompletedTask;
+        };
 
         // Act
         await ProvisionAsync();
@@ -599,16 +612,19 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
 
     /// <summary>
     /// A site is never closed as created without its subscription, which could then not suspend it. While the two can't be
-    /// saved the job is retried and says why, nobody is told, and the attempt that can save them links the site.
+    /// saved the job is retried and says why, nobody is told, and the attempt that can save them links the site. The same
+    /// goes for a site that exists although its setup reported an error.
     /// </summary>
     [Theory]
-    [InlineData(0)]
-    [InlineData(4)]
-    public async Task ProvisionAsync_WhenTheSiteCannotBeLinked_KeepsTheJobOpen_UntilItCan(int earlierAttempts)
+    [InlineData(0, false)]
+    [InlineData(4, false)]
+    [InlineData(0, true)]
+    public async Task ProvisionAsync_WhenTheSiteCannotBeLinked_KeepsTheJobOpen_UntilItCan(int earlierAttempts, bool failsToStart)
     {
         // Arrange
         await SeedAsync("buyer-1", job => job.AttemptCount = earlierAttempts, subscription => subscription.Status = SubscriptionStatus.Paused);
         _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
+        _setup.AfterSetup = failsToStart ? () => throw new TimeoutException("The site could not be started.") : null;
 
         // Act
         var status = await ProvisionAsync();
@@ -626,6 +642,53 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.NotNull(open.ProtectedAdminPassword);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         Assert.Equal(1, _setup.Runs);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A subscription can end while its site is set up, which takes a while: the site is recorded to be suspended, and nobody
+    /// is told that it is ready.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSubscriptionEndsDuringTheSetup_TellsNobodyThatTheSiteIsReady()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _setup.DuringSetup = () => SetSubscriptionStatusAsync(SubscriptionStatus.Expired);
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Single(_lifecycle.Contexts);
+        Assert.Empty(_raised);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A late payment can restore an ended subscription while its site is being recorded. The site runs on, so its owner is
+    /// told, which no later attempt would do.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheSubscriptionIsRestoredWhileTheSiteIsRecorded_TellsThatTheSiteIsReady()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId);
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired);
+        _lifecycle.OnChanged = async () =>
+        {
+            _lifecycle.OnChanged = null;
+            await CurrentSession.CancelAsync();
+            await SetSubscriptionStatusAsync(SubscriptionStatus.Active);
+        };
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
         await AssertLinkedAsync();
     }
 
