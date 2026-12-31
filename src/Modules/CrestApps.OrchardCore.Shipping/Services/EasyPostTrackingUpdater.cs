@@ -19,8 +19,13 @@ namespace CrestApps.OrchardCore.Shipping.Services;
 /// </summary>
 public sealed class EasyPostTrackingUpdater
 {
+    /// <summary>
+    /// What <see cref="Shipment.TrackingStatus"/> says once the carrier delivered the parcel.
+    /// </summary>
+    public const string DeliveredStatus = "Delivered";
+
     private const int MaxEvents = 50;
-    private const string DeliveredStatus = "Delivered";
+    private const string PreTransitStatus = "Pre transit";
     private const string SignaturePrefix = "hmac-sha256-hex=";
 
     // EasyPost signs the body with HMAC-SHA256, sent as "hmac-sha256-hex=<lowercase hex>".
@@ -124,8 +129,21 @@ public sealed class EasyPostTrackingUpdater
     // bought, has left too, so it is shipped first: no later update would tell that it arrived. Each step is saved on its own, so
     // the update sent again after one failed doesn't ship the shipment, and tell everyone, a second time.
     private async Task<bool> TryDeliverAsync(string trackingNumber)
-        => await TryMoveAsync(trackingNumber, ShipmentStatus.Pending, shipment => _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None)) &&
+        => await TryMoveAsync(trackingNumber, ShipmentStatus.Pending, ShipAsync) &&
             await TryMoveAsync(trackingNumber, ShipmentStatus.Shipped, shipment => _shipmentService.DeliverAsync(shipment, CancellationToken.None));
+
+    // It left when the carrier first had it, not when it arrived.
+    private async Task<ShipmentResult> ShipAsync(Shipment shipment)
+    {
+        var result = await _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None);
+
+        if (result.Succeeded && shipment.TrackingEvents.Where(entry => entry.Status != PreTransitStatus).MinBy(entry => entry.Utc) is { } first)
+        {
+            shipment.ShippedUtc = first.Utc;
+        }
+
+        return result;
+    }
 
     // The tracking is saved already, so a shipment handler that fails doesn't lose what the carrier said. Nothing here stops for an
     // aborted request: the buyer may be emailed.

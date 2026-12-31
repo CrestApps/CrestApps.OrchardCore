@@ -41,7 +41,10 @@ internal sealed class ShippedEmailShipmentHandler : ShipmentEventHandlerBase
         // the buyer would follow the wrong one.
         var told = shipment.ShippedEmailSentUtc is not null && shipment.ShippedEmailTrackingNumber == shipment.TrackingNumber;
 
-        if (told || string.IsNullOrWhiteSpace(order.CustomerEmail) ||
+        // Nor is a buyer told that a parcel is on its way once the carrier delivered it.
+        var arrived = shipment.TrackingStatus == EasyPostTrackingUpdater.DeliveredStatus;
+
+        if (told || arrived || string.IsNullOrWhiteSpace(order.CustomerEmail) ||
             !(await _siteService.GetSettingsAsync<ShippingSettings>()).SendShippedEmails ||
             !_emailSender.CanSend)
         {

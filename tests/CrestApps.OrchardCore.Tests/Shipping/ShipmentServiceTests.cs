@@ -257,6 +257,31 @@ public sealed class ShipmentServiceTests
     }
 
     /// <summary>
+    /// The carrier delivered a parcel whose shipment nobody had marked shipped. The buyer has it, so they aren't told that it is on
+    /// its way.
+    /// </summary>
+    /// <param name="status">What the carrier said last.</param>
+    /// <param name="emails">How many emails shipping it sends.</param>
+    [Theory]
+    [InlineData("Delivered", 0)]
+    [InlineData("In transit", 1)]
+    public async Task ABuyerWhoseParcelArrived_IsntToldThatItIsOnItsWay(string status, int emails)
+    {
+        // Arrange
+        var sent = new List<MailMessage>();
+        var service = CreateService(EmailHandler(sent));
+        var shipment = (await service.CreateAsync(_order, [new("cap", 2)], new ShipmentDetails("USPS", "94001"), ship: false, TestContext.Current.CancellationToken)).Shipment;
+
+        shipment.TrackingStatus = status;
+
+        // Act
+        await service.ShipAsync(shipment, details: null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((ShipmentStatus.Shipped, emails), (shipment.Status, sent.Count));
+    }
+
+    /// <summary>
     /// A bought label's parcel is followed while its shipment still waits. When the shipment leaves as another parcel, what the
     /// carrier said about the first one isn't shown beside the new number.
     /// </summary>

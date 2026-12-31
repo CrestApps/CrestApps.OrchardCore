@@ -509,6 +509,8 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         // Arrange
         var delivered = JsonNode.Parse("""
             {"description":"tracker.updated","result":{"tracking_code":"94001","status":"delivered","tracking_details":[
+              {"datetime":"2026-11-17T08:00:00Z","message":"Label created","status":"pre_transit"},
+              {"datetime":"2026-11-18T09:00:00Z","message":"In transit","status":"in_transit"},
               {"datetime":"2026-11-20T11:00:00Z","message":"Delivered","status":"delivered"}]}}
             """) as JsonObject;
         var emailed = new DateTime(2026, 11, 20, 11, 30, 0, DateTimeKind.Utc);
@@ -581,6 +583,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         Assert.Equal((false, true), (first, second));
         Assert.Equal((reached, "Delivered", emailed), (afterFirst.Status, afterFirst.TrackingStatus, afterFirst.ShippedEmailSentUtc));
         Assert.Equal((ShipmentStatus.Delivered, "Delivered", emailed), (afterSecond.Status, afterSecond.TrackingStatus, afterSecond.ShippedEmailSentUtc));
+        Assert.Equal(new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc), afterSecond.ShippedUtc);
         Assert.Equal(shipped, shippings);
     }
 
