@@ -266,7 +266,7 @@ internal static class CheckoutApiEndpoints
             return ApiProblems.TooManyRequests("Too many status checks. Wait a moment and try again.");
         }
 
-        var result = await engine.TryCompleteAsync(id, httpContext.RequestAborted);
+        var result = await engine.TryCompleteForAnswerAsync(httpContext.RequestServices, id, httpContext.RequestAborted);
 
         return result.Status == CheckoutCompletionStatus.NotFound
             ? ApiProblems.NotFound()

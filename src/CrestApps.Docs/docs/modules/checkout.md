@@ -176,11 +176,11 @@ return result.IsHandled ? Results.Ok() : Results.StatusCode(StatusCodes.Status50
 | --- | --- |
 | `ClearedAsync` | Asks the provider with `VerifyAsync` and completes the checkout: the payment is recorded and its receipt sent. |
 | `FailedAsync` | Asks the provider with `VerifyAsync`, fails the attempt with its kind, and lets the scheduled charge retry or hand the balance over. |
-| `ReturnedAsync` | Marks the attempt `Returned`, records a payment issue, and raises `IPaymentEvent.PaymentReturnedAsync`, which takes the payment back on the transactions it paid. |
+| `ReturnedAsync` | Marks the attempt `Returned`, records a payment issue, and raises `IPaymentEvent.PaymentReturnedAsync`, which takes the payment back on the transactions it paid. A return that comes while the payment is still open is stored even when its checkout can't be completed at that moment, so the checkout is never completed later with money that is gone. |
 | `CheckAsync` | Asks the providers about the open payments of one checkout. The reconciliation sweep calls it. When the payment cleared but the completion was rolled back, it stops there, so the payer isn't told of a payment that isn't recorded yet. |
 | `PostWaitingReturnsAsync` | Posts returns that were saved while the process stopped or a handler failed. The reconciliation sweep calls it. |
 
-Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on or `VerifyAsync` doesn't say the same yet. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
+Every call can be repeated and can come in any order. The result's `Status` says what came of it: `Applied`; `AlreadyApplied`, for a notice delivered twice; `Ignored`, for an older notice such as *cleared* after *returned*; `NotFound`, for a payment not known yet; `TryAgain`, when the payment is being worked on, `VerifyAsync` doesn't say the same yet, or a return couldn't be stored. A return is `Applied` only once it is stored. Let the provider deliver `NotFound` and `TryAgain` again, and let exceptions reach the webhook's caller, a `ConcurrencyException` included. An attempt is saved with a concurrency check, so an outcome that was decided on an older copy of it never replaces a newer one; `IPaymentAttemptStore.ReloadAsync` reads the current copy.
 
 :::note
 Of the providers in this repository, [bank debits](bank-debits.md) and the [test payment provider](#magic-amounts) report returned payments today. Stripe's card payments settle at once, and disputes aren't reported as returns.
@@ -530,6 +530,8 @@ A checkout that is no longer live still has a page rather than a `404`: a comple
 ### Completion never blocks a request
 
 `TryCompleteAsync` returns immediately with one of `Completed`, `AlreadyCompleted`, `Pending`, `Blocked`, `Failed`, or `NotFound`. It never waits in a loop for a provider to make up its mind, because that would tie up a web worker per customer and still time out behind a proxy.
+
+It throws a `ConcurrencyException` when something the checkout touches was changed at the same moment, such as the stock a declined checkout lets go of. The scope saves nothing any more then, so a caller that goes on to change or charge something lets the exception end its work. A page or an API route that only tells a waiting buyer how the payment went calls `TryCompleteForAnswerAsync` (`CheckoutAnswers` in `Checkout.Core`), which asks once more in a scope of its own.
 
 Instead the same call is driven from three independent directions, and the session lock plus the status transition make it idempotent no matter which arrives first:
 

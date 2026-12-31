@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -162,7 +163,7 @@ public static class PaymentEndpoints
             return TooManyStatusChecks(httpContext, polled.RetryAfter);
         }
 
-        var result = await engine.TryCompleteAsync(sessionId, cancellationToken);
+        var result = await engine.TryCompleteForAnswerAsync(httpContext.RequestServices, sessionId, cancellationToken);
 
         if (result.Status == CheckoutCompletionStatus.NotFound)
         {

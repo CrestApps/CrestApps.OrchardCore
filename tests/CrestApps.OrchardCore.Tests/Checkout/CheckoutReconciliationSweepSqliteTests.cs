@@ -1,14 +1,19 @@
 using System.Diagnostics.Metrics;
+using System.Reflection;
+using System.Security.Claims;
+using System.Text.Json;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
+using CrestApps.OrchardCore.Checkout.Endpoints;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.Tasks;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Tests.AgenticCommerce;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telemetry;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -336,6 +341,104 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         Assert.Equal((CheckoutSessionStatus.Completed, CheckoutSessionStatus.PaymentPending), (await GetStatusAsync("first"), await GetStatusAsync("second")));
     }
 
+    [Fact]
+    public async Task AReturn_ReportedBeforeItsCheckoutCouldBeCompleted_IsStored_AndTheCheckoutIsNeverCompletedOnThatMoney()
+    {
+        // Arrange: the payment cleared, the notice of it got lost, and what it paid for can't be delivered just now.
+        await SeedPaidAsync("bought");
+        _log.Unfulfillable.Add("bought");
+
+        // Act: the bank takes the money back, and the provider says so twice.
+        var first = await ReportReturnAsync("bought");
+        var stored = await GetAttemptAsync("bought");
+        var second = await ReportReturnAsync("bought");
+
+        // Assert: "applied" is said of a return that is stored, once.
+        Assert.Equal((PaymentResolutionStatus.Applied, PaymentResolutionStatus.AlreadyApplied), (first.Status, second.Status));
+        Assert.Equal((PaymentAttemptState.Returned, "R01"), (stored.State, stored.ReturnCode));
+        Assert.NotNull(stored.ReturnPostedUtc);
+        Assert.Equal(["bought"], _log.PostedReturns);
+
+        // And when it could be delivered at last, it isn't: the money is gone.
+        _log.Unfulfillable.Clear();
+        await SweepAsync();
+        Assert.Equal(CheckoutSessionStatus.Failed, await GetStatusAsync("bought"));
+        Assert.Empty(_log.Told);
+        Assert.Equal(["bought"], _log.PostedReturns);
+    }
+
+    [Fact]
+    public async Task AReturn_ReportedInAScopeThatSavesNothingAnyMore_IsAskedForAgain()
+    {
+        // Arrange: the scope the notice is handled in was rolled back before, by something else it did.
+        await SeedAsync(CreateCheckout("bought", CheckoutSessionStatus.Completed, _now.AddMinutes(-10), CreateSucceededAttempt("bought")));
+
+        // Act
+        var first = await ReportReturnAsync("bought", isRolledBack: true);
+
+        // Assert: nothing is stored, nobody is told, and the answer says so.
+        Assert.Equal(PaymentResolutionStatus.TryAgain, first.Status);
+        Assert.Equal(PaymentAttemptState.Succeeded, await GetPaymentAsync("bought"));
+        Assert.Empty(_log.PostedReturns);
+
+        // And the notice that comes again is recorded.
+        var second = await ReportReturnAsync("bought");
+        Assert.Equal(PaymentResolutionStatus.Applied, second.Status);
+        Assert.Equal(PaymentAttemptState.Returned, await GetPaymentAsync("bought"));
+        Assert.Equal(["bought"], _log.PostedReturns);
+    }
+
+    [Fact]
+    public async Task ADeclinedCheckout_WhoseHandlersCannotSave_IsStillAnsweredToTheWaitingBuyer()
+    {
+        // Arrange: what the checkout held changes at the moment it is let go, while the buyer's page asks how the payment went.
+        var declined = CreateCheckout("declined", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateAttempt("declined"));
+        declined.Session.OwnerId = "buyer-1";
+        await SeedAsync(declined);
+        await SeedBalanceAsync();
+        _log.Declined.Add("declined");
+        _log.OutdatedFailures.Add("declined");
+
+        // Act
+        var answer = await AskStatusAsync("declined", "buyer-1");
+
+        // Assert: the payment failed, once, and that is what the buyer is told.
+        Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
+        Assert.Contains("\"status\":\"Failed\"", JsonSerializer.Serialize(((IValueHttpResult)answer).Value), StringComparison.Ordinal);
+        Assert.Equal((CheckoutSessionStatus.Failed, PaymentAttemptState.Failed), (await GetStatusAsync("declined"), await GetPaymentAsync("declined")));
+        Assert.Equal(["declined"], _log.Failed);
+        Assert.Empty(await GetReceiptsAsync());
+    }
+
+    [Fact]
+    public async Task AFailedPayment_WhoseHandlersCannotSave_EndsTheWorkOfItsScope_AndIsReportedAgain()
+    {
+        // Arrange: a scheduled charge waits for a payment that fails.
+        var attempt = CreateAttempt("charged");
+        attempt.IsOffSession = true;
+        attempt.ReferenceType = TransactionsConstants.ReferenceTypes.Transaction;
+        attempt.ReferenceId = "transaction-1";
+        await SeedAsync(CreateCheckout("charged", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), attempt));
+        await SeedBalanceAsync();
+        _log.Declined.Add("charged");
+        _log.OutdatedFailures.Add("charged");
+
+        // Act 1: the conflict has to be thrown. The scope saves nothing any more, so a caller that went on would tell the payer
+        // of an outcome, or charge a payment method, without a record of it.
+        await Assert.ThrowsAsync<ConcurrencyException>(() => ReportFailureAsync("charged"));
+
+        // Assert 1
+        Assert.Equal(PaymentAttemptState.Failed, await GetPaymentAsync("charged"));
+        _charges.VerifyNoOtherCalls();
+
+        // Act 2: the provider reports it again.
+        var second = await ReportFailureAsync("charged");
+
+        // Assert 2: the charge goes on now, once.
+        Assert.Equal(PaymentResolutionStatus.AlreadyApplied, second.Status);
+        _charges.Verify(charges => charges.ResolveAsync("transaction-1", "attempt-charged", It.IsAny<CancellationToken>()), Times.Once());
+    }
+
     // Runs the task the way Orchard Core does, in a scope that is saved when the task is done, and returns the checkouts it
     // looked at.
     private async Task<SortedSet<string>> SweepAsync(CancellationToken? cancellationToken = null)
@@ -347,6 +450,65 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return new SortedSet<string>(_log.Seen, StringComparer.Ordinal);
+    }
+
+    private Task<PaymentResolutionResult> ReportReturnAsync(string sessionId, bool isRolledBack = false)
+        => ReportAsync(sessionId, (resolution, payment) =>
+        {
+            payment.ReasonCode = "R01";
+            payment.Reason = "Insufficient funds";
+
+            return resolution.ReturnedAsync(payment, TestContext.Current.CancellationToken);
+        }, isRolledBack);
+
+    private Task<PaymentResolutionResult> ReportFailureAsync(string sessionId)
+        => ReportAsync(sessionId, (resolution, payment) => resolution.FailedAsync(payment, TestContext.Current.CancellationToken));
+
+    // Asks how a payment went as the checkout's page does, signed in as the buyer.
+    private async Task<IStatusCodeHttpResult> AskStatusAsync(string sessionId, string userId)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var httpContext = new DefaultHttpContext
+        {
+            RequestServices = scope.ServiceProvider,
+            User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], "test")),
+        };
+        scope.ServiceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext = httpContext;
+
+        var status = typeof(PaymentEndpoints).GetMethod("StatusAsync", BindingFlags.NonPublic | BindingFlags.Static);
+        var result = await (Task<IResult>)status.Invoke(null,
+        [
+            sessionId,
+            httpContext,
+            scope.ServiceProvider.GetRequiredService<ICheckoutEngine>(),
+            scope.ServiceProvider.GetRequiredService<ICheckoutSessionStore>(),
+            TestAttemptLimiters.Allowing(),
+            TestContext.Current.CancellationToken,
+        ]);
+
+        return Assert.IsAssignableFrom<IStatusCodeHttpResult>(result);
+    }
+
+    // Reports what became of a payment as a provider's notice does, in a request of its own that is saved at its end.
+    private async Task<PaymentResolutionResult> ReportAsync(
+        string sessionId,
+        Func<IPaymentResolutionService, PaymentResolutionContext, Task<PaymentResolutionResult>> report,
+        bool isRolledBack = false)
+    {
+        await using var scope = _services.CreateAsyncScope();
+        var session = scope.ServiceProvider.GetRequiredService<ISession>();
+
+        if (isRolledBack)
+        {
+            await session.CancelAsync();
+        }
+
+        var result = await report(
+            scope.ServiceProvider.GetRequiredService<IPaymentResolutionService>(),
+            new PaymentResolutionContext { PaymentAttemptId = "attempt-" + sessionId, ProviderKey = ProviderKey });
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return result;
     }
 
     // Checkouts whose payment was begun ten minutes ago and has gone through at the provider since.
@@ -550,6 +712,14 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         // The checkouts whose save is refused, because of something someone else saved since.
         public HashSet<string> Outdated { get; } = [];
 
+        // The checkouts whose payment the bank refuses.
+        public HashSet<string> Declined { get; } = [];
+
+        // The checkouts of which what follows their failure can't be saved, because of something someone else saved since.
+        public HashSet<string> OutdatedFailures { get; } = [];
+
+        public List<string> Failed { get; } = [];
+
         public int OutdatedReturns { get; set; }
 
         public List<string> FailedReturns { get; } = [];
@@ -579,10 +749,17 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// Takes every payment, except the ones that settle for days.
+    /// Takes every payment, except the ones that settle for days and the ones a test says it refuses.
     /// </summary>
     private sealed class Bank : ICheckoutPaymentProvider
     {
+        private readonly SweepLog _log;
+
+        public Bank(SweepLog log)
+        {
+            _log = log;
+        }
+
         public string Key => ProviderKey;
 
         public string DisplayName => "Bank";
@@ -595,7 +772,11 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(new PaymentVerificationResult
             {
-                Status = context.Attempt.SettlingUtc.HasValue ? PaymentStatus.Processing : PaymentStatus.Succeeded,
+                Status = _log.Declined.Contains(context.Attempt.SessionId)
+                    ? PaymentStatus.Failed
+                    : context.Attempt.SettlingUtc.HasValue
+                        ? PaymentStatus.Processing
+                        : PaymentStatus.Succeeded,
                 TransactionId = "txn-" + context.Attempt.SessionId,
                 ReportsAuthoritativeAmount = true,
                 Amount = context.Attempt.ExpectedAmount,
@@ -645,6 +826,19 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             await _session.SaveAsync(new Receipt { SessionId = sessionId });
             _log.Told.Add(sessionId);
             _log.WhenCompleted?.Invoke(sessionId);
+        }
+
+        public override async Task FailedAsync(CheckoutFlowFailedContext context)
+        {
+            var sessionId = context.Flow.Session.SessionId;
+
+            _log.Failed.Add(sessionId);
+            await _session.SaveAsync(new Receipt { SessionId = sessionId });
+
+            if (_log.OutdatedFailures.Contains(sessionId))
+            {
+                await SaveOutdatedBalanceAsync(_session, TestContext.Current.CancellationToken);
+            }
         }
 
         public override Task ExpiredAsync(CheckoutFlowExpiredContext context)

@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -38,6 +39,11 @@ public sealed class CommerceApiFixture : IAsyncLifetime
     public Uri BaseAddress => _host.BaseAddress;
 
     /// <summary>
+    /// Gets the lock the site takes.
+    /// </summary>
+    public RefusableLock Locks { get; } = new();
+
+    /// <summary>
     /// Gets the password of the tenant's administrator.
     /// </summary>
     public const string Password = TestSiteLogin.Password;
@@ -48,6 +54,7 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         {
             ApplicationAssembly = typeof(CommerceApiFixture).Assembly,
             Name = "commerce",
+            ConfigureOrchard = builder => builder.ConfigureServices(services => services.AddSingleton<IDistributedLock>(Locks), order: int.MaxValue),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);

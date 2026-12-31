@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// agent asks to complete it.
 /// </summary>
 [Collection(CommerceApiCollection.Name)]
-public sealed class AgenticCheckoutTests
+public sealed partial class AgenticCheckoutTests
 {
     private const string ApiVersion = "2026-04-17";
 
