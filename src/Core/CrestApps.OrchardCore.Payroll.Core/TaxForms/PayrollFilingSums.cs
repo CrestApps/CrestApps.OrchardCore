@@ -10,6 +10,9 @@ namespace CrestApps.OrchardCore.Payroll.Core.TaxForms;
 /// </summary>
 public static class PayrollFilingSums
 {
+    /// <summary>The number of days after a period in which a pay period with the 12th of its last month can still be paid.</summary>
+    public const int DaysAfter = 45;
+
     /// <summary>
     /// Gets the statements without those voided and their reversals, which cancel out. One whose other half is not among
     /// them, such as a reversal in a later quarter, stays.
@@ -97,8 +100,8 @@ public static class PayrollFilingSums
     }
 
     /// <summary>
-    /// Gets the hours of the earnings, each once: an overtime premium has none, and pay for an earlier period repeats
-    /// them.
+    /// Gets the hours of the earnings, each once, and those a salary paid for: an overtime premium has none, and pay for an
+    /// earlier period repeats them.
     /// </summary>
     /// <param name="statements">The statements.</param>
     /// <param name="codes">The pay codes, by id.</param>
@@ -108,12 +111,33 @@ public static class PayrollFilingSums
         ArgumentNullException.ThrowIfNull(statements);
         ArgumentNullException.ThrowIfNull(codes);
 
-        var lines = statements
+        var all = statements.ToList();
+        var lines = all
             .SelectMany(statement => statement.Lines)
             .Where(line => line.Type == PayLineType.Earning && line.Hours is not null && string.IsNullOrEmpty(line.RetroFor) && codes.GetValueOrDefault(line.PayCodeId ?? string.Empty) is not { PremiumPerHour: > 0 })
             .ToList();
 
-        return lines.Count == 0 ? null : lines.Sum(line => line.Hours.Value);
+        return lines.Count == 0 && all.TrueForAll(statement => statement.SalariedHours is null)
+            ? null
+            : lines.Sum(line => line.Hours.Value) + all.Sum(statement => statement.SalariedHours ?? 0);
+    }
+
+    /// <summary>
+    /// Gets the hours worked: those of the earnings whose pay codes count as hours worked, and those a salary paid for,
+    /// both without leave. Hours of a pay code that is gone count as worked.
+    /// </summary>
+    /// <param name="statements">The statements.</param>
+    /// <param name="codes">The pay codes, by id.</param>
+    /// <returns>The hours.</returns>
+    public static decimal HoursWorked(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
+    {
+        ArgumentNullException.ThrowIfNull(statements);
+        ArgumentNullException.ThrowIfNull(codes);
+
+        return statements.Sum(statement => (statement.SalariedHoursWorked ?? 0) + statement.Lines
+            .Where(line => line.Type == PayLineType.Earning && line.Hours is not null && string.IsNullOrEmpty(line.RetroFor)
+                && (codes.GetValueOrDefault(line.PayCodeId ?? string.Empty) is not { } code || code.GetPayrollSettings().CountsAsHoursWorked))
+            .Sum(line => line.Hours.Value));
     }
 
     /// <summary>Gets whether the statements have a tax line whose code matches any of the patterns.</summary>

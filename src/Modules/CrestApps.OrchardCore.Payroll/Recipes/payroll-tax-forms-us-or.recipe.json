@@ -531,7 +531,7 @@
               "Number": "27",
               "Label": "27 Hours worked by paid workers subject to workers' compensation law",
               "Level": "Filing",
-              "Formula": "FLOOR(HOURS('US-OR-WBF-*'))",
+              "Formula": "FLOOR(HOURSWORKED('US-OR-WBF-*'))",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never",

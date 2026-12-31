@@ -369,7 +369,13 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
         return agency;
     }
 
-    private static string ScheduleOf(Employer employer, TaxAgency agency)
+    /// <summary>
+    /// Gets the schedule an employer deposits an agency's taxes on: the one on its registration, or the agency's usual one.
+    /// </summary>
+    /// <param name="employer">The employer.</param>
+    /// <param name="agency">The agency.</param>
+    /// <returns>The schedule.</returns>
+    internal static string ScheduleOf(Employer employer, TaxAgency agency)
     {
         // Unemployment taxes are by quarter whatever the withholding is.
         if (agency.Group == TaxLiabilityGroups.Unemployment)

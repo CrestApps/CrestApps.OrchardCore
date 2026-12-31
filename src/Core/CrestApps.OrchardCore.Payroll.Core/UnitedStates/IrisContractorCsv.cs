@@ -268,14 +268,12 @@ public static class IrisContractorCsv
 
     private static (string First, string Middle, string Last) PersonName(string name)
     {
-        var words = Clean(name, "-", digits: false).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var (first, middle, last, _) = PersonNames.Split(name);
 
-        return words.Length switch
-        {
-            0 => default,
-            1 => (null, null, words[0]),
-            _ => (words[0], words.Length > 2 ? string.Join(' ', words[1..^1]) : null, words[^1]),
-        };
+        return (Part(first), Part(middle), Part(last));
+
+        static string Part(string value)
+            => Clean(value, "-", digits: false) is { Length: > 0 } cleaned ? cleaned : null;
     }
 
     // Letters without their accents, digits, single spaces and the characters the field allows; the rest is left out.

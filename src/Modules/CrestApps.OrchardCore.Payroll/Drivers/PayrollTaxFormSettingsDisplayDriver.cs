@@ -27,6 +27,8 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
             model.PayCodeFieldPrefix = settings.PayCodeFieldPrefix;
             model.DueMonths = settings.DueMonths;
             model.DueDay = settings.DueDay;
+            model.DepositSchedules = [.. settings.DepositSchedules ?? []];
+            model.Quarters = [.. settings.Quarters ?? []];
         }).Location(l => l.Zone("Content", "2").Card(_payrollSource, "20"))
         .RenderWhen(() => Task.FromResult(IsPayroll(form)));
 
@@ -50,6 +52,8 @@ internal sealed class PayrollTaxFormSettingsDisplayDriver : DisplayDriver<TaxFor
             PayCodeFieldPrefix = string.IsNullOrWhiteSpace(model.PayCodeFieldPrefix) ? null : model.PayCodeFieldPrefix.Trim(),
             DueMonths = model.DueMonths,
             DueDay = model.DueDay,
+            DepositSchedules = [.. (model.DepositSchedules ?? []).Where(schedule => !string.IsNullOrWhiteSpace(schedule))],
+            Quarters = [.. (model.Quarters ?? []).Distinct().Order()],
         });
 
         return Edit(form, context);

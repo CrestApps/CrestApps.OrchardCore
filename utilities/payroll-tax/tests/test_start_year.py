@@ -57,6 +57,30 @@ class StartYearTests(unittest.TestCase):
             self.assertFalse([name for name, amount in new.items() if amount is None])
 
 
+class CanadaStartYearTests(unittest.TestCase):
+    """The change of year on Canada's rules of 2026, some of which changed on July 1."""
+
+    def setUp(self):
+        self.old = json.loads((start_year.RECIPES / "income-tax-canada-2026.recipe.json").read_text(encoding="utf-8-sig"))
+        self.new, self.empty = start_year.started(self.old, "canada", 2026, 2027)
+
+    def test_a_tax_that_changed_in_the_year_keeps_its_two_parts(self):
+        for code in ("CA-BC-PIT", "CA-NL-PIT", "CA-PE-PIT"):
+            rules = [rule for rule in part(self.new, "Rules") if rule["TaxCode"] == code]
+            self.assertEqual([("2027-01-01", "2027-06-30"), ("2027-07-01", "2027-12-31")], [(rule["EffectiveFrom"], rule["EffectiveTo"]) for rule in rules])
+        ids = [rule["ItemId"] for rule in part(self.new, "Rules")]
+        self.assertEqual(len(ids), len(set(ids)))
+        halves = [(table["EffectiveFromUtc"][:10], table["EffectiveToUtc"][:10]) for table in part(self.new, "TaxTables") if "British Columbia" in table["Name"]]
+        self.assertEqual([("2027-01-01", "2027-06-30"), ("2027-07-01", "2027-12-31")], halves)
+
+    def test_what_says_how_a_tax_works_is_kept(self):
+        for old, new in zip(part(self.old, "Rules"), part(self.new, "Rules")):
+            for name in ("MaximumSharedWith", "ThresholdIncomeOf", "ProratedByMonths"):
+                self.assertEqual(old.get(name), new.get(name))
+        self.assertTrue(any(rule.get("MaximumSharedWith") for rule in part(self.new, "Rules")))
+        self.assertTrue(all(rule.get("YearlyMaximum") is None for rule in part(self.new, "Rules")))
+
+
 class RealMidYearChangeTests(unittest.TestCase):
     """Ohio's withholding tables of August 1, 2026: a second version of the rules within the year."""
 

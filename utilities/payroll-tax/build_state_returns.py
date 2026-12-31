@@ -250,7 +250,7 @@ RETURNS = {
             "12a-12c": many(*[(f"12{letter}", f"Workers covered for unemployment insurance, month {n}", workers(n)) for n, letter in enumerate("abc", 1)]), "12d": "[12a] + [12b] + [12c]",
             "13a": UI_WAGES, "14a": "[13a] - [15a]", "15a": UI_TAXABLE, "16a": "COALESCE(RATE('US-OR-SUI'), 0) / 100", "19a": "ROUND([15a] * [16a], 2)", "20a": ("typed", UI_PAID), "21a": TYPED, "22a": "GREATEST(0, [19a] - [20a] + [21a])",
             "13b": "SUBJECT('US-OR-PFML-EE')", "14b": "[13b] - [15b]", "15b": "TAXABLE('US-OR-PFML-EE')", "16b": "0.01", "17": "TAX('US-OR-PFML-ER')", "18": "ROUND([15b] * [16b] * 0.6, 2)", "19b": "[17] + [18]", "20b": ("typed", "DEPOSITS('US-OR-PFML')"), "21b": TYPED, "22b": "GREATEST(0, [19b] - [20b] + [21b])",
-            "23": TYPED, "24": TYPED, "25": out("the state works it out: it is never added to the tax"), "26": out("the state works it out with line 25"), "27": "FLOOR(HOURS('US-OR-WBF-*'))", "28": "VALUE('AssessmentRate')", "29": "FLOOR([27] * [28] * 100) / 100", "30": ("typed", "DEPOSITS('US-OR-WBF')"), "31": due("[29]", "[30]"), "32": "[10] + [22a] + [22b] + [31]"}),
+            "23": TYPED, "24": TYPED, "25": out("the state works it out: it is never added to the tax"), "26": out("the state works it out with line 25"), "27": "FLOOR(HOURSWORKED('US-OR-WBF-*'))", "28": "VALUE('AssessmentRate')", "29": "FLOOR([27] * [28] * 100) / 100", "30": ("typed", "DEPOSITS('US-OR-WBF')"), "31": due("[29]", "[30]"), "32": "[10] + [22a] + [22b] + [31]"}),
     ],
     "PA": [
         ("W3", 0, {}, {"Period Withholding 1 to 27": out("the tax of each pay period: the employer's tax liabilities have it"), "Compensation": WAGES, "Withholding Tax": ("as", "WithholdingTax", WITHHELD), "Deposits": PAID, "Payment": due("[WithholdingTax]", "[Deposits]")}),
@@ -359,6 +359,33 @@ MONTH_AFTER = re.compile(r"(\d+)(?:st|nd|rd|th) day of the month after the quart
 FEBRUARY = re.compile(r"no later than February (\d+)")
 
 
+# Who files a return, when the state has another one for the other employers: "whoFiles" in the facts of the returns. An
+# employer's deposit schedule says which of them it files.
+SCHEDULES = ("Monthly", "SemiWeekly", "Quarterly", "QuarterlyMidMonth", "TwiceMonthly", "FourTimesMonthly", "EighthMonthly", "Weekly", "EarlyMonthly", "WithinThreeDays", "WithinFiveDays", "Federal", "Annual")
+YEARLY = ("Annual",)
+SEMI_WEEKLY = ("SemiWeekly", "WithinThreeDays", "Federal")
+FILED_BY = {
+    ("DC", "FR900Q"): [name for name in SCHEDULES if name not in YEARLY],
+    ("DC", "FR900A"): list(YEARLY),
+    ("MN", "Quarter"): [name for name in SCHEDULES if name not in YEARLY],
+    ("MN", "Year"): list(YEARLY),
+    ("VA", "VA5"): [name for name in SCHEDULES if name not in SEMI_WEEKLY],
+    ("VA", "VA16"): list(SEMI_WEEKLY),
+}
+# The fourth quarter of South Carolina's is on the yearly return.
+QUARTERS = {("SC", "WH1605"): [1, 2, 3]}
+
+
+def filed_by(state, name):
+    """Gets the employers and the quarters a return is for, when it isn't for all."""
+    settings = {}
+    if schedules := FILED_BY.get((state, name)):
+        settings["DepositSchedules"] = schedules
+    if quarters := QUARTERS.get((state, name)):
+        settings["Quarters"] = quarters
+    return settings
+
+
 def due_date(state, name, rule):
     """Gets the due day of a return when it isn't the last day of the month after the period."""
     if found := FEBRUARY.search(rule):
@@ -423,7 +450,7 @@ def form(state, name, index, options, spec):
         "Checks": checks,
         "Fields": built,
         "Statement": {},
-        "Properties": {"PayrollTaxFormSettings": {"Workers": "Employees", "PeopleJurisdiction": f"US-{state}", "ListJurisdictionAmounts": False, "PayCodeFieldPrefix": None, **due_date(state, name, source["dueDate"]["rule"])}},
+        "Properties": {"PayrollTaxFormSettings": {"Workers": "Employees", "PeopleJurisdiction": f"US-{state}", "ListJurisdictionAmounts": False, "PayCodeFieldPrefix": None, **due_date(state, name, source["dueDate"]["rule"]), **filed_by(state, name)}},
     }
 
 

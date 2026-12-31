@@ -120,17 +120,9 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
 
         foreach (var filing in await _filings.ListByEmployersAsync(scope.All ? null : [.. scope.EmployerIds]))
         {
-            var node = JsonSerializer.SerializeToNode(filing, _options)!.AsObject();
 
-            node.Remove(nameof(PayrollFiling.Period));
-
-            // People's wage statements are personal data: only with Include sensitive data, by one who may see tax ids.
-            if (!step.IncludeSensitiveData || !await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId))
-            {
-                node.Remove(nameof(PayrollFiling.People));
-            }
-
-            filings.Add(node);
+            // What is about one person is personal data: only with Include sensitive data, by one who may see tax ids.
+            filings.Add(Export(filing, step.IncludeSensitiveData && await _scope.AuthorizeAsync(user, PayrollPermissions.ViewTaxIds, filing.EmployerId)));
         }
 
         result.Steps.Add(new JsonObject
@@ -143,6 +135,32 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
             ["name"] = PayrollConstants.FilingsRecipeStepName,
             [PayrollFilingsRecipeStep.EntriesName] = filings,
         });
+    }
+
+    // A filing as it is exported. The hash of a tax id never is: another site has another key.
+    private static JsonObject Export(PayrollFiling filing, bool withPeople)
+    {
+        var node = JsonSerializer.SerializeToNode(filing, _options)!.AsObject();
+
+        node.Remove(nameof(PayrollFiling.Period));
+
+        if (withPeople)
+        {
+            foreach (var person in node[nameof(PayrollFiling.People)]?.AsArray() ?? [])
+            {
+                person?.AsObject().Remove(nameof(PayrollFilingPerson.TaxIdHash));
+            }
+
+            return node;
+        }
+
+        // Corrected slips and typed amounts are people's too, and the notes name them.
+        node.Remove(nameof(PayrollFiling.People));
+        node.Remove(nameof(PayrollFiling.Notes));
+        node[nameof(PayrollFiling.Schedules)] = JsonSerializer.SerializeToNode((filing.Schedules ?? []).Where(schedule => string.IsNullOrEmpty(schedule.ProfileId) && string.IsNullOrEmpty(schedule.StaffMemberId) && string.IsNullOrEmpty(schedule.Subject)), _options);
+        node[nameof(PayrollFiling.Corrections)] = JsonSerializer.SerializeToNode((filing.Corrections ?? []).Where(correction => string.IsNullOrEmpty(correction.ProfileId)), _options);
+
+        return node;
     }
 }
 

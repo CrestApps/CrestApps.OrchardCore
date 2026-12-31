@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Ach.Services;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Models;
 using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -14,6 +15,7 @@ using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -295,6 +297,45 @@ public sealed class TaxDepositTests
 
         Assert.Empty(await DueAsync(harness, site, "2027-02-01", "2027-06-30"));
     }
+
+    [Theory]
+    [InlineData(DepositSchedules.Annual, "US-DC-FR900A:2027:0")]
+    [InlineData(DepositSchedules.Monthly, "US-DC-FR900Q:2027:1", "US-DC-FR900Q:2027:2", "US-DC-FR900Q:2027:3", "US-DC-FR900Q:2027:4")]
+    public async Task TheCalendar_HasTheReturnOfTheEmployersFrequency(string schedule, params string[] expected)
+    {
+        var site = new Site { Today = new DateOnly(2027, 2, 1) };
+        await using var harness = await site.CreateAsync();
+
+        await PayrollTaxFormRecipes.SeedAsync(harness, "payroll-tax-forms-us-dc.recipe.json", "US-DC-FR900Q", "US-DC-FR900A");
+        await harness.RunAsync(async services =>
+        {
+            var employer = await site.EmployerAsync(services);
+
+            employer.Registrations.Add(new EmployerTaxRegistration { Jurisdiction = "US-DC", AccountId = "1", DepositFrequency = schedule });
+            await services.GetRequiredService<IEmployerManager>().UpdateAsync(employer);
+        });
+
+        foreach (var day in new[] { "2027-01-15", "2027-04-15", "2027-07-15", "2027-10-15" })
+        {
+            await site.PayAsync(harness, Day(day), ("US-DC-SIT", IncomeTaxCategories.IncomeTax, "US-DC", 100));
+        }
+
+        Assert.Equal(
+            expected.Select(form => $"{site.Setup.EmployerId}:{form}"),
+            (await DueAsync(harness, site, "2027-02-01", "2028-02-15")).Where(item => item.IsFiling).Select(item => item.Key));
+    }
+
+    [Theory]
+    [InlineData("sc", "US-SC-WH1605", 3, DepositSchedules.Quarterly, true)]
+    [InlineData("sc", "US-SC-WH1605", 4, DepositSchedules.Quarterly, false)]
+    [InlineData("mn", "US-MN-Quarter", 1, DepositSchedules.Annual, false)]
+    [InlineData("mn", "US-MN-Year", 0, DepositSchedules.Annual, true)]
+    [InlineData("va", "US-VA-VA5", 1, DepositSchedules.SemiWeekly, false)]
+    [InlineData("va", "US-VA-VA16", 1, DepositSchedules.SemiWeekly, true)]
+    [InlineData("va", "US-VA-VA16", 1, DepositSchedules.Monthly, false)]
+    [InlineData("va", "US-VA-VA6", 0, DepositSchedules.Monthly, true)]
+    public void AStatesReturns_AreForTheEmployersItsDocumentsName(string state, string form, int quarter, string schedule, bool expected)
+        => Assert.Equal(expected, new PayrollTaxFormFiling(PayrollTaxFormRecipes.Form($"payroll-tax-forms-us-{state}.recipe.json", form), PayrollTaxFormRecipes.Functions(), new PassThroughStringLocalizer<TaxForm>()).IsFiledFor(quarter, schedule));
 
     private static IReadOnlyList<TaxLiabilityPeriod> Federal(string schedule, DateOnly today, params (string Day, decimal Amount)[] pay)
         => Calculate(TaxLiabilityGroups.Withholding, schedule, today, pay);

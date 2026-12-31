@@ -48,6 +48,8 @@ A state's paid leave or other agency with its own bill has its own row, and so d
 
 With Calendars on, the deposits left to make and the forms left to file are on your calendar on the day they are due. A deposit leaves it once it is recorded, and a form once it is marked as filed. You also get a notification 5 days before; choose how you get it in your profile under **Payroll taxes due**.
 
+Some states have one form for employers who deposit once a year and another for the rest, such as the District of Columbia, Minnesota and Virginia. The calendar shows the form for the deposit frequency on the employer's registration in the state, so keep that up to date.
+
 The forms are tax forms you can change or add to under **Commerce** → **Taxation** → **Tax forms**: see [Tax forms](tax-forms.md).
 
 ## Prepare and file a form
@@ -263,6 +265,8 @@ States take a quarterly list of every employee's wages as a file. The site write
 Only a user who may see full tax ids gets the social security numbers, and each one read is recorded. Washington's Paid Leave file also has dates of birth, which needs the permission to view sensitive staff data.
 
 The file is refused, with every problem named, when something it needs is missing: a social security number, an account number, a rate, or the hours that Washington asks for. A negative amount is refused too: correct the quarter it was reported in. A person with nothing to report in the quarter is left out.
+
+The files take a first, a middle and a last name. The last name is the last word of the legal name with what belongs to it, such as "de la Cruz", and a suffix such as "Jr." is left out. Check people whose family name is two words without such a particle.
 
 What the files don't have, so add it on the agency's site when it applies to you: branch, unit or location codes, occupation codes, seasonal and officer indicators, Florida wages under a contract with an educational institution, and interest or penalties. Texas has announced a new layout (TxUS) without a start date; the site writes the current one. An employer who paid nobody in the quarter files the agency's no payroll report on its site.
 

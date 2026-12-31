@@ -71,6 +71,17 @@ public sealed class PayStatement : CatalogItem, IModifiedUtcAwareModel
     public IList<PayStatementLine> Lines { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the hours the salary of the period paid for, which no line has: those recorded without a rate, and
+    /// the rest of the person's contract. <see langword="null"/> for pay without a salary.
+    /// </summary>
+    public decimal? SalariedHours { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part of <see cref="SalariedHours"/> that was worked, leave taken off.
+    /// </summary>
+    public decimal? SalariedHoursWorked { get; set; }
+
+    /// <summary>
     /// Gets or sets how net pay is paid: one payment per row of the profile's split.
     /// </summary>
     public IList<PayStatementPayment> Payments { get; set; } = [];

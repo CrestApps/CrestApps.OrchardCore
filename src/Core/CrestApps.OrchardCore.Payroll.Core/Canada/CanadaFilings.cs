@@ -52,20 +52,15 @@ public static class CanadaFilingSums
         => account is null ? null : new string([.. account.Where(character => !char.IsWhiteSpace(character) && character != '-')]).ToUpperInvariant();
 
     /// <summary>
-    /// Splits a full name the way a slip prints it: the last word is the surname.
+    /// Splits a full name the way a slip prints it: the given names and the surname.
     /// </summary>
     /// <param name="name">The name.</param>
     /// <returns>The given names and the surname.</returns>
     public static (string First, string Last) Names(string name)
     {
-        var words = (name ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var (first, middle, last, _) = PersonNames.Split(name);
 
-        return words.Length switch
-        {
-            0 => (null, null),
-            1 => (null, words[0]),
-            _ => (string.Join(' ', words[..^1]), words[^1]),
-        };
+        return (middle is null ? first : first + " " + middle, last);
     }
 
     private static string Account(Employer employer, string jurisdiction)

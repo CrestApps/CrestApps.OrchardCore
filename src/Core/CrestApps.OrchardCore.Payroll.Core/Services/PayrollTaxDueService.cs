@@ -80,8 +80,14 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
         var people = await _profiles.ListByEmployersAsync([employer.ItemId], cancellationToken);
         var paidIn = new Dictionary<(DateOnly First, DateOnly Last), List<EmployeePayProfile>>();
 
+        var agencies = _agencies.SelectMany(provider => provider.List()).Where(agency => agency.Code is null).ToList();
+
         foreach (var form in (await _filings.FormsForAsync(employer, cancellationToken)).Where(form => form.DueMonths is not null))
         {
+            var agency = agencies.Find(agency => agency.Group == TaxLiabilityGroups.Withholding && string.Equals(agency.Jurisdiction, form.Jurisdiction, StringComparison.OrdinalIgnoreCase))
+                ?? new TaxAgency { Jurisdiction = form.Jurisdiction };
+            var schedule = TaxLiabilityService.ScheduleOf(employer, agency);
+
             for (var year = from.Year - 1; year <= to.Year; year++)
             {
                 for (var quarter = form.IsQuarterly ? 1 : 0; quarter <= (form.IsQuarterly ? 4 : 0); quarter++)
@@ -93,6 +99,7 @@ public sealed class PayrollTaxDueService : IPayrollTaxDueService
                     // A form of a period with nobody it reports on is left out: whether it must be filed anyway is the
                     // agency's rule.
                     if (day < from || day > to
+                        || !form.IsFiledFor(quarter, schedule)
                         || await _filingManager.FindCurrentAsync(employer.ItemId, form.Name, year, quarter, cancellationToken) is { Status: PayrollFilingStatus.Filed }
                         || await PaidAsync(first, last) is not { Count: > 0 } paid
                         || !form.IsExpected(employer, year, paid))

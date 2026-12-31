@@ -98,7 +98,21 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-MN",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Monthly",
+                "SemiWeekly",
+                "Quarterly",
+                "QuarterlyMidMonth",
+                "TwiceMonthly",
+                "FourTimesMonthly",
+                "EighthMonthly",
+                "Weekly",
+                "EarlyMonthly",
+                "WithinThreeDays",
+                "WithinFiveDays",
+                "Federal"
+              ]
             }
           }
         },
@@ -176,7 +190,10 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-MN",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Annual"
+              ]
             }
           }
         }

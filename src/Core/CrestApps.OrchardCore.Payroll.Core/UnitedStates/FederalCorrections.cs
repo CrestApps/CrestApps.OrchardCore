@@ -114,7 +114,7 @@ public sealed class FederalCorrections : IPayrollFilingContributor
         // Someone reported by mistake: every amount goes to zero.
         foreach (var before in left)
         {
-            Compare(form, before, new PayrollFilingPerson { Name = before.Name, TaxIdHint = before.TaxIdHint }, before, forms, totals);
+            Compare(form, before, new PayrollFilingPerson { Name = before.Name, TaxIdHint = before.TaxIdHint, TaxIdHash = before.TaxIdHash }, before, forms, totals);
         }
 
         foreach (var schedule in forms)
@@ -215,9 +215,9 @@ public sealed class FederalCorrections : IPayrollFilingContributor
         var rows = new List<PayrollFilingScheduleRow>();
 
         // Boxes e to g: a name or number that was wrong, with or without an amount.
-        if (!string.Equals(before.TaxIdHint, now.TaxIdHint, StringComparison.Ordinal))
+        if (!PayrollFilingTaxIds.AreSame(before, now))
         {
-            rows.Add(Row(S["f Social security number, last digits"], before.TaxIdHint ?? string.Empty, now.TaxIdHint ?? string.Empty));
+            rows.Add(Row(string.Equals(before.TaxIdHint, now.TaxIdHint, StringComparison.Ordinal) ? S["f Social security number, last digits (an earlier digit changed)"] : S["f Social security number, last digits"], before.TaxIdHint ?? string.Empty, now.TaxIdHint ?? string.Empty));
         }
 
         if (!string.Equals(before.Name?.Trim(), now.Name?.Trim(), StringComparison.Ordinal))

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 
 namespace CrestApps.OrchardCore.Payroll.Core.Canada;
@@ -54,7 +55,7 @@ public static class CanadaSlips
 
     private static bool Differs(PayrollFilingPerson before, PayrollFilingPerson now)
         => !string.Equals(before.Name?.Trim(), now.Name?.Trim(), StringComparison.Ordinal)
-            || !string.Equals(before.TaxIdHint, now.TaxIdHint, StringComparison.Ordinal)
+            || !PayrollFilingTaxIds.AreSame(before, now)
             || before.Boxes.Keys.Union(now.Boxes.Keys, StringComparer.Ordinal).Any(box => before.Boxes.GetValueOrDefault(box) != now.Boxes.GetValueOrDefault(box))
             || (before.Codes ?? []).Keys.Union((now.Codes ?? []).Keys, StringComparer.Ordinal).Any(box => !string.Equals(before.Codes?.GetValueOrDefault(box) ?? string.Empty, now.Codes?.GetValueOrDefault(box) ?? string.Empty, StringComparison.Ordinal));
 }

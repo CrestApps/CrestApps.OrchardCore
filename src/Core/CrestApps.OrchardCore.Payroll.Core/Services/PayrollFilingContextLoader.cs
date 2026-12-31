@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Teams.Services;
@@ -58,10 +59,11 @@ public sealed class PayrollFilingContextLoader
     {
         var employerId = employer.ItemId;
         var statements = await _statements.ListByTaxDayAsync(employerId, from, to, cancellationToken);
+        var later = await _statements.ListByTaxDayAsync(employerId, to.AddDays(1), to.AddDays(PayrollFilingSums.DaysAfter), cancellationToken);
         var profiles = new Dictionary<string, EmployeePayProfile>(StringComparer.Ordinal);
         var workJurisdictions = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
-        foreach (var profileId in statements.Select(statement => statement.ProfileId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
+        foreach (var profileId in statements.Concat(later).Select(statement => statement.ProfileId).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
         {
             if (await _profiles.FindByIdAsync(profileId, cancellationToken) is { } profile)
             {
@@ -81,6 +83,7 @@ public sealed class PayrollFilingContextLoader
             From = from,
             To = to,
             Statements = statements,
+            LaterStatements = later,
             Codes = (await _codes.GetAllAsync(cancellationToken)).ToDictionary(code => code.ItemId, StringComparer.Ordinal),
             Profiles = profiles,
             WorkJurisdictions = workJurisdictions,

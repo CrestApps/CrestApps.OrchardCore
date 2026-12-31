@@ -108,6 +108,8 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
                             ("Currency", Text("The three-letter currency code.")),
                             ("Gross", Number("The gross pay.")),
                             ("Net", Number("The net pay.")),
+                            ("SalariedHours", Number("The hours a salary paid for, which no line has: a state's file or a tax that goes by hours needs them.")),
+                            ("SalariedHoursWorked", Number("The part of SalariedHours that was worked, leave taken off.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Final", "Paid", "Voided").Description("The statement's status: Final (imported as Paid), Paid or Voided. A statement without one is refused as a draft.")),
                             ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(line).Description("The statement's lines: earnings, deductions, contributions and taxes.")),
                             ("Payments", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("How the net pay was paid: Method, BankAccountId, Amount and Reference, such as a check number.")),

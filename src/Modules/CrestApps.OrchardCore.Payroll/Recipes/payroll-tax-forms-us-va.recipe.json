@@ -108,7 +108,19 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-VA",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "Monthly",
+                "Quarterly",
+                "QuarterlyMidMonth",
+                "TwiceMonthly",
+                "FourTimesMonthly",
+                "EighthMonthly",
+                "Weekly",
+                "EarlyMonthly",
+                "WithinFiveDays",
+                "Annual"
+              ]
             }
           }
         },
@@ -226,7 +238,12 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-VA",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "DepositSchedules": [
+                "SemiWeekly",
+                "WithinThreeDays",
+                "Federal"
+              ]
             }
           }
         },

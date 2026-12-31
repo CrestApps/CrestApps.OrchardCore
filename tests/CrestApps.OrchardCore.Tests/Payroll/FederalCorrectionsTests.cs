@@ -96,6 +96,27 @@ public sealed class FederalCorrectionsTests
         Assert.Contains("Explain decreases here", totals.Note, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("one", "two", true)]
+    [InlineData("one", "one", false)]
+    [InlineData(null, "two", false)]
+    public void ANumberCorrectedBeforeItsLastDigits_IsAFormW2c(string filedHash, string hash, bool corrected)
+    {
+        var (before, now) = (Person("ana", "Ana Diaz", new() { ["1"] = 1000 }), Person("ana", "Ana Diaz", new() { ["1"] = 1000 }));
+
+        (before.TaxIdHint, before.TaxIdHash) = ("6789", filedHash);
+        (now.TaxIdHint, now.TaxIdHash) = ("6789", hash);
+
+        var amended = new PayrollFiling { People = [now] };
+
+        _corrections.CorrectStatements(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.FormW2), new PayrollFiling { People = [before] }, amended);
+
+        var rows = amended.Schedules.Where(schedule => schedule.Name == FederalCorrections.W2c).SelectMany(schedule => schedule.Rows).ToList();
+
+        Assert.Equal(corrected ? 1 : 0, rows.Count);
+        Assert.All(rows, row => Assert.Contains("an earlier digit changed", row.Label, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void StateAndLocalAmounts_AreCorrectedByPlace()
     {

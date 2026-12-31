@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 public static class StateWageSums
 {
     /// <summary>The number of days after a quarter in which a pay period with the 12th of its last month can still be paid.</summary>
-    public const int DaysAfter = 45;
+    public const int DaysAfter = PayrollFilingSums.DaysAfter;
 
     private const string California = "US-CA";
     private const string PaidLeave = "US-WA-PFML";
@@ -52,6 +52,7 @@ public static class StateWageSums
         var paidLeave = string.Equals(layout.Id, PaidLeave, StringComparison.OrdinalIgnoreCase);
         var (wages, taxable) = paidLeave ? PaidLeaveWages(ofQuarter, codes) : UnemploymentWages(ofQuarter, state);
         var incomeTax = PayrollFilingSums.JurisdictionAmounts(ofQuarter, null).FirstOrDefault(amount => string.Equals(amount.Jurisdiction, state, StringComparison.OrdinalIgnoreCase));
+        var insured = paidLeave ? CoveredByPaidLeave(all) : PayrollFilingSums.WithTax(all, UnemploymentCodes(state));
         var elsewhere = Elsewhere(ofQuarter, state);
         var elsewhereOfYear = Elsewhere(all.Where(statement => statement.PayDate.Year == year && statement.PayDate <= to), state);
 
@@ -60,9 +61,9 @@ public static class StateWageSums
             Wages = wages,
             TaxableWages = taxable,
             Hours = PayrollFilingSums.Hours(paidLeave ? CoveredByPaidLeave(ofQuarter) : PayrollFilingSums.WithTax(ofQuarter, UnemploymentCodes(state)), codes),
-            Month1 = Worked(all, from),
-            Month2 = Worked(all, from.AddMonths(1)),
-            Month3 = Worked(all, from.AddMonths(2)),
+            Month1 = Worked(insured, from),
+            Month2 = Worked(insured, from.AddMonths(1)),
+            Month3 = Worked(insured, from.AddMonths(2)),
             IncomeTaxWages = incomeTax?.Wages ?? 0,
             IncomeTaxWithheld = incomeTax?.Tax ?? 0,
             CityTaxes = _cities.Where(city => IsUnder(city, state)).ToDictionary(city => city, city => PayrollFilingSums.Tax(ofQuarter, city + "-*"), StringComparer.OrdinalIgnoreCase),
@@ -82,7 +83,7 @@ public static class StateWageSums
     private static string[] UnemploymentCodes(string state)
         => state == California ? [state + "-SUI", state + "-SDI"] : [state + "-SUI"];
 
-    private static IReadOnlyList<PayStatement> CoveredByPaidLeave(List<PayStatement> statements)
+    private static IReadOnlyList<PayStatement> CoveredByPaidLeave(IEnumerable<PayStatement> statements)
         => PayrollFilingSums.WithTax(statements, PaidLeave + "-*");
 
     // California reports the wages subject to unemployment or to disability insurance: on a statement, whichever is more.
@@ -104,7 +105,8 @@ public static class StateWageSums
         return (wages - PayrollFilingSums.OfKind(covered, codes, PayCodeKinds.Tips), PayrollFilingSums.Taxable(covered, PaidLeave + "-EE"));
     }
 
-    // Paid for the pay period with the 12th of the month, whenever the pay day was.
+    // Paid for the pay period with the 12th of the month, whenever the pay day was: with pay the state's program covers, as
+    // someone who moved is another state's in the other months.
     private static bool Worked(IReadOnlyList<PayStatement> statements, DateOnly month)
         => PayrollFilingSums.Headcount(statements, month, 12) > 0;
 

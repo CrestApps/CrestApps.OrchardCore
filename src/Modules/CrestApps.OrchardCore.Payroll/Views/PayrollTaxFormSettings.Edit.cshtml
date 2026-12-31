@@ -1,5 +1,7 @@
 @model PayrollTaxFormSettingsViewModel
 
+@inject CrestApps.OrchardCore.Payroll.Services.DepositScheduleNames ScheduleNames
+
 <div class="ocat-limited-wrapper">
     <label asp-for="Workers" class="ocat-label">@T["Pay of"]</label>
     <div class="ocat-limited">
@@ -47,5 +49,24 @@
     <div class="ocat-limited">
         <input asp-for="DueDay" type="number" min="1" max="31" class="form-control" />
         <span class="hint">@T["Leave it empty for the month's last day."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="DepositSchedules" class="ocat-label">@T["Filed by employers who deposit"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DepositSchedules" asp-items="ScheduleNames.Options()" class="form-select" size="6" multiple></select>
+        <span class="hint">@T["For an agency with a form for each frequency, such as one for employers who deposit once a year: the payroll calendar shows the form only to the employers whose registration has one of these. Choose none for every employer."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Quarters" class="ocat-label">@T["Filed for quarters"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Quarters" class="form-select" size="4" multiple>
+            <option value="1">@T["Quarter {0}", 1]</option>
+            <option value="2">@T["Quarter {0}", 2]</option>
+            <option value="3">@T["Quarter {0}", 3]</option>
+            <option value="4">@T["Quarter {0}", 4]</option>
+        </select>
+        <span class="hint">@T["For a quarterly form that isn't filed for every quarter. Choose none for all four."]</span>
     </div>
 </div>

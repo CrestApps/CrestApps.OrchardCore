@@ -54,6 +54,7 @@ internal sealed class UnitedStatesTaxFormsMigrations : DataMigration
         new TaxFormUpgrade
         {
             Form = UnitedStatesTaxForms.Form941,
+            Formulas = new Dictionary<string, string>(StringComparer.Ordinal) { ["5b"] = "PAYKIND('Tips')" },
             Checks = true,
             FilingInstructions = true,
             Description = "The employer's quarterly federal tax return: wages, income tax withheld, Social Security and Medicare wages and taxes (both sides, at the form's rates), the fractions-of-cents adjustment, the deposits and the balance.",

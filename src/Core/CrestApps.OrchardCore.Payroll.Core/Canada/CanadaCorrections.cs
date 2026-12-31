@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Payroll.Core.Services;
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Taxation.Models;
@@ -86,9 +87,9 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
                 Row(S["Name"], before.Name ?? string.Empty, slip.Name ?? string.Empty);
             }
 
-            if (!cancelled && !string.Equals(before.TaxIdHint, slip.TaxIdHint, StringComparison.Ordinal))
+            if (!cancelled && !PayrollFilingTaxIds.AreSame(before, slip))
             {
-                Row(S["Social insurance number, last digits"], before.TaxIdHint ?? string.Empty, slip.TaxIdHint ?? string.Empty);
+                Row(string.Equals(before.TaxIdHint, slip.TaxIdHint, StringComparison.Ordinal) ? S["Social insurance number, last digits (an earlier digit changed)"] : S["Social insurance number, last digits"], before.TaxIdHint ?? string.Empty, slip.TaxIdHint ?? string.Empty);
             }
 
             foreach (var field in form.Fields.Where(field => field.Level == TaxFormFieldLevel.Recipient))

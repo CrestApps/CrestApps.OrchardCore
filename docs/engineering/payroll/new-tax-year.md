@@ -18,7 +18,7 @@ What to do when an agency publishes new figures: for the next year, or in the mi
 ## 3. Make the recipe
 
 - **A state:** add the year to `YEARS` in `utilities/payroll-tax/build_state_recipes.py` and run it. A mid-year change gives two versions of the rule in the same recipe, each with its own id and dates.
-- **The federal rules or Canada:** `python3 utilities/payroll-tax/start_year.py united-states 2028` writes a recipe with the same taxes, new ids and dates, and every figure empty. It lists what to fill in. An empty figure is refused on import.
+- **The federal rules or Canada:** `python3 utilities/payroll-tax/start_year.py united-states 2028` writes a recipe with the same taxes, new ids and dates, and every figure empty. It lists what to fill in. An empty figure is refused on import. A tax that changed within the year keeps a rule for each part of it: when the new year has no such change, keep one rule for the whole year.
 - Never edit the figures of a recipe that shipped, except to correct a mistake. A correction keeps the rule's id, so sites get it as a difference to accept.
 
 ## 4. Prove it

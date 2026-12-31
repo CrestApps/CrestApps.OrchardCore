@@ -16,4 +16,8 @@ public class PayrollTaxFormSettingsViewModel
     public int? DueMonths { get; set; }
 
     public int? DueDay { get; set; }
+
+    public List<string> DepositSchedules { get; set; } = [];
+
+    public List<int> Quarters { get; set; } = [];
 }

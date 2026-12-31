@@ -190,6 +190,10 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
             Gross = gross,
             Net = statement.Net,
             Lines = [.. lines],
+
+            // A part that is a correction alone has no gross of its own, and no hours.
+            SalariedHours = gross == 0 ? null : statement.SalariedHours,
+            SalariedHoursWorked = gross == 0 ? null : statement.SalariedHoursWorked,
             VoidOf = statement.VoidOf,
             VoidedBy = statement.VoidedBy,
             Snapshot = statement.Snapshot,

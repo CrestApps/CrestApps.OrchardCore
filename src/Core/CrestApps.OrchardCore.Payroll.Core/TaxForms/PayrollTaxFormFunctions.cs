@@ -15,6 +15,9 @@ public sealed record PayrollTaxFormData
     /// <summary>Gets the statements.</summary>
     public required IReadOnlyList<PayStatement> Statements { get; init; }
 
+    /// <summary>Gets the statements paid shortly after the period, for the counts of people who worked in it.</summary>
+    public IReadOnlyList<PayStatement> LaterStatements { get; init; } = [];
+
     /// <summary>Gets the pay codes, by id.</summary>
     public required IReadOnlyDictionary<string, PayCode> Codes { get; init; }
 
@@ -72,16 +75,22 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (statements, codes) => PayrollFilingSums.Taxable(statements, codes));
         yield return Number("PEOPLE", "PEOPLE(taxCode, ...)", "The number of people with a line of a tax with one of these codes.", 1, 50,
             (args, data) => PayrollFilingSums.WithoutVoided(PayrollFilingSums.WithTax(data.Statements, Texts(args))).Select(statement => statement.StaffMemberId).Distinct(StringComparer.Ordinal).Count());
-        yield return Number("WORKERS", "WORKERS(month, taxCode, ...)", "The number of people paid for the pay period that includes the 12th of a month of the filing's period (1 is its first), with a line of a tax with one of these codes.", 2, 50,
+        yield return Number("WORKERS", "WORKERS(month, taxCode, ...)", "The number of people paid for the pay period that includes the 12th of a month of the filing's period (1 is its first), also when it was paid after the filing's period, with a line of a tax with one of these codes.", 2, 50,
             (args, data, context) => Month(args[0], context) is { } month
-                ? PayrollFilingSums.Headcount(PayrollFilingSums.WithoutVoided(PayrollFilingSums.WithTax(data.Statements, Texts(args[1..]))), month, 12)
+                ? PayrollFilingSums.Headcount(PayrollFilingSums.WithTax(Worked(data), Texts(args[1..])), month, 12)
                 : 0);
         yield return Number("HOURS", "HOURS(taxCode, ...)", "The hours paid on the statements with a line of a tax with one of these codes, each hour once.", 1, 50,
             (args, data) => PayrollFilingSums.Hours(PayrollFilingSums.WithTax(data.Statements, Texts(args)), data.Codes) ?? 0);
+        yield return Number("HOURSWORKED", "HOURSWORKED(taxCode, ...)", "The hours worked, without paid leave, on the statements with a line of a tax with one of these codes, each hour once.", 1, 50,
+            (args, data) => PayrollFilingSums.HoursWorked(PayrollFilingSums.WithTax(data.Statements, Texts(args)), data.Codes));
         yield return Boolean("HASTAX", "HASTAX(taxCode, ...)", "True when the statements have a line of a tax with one of these codes.", 1, 50,
             (args, data) => PayrollFilingSums.HasTax(data.Statements, Texts(args)));
         yield return Number("PAYKIND", "PAYKIND(kind, ...)", "The earnings and imputed income of pay codes of these kinds, such as 'Tips'.", 1, 50,
             (args, data) => PayrollFilingSums.OfKind(data.Statements, data.Codes, Texts(args)));
+        yield return Number("PAYKINDTAXED", "PAYKINDTAXED(kind, taxCode)", "The pay of a kind that a tax was worked out on, such as PAYKINDTAXED('Tips', 'US-SS-EE'): each person's pay of that kind, up to their taxable wages of the tax.", 2, 2,
+            (args, data) => data.Statements
+                .GroupBy(statement => statement.ProfileId ?? statement.StaffMemberId, StringComparer.Ordinal)
+                .Sum(person => Math.Min(PayrollFilingSums.OfKind(person, data.Codes, TaxFormFunctions.Text(args[0])), PayrollFilingSums.Taxable(person, TaxFormFunctions.Text(args[1])))));
         yield return Number("PAYCODEFIELD", "PAYCODEFIELD(name)", "The amounts of the pay codes that report to a tax form field, such as 'W2:12D'.", 1, 1,
             (args, data) => PayrollFilingSums.ReportedTo(data.Statements, data.Codes, TaxFormFunctions.Text(args[0])));
         yield return Number("REGIONWAGES", "REGIONWAGES()", "The wages of the employee's income taxes of the regions below the country, such as the states (a W-3's box 16).", 0, 0,
@@ -94,9 +103,9 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
             (_, data) => PayrollFilingSums.BelowCountry(data.Statements, local: true, tax: true));
         yield return Number("GROSS", "GROSS()", "The gross pay of the statements.", 0, 0,
             (_, data) => data.Statements.Sum(statement => statement.Gross));
-        yield return Number("HEADCOUNT", "HEADCOUNT(day, [month])", "The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, such as 12.", 1, 2,
+        yield return Number("HEADCOUNT", "HEADCOUNT(day, [month])", "The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, such as 12, also when it was paid after the period.", 1, 2,
             (args, data) => PayrollFilingSums.Headcount(
-                data.Statements,
+                Worked(data),
                 args.Length > 1 && TaxFormFunctions.Decimal(args[1]) is { } month ? new DateOnly(data.To.Year, Math.Clamp((int)month, 1, 12), 1) : data.To,
                 (int)(TaxFormFunctions.Decimal(args[0]) ?? 12)));
         yield return Number("DEPOSITS", "DEPOSITS(jurisdiction, [group])", "The deposits of the period to a jurisdiction, of a group of taxes ('Withholding', 'FarmWithholding', 'Unemployment', 'NonPayrollWithholding') or of all.", 1, 2,
@@ -146,6 +155,10 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
     // A month of the filing's period, 1 being its first, or null when the period has no such month.
     private static DateOnly? Month(object value, TaxFormFormulaContext context)
         => context is not null && TaxFormFunctions.Decimal(value) is >= 1 and { } number && context.From.AddMonths((int)number - 1) is var month && month <= context.To ? month : null;
+
+    // What was paid in the period or shortly after it: someone's pay period can end in a month and be paid in the next.
+    private static IReadOnlyList<PayStatement> Worked(PayrollTaxFormData data)
+        => PayrollFilingSums.WithoutVoided(data.Statements.Concat(data.LaterStatements));
 
     private static string[] Texts(object[] args)
         => [.. args.Select(TaxFormFunctions.Text).Where(text => !string.IsNullOrEmpty(text))];

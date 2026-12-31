@@ -40,6 +40,17 @@ public sealed class PayrollTaxFormSettings
     /// Gets or sets the day of that month the form is due, or <see langword="null"/> for its last day.
     /// </summary>
     public int? DueDay { get; set; }
+
+    /// <summary>
+    /// Gets or sets the schedules (<see cref="CrestApps.OrchardCore.Payroll.Models.DepositSchedules"/>) of the employers that file the form, when the agency
+    /// has another form for the others. Empty is every employer.
+    /// </summary>
+    public IList<string> DepositSchedules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the quarters a quarterly form is filed for, 1 to 4. Empty is every quarter.
+    /// </summary>
+    public IList<int> Quarters { get; set; } = [];
 }
 
 /// <summary>

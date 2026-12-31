@@ -318,6 +318,12 @@ public sealed class PayrollFilingPerson
     public string TaxIdHint { get; set; }
 
     /// <summary>
+    /// Gets or sets the site's keyed hash of the whole tax id, which tells a corrected number from the filed one when
+    /// their last characters are the same. It is never exported.
+    /// </summary>
+    public string TaxIdHash { get; set; }
+
+    /// <summary>
     /// Gets or sets the jurisdiction the statement is for, when a person has one statement per jurisdiction, such as a
     /// T4 slip per province of employment (its box 10): stored when the filing is prepared, as statements said it then.
     /// </summary>

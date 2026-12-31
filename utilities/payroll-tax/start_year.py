@@ -4,7 +4,8 @@
     python3 utilities/payroll-tax/start_year.py united-states 2028 [--output DIR]
 
 Copies the latest recipe before that year: the same taxes and tables with new ids and dates, and every figure and source
-left empty. An empty figure is refused when the recipe is imported, so a forgotten one can't pay anyone. The states' recipes
+left empty. An empty figure is refused when the recipe is imported, so a forgotten one can't pay anyone. A tax that changed
+within the year keeps a rule for each part of it: when the new year has no such change, keep one of them. The states' recipes
 are not started here: add the year's facts and run build_state_recipes.py.
 """
 import argparse
@@ -21,7 +22,7 @@ KEPT = {
     "TaxCode", "Name", "Jurisdiction", "CollectedBy", "ByPlaceOfWork", "ExceptJurisdictions", "Residency", "ExclusiveGroup",
     "GroupPriority", "ElectionsFrom", "Category", "IncomeKinds", "Payer", "Enabled", "Source", "Method", "PayerValue",
     "RateFromRegistration", "ShareOfTaxCode", "Annualize", "UsesElections", "DeductedTaxCodes", "SupplementalBasis",
-    "ResidentCredit", "Program", "EndsForGood",
+    "ResidentCredit", "Program", "EndsForGood", "MaximumSharedWith", "ThresholdIncomeOf", "ProratedByMonths",
 }
 EMPTIED = {"SourceId": None, "SourcePage": None, "Evidence": "None"}
 
@@ -32,6 +33,12 @@ def latest(place, year):
     if not found:
         sys.exit(f"There is no earlier recipe income-tax-{place}-<year>.recipe.json.")
     return max(found)
+
+
+def in_year(date, year):
+    """The same day of the new year: a tax that changes within the year keeps a rule for each part of it."""
+    day = date[4:]
+    return f"{year}{day}" if not day.startswith("-02-29") else f"{year}-02-28{day[6:]}"
 
 
 def start(recipe, place, before, year):
@@ -45,7 +52,7 @@ def start(recipe, place, before, year):
     empty.append("description")
     for step in recipe["steps"]:
         for table in step.get("TaxTables", []):
-            table.update(ItemId=item_id(f"{place}/{year}/table/{table['Name']}"), Name=renamed(table["Name"]), EffectiveFromUtc=f"{year}-01-01T00:00:00Z", EffectiveToUtc=f"{year}-12-31T00:00:00Z", Rows=[])
+            table.update(ItemId=item_id(f"{place}/{year}/table/{table['Name']}"), Name=renamed(table["Name"]), EffectiveFromUtc=in_year(table["EffectiveFromUtc"], year), EffectiveToUtc=in_year(table["EffectiveToUtc"], year), Rows=[])
             empty.append(table["Name"])
     return recipe, empty
 
@@ -86,7 +93,7 @@ def started(recipe, place, before, year):
                     empty.append(f"{rule['TaxCode']}: {field}")
                     rule[field] = None
             empty.append(f"{rule['TaxCode']}: SourceId, SourcePage and Evidence")
-            rule.update(ItemId=item_id(f"{place}/{year}/rule/{rule['TaxCode']}/{rule['EffectiveFrom'][5:]}"), EffectiveFrom=f"{year}-01-01", EffectiveTo=f"{year}-12-31", **({"Tables": tables} if tables else {}))
+            rule.update(ItemId=item_id(f"{place}/{year}/rule/{rule['TaxCode']}/{rule['EffectiveFrom'][5:]}"), EffectiveFrom=in_year(rule["EffectiveFrom"], year), EffectiveTo=in_year(rule["EffectiveTo"], year), **({"Tables": tables} if tables else {}))
     return recipe, empty
 
 

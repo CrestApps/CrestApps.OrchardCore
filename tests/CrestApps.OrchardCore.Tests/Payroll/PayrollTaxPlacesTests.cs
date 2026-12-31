@@ -92,6 +92,51 @@ public sealed class PayrollTaxPlacesTests
         Assert.Equal([("US-AL", 0.25m), ("US-GA", 0.75m)], request.Places.Select(place => (place.Jurisdictions[^1], place.Share)));
     }
 
+    [Theory]
+    [InlineData(null, 80)]
+    [InlineData(20, 40)]
+    public void ASalaryWithNoHours_IsForTheHoursOfTheContract(int? contracted, int hours)
+    {
+        var request = Request(context =>
+        {
+            context.ContractedHoursPerWeek = contracted;
+            context.Lines.Add(Salary());
+        });
+
+        Assert.Equal(hours, request.Hours);
+        Assert.Empty(request.Places);
+    }
+
+    [Fact]
+    public void HoursRecordedForASalary_CountOnce_LeaveIsntWorked_AndOvertimeComesOnTop()
+    {
+        static decimal? Worked(params PayInput[] inputs)
+            => Request(context =>
+            {
+                context.Lines.Add(Salary());
+                context.Inputs = [.. inputs];
+            }).Hours;
+
+        Assert.Equal(80m, Worked(new PayInput { PayCodeId = "REG", Hours = 80 }));
+        Assert.Equal(90m, Worked(new PayInput { PayCodeId = "REG", Hours = 90 }));
+        Assert.Equal(56m, Worked(new PayInput { PayCodeId = "PTO", Hours = 24 }));
+        Assert.Equal(85m, Worked(new PayInput { PayCodeId = "OT", Hours = 5 }));
+    }
+
+    [Fact]
+    public void SomeoneHiredInThePeriod_HasTheHoursOfTheirDays()
+        => Assert.Equal(40m, Request(context =>
+        {
+            context.PeriodStart = new DateOnly(2027, 5, 31);
+            context.PeriodEnd = new DateOnly(2027, 6, 13);
+            context.HireDate = new DateOnly(2027, 6, 7);
+            context.Lines.Add(Salary());
+        }).Hours);
+
+    [Fact]
+    public void ABonusAlone_HasNoHours()
+        => Assert.Null(Request(context => context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "PTO", Amount = 500 })).Hours);
+
     [Fact]
     public void TheStateOnTheProfile_InsuresThePerson_WhereverTheyWork()
     {
@@ -148,12 +193,16 @@ public sealed class PayrollTaxPlacesTests
         Assert.Equal(["AL", "KY"], new[] { new DateOnly(2027, 8, 31), new DateOnly(2027, 9, 1) }.Select(day => profile.HomeAddressOn(day).Region));
     }
 
+    private static PayStatementLine Salary()
+        => new() { Type = PayLineType.Earning, PayCodeId = "SAL", Amount = 2000 };
+
     private static PayStatementLine Hours(decimal hours, string site, string code = "REG")
         => new() { Type = PayLineType.Earning, PayCodeId = code, Hours = hours, Amount = hours * 20, Allocation = site is null ? null : new PayInputAllocation { SiteTeamId = site } };
 
     private static readonly Dictionary<string, PayCode> _codes = new[]
     {
         new PayCode { ItemId = "REG", Code = "REG", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Regular },
+        new PayCode { ItemId = "OT", Code = "OT", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Overtime, Multiplier = 1.5m },
         new PayCode { ItemId = "PTO", Code = "PTO", Class = PayCodeClass.Earning, Kind = PayCodeKinds.PaidTimeOff },
         new PayCode { ItemId = "SHIFT", Code = "SHIFT", Class = PayCodeClass.Earning, Kind = PayCodeKinds.ShiftDifferential, PremiumPerHour = 2 },
         new PayCode { ItemId = "SAL", Code = "SAL", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Salary },

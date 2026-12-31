@@ -427,6 +427,31 @@ public sealed class PayrollFilingsTests
         Assert.False(W2(await ExportAsync(revealer, sensitive: false)).ContainsKey("People"));
         Assert.False(W2(await ExportAsync(exporter, sensitive: true)).ContainsKey("People"));
         Assert.Single(W2(await ExportAsync(revealer, sensitive: true))["People"]!.AsArray());
+
+        // An amended filing's corrections of one person, amounts typed for one and notes are personal data too; the totals aren't.
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IPayrollFilingManager>();
+            var filing = (await manager.ListByEmployersAsync([setup.EmployerId])).Single(filing => filing.Form == UnitedStatesTaxForms.FormW2);
+
+            filing.People[0].TaxIdHash = "hash";
+            filing.Notes = ["Lee Park has no tax id."];
+            filing.Schedules = [new PayrollFilingSchedule { Name = "W2c", Subject = "Lee Park", ProfileId = "profile" }, new PayrollFilingSchedule { Name = "W3c" }];
+            filing.Corrections = [new PayrollFilingCorrection { Box = "1", Amount = 5, ProfileId = "profile" }, new PayrollFilingCorrection { Box = "2", Amount = 6 }];
+            await manager.UpdateAsync(filing);
+        });
+
+        foreach (var exported in new[] { W2(await ExportAsync(revealer, sensitive: false)), W2(await ExportAsync(exporter, sensitive: true)) })
+        {
+            Assert.DoesNotContain("Lee Park", exported.ToJsonString(), StringComparison.Ordinal);
+            Assert.Equal("W3c", Assert.Single(exported["Schedules"]!.AsArray())!["Name"]!.GetValue<string>());
+            Assert.Equal("2", Assert.Single(exported["Corrections"]!.AsArray())!["Box"]!.GetValue<string>());
+        }
+
+        var full = W2(await ExportAsync(revealer, sensitive: true));
+
+        Assert.Equal(2, full["Schedules"]!.AsArray().Count);
+        Assert.DoesNotContain("TaxIdHash", full.ToJsonString(), StringComparison.Ordinal);
     }
 
     [Fact]

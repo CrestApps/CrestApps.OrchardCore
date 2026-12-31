@@ -118,7 +118,7 @@
               "Number": "5b",
               "Label": "5b Taxable social security tips",
               "Level": "Filing",
-              "Formula": "PAYKIND('Tips')",
+              "Formula": "PAYKINDTAXED('Tips', 'US-SS-EE')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"
@@ -510,7 +510,7 @@
               "Number": "4b",
               "Label": "4b Taxable social security tips",
               "Level": "Filing",
-              "Formula": "PAYKIND('Tips')",
+              "Formula": "PAYKINDTAXED('Tips', 'US-SS-EE')",
               "AddToFiling": false,
               "AcceptsReportedAmounts": false,
               "Print": "Never"

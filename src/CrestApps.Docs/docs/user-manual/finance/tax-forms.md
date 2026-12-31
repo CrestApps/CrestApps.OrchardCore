@@ -158,14 +158,16 @@ The chapter shows these functions in Form 941:
 | `SUBJECT(code, ...)` | The wages those taxes apply to, those above a wage base included | `SUBJECT('US-NY-SUI') - TAXABLE('US-NY-SUI')`: the excess wages of an unemployment return |
 | `MONTHTAX(month, code, ...)`, `MONTHTAXABLE(month, code, ...)` | The same as `TAX` and `TAXABLE` for what was paid in one month of the filing's period: 1 is its first month | `MONTHTAX(2, 'US-IL-SIT')`: the tax of the quarter's second month |
 | `PEOPLE(code, ...)` | The number of people with one of those taxes | `PEOPLE('US-PA-SIT')`: REV-1667 line 1a |
-| `WORKERS(month, code, ...)` | The number of people with one of those taxes paid for the pay period that includes the 12th of a month of the period | `WORKERS(1, 'US-FL-SUI')`: RT-6 line 1, first month |
-| `HOURS(code, ...)` | The hours paid on the statements with one of those taxes, each hour once | `HOURS('US-OR-WBF-*')`: Form OQ line 27 |
+| `WORKERS(month, code, ...)` | The number of people with one of those taxes paid for the pay period that includes the 12th of a month of the period, also when it was paid up to 45 days after the period | `WORKERS(1, 'US-FL-SUI')`: RT-6 line 1, first month |
+| `HOURS(code, ...)` | The hours paid on the statements with one of those taxes, each hour once, those of a salary included | `HOURS('US-WA-SUI')` |
+| `HOURSWORKED(code, ...)` | The same without paid leave | `HOURSWORKED('US-OR-WBF-*')`: Form OQ line 27 |
 | `RATE(code)` | The rate of a tax on the period's last day, as a percent: the one under **Assigned rates** on the employer, or else the tax rule's. Nothing when there is none | `[3] * RATE('US-NY-SUI') / 100` |
 | `HASTAX(code, ...)` | True when there's a line of one of those taxes | `HASTAX('CA-CPP', 'CA-QC-QPP')` |
 | `PAYKIND(kind, ...)` | The earnings of pay codes of a kind | `PAYKIND('Tips')` |
+| `PAYKINDTAXED(kind, code)` | The earnings of a kind that a tax was worked out on: each person's, up to their taxable wages | `PAYKINDTAXED('Tips', 'US-SS-EE')`: Form 941 line 5b |
 | `PAYCODEFIELD(name)` | The amounts of the pay codes that report to a field, by its full name. Needed only to read another form's field; a field's own **Pay codes report to it** is simpler | `PAYCODEFIELD('W2:12D')` |
 | `GROSS()` | Gross pay | `GROSS()`: Form 940 line 3, 1099-NEC box 1 |
-| `HEADCOUNT(day, [month])` | The number of people paid for a pay period that includes that day of the last month of the period, or of the month given | `HEADCOUNT(12)`: Form 941 line 1; `HEADCOUNT(12, 3)`: Form 943 line 1 |
+| `HEADCOUNT(day, [month])` | The number of people paid for a pay period that includes that day of the last month of the period, or of the month given, also when it was paid up to 45 days after the period | `HEADCOUNT(12)`: Form 941 line 1; `HEADCOUNT(12, 3)`: Form 943 line 1 |
 | `DEPOSITS(jurisdiction, [group])` | The deposits you recorded for the period to a jurisdiction, of one group (`'Withholding'`, `'Unemployment'`, `'NonPayrollWithholding'`, `'FarmWithholding'`) or all. An agency with a row of its own under **Liabilities** counts only under its own code, such as `'US-OR-PFML'` | `DEPOSITS('US', 'Withholding')`: Form 941 line 13 |
 | `RULE(code, figure)` | A figure of the income tax rule with that code on the period's last day: `'Rate'`, `'WageBase'`, `'WageThreshold'`, `'YearlyMaximum'`, `'YearlyExemption'`, `'FixedAmount'` or one of its parameters. Nothing when there's no rule | `RULE('US-FUTA', 'WageBase')` |
 | `REGIONWAGES()`, `REGIONTAX()` | The wages and the employee's income tax of the states or provinces | `REGIONWAGES()`: W-3 box 16 |
@@ -300,7 +302,7 @@ The chapter shows the card **A recipient's statement**:
 
 | Line | Formula |
 | --- | --- |
-| `5b` | `PAYKIND('Tips')` |
+| `5b` | `PAYKINDTAXED('Tips', 'US-SS-EE')` |
 | `5a` | `GREATEST(0, TAXABLE('US-SS-EE') - [5b])` |
 | `5a.tax` | `ROUND([5a] * VALUE('SocialSecurityRate'), 2)`, with *SocialSecurityRate* 0.124 |
 | `7` | `TAX('US-SS-EE', 'US-SS-ER', 'US-MED-EE', 'US-MED-ER', 'US-MED-ADD') - [5e]`: the fractions of cents between what was withheld and the form's rates |

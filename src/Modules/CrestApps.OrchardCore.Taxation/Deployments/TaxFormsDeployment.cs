@@ -114,7 +114,7 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                             ("FilingInstructions", Text("How the form is filed, shown with each filing of it.")),
                             ("FilingUrl", Text("The agency's page the form is filed on or explained at.")),
                             ("Enabled", Boolean("Whether filers can prepare the form.")),
-                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Settings a source keeps on the form, such as PayrollTaxFormSettings (Workers: Employees, Contractors or Everyone; PeopleJurisdiction; ListJurisdictionAmounts; PayCodeFieldPrefix; DueMonths, 0 to 12 after the period; DueDay) and, for a SalesTax form, SalesTaxFormSettings (AmountDueField: the field that holds the amount due, a field of the form; empty reads AmountDue).")),
+                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Settings a source keeps on the form, such as PayrollTaxFormSettings (Workers: Employees, Contractors or Everyone; PeopleJurisdiction; ListJurisdictionAmounts; PayCodeFieldPrefix; DueMonths, 0 to 12 after the period; DueDay; DepositSchedules, those of the employers that file it; Quarters, those it is filed for) and, for a SalesTax form, SalesTaxFormSettings (AmountDueField: the field that holds the amount due, a field of the form; empty reads AmountDue).")),
                             ("Fields", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Array)
                                 .Items(new JsonSchemaBuilder()

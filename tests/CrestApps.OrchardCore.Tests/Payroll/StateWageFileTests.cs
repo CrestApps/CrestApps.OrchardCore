@@ -221,6 +221,24 @@ public sealed class StateWageFileTests
     }
 
     [Fact]
+    public void ThePeopleOfAMonth_AreThoseTheStateInsured_AndASalaryHasItsHours()
+    {
+        // Moved from Oregon to Washington in May: April isn't Washington's.
+        var april = Statement("a", new(2027, 4, 16), new(2027, 4, 5), new(2027, 4, 18), Line("US-OR", "US-OR-SUI", 5000, 5000));
+        var may = Statement("b", new(2027, 5, 14), new(2027, 5, 3), new(2027, 5, 16), Line("US-WA", "US-WA-SUI", 5000, 5000), Line("US-WA", "US-WA-PFML-EE", 5000, 5000));
+
+        may.SalariedHours = 80;
+
+        foreach (var file in new[] { "US-WA", "US-WA-PFML" })
+        {
+            var person = StateWageSums.Of(StateWageFileLayout.Find(file), [april, may], new Dictionary<string, PayCode>(), new Employer(), new EmployeePayProfile(), 2027, 2);
+
+            Assert.Equal((false, true, false), (person.Month1, person.Month2, person.Month3));
+            Assert.Equal(80m, person.Hours);
+        }
+    }
+
+    [Fact]
     public async Task ACorrection_IsInTheQuarterOfThePayItCorrects_AndItsWagesCountOnce()
     {
         // Paid 5,000 in March with unemployment tax and no disability insurance, which a pay of April 16 records: 5,000 of

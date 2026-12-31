@@ -85,6 +85,15 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
     public int? DueDay => Form.GetPayrollSettings().DueDay;
 
     /// <inheritdoc />
+    public bool IsFiledFor(int quarter, string depositSchedule)
+    {
+        var settings = Form.GetPayrollSettings();
+
+        return (quarter == 0 || settings.Quarters is not { Count: > 0 } quarters || quarters.Contains(quarter))
+            && (settings.DepositSchedules is not { Count: > 0 } schedules || schedules.Contains(depositSchedule, StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <inheritdoc />
     public bool IsExpected(Employer employer, int year, IReadOnlyCollection<EmployeePayProfile> paid)
     {
         ArgumentNullException.ThrowIfNull(paid);
@@ -141,7 +150,8 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         var form = formulas.Form;
         var settings = form.GetPayrollSettings();
         var reported = Reported(form, context);
-        var filingData = Data(context, rules, reported);
+        var later = Reported(form, context, context.LaterStatements);
+        var filingData = Data(context, rules, reported, later);
         var recipients = new List<TaxFormRecipientInput>();
 
         foreach (var person in reported
@@ -159,7 +169,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
             {
                 recipients.Add(new TaxFormRecipientInput
                 {
-                    Data = filingData with { Statements = statements, Profile = profile },
+                    Data = filingData with { Statements = statements, LaterStatements = [.. later.Where(statement => string.Equals(statement.ProfileId ?? statement.StaffMemberId, person.Key, StringComparison.Ordinal))], Profile = profile },
                     Tag = new Recipient(person.Key, latest, profile, jurisdiction, statements),
                 });
             }
@@ -216,6 +226,7 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
                     Name = string.IsNullOrEmpty(recipient.Profile?.LegalName) ? recipient.Latest.Snapshot?.EmployeeName : recipient.Profile.LegalName,
                     Address = [.. recipient.Latest.Snapshot?.EmployeeAddress ?? []],
                     TaxIdHint = recipient.Profile?.TaxId?.Hint,
+                    TaxIdHash = recipient.Profile?.TaxIdHash,
                     Jurisdiction = recipient.Jurisdiction,
                     Boxes = new Dictionary<string, decimal>(reportedRecipient.Fields.OrderBy(field => order.GetValueOrDefault(field.Key, int.MaxValue)), StringComparer.Ordinal),
                     Codes = new Dictionary<string, string>(reportedRecipient.Texts, StringComparer.Ordinal),
@@ -262,8 +273,13 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         ArgumentNullException.ThrowIfNull(form);
         ArgumentNullException.ThrowIfNull(context);
 
+        return Reported(form, context, context.Statements);
+    }
+
+    private static List<PayStatement> Reported(TaxForm form, PayrollFilingContext context, IReadOnlyList<PayStatement> paid)
+    {
         var settings = form.GetPayrollSettings();
-        var statements = context.Statements.Where(statement => settings.Workers switch
+        var statements = paid.Where(statement => settings.Workers switch
         {
             PayrollTaxFormWorkers.Employees => !IsContractor(context, statement),
             PayrollTaxFormWorkers.Contractors => IsContractor(context, statement),
@@ -287,10 +303,11 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         return [.. statements.Where(statement => people.Contains(statement.ProfileId ?? statement.StaffMemberId))];
     }
 
-    private static PayrollTaxFormData Data(PayrollFilingContext context, IReadOnlyList<IncomeTaxRule> rules, IReadOnlyList<PayStatement> statements)
+    private static PayrollTaxFormData Data(PayrollFilingContext context, IReadOnlyList<IncomeTaxRule> rules, IReadOnlyList<PayStatement> statements, IReadOnlyList<PayStatement> later)
         => new()
         {
             Statements = statements,
+            LaterStatements = later,
             Codes = context.Codes,
             Deposits = context.Deposits,
             Rules = rules ?? [],

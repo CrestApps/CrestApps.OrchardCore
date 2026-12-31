@@ -141,6 +141,16 @@ public interface IPayrollFilingForm
         => true;
 
     /// <summary>
+    /// Gets whether the form is filed for a quarter by an employer that deposits on a schedule: some states have a form
+    /// for each frequency, or none for the last quarter.
+    /// </summary>
+    /// <param name="quarter">The quarter, 1 to 4, or 0 for a yearly form.</param>
+    /// <param name="depositSchedule">The employer's schedule in the form's jurisdiction (<see cref="DepositSchedules"/>).</param>
+    /// <returns>Whether it is.</returns>
+    bool IsFiledFor(int quarter, string depositSchedule)
+        => true;
+
+    /// <summary>
     /// Prepares the form's boxes (and each person's) from the period's statements.
     /// </summary>
     /// <param name="context">The period, its statements and deposits.</param>
@@ -168,6 +178,12 @@ public sealed class PayrollFilingContext
 
     /// <summary>Gets the final statements with pay dates in the period, reversals included.</summary>
     public required IReadOnlyList<PayStatement> Statements { get; init; }
+
+    /// <summary>
+    /// Gets the statements paid shortly after the period. They only tell who worked in it: a pay period with the 12th of
+    /// a quarter's last month is often paid in the next one.
+    /// </summary>
+    public IReadOnlyList<PayStatement> LaterStatements { get; init; } = [];
 
     /// <summary>Gets the pay codes, by id.</summary>
     public required IReadOnlyDictionary<string, PayCode> Codes { get; init; }

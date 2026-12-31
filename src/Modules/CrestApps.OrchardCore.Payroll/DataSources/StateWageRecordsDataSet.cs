@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using CrestApps.OrchardCore.Payroll.Core;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 using CrestApps.OrchardCore.Payroll.Models;
@@ -201,7 +202,7 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
                         continue;
                     }
 
-                    var (first, middle, surname) = PersonNames.Split(string.IsNullOrWhiteSpace(profile?.LegalName) ? group.OrderBy(statement => statement.PayDate).Last().Snapshot?.EmployeeName : profile.LegalName);
+                    var (first, middle, surname, _) = PersonNames.Split(string.IsNullOrWhiteSpace(profile?.LegalName) ? group.OrderBy(statement => statement.PayDate).Last().Snapshot?.EmployeeName : profile.LegalName);
 
                     person.Reference = group.First().StaffMemberId;
                     person.FirstName = first;

@@ -21,9 +21,6 @@ namespace CrestApps.OrchardCore.Payroll.Core.Calculation;
 /// </summary>
 public sealed class TaxesPayCalculationStep : IPayCalculationStep
 {
-    // The week of a salaried person whose contract names no hours.
-    private const decimal FullTimeHoursPerWeek = 40m;
-
     private readonly IEnumerable<IIncomeTaxProvider> _providers;
     private readonly IncomeTaxCategoryOptions _categories;
     private readonly IncomeTaxCoverageOptions _coverage;
@@ -363,21 +360,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Select(line => (Site: line.Allocation?.SiteTeamId, Hours: line.Hours.Value, Worked: context.Code(line.PayCodeId).GetPayrollSettings().CountsAsHoursWorked ? line.Hours.Value : 0m))
             .ToList();
 
-        if (IsSalaried(context))
-        {
-            lines.AddRange(UnpricedHoursOf(context).Select(input => (Site: input.Allocation?.SiteTeamId, Hours: input.Hours.Value, Worked: input.Hours.Value)));
-        }
-
-        if (lines.Count > 0 && IsSalaried(context))
-        {
-            var periods = context.SalaryPeriods ?? PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly);
-            var unlogged = ((context.ContractedHoursPerWeek ?? FullTimeHoursPerWeek) * 52m / Math.Max(1, periods)) - lines.Sum(line => line.Hours);
-
-            if (unlogged > 0)
-            {
-                lines.Add((null, unlogged, 0m));
-            }
-        }
+        lines.AddRange(SalariedHours.Of(context));
 
         var places = lines
             .Select(line => (Jurisdictions: line.Site is not null && context.SiteJurisdictions.TryGetValue(line.Site, out var found) ? found : context.WorkJurisdictions, line.Hours, line.Worked))
@@ -390,18 +373,6 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             ? []
             : [.. places.Select(place => new IncomeTaxPlace { Jurisdictions = [.. place.Jurisdictions], Hours = place.Worked, Share = place.Hours / total })];
     }
-
-    // Hours a salaried person logged that have no rate of their own: the salary pays them, so they have no line.
-    private static IEnumerable<PayInput> UnpricedHoursOf(PayCalculationContext context)
-        => context.Inputs.Where(input => input.TaxAdjustment is null
-            && input.Hours is > 0
-            && context.Code(input.PayCodeId) is { Class: PayCodeClass.Earning, PremiumPerHour: not > 0 } code
-            && code.GetPayrollSettings().CountsAsHoursWorked
-            && PayInputAmount.Of(input, code, input.Rate ?? context.Pay?.RateOn(input.Date ?? context.PeriodEnd)) is null);
-
-    // Whether the pay has the salary of its period.
-    private static bool IsSalaried(PayCalculationContext context)
-        => context.Lines.Any(line => line.Type == PayLineType.Earning && line.Amount > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Salary);
 
     // The next pay date of the person's schedule after this one.
     private static DateOnly? NextPayDateOf(PayCalculationContext context)
@@ -450,13 +421,14 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             ? context.WorkJurisdictions.Where(jurisdiction => jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true).Select(jurisdiction => string.Join('-', jurisdiction.Split('-').Take(2)).ToUpperInvariant()).FirstOrDefault()
             : context.Profile.UnemploymentJurisdiction;
 
-    // The hours worked, for taxes on hours: those of the hour codes (not paid leave); null when the pay has none, so a rule
-    // that needs them says so.
+    // The hours worked, for taxes on hours: those of the hour codes (not paid leave) and those a salary paid for; null when
+    // the pay has none, so a rule that needs them says so.
     private static decimal? HoursOf(PayCalculationContext context)
     {
         var hours = context.Lines
             .Where(line => line.Type == PayLineType.Earning && line.Hours is > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is { } code && code.GetPayrollSettings().CountsAsHoursWorked)
-            .Sum(line => line.Hours.Value);
+            .Sum(line => line.Hours.Value)
+            + SalariedHours.Of(context).Sum(part => part.Worked);
 
         return hours > 0 ? hours : null;
     }

@@ -46,6 +46,8 @@ Then add a pay run and leave the period empty to take the current one. Jordan Sm
 
 Under **Inputs of this run**, choose the person and the pay code and enter hours or an amount, such as a bonus. Hours locked in the time clock are read when the run is calculated, so they need no input. You can't enter your own pay.
 
+Some state taxes and wage files go by the hour, such as Oregon's Workers' Benefit Fund and Washington's workers' compensation and Paid Leave. For someone paid a salary, Payroll counts the hours of their contract (**Contracted hours a week** on the staff member, or 40 a week when it is empty), for the days they were employed. Enter leave with its pay code so it isn't counted as worked, and hours above the contract with the regular or overtime code. These inputs don't change the salary unless the person also has a pay rate.
+
 <YouTube video="payroll-pay-runs" title="Video of entering hours and amounts" start={225} end={294} />
 
 To enter many at once, such as a file of bonuses, use a data pipeline: read the file with **Read a media file**, rename its columns to EmployeeNumber, PayCode and Amount (or Hours) with **Select fields** if needed, add a PayRun column with the run's number (the **#** number shown next to its name), and connect **Save pay inputs**. Rows that can't be saved, such as an unknown employee number or a row of your own pay, go to its **Rejected** output with the reason: write them to a file to fix them. Running the pipeline again doesn't add a row twice: a row with the same values, or with the same value in a **Key** column, updates the input it made.

@@ -333,6 +333,8 @@ public sealed partial class DefaultPayRunService
                 Gross = -statement.Gross,
                 Net = -statement.Net,
                 Lines = [.. statement.Lines.Select(Reverse)],
+                SalariedHours = -statement.SalariedHours,
+                SalariedHoursWorked = -statement.SalariedHoursWorked,
                 Warnings = [reason],
                 VoidOf = statement.ItemId,
                 Snapshot = statement.Snapshot,

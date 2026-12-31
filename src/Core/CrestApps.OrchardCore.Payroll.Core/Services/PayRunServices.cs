@@ -676,12 +676,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
         statement.PayDate = run.PayDate;
         statement.PeriodStart = run.PeriodStart;
         statement.PeriodEnd = run.PeriodEnd;
-        statement.Currency = context.Currency;
-        statement.Lines = [.. context.Lines];
-        statement.Payments = [.. context.Payments];
-        statement.Warnings = [.. context.Warnings];
-        statement.Gross = context.Gross;
-        statement.Net = context.Round(context.Net);
+        PayStatementResults.Write(context, statement);
         statement.Status = PayStatementStatus.Draft;
         statement.ModifiedUtc = _clock.UtcNow;
         statement.Snapshot = new PayStatementSnapshot

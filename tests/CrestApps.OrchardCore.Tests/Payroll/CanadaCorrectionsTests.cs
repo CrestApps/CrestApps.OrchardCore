@@ -41,6 +41,17 @@ public sealed class CanadaCorrectionsTests
         Assert.Equal((400m, 200m), (slips[^1].Slip.Boxes["14"], slips[1].Before.Boxes["14"]));
     }
 
+    [Fact]
+    public void ANumberCorrectedBeforeItsLastDigits_AmendsTheSlip()
+    {
+        var (before, now) = (Slip("a", "CA-ON", 100), Slip("a", "CA-ON", 100));
+
+        (before.TaxIdHint, before.TaxIdHash) = ("544", "one");
+        (now.TaxIdHint, now.TaxIdHash) = ("544", "two");
+
+        Assert.Equal(CanadaSlipTypes.Amended, Assert.Single(CanadaSlips.List(Filing(now), Filing(before))).Type);
+    }
+
     [Theory]
     [InlineData(CanadaTaxForms.FormT4, false)]
     [InlineData(CanadaTaxForms.FormRl1, true)]

@@ -115,7 +115,12 @@
               "Workers": "Employees",
               "PeopleJurisdiction": "US-SC",
               "ListJurisdictionAmounts": false,
-              "PayCodeFieldPrefix": null
+              "PayCodeFieldPrefix": null,
+              "Quarters": [
+                1,
+                2,
+                3
+              ]
             }
           }
         },

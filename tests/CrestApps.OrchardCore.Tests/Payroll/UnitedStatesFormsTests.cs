@@ -233,6 +233,57 @@ public sealed class UnitedStatesFormsTests
     }
 
     [Fact]
+    public void TipsAboveTheWageBase_ArentOnLine5b_ForEachPerson()
+    {
+        // Lee's wages reached the wage base: 100 of 5,000 is taxed. Ana's 900 of wages and 100 of tips all are.
+        var statements = new[]
+        {
+            Statement("lee", "Lee Park", new DateOnly(2026, 11, 20), Earn(4000), Earn(1000, "tips"), Tax(UnitedStatesTaxCodes.SocialSecurity, "US", 100, 6.20m)),
+            Statement("ana", "Ana Diaz", new DateOnly(2026, 11, 20), Earn(900), Earn(100, "tips"), Tax(UnitedStatesTaxCodes.SocialSecurity, "US", 1000, 62m)),
+        };
+        var filing = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941), statements, _codes, 2026, 4, profiles: Profiles(("lee", []), ("ana", [])));
+
+        Assert.Equal((900m, 200m), (filing.Boxes["5a"], filing.Boxes["5b"]));
+    }
+
+    [Fact]
+    public void OregonsHours_AreThoseWorked_ASalarysIncluded_WithoutLeave()
+    {
+        var leave = Code("pto", PayCodeClass.Earning, kind: PayCodeKinds.PaidTimeOff);
+        var codes = new Dictionary<string, PayCode>(_codes, StringComparer.Ordinal) { [leave.ItemId] = leave };
+        var hourly = Statement("lee", "Lee Park", new DateOnly(2027, 2, 5), Earn(1200), Earn(400, "pto"), Tax("US-OR-WBF-EE", "US-OR", 1600, 1));
+        var salaried = Statement("ana", "Ana Diaz", new DateOnly(2027, 2, 5), Earn(2000), Tax("US-OR-WBF-EE", "US-OR", 2000, 1));
+
+        (hourly.Lines[0].Hours, hourly.Lines[1].Hours) = (60, 20);
+        (salaried.SalariedHours, salaried.SalariedHoursWorked) = (80, 72);
+
+        var filing = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form("payroll-tax-forms-us-or.recipe.json", "US-OR-OQ"), [hourly, salaried], codes, 2027, 1, profiles: Profiles(("lee", []), ("ana", [])));
+
+        Assert.Equal(132m, filing.Boxes["27"]);
+    }
+
+    [Fact]
+    public void SomeonePaidAfterTheQuarter_CountsInTheMonthTheyWorked()
+    {
+        var march = Statement("lee", "Lee Park", new DateOnly(2027, 4, 1), Earn(1000), Tax("US-NY-SUI", "US-NY", 1000, 10));
+        var april = Statement("ana", "Ana Diaz", new DateOnly(2027, 4, 23), Earn(1000), Tax("US-NY-SUI", "US-NY", 1000, 10));
+
+        (march.PeriodStart, march.PeriodEnd) = (new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 31));
+        (april.PeriodStart, april.PeriodEnd) = (new DateOnly(2027, 4, 5), new DateOnly(2027, 4, 18));
+
+        var profiles = Profiles(("lee", []), ("ana", []));
+        var state = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form("payroll-tax-forms-us-ny.recipe.json", "US-NY-NYS45"), [], _codes, 2027, 1, profiles: profiles, later: [march, april]);
+        var federal = PayrollTaxFormRecipes.Prepare(PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941), [], _codes, 2027, 1, profiles: profiles, later: [march, april]);
+
+        // Their pay is the next quarter's.
+        Assert.Equal([0m, 0m, 1m], WorkersOf("US-NY-NYS45").Select(line => state.Boxes[line]));
+        Assert.Equal((1m, 0m), (federal.Boxes["1"], federal.Boxes["2"]));
+
+        static IEnumerable<string> WorkersOf(string form)
+            => PayrollTaxFormRecipes.Form("payroll-tax-forms-us-ny.recipe.json", form).Fields.Where(field => field.Formula?.StartsWith("WORKERS(", StringComparison.Ordinal) == true).Select(field => field.Number);
+    }
+
+    [Fact]
     public async Task ASiteThatHasTheForms_GetsWhatIsNew_AndKeepsWhatItChangedOrRemoved()
     {
         await using var harness = await HarnessAsync();

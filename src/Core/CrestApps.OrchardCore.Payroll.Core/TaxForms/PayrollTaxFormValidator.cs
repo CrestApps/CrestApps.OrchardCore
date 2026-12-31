@@ -38,5 +38,10 @@ public sealed class PayrollTaxFormValidator : ITaxFormValidator
         {
             yield return (nameof(PayrollTaxFormSettings.DueDay), S["The day a form is due is from 1 to 31."]);
         }
+
+        if ((settings.Quarters ?? []).Any(quarter => quarter is < 1 or > 4))
+        {
+            yield return (nameof(PayrollTaxFormSettings.Quarters), S["The quarters of a form are from 1 to 4."]);
+        }
     }
 }
