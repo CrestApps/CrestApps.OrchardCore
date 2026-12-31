@@ -97,6 +97,8 @@ Registry checks run in parallel across the selected providers so a single import
 
 The **Local DNC registry** feature (`CrestApps.OrchardCore.DncRegistry.Local`) allows administrators to maintain do-not-call lists directly within the application without relying on external API services.
 
+The feature depends on **CrestApps Resources** (`CrestApps.OrchardCore.Resources`), which defines a script its page needs, so turning it on turns that feature on too.
+
 ### Key features
 
 - **CSV upload**: Import phone numbers from CSV files with automatic E.164 normalization
