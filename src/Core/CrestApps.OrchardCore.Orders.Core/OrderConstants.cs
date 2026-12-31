@@ -12,9 +12,16 @@ public static class OrderConstants
     public static class AttemptPolicies
     {
         /// <summary>
-        /// Wrong gift card codes per network: 5 per 10 minutes, then blocked 30 minutes.
+        /// Wrong gift card codes per network: 5 per 10 minutes, then blocked 30 minutes. From a network every visitor may
+        /// share (<see cref="GiftCardCodeProxy"/>) it counts a signed-in shopper by their account and a guest by their checkout.
         /// </summary>
         public const string GiftCardCode = "gift-card-code";
+
+        /// <summary>
+        /// Wrong gift card codes from one loopback or private address, or from none, which can be a proxy's whose forwarded
+        /// address no one applied, and so every visitor's: 50 per 30 minutes.
+        /// </summary>
+        public const string GiftCardCodeProxy = "gift-card-code-proxy";
 
         /// <summary>
         /// Order lookups per network: 10 per 10 minutes.
@@ -27,9 +34,17 @@ public static class OrderConstants
         public const string OrderLookupEmail = "order-lookup-email";
 
         /// <summary>
-        /// Accounts created from an order per network: 5 per hour.
+        /// Accounts created from an order, and passwords chosen for them, per network: 5 per hour. From a network every
+        /// visitor may share (<see cref="OrderCreateAccountProxy"/>) it counts each e-mail address on an order and each new
+        /// account by itself.
         /// </summary>
         public const string OrderCreateAccount = "order-create-account";
+
+        /// <summary>
+        /// Accounts created from an order, and passwords chosen for them, from one loopback or private address, or from none,
+        /// which can be a proxy's whose forwarded address no one applied, and so every visitor's: 120 per hour.
+        /// </summary>
+        public const string OrderCreateAccountProxy = "order-create-account-proxy";
     }
 
     /// <summary>
