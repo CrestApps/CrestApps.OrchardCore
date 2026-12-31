@@ -96,11 +96,18 @@ public sealed class SurveyPageViewBuilder
             var answerable = descriptor?.Has(SurveyControlCapabilities.Answerable) ?? true;
             // A carried-forward question with nothing carried forward has no option to pick: it is hidden (and not required),
             // rather than a required question with no options that blocks the page for good.
-            var hidden = state.HiddenQuestionIds.Contains(question.Id) || NothingCarriedForward(definition, question, response, state);
+            var nothingCarried = NothingCarriedForward(definition, question, response, state);
+            var withheld = state.HiddenQuestionIds.Contains(question.Id);
+            var hidden = withheld || nothingCarried;
 
             if (hidden)
             {
                 view.HiddenQuestionIds.Add(question.Id);
+            }
+
+            if (withheld)
+            {
+                view.WithheldQuestionIds.Add(question.Id);
             }
 
             int? shownNumber = null;
@@ -118,7 +125,8 @@ public sealed class SurveyPageViewBuilder
                 view.HiddenChoiceIds[question.Id] = hiddenChoices.ToList();
             }
 
-            AddClientRule(view, SurveyConditionSources.QuestionKey(question.Id), question.Visibility, onScreen);
+            // Its rule can hold while nothing is carried forward to it, which the page doesn't know.
+            AddClientRule(view, SurveyConditionSources.QuestionKey(question.Id), question.Visibility, onScreen, onServer: nothingCarried);
 
             foreach (var choice in question.Choices ?? [])
             {
@@ -237,7 +245,7 @@ public sealed class SurveyPageViewBuilder
     public static bool IsHtmlText(string key)
         => key is not null && (key.StartsWith("title:", StringComparison.Ordinal) || key.StartsWith("description:", StringComparison.Ordinal));
 
-    private static void AddClientRule(SurveyPageView view, string key, SurveyVisibility visibility, HashSet<string> onScreen)
+    private static void AddClientRule(SurveyPageView view, string key, SurveyVisibility visibility, HashSet<string> onScreen, bool onServer = false)
     {
         if (visibility is null || visibility.Mode == VisibilityMode.Always)
         {
@@ -253,7 +261,8 @@ public sealed class SurveyPageViewBuilder
             return;
         }
 
-        var plain = visibility.Mode == VisibilityMode.ShowWhen
+        var plain = !onServer
+            && visibility.Mode == VisibilityMode.ShowWhen
             && string.IsNullOrWhiteSpace(visibility.Formula)
             && sources.All(source => onScreen.Contains(QuestionIdOf(source)));
 

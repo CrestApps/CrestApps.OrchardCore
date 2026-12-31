@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 
@@ -12,6 +13,36 @@ namespace CrestApps.OrchardCore.Surveys.Core.Scoring;
 /// </summary>
 public static class SurveyScoringKeys
 {
+    /// <summary>
+    /// Gets whether a question has an answer key, in its scoring or in the settings of its type.
+    /// </summary>
+    /// <param name="question">The question, or <see langword="null"/>.</param>
+    /// <param name="scorer">The scorer of its type, or <see langword="null"/>.</param>
+    /// <returns>Whether any right answer or points of a choice are set.</returns>
+    public static bool HasKey(SurveyQuestion question, ISurveyControlScorer scorer)
+        => question is not null
+            && (question.Scoring is { } scoring
+                && (scoring.CorrectChoiceIds?.Count > 0
+                    || scoring.ChoicePoints?.Count > 0
+                    || scoring.AcceptedAnswers?.Count > 0
+                    || scoring.NumberAnswer is not null
+                    || scoring.Pairs?.Count > 0
+                    || scoring.Key?.Count > 0)
+                || scorer?.HasKeyInSettings(question) == true);
+
+    /// <summary>
+    /// Gets whether an answer to a question can be right or wrong: the question has an answer key, or its survey is scored
+    /// and the question gives points. The answers of any other question, such as every question of a plain survey, are
+    /// neither.
+    /// </summary>
+    /// <param name="definition">The definition.</param>
+    /// <param name="question">The question.</param>
+    /// <param name="scorer">The scorer of its type, or <see langword="null"/>.</param>
+    /// <returns>Whether its answers are marked right or wrong.</returns>
+    public static bool MarksAnswers(SurveyDefinition definition, SurveyQuestion question, ISurveyControlScorer scorer)
+        => HasKey(question, scorer)
+            || (definition?.Scoring is { Enabled: true } scoring && (question?.Scoring?.Points ?? scoring.DefaultPoints) != 0);
+
     /// <summary>
     /// Gets the definition to score a response with.
     /// </summary>

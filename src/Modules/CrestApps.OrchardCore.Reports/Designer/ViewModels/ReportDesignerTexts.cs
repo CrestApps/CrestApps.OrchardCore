@@ -16,7 +16,7 @@ public static class ReportDesignerTexts
     {
         ArgumentNullException.ThrowIfNull(S);
 
-        return new Dictionary<string, string>(StringComparer.Ordinal)
+        var texts = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Number of rows"] = S["Number of rows"].Value,
             ["This data set is not available to you."] = S["This data set is not available to you."].Value,
@@ -236,8 +236,6 @@ public static class ReportDesignerTexts
             ["Rows match when every pair of columns is equal. Add more pairs to match on several columns. Key columns are marked with a key."] = S["Rows match when every pair of columns is equal. Add more pairs to match on several columns. Key columns are marked with a key."].Value,
             ["Search fields"] = S["Search fields"].Value,
             ["Start by adding a data set, such as a content type."] = S["Start by adding a data set, such as a content type."].Value,
-            ["Edit formula"] = S["Edit formula"].Value,
-            ["Calculated fields"] = S["Calculated fields"].Value,
             ["New"] = S["New"].Value,
             ["Filter data sets"] = S["Filter data sets"].Value,
             ["Data sources"] = S["Data sources"].Value,
@@ -251,18 +249,8 @@ public static class ReportDesignerTexts
             ["Add Data Set"] = S["Add data set"].Value,
             ["No data sets are available to you."] = S["No data sets are available to you."].Value,
             ["No data sources are enabled."] = S["No data sources are enabled."].Value,
-            ["Label, such as Profit margin"] = S["Label, such as profit margin"].Value,
-            ["Name used in formulas, such as ProfitMargin"] = S["Name used in formulas, such as ProfitMargin"].Value,
-            ["Enter a valid name and formula."] = S["Enter a valid name and formula."].Value,
-            ["The formula is valid."] = S["The formula is valid."].Value,
-            ["Result type"] = S["Result type"].Value,
-            ["aggregated per group"] = S["aggregated per group"].Value,
-            ["Edit calculated field"] = S["Edit calculated field"].Value,
-            ["New calculated field"] = S["New calculated field"].Value,
             ["Label"] = S["Label"].Value,
             ["Name"] = S["Name"].Value,
-            ["Formula"] = S["Formula"].Value,
-            ["Write fields in square brackets. Use an aggregate function such as SUM or COUNTD to calculate one value per group."] = S["Write fields in square brackets. Use an aggregate function such as SUM or COUNTD to calculate one value per group."].Value,
             ["Fields"] = S["Fields"].Value,
             ["Functions"] = S["Functions"].Value,
             ["Delete"] = S["Delete"].Value,
@@ -510,6 +498,10 @@ public static class ReportDesignerTexts
             ["Pick a column…"] = S["Pick a column…"].Value,
             ["The value is shown in the format of this column."] = S["The value is shown in the format of this column."].Value,
         };
+
+        AddCalculatedFieldTexts(texts, S);
+
+        return texts;
     }
 
     /// <summary>
@@ -669,5 +661,24 @@ public static class ReportDesignerTexts
             ["Metrics"] = S["Metrics"].Value,
             ["Pivot"] = S["Pivot table"].Value,
         };
+    }
+
+    private static void AddCalculatedFieldTexts(Dictionary<string, string> texts, IStringLocalizer S)
+    {
+        texts["Edit formula"] = S["Edit formula"].Value;
+        texts["Delete calculated field"] = S["Delete calculated field"].Value;
+        texts["This field can't be calculated. Correct its formula or delete it."] = S["This field can't be calculated. Correct its formula or delete it."].Value;
+        texts["This field is checked once every data set of the report can be read."] = S["This field is checked once every data set of the report can be read."].Value;
+        texts["Calculated fields"] = S["Calculated fields"].Value;
+        texts["Label, such as Profit margin"] = S["Label, such as profit margin"].Value;
+        texts["Name used in formulas, such as ProfitMargin"] = S["Name used in formulas, such as ProfitMargin"].Value;
+        texts["Enter a valid name and formula."] = S["Enter a valid name and formula."].Value;
+        texts["The formula is valid."] = S["The formula is valid."].Value;
+        texts["Result type"] = S["Result type"].Value;
+        texts["aggregated per group"] = S["aggregated per group"].Value;
+        texts["Edit calculated field"] = S["Edit calculated field"].Value;
+        texts["New calculated field"] = S["New calculated field"].Value;
+        texts["Formula"] = S["Formula"].Value;
+        texts["Write fields in square brackets. Use an aggregate function such as SUM or COUNTD to calculate one value per group."] = S["Write fields in square brackets. Use an aggregate function such as SUM or COUNTD to calculate one value per group."].Value;
     }
 }

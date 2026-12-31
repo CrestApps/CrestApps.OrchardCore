@@ -361,16 +361,7 @@ public sealed class SurveyRunnerController : Controller
             Form = Request.Form,
         });
 
-        return Json(new
-        {
-            ok = result.Succeeded,
-            hiddenQuestionIds = result.HiddenQuestionIds,
-            hiddenChoiceIds = result.HiddenChoiceIds,
-
-            // A title and a description are HTML: they go out sanitized, as the page shows them. The other texts are plain.
-            texts = result.Texts.ToDictionary(pair => pair.Key, pair => SurveyPageViewBuilder.IsHtmlText(pair.Key) ? Sanitize(pair.Value) : pair.Value, StringComparer.Ordinal),
-            errors = result.Errors,
-        }, _jsonOptions);
+        return Json(new SurveyEvaluateViewModel(result, Sanitize), _jsonOptions);
     }
 
     /// <summary>

@@ -16,6 +16,7 @@
 | `add_pdf_links` | CrestApps.Core.AI.Documents.Pdf | - | Anyone |
 | `add_presentation_toc` | CrestApps.Core.AI.Documents | - | Anyone |
 | `add_slide` | CrestApps.Core.AI.Documents | - | Anyone |
+| `add_survey_pages` | Surveys.AI | Write | Policy `ManageSurveyPolicy` |
 | `add_word_bookmark` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `add_word_caption` | CrestApps.Core.AI.Documents.Word | - | Anyone |
 | `add_word_content` | CrestApps.Core.AI.Documents.Word | - | Anyone |
