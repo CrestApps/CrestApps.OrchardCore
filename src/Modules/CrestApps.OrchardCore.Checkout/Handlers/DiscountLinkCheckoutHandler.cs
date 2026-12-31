@@ -49,7 +49,8 @@ public sealed class DiscountLinkCheckoutHandler : CheckoutHandlerBase
             var (coupon, tooManyTries) = await _couponService.FindCodeAsync(kept, client);
             code = coupon?.Code;
 
-            // Forgotten when no coupon has it, so that it counts once and not with every checkout the buyer starts.
+            // Forgotten when no coupon has it, so that it counts once and not with every checkout the buyer starts. Only this
+            // site's own: a browser also sends what a site at the root of the host keeps, which can name a coupon there.
             if (coupon is null && !tooManyTries && !httpContext.Response.HasStarted)
             {
                 httpContext.Response.Cookies.Delete(CheckoutConstants.DiscountLinkCookieName, new CookieOptions
