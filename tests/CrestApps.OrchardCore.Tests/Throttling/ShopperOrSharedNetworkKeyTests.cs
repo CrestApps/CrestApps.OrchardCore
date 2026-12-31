@@ -186,15 +186,62 @@ public sealed class ShopperOrSharedNetworkKeyTests
     }
 
     /// <summary>
-    /// The shopper's window can end between the question and the count. The attempt is then counted once for them and once
-    /// for the network, as any other.
+    /// Attempts sent together count for the network only as often as the shopper's own limit lets them through, so one who
+    /// sends many at once doesn't use up the others'.
     /// </summary>
     [Fact]
-    public async Task AnAttempt_WhoseShoppersWindowJustEnded_CountsOnce()
+    public async Task AttemptsSentTogether_TakeNoMoreFromTheNetwork_ThanTheShopperMayMake()
     {
         // Arrange
         var limiter = new Mock<IAttemptLimiter>();
-        limiter.Setup(value => value.PeekAsync("own", Key("a"), It.IsAny<CancellationToken>())).ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMilliseconds(1)));
+        var counts = new Dictionary<(string Policy, string Key), int>();
+        var asked = new TaskCompletionSource();
+        var waiting = 0;
+
+        // Everybody asks before anybody is counted.
+        limiter.Setup(value => value.PeekAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string _, string _, CancellationToken _) =>
+            {
+                if (Interlocked.Increment(ref waiting) == 30)
+                {
+                    asked.SetResult();
+                }
+
+                await asked.Task;
+
+                return new AttemptLimitResult(true, 1, TimeSpan.Zero);
+            });
+        limiter.Setup(value => value.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string policy, string key, CancellationToken _) =>
+            {
+                lock (counts)
+                {
+                    var count = counts.GetValueOrDefault((policy, key));
+                    var allowed = count < (policy == "own" ? 5 : 100);
+                    counts[(policy, key)] = allowed ? count + 1 : count;
+
+                    return Task.FromResult(new AttemptLimitResult(allowed, 0, TimeSpan.Zero));
+                }
+            });
+
+        // Act
+        var results = await Task.WhenAll(Enumerable.Range(0, 30).Select(_ => limiter.Object.AcquireForShopperAndSharedNetworkAsync("own", "shared", Key("a"), TestContext.Current.CancellationToken)));
+
+        // Assert
+        Assert.Equal(5, results.Count(result => result.Allowed));
+        Assert.Equal(5, counts[("shared", UnappliedProxy)]);
+    }
+
+    /// <summary>
+    /// The network's window can end between the question and the count. The attempt is then counted once for it and once for
+    /// the shopper, as any other.
+    /// </summary>
+    [Fact]
+    public async Task AnAttempt_WhoseNetworksWindowJustEnded_CountsOnce()
+    {
+        // Arrange
+        var limiter = new Mock<IAttemptLimiter>();
+        limiter.Setup(value => value.PeekAsync("shared", UnappliedProxy, It.IsAny<CancellationToken>())).ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMilliseconds(1)));
         limiter.Setup(value => value.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new AttemptLimitResult(true, 1, TimeSpan.Zero));
 
         // Act

@@ -207,14 +207,18 @@ public sealed class OrderAccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activate(OrderAccountActivateViewModel model)
     {
-        if (!await TryCountAsync(string.IsNullOrEmpty(model?.UserId) ? null : "account:" + model.UserId))
+        var user = await FindPendingAsync(model?.UserId);
+
+        // A request can name any account. Those that name none that waits for its link count as one shopper, so that they don't
+        // use up what everybody on a network shares.
+        if (!await TryCountAsync("account:" + user?.UserId))
         {
             ModelState.AddModelError(string.Empty, S["Too many attempts. Wait a few minutes, then try again."]);
 
             return await ActivatePageAsync(model);
         }
 
-        if (await FindPendingAsync(model?.UserId) is not { } user || string.IsNullOrEmpty(model.Code))
+        if (user is null || string.IsNullOrEmpty(model.Code))
         {
             await _notifier.ErrorAsync(H["This link no longer works. Sign in, or use \"Forgot password\"."]);
 
@@ -286,9 +290,8 @@ public sealed class OrderAccountController : Controller
         return LocalRedirect(Url.Content("~/"));
     }
 
-    // Counts by network. On a network every visitor may share, a guest counts by the address the account is for, or by the
-    // account the request names, and everybody there together against a much higher limit, since a request can name any
-    // account.
+    // Counts by network. On a network every visitor may share, a guest counts by the address or the account the request is
+    // for, and everybody there together against a much higher limit.
     private async Task<bool> TryCountAsync(string guestKey)
         => (await _limiter.AcquireForShopperAndSharedNetworkAsync(
             OrderConstants.AttemptPolicies.OrderCreateAccount,

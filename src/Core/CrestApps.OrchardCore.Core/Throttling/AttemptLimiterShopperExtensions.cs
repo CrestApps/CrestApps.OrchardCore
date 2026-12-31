@@ -136,24 +136,25 @@ public static class AttemptLimiterShopperExtensions
             return await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
         }
 
-        // A shopper who used up their own limit takes nothing from the others'. Acquiring at the limit counts nothing: it
-        // records the refusal, which asking doesn't. Should their window have ended meanwhile, it counts this attempt.
-        if (!(await limiter.PeekAsync(policyName, shopperKey, cancellationToken)).Allowed)
+        // An attempt the network refuses because of the others takes nothing from the shopper's own limit, whose window would
+        // go on after the network's ended. Acquiring at the limit counts nothing: it records the refusal, which asking
+        // doesn't. Should the network's window have ended meanwhile, it counts this attempt.
+        if (!(await limiter.PeekAsync(sharedNetworkPolicyName, networkKey, cancellationToken)).Allowed)
         {
-            var shopper = await limiter.AcquireAsync(policyName, shopperKey, cancellationToken);
+            var network = await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
 
-            return shopper.Allowed
-                ? await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken)
-                : shopper;
+            return network.Allowed
+                ? await limiter.AcquireAsync(policyName, shopperKey, cancellationToken)
+                : network;
         }
 
-        // The network comes first: an attempt it refuses because of the others takes nothing from the shopper's own limit,
-        // whose window would go on after the network's ended.
-        var network = await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken);
+        // The shopper is counted before the network, so attempts they send together take no more from the others than their
+        // own limit lets through.
+        var shopper = await limiter.AcquireAsync(policyName, shopperKey, cancellationToken);
 
-        return network.Allowed
-            ? await limiter.AcquireAsync(policyName, shopperKey, cancellationToken)
-            : network;
+        return shopper.Allowed
+            ? await limiter.AcquireAsync(sharedNetworkPolicyName, networkKey, cancellationToken)
+            : shopper;
     }
 
     /// <summary>

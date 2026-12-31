@@ -107,18 +107,19 @@ links.
 | --- | --- | --- |
 | `gift-card-code` | 5 wrong codes per 10 minutes, then blocked 30 minutes | Wrong gift card codes from one network. From a loopback or private address, or none, those of one signed-in customer or of one guest's checkout |
 | `gift-card-code-proxy` | 50 wrong codes per 30 minutes | Wrong gift card codes from one loopback or private address, or from none |
-| `order-create-account` | 5 per hour | Accounts asked for from an order's confirmation, and passwords sent from the e-mailed link, from one network. From a loopback or private address, or none, those for one e-mail address on an order, one new account or one signed-in customer |
+| `order-create-account` | 5 per hour | Accounts asked for from an order's confirmation, and passwords sent from the e-mailed link, from one network. From a loopback or private address, or none, those for one e-mail address on an order, one new account (requests for accounts that aren't there count as one) or one signed-in customer |
 | `order-create-account-proxy` | 120 per hour | The same, from one loopback or private address, or from none |
 
 A policy whose name ends in `-proxy` counts everybody who comes from one loopback or private address, or from none. That can
-be a proxy whose forwarded address no one applied, and so the whole store (see
-[behind a proxy](#behind-a-proxy-a-load-balancer-or-a-cdn)). `coupon-code-proxy`, `gift-card-code-proxy`,
-`order-create-account-proxy`, `booking-waitlist-join-proxy` and `scheduling-booking-proxy` are never stricter than the policy
-they stand beside. Raise `coupon-code` to 500, or turn it off, and `coupon-code-proxy` follows, so that everybody behind the
-proxy together may do what you allowed one network, unless you configure `coupon-code-proxy` itself. Shorten the time a
-network is stopped for, and the `-proxy` policy gets the shorter window too, with its share of the attempts. When you lower
-`coupon-code`, lower `coupon-code-proxy` too: it keeps its number. On a site for an office network without a proxy, where each
-visitor has a private address of their own, set the `-proxy` policies to the numbers of one network.
+be a proxy whose forwarded address no one applied, and so the whole store (see [behind a
+proxy](#behind-a-proxy-a-load-balancer-or-a-cdn)). `coupon-code-proxy`, `gift-card-code-proxy`, `order-create-account-proxy`,
+`booking-waitlist-join-proxy` and `scheduling-booking-proxy` are never stricter than the policy they stand beside. Raise
+`coupon-code` to 500, or turn it off, and `coupon-code-proxy` follows, so that everybody behind the proxy together may do
+what you allowed one network, unless you configure `coupon-code-proxy` itself. Shorten the time a network is stopped for, and
+the `-proxy` policy gets the shorter window too, with its share of the attempts. A policy that follows like that holds
+everybody to what you set for one network, so one shopper can use it up: configure the `-proxy` policy to allow more. When
+you lower `coupon-code`, lower `coupon-code-proxy` too: it keeps its number. On a site for an office network without a proxy,
+where each visitor has a private address of their own, set the `-proxy` policies to the numbers of one network.
 
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's

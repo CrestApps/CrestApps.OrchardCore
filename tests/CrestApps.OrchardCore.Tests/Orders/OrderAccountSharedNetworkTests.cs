@@ -85,8 +85,8 @@ public sealed class OrderAccountSharedNetworkTests
     [InlineData(SocketProxy)]
     public async Task TheGuestsBehindSuchAProxy_AreRefused_OnceTogetherTheyTriedAHundredAndTwentyTimes(string proxy)
     {
-        // Act: every attempt names another account, which costs a script nothing.
-        var answers = await SendPasswordsAsync(121, proxy, i => "made-up-" + i);
+        // Act
+        var answers = await SendPasswordsAsync(121, proxy, i => "account-" + i);
         var order = new OrderAccountHarness(limiter: _limiter);
         await CreateAsync(order, proxy);
         var otherAddress = await SendPasswordsAsync(1, OtherPrivateAddress, _ => "ben");
@@ -99,17 +99,22 @@ public sealed class OrderAccountSharedNetworkTests
     }
 
     /// <summary>
-    /// A request that names no account at all is counted too.
+    /// A request can name any account, or none. Those that name none that waits for its link share one limit, the size of one
+    /// guest's, so they don't use up what everybody shares.
     /// </summary>
-    [Fact]
-    public async Task ARequestWithoutAnAccount_CountsWithTheOthersBehindSuchAProxy()
+    [Theory]
+    [InlineData(UnappliedProxy)]
+    [InlineData(SocketProxy)]
+    public async Task RequestsForAccountsThatArentThere_DontStopTheOthersBehindSuchAProxy(string proxy)
     {
         // Act
-        var answers = await SendPasswordsAsync(121, UnappliedProxy, _ => null);
+        var madeUp = await SendPasswordsAsync(130, proxy, i => i % 10 == 0 ? null : "made-up-" + i);
+        var other = await SendPasswordsAsync(1, proxy, _ => "ben");
 
         // Assert
-        Assert.All(answers.Take(120), Assert.False);
-        Assert.True(answers[^1]);
+        Assert.All(madeUp.Take(5), Assert.False);
+        Assert.All(madeUp.Skip(5), Assert.True);
+        Assert.Equal([false], other);
     }
 
     [Fact]
@@ -149,8 +154,18 @@ public sealed class OrderAccountSharedNetworkTests
         for (var i = 0; i < count; i++)
         {
             var harness = new OrderAccountHarness(limiter: _limiter);
+            var userId = getUserId(i);
+
+            // Every account but a made-up one waits for its link to be followed.
+            if (userId?.StartsWith("made-up", StringComparison.Ordinal) == false)
+            {
+                var user = new User { UserId = userId, EmailConfirmed = false };
+                user.Properties[OrderAccountController.PendingOrderPropertyName] = "order-1";
+                harness.Users.Setup(manager => manager.FindByIdAsync(userId)).ReturnsAsync(user);
+            }
+
             var controller = harness.CreateController(httpContext: Create(address));
-            var result = await controller.Activate(new OrderAccountActivateViewModel { UserId = getUserId(i), Code = "code-1", Password = "Password1!", ConfirmPassword = "Password2!" });
+            var result = await controller.Activate(new OrderAccountActivateViewModel { UserId = userId, Code = "code-1", Password = "Password1!", ConfirmPassword = "Password2!" });
 
             refusals.Add(result is ViewResult && controller.ModelState[string.Empty]?.Errors.Count > 0);
         }

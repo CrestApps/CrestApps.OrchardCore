@@ -51,6 +51,10 @@ internal sealed class SharedNetworkPolicyOptions
                 shared.Window = heldBack;
             }
 
+            // Not more than that, although one shopper can then use it up: what a store set for one network was for everybody
+            // there, and a store that makes a window shorter doesn't mean to let more codes an hour be tried. It sets this
+            // policy itself to allow more.
+            //
             // The shopper's windows that can begin within one of the network's.
             var windows = Math.Ceiling(shared.Window / shopper.Window);
 
