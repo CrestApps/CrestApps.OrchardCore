@@ -90,7 +90,8 @@ give it a much higher limit, and document both. The group limit of such a route 
 A page that a person posts answers an attempt policy's refusal with the page, never with JSON: call
 `ThrottlingServiceCollectionExtensions.SetTooManyRequests(httpContext, retryAfter)` (the 429 status and `Retry-After`), add
 an error that says when to try again, and show the form again with what was typed (`BookingPagesController`). A group limit
-refuses before the action runs, with Orchard Core's own `429` page unless the route has a rejection handler.
+refuses before the action runs: the route's rejection handler answers, or else Orchard Core's own `429` page when its
+Diagnostics feature is on, and an empty `429` without it.
 
 ## Payments
 
