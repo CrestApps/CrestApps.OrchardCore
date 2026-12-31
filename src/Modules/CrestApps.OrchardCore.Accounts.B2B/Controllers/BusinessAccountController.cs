@@ -65,7 +65,7 @@ public sealed class BusinessAccountController : Controller
         }, 0, RecentOrders, HttpContext.RequestAborted);
         var (owed, currency) = await _terms.GetOwedAsync(account, HttpContext.RequestAborted);
         var approvals = buyer.Role == AccountMemberRole.Admin ? await ListApprovalsAsync(_orders, account.AccountId, HttpContext.RequestAborted) : [];
-        decimal? spent = account.MonthlyBudget is null ? null : await _approvals.GetSpentThisMonthAsync(account, currency, cancellationToken: HttpContext.RequestAborted);
+        var spent = account.MonthlyBudget is null ? null : await _approvals.GetSpentThisMonthAsync(account, currency, cancellationToken: HttpContext.RequestAborted);
 
         return View(await _shapeFactory.CreateAsync<BusinessAccountViewModel>("BusinessAccount", model =>
         {

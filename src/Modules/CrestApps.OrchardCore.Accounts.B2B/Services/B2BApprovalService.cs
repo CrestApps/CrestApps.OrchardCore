@@ -85,7 +85,9 @@ public sealed class B2BApprovalService
     /// <summary>
     /// Returns why a buyer's order of <paramref name="total"/> needs an account admin's approval, or
     /// <see langword="null"/> when it doesn't. An order whose buyer isn't known to the account
-    /// (<see cref="B2BAccountService.GetForOrderAsync"/>) has the account's budget only.
+    /// (<see cref="B2BAccountService.GetForOrderAsync"/>) has the account's budget only. Limits and budgets are in the
+    /// store's currency: an order in one that can't be converted into it needs approval, and so does an order for an account
+    /// with a budget once part of what it spent this month can't be.
     /// </summary>
     public async Task<string> GetReasonAsync(B2BAccount account, AccountBuyer buyer, decimal total, string currency, string excludeOrderId = null, CancellationToken cancellationToken = default)
     {
@@ -95,7 +97,11 @@ public sealed class B2BApprovalService
         }
 
         var storeCurrency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
-        var amount = await ToStoreCurrencyAsync(total, currency, storeCurrency, cancellationToken);
+
+        if (await ToStoreCurrencyAsync(total, currency, storeCurrency, cancellationToken) is not { } amount)
+        {
+            return S["its total is in {0}, which can't be converted to {1}, the currency of the account's limits", currency, storeCurrency];
+        }
 
         if (buyer?.OrderLimit is { } limit && amount > limit)
         {
@@ -106,13 +112,28 @@ public sealed class B2BApprovalService
         {
             var spent = await GetSpentThisMonthAsync(account, storeCurrency, excludeOrderId, cancellationToken);
 
-            if (spent + amount > budget)
+            if (spent.Amount + amount > budget)
             {
-                return S["it takes {0} past its monthly budget of {1}, with {2} spent this month", account.Name, ProductPriceFormatter.Format(budget, storeCurrency), ProductPriceFormatter.Format(spent, storeCurrency)];
+                return S["it takes {0} past its monthly budget of {1}, with {2} spent this month", account.Name, ProductPriceFormatter.Format(budget, storeCurrency), ProductPriceFormatter.Format(spent.Amount, storeCurrency)];
+            }
+
+            if (spent.NotConverted.Count > 0)
+            {
+                return S["{0} also spent {1} this month, which can't be converted to {2}, the currency of its monthly budget", account.Name, FormatNotConverted(spent), storeCurrency];
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Returns the amounts of a month's spending that couldn't be converted, each in its own currency, such as "€40, £10".
+    /// </summary>
+    public static string FormatNotConverted(B2BMonthSpending spending)
+    {
+        ArgumentNullException.ThrowIfNull(spending);
+
+        return string.Join(", ", spending.NotConverted.Select(entry => ProductPriceFormatter.Format(entry.Value, entry.Key)));
     }
 
     /// <summary>
@@ -126,15 +147,15 @@ public sealed class B2BApprovalService
     }
 
     /// <summary>
-    /// Returns what the account's orders this calendar month (in UTC) spent or committed, in the store's currency: orders
-    /// paid this month, orders asked to be approved this month and waiting or approved but not paid, and orders whose
+    /// Returns what the account's orders this calendar month (in UTC) spent or committed, in the store's currency, and
+    /// apart from it what can't be converted into that currency: orders paid this month, orders asked to be approved this month and waiting or approved but not paid, and orders whose
     /// payment began this month (their budget hold) in a checkout that hasn't ended. An order counts in the month it was
     /// paid, asked for or held, not the month it was made, so a checkout opened on a month's last day and paid after
     /// midnight counts in the new month. An open checkout that committed nothing doesn't count; the abandoned order sweep
     /// cancels it. A canceled order counts for what was paid this month and not given back, or for its hold while the payment
     /// that made it may still take the money, unless the store, its buyer or its approver ended the order.
     /// </summary>
-    public async Task<decimal> GetSpentThisMonthAsync(B2BAccount account, string storeCurrency, string excludeOrderId = null, CancellationToken cancellationToken = default)
+    public async Task<B2BMonthSpending> GetSpentThisMonthAsync(B2BAccount account, string storeCurrency, string excludeOrderId = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
 
@@ -166,6 +187,7 @@ public sealed class B2BApprovalService
         // it, and the checkout's coupon and gift card holds are let go in the same commit, which that save would undo.
         var endedCheckouts = await _checkouts.ListEndedSessionIdsAsync(unpaid.Where(order => order.BudgetHold is not null).Select(GetHoldingSessionId), cancellationToken);
         var spent = 0m;
+        var notConverted = new SortedDictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var order in paid.Where(order => order.Status == OrderStatus.Paid).Concat(unpaid).Concat(canceled).Where(order => order.ItemId != excludeOrderId))
         {
@@ -173,13 +195,22 @@ public sealed class B2BApprovalService
                 ? await GetCommittedCanceledAsync(order, monthStart, cancellationToken)
                 : GetCommitted(order, monthStart, endedCheckouts);
 
-            if (committed is { } counted)
+            if (committed is not { } counted)
             {
-                spent += await ToStoreCurrencyAsync(counted.Amount, counted.Currency, storeCurrency, cancellationToken);
+                continue;
+            }
+
+            if (await ToStoreCurrencyAsync(counted.Amount, counted.Currency, storeCurrency, cancellationToken) is { } converted)
+            {
+                spent += converted;
+            }
+            else
+            {
+                notConverted[counted.Currency] = notConverted.GetValueOrDefault(counted.Currency) + counted.Amount;
             }
         }
 
-        return spent;
+        return new B2BMonthSpending { Amount = spent, NotConverted = notConverted };
     }
 
     // What a canceled order takes from the month's budget. One paid this month, what the store kept of it, unless it was only
@@ -295,7 +326,7 @@ public sealed class B2BApprovalService
             order,
             account.Buyers.Where(buyer => buyer.Role == AccountMemberRole.Admin).Select(buyer => buyer.Email),
             S["Order {0} needs your approval", order.OrderNumber],
-            S["{0} placed order {1} for {2}, which needs your approval: {3}. Approve or reject it on your account page.", buyerName, order.OrderNumber, ProductPriceFormatter.Format(total, currency), reason],
+            S["{0} asked you to approve order {1} for {2}: {3}. Approve or reject it on your account page.", buyerName, order.OrderNumber, ProductPriceFormatter.Format(total, currency), reason],
             "BusinessAccount",
             cancellationToken);
     }
@@ -341,16 +372,15 @@ public sealed class B2BApprovalService
         return true;
     }
 
-    private async Task<decimal> ToStoreCurrencyAsync(decimal amount, string currency, string storeCurrency, CancellationToken cancellationToken)
+    // The amount in the store's currency, or nothing when it can't be converted: it is never taken for the same number.
+    private async Task<decimal?> ToStoreCurrencyAsync(decimal amount, string currency, string storeCurrency, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(currency) || string.IsNullOrEmpty(storeCurrency) || string.Equals(currency, storeCurrency, StringComparison.OrdinalIgnoreCase))
+        if (amount == 0m || string.IsNullOrEmpty(currency) || string.IsNullOrEmpty(storeCurrency) || string.Equals(currency, storeCurrency, StringComparison.OrdinalIgnoreCase))
         {
             return amount;
         }
 
-        return await _shopperCurrency.ConvertAsync(amount, currency, storeCurrency, isPrice: false, cancellationToken) is { } converted
-            ? converted
-            : amount;
+        return await _shopperCurrency.ConvertAsync(amount, currency, storeCurrency, isPrice: false, cancellationToken);
     }
 
     private async Task EmailAsync(string kind, Order order, IEnumerable<string> recipients, string subject, string text, string routeName, CancellationToken cancellationToken)

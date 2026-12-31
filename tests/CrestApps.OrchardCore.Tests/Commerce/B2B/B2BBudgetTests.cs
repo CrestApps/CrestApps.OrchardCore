@@ -50,7 +50,7 @@ public sealed class B2BBudgetTests
         harness.Add(new Order { ItemId = "rejected", Status = OrderStatus.Canceled, Subtotal = 70m, Approval = Approval(OrderApprovalStatus.Rejected, 70m) });
 
         // Act
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.Equal(90m, spent);
@@ -65,7 +65,7 @@ public sealed class B2BBudgetTests
         harness.Add(new Order { ItemId = "waiting", Status = OrderStatus.AwaitingPayment, Subtotal = 30m, Approval = Approval(OrderApprovalStatus.Pending, 30m) });
 
         // Act
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", excludeOrderId: "waiting", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", excludeOrderId: "waiting", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.Equal(0m, spent);
@@ -97,7 +97,7 @@ public sealed class B2BBudgetTests
 
         // Act
         var began = await harness.BeginPaymentAsync(first);
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
         var refused = await harness.BeginPaymentAsync(second);
 
         harness.Order("order-a").Status = OrderStatus.Canceled;
@@ -130,7 +130,7 @@ public sealed class B2BBudgetTests
 
         // Act
         var refused = await harness.BeginPaymentAsync(harness.OpenAgain(first, "session-again"));
-        var spent = await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken);
+        var spent = (await harness.Approvals.GetSpentThisMonthAsync(harness.Account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
 
         // Assert
         Assert.True(refused.IsRefused);

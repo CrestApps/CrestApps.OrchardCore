@@ -530,7 +530,7 @@ public sealed class B2BBudgetMonthTests : IAsyncLifetime
         await using var session = _store.CreateSession();
         await using var services = CreateServices(session);
 
-        return await services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(TestB2BAccounts.Create(id: AccountId), "USD", cancellationToken: TestContext.Current.CancellationToken);
+        return (await services.GetRequiredService<B2BApprovalService>().GetSpentThisMonthAsync(TestB2BAccounts.Create(id: AccountId), "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount;
     }
 
     // The B2B services over the real order store, and the checkout handlers of the Orders and Accounts B2B features.

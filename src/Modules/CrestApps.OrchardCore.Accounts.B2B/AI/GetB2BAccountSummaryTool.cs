@@ -45,7 +45,7 @@ internal sealed class GetB2BAccountSummaryTool : B2BAccountsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend, price list, buyers with their order limits, and whether punchout is on. Amounts are in the store's currency.";
+    public override string Description => "Returns an account's business-buying setup and standing: enabled, terms, credit limit and available credit, amount owed, open term invoices, monthly budget and spend, price list, buyers with their order limits, and whether punchout is on. Amounts are in the store's currency; what was spent in one that can't be converted into it is listed apart.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -101,7 +101,7 @@ internal sealed class GetB2BAccountSummaryTool : B2BAccountsAIToolBase
             }
         }
 
-        decimal? spentThisMonth = null;
+        B2BMonthSpending spentThisMonth = null;
 
         if (account.MonthlyBudget is not null && services.GetService<B2BApprovalService>() is { } approvals)
         {
@@ -151,7 +151,8 @@ internal sealed class GetB2BAccountSummaryTool : B2BAccountsAIToolBase
                 truncated = openInvoiceCount > openInvoices.Count,
             },
             monthlyBudget = account.MonthlyBudget,
-            spentThisMonth,
+            spentThisMonth = spentThisMonth?.Amount,
+            spentThisMonthNotConverted = spentThisMonth?.NotConverted.Select(entry => new { currency = entry.Key, amount = entry.Value }).ToList(),
             priceList,
             buyers = account.Buyers.Select(buyer => new
             {

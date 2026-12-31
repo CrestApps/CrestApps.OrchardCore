@@ -111,7 +111,7 @@ public sealed class B2BAccountsTests
 
         account.Part.MonthlyBudget = 100m;
 
-        Assert.Equal(80m, await approvals.GetSpentThisMonthAsync(account, "USD", cancellationToken: TestContext.Current.CancellationToken));
+        Assert.Equal(80m, (await approvals.GetSpentThisMonthAsync(account, "USD", cancellationToken: TestContext.Current.CancellationToken)).Amount);
         Assert.Contains("monthly budget", await approvals.GetReasonAsync(account, buyer, 30m, "USD", cancellationToken: TestContext.Current.CancellationToken));
         Assert.Null(await approvals.GetReasonAsync(account, buyer, 20m, "USD", cancellationToken: TestContext.Current.CancellationToken));
     }
