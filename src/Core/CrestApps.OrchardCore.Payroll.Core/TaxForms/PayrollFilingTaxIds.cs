@@ -19,7 +19,9 @@ public static class PayrollFilingTaxIds
         ArgumentNullException.ThrowIfNull(one);
         ArgumentNullException.ThrowIfNull(other);
 
-        return string.Equals(one.TaxIdHint, other.TaxIdHint, StringComparison.Ordinal)
-            && (string.IsNullOrEmpty(one.TaxIdHash) || string.IsNullOrEmpty(other.TaxIdHash) || string.Equals(one.TaxIdHash, other.TaxIdHash, StringComparison.Ordinal));
+        // The hash is of the number alone; the last characters are as they were typed, spaces included.
+        return string.IsNullOrEmpty(one.TaxIdHash) || string.IsNullOrEmpty(other.TaxIdHash)
+            ? string.Equals(one.TaxIdHint, other.TaxIdHint, StringComparison.Ordinal)
+            : string.Equals(one.TaxIdHash, other.TaxIdHash, StringComparison.Ordinal);
     }
 }

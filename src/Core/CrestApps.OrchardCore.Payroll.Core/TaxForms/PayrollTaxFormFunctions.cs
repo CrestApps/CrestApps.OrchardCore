@@ -90,7 +90,7 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
         yield return Number("PAYKINDTAXED", "PAYKINDTAXED(kind, taxCode)", "The pay of a kind that a tax was worked out on, such as PAYKINDTAXED('Tips', 'US-SS-EE'): each person's pay of that kind, up to their taxable wages of the tax.", 2, 2,
             (args, data) => data.Statements
                 .GroupBy(statement => statement.ProfileId ?? statement.StaffMemberId, StringComparer.Ordinal)
-                .Sum(person => Math.Min(PayrollFilingSums.OfKind(person, data.Codes, TaxFormFunctions.Text(args[0])), PayrollFilingSums.Taxable(person, TaxFormFunctions.Text(args[1])))));
+                .Sum(person => Within(PayrollFilingSums.OfKind(person, data.Codes, TaxFormFunctions.Text(args[0])), PayrollFilingSums.Taxable(person, TaxFormFunctions.Text(args[1])))));
         yield return Number("PAYCODEFIELD", "PAYCODEFIELD(name)", "The amounts of the pay codes that report to a tax form field, such as 'W2:12D'.", 1, 1,
             (args, data) => PayrollFilingSums.ReportedTo(data.Statements, data.Codes, TaxFormFunctions.Text(args[0])));
         yield return Number("REGIONWAGES", "REGIONWAGES()", "The wages of the employee's income taxes of the regions below the country, such as the states (a W-3's box 16).", 0, 0,
@@ -147,6 +147,13 @@ public sealed class PayrollTaxFormFunctions : ITaxFormFunctionProvider
                 .FirstOrDefault(registration => string.Equals(registration.Jurisdiction, TaxFormFunctions.Text(args[0]), StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(registration.AccountId))?.AccountId?.Trim(),
         };
     }
+
+    // The part of a person's pay that is in their taxable wages. A reversal takes back what was in them.
+    private static decimal Within(decimal pay, decimal taxable)
+        => pay >= 0 ? Math.Clamp(taxable, 0, pay)
+            : taxable < 0 ? Math.Max(pay, taxable)
+            : taxable > 0 ? pay
+            : 0;
 
     private static decimal? EmployerRate(PayrollTaxFormData data, string taxCode)
         => data.Employer?.TaxValues?.FirstOrDefault(value => string.Equals(value.TaxCode, taxCode, StringComparison.OrdinalIgnoreCase))?.RateOn(data.To)

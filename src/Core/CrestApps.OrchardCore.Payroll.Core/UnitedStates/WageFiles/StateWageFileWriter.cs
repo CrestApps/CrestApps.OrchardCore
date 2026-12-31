@@ -222,6 +222,8 @@ public static class StateWageFileWriter
                     return Name(_person.FirstName) is { Length: > 0 } given ? given : Problem($"{_person.Reference} has no first name");
                 case "person.middle":
                     return Name(_person.MiddleName);
+                case "person.suffix":
+                    return Name(_person.Suffix);
                 case "person.middleInitial":
                     return Initial(_person.MiddleName);
                 case "person.hours":

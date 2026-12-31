@@ -72,7 +72,7 @@ public sealed class PayStatement : CatalogItem, IModifiedUtcAwareModel
 
     /// <summary>
     /// Gets or sets the hours the salary of the period paid for, which no line has: those recorded without a rate, and
-    /// the rest of the person's contract. <see langword="null"/> for pay without a salary.
+    /// the rest of the person's contract; 0 when the lines have them all. <see langword="null"/> for pay without a salary.
     /// </summary>
     public decimal? SalariedHours { get; set; }
 
@@ -80,6 +80,12 @@ public sealed class PayStatement : CatalogItem, IModifiedUtcAwareModel
     /// Gets or sets the part of <see cref="SalariedHours"/> that was worked, leave taken off.
     /// </summary>
     public decimal? SalariedHoursWorked { get; set; }
+
+    /// <summary>
+    /// Gets or sets the part of <see cref="SalariedHours"/> recorded at a site, by the site. The rest is of the person's own
+    /// site.
+    /// </summary>
+    public IList<PaySiteHours> SalariedHoursAtSites { get; set; } = [];
 
     /// <summary>
     /// Gets or sets how net pay is paid: one payment per row of the profile's split.

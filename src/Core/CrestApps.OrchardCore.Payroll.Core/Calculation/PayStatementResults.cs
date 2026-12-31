@@ -15,15 +15,12 @@ internal static class PayStatementResults
     /// <param name="statement">The statement.</param>
     public static void Write(PayCalculationContext context, PayStatement statement)
     {
-        var hours = SalariedHours.Of(context);
-
         statement.Currency = context.Currency;
         statement.Lines = [.. context.Lines];
         statement.Payments = [.. context.Payments];
         statement.Warnings = [.. context.Warnings];
-        statement.SalariedHours = hours.Count > 0 ? hours.Sum(part => part.Hours) : null;
-        statement.SalariedHoursWorked = hours.Count > 0 ? hours.Sum(part => part.Worked) : null;
         statement.Gross = context.Gross;
         statement.Net = context.Round(context.Net);
+        SalariedHours.Write(context, statement);
     }
 }

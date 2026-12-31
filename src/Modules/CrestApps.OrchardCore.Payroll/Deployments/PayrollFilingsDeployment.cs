@@ -154,11 +154,20 @@ internal sealed class PayrollFilingsDeploymentSource : DeploymentSourceBase<Payr
             return node;
         }
 
-        // Corrected slips and typed amounts are people's too, and the notes name them.
+        // Corrected slips and typed amounts are people's too, and the notes name them. A list with some of them left out isn't
+        // written at all: importing it over the same filing would delete the ones left out.
         node.Remove(nameof(PayrollFiling.People));
         node.Remove(nameof(PayrollFiling.Notes));
-        node[nameof(PayrollFiling.Schedules)] = JsonSerializer.SerializeToNode((filing.Schedules ?? []).Where(schedule => string.IsNullOrEmpty(schedule.ProfileId) && string.IsNullOrEmpty(schedule.StaffMemberId) && string.IsNullOrEmpty(schedule.Subject)), _options);
-        node[nameof(PayrollFiling.Corrections)] = JsonSerializer.SerializeToNode((filing.Corrections ?? []).Where(correction => string.IsNullOrEmpty(correction.ProfileId)), _options);
+
+        if ((filing.Schedules ?? []).Any(schedule => !string.IsNullOrEmpty(schedule.ProfileId) || !string.IsNullOrEmpty(schedule.StaffMemberId) || !string.IsNullOrEmpty(schedule.Subject)))
+        {
+            node.Remove(nameof(PayrollFiling.Schedules));
+        }
+
+        if ((filing.Corrections ?? []).Any(correction => !string.IsNullOrEmpty(correction.ProfileId)))
+        {
+            node.Remove(nameof(PayrollFiling.Corrections));
+        }
 
         return node;
     }

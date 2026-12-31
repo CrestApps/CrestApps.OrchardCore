@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -66,7 +67,7 @@ public sealed class FederalLiabilitySchedule : IPayrollFilingContributor
             .Select(day => (Day: day.Key, Amount: day.SelectMany(statement => statement.Lines).Where(line => IsReported(line, backupWithholding)).Sum(line => line.Amount)))
             .OrderBy(day => day.Day)
             .ToList();
-        var semiweekly = context.Employer.Registrations.Any(registration => string.Equals(registration.Jurisdiction, form.Jurisdiction, StringComparison.OrdinalIgnoreCase) && registration.DepositFrequency == DepositSchedules.SemiWeekly);
+        var semiweekly = TaxLiabilityService.ScheduleOf(context.Employer, new TaxAgency { Jurisdiction = form.Jurisdiction, Group = TaxLiabilityGroups.Withholding }) == DepositSchedules.SemiWeekly;
 
         if (!semiweekly && owed.GroupBy(day => day.Day.Month).Any(month => month.Sum(day => day.Amount) >= NextDayLiability))
         {

@@ -333,8 +333,6 @@ public sealed partial class DefaultPayRunService
                 Gross = -statement.Gross,
                 Net = -statement.Net,
                 Lines = [.. statement.Lines.Select(Reverse)],
-                SalariedHours = -statement.SalariedHours,
-                SalariedHoursWorked = -statement.SalariedHoursWorked,
                 Warnings = [reason],
                 VoidOf = statement.ItemId,
                 Snapshot = statement.Snapshot,
@@ -344,6 +342,7 @@ public sealed partial class DefaultPayRunService
                 ModifiedUtc = _clock.UtcNow,
             };
 
+            SalariedHours.Reverse(statement, reversal);
             await _statements.CreateAsync(reversal, cancellationToken);
             await MovePayItemsAsync(statement, _services.GetRequiredService<IPayItemManager>(), _services.GetRequiredService<PayCodeStore>(), forward: false, cancellationToken);
 

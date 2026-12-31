@@ -1100,7 +1100,8 @@
           },
           {
             "start": 5,
-            "length": 4
+            "length": 4,
+            "key": "person.suffix"
           },
           {
             "start": 6,

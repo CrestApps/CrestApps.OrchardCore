@@ -142,6 +142,7 @@ public abstract class StateWageFileFormat
             FirstName = row.Text("FirstName"),
             MiddleName = row.Text("MiddleName"),
             LastName = row.Text("LastName"),
+            Suffix = row.Text("Suffix"),
             BirthDate = DateOnly.TryParseExact(FileTaxIds.Unprotect(_dataProtection, row.Text(StateWageRecordsDataSet.BirthDateField)), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var birth) ? birth : null,
             Hours = row.Number("Hours"),
             Month1 = row.Flag("Month1"),

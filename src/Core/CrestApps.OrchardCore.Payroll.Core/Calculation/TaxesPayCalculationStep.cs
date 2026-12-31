@@ -421,16 +421,15 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             ? context.WorkJurisdictions.Where(jurisdiction => jurisdiction?.StartsWith("US-", StringComparison.OrdinalIgnoreCase) == true).Select(jurisdiction => string.Join('-', jurisdiction.Split('-').Take(2)).ToUpperInvariant()).FirstOrDefault()
             : context.Profile.UnemploymentJurisdiction;
 
-    // The hours worked, for taxes on hours: those of the hour codes (not paid leave) and those a salary paid for; null when
-    // the pay has none, so a rule that needs them says so.
+    // The hours worked, for taxes on hours: those of the hour codes (not paid leave) and those a salary paid for. A pay of
+    // leave alone has 0; null when work was paid with no hours, so a rule that needs them says so.
     private static decimal? HoursOf(PayCalculationContext context)
     {
-        var hours = context.Lines
-            .Where(line => line.Type == PayLineType.Earning && line.Hours is > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is { } code && code.GetPayrollSettings().CountsAsHoursWorked)
-            .Sum(line => line.Hours.Value)
-            + SalariedHours.Of(context).Sum(part => part.Worked);
+        var earnings = context.Lines.Where(line => line.Type == PayLineType.Earning && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is not null).ToList();
+        var work = earnings.Where(line => context.Code(line.PayCodeId).GetPayrollSettings().CountsAsHoursWorked).ToList();
+        var hours = work.Where(line => line.Hours is > 0).Sum(line => line.Hours.Value) + SalariedHours.Of(context).Sum(part => part.Worked);
 
-        return hours > 0 ? hours : null;
+        return hours > 0 || SalariedHours.IsSalaried(context) || (work.Count == 0 && earnings.Exists(line => line.Hours is > 0)) ? hours : null;
     }
 
     // The rates under Assigned rates, then what a country pack works out for a tax without one.

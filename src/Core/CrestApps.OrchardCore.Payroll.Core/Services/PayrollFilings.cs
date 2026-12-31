@@ -5,7 +5,6 @@ using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Ach.Services;
-using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
@@ -263,46 +262,6 @@ public sealed class PayrollFilingManager : CatalogManager<PayrollFiling>, IPayro
             .Where(filing => filing.Status != PayrollFilingStatus.Amended)
             .OrderByDescending(filing => filing.CreatedUtc)
             .FirstOrDefault();
-}
-
-/// <summary>
-/// Stamps filings; a filed filing never changes again except to be marked amended.
-/// </summary>
-public sealed class PayrollFilingHandler : CatalogEntryHandlerBase<PayrollFiling>
-{
-    private readonly IClock _clock;
-
-    /// <summary>Initializes a new instance of the <see cref="PayrollFilingHandler"/> class.</summary>
-    /// <param name="clock">The clock.</param>
-    public PayrollFilingHandler(IClock clock)
-    {
-        _clock = clock;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<PayrollFiling> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task InitializedAsync(InitializedContext<PayrollFiling> context, CancellationToken cancellationToken = default)
-    {
-        context.Model.CreatedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<PayrollFiling> context, CancellationToken cancellationToken = default)
-    {
-        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
-        context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
-    }
 }
 
 /// <summary>

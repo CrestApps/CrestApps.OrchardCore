@@ -168,6 +168,9 @@ public sealed class StateWageFileTests
         Assert.Equal(["123456789,O'Neill,Rene,Marie,,411,12500.50,"], Write("US-WA", Employer("US-WA", null, lee)));
         Assert.Equal(["SSN,LastName,FirstName,MiddleInitial,Hours,Wages,WACaresExempt(Y/N),DOB (MMDDYYYY)", "123456789,O'Neill,Rene,M,411,12500.50,Y,01051990"], Write("US-WA-PFML", Employer("US-WA", null, lee)));
 
+        lee.Suffix = "Jr";
+        Assert.Equal(["123456789,O'Neill,Rene,Marie,Jr,411,12500.50,"], Write("US-WA", Employer("US-WA", null, lee)));
+
         lee.Hours = null;
         Assert.Contains("no hours", Refused("US-WA", Employer("US-WA", null, lee)), StringComparison.Ordinal);
     }

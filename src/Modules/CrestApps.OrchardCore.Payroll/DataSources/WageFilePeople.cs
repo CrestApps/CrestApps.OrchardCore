@@ -33,7 +33,8 @@ internal static class WageFilePeople
             PayrollFilingRecords.Text(row, "MiddleName"),
             PayrollFilingRecords.Text(row, "LastName"),
             Address(row, string.Empty),
-            UnitedStatesEfw2.MoneyFields.ToDictionary(field => field.Box, field => PayrollFilingRecords.Money(row, "Box" + field.Box), StringComparer.Ordinal)));
+            UnitedStatesEfw2.MoneyFields.ToDictionary(field => field.Box, field => PayrollFilingRecords.Money(row, "Box" + field.Box), StringComparer.Ordinal),
+            PayrollFilingRecords.Text(row, "Suffix")));
     }
 
     /// <summary>

@@ -225,6 +225,7 @@ public static class UnitedStatesEfw2
         Set(record, 12, 15, person.FirstName);
         Set(record, 27, 15, person.MiddleName);
         Set(record, 42, 20, person.LastName);
+        Set(record, 62, 4, person.Suffix);
         Set(record, 66, 22, person.Address.Location);
         Set(record, 88, 22, person.Address.Delivery);
         Set(record, 110, 22, person.Address.City);
@@ -306,4 +307,4 @@ public sealed record Efw2Submitter(string Ein, string UserId, string Name, Efw2A
 public sealed record Efw2Employer(string Ein, string Name, Efw2Address Address, IReadOnlyList<Efw2Person> People);
 
 /// <summary>A person of an EFW2 file.</summary>
-public sealed record Efw2Person(string Ssn, string FirstName, string MiddleName, string LastName, Efw2Address Address, IReadOnlyDictionary<string, decimal> Boxes);
+public sealed record Efw2Person(string Ssn, string FirstName, string MiddleName, string LastName, Efw2Address Address, IReadOnlyDictionary<string, decimal> Boxes, string Suffix = null);

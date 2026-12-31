@@ -266,7 +266,7 @@ Only a user who may see full tax ids gets the social security numbers, and each 
 
 The file is refused, with every problem named, when something it needs is missing: a social security number, an account number, a rate, or the hours that Washington asks for. A negative amount is refused too: correct the quarter it was reported in. A person with nothing to report in the quarter is left out.
 
-The files take a first, a middle and a last name. The last name is the last word of the legal name with what belongs to it, such as "de la Cruz", and a suffix such as "Jr." is left out. Check people whose family name is two words without such a particle.
+The files take a first, a middle and a last name. The last name is the last word of the legal name with what belongs to it, such as "de la Cruz". A suffix such as "Jr." goes to its own column when the file has one, and a title such as "PhD" is left out. "Van" alone with a capital is read as a middle name, as in "Hung Van Nguyen": write a surname such as "van Dyke" with a small v on the pay profile. Check people whose family name is two words without such a particle.
 
 What the files don't have, so add it on the agency's site when it applies to you: branch, unit or location codes, occupation codes, seasonal and officer indicators, Florida wages under a contract with an educational institution, and interest or penalties. Texas has announced a new layout (TxUS) without a start date; the site writes the current one. An employer who paid nobody in the quarter files the agency's no payroll report on its site.
 

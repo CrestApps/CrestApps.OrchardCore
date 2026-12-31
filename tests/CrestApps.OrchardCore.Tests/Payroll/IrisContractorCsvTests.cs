@@ -42,6 +42,15 @@ public sealed class IrisContractorCsvTests
     }
 
     [Fact]
+    public void ASuffix_HasItsOwnColumn()
+    {
+        var lines = IrisContractorCsv.Write(2025, [Contractor(name: "Lee Ann Park, Jr.")]).Split("\r\n");
+        var row = Row(Split(lines[0]), lines[1]);
+
+        Assert.Equal(("Park", "Jr"), (row["Recipient Last Name (Surname)"], row["Recipient Suffix"]));
+    }
+
+    [Fact]
     public void ALongName_TakesTheSecondLine_AndIsNeverCut()
     {
         var lines = IrisContractorCsv.Write(2025, [Contractor(name: "The Very Long Named Tile and Stone Company of the North", taxId: "98-7654321")]).Split("\r\n");

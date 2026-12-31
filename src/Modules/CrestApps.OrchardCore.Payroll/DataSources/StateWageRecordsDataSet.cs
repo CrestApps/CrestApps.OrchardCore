@@ -113,6 +113,7 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
         Text("FirstName", S["First name"], row => row.Person.FirstName, person);
         Text("MiddleName", S["Middle name"], row => row.Person.MiddleName, person);
         Text("LastName", S["Last name"], row => row.Person.LastName, person);
+        Text("Suffix", S["Name suffix"], row => row.Person.Suffix, person);
         Text(BirthDateField, S["Date of birth (encrypted for the wage file)"], row => FileTaxIds.Protect(_dataProtection, row.Person.BirthDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), person);
         AddField("Hours", S["Hours"], DataFieldType.Decimal, row => row.Person.Hours, person);
         AddField("Month1", S["Paid for the 12th of month 1"], DataFieldType.Boolean, row => row.Person.Month1, person);
@@ -202,12 +203,13 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
                         continue;
                     }
 
-                    var (first, middle, surname, _) = PersonNames.Split(string.IsNullOrWhiteSpace(profile?.LegalName) ? group.OrderBy(statement => statement.PayDate).Last().Snapshot?.EmployeeName : profile.LegalName);
+                    var (first, middle, surname, suffix) = PersonNames.Split(string.IsNullOrWhiteSpace(profile?.LegalName) ? group.OrderBy(statement => statement.PayDate).Last().Snapshot?.EmployeeName : profile.LegalName);
 
                     person.Reference = group.First().StaffMemberId;
                     person.FirstName = first;
                     person.MiddleName = middle;
                     person.LastName = surname;
+                    person.Suffix = suffix;
                     person.Ssn = mayReveal ? FileTaxIds.ProtectReference(_dataProtection, profile, $"State wage records {layout.Id} {year} Q{quarter}") : null;
 
                     if (layout.Requires.Contains("birthDate") && user is not null && await _staff.FindByIdAsync(person.Reference, cancellationToken) is { } member && await _authorization.AuthorizeAsync(user, StaffPermissions.ViewSensitiveStaffData, member))

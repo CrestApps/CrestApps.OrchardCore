@@ -20,6 +20,9 @@ public sealed class StateWagePerson
     /// <summary>Gets or sets the last name.</summary>
     public string LastName { get; set; }
 
+    /// <summary>Gets or sets the suffix, such as Jr.</summary>
+    public string Suffix { get; set; }
+
     /// <summary>Gets or sets the date of birth, for a file that asks for it.</summary>
     public DateOnly? BirthDate { get; set; }
 

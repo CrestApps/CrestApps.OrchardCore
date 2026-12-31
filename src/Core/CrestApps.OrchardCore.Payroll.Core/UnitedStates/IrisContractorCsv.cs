@@ -51,7 +51,7 @@ public static class IrisContractorCsv
         ("Recipient First Name", form => form.PersonName.First),
         ("Recipient Middle Name", form => form.PersonName.Middle),
         ("Recipient Last Name (Surname)", form => form.PersonName.Last),
-        ("Recipient Suffix", _ => null),
+        ("Recipient Suffix", form => form.PersonName.Suffix),
         ("Recipient Country", _ => "US"),
         ("Recipient Address Line 1", form => form.Address.Line1),
         ("Recipient Address Line 2", form => form.Address.Line2),
@@ -266,11 +266,11 @@ public static class IrisContractorCsv
         return [text[..at], text[(at + 1)..]];
     }
 
-    private static (string First, string Middle, string Last) PersonName(string name)
+    private static (string First, string Middle, string Last, string Suffix) PersonName(string name)
     {
-        var (first, middle, last, _) = PersonNames.Split(name);
+        var (first, middle, last, suffix) = PersonNames.Split(name);
 
-        return (Part(first), Part(middle), Part(last));
+        return (Part(first), Part(middle), Part(last), suffix);
 
         static string Part(string value)
             => Clean(value, "-", digits: false) is { Length: > 0 } cleaned ? cleaned : null;
@@ -321,6 +321,6 @@ public static class IrisContractorCsv
         string PayerPhone,
         IrisAddress PayerAddress,
         string[] BusinessName,
-        (string First, string Middle, string Last) PersonName,
+        (string First, string Middle, string Last, string Suffix) PersonName,
         IrisAddress Address);
 }

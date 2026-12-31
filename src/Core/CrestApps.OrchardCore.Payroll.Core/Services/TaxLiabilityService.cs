@@ -383,13 +383,20 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             return agency.DefaultSchedule ?? DepositSchedules.Quarterly;
         }
 
-        var registration = employer.Registrations.FirstOrDefault(registration =>
-            string.Equals(registration.Jurisdiction, agency.Jurisdiction, StringComparison.OrdinalIgnoreCase)
-            && !string.IsNullOrEmpty(registration.DepositFrequency)
-            && (agency.Code is null || IsOf(registration, agency)));
+        // The income tax registration's, before one that names no taxes and one of other taxes. An unemployment account's
+        // says nothing about withholding.
+        var registration = employer.Registrations
+            .Where(registration => string.Equals(registration.Jurisdiction, agency.Jurisdiction, StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrEmpty(registration.DepositFrequency)
+                && (agency.Code is null ? !IsOnlyOf(registration, IncomeTaxCategories.Unemployment) : IsOf(registration, agency)))
+            .OrderBy(registration => (registration.Categories ?? []).Contains(IncomeTaxCategories.IncomeTax, StringComparer.OrdinalIgnoreCase) ? 0 : registration.Categories is not { Count: > 0 } ? 1 : 2)
+            .FirstOrDefault();
 
         return registration?.DepositFrequency ?? agency.DefaultSchedule ?? DepositSchedules.Monthly;
     }
+
+    private static bool IsOnlyOf(EmployerTaxRegistration registration, string category)
+        => registration.Categories is { Count: > 0 } categories && categories.All(candidate => string.Equals(candidate, category, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsOf(EmployerTaxRegistration registration, TaxAgency agency)
         => string.Equals(registration.Agency, agency.Code, StringComparison.OrdinalIgnoreCase)

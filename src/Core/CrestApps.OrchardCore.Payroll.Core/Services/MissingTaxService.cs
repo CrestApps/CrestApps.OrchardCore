@@ -505,6 +505,7 @@ public sealed class MissingTaxService : IMissingTaxService
             Regular = false,
             IncludeSourceInputs = false,
             Lines = [.. statement.Lines.Where(line => line.Type != PayLineType.Tax && line.CorrectsStatementId is null)],
+            SalariedHours = SalariedHours.On(statement),
             SupplementalMethod = run?.SupplementalMethod ?? default,
         }, cancellationToken);
 

@@ -77,7 +77,7 @@ LAYOUTS = {
         "format": "EAMS-CSV",
         "options": {"oneEmployer": True, "nameCharacters": " -'", "maximumHours": 2208},
         "records": {
-            "row": (PERSON, {1: "person.ssn", 2: "person.last", 3: "person.first", 4: "person.middle", 6: "person.hours", 7: "wages.total"}, {5: "blank: no suffix is on file", 8: "blank: no occupation code is on file"}),
+            "row": (PERSON, {1: "person.ssn", 2: "person.last", 3: "person.first", 4: "person.middle", 5: "person.suffix", 6: "person.hours", 7: "wages.total"}, {8: "blank: no occupation code is on file"}),
         },
     },
     "US-WA-PFML": {

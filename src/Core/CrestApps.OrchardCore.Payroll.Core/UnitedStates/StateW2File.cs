@@ -184,6 +184,7 @@ public static class StateW2File
         UnitedStatesEfw2.Set(record, 19, 15, names.FirstName);
         UnitedStatesEfw2.Set(record, 34, 15, names.MiddleName);
         UnitedStatesEfw2.Set(record, 49, 20, names.LastName);
+        UnitedStatesEfw2.Set(record, 69, 4, names.Suffix);
         UnitedStatesEfw2.Set(record, 73, 22, address.Location);
         UnitedStatesEfw2.Set(record, 95, 22, address.Delivery);
         UnitedStatesEfw2.Set(record, 117, 22, address.City);

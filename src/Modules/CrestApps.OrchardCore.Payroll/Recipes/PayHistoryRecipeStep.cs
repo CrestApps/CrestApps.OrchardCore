@@ -110,6 +110,7 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
                             ("Net", Number("The net pay.")),
                             ("SalariedHours", Number("The hours a salary paid for, which no line has: a state's file or a tax that goes by hours needs them.")),
                             ("SalariedHoursWorked", Number("The part of SalariedHours that was worked, leave taken off.")),
+                            ("SalariedHoursAtSites", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("The part of SalariedHours recorded at a site: SiteTeamId, Hours and Worked. The rest is of the person's own site.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Final", "Paid", "Voided").Description("The statement's status: Final (imported as Paid), Paid or Voided. A statement without one is refused as a draft.")),
                             ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(line).Description("The statement's lines: earnings, deductions, contributions and taxes.")),
                             ("Payments", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("How the net pay was paid: Method, BankAccountId, Amount and Reference, such as a check number.")),

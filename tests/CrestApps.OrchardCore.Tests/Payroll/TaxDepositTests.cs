@@ -311,7 +311,10 @@ public sealed class TaxDepositTests
         {
             var employer = await site.EmployerAsync(services);
 
-            employer.Registrations.Add(new EmployerTaxRegistration { Jurisdiction = "US-DC", AccountId = "1", DepositFrequency = schedule });
+            employer.Registrations.Add(new EmployerTaxRegistration { Jurisdiction = "US-DC", AccountId = "1", DepositFrequency = schedule, Categories = [IncomeTaxCategories.IncomeTax] });
+
+            // The unemployment account's own frequency says nothing about the withholding return.
+            employer.Registrations.Insert(0, new EmployerTaxRegistration { Jurisdiction = "US-DC", AccountId = "2", DepositFrequency = DepositSchedules.Quarterly, Categories = [IncomeTaxCategories.Unemployment] });
             await services.GetRequiredService<IEmployerManager>().UpdateAsync(employer);
         });
 

@@ -194,6 +194,7 @@ public sealed class PayStatementStore : DocumentCatalog<PayStatement, PayrollPay
             // A part that is a correction alone has no gross of its own, and no hours.
             SalariedHours = gross == 0 ? null : statement.SalariedHours,
             SalariedHoursWorked = gross == 0 ? null : statement.SalariedHoursWorked,
+            SalariedHoursAtSites = gross == 0 ? [] : statement.SalariedHoursAtSites,
             VoidOf = statement.VoidOf,
             VoidedBy = statement.VoidedBy,
             Snapshot = statement.Snapshot,

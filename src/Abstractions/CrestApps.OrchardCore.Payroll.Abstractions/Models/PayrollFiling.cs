@@ -80,6 +80,9 @@ public static class TaxLiabilityGroups
 /// </summary>
 public static class DepositSchedules
 {
+    /// <summary>Gets every schedule.</summary>
+    public static IReadOnlyList<string> All { get; } = [Monthly, SemiWeekly, Quarterly, Annual, QuarterlyMidMonth, TwiceMonthly, FourTimesMonthly, Weekly, EarlyMonthly, EighthMonthly, WithinThreeDays, WithinFiveDays, Federal];
+
     /// <summary>By the 15th of the next month.</summary>
     public const string Monthly = "Monthly";
 

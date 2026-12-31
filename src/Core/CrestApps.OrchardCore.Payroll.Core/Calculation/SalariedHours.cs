@@ -15,12 +15,18 @@ internal static class SalariedHours
     /// <summary>
     /// Lists the hours of a calculated pay that has a salary and that no line has: those recorded without a rate, where
     /// they were recorded, then the rest of the person's contract (a full week without one) at their own site. Hours of
-    /// leave are paid and not worked. Overtime comes on top of the contract.
+    /// leave are paid and not worked, and leave paid out instead of taken is no time at all. Overtime comes on top of the
+    /// contract.
     /// </summary>
     /// <param name="context">The calculation, with its earnings.</param>
     /// <returns>The hours; none for a pay without a salary.</returns>
     public static IReadOnlyList<(string Site, decimal Hours, decimal Worked)> Of(PayCalculationContext context)
     {
+        if (context.SalariedHours is { } recorded)
+        {
+            return [.. recorded.Select(part => (part.SiteTeamId, part.Hours, part.Worked))];
+        }
+
         if (!IsSalaried(context))
         {
             return [];
@@ -28,7 +34,7 @@ internal static class SalariedHours
 
         var hours = new List<(string Site, decimal Hours, decimal Worked)>();
         var logged = context.Lines
-            .Where(line => line.Type == PayLineType.Earning && line.Hours is > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is { PremiumPerHour: not > 0 } code && !IsOvertime(code))
+            .Where(line => line.Type == PayLineType.Earning && line.Hours is > 0 && string.IsNullOrEmpty(line.RetroFor) && !IsPaidOut(line) && context.Code(line.PayCodeId) is { PremiumPerHour: not > 0 } code && !IsOvertime(code))
             .Sum(line => line.Hours.Value);
 
         foreach (var (input, code) in UnpricedOf(context))
@@ -47,17 +53,82 @@ internal static class SalariedHours
         return hours;
     }
 
+    /// <summary>
+    /// Gets the salaried hours a statement has, or <see langword="null"/> when it has none on record: a statement without a
+    /// salary, or one made before they were kept.
+    /// </summary>
+    /// <param name="statement">The statement.</param>
+    /// <returns>The hours by site.</returns>
+    public static IReadOnlyList<PaySiteHours> On(PayStatement statement)
+    {
+        if (statement.SalariedHours is not { } hours)
+        {
+            return null;
+        }
+
+        var sites = statement.SalariedHoursAtSites ?? [];
+        var own = new PaySiteHours
+        {
+            Hours = hours - sites.Sum(site => site.Hours),
+            Worked = (statement.SalariedHoursWorked ?? 0) - sites.Sum(site => site.Worked),
+        };
+
+        return own.Hours == 0 ? [.. sites] : [.. sites, own];
+    }
+
+    /// <summary>
+    /// Writes a calculation's salaried hours on its statement.
+    /// </summary>
+    /// <param name="context">The finished calculation.</param>
+    /// <param name="statement">The statement.</param>
+    public static void Write(PayCalculationContext context, PayStatement statement)
+    {
+        var hours = Of(context);
+        var salaried = IsSalaried(context);
+
+        statement.SalariedHours = salaried ? hours.Sum(part => part.Hours) : null;
+        statement.SalariedHoursWorked = salaried ? hours.Sum(part => part.Worked) : null;
+        statement.SalariedHoursAtSites = [.. hours
+            .Where(part => !string.IsNullOrEmpty(part.Site))
+            .GroupBy(part => part.Site, StringComparer.Ordinal)
+            .Select(site => new PaySiteHours { SiteTeamId = site.Key, Hours = site.Sum(part => part.Hours), Worked = site.Sum(part => part.Worked) })];
+    }
+
+    /// <summary>
+    /// Takes a statement's salaried hours back on the statement that reverses it.
+    /// </summary>
+    /// <param name="statement">The voided statement.</param>
+    /// <param name="reversal">The reversing one.</param>
+    public static void Reverse(PayStatement statement, PayStatement reversal)
+    {
+        reversal.SalariedHours = -statement.SalariedHours;
+        reversal.SalariedHoursWorked = -statement.SalariedHoursWorked;
+        reversal.SalariedHoursAtSites = [.. (statement.SalariedHoursAtSites ?? []).Select(site => new PaySiteHours { SiteTeamId = site.SiteTeamId, Hours = -site.Hours, Worked = -site.Worked })];
+    }
+
+    /// <summary>
+    /// Gets whether the pay has the salary of its period. An amount entered with a salary code on a run that pays no
+    /// salaries, such as a missed part of one, is for no more hours.
+    /// </summary>
+    /// <param name="context">The calculation, with its earnings.</param>
+    /// <returns>Whether it has.</returns>
+    public static bool IsSalaried(PayCalculationContext context)
+        => context.SalariedHours is not null
+            || context.Lines.Any(line => line.Type == PayLineType.Earning && line.Amount > 0 && string.IsNullOrEmpty(line.RetroFor)
+                && (context.IncludeSalary || line.Sources is not { Count: > 0 })
+                && context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Salary);
+
+    // Leave paid out instead of taken: its hours are what it pays for, not time.
+    private static bool IsPaidOut(PayStatementLine line)
+        => (line.Sources ?? []).Any(source => source.SourceKind == PayrollConstants.TimeOffPayoutSourceKind);
+
     // The salary pays them, so they have no line.
     private static IEnumerable<(PayInput Input, PayCode Code)> UnpricedOf(PayCalculationContext context)
         => context.Inputs
-            .Where(input => input.TaxAdjustment is null && input.Hours is > 0)
+            .Where(input => input.TaxAdjustment is null && input.Hours is > 0 && input.SourceKind != PayrollConstants.TimeOffPayoutSourceKind)
             .Select(input => (Input: input, Code: context.Code(input.PayCodeId)))
             .Where(pair => pair.Code is { Class: PayCodeClass.Earning, PremiumPerHour: not > 0 }
                 && PayInputAmount.Of(pair.Input, pair.Code, pair.Input.Rate ?? context.Pay?.RateOn(pair.Input.Date ?? context.PeriodEnd)) is null);
-
-    // Whether the pay has the salary of its period.
-    private static bool IsSalaried(PayCalculationContext context)
-        => context.Lines.Any(line => line.Type == PayLineType.Earning && line.Amount > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Salary);
 
     private static bool IsOvertime(PayCode code)
         => code.Kind is PayCodeKinds.Overtime or PayCodeKinds.DoubleTime;

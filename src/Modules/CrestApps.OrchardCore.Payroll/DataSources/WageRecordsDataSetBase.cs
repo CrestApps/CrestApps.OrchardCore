@@ -60,6 +60,7 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
         AddField("FirstName", S["First name"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).First, person);
         AddField("MiddleName", S["Middle name"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).Middle, person);
         AddField("LastName", S["Last name"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).Last, person);
+        AddField("Suffix", S["Name suffix"], DataFieldType.Text, row => PersonNames.Split(record(row).Person.Name).Suffix, person);
         AddField("Address", S["Address"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.AddressLine1, person);
         AddField("City", S["City"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.City, person);
         AddField("State", S["State"], DataFieldType.Text, row => record(row).Profile?.HomeAddress?.Region, person);

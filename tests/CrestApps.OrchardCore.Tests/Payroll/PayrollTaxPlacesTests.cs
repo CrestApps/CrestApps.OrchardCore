@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
@@ -121,6 +122,71 @@ public sealed class PayrollTaxPlacesTests
         Assert.Equal(90m, Worked(new PayInput { PayCodeId = "REG", Hours = 90 }));
         Assert.Equal(56m, Worked(new PayInput { PayCodeId = "PTO", Hours = 24 }));
         Assert.Equal(85m, Worked(new PayInput { PayCodeId = "OT", Hours = 5 }));
+    }
+
+    [Fact]
+    public void LeavePaidOut_TakesNoHoursFromTheContract_AndAPeriodOfLeaveHasZero()
+    {
+        var payout = Hours(40, null, "PTO");
+
+        payout.Sources = [new PayInputReference(PayrollConstants.TimeOffPayoutSourceKind, "1")];
+
+        Assert.Equal(80m, Request(context => context.Lines.AddRange([Salary(), payout])).Hours);
+        Assert.Equal(80m, Request(context =>
+        {
+            context.Lines.Add(Salary());
+            context.Inputs = [new PayInput { SourceKind = PayrollConstants.TimeOffPayoutSourceKind, PayCodeId = "PTO", Hours = 40 }];
+        }).Hours);
+        Assert.Equal(0m, Request(context =>
+        {
+            context.Lines.Add(Salary());
+            context.Inputs = [new PayInput { PayCodeId = "PTO", Hours = 80 }];
+        }).Hours);
+        Assert.Equal(0m, Request(context => context.Lines.Add(Hours(80, null, "PTO"))).Hours);
+
+        // Work paid with no hours: they are missing.
+        Assert.Null(Request(context => context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "REG", Amount = 500 })).Hours);
+    }
+
+    [Theory]
+    [InlineData(true, 80)]
+    [InlineData(false, null)]
+    public void ASalaryAmountEnteredOnARun_HasTheContractsHoursOnlyWhereTheRunPaysSalaries(bool paysSalaries, int? hours)
+        => Assert.Equal(hours, Request(context =>
+        {
+            var entered = Salary();
+
+            entered.Sources = [new PayInputReference("PayRun", "1")];
+            context.IncludeSalary = paysSalaries;
+            context.Lines.Add(entered);
+        }).Hours);
+
+    [Fact]
+    public void AStatementsHours_AreUsedWhenItsTaxesAreAskedAgain()
+    {
+        var statement = new PayStatement
+        {
+            SalariedHours = 80,
+            SalariedHoursWorked = 56,
+            SalariedHoursAtSites = [new PaySiteHours { SiteTeamId = "mobile", Hours = 20, Worked = 20 }],
+        };
+        var request = Request(context =>
+        {
+            context.ContractedHoursPerWeek = 10;
+            context.Lines.Add(Salary());
+            context.SalariedHours = SalariedHours.On(statement);
+        });
+
+        Assert.Equal(56m, request.Hours);
+        Assert.Equal([("US-AL", 0.25m), ("US-GA", 0.75m)], request.Places.OrderBy(place => place.Share).Select(place => (place.Jurisdictions[^1], place.Share)));
+
+        // A salary whose hours all have a line has none more, whatever the contract says now.
+        Assert.Equal(0, Request(context =>
+        {
+            context.Lines.Add(Salary());
+            context.SalariedHours = SalariedHours.On(new PayStatement { SalariedHours = 0, SalariedHoursWorked = 0 });
+        }).Hours);
+        Assert.Null(SalariedHours.On(new PayStatement()));
     }
 
     [Fact]

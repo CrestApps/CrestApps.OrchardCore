@@ -165,7 +165,7 @@ public sealed class PayrollFilingsTests
         var people = new[]
         {
             new Efw2Person("123-45-6789", "Lee", null, "Park", address, new Dictionary<string, decimal> { ["1"] = 7500m, ["2"] = 600m, ["3"] = 8000m, ["12D"] = 500m }),
-            new Efw2Person("987654321", "Sam", "J", "Rivera", address, new Dictionary<string, decimal> { ["1"] = 1234.56m, ["2"] = 100m, ["3"] = 1234.56m }),
+            new Efw2Person("987654321", "Sam", "J", "Rivera", address, new Dictionary<string, decimal> { ["1"] = 1234.56m, ["2"] = 100m, ["3"] = 1234.56m }, "Jr"),
         };
         var file = UnitedStatesEfw2.Write(new Efw2Submitter("12-3456789", "ABCD1234", "Contoso Holdings", address, "Pat Lee", "555-0100", "pat@contoso.test"), [new Efw2Employer("123456789", "Contoso Holdings", address, people)], 2026);
         var records = file.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
@@ -177,6 +177,7 @@ public sealed class PayrollFilingsTests
         Assert.Equal(("123456789", "ABCD1234"), (records[0][2..11], records[0][11..19]));
         Assert.Equal("2026", records[1][2..6]);
         Assert.Equal(("123456789", "LEE", "PARK"), (records[2][2..11], records[2][11..26].TrimEnd(), records[2][41..61].TrimEnd()));
+        Assert.Equal(("    ", "JR  "), (records[2][61..65], records[3][61..65]));
         Assert.Equal("00000750000", records[2][187..198]);
         Assert.Equal("00000123456", records[3][187..198]);
         Assert.Equal("00000050000", records[2][286..297]);
@@ -444,14 +445,29 @@ public sealed class PayrollFilingsTests
         foreach (var exported in new[] { W2(await ExportAsync(revealer, sensitive: false)), W2(await ExportAsync(exporter, sensitive: true)) })
         {
             Assert.DoesNotContain("Lee Park", exported.ToJsonString(), StringComparison.Ordinal);
-            Assert.Equal("W3c", Assert.Single(exported["Schedules"]!.AsArray())!["Name"]!.GetValue<string>());
-            Assert.Equal("2", Assert.Single(exported["Corrections"]!.AsArray())!["Box"]!.GetValue<string>());
+            Assert.False(exported.ContainsKey("Schedules"));
+            Assert.False(exported.ContainsKey("Corrections"));
         }
 
         var full = W2(await ExportAsync(revealer, sensitive: true));
 
         Assert.Equal(2, full["Schedules"]!.AsArray().Count);
         Assert.DoesNotContain("TaxIdHash", full.ToJsonString(), StringComparison.Ordinal);
+
+        // Importing either export over the filing keeps what it left out.
+        foreach (var exported in new[] { W2(await ExportAsync(revealer, sensitive: false)), full })
+        {
+            await harness.RunAsync(async services =>
+            {
+                var manager = services.GetRequiredService<IPayrollFilingManager>();
+
+                await manager.UpdateAsync((await manager.ListByEmployersAsync([setup.EmployerId])).Single(filing => filing.Form == UnitedStatesTaxForms.FormW2), exported);
+            });
+
+            var kept = (await harness.RunAsync(async services => await services.GetRequiredService<IPayrollFilingManager>().ListByEmployersAsync([setup.EmployerId]), commit: false)).Single(filing => filing.Form == UnitedStatesTaxForms.FormW2);
+
+            Assert.Equal((2, 2, "hash"), (kept.Schedules.Count, kept.Corrections.Count, Assert.Single(kept.People).TaxIdHash));
+        }
     }
 
     [Fact]

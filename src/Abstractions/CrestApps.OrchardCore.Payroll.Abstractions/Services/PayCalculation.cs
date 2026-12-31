@@ -106,6 +106,12 @@ public sealed class PayCalculationContext
     public string Currency
         => Employer?.Currency;
 
+    /// <summary>
+    /// Gets or sets the hours the salary paid for as a statement has them, to ask about its taxes again, or
+    /// <see langword="null"/> to work them out from the inputs and the person's contract.
+    /// </summary>
+    public IReadOnlyList<PaySiteHours> SalariedHours { get; set; }
+
     /// <summary>Gets the lines the steps added.</summary>
     public List<PayStatementLine> Lines { get; } = [];
 

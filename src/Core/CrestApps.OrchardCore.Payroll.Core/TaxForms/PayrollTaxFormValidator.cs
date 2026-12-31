@@ -43,5 +43,10 @@ public sealed class PayrollTaxFormValidator : ITaxFormValidator
         {
             yield return (nameof(PayrollTaxFormSettings.Quarters), S["The quarters of a form are from 1 to 4."]);
         }
+
+        if ((settings.DepositSchedules ?? []).FirstOrDefault(schedule => !DepositSchedules.All.Contains(schedule, StringComparer.OrdinalIgnoreCase)) is { } unknown)
+        {
+            yield return (nameof(PayrollTaxFormSettings.DepositSchedules), S["There is no deposit schedule {0}.", unknown]);
+        }
     }
 }

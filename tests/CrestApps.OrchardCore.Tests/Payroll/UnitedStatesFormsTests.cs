@@ -67,6 +67,23 @@ public sealed class UnitedStatesFormsTests
         Assert.Equal("1 -5.00", UnitedStatesEfw2.Unwritten(new Dictionary<string, decimal> { ["1"] = -5, ["2"] = 3, ["12D"] = 1 }));
     }
 
+    [Theory]
+    [InlineData(400, 1400, 400)]
+    [InlineData(400, 300, 300)]
+    [InlineData(400, 0, 0)]
+    [InlineData(-400, -1400, -400)]
+    [InlineData(-400, -300, -300)]
+    [InlineData(-400, 1000, -400)]
+    [InlineData(-400, 0, 0)]
+    [InlineData(400, -100, 0)]
+    public void TaxedTips_AreWithinTheTaxedWages_AlsoWhenAQuarterTakesThemBack(int tips, int taxable, int expected)
+    {
+        var form = PayrollTaxFormRecipes.Form(PayrollTaxFormRecipes.UnitedStates, UnitedStatesTaxForms.Form941);
+        var statement = Statement("lee", "Lee Park", new DateOnly(2027, 2, 5), Earn(tips, "tips"), Tax(UnitedStatesTaxCodes.SocialSecurity, "US", taxable, 1));
+
+        Assert.Equal(expected, PayrollTaxFormRecipes.Prepare(form, [statement], _codes, 2027, 1, profiles: Profiles(("lee", []))).Boxes.GetValueOrDefault("5b"));
+    }
+
     [Fact]
     public void AW2WithTipsAndNoOccupation_IsNoted_AndOneWithoutTipsIsNot()
     {

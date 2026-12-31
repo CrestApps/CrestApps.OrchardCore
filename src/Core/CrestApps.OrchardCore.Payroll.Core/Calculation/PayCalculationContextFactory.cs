@@ -36,6 +36,12 @@ public sealed class PayCalculationRequest
     /// </summary>
     public IReadOnlyList<PayStatementLine> Lines { get; set; }
 
+    /// <summary>
+    /// Gets or sets the hours the salary of a pay already worked out paid for, or <see langword="null"/> when they aren't
+    /// known.
+    /// </summary>
+    public IReadOnlyList<PaySiteHours> SalariedHours { get; set; }
+
     /// <summary>Gets or sets a value indicating whether inputs a run or an export already took are read again.</summary>
     public bool IncludeConsumedInputs { get; set; }
 
@@ -158,7 +164,9 @@ public sealed class PayCalculationContextFactory
             HomeJurisdictions = await HomeAsync(profile, request.PayDate, cancellationToken),
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
             SiteJurisdictions = await PayrollWorkSites.OfSitesAsync(_services, inputs.Where(input => input.Hours is > 0).Select(input => input.Allocation?.SiteTeamId)
-                .Concat((request.Lines ?? []).Where(line => line.Hours is > 0).Select(line => line.Allocation?.SiteTeamId)), cancellationToken),
+                .Concat((request.Lines ?? []).Where(line => line.Hours is > 0).Select(line => line.Allocation?.SiteTeamId))
+                .Concat((request.SalariedHours ?? []).Select(hours => hours.SiteTeamId)), cancellationToken),
+            SalariedHours = request.SalariedHours,
         };
 
         context.Lines.AddRange(request.Lines ?? []);

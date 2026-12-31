@@ -118,6 +118,16 @@ public sealed class FederalCorrectionsTests
     }
 
     [Fact]
+    public void ANumberTypedWithOtherSpacing_IsTheSame()
+    {
+        static PayrollFilingPerson With(string hint, string hash)
+            => new() { TaxIdHint = hint, TaxIdHash = hash };
+
+        Assert.True(PayrollFilingTaxIds.AreSame(With(" 789", "one"), With("6789", "one")));
+        Assert.False(PayrollFilingTaxIds.AreSame(With(" 789", null), With("6789", "one")));
+    }
+
+    [Fact]
     public void StateAndLocalAmounts_AreCorrectedByPlace()
     {
         var before = Person("ana", "Ana Diaz", new() { ["1"] = 1000 });
