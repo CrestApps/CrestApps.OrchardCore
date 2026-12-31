@@ -89,7 +89,7 @@ Each row also shows the **Site name** and when it was **Bought**. While a site i
 | **Being created** | Being created right now. |
 | **Created** | The site exists and the customer can sign in. |
 | **Retrying** | The last attempt failed and another is scheduled, with a longer wait after each failure. |
-| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. A job is also abandoned when the subscription the site was bought with ended before the site was built; its error then says so, and the site name is free again. A job whose site exists, but can't be shown to be the one it created, is abandoned at once; its error starts with *The site ... is set up*. See [A site that exists but isn't recorded](#a-site-that-exists-but-isnt-recorded). |
+| **Abandoned** | Creating the site failed 5 times, so it is no longer retried. The customer has paid and has no site, so a person needs to act. A job is also abandoned when the subscription the site was bought with ended before the site was built; its error then says so, and the site name is free again. A job whose site exists, but is disabled or can't be shown to be the one it created, is abandoned at once, and its error says so. See [A site that exists but isn't recorded](#a-site-that-exists-but-isnt-recorded). |
 
 Each row shows the site name, its status, the **Owner**, when it was **Bought**, the number of **Attempts**, and the last error in red when there is one.
 
@@ -132,9 +132,9 @@ The job becomes **Created**, and the customer sees the site as **Ready**. Only a
 
 ### A site that exists but isn't recorded
 
-The error *The site ... is set up, but nothing shows that this job finished it* means that the site is there and running, and that the customer can't see it yet. This happens to a site somebody finished by hand in its setup screen, and to a few sites sold with a preview version of 3.0.0 in which created sites weren't recorded; the others are recorded on their own after the upgrade. Don't create the site again.
+The error *The site ... is set up, but nothing shows that this job finished it* means that the site is there and running, and that the customer can't see it yet. This happens to a site somebody finished by hand in its setup screen, and to a few sites sold with a preview version of 3.0.0 in which created sites weren't recorded; the others are recorded on their own after the upgrade. *The site ... was created, but it is disabled* means that somebody disabled the site before it was recorded. Don't create the site again.
 
-1. Under **Tenants**, open the site and check that it is the one this customer bought: its name and address are those of the job.
+1. Under **Tenants**, open the site and check that it is the one this customer bought: its name and address are those of the job. Enable it if it is disabled and should run.
 2. On **Site provisioning**, type its address in **Site URL (optional)** on the job's row and click **Mark as created**.
 
 The customer sees the site as **Ready**, and it is linked to their subscription.

@@ -151,28 +151,43 @@ public sealed class TenantProvisioningFollowUp
     }
 
     /// <summary>
-    /// Whether the site's subscription already names the tenant as created by this job. The entitlement is added once the
-    /// job's own setup finished the site, so it shows who did when the job itself could not be saved.
+    /// Tells what an earlier attempt of a job that isn't recorded as created left under the site's name: the process can stop,
+    /// or the job fail to save, once Orchard Core finished the site.
     /// </summary>
     /// <param name="job">The provisioning job, not recorded as created.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when an entitlement names the job and the id of the tenant of the site's name.</returns>
-    public async Task<bool> HasEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    internal async Task<SoldSiteState> InspectSiteAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(job);
-
+        // A tenant that is still initializing belongs to a setup that is running.
         if (string.IsNullOrEmpty(job.TenantName) ||
             !_shellHost.TryGetSettings(job.TenantName, out var tenant) ||
-            string.IsNullOrEmpty(tenant.TenantId))
+            !(tenant.IsRunning() || tenant.IsDisabled()) ||
+            !string.Equals(tenant[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal))
         {
-            return false;
+            return SoldSiteState.NotSetUp;
         }
 
-        return (await FindSubscriptionsAsync(job, cancellationToken)).Any(subscription => subscription.Entitlements.Any(entitlement =>
-            NamesSite(entitlement, job) &&
-            HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
-            HasData(entitlement, SubscriptionConstants.EntitlementData.TenantId, tenant.TenantId)));
+        // The tenant names the job whose own setup finished it. A site sold before it did can be told by its subscription.
+        if (!string.Equals(tenant[SubscriptionConstants.SetUpByJobSetting], job.ItemId, StringComparison.Ordinal) &&
+            !await HasEntitlementAsync(job, tenant.TenantId, cancellationToken))
+        {
+            return SoldSiteState.Unproven;
+        }
+
+        // Billing disables a site of its own accord only once its job is recorded, or while that is being saved.
+        return tenant.IsRunning() || !string.IsNullOrEmpty(tenant[SubscriptionConstants.SuspendedBySubscriptionSetting])
+            ? SoldSiteState.CreatedByJob
+            : SoldSiteState.Disabled;
     }
+
+    // Whether the site's subscription names the tenant as created by this job, which is only added once the job's own setup
+    // finished the site.
+    private async Task<bool> HasEntitlementAsync(TenantProvisioningJob job, string tenantId, CancellationToken cancellationToken)
+        => !string.IsNullOrEmpty(tenantId) &&
+            (await FindSubscriptionsAsync(job, cancellationToken)).Any(subscription => subscription.Entitlements.Any(entitlement =>
+                NamesSite(entitlement, job) &&
+                HasData(entitlement, SubscriptionConstants.EntitlementData.ProvisioningJobId, job.ItemId) &&
+                HasData(entitlement, SubscriptionConstants.EntitlementData.TenantId, tenantId)));
 
     private static bool NamesSite(SubscriptionEntitlement entitlement, TenantProvisioningJob job)
         => entitlement.Kind == SubscriptionConstants.EntitlementKinds.Tenant &&

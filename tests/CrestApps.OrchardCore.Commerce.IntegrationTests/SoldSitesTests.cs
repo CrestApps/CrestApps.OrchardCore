@@ -1,13 +1,11 @@
 using System.Net;
 using CrestApps.OrchardCore.Subscriptions.Core;
-using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 
@@ -84,10 +82,10 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
 
     /// <summary>
     /// What the defect left in a store: the site runs, its subscription names it and the job that created it, and the job was
-    /// abandoned because the site's own name is in use. The upgrade queues the job, and the next sweep records the site.
+    /// abandoned because the site's own name is in use. The first sweep after the store starts records the site.
     /// </summary>
     [Fact]
-    public async Task ASiteTheDefectLeftWithAnAbandonedJob_IsRecordedAfterTheUpgrade()
+    public async Task ASiteTheDefectLeftWithAnAbandonedJob_IsRecordedOnceTheStoreStarts()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -111,17 +109,11 @@ public sealed class SoldSitesTests : IClassFixture<SoldSitesFixture>
             return job;
         });
 
-        // Act
-        var queued = await _store.InStoreAsync(services => UnrecordedSiteUpgrade.QueueAbandonedAsync(
-            services.GetRequiredService<ISession>(),
-            services.GetRequiredService<ITenantProvisioningJobStore>(),
-            services.GetRequiredService<TenantProvisioningFollowUp>(),
-            cancellationToken));
+        // Act: the store starts again, on the version that has the fix.
+        await _store.Host.ShellHost.ReleaseShellContextAsync(_store.Host.GetSettings(ShellSettings.DefaultShellName));
         await SoldSiteStore.RunProvisioningAsync(_store.Host);
 
         // Assert
-        Assert.Equal(1, queued);
-
         var job = await _store.FindJobAsync(bought.ItemId);
 
         Assert.Equal((TenantProvisioningStatus.Succeeded, "/" + job.Prefix, null), (job.Status, job.SiteUrl, job.LastError));

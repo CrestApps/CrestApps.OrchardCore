@@ -141,8 +141,9 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         // A site exists for as long as its subscription. One built after its subscription ended runs with nothing left to
         // suspend it, since the transition that ended the subscription found no site. A site that is already there is not
         // given up as never created: it is recorded, which suspends it.
-        if (TenantProvisioningPaymentRelease.HaveEnded(await _followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow) &&
-            !HasSetUpTenant(job, SubscriptionConstants.ProvisioningJobSetting))
+        var subscriptionEnded = TenantProvisioningPaymentRelease.HaveEnded(await _followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow);
+
+        if (subscriptionEnded && await _followUp.InspectSiteAsync(job, cancellationToken) == SoldSiteState.NotSetUp)
         {
             TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow);
             await _jobStore.UpdateAsync(job, cancellationToken);
@@ -202,21 +203,56 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         if (failure is null)
         {
             await CompleteAsync(job, now, cancellationToken);
+        }
+        else
+        {
+            await FailAsync(job, failure, next, now, cancellationToken);
+        }
+
+        if (!await CommitAsync(job, cancellationToken))
+        {
+            telemetry.SetOutcome(SubscriptionsTelemetry.ProvisioningFailed);
+
+            return TenantProvisioningStatus.Running;
+        }
+
+        if (failure is null)
+        {
             telemetry.SetOutcome(SubscriptionsTelemetry.ProvisioningSucceeded);
             SubscriptionsLog.TenantProvisioned(_logger, job.ItemId, job.AttemptCount, telemetry.Elapsed.TotalSeconds);
         }
         else
         {
-            await FailAsync(job, failure, next, now, cancellationToken);
             telemetry.Activity?.SetStatus(ActivityStatusCode.Error, "The site could not be created.");
             telemetry.SetOutcome(job.Status == TenantProvisioningStatus.Abandoned
                 ? SubscriptionsTelemetry.ProvisioningAbandoned
                 : SubscriptionsTelemetry.ProvisioningFailed);
         }
 
-        await _followUp.RaiseAsync(job, failure);
+        // Nobody is told that a site is ready, or failed, once its subscription has ended: it was only recorded to be suspended.
+        if (!subscriptionEnded)
+        {
+            await _followUp.RaiseAsync(job, failure);
+        }
 
         return job.Status;
+    }
+
+    // Saves the outcome before anybody is told of it: a workflow that fails on the database would undo it, and the next
+    // attempt would tell them again. A database error that was handled on the way here cancels the session, which then saves
+    // nothing and doesn't say so; the job is read again to find out, and the next attempt records the site.
+    private async Task<bool> CommitAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
+    {
+        await _session.SaveChangesAsync(cancellationToken);
+
+        if ((await _jobStore.FindByIdAsync(job.ItemId, cancellationToken))?.Status == job.Status)
+        {
+            return true;
+        }
+
+        _logger.LogError("The outcome of attempt {Attempt} to provision the tenant '{TenantName}' for job '{JobId}' could not be saved. The job is tried again.", job.AttemptCount, job.TenantName, job.ItemId);
+
+        return false;
     }
 
     private async Task CompleteAsync(TenantProvisioningJob job, DateTime now, CancellationToken cancellationToken)
@@ -295,38 +331,19 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             existing.IsUninitialized() &&
             !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
 
-    // Whether the tenant of the job's site name is set up and names this job in the setting: the job that saved it, or the one
-    // whose own setup finished it. A tenant that is still initializing belongs to a setup that is running.
-    private bool HasSetUpTenant(TenantProvisioningJob job, string jobSetting)
-        => _shellHost.TryGetSettings(job.TenantName, out var existing) &&
-            (existing.IsRunning() || existing.IsDisabled()) &&
-            string.Equals(existing[jobSetting], job.ItemId, StringComparison.Ordinal);
-
-    // The outcome of an attempt whose site is there already, or null when no tenant this job saved is set up.
-    private async Task<(string Error, AfterFailure Next)?> FindSiteOfEarlierAttemptAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
-    {
-        var savedByJob = HasSetUpTenant(job, SubscriptionConstants.ProvisioningJobSetting);
-
-        // An earlier attempt of this job finished the site, and the process died, or the job could not be saved, before that
-        // was recorded. The tenant shows it, or, for a site sold before the tenant did, the subscription.
-        if (HasSetUpTenant(job, SubscriptionConstants.SetUpByJobSetting) ||
-            (savedByJob && await _followUp.HasEntitlementAsync(job, cancellationToken)))
-        {
-            return (null, AfterFailure.Retry);
-        }
-
-        // Nothing else tells this job's site from one a person finished in the setup wizard, after a setup of this job failed.
-        return savedByJob
-            ? ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is this customer's site, use 'Mark as created'.", AfterFailure.GiveUp)
-            : null;
-    }
-
     // Returns why the site was not created, or a null error when it was, and what becomes of the job then.
     private async Task<(string Error, AfterFailure Next)> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
-        if (await FindSiteOfEarlierAttemptAsync(job, cancellationToken) is { } outcome)
+        switch (await _followUp.InspectSiteAsync(job, cancellationToken))
         {
-            return outcome;
+            case SoldSiteState.CreatedByJob:
+                return (null, AfterFailure.Retry);
+
+            case SoldSiteState.Disabled:
+                return ($"The site '{job.TenantName}' was created, but it is disabled. Check the site under Tenants. If it is meant to run, enable it there, then use 'Mark as created'.", AfterFailure.GiveUp);
+
+            case SoldSiteState.Unproven:
+                return ($"The site '{job.TenantName}' is set up, but nothing shows that this job finished it. Check the site under Tenants. If it is this customer's site, use 'Mark as created'.", AfterFailure.GiveUp);
         }
 
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment

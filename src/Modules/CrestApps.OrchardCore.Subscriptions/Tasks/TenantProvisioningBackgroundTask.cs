@@ -1,10 +1,13 @@
 using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.BackgroundTasks;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Tasks;
 
@@ -32,6 +35,9 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
 
     private readonly ILogger _logger;
 
+    // The abandoned jobs are looked through once after the site starts, not on every run.
+    private bool _lookedForUnrecordedSites;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantProvisioningBackgroundTask"/> class.
     /// </summary>
@@ -45,6 +51,8 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
 
     private async Task ProvisionDueAsync(IServiceProvider serviceProvider, MeasuredTaskRun run, CancellationToken cancellationToken)
     {
+        await QueueUnrecordedSitesAsync(cancellationToken);
+
         var jobStore = serviceProvider.GetRequiredService<ITenantProvisioningJobStore>();
         var provisioningService = serviceProvider.GetRequiredService<ITenantProvisioningService>();
         var clock = serviceProvider.GetRequiredService<IClock>();
@@ -89,6 +97,30 @@ public sealed class TenantProvisioningBackgroundTask : IBackgroundTask
                 run.AddItems(1, CrestAppsOrchardCoreTelemetry.OutcomeError);
                 _logger.LogError(exception, "The provisioning sweep failed on job '{JobId}'.", job.ItemId);
             }
+        }
+    }
+    // An abandoned job whose site exists is queued, so this run records it. It works in a scope of its own: a failure is
+    // tried again on the next run and never stops the sites that are waiting.
+    private async Task QueueUnrecordedSitesAsync(CancellationToken cancellationToken)
+    {
+        if (_lookedForUnrecordedSites)
+        {
+            return;
+        }
+
+        try
+        {
+            await ShellScope.UsingChildScopeAsync(scope => UnrecordedSites.QueueAbandonedAsync(
+                scope.ServiceProvider.GetRequiredService<ISession>(),
+                scope.ServiceProvider.GetRequiredService<ITenantProvisioningJobStore>(),
+                scope.ServiceProvider.GetRequiredService<TenantProvisioningFollowUp>(),
+                cancellationToken));
+
+            _lookedForUnrecordedSites = true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The abandoned provisioning jobs could not be checked for sites that exist. They are checked again on the next run.");
         }
     }
 }

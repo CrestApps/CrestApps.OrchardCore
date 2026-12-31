@@ -265,7 +265,6 @@ public sealed class TenantProvisioningStartup : StartupBase
 
         services.AddDataMigration<TenantProvisioningJobMigrations>()
             .AddIndexProvider<TenantProvisioningJobIndexProvider>();
-        services.AddDataMigration<UnrecordedSiteMigrations>();
 
         services.AddScoped<ITenantProvisioningJobStore, TenantProvisioningJobStore>();
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();

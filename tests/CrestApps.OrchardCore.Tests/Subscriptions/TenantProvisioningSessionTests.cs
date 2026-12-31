@@ -4,15 +4,18 @@ using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Indexes;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
+using CrestApps.OrchardCore.Subscriptions.Tasks;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Subscriptions.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -21,10 +24,12 @@ using OrchardCore.Admin;
 using OrchardCore.Environment.Extensions;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Locking;
 using OrchardCore.Modules;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Setup.Services;
+using OrchardCore.Workflows.Services;
 using YesSql;
 using YesSql.Provider.Sqlite;
 using YesSql.Sql;
@@ -49,6 +54,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-sold-site-{Guid.NewGuid():N}.db");
     private readonly InMemoryShellSettingsManager _tenants = new();
     private readonly RecordingLifecycleHandler _lifecycle = new();
+    private readonly List<string> _raised = [];
+    private Func<Task> _onRaised;
     private IStore _store;
     private ShellHost _shellHost;
     private OrchardLikeSetupService _setup;
@@ -256,6 +263,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         // Assert
         Assert.Equal(TenantProvisioningStatus.Succeeded, status);
         Assert.Equal("sub-1", Assert.Single(_lifecycle.Contexts).Subscription.ItemId);
+        Assert.Empty(_raised);
         await AssertLinkedAsync();
     }
 
@@ -315,7 +323,8 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     /// <summary>
     /// The stores the defect left with a running site and a job that failed because the site's own name is in use. The
     /// subscription was saved without the job, and names the job that created the site, so the site is recorded on the next
-    /// attempt, and suspended when its subscription ended meanwhile. An abandoned job is queued for it by the upgrade.
+    /// attempt, and suspended when its subscription ended meanwhile. An abandoned job is queued for it. Only the owner of a
+    /// site that runs on is told that it is ready.
     /// </summary>
     [Theory]
     [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active)]
@@ -330,7 +339,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await SeedStuckAsync(status, subscriptionStatus, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, _tenants.Saved[SiteName].TenantId)));
 
         // Act
-        var queued = await UpgradeAsync();
+        var queued = await QueueUnrecordedAsync();
         var outcome = await ProvisionAsync();
 
         // Assert
@@ -343,6 +352,102 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal((TenantProvisioningStatus.Succeeded, "/" + SiteName, null), (job.Status, job.SiteUrl, job.LastError));
         await AssertLinkedAsync();
         Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? 0 : 1, _lifecycle.Contexts.Count);
+        Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? [SubscribedTenantSetupSucceededEvent.EventName] : [], _raised);
+    }
+
+    /// <summary>
+    /// A person disabled the site, such as one whose job said that its name is in use. Showing the customer a site that
+    /// doesn't answer helps nobody, so staff decide; a job that was given up is not queued only to be given up again.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Failed)]
+    [InlineData(TenantProvisioningStatus.Abandoned)]
+    public async Task ASiteAPersonDisabled_GoesToStaff(TenantProvisioningStatus status)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant => tenant.AsDisabled());
+        await SeedStuckAsync(status, SubscriptionStatus.Active);
+
+        // Act
+        var queued = await QueueUnrecordedAsync();
+        await ProvisionAsync();
+
+        // Assert
+        var job = await LoadJobAsync();
+
+        Assert.Equal(0, queued);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
+        Assert.Contains(status == TenantProvisioningStatus.Abandoned ? "already in use" : "it is disabled", job.LastError);
+        Assert.Empty((await LoadSubscriptionAsync()).Entitlements);
+    }
+
+    /// <summary>
+    /// Billing suspends a site while its job is being recorded. When that is not saved, the site is still the job's own.
+    /// </summary>
+    [Fact]
+    public async Task ASiteBillingDisabled_IsRecorded()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: JobId, configure: tenant =>
+        {
+            tenant.AsDisabled();
+            tenant[SubscriptionConstants.SuspendedBySubscriptionSetting] = "true";
+        });
+        await SeedStuckAsync(TenantProvisioningStatus.Running, SubscriptionStatus.Expired);
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, status);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A workflow told of the new site can fail on the database, which cancels the session. The site stays recorded, so the
+    /// customer isn't told of it again.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenAWorkflowCancelsTheSession_KeepsTheSiteRecorded_AndTellsOnce()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        _onRaised = () => _setup.Session.CancelAsync();
+
+        // Act
+        await ProvisionAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        Assert.Equal([SubscribedTenantSetupSucceededEvent.EventName], _raised);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// A database error while the site is linked to its subscription cancels the session too, which then saves nothing and
+    /// doesn't say so. Nobody is told of a site that isn't recorded; the next attempt records it.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheOutcomeIsNotSaved_TellsNobody_AndRecordsTheSiteOnTheNextAttempt()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", configureSubscription: subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = () => _setup.Session.CancelAsync();
+
+        // Act
+        var lost = await ProvisionAsync();
+        var raisedForLost = _raised.Count;
+
+        _lifecycle.OnChanged = null;
+        var recorded = await ProvisionAsync();
+
+        // Assert
+        Assert.Equal((TenantProvisioningStatus.Running, 0), (lost, raisedForLost));
+        Assert.Equal(TenantProvisioningStatus.Succeeded, recorded);
+        Assert.Equal(1, _setup.Runs);
+        Assert.Single(_raised);
+        await AssertLinkedAsync();
     }
 
     /// <summary>
@@ -361,6 +466,49 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         // Assert
         Assert.Equal(1, _setup.Runs);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
+        await AssertLinkedAsync();
+    }
+
+    /// <summary>
+    /// The sweep looks through the abandoned jobs once after the site starts. When that fails it goes on with the sites that
+    /// wait, and looks again on its next run.
+    /// </summary>
+    [Fact]
+    public async Task TheSweep_WhenTheAbandonedJobsCannotBeRead_LooksAgainOnItsNextRun()
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: null);
+        await SeedStuckAsync(TenantProvisioningStatus.Abandoned, SubscriptionStatus.Active, subscription => subscription.Entitlements.Add(CreateEntitlement(JobId, _tenants.Saved[SiteName].TenantId)));
+
+        var lookups = 0;
+        var shellHost = new Mock<IShellHost>();
+        await using var services = CreateServices(shellHost.Object);
+        var shell = new ShellContext { Settings = new ShellSettings { Name = ShellSettings.DefaultShellName }.AsRunning(), ServiceProvider = services, IsActivated = true };
+        shellHost
+            .Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>()))
+            .ReturnsAsync(() => ++lookups == 1 ? throw new InvalidOperationException("The database doesn't answer.") : new ShellScope(shell));
+
+        var sweep = new TenantProvisioningBackgroundTask(NullLogger<TenantProvisioningBackgroundTask>.Instance);
+        var statuses = new List<TenantProvisioningStatus>();
+
+        // Act
+        for (var run = 0; run < 3; run++)
+        {
+            await new ShellScope(shell).UsingAsync(
+                async scope =>
+                {
+                    _setup.Session = scope.ServiceProvider.GetRequiredService<ISession>();
+                    await sweep.DoWorkAsync(scope.ServiceProvider, TestContext.Current.CancellationToken);
+                    await _setup.Session.SaveChangesAsync(TestContext.Current.CancellationToken);
+                },
+                activateShell: false);
+
+            statuses.Add((await LoadJobAsync()).Status);
+        }
+
+        // Assert
+        Assert.Equal([TenantProvisioningStatus.Abandoned, TenantProvisioningStatus.Succeeded, TenantProvisioningStatus.Succeeded], statuses);
+        Assert.Equal(2, lookups);
         await AssertLinkedAsync();
     }
 
@@ -385,7 +533,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         });
 
         // Act
-        var queued = await UpgradeAsync();
+        var queued = await QueueUnrecordedAsync();
         await ProvisionAsync();
 
         // Assert
@@ -444,6 +592,23 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await AssertLinkedAsync();
     }
 
+    // The services of a shell scope of the store, each with a session of its own.
+    private ServiceProvider CreateServices(IShellHost shellHost)
+        => new ServiceCollection()
+            .AddLogging()
+            .AddSingleton(shellHost)
+            .AddSingleton(CreateClock())
+            .AddScoped(_ => _store.CreateSession())
+            .AddScoped<ITenantProvisioningJobStore>(services => CreateJobStore(services.GetRequiredService<ISession>()))
+            .AddScoped<ITenantProvisioningService>(services => CreateService(services.GetRequiredService<ISession>()))
+            .AddScoped(services =>
+            {
+                var session = services.GetRequiredService<ISession>();
+
+                return CreateFollowUp(session, CreateJobStore(session));
+            })
+            .BuildServiceProvider();
+
     // The job and the subscription of a site whose job could not be saved.
     private Task SeedStuckAsync(TenantProvisioningStatus status, SubscriptionStatus subscriptionStatus, Action<Subscription> configureSubscription = null, string featureProfile = "sold-site")
         => SeedAsync(
@@ -475,23 +640,22 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             },
         };
 
-    // What the upgrade does, in a session of its own.
-    private async Task<int> UpgradeAsync()
+    // What the sweep does first, once after the site starts, in a session of its own.
+    private async Task<int> QueueUnrecordedAsync()
     {
         await using var session = _store.CreateSession();
         var jobs = CreateJobStore(session);
-        var queued = await UnrecordedSiteUpgrade.QueueAbandonedAsync(session, jobs, CreateFollowUp(session, jobs), TestContext.Current.CancellationToken);
-        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        return queued;
+        return await UnrecordedSites.QueueAbandonedAsync(session, jobs, CreateFollowUp(session, jobs), TestContext.Current.CancellationToken);
     }
 
     // A tenant of the site's name that is set up, saved and finished by the given jobs.
-    private async Task AddTenantAsync(string savedBy, string setUpBy)
+    private async Task AddTenantAsync(string savedBy, string setUpBy, Action<ShellSettings> configure = null)
     {
         var tenant = new ShellSettings { Name = SiteName, RequestUrlPrefix = SiteName }.AsRunning();
         tenant[SubscriptionConstants.ProvisioningJobSetting] = savedBy;
         tenant[SubscriptionConstants.SetUpByJobSetting] = setUpBy;
+        configure?.Invoke(tenant);
 
         await _shellHost.UpdateShellSettingsAsync(tenant);
     }
@@ -617,8 +781,29 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             _shellHost,
             CreateClock(),
             [_lifecycle],
-            [],
+            [CreateWorkflows()],
             NullLogger<TenantProvisioningFollowUp>.Instance);
+
+    // Keeps which events were raised to workflows.
+    private IWorkflowManager CreateWorkflows()
+    {
+        var workflows = new Mock<IWorkflowManager>();
+        workflows
+            .Setup(manager => manager.TriggerEventAsync(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<bool>()))
+            .Returns(async (string name, IDictionary<string, object> _, string _, bool _, bool _) =>
+            {
+                _raised.Add(name);
+
+                if (_onRaised is not null)
+                {
+                    await _onRaised();
+                }
+
+                return [];
+            });
+
+        return workflows.Object;
+    }
 
     private static TenantProvisioningJobStore CreateJobStore(ISession session)
         => new(session, CreateClock());
