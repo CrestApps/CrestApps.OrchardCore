@@ -259,6 +259,43 @@ public sealed class AssistantCheckoutTests
         Assert.Equal(new Owners("somebody", "somebody"), await ReadOwnersAsync(link));
     }
 
+    /// <summary>
+    /// The checkout is given once, with its order, however close together two people press Continue.
+    /// </summary>
+    [Fact]
+    public async Task ContinuePressedTwiceAtOnce_GivesTheCheckoutAndItsOrderToOnePerson()
+    {
+        var (firstId, first) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+        var (secondId, second) = await _fixture.CreateCustomerAsync(TestContext.Current.CancellationToken);
+
+        using (first)
+        using (second)
+        {
+            for (var round = 0; round < 8; round++)
+            {
+                var (link, _, _) = await AskTheAssistantAsync(new Request());
+                var pages = await Task.WhenAll(ReadAsync(first, link), ReadAsync(second, link));
+
+                using var one = Continue(pages[0]);
+                using var other = Continue(pages[1]);
+
+                var answers = await Task.WhenAll(
+                    first.PostAsync(link, one, TestContext.Current.CancellationToken),
+                    second.PostAsync(link, other, TestContext.Current.CancellationToken));
+                var owners = await ReadOwnersAsync(link);
+                var winner = answers[0].StatusCode == HttpStatusCode.Redirect ? firstId : secondId;
+
+                Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.Redirect);
+                Assert.Equal(new Owners(winner, winner), owners);
+
+                Array.ForEach(answers, answer => answer.Dispose());
+            }
+        }
+
+        static FormUrlEncodedContent Continue(string page)
+            => new(new Dictionary<string, string> { ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page) });
+    }
+
     // Whose the checkout's order and its store checkout are.
     private Task<Owners> ReadOwnersAsync(string link)
         => _fixture.InTenantAsync(async services =>

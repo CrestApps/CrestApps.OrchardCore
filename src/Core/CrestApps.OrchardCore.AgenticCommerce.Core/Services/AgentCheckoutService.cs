@@ -500,7 +500,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, S["There is no such checkout."]);
         }
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync($"agent-checkout:{id}", _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(GetLockKey(id), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -1010,7 +1010,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         var created = await _orders.CreateFromCartAsync(pricing, order =>
         {
             order.Channel = AgenticCommerceStorage.OrderChannel;
-            order.UserId = checkout.UserId;
+            order.UserId = GetOwnerId(checkout, previous, context);
         }, cancellationToken);
 
         if (!created.Succeeded)

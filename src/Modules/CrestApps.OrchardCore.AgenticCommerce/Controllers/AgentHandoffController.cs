@@ -12,7 +12,7 @@ using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using OrchardCore.Locking.Distributed;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -24,6 +24,9 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Controllers;
 /// </summary>
 public sealed class AgentHandoffController : Controller
 {
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
+
     private readonly AgentSiteUrls _urls;
     private readonly IAgentCheckoutStore _checkouts;
     private readonly ICheckoutSessionStore _sessions;
@@ -32,7 +35,7 @@ public sealed class AgentHandoffController : Controller
     private readonly ICheckoutEngine _engine;
     private readonly IAttemptLimiter _limiter;
     private readonly ISession _session;
-    private readonly ILogger _logger;
+    private readonly IDistributedLock _locks;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgentHandoffController"/> class.
@@ -45,7 +48,7 @@ public sealed class AgentHandoffController : Controller
     /// <param name="engine">The checkout engine.</param>
     /// <param name="limiter">The attempt limiter, which limits how often an anonymous link asks the provider.</param>
     /// <param name="session">The unit of work.</param>
-    /// <param name="logger">The logger.</param>
+    /// <param name="locks">The distributed lock.</param>
     public AgentHandoffController(
         AgentSiteUrls urls,
         IAgentCheckoutStore checkouts,
@@ -55,10 +58,10 @@ public sealed class AgentHandoffController : Controller
         ICheckoutEngine engine,
         IAttemptLimiter limiter,
         ISession session,
-        ILogger<AgentHandoffController> logger)
+        IDistributedLock locks)
     {
         _session = session;
-        _logger = logger;
+        _locks = locks;
         _limiter = limiter;
         _urls = urls;
         _checkouts = checkouts;
@@ -93,8 +96,15 @@ public sealed class AgentHandoffController : Controller
 
     private async Task<IActionResult> OpenAsync(string token, bool claim)
     {
-        if (_urls.ReadHandoffToken(token) is not { } checkoutId ||
-            await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
+        if (_urls.ReadHandoffToken(token) is not { } checkoutId)
+        {
+            return NotFound();
+        }
+
+        // Before anything of the checkout is read here, so what follows shows it as it was given.
+        var claimed = claim && await ClaimAsync(checkoutId);
+
+        if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { } checkout ||
             string.IsNullOrEmpty(checkout.CheckoutSessionId) ||
             await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session)
         {
@@ -107,37 +117,18 @@ public sealed class AgentHandoffController : Controller
             ? HttpContext.RequestServices.GetService<EmbeddedCheckoutService>()
             : null;
 
-        // The checkout goes to the browser the agent sends the buyer to, the way the store gives out a new checkout: to
-        // the signed-in user, or to a guest who holds its token. It is given once: the link opened again, by anyone who
-        // got hold of it, doesn't hand the checkout over a second time. A checkout made for a linked buyer stays theirs.
-        var claimed = false;
-        var claimable = (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
-            session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
-
         // Given only by the buyer's own post, so a link preview that fetches the link first doesn't take the checkout. A
         // platform embedding the checkout opens it in its own frame, where the signed link authorizes it, as before; but a
         // GET with ec_version whose checkout can't be embedded falls back to the ordinary hand-off, and so to the post
         // (review 4).
-        if (claimable && !claim && (embedded is null || !await embedded.CanEmbedAsync(HttpContext, checkout)))
+        if (!claimed && IsClaimable(session))
         {
-            return View("Claim");
-        }
+            claimed = embedded is not null && await embedded.CanEmbedAsync(HttpContext, checkout) && await ClaimAsync(checkoutId);
 
-        if (claimable)
-        {
-            var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
-
-            session.OwnerId = userId;
-            session.GuestTokenHash = userId is null ? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId) : null;
-
-            await _sessions.SaveAsync(session, HttpContext.RequestAborted);
-
-            if (claim)
+            if (!claimed)
             {
-                await AddToAccountAsync(checkout.OrderId, session);
+                return View("Claim");
             }
-
-            claimed = true;
         }
 
         // Opened again in a browser the checkout wasn't given to, such as the buyer's phone after they paid on their laptop,
@@ -176,36 +167,67 @@ public sealed class AgentHandoffController : Controller
             : RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId = session.SessionId });
     }
 
-    // A shopper who is signed in buys with their account, as in the store's own checkout. What has a user keeps them, and an
-    // order that is paid, or being paid, is left to the store's own check of the buyer's email address. The agent checkout
-    // isn't written here: the agent's calls change it, under a lock of their own.
-    private async Task AddToAccountAsync(string orderId, CheckoutSession session)
+    // The checkout goes to the browser the agent sends the buyer to, the way the store gives out a new checkout: to the
+    // signed-in user, or to a guest who holds its token. It is given once: the link opened again, by anyone who got hold of
+    // it, doesn't hand the checkout over a second time. A checkout made for a linked buyer stays theirs.
+    private static bool IsClaimable(CheckoutSession session)
+        => (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
+            session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
+
+    // Gives the checkout, with its order, to this browser; false when it isn't to be given, or something else changes it
+    // right now. The agent's calls change it under the same lock, so it is read, given and saved inside it, as a whole.
+    private async Task<bool> ClaimAsync(string checkoutId)
     {
-        if (string.IsNullOrEmpty(session.OwnerId) || session.Status != CheckoutSessionStatus.Pending)
+        var (locker, locked) = await _locks.TryAcquireLockAsync(AgentCheckoutService.GetLockKey(checkoutId), _lockTimeout, _lockExpiration);
+
+        if (!locked)
         {
-            return;
+            return false;
         }
 
-        // The claim is committed first, so an order the agent's call changes in the same moment can't undo it.
-        await _session.SaveChangesAsync(HttpContext.RequestAborted);
-
-        if (await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { UserId: null or "" } order)
+        await using (locker)
         {
-            return;
-        }
+            // What this request read before it had the lock may have changed since.
+            await _session.ResetAsync();
 
-        order.UserId = session.OwnerId;
+            if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { CheckoutSessionId.Length: > 0 } checkout ||
+                await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session ||
+                !IsClaimable(session))
+            {
+                return false;
+            }
 
-        try
-        {
-            await _orders.UpdateAsync(order, HttpContext.RequestAborted);
-            await _session.SaveChangesAsync(HttpContext.RequestAborted);
-        }
-        catch (ConcurrencyException exception)
-        {
-            await _session.CancelAsync();
+            var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
 
-            _logger.LogWarning(exception, "Order '{OrderId}' changed while its buyer took over the checkout, so it isn't in their account.", orderId);
+            session.OwnerId = userId;
+            session.GuestTokenHash = userId is null ? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId) : null;
+
+            try
+            {
+                await _sessions.SaveAsync(session, HttpContext.RequestAborted);
+
+                // A shopper who is signed in buys with their account, as in the store's own checkout. An order that has a
+                // user keeps them, and one that is paid, or being paid, is left to the store's own check of the buyer's
+                // email address.
+                if (userId is not null &&
+                    session.Status == CheckoutSessionStatus.Pending &&
+                    await _orders.FindByIdAsync(checkout.OrderId, HttpContext.RequestAborted) is { UserId: null or "" } order)
+                {
+                    order.UserId = userId;
+
+                    await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+                }
+
+                await _session.SaveChangesAsync(HttpContext.RequestAborted);
+            }
+            catch (ConcurrencyException)
+            {
+                await _session.ResetAsync();
+
+                return false;
+            }
+
+            return true;
         }
     }
 

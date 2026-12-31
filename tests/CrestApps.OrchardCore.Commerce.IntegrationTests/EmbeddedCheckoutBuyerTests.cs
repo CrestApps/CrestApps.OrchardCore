@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Ucp;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
+using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,7 +36,7 @@ public sealed partial class EmbeddedCheckoutBuyerTests
     }
 
     /// <summary>
-    /// The new store checkout is the buyer's whichever browser makes the frame's call.
+    /// The new store checkout and its order are the buyer's, whichever browser makes the frame's call.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -65,14 +66,15 @@ public sealed partial class EmbeddedCheckoutBuyerTests
             var second = await ReadSessionAsync(link);
 
             Assert.NotEqual(first.SessionId, second.SessionId);
-            Assert.Equal(userId, second.OwnerId);
+            Assert.Equal((userId, userId), (first.OwnerId, first.OrderUserId));
+            Assert.Equal((userId, userId), (second.OwnerId, second.OrderUserId));
         }
     }
 
     [GeneratedRegex("id=\"agent-embedded-checkout-config\">(.*?)</script>", RegexOptions.Singleline)]
     private static partial Regex ConfigPattern();
 
-    private Task<(string SessionId, string OwnerId)> ReadSessionAsync(string link)
+    private Task<(string SessionId, string OwnerId, string OrderUserId)> ReadSessionAsync(string link)
         => _fixture.InTenantAsync(async services =>
         {
             var token = link[(link.LastIndexOf('/') + 1)..link.IndexOf('?', StringComparison.Ordinal)];
@@ -81,7 +83,9 @@ public sealed partial class EmbeddedCheckoutBuyerTests
                 TestContext.Current.CancellationToken);
             var session = await services.GetRequiredService<ICheckoutSessionStore>().GetAsync(checkout.CheckoutSessionId, TestContext.Current.CancellationToken);
 
-            return (session.SessionId, session.OwnerId);
+            var order = await services.GetRequiredService<IOrderStore>().FindByIdAsync(checkout.OrderId, TestContext.Current.CancellationToken);
+
+            return (session.SessionId, session.OwnerId, order.UserId);
         });
 
     // A checkout a platform started for a buyer the store doesn't know, as the link the platform frames.
