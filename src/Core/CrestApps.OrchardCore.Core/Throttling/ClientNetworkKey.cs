@@ -138,7 +138,7 @@ public static class ClientNetworkKey
     /// Unix socket. The key then names that network and, beside it, the shopper: a signed-in one by their account, and a
     /// guest by <paramref name="guestKey"/>. The shopper's own limit counts <see cref="GetShopper(string)"/>, and a second,
     /// much higher one counts <see cref="GetSharedNetwork(string)"/>, so a guest who gives no key, or a new one each time,
-    /// is still counted. Use it with <see cref="AttemptLimiterShopperExtensions"/> and
+    /// is still counted. A shopper who comes from two such networks counts at each, as everybody does. Use it with <see cref="AttemptLimiterShopperExtensions"/> and
     /// <see cref="ThrottlingServiceCollectionExtensions.AddShopperGroupRateLimit"/>.
     /// </summary>
     /// <param name="httpContext">The request.</param>
@@ -189,28 +189,19 @@ public static class ClientNetworkKey
             return null;
         }
 
+        // A network never has the separator in it, so the first one ends the network, whatever the shopper's key holds.
         var separator = key.IndexOf(SharedNetworkShopperSeparator, StringComparison.Ordinal);
 
         return separator < 0 ? key[SharedNetworkPrefix.Length..] : key[SharedNetworkPrefix.Length..separator];
     }
 
     /// <summary>
-    /// Who a key names for the limit of one shopper: the shopper on a network every visitor may share, or
-    /// <see langword="null"/> when nothing tells them apart there. Any other key is given back unchanged.
+    /// What the limit of one shopper counts a key under: the key itself, or <see langword="null"/> when it names only a
+    /// network every visitor may share, where nothing tells the shopper apart.
     /// </summary>
     /// <param name="key">A throttling key.</param>
     public static string GetShopper(string key)
-    {
-        if (GetSharedNetwork(key) is null)
-        {
-            return key;
-        }
-
-        // A network never has the separator in it, so the first one ends the network, whatever the shopper's key holds.
-        var separator = key.IndexOf(SharedNetworkShopperSeparator, StringComparison.Ordinal);
-
-        return separator < 0 ? null : key[(separator + SharedNetworkShopperSeparator.Length)..];
-    }
+        => GetSharedNetwork(key) is null || key.Contains(SharedNetworkShopperSeparator, StringComparison.Ordinal) ? key : null;
 
     /// <summary>
     /// The key a limit on paying for one checkout counts a request under: the network, or the checkout itself behind a

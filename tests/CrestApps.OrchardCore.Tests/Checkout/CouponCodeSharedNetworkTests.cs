@@ -88,11 +88,13 @@ public sealed class CouponCodeSharedNetworkTests
         // Act
         var own = await TryManyAsync(11, i => TryAsync(Way.Form, UnappliedProxy, "checkout-" + i, "ana"));
         var otherCustomer = await TryAsync(Way.Form, UnappliedProxy, "checkout-x", "ben");
+        var otherAddress = await TryAsync(Way.Form, OtherPrivateAddress, "checkout-0", "ana");
 
-        // Assert
+        // Assert: each address still has its own ten.
         Assert.All(own.Take(10), answer => Assert.Equal(NotRecognized, answer));
         Assert.Equal(TooMany, own[^1]);
         Assert.Equal(NotRecognized, otherCustomer);
+        Assert.Equal(NotRecognized, otherAddress);
     }
 
     [Theory]

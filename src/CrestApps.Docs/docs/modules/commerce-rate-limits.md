@@ -115,7 +115,9 @@ be a proxy whose forwarded address no one applied, and so the whole store (see
 [behind a proxy](#behind-a-proxy-a-load-balancer-or-a-cdn)). `coupon-code-proxy`, `gift-card-code-proxy`,
 `order-create-account-proxy`, `booking-waitlist-join-proxy` and `scheduling-booking-proxy` are never stricter than the policy
 they stand beside. Raise `coupon-code` to 500, or turn it off, and `coupon-code-proxy` follows, so that everybody behind the
-proxy together may do what you allowed one network, unless you configure `coupon-code-proxy` itself.
+proxy together may do what you allowed one network, unless you configure `coupon-code-proxy` itself. When you lower
+`coupon-code`, lower `coupon-code-proxy` too: it keeps its number. On a site for an office network without a proxy, where each
+visitor has a private address of their own, set the `-proxy` policies to the numbers of one network.
 
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's

@@ -45,9 +45,9 @@ public sealed class ShopperOrSharedNetworkKeyTests
         // Act
         var key = ClientNetworkKey.ForShopperOrSharedNetwork(Create(address, userName), guestKey, signedInByUser);
 
-        // Assert
-        Assert.Equal(shopper, ClientNetworkKey.GetShopper(key));
+        // Assert: on a network everybody may share, the shopper counts at that network.
         Assert.Equal(sharedNetwork, ClientNetworkKey.GetSharedNetwork(key));
+        Assert.Equal(shopper is null || sharedNetwork is null ? shopper : $"shared-network:{sharedNetwork}#shopper:{shopper}", ClientNetworkKey.GetShopper(key));
 
         // The services that count wrong codes are handed the key, and read it as an address first.
         if (!signedInByUser)
@@ -87,8 +87,7 @@ public sealed class ShopperOrSharedNetworkKeyTests
         var key = ClientNetworkKey.ForShopperOrSharedNetwork(httpContext, "checkout:a", signedInByUser: true);
 
         // Assert
-        Assert.Equal("checkout:a", ClientNetworkKey.GetShopper(key));
-        Assert.Equal(UnappliedProxy, ClientNetworkKey.GetSharedNetwork(key));
+        Assert.Equal(ClientNetworkKey.ForShopperOrSharedNetwork(Create(UnappliedProxy), "checkout:a"), key);
     }
 
     [Theory]
@@ -122,6 +121,24 @@ public sealed class ShopperOrSharedNetworkKeyTests
         Assert.False(await MayTryAsync(limiter, Key(null)));
         Assert.True(await MayTryAsync(limiter, Key("c", OtherPrivateAddress)));
         Assert.True(await MayTryAsync(limiter, Key("c", PublicAddress)));
+    }
+
+    /// <summary>
+    /// Each address had its own limit, so a shopper who reaches the site through two proxies, or from two computers of an
+    /// office, isn't held to one limit for both.
+    /// </summary>
+    [Fact]
+    public async Task AShopperWithTwoPrivateAddresses_CountsAtEach()
+    {
+        // Arrange
+        var limiter = CreateLimiter(own: 2, shared: 10);
+
+        // Act
+        await FailAsync(limiter, Key("a"), 2);
+
+        // Assert
+        Assert.False(await MayTryAsync(limiter, Key("a")));
+        Assert.True(await MayTryAsync(limiter, Key("a", OtherPrivateAddress)));
     }
 
     [Fact]
@@ -165,7 +182,7 @@ public sealed class ShopperOrSharedNetworkKeyTests
         Assert.Equal([true, true, false, false], ana);
         Assert.True(ben);
         Assert.False(cleo);
-        Assert.Equal(2, (await limiter.PeekAsync("own", "c", token)).Remaining);
+        Assert.Equal(2, (await limiter.PeekAsync("own", Key("c"), token)).Remaining);
     }
 
     /// <summary>
@@ -177,7 +194,7 @@ public sealed class ShopperOrSharedNetworkKeyTests
     {
         // Arrange
         var limiter = new Mock<IAttemptLimiter>();
-        limiter.Setup(value => value.PeekAsync("own", "a", It.IsAny<CancellationToken>())).ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMilliseconds(1)));
+        limiter.Setup(value => value.PeekAsync("own", Key("a"), It.IsAny<CancellationToken>())).ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMilliseconds(1)));
         limiter.Setup(value => value.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(new AttemptLimitResult(true, 1, TimeSpan.Zero));
 
         // Act
@@ -185,7 +202,7 @@ public sealed class ShopperOrSharedNetworkKeyTests
 
         // Assert
         Assert.True(result.Allowed);
-        limiter.Verify(value => value.AcquireAsync("own", "a", It.IsAny<CancellationToken>()), Times.Once);
+        limiter.Verify(value => value.AcquireAsync("own", Key("a"), It.IsAny<CancellationToken>()), Times.Once);
         limiter.Verify(value => value.AcquireAsync("shared", UnappliedProxy, It.IsAny<CancellationToken>()), Times.Once);
     }
 
