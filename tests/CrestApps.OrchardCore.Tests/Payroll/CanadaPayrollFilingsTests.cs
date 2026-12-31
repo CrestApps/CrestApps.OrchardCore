@@ -323,20 +323,20 @@ public sealed class CanadaPayrollFilingsTests
         var (known, unknown, refused, confirmed) = await harness.RunAsync(async services =>
         {
             var service = services.GetRequiredService<IPayrollFilingService>();
-            var filing = (await service.PrepareAsync(employer, CanadaTaxForms.FormT4, 2027, 0, filer)).Filing;
+            var filing = (await service.PrepareAsync(employer, CanadaTaxForms.FormT4, 2028, 0, filer)).Filing;
 
             return (
-                (await service.PrepareAsync(employer, CanadaTaxForms.FormT4, 2026, 0, filer)).Filing,
+                (await service.PrepareAsync(employer, CanadaTaxForms.FormT4, 2027, 0, filer)).Filing,
                 filing,
-                await service.MarkFiledAsync(filing, new DateOnly(2028, 2, 10), null, filer),
-                await service.MarkFiledAsync(filing, new DateOnly(2028, 2, 10), null, filer, oldValuesConfirmed: true));
+                await service.MarkFiledAsync(filing, new DateOnly(2029, 2, 10), null, filer),
+                await service.MarkFiledAsync(filing, new DateOnly(2029, 2, 10), null, filer, oldValuesConfirmed: true));
         });
 
-        // 2027 uses the maximums of 2026 and says so; 2026 has its own.
+        // 2028 uses the maximums of 2027 and says so; 2027 has its own.
         Assert.Empty(known.OldValues);
-        Assert.Equal([("MaximumInsurableEarnings", 2026), ("MaximumPensionableEarnings", 2026)], unknown.OldValues.Select(value => (value.Name, value.Year)));
-        Assert.Equal(2, unknown.Notes.Count(note => note.Contains("the figure of 2026", StringComparison.Ordinal)));
-        Assert.Contains("MaximumInsurableEarnings (2026)", Assert.Single(refused.Errors), StringComparison.Ordinal);
+        Assert.Equal([("MaximumInsurableEarnings", 2027), ("MaximumPensionableEarnings", 2027)], unknown.OldValues.Select(value => (value.Name, value.Year)));
+        Assert.Equal(2, unknown.Notes.Count(note => note.Contains("the figure of 2027", StringComparison.Ordinal)));
+        Assert.Contains("MaximumInsurableEarnings (2027)", Assert.Single(refused.Errors), StringComparison.Ordinal);
         Assert.True(confirmed.Succeeded);
         Assert.Equal(PayrollFilingStatus.Filed, unknown.Status);
     }

@@ -24,13 +24,13 @@ The video sets up Canadian payroll from the year's rules to the T4 slips.
 ## Set up the year's rules
 
 1. Turn on **Canada Income Tax** and **Canada Payroll Filings**.
-2. Run **Canada Income Tax: 2026 rules** from **Tools** → **Recipes**. It adds, for pay dates in 2026:
+2. From **Tools** → **Recipes**, run the rules of the year you pay in: **Canada Income Tax: 2026 rules**, **Canada Income Tax: 2027 rules**, or both. A year's rules only work for pay dates in that year. Each recipe adds:
    - federal tax with the TD1 claim and the federal credits;
    - the tax of every province and territory, with the Ontario surtax, health premium and tax reduction, the British Columbia tax reduction and Alberta's supplemental credit;
-   - the July 1 changes for British Columbia, Newfoundland and Labrador and Prince Edward Island;
+   - for 2026, the July 1 changes for British Columbia, Newfoundland and Labrador and Prince Edward Island;
    - Quebec tax by Revenu Québec's formulas, and the federal abatement for Quebec;
    - CPP and the second CPP contribution (CPP2), Employment Insurance, and in Quebec QPP, QPP2, QPIP and EI at Quebec's rate, each with the employer's share.
-3. Each year comes as a new recipe. Check its amounts against the CRA's and Revenu Québec's publications before the first pay date of the year.
+3. Each year comes as a new recipe. For 2027, CPP is 5.75% (5.95% in 2026), EI is 1.64% and 1.29% in Quebec, and the CPP and QPP ceilings are 76,700 and 87,400. Check its amounts against the CRA's and Revenu Québec's publications before the first pay date of the year.
 
 Here is how the rules are added and read:
 
@@ -157,8 +157,8 @@ The payroll extract file was written without Service Canada's schema, which coul
 
 - RL-1 slips have no file for Revenu Québec, only the slips, their data set and PDFs. The file needs Revenu Québec's documents for software developers, a transmitter number and a certification.
 - Direct deposit pays US dollar ACH files only: pay Canadian employees by check until a Canadian (CPA Standard 005) provider exists.
-- Quebec income tax on commissions follows no TP-1015.R.13.1: they are taxed as regular pay or as a bonus. The Revenu Québec guide with that method couldn't be read when this was written.
+- Quebec income tax on commissions follows no TP-1015.R.13.1: they are taxed as regular pay or as a bonus. Revenu Québec has a method for them that isn't included.
 - For a person paid only when they make a sale, the CPP exemption is for the pay period, not for the days since the last payment as the CRA's calculator has it.
-- The rules for 2027 are not included. The CRA's calculator has a 2027 edition, but its formulas (T4127) and Revenu Québec's (TP-1015.F) for 2027 couldn't be read when this was written.
+- The tax credits for shares of labour-sponsored funds (Fonds de solidarité FTQ and Fondaction) aren't worked out, so Quebec tax is a little too high for someone who buys them from their pay.
 - The rates and exemptions of the provinces' employer levies, the amounts of the remitter types and the public holidays of the agencies are not included: you enter them.
 - The returns of the provinces' employer levies give the figures to copy. They don't follow the layout of a province's form.

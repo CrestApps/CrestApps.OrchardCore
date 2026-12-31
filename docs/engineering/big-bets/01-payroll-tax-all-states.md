@@ -443,7 +443,9 @@ Sizes are S, M and L as changed lines including tests. Ids are used in "needs".
     | QPP rate; ceilings; maximum | 6.30%, unchanged; 76,700 and 87,400; 4,611.60 | Revenu Québec, "Principal Changes for 2027", and TP-1015.F |
     | QPIP employee rate, maximum earnings, maximum | 0.430%; 106,000; 455.80 | The same. The employer rate was not found |
     | Quebec basic amount; top thresholds | 19,549; 112,105 and 136,410 | The same |
-  - Not built: the 2027 editions of T4127 and TP-1015.F couldn't be read. Until someone adds the rules, a Canadian pay date in 2027 stops the run. Open: the figures in this table.
+  - Built (2026-12-31): `income-tax-canada-2027.recipe.json`, 15 tables and 29 rules, from T4127 (124th edition, read as a page and as the CSV files of its tables) and TP-1015.F-V (2027-01, page references and SHA-256 in `tests/fixtures/tax/CA/2027/facts.json`). The figures of the table are confirmed; EI in Quebec is 1.29% and the employer's QPIP rate 0.602%.
+  - For the reviewer: the calculator keeps the basic amount entered for a high income, while the rules lower it as T4127 says when no TD1 is on file. Three bonus cases differ from the calculator by one cent, where it seems to round the base share of CPP or QPP; T4127 doesn't, so the rule follows T4127.
+  - Open: Revenu Québec's printed tables (TP-1015.TI-V) for 2027, its calculator WebRAS, and the credits for labour-sponsored funds.
 
   - CPP and QPP now have different base rates. If the CPP cut is confirmed, the parameters that split base and enhanced contributions (`CppRate`, `CppBaseRate`, `CppBaseMaximum`) change in the federal rule and in all twelve provincial and territorial rules, and `QppRate` stays.
   - British Columbia, Newfoundland and Labrador and Prince Edward Island each have one version for January, with full-year amounts from the January edition, not the July 2026 ones (G3).

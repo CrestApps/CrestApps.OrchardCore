@@ -1,0 +1,860 @@
+{
+  "source": "https://apps.cra-arc.gc.ca/ebci/rhpd/",
+  "publisher": "Canada Revenue Agency",
+  "title": "Payroll Deductions Online Calculator (PDOC)",
+  "version": "2026-12-03",
+  "retrieved": "2026-12-31",
+  "note": "Results of the calculator's January 1, 2027 edition for each case, through its pages, with the basic personal amounts it fills in. With a bonus, a tax is the calculator's tax on the income and its tax on the bonus together. A Quebec case has no Quebec income tax: PDOC doesn't work it out.",
+  "cases": [
+    {
+      "name": "ab-low",
+      "province": "CA-AB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-AB-PIT": 10.66,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "ab-middle",
+      "province": "CA-AB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-AB-PIT": 163.4,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "ab-high",
+      "province": "CA-AB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-AB-PIT": 1239.16,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-AB": 23225
+      }
+    },
+    {
+      "name": "bc-low",
+      "province": "CA-BC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-BC-PIT": 6.28,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "bc-middle",
+      "province": "CA-BC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-BC-PIT": 149.65,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "bc-high",
+      "province": "CA-BC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-BC-PIT": 1506.61,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-BC": 13216
+      }
+    },
+    {
+      "name": "mb-low",
+      "province": "CA-MB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-MB-PIT": 45.31,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "mb-middle",
+      "province": "CA-MB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-MB-PIT": 258.76,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "mb-high",
+      "province": "CA-MB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-MB-PIT": 1768.43,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-MB": 15780
+      }
+    },
+    {
+      "name": "nb-low",
+      "province": "CA-NB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-NB-PIT": 45.8,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "nb-middle",
+      "province": "CA-NB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-NB-PIT": 253.54,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "nb-high",
+      "province": "CA-NB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-NB-PIT": 1804.06,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-NB": 14019
+      }
+    },
+    {
+      "name": "nl-low",
+      "province": "CA-NL",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-NL-PIT": 37.45,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "nl-middle",
+      "province": "CA-NL",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-NL-PIT": 260.52,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "nl-high",
+      "province": "CA-NL",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-NL-PIT": 1837.26,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-NL": 15495
+      }
+    },
+    {
+      "name": "ns-low",
+      "province": "CA-NS",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-NS-PIT": 48.47,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "ns-middle",
+      "province": "CA-NS",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-NS-PIT": 319.43,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "ns-high",
+      "province": "CA-NS",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-NS-PIT": 2068.11,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-NS": 12350
+      }
+    },
+    {
+      "name": "on-low",
+      "province": "CA-ON",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-ON-PIT": 37.62,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "on-middle",
+      "province": "CA-ON",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-ON-PIT": 179.19,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "on-high",
+      "province": "CA-ON",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-ON-PIT": 1778.53,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-ON": 13261
+      }
+    },
+    {
+      "name": "pe-low",
+      "province": "CA-PE",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-PE-PIT": 42.71,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "pe-middle",
+      "province": "CA-PE",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-PE-PIT": 290.45,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "pe-high",
+      "province": "CA-PE",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-PE-PIT": 1978.98,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-PE": 15000
+      }
+    },
+    {
+      "name": "qc-low",
+      "province": "CA-QC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 36.45,
+        "CA-QC-QPP": 60.82,
+        "CA-QC-QPP2": 0,
+        "CA-EI-QC": 14.19
+      }
+    },
+    {
+      "name": "qc-middle",
+      "province": "CA-QC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 277.4,
+        "CA-QC-QPP": 180.52,
+        "CA-QC-QPP2": 0,
+        "CA-EI-QC": 38.7
+      }
+    },
+    {
+      "name": "qc-high",
+      "province": "CA-QC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2309.98,
+        "CA-QC-QPP": 747.52,
+        "CA-QC-QPP2": 0,
+        "CA-EI-QC": 154.8
+      },
+      "claims": {
+        "CA": 16879
+      }
+    },
+    {
+      "name": "sk-low",
+      "province": "CA-SK",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-SK-PIT": 21.31,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "sk-middle",
+      "province": "CA-SK",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-SK-PIT": 223.18,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "sk-high",
+      "province": "CA-SK",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-SK-PIT": 1451.6,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-SK": 21411
+      }
+    },
+    {
+      "name": "nt-low",
+      "province": "CA-NT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-NT-PIT": 18.19,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "nt-middle",
+      "province": "CA-NT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-NT-PIT": 146.18,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "nt-high",
+      "province": "CA-NT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-NT-PIT": 1283.55,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-NT": 18672
+      }
+    },
+    {
+      "name": "nu-low",
+      "province": "CA-NU",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-NU-PIT": 10.03,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "nu-middle",
+      "province": "CA-NU",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-NU-PIT": 103.75,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "nu-high",
+      "province": "CA-NU",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-NU-PIT": 995.04,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-NU": 20170
+      }
+    },
+    {
+      "name": "yt-low",
+      "province": "CA-YT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 1100,
+      "expected": {
+        "CA-FIT": 44.52,
+        "CA-YT-PIT": 20.35,
+        "CA-CPP": 55.51,
+        "CA-CPP2": 0,
+        "CA-EI": 18.04
+      }
+    },
+    {
+      "name": "yt-middle",
+      "province": "CA-YT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 3000,
+      "expected": {
+        "CA-FIT": 334.86,
+        "CA-YT-PIT": 150.63,
+        "CA-CPP": 164.76,
+        "CA-CPP2": 0,
+        "CA-EI": 49.2
+      }
+    },
+    {
+      "name": "yt-high",
+      "province": "CA-YT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 12000,
+      "expected": {
+        "CA-FIT": 2769.73,
+        "CA-YT-PIT": 1180.21,
+        "CA-CPP": 682.26,
+        "CA-CPP2": 0,
+        "CA-EI": 196.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-YT": 16879
+      }
+    },
+    {
+      "name": "on-falling-basic",
+      "province": "CA-ON",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 9000,
+      "expected": {
+        "CA-FIT": 1841.21,
+        "CA-ON-PIT": 1168.8,
+        "CA-CPP": 509.76,
+        "CA-CPP2": 0,
+        "CA-EI": 147.6
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-ON": 13261
+      }
+    },
+    {
+      "name": "yt-falling-basic",
+      "province": "CA-YT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 9000,
+      "expected": {
+        "CA-FIT": 1841.21,
+        "CA-YT-PIT": 800.05,
+        "CA-CPP": 509.76,
+        "CA-CPP2": 0,
+        "CA-EI": 147.6
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-YT": 16879
+      }
+    },
+    {
+      "name": "mb-falling-basic",
+      "province": "CA-MB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 9000,
+      "expected": {
+        "CA-FIT": 1841.21,
+        "CA-MB-PIT": 1251.65,
+        "CA-CPP": 509.76,
+        "CA-CPP2": 0,
+        "CA-EI": 147.6
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-MB": 15780
+      }
+    },
+    {
+      "name": "yt-top",
+      "province": "CA-YT",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 22000,
+      "expected": {
+        "CA-FIT": 6036.73,
+        "CA-YT-PIT": 2503.52,
+        "CA-CPP": 1257.26,
+        "CA-CPP2": 0,
+        "CA-EI": 360.8
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-YT": 16879
+      }
+    },
+    {
+      "name": "nl-top",
+      "province": "CA-NL",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 48000,
+      "expected": {
+        "CA-FIT": 14530.93,
+        "CA-NL-PIT": 9385.52,
+        "CA-CPP": 2752.26,
+        "CA-CPP2": 0,
+        "CA-EI": 787.2
+      },
+      "claims": {
+        "CA": 16879,
+        "CA-NL": 15495
+      }
+    },
+    {
+      "name": "ab-monthly",
+      "province": "CA-AB",
+      "payDate": "2027-03-31",
+      "periods": 12,
+      "income": 8000,
+      "expected": {
+        "CA-FIT": 1029.95,
+        "CA-AB-PIT": 502.54,
+        "CA-CPP": 443.23,
+        "CA-CPP2": 0,
+        "CA-EI": 131.2
+      }
+    },
+    {
+      "name": "bc-weekly",
+      "province": "CA-BC",
+      "payDate": "2027-03-12",
+      "periods": 52,
+      "income": 800,
+      "expected": {
+        "CA-FIT": 54.68,
+        "CA-BC-PIT": 24.92,
+        "CA-CPP": 42.13,
+        "CA-CPP2": 0,
+        "CA-EI": 13.12
+      }
+    },
+    {
+      "name": "on-bonus",
+      "province": "CA-ON",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 5000,
+      "expected": {
+        "CA-FIT": 1206.9,
+        "CA-ON-PIT": 566.18,
+        "CA-CPP": 423.51,
+        "CA-CPP2": 0,
+        "CA-EI": 123
+      }
+    },
+    {
+      "name": "qc-bonus",
+      "province": "CA-QC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 3000,
+      "expected": {
+        "CA-FIT": 679.81,
+        "CA-QC-QPP": 338.02,
+        "CA-QC-QPP2": 0,
+        "CA-EI-QC": 70.95
+      }
+    },
+    {
+      "name": "ab-bonus",
+      "province": "CA-AB",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 4000,
+      "bonus": 10000,
+      "expected": {
+        "CA-FIT": 2567.31,
+        "CA-AB-PIT": 1252.41,
+        "CA-CPP": 797.26,
+        "CA-CPP2": 0,
+        "CA-EI": 229.6
+      }
+    },
+    {
+      "name": "on-max-almost",
+      "province": "CA-ON",
+      "payDate": "2027-11-19",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 4180,
+        "CA-EI": 1160
+      },
+      "pensionableToDate": 74000,
+      "insurableToDate": 70700,
+      "expected": {
+        "CA-FIT": 746.46,
+        "CA-ON-PIT": 409.15,
+        "CA-CPP": 29,
+        "CA-CPP2": 92,
+        "CA-EI": 1.12
+      }
+    },
+    {
+      "name": "on-max-done",
+      "province": "CA-ON",
+      "payDate": "2027-11-19",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-CPP": 4209,
+        "CA-CPP2": 428,
+        "CA-EI": 1161.12
+      },
+      "pensionableToDate": 87400,
+      "insurableToDate": 70800,
+      "expected": {
+        "CA-FIT": 771.69,
+        "CA-ON-PIT": 426.05,
+        "CA-CPP": 0,
+        "CA-CPP2": 0,
+        "CA-EI": 0
+      }
+    },
+    {
+      "name": "qc-max-done",
+      "province": "CA-QC",
+      "payDate": "2027-11-19",
+      "periods": 26,
+      "income": 5000,
+      "taxesToDate": {
+        "CA-QC-QPP": 4611.6,
+        "CA-QC-QPP2": 428,
+        "CA-EI-QC": 913.32
+      },
+      "pensionableToDate": 87400,
+      "insurableToDate": 70800,
+      "expected": {
+        "CA-FIT": 641.62,
+        "CA-QC-QPP": 0,
+        "CA-QC-QPP2": 0,
+        "CA-EI-QC": 0
+      }
+    },
+    {
+      "name": "qc-bonus-rrsp",
+      "province": "CA-QC",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 5000,
+      "deductions": 100,
+      "bonusDeductions": 500,
+      "expected": {
+        "CA-FIT": 899.61,
+        "CA-QC-QPP": 464.02,
+        "CA-QC-QPP2": 0,
+        "CA-EI-QC": 96.75
+      }
+    },
+    {
+      "name": "on-bonus-rrsp",
+      "province": "CA-ON",
+      "payDate": "2027-03-12",
+      "periods": 26,
+      "income": 2500,
+      "bonus": 5000,
+      "deductions": 100,
+      "bonusDeductions": 500,
+      "expected": {
+        "CA-FIT": 1083.9,
+        "CA-ON-PIT": 511.28,
+        "CA-CPP": 423.51,
+        "CA-CPP2": 0,
+        "CA-EI": 123
+      }
+    }
+  ]
+}

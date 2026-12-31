@@ -45,7 +45,7 @@ snapshot rather than re-rating with today's rules.
   `ManageIncomeTaxRules` permission (security critical: the rules decide every payer's withholding).
 - **United States Income Tax** — Form W-4 withholding (Publication 15-T, with the nonresident alien amount), a state's annualized withholding by its state certificate (`UnitedStatesStateCertificate`), and the 2026 and 2027 federal rules as recipes. Rules can apply to residents or nonresidents only, be one of an exclusive group (city taxes), read another jurisdiction's election, and be marked verified.
 - **Canada Income Tax** — the CRA's T4127 federal and provincial formulas and Revenu Québec's TP-1015.F, with
-  CPP, CPP2, EI, QPP, QPP2, QPIP and the Quebec health services fund, and the 2026 rules as a recipe.
+  CPP, CPP2, EI, QPP, QPP2, QPIP and the Quebec health services fund, and the 2026 and 2027 rules as recipes.
 
 ## Assemblies
 

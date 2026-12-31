@@ -134,7 +134,7 @@ The federal returns and W-2s come with **United States Payroll Filings**: see [L
 
 ### Canada
 
-Turn on **Canada Income Tax** and run **Canada Income Tax: 2026 rules**. There is no 2027 Canada recipe yet, so add the 2027 rules yourself before paying anyone in Canada with a 2027 pay date: the 2026 rules stop on December 31, 2026. It adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.
+Turn on **Canada Income Tax** and run **Canada Income Tax: 2027 rules** for pay dates in 2027, and **Canada Income Tax: 2026 rules** for 2026. Each adds federal tax, the tax of every province and territory, Quebec tax, CPP and CPP2, EI, QPP, QPP2 and QPIP. See [Canadian payroll](./canada-payroll.md) for the registrations, the TD1 claims, the remittances and the T4 and RL-1 slips.
 
 ## Choose the provider and the least net pay
 

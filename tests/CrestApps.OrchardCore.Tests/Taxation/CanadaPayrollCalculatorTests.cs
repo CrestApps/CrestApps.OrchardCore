@@ -30,18 +30,39 @@ public sealed class CanadaPayrollCalculatorTests
         ["com-bc:CA-CPP"] = "Exemption by days",
         ["com-on-high:CA-CPP"] = "Exemption by days",
         ["com-qc-days:CA-QC-QPP"] = "Exemption by days",
+
+        // One cent: the calculator seems to round the base share of the contribution (0.0475 ÷ 0.0575), which T4127 doesn't.
+        ["on-bonus:CA-ON-PIT"] = "One cent of rounding",
+        ["on-bonus-rrsp:CA-ON-PIT"] = "One cent of rounding",
+        ["qc-bonus-rrsp:CA-FIT"] = "One cent of rounding",
     };
 
     private static readonly JsonSerializerOptions _options = new(JsonSerializerDefaults.Web);
 
-    public static TheoryData<string> Cases => [.. Read().Select(calculation => calculation.Name)];
+    public static TheoryData<int, string> Cases
+    {
+        get
+        {
+            var data = new TheoryData<int, string>();
+
+            foreach (var year in new[] { 2026, 2027 })
+            {
+                foreach (var calculation in Read(year))
+                {
+                    data.Add(year, calculation.Name);
+                }
+            }
+
+            return data;
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task ThePay_IsWhatTheCalculatorGives(string name)
+    public async Task ThePay_IsWhatTheCalculatorGives(int year, string name)
     {
-        var calculation = Read().Single(candidate => candidate.Name == name);
-        var result = await ShippedTaxRules.Read("canada-2026").Provider().CalculateAsync(calculation.Request(), TestContext.Current.CancellationToken);
+        var calculation = Read(year).Single(candidate => candidate.Name == name);
+        var result = await ShippedTaxRules.Read($"canada-{year}").Provider().CalculateAsync(calculation.Request(), TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Warnings);
         Assert.Empty(result.Problems);
@@ -58,8 +79,30 @@ public sealed class CanadaPayrollCalculatorTests
         Assert.DoesNotContain(calculation.Expected, pair => _differences.ContainsKey(name + ":" + pair.Key) && pair.Value == amounts[pair.Key].Sum());
     }
 
-    private static List<Calculation> Read()
-        => JsonSerializer.Deserialize<Calculations>(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "tests", "fixtures", "tax", "CA", "2026", "pdoc.json")), _options).Cases;
+    // T4127, 124th edition: BPAF = 16,879 − (NI − 186,157) × (1,665 ÷ 79,046) and BPAMB = 15,780 − (NI − 200,000) ×
+    // (15,780 ÷ 200,000), with NI = A = 26 × (9,000 − F5) = 231,695.10. The calculator doesn't lower the amount itself, so
+    // the expected tax is its tax plus the credit lost, at the lowest rate, over the periods.
+    [Theory]
+    [InlineData("on-falling-basic", "184638", "116880")]
+    [InlineData("yt-falling-basic", "184638", "80241")]
+    [InlineData("mb-falling-basic", "184638", "126203")]
+    public async Task WithNoClaimFiled_TheBasicAmountFallsWithIncome(string name, string federal, string provincial)
+    {
+        var calculation = Read(2027).Single(candidate => candidate.Name == name);
+
+        calculation.Claims.Clear();
+
+        var result = await ShippedTaxRules.Read("canada-2027").Provider().CalculateAsync(calculation.Request(), TestContext.Current.CancellationToken);
+
+        decimal Cents(string code)
+            => Math.Round(result.Lines.Where(line => line.TaxCode == code).Sum(line => line.Amount) * 100, 0, MidpointRounding.AwayFromZero);
+
+        Assert.Equal(decimal.Parse(federal, CultureInfo.InvariantCulture), Cents(CanadaIncomeTax.TaxCodes.FederalIncomeTax));
+        Assert.Equal(decimal.Parse(provincial, CultureInfo.InvariantCulture), Cents(calculation.Province + "-PIT"));
+    }
+
+    private static List<Calculation> Read(int year)
+        => JsonSerializer.Deserialize<Calculations>(File.ReadAllText(Path.Combine(ShippedTaxRules.Root(), "tests", "fixtures", "tax", "CA", year.ToString(CultureInfo.InvariantCulture), "pdoc.json")), _options).Cases;
 
     private sealed class Calculations
     {
@@ -90,6 +133,18 @@ public sealed class CanadaPayrollCalculatorTests
         public decimal Bonus { get; set; }
 
         public decimal EarlierBonuses { get; set; }
+
+        /// <summary>Contributions to a pension plan taken from the income, which lower tax only.</summary>
+        public decimal Deductions { get; set; }
+
+        /// <summary>Contributions to a pension plan taken from the bonus.</summary>
+        public decimal BonusDeductions { get; set; }
+
+        /// <summary>
+        /// The claim amounts the calculator was given, for a person whose income is high enough for the basic amount to
+        /// fall: it keeps the amount entered.
+        /// </summary>
+        public Dictionary<string, decimal> Claims { get; set; } = [];
 
         public CommissionYear Commission { get; set; }
 
@@ -129,6 +184,22 @@ public sealed class CanadaPayrollCalculatorTests
             {
                 request.Income[category] = Income;
                 request.SupplementalIncome[category] = Bonus;
+            }
+
+            request.Income[IncomeTaxCategories.IncomeTax] -= Deductions;
+            request.SupplementalIncome[IncomeTaxCategories.IncomeTax] -= BonusDeductions;
+
+            foreach (var (jurisdiction, claim) in Claims)
+            {
+                var claimed = election;
+
+                if (jurisdiction != CanadaIncomeTax.Jurisdiction)
+                {
+                    claimed = new IncomeTaxElection { Jurisdiction = jurisdiction };
+                    request.Elections.Add(claimed);
+                }
+
+                claimed.Values[CanadaIncomeTax.Fields.ClaimAmount] = claim.ToString(CultureInfo.InvariantCulture);
             }
 
             request.YearSupplementalIncome[IncomeTaxCategories.IncomeTax] = EarlierBonuses;

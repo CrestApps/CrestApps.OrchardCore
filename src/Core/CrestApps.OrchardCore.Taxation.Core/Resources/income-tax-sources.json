@@ -14,11 +14,25 @@
     "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/payroll-deductions-t4127-payroll-deductions-formulas/t4127-jul-123rd-edition-effective-july-1-2026/t4127-jul-payroll-deductions-formulas.html"
   },
   {
+    "id": "ca-t4127-124",
+    "agency": "Canada Revenue Agency",
+    "title": "T4127 Payroll Deductions Formulas",
+    "edition": "124th edition, effective January 1, 2027, as republished on 2026-11-30",
+    "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/payroll/t4127-payroll-deductions-formulas/t4127-jan/t4127-jan-payroll-deductions-formulas-computer-programs.html"
+  },
+  {
     "id": "ca-tp1015f-2026-01",
     "agency": "Revenu Québec",
     "title": "TP-1015.F-V Formulas to Calculate Source Deductions and Contributions",
     "edition": "2026-01",
     "url": "https://www.revenuquebec.ca/en/online-services/forms-and-publications/current-details/tp-1015.f-v/"
+  },
+  {
+    "id": "ca-tp1015f-2027-01",
+    "agency": "Revenu Québec",
+    "title": "TP-1015.F-V Formulas to Calculate Source Deductions and Contributions",
+    "edition": "2027-01",
+    "url": "https://www.revenuquebec.ca/documents/en/formulaires/tp/TP-1015.F-V%282027-01%29.pdf"
   },
   {
     "id": "p15-2026",

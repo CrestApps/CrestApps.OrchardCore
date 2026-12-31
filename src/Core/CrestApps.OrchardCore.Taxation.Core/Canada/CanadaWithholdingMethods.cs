@@ -194,12 +194,15 @@ internal sealed class CanadaPay
         var parental = quebec ? context.OtherTax(CanadaIncomeTax.TaxCodes.Qpip) : 0m;
 
         // The part of the pay's contributions that comes from periodic pay, by the share of pensionable or insurable
-        // earnings the bonus is (F5A = F5 × (PI − B) ÷ PI).
+        // earnings the bonus is (F5A = F5 × (PI − B) ÷ PI). A pension plan's deduction from the bonus lowers its tax, never
+        // its contributions, so the bonus counts here before it.
         var pensionable = Total(request, IncomeTaxCategories.SocialInsurance, context.Income + context.SupplementalIncome);
         var insurable = Total(request, CanadaIncomeTax.Categories.InsurableEarnings, context.Income + context.SupplementalIncome);
         var bonus = context.SupplementalIncome;
-        var pensionShare = pensionable > 0 ? Math.Max(0, pensionable - bonus) / pensionable : 1m;
-        var insuranceShare = insurable > 0 ? Math.Max(0, insurable - bonus) / insurable : 1m;
+        var pensionableBonus = Supplemental(request, IncomeTaxCategories.SocialInsurance, bonus);
+        var insurableBonus = Supplemental(request, CanadaIncomeTax.Categories.InsurableEarnings, bonus);
+        var pensionShare = pensionable > 0 ? Math.Max(0, pensionable - pensionableBonus) / pensionable : 1m;
+        var insuranceShare = insurable > 0 ? Math.Max(0, insurable - insurableBonus) / insurable : 1m;
         var enhancement = (rate > 0 ? Cents(contribution * ((rate - baseRate) / rate)) : 0m) + second;
         var federal = request.Elections.FirstOrDefault(election => string.Equals(election.Jurisdiction, CanadaIncomeTax.Jurisdiction, StringComparison.OrdinalIgnoreCase));
 
@@ -217,7 +220,7 @@ internal sealed class CanadaPay
         }
 
         // A bonus has no exemption, so its contribution is all of it at the rate; the rest is periodic pay's.
-        var bonusContribution = Math.Min(contribution, Math.Min(bonus, pensionable) * rate);
+        var bonusContribution = Math.Min(contribution, Math.Min(pensionableBonus, pensionable) * rate);
         var periodicContribution = contribution - bonusContribution;
         var toDateParental = request.ToDate(CanadaIncomeTax.TaxCodes.Qpip).YearTax;
 
@@ -365,6 +368,16 @@ internal sealed class CanadaPay
     // it once this pay reaches it, as the later pays of the year have none.
     private static decimal YearCredit(decimal annualized, decimal toDate, decimal maximum, decimal? counted = null)
         => maximum < decimal.MaxValue && toDate >= maximum - 0.01m ? counted ?? maximum : Math.Min(annualized, counted ?? maximum);
+
+    /// <summary>
+    /// Gets the bonus or retroactive pay of a payment that counts for a category of contributions.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="category">The category.</param>
+    /// <param name="fallback">The amount when the request doesn't tell the category's income apart.</param>
+    /// <returns>The amount.</returns>
+    public static decimal Supplemental(IncomeTaxRequest request, string category, decimal fallback)
+        => request.SupplementalIncome.TryGetValue(category, out var amount) ? amount : request.Income.ContainsKey(category) ? 0m : fallback;
 
     private static decimal Total(IncomeTaxRequest request, string category, decimal fallback)
     {
@@ -721,7 +734,9 @@ public sealed class QuebecWithholdingMethod : IIncomeTaxWithholdingMethod
         var pensionable = request.Income.TryGetValue(IncomeTaxCategories.SocialInsurance, out var regularPensionable)
             ? regularPensionable + (request.SupplementalIncome.TryGetValue(IncomeTaxCategories.SocialInsurance, out var supplementalPensionable) ? supplementalPensionable : 0m)
             : salary + lumpSum;
-        var periodicEnhancement = pensionable > 0 ? enhancement * (Math.Max(0, pensionable - lumpSum) / pensionable) : enhancement;
+        // The lump sum counts before a pension plan's deduction from it, as pensionable salary does.
+        var pensionableLumpSum = CanadaPay.Supplemental(request, IncomeTaxCategories.SocialInsurance, lumpSum);
+        var periodicEnhancement = pensionable > 0 ? enhancement * (Math.Max(0, pensionable - pensionableLumpSum) / pensionable) : enhancement;
         var lumpSumEnhancement = enhancement - periodicEnhancement;
 
         // A lump sum paid alone is taxed on top of a year of the person's regular salary, not on top of nothing.

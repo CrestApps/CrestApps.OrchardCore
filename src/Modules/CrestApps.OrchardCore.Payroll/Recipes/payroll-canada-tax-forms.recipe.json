@@ -60,6 +60,12 @@
               "Yearly": true
             },
             {
+              "Name": "MaximumInsurableEarnings",
+              "Year": 2027,
+              "Amount": 70800,
+              "Yearly": true
+            },
+            {
               "Name": "MaximumPensionableEarnings",
               "Year": 2024,
               "Amount": 73200,
@@ -75,6 +81,12 @@
               "Name": "MaximumPensionableEarnings",
               "Year": 2026,
               "Amount": 85000,
+              "Yearly": true
+            },
+            {
+              "Name": "MaximumPensionableEarnings",
+              "Year": 2027,
+              "Amount": 87400,
               "Yearly": true
             }
           ],
