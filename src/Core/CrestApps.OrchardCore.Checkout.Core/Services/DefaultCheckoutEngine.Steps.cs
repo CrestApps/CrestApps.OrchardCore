@@ -1,9 +1,11 @@
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Core.Telemetry;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Transactions.Models;
+using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
@@ -131,7 +133,7 @@ public sealed partial class DefaultCheckoutEngine
     }
 
     // The answer for a checkout that is missing or already finished, or null when it can still be completed.
-    private static CheckoutCompletionResult GetFinishedResult(CheckoutSession session)
+    internal static CheckoutCompletionResult GetFinishedResult(CheckoutSession session)
     {
         if (session is null)
         {
@@ -150,6 +152,7 @@ public sealed partial class DefaultCheckoutEngine
                 Status = session.Status == CheckoutSessionStatus.Canceled
                     ? CheckoutCompletionStatus.Canceled
                     : CheckoutCompletionStatus.Failed,
+                ErrorMessage = session.TryGet<CheckoutFailure>(out var failure) ? failure.Reason : null,
             };
         }
 

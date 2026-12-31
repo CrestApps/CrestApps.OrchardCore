@@ -509,7 +509,7 @@ public sealed class CheckoutController : Controller
 
         try
         {
-            result = await _engine.TryCompleteAsync(sessionId);
+            result = await _engine.TryCompleteForAnswerAsync(HttpContext.RequestServices, sessionId);
         }
         catch (Exception exception)
         {

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
@@ -97,6 +98,7 @@ public sealed class CountriesStartup : StartupBase
         services.AddDataMigration<AddressMigrations>();
         services.AddDataMigration<CountryIndexMigrations>();
         services.AddDataMigration<CountrySeedMigrations>();
+        services.AddResumableStep<CountrySeedStep>();
 
         services.AddIndexProvider<CountryIndexProvider>();
 

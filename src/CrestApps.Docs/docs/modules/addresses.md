@@ -161,13 +161,27 @@ The key is set under **Settings** → **Address suggestions** (settings group `a
 
 ## Country lists
 
-`ICountryService.GetCountriesAsync()` lists the countries a site offers. With only the Addresses feature it returns the ISO list from the .NET runtime. With **Address Countries** enabled it returns the published `Country` content items instead, falling back to the ISO list while there are none, so a store can offer only the countries it serves or rename one.
+`ICountryService.GetCountriesAsync()` lists the countries a site offers. With only the Addresses feature it returns the ISO list from the .NET runtime. With **Address Countries** enabled it returns the published `Country` content items instead, falling back to the ISO list while there are none, so a store can offer only the countries it serves or rename one. Countries that are still [to be seeded](#how-the-countries-are-seeded) come from the ISO list as well.
 
 | Content type | Purpose |
 | --- | --- |
-| **Country** | A country with its ISO 3166-1 alpha-2 code in `CountryPart`'s `Code` field, read and written with the `GetCountryCode()` and `SetCountryCode()` content item extensions. The ISO list is seeded when the feature is enabled, and no two countries may share a code. `CountryCodeUtility` (in `CrestApps.OrchardCore.Addresses.Abstractions`) normalizes a code and checks it is two letters. |
+| **Country** | A country with its ISO 3166-1 alpha-2 code in `CountryPart`'s `Code` field, read and written with the `GetCountryCode()` and `SetCountryCode()` content item extensions. The ISO list is seeded once, when the feature is enabled (see [below](#how-the-countries-are-seeded)), and no two countries may share a code. `CountryCodeUtility` (in `CrestApps.OrchardCore.Addresses.Abstractions`) normalizes a code and checks it is two letters. |
 
 Countries are indexed by `CountryIndex` (content item id, code, display text, published and latest flags), so the list never loads whole content items. The address formats always come from the shipped data: managed countries decide which countries are offered and what they are called, not how their addresses are written.
+
+### How the countries are seeded
+
+Enabling **Address Countries** asks for the `Addresses.CountrySeed` step. It runs right after the migrations of the features enabled together are committed, as part of the tenant's activation, and creates and publishes one `Country` item for each country of the ISO list, saving each on its own.
+
+- A country whose code the site already has is left as it is, whether it is published, unpublished or only a draft, so a run that was interrupted adds no second one. So is a country the site had and removed: it isn't added again.
+- A country a content handler of the site refuses (`context.Cancel`) is left out, and a warning is logged.
+- When a content handler fails for a country, the error is logged and the run stops. The **Resumable upgrade steps** background task goes on with the rest a minute later and tries that country again last. Once every country left has failed, it waits twice as long before each next try, up to an hour.
+- On a very slow database the run stops after about ten seconds, so the tenant can start, and the background task seeds the rest.
+- One run at a time seeds a tenant. Like every lock of the platform, its lock is held in memory by the running tenant, unless a distributed lock shares it, such as Orchard Core's **Redis Lock** feature (`OrchardCore.Redis.Lock`). A tenant that runs on several instances needs one.
+- Someone who adds a country at the same moment as the background task seeds it can end up with two of them, as two editors can who save the same code at once. Address forms offer the code once; delete one of the two.
+- Until a country is seeded, `GetCountriesAsync()` still returns it from the ISO list, so an address form never offers a partial list.
+
+The countries aren't created in the feature's migration on purpose. The migrations of all features enabled together share one transaction, and creating content calls the content handlers of features whose tables don't exist yet; one failing query there rolls back the tables of all of them.
 
 ## Money safety
 

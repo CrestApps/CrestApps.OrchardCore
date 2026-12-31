@@ -1,0 +1,13 @@
+@model IShape
+
+@* The cart page again, headed as Carts' own, for a checkout that wasn't started. *@
+
+<div class="product-breadcrumb">
+    <breadcrumb name="Cart" title="@T["Cart"]">
+        <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+    </breadcrumb>
+</div>
+
+<h1 class="mt-2">@T["Cart"]</h1>
+
+@await DisplayAsync(Model)

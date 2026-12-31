@@ -36,13 +36,16 @@ public interface IAgentCheckoutStore : ICatalog<AgentCheckout>
     /// <param name="platformId">The platform's id.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <remarks>Unregistered UCP platforms (ids that start with <see cref="AgentPlatform.UnregisteredIdPrefix"/>) share one
-    /// allowance, so the count for any of them is the count for all of them.</remarks>
+    /// allowance, so the count for any of them is the count for all of them. Checkouts of the store's own assistant that
+    /// count for a shopper (<see cref="AgentCheckoutAllowance.GetShopperKey"/>) are left out.</remarks>
     Task<int> CountOpenAsync(string platformId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns how many open agent checkouts the unregistered UCP platforms whose profiles are on an origin have.
+    /// Returns how many open agent checkouts the unregistered UCP platforms whose profiles are on an origin have, or one
+    /// shopper of the store's own assistant.
     /// </summary>
-    /// <param name="platformOrigin">The key of the origin, from <see cref="AgentPlatformAddress.GetOriginKey"/>.</param>
+    /// <param name="platformOrigin">The key of the origin, from <see cref="AgentPlatformAddress.GetOriginKey"/>, or of the
+    /// shopper, from <see cref="AgentCheckoutAllowance.GetShopperKey"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     Task<int> CountOpenFromSameOriginAsync(string platformOrigin, CancellationToken cancellationToken = default);
 

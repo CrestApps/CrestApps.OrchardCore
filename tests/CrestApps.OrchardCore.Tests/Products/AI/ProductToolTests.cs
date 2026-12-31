@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.AI;
 using CrestApps.OrchardCore.Products.Core.Feeds;
 using CrestApps.OrchardCore.Products.Core.Indexes;
@@ -10,6 +12,7 @@ using CrestApps.OrchardCore.Products.Indexes;
 using CrestApps.OrchardCore.Products.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Utilities;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -158,6 +161,37 @@ public sealed class ProductToolTests : IAsyncLifetime
         Assert.Equal("cap", Assert.Single(drafts.GetProperty("items").EnumerateArray()).GetProperty("contentItemId").GetString());
         Assert.Equal(3, denied.GetProperty("total").GetInt32());
         Assert.StartsWith("Nothing was listed: 'Article' is not a product type", unknownType, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListProducts_HoldsTheProductsItsCallerMayOpen()
+    {
+        // Arrange: the mug is for other roles, and so is the draft of the cap.
+        var readers = new List<ClaimsPrincipal>();
+        var restriction = new Mock<IContentListRestriction>();
+        restriction
+            .Setup(mock => mock.GetReadablePredicateAsync(Moq.Capture.In(readers), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(index => index.ContentItemId != "mug");
+        restriction
+            .Setup(mock => mock.IsReadableAsync(It.IsAny<ContentItem>(), Moq.Capture.In(readers), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ContentItem item, ClaimsPrincipal _, CancellationToken _) => item.ContentItemId != "cap");
+        var services = Build(restriction: restriction.Object);
+        var strict = new Mock<IContentListRestriction>();
+        strict
+            .Setup(mock => mock.IsReadableAsync(It.IsAny<ContentItem>(), It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ContentItem item, ClaimsPrincipal _, CancellationToken _) => item.ContentItemId == "mug");
+
+        // Act
+        var checkedOneByOne = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, Build(restriction: strict.Object), []));
+        var all = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, services, []));
+        var notOnSale = AgentToolTestContext.ReadJson(await InvokeAsync(ListProductsTool.TheName, services, new() { ["onSale"] = false }));
+
+        // Assert
+        Assert.Equal("mug", Assert.Single(checkedOneByOne.GetProperty("items").EnumerateArray()).GetProperty("contentItemId").GetString());
+        Assert.Equal("shirt", Assert.Single(all.GetProperty("items").EnumerateArray()).GetProperty("contentItemId").GetString());
+        Assert.Equal(2, all.GetProperty("total").GetInt32());
+        Assert.Empty(notOnSale.GetProperty("items").EnumerateArray());
+        Assert.All(readers, reader => Assert.Same(services.GetRequiredService<IHttpContextAccessor>().HttpContext.User, reader));
     }
 
     [Fact]
@@ -389,9 +423,14 @@ public sealed class ProductToolTests : IAsyncLifetime
     private static JsonElement JsonElement(string json)
         => JsonSerializer.Deserialize<JsonElement>(json);
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, IContentListRestriction restriction = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+
+        if (restriction is not null)
+        {
+            services.AddSingleton(restriction);
+        }
         var types = new[] { TypeDefinition("Product", "USD", variants: false, _versionable), TypeDefinition("Shirt", "EUR", variants: true, _versionable) };
 
         var definitions = new Mock<IContentDefinitionManager>();

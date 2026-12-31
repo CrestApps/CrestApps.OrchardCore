@@ -106,6 +106,42 @@ public sealed class ClientSiteTests : IClassFixture<ParentSiteFixture>
 
     [Theory]
     [MemberData(nameof(Viewports))]
+    public async Task AFeatureOfASite_PressedTwice_IsChangedOnce(string viewportName)
+    {
+        // Arrange
+        await using var page = await _parent.OpenAsync(viewportName);
+        var site = await _parent.AddSiteAsync($"{NewName("Wingtip")} site", NewSlug());
+        var features = $"Admin/children/{site.EntryId}/features";
+        var row = page.Page.Locator("li, tr").Filter(new() { HasText = "OrchardCore.Markdown" }).Last;
+        var change = row.Locator("[data-th-busy]");
+
+        await page.GotoAsync(features);
+        await CheckAsync(page, "tenant-hierarchy-features");
+
+        // A change restarts the site, so an impatient second press is likely: at once, or once a slow restart takes longer than
+        // the five seconds for which the admin theme's no-multisubmit drops one.
+        foreach (var farApart in new[] { false, true })
+        {
+            var enabled = await row.GetByRole(AriaRole.Button, new() { Name = "Disable" }).CountAsync() > 0;
+
+            // The page is gone once the site answers, so it keeps what the button said meanwhile.
+            await change.EvaluateAsync("button => new MutationObserver(() => sessionStorage.setItem('journey-busy', button.textContent)).observe(button, { childList: true })");
+
+            // Act
+            var posts = await Presses.TwiceAsync(page, change, farApart);
+
+            // Assert
+            Assert.EndsWith(features, Assert.Single(posts), StringComparison.OrdinalIgnoreCase);
+            await Assertions.Expect(page.Page.GetByText(enabled ? "The features were disabled." : "The features were enabled.")).ToBeVisibleAsync();
+            await Assertions.Expect(change).ToHaveTextAsync(enabled ? "Enable" : "Disable");
+            Assert.Equal(enabled ? "Disabling…" : "Enabling…", await page.Page.EvaluateAsync<string>("() => sessionStorage.getItem('journey-busy')"));
+        }
+
+        Assert.Empty(page.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
     public async Task TheEditPage_LinksASiteToAClient(string viewportName)
     {
         // Arrange

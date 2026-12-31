@@ -61,6 +61,11 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
     private readonly List<PaymentIssue> _issues = [];
     private IStore _store;
 
+    // The tenant every scope of a test runs in, kept until the test ends: a ShellContext nobody holds is finalized, and its
+    // finalizer disposes the service provider that the other scopes still use.
+    private ShellContext _shell;
+    private readonly Dictionary<IServiceProvider, ShellContext> _shells = [];
+
     public async ValueTask InitializeAsync()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -200,7 +205,7 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         var reads = 0;
 
         // Each payment decides before the other is committed, so each sees the other balance owed.
-        Task PayAsync(string transactionId) => PayInScopeAsync(services, transactionId, writes, async () =>
+        Task PayAsync(string transactionId) => PayInScopeAsync(transactionId, writes, async () =>
         {
             if (Interlocked.Increment(ref reads) == 2)
             {
@@ -236,9 +241,9 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         using var writes = new SemaphoreSlim(1, 1);
 
         // Act
-        await PayInScopeAsync(services, "plan", writes, () => Task.CompletedTask);
+        await PayInScopeAsync("plan", writes, () => Task.CompletedTask);
         var afterThePlan = _delivered.Count;
-        await PayInScopeAsync(services, "purchase", writes, () => Task.CompletedTask);
+        await PayInScopeAsync("purchase", writes, () => Task.CompletedTask);
 
         // Assert
         Assert.Equal(0, afterThePlan);
@@ -471,7 +476,7 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
 
         // Act
         var whileBusy = false;
-        await CreateScope(busy).UsingServiceScopeAsync(async scope =>
+        await new ShellScope(_shells[busy]).UsingServiceScopeAsync(async scope =>
             whileBusy = await scope.ServiceProvider.GetRequiredService<OrderSettlementRecheck>().CheckAsync("order-1", "session-1", TestContext.Current.CancellationToken));
 
         _clock.UtcNow = _now.AddMinutes(15);
@@ -485,13 +490,13 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
     }
 
     // Two balances paid at the same moment, each seeing the other owed, by a site that stops before the work they deferred.
-    private static async Task PayBothWithoutTheLookAsync(ServiceProvider services)
+    private async Task PayBothWithoutTheLookAsync(ServiceProvider services)
     {
         using var writes = new SemaphoreSlim(1, 1);
         var bothRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reads = 0;
 
-        Task PayAsync(string transactionId) => PayInScopeAsync(services, transactionId, writes, async () =>
+        Task PayAsync(string transactionId) => PayInScopeAsync(_shells[services], transactionId, writes, async () =>
         {
             if (Interlocked.Increment(ref reads) == 2)
             {
@@ -504,11 +509,11 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         await Task.WhenAll(PayAsync("purchase"), PayAsync("plan"));
     }
 
-    private static async Task<int> SweepAsync(ServiceProvider services, CancellationTokenSource stopping = null)
+    private async Task<int> SweepAsync(ServiceProvider services, CancellationTokenSource stopping = null)
     {
         var released = 0;
 
-        await CreateScope(services).UsingServiceScopeAsync(async scope =>
+        await new ShellScope(_shells[services]).UsingServiceScopeAsync(async scope =>
             released = await scope.ServiceProvider.GetRequiredService<OrderSettlementSweeper>().SweepAsync(stopping?.Token ?? TestContext.Current.CancellationToken));
 
         return released;
@@ -841,25 +846,28 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
             .AddScoped<OrderSettlementSweeper>()
             .BuildServiceProvider();
 
-        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => CreateScope(services));
-
-        return services;
-    }
-
-    private static ShellScope CreateScope(ServiceProvider services)
-        => new(new ShellContext
+        var shell = new ShellContext
         {
             Settings = services.GetRequiredService<ShellSettings>(),
             ServiceProvider = services,
             IsActivated = true,
-        });
+        };
+
+        _shell = _shells[services] = shell;
+        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shell));
+
+        return services;
+    }
 
     // One request that pays a balance: it decides, commits, and then runs the work it deferred, as a tenant's scope does.
-    private static async Task PayInScopeAsync(ServiceProvider services, string transactionId, SemaphoreSlim writes, Func<Task> beforeCommit, bool runDeferred = true)
+    private Task PayInScopeAsync(string transactionId, SemaphoreSlim writes, Func<Task> beforeCommit, bool runDeferred = true)
+        => PayInScopeAsync(_shell, transactionId, writes, beforeCommit, runDeferred);
+
+    private static async Task PayInScopeAsync(ShellContext shell, string transactionId, SemaphoreSlim writes, Func<Task> beforeCommit, bool runDeferred)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await CreateScope(services).UsingServiceScopeAsync(async scope =>
+        await new ShellScope(shell).UsingServiceScopeAsync(async scope =>
         {
             var transactions = scope.ServiceProvider.GetRequiredService<ITransactionStore>();
             var transaction = await transactions.FindByIdAsync(transactionId, cancellationToken);

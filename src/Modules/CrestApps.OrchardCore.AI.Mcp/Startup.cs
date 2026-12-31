@@ -429,7 +429,7 @@ public sealed class McpContentResourceStartup : StartupBase
             entry.SupportedVariables =
             [
                 new McpResourceVariable("contentType") { Description = S["The content type to query."] },
-                new McpResourceVariable("page") { Description = S["The page to list, starting at 1."] },
+                new McpResourceVariable("page") { Description = S["The page to list, starting at 1. You can leave it out when the path ends with the content type: an app then adds ?page=2 to the address to read page 2."] },
             ];
         });
     }

@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Support;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
 using OrchardCore.Environment.Extensions.Features;
@@ -50,7 +51,7 @@ public sealed class RecipeContentResourceTypeHandler : McpResourceTypeHandlerBas
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Reading recipe content for recipe: {RecipeName}", recipeName);
+            _logger.LogDebug("Reading recipe content for recipe: {RecipeName}", recipeName.SanitizeLogValue());
         }
 
         var features = await _shellFeaturesManager.GetAvailableFeaturesAsync();

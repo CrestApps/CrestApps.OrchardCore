@@ -208,6 +208,17 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
         => UserCredentialsProof.HasCredentials(account);
 
     /// <summary>
+    /// The names of the providers of the account's external logins, as a notice of what was removed lists them.
+    /// </summary>
+    /// <param name="account">The account.</param>
+    public static string LoginProviderNames(User account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        return string.Join(", ", (account.LoginInfos ?? []).Select(login => login.ProviderDisplayName ?? login.LoginProvider).Distinct(StringComparer.Ordinal));
+    }
+
+    /// <summary>
     /// Whether the account's password and external logins never signed anyone in: its address is not confirmed, on a
     /// site that requires confirmed addresses, where Orchard Core refuses every sign-in to it.
     /// </summary>

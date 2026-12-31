@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.DncRegistry;
 using CrestApps.OrchardCore.PhoneNumbers.Core;
+using CrestApps.OrchardCore.Resources;
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
@@ -51,6 +52,7 @@ using OrchardCore.Modules.Manifest;
     Description = "Provides a local do-not-call registry where administrators can upload CSV files of phone numbers organized by country.",
     Dependencies =
     [
+        ResourcesConstants.Feature.Area,
         DncRegistryConstants.Features.Area,
     ]
 )]

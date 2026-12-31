@@ -88,6 +88,7 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<SubscriptionSummaryPartDisplayDriver>();
 
         services.AddScoped<IContentTypePartDefinitionDisplayDriver, SubscriptionPartSettingsDisplayDriver>();
+        services.AddResourceConfiguration<SubscriptionResourceManagementOptionsConfiguration>();
 
         services.AddScoped<IAuthorizationHandler, SubscriptionsPermissionsHandler>();
 
