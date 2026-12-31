@@ -60,6 +60,12 @@ internal sealed class CancelOrderTool : OrdersAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        // First, so that the order is read as it is stored now.
+        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
+        {
+            return earlierError;
+        }
+
         var (order, error) = await FindOrderAsync(services, arguments, cancellationToken);
 
         if (order is null)
@@ -70,11 +76,6 @@ internal sealed class CancelOrderTool : OrdersAIToolBase
         if (order.Status == OrderStatus.Canceled)
         {
             return $"Nothing was changed: order {order.OrderNumber} is canceled already.";
-        }
-
-        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlierError)
-        {
-            return earlierError;
         }
 
         var operations = services.GetRequiredService<IOrderOperationsService>();

@@ -70,7 +70,7 @@ A converted price is rounded **up**, so it's never below what the rate gives. Wi
 
 For a currency without cents, such as the Japanese yen, the .99 and .95 rules round up to a whole amount.
 
-What an add-on adds to a product, such as gift wrapping, is converted to the cent and not rounded by the rule, and so are shipping charges.
+What an add-on adds to a product, such as gift wrapping, is converted to the cent and not rounded by the rule, and so are shipping charges. A product whose price is in a currency that is neither your store's nor a market's can't be bought with such an add-on, since there is no exchange rate for it.
 
 ## Set your own price in a market
 
@@ -163,7 +163,7 @@ A shopper in France who picks *Europe* sees a $26.00 product at 23.99 euros, and
 | The market picker doesn't show. | You need a market that's **On**, with a currency and an exchange rate above zero. |
 | A shopper sees your store's own prices. | Their country isn't in a market, or they picked **Everywhere else**, or the market is **Off**. |
 | The storefront doesn't switch language. | The market's **Language** must be one of your site's languages under **Configuration** → **Settings** → **Localization**. |
-| The cart says an item *is priced in GBP, and your cart is in EUR.* | The product is priced in a currency that isn't your store's or a market's, so it can't be converted. Give it a price in your store's currency or in the market's. |
+| The cart says an item *is priced in GBP, and this order is in EUR.* | The product is priced in a currency that isn't your store's or a market's, so it can't be converted. Give it a price in your store's currency or in the market's. |
 | No shipping method is offered in a market. | Check that the zone has methods in the market's currency or in your store's currency, and that they're **On**. |
 
 ## Related pages

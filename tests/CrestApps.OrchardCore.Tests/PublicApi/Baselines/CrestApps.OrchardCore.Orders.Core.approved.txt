@@ -645,6 +645,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     }
     public interface IOrderDocumentSender
     {
+        System.Threading.Tasks.Task<string> GetCurrencyAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<string> GetInvoiceUrlAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, bool forStaff, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Orders.Core.Services.OrderDocumentSendResult> SendAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Threading.CancellationToken cancellationToken = default);
     }
@@ -763,6 +764,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     }
     public static class OrderDocumentLinks
     {
+        public static System.Threading.Tasks.Task<string> GetCurrencyAsync(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderDocumentSender> senders, CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Threading.CancellationToken cancellationToken = default) { }
         public static System.Threading.Tasks.Task<string> GetInvoiceUrlAsync(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderDocumentSender> senders, CrestApps.OrchardCore.Orders.Core.Models.Order order, bool forStaff, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public sealed class OrderDocumentSendResult
