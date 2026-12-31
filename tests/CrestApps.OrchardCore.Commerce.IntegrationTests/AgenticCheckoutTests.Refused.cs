@@ -86,6 +86,57 @@ public sealed partial class AgenticCheckoutTests
     }
 
     [Fact]
+    public async Task ANewCheckoutRefusedAsBusy_LetsGoOfItsStock_WhenTheAgentStoppedWaiting()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        var held = await CountHeldUnitsAsync(sku);
+        var orders = await ListAgentOrdersAsync();
+
+        // Act: the agent hangs up while the store waits for the lock of its allowance.
+        _fixture.Locks.Refuses = key =>
+        {
+            if (!key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            agent.Dispose();
+            Thread.Sleep(TimeSpan.FromSeconds(1));
+
+            return true;
+        };
+
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => agent.SendAsync("checkout_sessions", new
+            {
+                line_items = new[] { new { id = sku, quantity = 1 } },
+                currency = "usd",
+            }));
+
+            // Assert: the store finishes on its own.
+            for (var waits = 0; waits < 50; waits++)
+            {
+                if ((await ListAgentOrdersAsync()).Any(order => order.Status == OrderStatus.Canceled && !orders.Any(earlier => earlier.ItemId == order.ItemId)))
+                {
+                    break;
+                }
+
+                await Task.Delay(100, TestContext.Current.CancellationToken);
+            }
+        }
+        finally
+        {
+            _fixture.Locks.Refuses = null;
+        }
+
+        Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
+        Assert.Equal(held, await CountHeldUnitsAsync(sku));
+    }
+
+    [Fact]
     public async Task ANewCheckoutRefusedAsBusy_IsStillAnsweredAsBusy_WhenItsOrderCannotBeCanceled()
     {
         // Arrange

@@ -42,7 +42,7 @@ public sealed partial class AgentCheckoutService
             }
         }
 
-        await LetGoOfRefusedAsync(checkout, cancellationToken);
+        await LetGoOfRefusedAsync(checkout);
 
         return allowance.IsBusy
             ? AgentCheckoutResult.Fail(AgentCheckoutFailure.Busy, S["Another checkout is being opened for this platform. Try again in a moment."])
@@ -52,12 +52,13 @@ public sealed partial class AgentCheckoutService
     // A new checkout that is refused lets go of what was started for it. The engine doesn't cancel a checkout whose lock it
     // can't take, because somebody may be paying it, and what it did is rolled back when the same stock changes at that
     // moment. Nobody can be paying this one, or ever will: its id never left this request. So its order is canceled here
-    // when it is still open, which lets go of the stock. A store checkout that is left expires like any other.
-    private async Task LetGoOfRefusedAsync(AgentCheckout checkout, CancellationToken cancellationToken)
+    // when it is still open, which lets go of the stock. A store checkout that is left expires like any other. All of it is
+    // finished even when the agent stopped waiting: the stock was held for it before, and nothing else lets go of it soon.
+    private async Task LetGoOfRefusedAsync(AgentCheckout checkout)
     {
         var orderId = checkout.OrderId;
 
-        await ReleaseAsync(checkout, await GetSessionAsync(checkout, cancellationToken), cancellationToken);
+        await ReleaseAsync(checkout, await GetSessionAsync(checkout, CancellationToken.None), CancellationToken.None);
 
         if (string.IsNullOrEmpty(orderId))
         {
@@ -68,12 +69,12 @@ public sealed partial class AgentCheckoutService
         {
             // What this request changed is saved first, so that saving it later doesn't undo the cancellation. That is made in
             // a scope of its own, because this one saves nothing any more when the engine's work was rolled back.
-            await _session.SaveChangesAsync(cancellationToken);
+            await _session.SaveChangesAsync(CancellationToken.None);
             await CheckoutScopes.RunAsync(ShellScope.Services, async services =>
-                await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, cancellationToken) is { } order &&
-                await services.GetRequiredService<IOrderService>().CancelAsync(order, OrderCancelReason.CheckoutCanceled, cancellationToken));
+                await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, CancellationToken.None) is { } order &&
+                await services.GetRequiredService<IOrderService>().CancelAsync(order, OrderCancelReason.CheckoutCanceled, CancellationToken.None));
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             // The agent is told that it was refused all the same.
             _logger.LogError(exception, "Order '{OrderId}' of a refused agent checkout couldn't be canceled. What it holds is let go when the hold expires.", orderId);
