@@ -86,7 +86,7 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         // Arrange: the first page began a payment and left it; it is old enough to be canceled for the second page.
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.AwaitingPayment, CreatedUtc = _now });
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.AwaitingPayment, Currency = "USD", CreatedUtc = _now });
         SeedSession("page-1", CheckoutReferenceTypes.Order, "order-1");
         SeedSession("page-2", CheckoutReferenceTypes.Order, "order-1");
 
@@ -118,10 +118,39 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AnOrderMovedToAnotherCurrencyWhileAnAbandonedPaymentIsCanceled_IsNotPaidInTheOldOne()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.AwaitingPayment, Currency = "USD", Invoice = new OrderInvoice(), CreatedUtc = _now });
+        SeedSession("page-1", CheckoutReferenceTypes.Order, "order-1");
+        SeedSession("page-2", CheckoutReferenceTypes.Order, "order-1");
+
+        await BeginOrderAsync("page-1", whileCanceling: null);
+        await BeginAttemptAsync("page-1", CheckoutReferenceTypes.Order, "order-1");
+        _clock.UtcNow += TimeSpan.FromMinutes(31);
+
+        // Act: staff save the order in euros while the provider cancels.
+        var second = await BeginOrderAsync("page-2", async () =>
+        {
+            await using var other = _store.CreateSession();
+            var orders = new OrderStore(other);
+            var edited = await orders.FindByIdAsync("order-1", cancellationToken);
+            edited.Currency = "EUR";
+            await orders.UpdateAsync(edited, cancellationToken);
+            await other.SaveChangesAsync(cancellationToken);
+        });
+
+        // Assert
+        Assert.Equal("This order is in EUR, and this page was opened before. Open the order again to pay it.", second.ErrorMessage);
+    }
+
+    [Fact]
     public async Task AnAbandonedPaymentCanceled_WithNothingElseHappening_LetsTheSecondPagePay()
     {
         // Arrange
-        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.AwaitingPayment, CreatedUtc = _now });
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.AwaitingPayment, Currency = "USD", CreatedUtc = _now });
         SeedSession("page-1", CheckoutReferenceTypes.Order, "order-1");
         SeedSession("page-2", CheckoutReferenceTypes.Order, "order-1");
 
@@ -323,6 +352,8 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
             holds,
             _lock,
             session,
+            new OrderCurrencyFixture().Create(),
+            new OrderCurrencyFixture().CreateIssues(),
             new PassThroughStringLocalizer<OrderPaymentGate>()));
 
     private Task<CheckoutPaymentBeginningContext> BeginSettlementAsync(string sessionId, Func<Task> whileCanceling)

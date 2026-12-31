@@ -77,6 +77,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<OrderNotesUpgrade>();
         services.AddResumableStep<OrderNotesStep>();
+        services.AddResumableStep<OrderCurrencyStep>();
         services.AddTimelineAccessProvider<OrderTimelineAccess>();
         services.AddScoped<IStoreSetupStep, TestOrderSetupStep>();
 
@@ -88,6 +89,15 @@ public sealed class Startup : StartupBase
 
         // An order opened from its pay link on two devices is paid by one checkout only.
         services.AddScoped<ICheckoutPaymentGate, OrderPaymentGate>();
+
+        // An order stored without a currency gets the one on record, before the handlers after it read it. No payment begins
+        // for one that has none.
+        services.AddScoped<OrderLineCurrencies>();
+        services.AddScoped<OrderCurrencyIssues>();
+        services.AddScoped<OrderCurrencyService>();
+        services.AddScoped(serviceProvider => new Lazy<OrderCurrencyService>(serviceProvider.GetRequiredService<OrderCurrencyService>));
+        services.AddScoped(serviceProvider => new Lazy<IEnumerable<IOrderDocumentSender>>(serviceProvider.GetServices<IOrderDocumentSender>));
+        services.AddScoped<IOrderEventHandler, OrderCurrencyEventHandler>();
 
         // Wrong gift card codes, order lookups and accounts made from an order are limited per network (and per e-mail).
 
@@ -161,6 +171,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderConfirmationSender>();
         services.AddScoped<OrderOperationsService>();
         services.AddScoped<OrderPayments>();
+        services.AddScoped<OrderOpenCheckouts>();
         services.AddScoped<IOrderOperationsService>(sp => sp.GetRequiredService<OrderOperationsService>());
         services.AddScoped<IOrderRefunder, OrderRefunder>();
         services.AddScoped<IOrderRequestService, OrderRequestService>();
@@ -281,6 +292,7 @@ public sealed class ReturnsStartup : StartupBase
     {
         services.AddDataMigration<OrderReturnMigrations>()
             .AddIndexProvider<OrderReturnIndexProvider>();
+        services.AddResumableStep<OrderReturnCurrencyStep>();
         services.AddScoped<IOrderReturnStore, OrderReturnStore>();
         services.AddScoped<OrderReturnService>();
         services.AddScoped<OrderReturnEmailSender>();

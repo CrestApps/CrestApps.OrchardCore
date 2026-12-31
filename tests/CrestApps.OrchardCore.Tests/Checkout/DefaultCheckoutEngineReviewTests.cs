@@ -259,7 +259,7 @@ public sealed class DefaultCheckoutEngineReviewTests
             .Setup(l => l.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
             .ReturnsAsync((new NoopLocker(), true));
 
-        var dbSession = new Mock<ISession>();
+        var dbSession = new Mock<ISession> { DefaultValue = DefaultValue.Mock };
 
         var engine = new DefaultCheckoutEngine(
             sessionStore,

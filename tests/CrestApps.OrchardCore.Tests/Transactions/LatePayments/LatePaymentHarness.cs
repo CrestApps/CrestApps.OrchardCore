@@ -95,7 +95,7 @@ internal sealed class LatePaymentHarness
         // Set here, in the test's own flow: set where the services are first used, it would be gone when that call returns.
         var accessor = new HttpContextAccessor { HttpContext = staffName is null ? null : SignedIn(staffName) };
         var services = new ServiceCollection();
-        var session = new Mock<ISession>().Object;
+        var session = new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object;
         var distributedLock = Lock;
         var resolver = new CheckoutPaymentProviderResolver([Provider]);
 

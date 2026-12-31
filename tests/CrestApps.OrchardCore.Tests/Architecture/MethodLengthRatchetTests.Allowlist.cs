@@ -12,7 +12,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Core/CrestApps.OrchardCore.AI.Core/Services/DataSourceIndexingService.cs: IndexSpecificDocumentsCoreAsync"] = 170, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.AI.Core/Services/DataSourceIndexingService.cs: SyncDataSourceDocumentsAsync"] = 196, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Ach.Core/Services/AchFileWriter.cs: WriteBatch"] = 161, // from main's #1645-#1651 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs: PayAsync"] = 166,
+        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs: PayAsync"] = 165,
         ["src/Core/CrestApps.OrchardCore.Agreements.Core/Services/AgreementBalanceService.cs: CalculateAsync"] = 158, // from main's #1648-#1655 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Agreements.Core/Services/EntitlementCalculator.cs: Calculate"] = 290, // from main's #1648 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Banking.Core/AchOrigination/Services/AchFileService.cs: CreateAsync"] = 173, // from main's #1651-#1664 when PR #1319 merged main; lower as it is paid down
@@ -222,7 +222,6 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Invoicing/AI/PreviewCreditNoteTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/Endpoints/MailchimpWebhookEndpoint.cs: HandleCoreAsync"] = 189,
         ["src/Modules/CrestApps.OrchardCore.Orders/AI/GetOrderTool.cs: InvokeAsync"] = 176,
-        ["src/Modules/CrestApps.OrchardCore.Orders/AI/SaveDraftOrderTool.cs: InvokeAsync"] = 152,
         ["src/Modules/CrestApps.OrchardCore.Reports/AI/SaveReportDesignTool.cs: InvokeAsync"] = 167,
         ["src/Modules/CrestApps.OrchardCore.Staff/AI/SaveStaffMemberTool.cs: InvokeAsync"] = 241,
         ["src/Modules/CrestApps.OrchardCore.Transactions/AI/RecordTransactionPaymentTool.cs: InvokeAsync"] = 152,

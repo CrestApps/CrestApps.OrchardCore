@@ -1089,7 +1089,7 @@ public sealed class DefaultCheckoutEngineTests
             refundService ?? new RecordingRefundService(),
             handler is null ? [] : [handler],
             distributedLock.Object,
-            new Mock<ISession>().Object,
+            new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object,
             clock ?? new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
             paymentRecorders: new CheckoutPaymentRecorders(paymentIssues));

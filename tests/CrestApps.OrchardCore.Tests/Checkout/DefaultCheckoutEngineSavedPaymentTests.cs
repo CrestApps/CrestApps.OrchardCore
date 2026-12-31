@@ -352,7 +352,7 @@ public sealed class DefaultCheckoutEngineSavedPaymentTests
             Mock.Of<ICheckoutRefundService>(),
             [],
             distributedLock.Object,
-            new Mock<ISession>().Object,
+            new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object,
             new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
             paymentRecorders: new CheckoutPaymentRecorders(declines: declineRecorder));

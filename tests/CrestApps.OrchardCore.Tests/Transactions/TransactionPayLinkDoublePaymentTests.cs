@@ -356,7 +356,7 @@ public sealed class TransactionPayLinkDoublePaymentTests
                 Mock.Of<ICheckoutRefundService>(),
                 [settlementHandler],
                 distributedLock,
-                Mock.Of<ISession>(),
+                new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object,
                 Clock,
                 NullLogger<DefaultCheckoutEngine>.Instance,
                 paymentGates: [CreateGate()]);

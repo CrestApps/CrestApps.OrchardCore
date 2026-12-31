@@ -142,7 +142,7 @@ public sealed class DraftOrdersAdminController : Controller
 
     [HttpPost]
     [Admin("orders/{orderId}/send-invoice", "OrdersSendInvoice")]
-    public async Task<IActionResult> SendInvoice(string orderId)
+    public async Task<IActionResult> SendInvoice(string orderId, [FromServices] OrderCurrencyService currencies)
     {
         if (!await _authorizationService.AuthorizeAsync(User, OrderPermissions.ManageOrders))
         {
@@ -154,6 +154,24 @@ public sealed class DraftOrdersAdminController : Controller
         if (order?.Invoice is null)
         {
             return NotFound();
+        }
+
+        // An order the update hasn't reached yet gets its currency first. It's committed, since a module that sends the order may
+        // work in a unit of work of its own.
+        if (OrderCurrencyService.IsOnHold(order) && await currencies.EnsureAsync(order, HttpContext.RequestAborted))
+        {
+            try
+            {
+                await _session.SaveChangesAsync(HttpContext.RequestAborted);
+            }
+            catch (ConcurrencyException)
+            {
+                await _notifier.ErrorAsync(H["The order changed at the same moment. Nothing was sent; try again."]);
+
+                return RedirectToAction("Detail", "OrdersAdmin", new { orderId });
+            }
+
+            order = await _orderStore.FindByIdAsync(orderId, HttpContext.RequestAborted) ?? order;
         }
 
         var sent = await _drafts.SendAsync(order, User.Identity?.Name, HttpContext.RequestAborted);
@@ -190,12 +208,31 @@ public sealed class DraftOrdersAdminController : Controller
             var pricing = await _drafts.PriceAsync(input, order?.CartId, order?.Currency, order, HttpContext.RequestAborted);
 
             model.Lines = ToLines(input);
+            model.Problems = _drafts.GetCurrencyProblem(input, order, pricing) is { } problem ? [problem] : [];
             await PopulateAsync(model, order, pricing);
 
             return View("Edit", model);
         }
 
-        var (saved, problems) = await _drafts.SaveAsync(order, input, User.Identity?.Name, HttpContext.RequestAborted);
+        Order saved;
+        IReadOnlyList<string> problems;
+
+        try
+        {
+            // It first closes the pages the buyer has open, which commits, so saving can collide too.
+            (saved, problems) = await _drafts.SaveAsync(order, input, User.Identity?.Name, HttpContext.RequestAborted);
+
+            if (problems.Count == 0)
+            {
+                await _session.SaveChangesAsync(HttpContext.RequestAborted);
+            }
+        }
+        catch (ConcurrencyException)
+        {
+            await _notifier.ErrorAsync(H["The order or its stock changed at the same moment. Nothing was saved; try again."]);
+
+            return order is null ? RedirectToAction(nameof(Create)) : RedirectToAction(nameof(Edit), new { orderId = order.ItemId });
+        }
 
         if (problems.Count > 0)
         {
@@ -206,17 +243,6 @@ public sealed class DraftOrdersAdminController : Controller
             await PopulateAsync(model, order, await _drafts.PriceAsync(input, order?.CartId, order?.Currency, order, HttpContext.RequestAborted));
 
             return View("Edit", model);
-        }
-
-        try
-        {
-            await _session.SaveChangesAsync(HttpContext.RequestAborted);
-        }
-        catch (ConcurrencyException)
-        {
-            await _notifier.ErrorAsync(H["The stock changed at the same moment. Nothing was saved; try again."]);
-
-            return order is null ? RedirectToAction(nameof(Create)) : RedirectToAction(nameof(Edit), new { orderId = order.ItemId });
         }
 
         await _notifier.SuccessAsync(order is null
@@ -254,6 +280,7 @@ public sealed class DraftOrdersAdminController : Controller
             Note = model.Note,
             DueUtc = model.DueDate is { } due ? DraftOrderInputRules.ToDueUtc(due) : null,
             AddsToOrderId = model.AddsToOrderId,
+            ShownCurrency = model.ShownCurrency,
             Lines = lines,
         };
     }
@@ -311,7 +338,7 @@ public sealed class DraftOrdersAdminController : Controller
             {
                 line.Title = priced.Title ?? line.Title;
                 line.CatalogUnitPrice = priced.UnitPrice;
-                line.LineTotal = ParsePrice(line.UnitPrice) is { } price ? price * line.Quantity : priced.LineTotal;
+                line.LineTotal = DraftOrderService.GetLineTotal(pricing, priced, ParsePrice(line.UnitPrice));
                 line.Problem = priced.Problem?.Value;
             }
         }

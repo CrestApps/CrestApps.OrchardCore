@@ -216,7 +216,7 @@ public sealed class TestPaymentsEndToEndTests
                 RefundService,
                 [settlementHandler],
                 distributedLock.Object,
-                new Mock<ISession>().Object,
+                new Mock<ISession> { DefaultValue = DefaultValue.Mock }.Object,
                 Clock,
                 NullLogger<DefaultCheckoutEngine>.Instance);
 

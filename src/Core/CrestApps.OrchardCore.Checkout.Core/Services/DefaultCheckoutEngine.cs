@@ -221,7 +221,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await GetLockedAsync(sessionId, cancellationToken);
 
             if (session is null)
             {
@@ -261,8 +261,8 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             if (gate.IsRefused)
             {
                 var refused = PaymentBeginOutcome.Failure(gate.ErrorMessage);
-
                 refused.InvoiceChanged = gate.InvoiceChanged;
+                refused.RequiresNewCheckout = gate.RequiresNewCheckout;
 
                 return Refused(telemetry, provider, "gate_refused", refused);
             }
@@ -384,7 +384,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await GetLockedAsync(sessionId, cancellationToken);
 
             if (GetFinishedResult(session) is { } finished)
             {
@@ -581,7 +581,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await GetLockedAsync(sessionId, cancellationToken);
 
             if (session is null)
             {
@@ -661,7 +661,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         await using (locker)
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+            var session = await GetLockedAsync(sessionId, cancellationToken);
 
             if (session is null)
             {
