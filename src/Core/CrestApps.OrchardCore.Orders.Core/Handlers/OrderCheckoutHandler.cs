@@ -475,10 +475,10 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
             // counter card's approval code. It counts once the money is back, or waits for staff to give it back by hand.
             var ownRefunds = refunds.Where(refund => string.Equals(refund.OriginalAttemptId, attempt.ItemId, StringComparison.Ordinal)).ToList();
 
-            // A checkout that failed asked for its payments back then, and listed one it couldn't ask for. One without a
-            // transaction, or whose refund was turned down, is named nowhere yet.
+            // A checkout that failed asked for its payments back then, and listed one whose refund it couldn't ask for or was
+            // turned down at once. One without a transaction, or whose refund was turned down later, is named nowhere yet.
             if (session.Status == CheckoutSessionStatus.Failed && !string.IsNullOrEmpty(attempt.TransactionId) &&
-                !ownRefunds.Exists(refund => refund.Status is RefundStatus.Failed or RefundStatus.Canceled))
+                !ownRefunds.Exists(refund => refund.Status is RefundStatus.Failed or RefundStatus.Canceled && !(refund.CompletedUtc <= session.ModifiedUtc)))
             {
                 continue;
             }
