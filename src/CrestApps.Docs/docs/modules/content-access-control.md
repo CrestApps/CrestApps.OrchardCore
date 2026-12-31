@@ -100,11 +100,20 @@ visitor's: only restricted items are left out, others come back as Orchard Core 
   are saved. `ContentAccessDefinitionManager` wraps the content definition manager, so whenever a content type is
   stored with a different restriction (**Restrict content?** turned on or off, or a restricting role picker added or
   removed) the type's published items are indexed again once the definition is saved, however the type was changed:
-  the type editor, a recipe or deployment's content definition step, or code in a migration. While that runs, a
+  the type editor, a recipe or deployment's content definition step, or code in a migration. The
+  request that changes the type indexes its items right after it is saved, and keeps how far it got in a resumable
+  step (`RestrictedTypesReindexStep`), which is asked for in the transaction that saves the type. If the site stops,
+  or an item fails, the background task goes on from there about two minutes later. Only one of them indexes the items
+  of a type at a time (a distributed lock per type), and a type that changes again meanwhile starts again from its first
+  item. While that runs, a
   published item of a type just restricted is left out of lists for everyone but administrators (it fails closed).
   Just before a batch is written, the items deleted, unpublished or replaced since they were read are left alone, and
   the others are saved with a concurrency check: a batch an editor saved meanwhile is read again, and on the last try
-  each item is saved on its own, skipping one that still conflicts (it is indexed when next saved). A delete or a
+  each item is saved on its own, skipping one that still conflicts (it is indexed when next saved). An item that can't
+  be read or saved, such as one with a value another module's index can't hold, doesn't hold back the others of its batch.
+  The next runs try the batch again, in case the database was busy or an index table was missing. After five runs the
+  items that still fail are skipped and logged with their ids, and the work goes on with the next batch. A batch
+  whose items all fail is never skipped: it is tried until it works. A delete or a
   discarded draft in the instant between that check and the write can still be overwritten, as Orchard Core saves
   those without a concurrency check. Each item indexed again is queued for the search indexes, so the AI knowledge
   bases built from them copy it again with its new visibility.
@@ -219,7 +228,8 @@ depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` f
 An AI knowledge base built from a content index answers anyone allowed to query its profile, without this module's
 checks. So the module registers `ContentAccessIndexedDocumentVisibility` as an `IIndexedDocumentVisibility`: the AI data
 source sync leaves out every item restricted to roles that leave out `Anonymous`, and removes one restricted after it was
-indexed. Items with no role picked, and items of types without a restricting role picker, stay in. See
+indexed. A published item of a restricted type whose roles aren't indexed yet is left out too, until they are, as in lists.
+Items with no role picked, and items of types without a restricting role picker, stay in. See
 [Restricted content stays out](../ai/data-sources/index.md#restricted-content-stays-out).
 
 ## Restrict a content type in code

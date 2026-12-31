@@ -1,9 +1,11 @@
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContentAccessControl;
 
@@ -19,9 +21,31 @@ public sealed class ContentDefinitionStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
-        // Deferred, so it runs once the scope that changed the type has saved the definition.
-        ServiceDecorators.Decorate<IContentDefinitionManager>(services, (_, inner) => new ContentAccessDefinitionManager(
+        ServiceDecorators.Decorate<IContentDefinitionManager>(services, (serviceProvider, inner) => new ContentAccessDefinitionManager(
             inner,
-            contentType => ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<RestrictedItemsIndexer>().IndexItemsAsync([contentType]))));
+            contentType => RequestReindexAsync(serviceProvider, contentType)));
+    }
+
+    // The step that keeps the work is asked for with the definition, in one transaction, and the items are indexed right after
+    // it. The document of the steps is read and written only just before the commit. The background task saves it every minute
+    // while a step is pending, and doing so between the two would fail the save of the type, which can be a long recipe step.
+    private static Task RequestReindexAsync(IServiceProvider services, string contentType)
+    {
+        var steps = services.GetRequiredService<ResumableSteps>();
+        var key = RestrictedTypesReindexStep.CreateKey(contentType);
+
+        if (ShellScope.Current is null)
+        {
+            return RestrictedTypesReindexStep.RequestAsync(steps, key, new RestrictedTypeChange());
+        }
+
+        var clock = services.GetRequiredService<IClock>();
+
+        // The scope commits its session in a callback of the same kind, added when the session is made: after this one, then.
+        services.GetRequiredService<ISession>();
+        ShellScope.RegisterBeforeDispose(_ => RestrictedTypesReindexStep.RequestAsync(steps, key, new RestrictedTypeChange(default, clock.UtcNow)));
+        ShellScope.AddDeferredTask(_ => RestrictedTypesReindexStep.IndexNowAsync(contentType, key));
+
+        return Task.CompletedTask;
     }
 }
