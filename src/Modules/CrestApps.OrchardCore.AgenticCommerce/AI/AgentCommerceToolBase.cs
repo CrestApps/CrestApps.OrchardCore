@@ -54,6 +54,40 @@ public abstract class AgentCommerceToolBase : AIFunction
     }
 
     /// <summary>
+    /// Runs work for a shopper the way their own request would. Prices, price lists and what a product page shows are read
+    /// from the request's user, so when that is somebody else (a key or an application an assistant signs in with, or the
+    /// staff member whose request runs a phone customer's turn), the request is a visitor's while the work runs. A request
+    /// of the shopper's own page (<see cref="IsShoppersPage"/>), or of the person the work is for, stays as it is.
+    /// </summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="services">The services of the tool call.</param>
+    /// <param name="shopperId">The shopper's user id, from <see cref="GetCallerUserId"/>.</param>
+    /// <param name="work">The work.</param>
+    protected static async Task<T> RunForShopperAsync<T>(IServiceProvider services, string shopperId, Func<Task<T>> work)
+    {
+        var httpContext = services.GetService<IHttpContextAccessor>()?.HttpContext;
+        var requestUser = httpContext?.User;
+
+        if (requestUser?.Identity?.IsAuthenticated != true ||
+            IsShoppersPage ||
+            (shopperId is not null && string.Equals(requestUser.FindFirstValue(ClaimTypes.NameIdentifier), shopperId, StringComparison.Ordinal)))
+        {
+            return await work();
+        }
+
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        try
+        {
+            return await work();
+        }
+        finally
+        {
+            httpContext.User = requestUser;
+        }
+    }
+
+    /// <summary>
     /// Returns the request whose cart the cart tools use, or <see langword="null"/> when there is no request or the tool's
     /// caller isn't the request's user (such as a phone customer whose turn a staff member's request started), so a cart
     /// is never someone else's. A WebMCP call is made by the page the shopper has open, so its request is always theirs,

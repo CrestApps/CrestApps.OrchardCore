@@ -13,12 +13,14 @@ using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Indexes;
 using CrestApps.OrchardCore.Orders.Core.Models;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Testing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
+using OrchardCore.ContentManagement;
 using YesSql;
 using ISession = YesSql.ISession;
 
@@ -55,7 +57,7 @@ public sealed class AssistantCheckoutTests
     [InlineData(true, true, true)]
     public async Task TheLink_FromARequestThatIsNotTheShoppersBrowser_GivesTheCheckoutToTheShopperOnce(bool responseStarted, bool inAScopeOfItsOwn, bool withAKey)
     {
-        var (link, _) = await AskTheAssistantAsync(new Request { ResponseStarted = responseStarted, InAScopeOfItsOwn = inAScopeOfItsOwn, WithAKey = withAKey });
+        var (link, _, _) = await AskTheAssistantAsync(new Request { ResponseStarted = responseStarted, InAScopeOfItsOwn = inAScopeOfItsOwn, WithAKey = withAKey });
         using var shopper = await CreateBrowserAsync();
         using var other = await CreateBrowserAsync();
 
@@ -87,7 +89,7 @@ public sealed class AssistantCheckoutTests
     [Fact]
     public async Task TheLink_FromTheShoppersOwnPage_OpensOnlyInThatBrowser()
     {
-        var (link, cookies) = await AskTheAssistantAsync(new Request { FromTheShoppersPage = true });
+        var (link, cookies, _) = await AskTheAssistantAsync(new Request { FromTheShoppersPage = true });
         using var other = await CreateBrowserAsync();
 
         Assert.Contains(RefusedPage, await ReadAsync(other, link), StringComparison.Ordinal);
@@ -112,7 +114,7 @@ public sealed class AssistantCheckoutTests
     [InlineData(true, true)]
     public async Task TheCheckout_IsStoredOnce(bool inAScopeOfItsOwn, bool scopeIsSavedToo)
     {
-        var (link, _) = await AskTheAssistantAsync(new Request { InAScopeOfItsOwn = inAScopeOfItsOwn, ScopeIsSavedToo = scopeIsSavedToo });
+        var (link, _, _) = await AskTheAssistantAsync(new Request { InAScopeOfItsOwn = inAScopeOfItsOwn, ScopeIsSavedToo = scopeIsSavedToo });
 
         await _fixture.InTenantAsync(async services =>
         {
@@ -126,8 +128,35 @@ public sealed class AssistantCheckoutTests
         });
     }
 
-    // Runs the assistant's checkout tool for a visitor, and returns its link and the cookies its response set.
-    private async Task<(string Link, string Cookies)> AskTheAssistantAsync(Request asked)
+    /// <summary>
+    /// Prices are read from the request's user. An MCP client's key that acts as a role isn't the shopper, so the shopper
+    /// pays a visitor's price, not the role's.
+    /// </summary>
+    [Fact]
+    public async Task TheOrder_IsPricedForTheShopper_NotForTheRoleOfTheAssistantsKey()
+    {
+        using var client = _fixture.CreateClient();
+        var productId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var contents = services.GetRequiredService<IContentManager>();
+            var product = await contents.GetAsync(productId, VersionOptions.DraftRequired);
+
+            product.Alter<ProductPart>(part => part.RoleDiscounts = [new ProductRoleDiscount { Role = "Staff", PercentOff = 50m }]);
+
+            await contents.PublishAsync(product);
+        });
+
+        var (_, _, visitors) = await AskTheAssistantAsync(new Request());
+        var (_, _, keys) = await AskTheAssistantAsync(new Request { WithAKey = true });
+
+        Assert.True(visitors > 0m);
+        Assert.Equal(visitors, keys);
+    }
+
+    // Runs the assistant's checkout tool for a visitor, and returns its link, the cookies its response set and the total.
+    private async Task<(string Link, string Cookies, decimal Total)> AskTheAssistantAsync(Request asked)
     {
         using var client = _fixture.CreateClient();
         var productId = await GuestCheckoutApiTests.FindPurchasableAsync(client);
@@ -165,10 +194,13 @@ public sealed class AssistantCheckoutTests
                 await scope.Value.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
-            var link = JsonNode.Parse((string)answer)["checkout_url"].GetValue<string>();
+            var checkout = JsonNode.Parse((string)answer);
             var cookies = SetCookieHeaderValue.ParseList(httpContext.Response.Headers.SetCookie.ToArray());
 
-            return (new Uri(link).PathAndQuery, string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}")));
+            return (
+                new Uri(checkout["checkout_url"].GetValue<string>()).PathAndQuery,
+                string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}")),
+                checkout["total"].GetValue<decimal>());
         });
     }
 

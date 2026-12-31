@@ -252,9 +252,11 @@ public sealed class StoreAIToolsTests
         // Act
         await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
 
-        // Assert
+        // Assert: nor is it priced for them, and their request is theirs again afterwards.
         Assert.NotNull(harness.CheckoutContext);
         Assert.Null(harness.CheckoutContext.UserId);
+        Assert.False(harness.UserAtCheckout.Identity.IsAuthenticated);
+        Assert.Same(_staff, harness.HttpContext.User);
     }
 
     /// <summary>
@@ -270,9 +272,28 @@ public sealed class StoreAIToolsTests
         // Act
         await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
 
-        // Assert
+        // Assert: and prices are read as for a visitor, not for the key's role.
         Assert.NotNull(harness.CheckoutContext);
         Assert.Null(harness.CheckoutContext.UserId);
+        Assert.False(harness.UserAtCheckout.Identity.IsAuthenticated);
+        Assert.Same(harness.RequestUser, harness.HttpContext.User);
+    }
+
+    /// <summary>
+    /// A signed-in shopper's own page runs a WebMCP call: the tool acts for a visitor, and the prices stay the shopper's.
+    /// </summary>
+    [Fact]
+    public async Task StartStoreCheckout_OverWebMcpForASignedInShopper_KeepsTheirRequest()
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = _staff };
+        var service = harness.CreateStorefrontService();
+
+        // Act
+        await service.InvokeAsync(StartStoreCheckoutTool.ToolName, new Dictionary<string, object> { ["items"] = new[] { new { id = "item-1" } } }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Same(_staff, harness.UserAtCheckout);
     }
 
     [Fact]
@@ -286,6 +307,7 @@ public sealed class StoreAIToolsTests
 
         // Assert
         Assert.Equal("staff-1", harness.CheckoutContext.UserId);
+        Assert.Same(_staff, harness.UserAtCheckout);
     }
 
     /// <summary>
@@ -373,6 +395,10 @@ public sealed class StoreAIToolsTests
 
         public AgentCheckoutContext CheckoutContext { get; private set; }
 
+        public HttpContext HttpContext { get; private set; }
+
+        public ClaimsPrincipal UserAtCheckout { get; private set; }
+
         public bool HasRequest { get; init; } = true;
 
         public bool HasCart { get; init; } = true;
@@ -440,6 +466,8 @@ public sealed class StoreAIToolsTests
                 User = RequestUser,
             };
 
+            HttpContext = httpContext;
+
             if (ResponseStarted)
             {
                 httpContext.Features.Set<IHttpResponseFeature>(new StartedResponseFeature());
@@ -476,7 +504,11 @@ public sealed class StoreAIToolsTests
 
             checkouts
                 .Setup(service => service.CreateAsync(It.IsAny<AgentCheckoutContext>(), It.IsAny<AgentCheckoutInput>(), It.IsAny<CancellationToken>()))
-                .Callback((AgentCheckoutContext context, AgentCheckoutInput _, CancellationToken _) => CheckoutContext = context)
+                .Callback((AgentCheckoutContext context, AgentCheckoutInput _, CancellationToken _) =>
+                {
+                    CheckoutContext = context;
+                    UserAtCheckout = httpContext.User;
+                })
                 .ReturnsAsync(AgentCheckoutResult.Fail(AgentCheckoutFailure.NotFound, "stopped"));
 
             return new ServiceCollection()

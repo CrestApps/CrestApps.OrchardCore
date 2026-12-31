@@ -79,18 +79,21 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
 
         var services = arguments.Services;
         var email = Read(arguments, "email");
-        var result = await services.GetRequiredService<IAgentCheckoutService>().CreateAsync(new AgentCheckoutContext
+        var shopperId = GetCallerUserId(services);
+        var context = new AgentCheckoutContext
         {
             PlatformId = AssistantPlatformId,
             Protocol = AgenticCommerceConstants.Protocols.Assistant,
-            UserId = GetCallerUserId(services),
+            UserId = shopperId,
             IsBuyersBrowser = IsShoppersPage,
             OwnsUnitOfWork = RunsInAScopeOfItsOwn(services),
-        }, new AgentCheckoutInput
+        };
+        var input = new AgentCheckoutInput
         {
             Lines = lines,
             Buyer = email is null ? null : new AgentBuyer { Email = email },
-        }, cancellationToken);
+        };
+        var result = await RunForShopperAsync(services, shopperId, () => services.GetRequiredService<IAgentCheckoutService>().CreateAsync(context, input, cancellationToken));
 
         if (!result.Succeeded)
         {
