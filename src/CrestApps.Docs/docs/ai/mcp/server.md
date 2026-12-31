@@ -255,6 +255,21 @@ A session lives in the memory of the node that created it. When the site runs on
 }
 ```
 
+### When changes are stored
+
+Each tool, prompt and resource request runs in a shell scope of its own, in every session mode:
+
+- What a tool saves through the services it is given is stored before the client gets the answer. A tool whose changes can't be stored when it is done, for example because someone else changed the same record, answers with an error.
+- When a tool throws or answers with an error (`isError`), or its changes can't be stored when it is done, they are undone, and work it deferred (see below) doesn't run. What a tool commits itself, does in a scope of its own or does outside the database, such as an email it sent, stays.
+- When a tool that failed had committed a part of its work with the session it is given, what it changed in the database after its last commit is undone; a document that is kept in a file, or only in the cache, stays. Work it deferred before that commit, or right after it, runs. Work it deferred once it had started to change something again doesn't. That also undoes a record about the committed part that is saved after the commit, such as a webhook delivery, and it is not sent: save such a record together with the change it is about. An Audit Trail event that a module records right after a commit is stored with it. The log has one warning for such a call, with the name of the tool. A deferred task that collects the changes of the whole request runs for all of them, so it should read the stored records again.
+- A tool that saves its changes itself, finds that they can't be stored and answers with a text has not failed: work it deferred runs, as after every other Orchard Core request. Defer such work after the save, or call `AIToolInvocation.ReportFailure()` so the answer is an error.
+- Work that has to run although the call failed, such as a notice about the failure or about something stored in a session of its own, or removing a file whose record was not saved, is deferred with `DeferredWork.AddEvenWhenUndone`.
+- Work a tool defers until its scope ends (`ShellScope.AddDeferredTask`), such as sending a webhook or updating a search index, runs after the client got the answer. When it fails, the log says so, and the answer stays as it was.
+- The answer is sent before the deferred work starts, but the response, a stream of events, ends when that work is done: a client that reads the response to its end before it looks at the answer waits for it too. Give long work to a background task instead. A job that a tool queues with `HttpBackgroundJob` starts when the HTTP request is over, and Orchard Core drops it when the request goes on for more than 60 seconds: queue it at the end of the tool, or in a deferred task.
+- The request runs as the caller who sent it, with the permissions they have at that moment, also when an earlier request of the same session came with others.
+- When a client with a session closes the connection, its request goes on as the same caller, and its changes are stored. The client stops a request with `notifications/cancelled`. Without a session, closing the connection cancels the request. The changes of a canceled request are undone when the tool stops for it. Once the tool is done, its changes are stored, also when the client cancels or leaves during the commit.
+- With the **Audit Trail** feature on, tool calls are recorded in the **AI tools** category, also the ones that were refused or failed. A call that was done, but whose request failed after it, for example because its changes could not be stored, is recorded as called with the reason `request_failed`. The events are written when the request ends; the log names each call and its caller at the `Information` level as soon as the call ends.
+
 ## Example client configuration
 
 ### OpenId
@@ -362,7 +377,7 @@ The system automatically constructs the full URI by prepending the scheme and a 
 | **File** (`file`) | `{providerName}`, `{fileName}` | Files from the tenant's `App_Data/Sites/{tenant}/McpFiles` folder, or from a named file provider a module registers (see below); paths outside the folder, links that leave it, dot-prefixed files and files over the size limit are refused |
 | **Media** (`media`) | `{path}` | Orchard Core media library files the caller may view. The folder permissions are checked while the **Secure Media** feature is on; without it, media files are public. |
 | **Content item** (`content-item`) | `{contentItemId}`, `{contentItemVersionId}` | Fetch a specific content item the caller may view, by ID or version. Drafts and older versions need the permission to preview or edit the item. |
-| **Content type** (`content-type`) | `{contentType}` | List the published content items of a type that the caller may view |
+| **Content type** (`content-type`) | `{contentType}`, `{page}` | List the published content items of a type that the caller may view, 50 at a time (see [below](#content-types-with-more-than-50-items)) |
 | **Recipe schema** (`recipe-schema`) | *(none)* | Full JSON schema for all recipe steps |
 | **Recipe step schema** (`recipe-step-schema`) | `{stepName}` | JSON schema for a specific recipe step |
 | **Recipe** (`recipe`) | `{recipeName}` | Recipe content by name |
@@ -382,6 +397,30 @@ Each resource instance has a URI that is auto-constructed by the system as:
 - **`{path}`**: the user-defined path portion with optional variable placeholders
 
 When creating a resource in the admin UI, you only provide the **path** portion. The system automatically prepends the scheme and resource ID.
+
+### Content types with more than 50 items
+
+A **Content type** resource answers with one page of at most 50 published items, the latest published first. When more items follow, the answer has a second, plain-text content that ends with the address of the next page:
+
+```
+More items of this type follow: read page 2 at content-type://abc123/Article?page=2
+```
+
+The client reads that address, and goes on. Only an answer without an address ends the list. Items the caller may not view are left out after a page is read, so a page can hold fewer than 50 items, or none, and still name the next page while more items follow. A caller who may view only some items, such as their own, reaches them by following the addresses.
+
+When a page has no item for the caller and no more items follow, the second content is `This page has no items you can view.` That is also the answer for a content type without items, for a name that no type has, and for a page after the last one.
+
+The address of a page depends on the path of the resource:
+
+| Path | First page | Page 2 |
+|------|------------|--------|
+| `{contentType}` | `content-type://abc123/Article` | `content-type://abc123/Article?page=2` |
+| `{contentType}/{page}` | `content-type://abc123/Article/1` | `content-type://abc123/Article/2` |
+
+- A path that ends with `{contentType}` needs no change. Don't add `{page}` to a resource that clients already read: with `{contentType}/{page}`, an address without a page, such as `content-type://abc123/Article`, is refused. Add a second resource instead.
+- A path with something after `{contentType}`, such as `list/{contentType}/all`, has no place for a page unless it has `{page}`. Without it, a client gets only the first page, and is told that `{page}` is missing when more items follow.
+- A page is a whole number from 1 to 200; any other page is refused. When items are left after page 200, the second content says that the list ends there.
+- Only `?page=` directly after the content type is read as a page. Any other query after the type counts as part of its name, so the page has no items.
 
 ### Where File resources read from
 

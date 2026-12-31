@@ -1,0 +1,188 @@
+using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Taxation;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
+using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Testing.Playwright;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace CrestApps.OrchardCore.PlaywrightTests.Taxation;
+
+/// <summary>
+/// The lists of Taxation, each on a site where only its own feature is turned on. The sites are tenants of their own,
+/// because the features of the shared site turn on CrestApps Resources, which defines the script the lists need.
+/// </summary>
+public sealed class TaxationListJourneyTests
+{
+    private const string California = "California sales tax";
+    private const string Texas = "Texas sales tax";
+
+    private readonly SiteFixture _site;
+
+    public TaxationListJourneyTests(SiteFixture site)
+    {
+        _site = site;
+    }
+
+    public static TheoryData<string> Viewports => [.. Viewport.All.Select(viewport => viewport.Name)];
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Administrator_SearchesAndDeletesTaxRegistrations_WhenOnlySalesTaxIsOn(string viewportName)
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.Taxation);
+
+        await AddRegistrationsAsync(tenant);
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+
+        // Act and assert: the search box filters the list.
+        await page.GotoAsync("Admin/taxation/registrations");
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(2);
+        await list.CheckAsync("tax-registrations");
+        await list.SearchAsync("texas");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(1);
+        await Assertions.Expect(list.Row(California)).ToBeHiddenAsync();
+
+        // Deleting asks first, and keeps the registration when the answer is no.
+        await list.AskAsync(list.Row(Texas));
+        await Assertions.Expect(list.Question).ToContainTextAsync("Delete the tax registration?");
+        await page.ScreenshotAsync("tax-registrations-delete");
+        await list.AnswerAsync(confirm: false);
+        await Assertions.Expect(list.Row(Texas)).ToBeVisibleAsync();
+
+        await list.AskAsync(list.Row(Texas));
+        await list.AnswerAsync(confirm: true);
+        await Assertions.Expect(list.Row(Texas)).ToHaveCountAsync(0);
+        await Assertions.Expect(list.Row(California)).ToBeVisibleAsync();
+        Assert.Empty(page.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Administrator_PicksAKindOfIncomeTaxRule_WhenOnlyIncomeTaxIsOn(string viewportName)
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.IncomeTax);
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+        var kinds = page.Page.Locator("#modalAddIncomeTaxRule");
+
+        // Act and assert
+        await page.GotoAsync("Admin/taxation/income-tax-rules");
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(page.Page.GetByText("No income tax rule has been added yet.")).ToBeVisibleAsync();
+        await Assertions.Expect(kinds).ToBeHiddenAsync();
+        await list.CheckAsync("income-tax-rules-empty");
+
+        await page.Page.GetByRole(AriaRole.Button, new() { Name = "Add income tax rule" }).ClickAsync();
+        await Assertions.Expect(kinds).ToBeVisibleAsync();
+        await Assertions.Expect(kinds.Locator(".card")).ToHaveCountAsync(4);
+        await page.ScreenshotAsync("income-tax-rules-add");
+        await kinds.Locator(".card").Filter(new() { HasText = "Flat rate" }).GetByRole(AriaRole.Link, new() { Name = "Add" }).ClickAsync();
+        await Assertions.Expect(page.Page.Locator("input[name='IncomeTaxRule.Name']")).ToBeVisibleAsync();
+        Assert.Empty(page.Problems);
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Administrator_OpensTheEmptyTaxForms_WhenOnlyTaxFormsIsOn(string viewportName)
+    {
+        // Arrange
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.TaxForms);
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+
+        // Act: a form needs a source, which Payroll or Tax Returns adds, so on this site the list stays empty.
+        await page.GotoAsync("Admin/taxation/tax-forms");
+
+        // Assert
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(page.Page.GetByText("No tax form has been added yet.")).ToBeVisibleAsync();
+        await list.CheckAsync("tax-forms-empty");
+    }
+
+    [Theory]
+    [MemberData(nameof(Viewports))]
+    public async Task Administrator_SearchesTaxReturns_AndKeepsATaxFormInUse_WhenOnlyTaxReturnsIsOn(string viewportName)
+    {
+        // Arrange: a registration that files each quarter, and the generic return form.
+        var tenant = await CreateTenantAsync(TaxationConstants.Feature.Returns);
+
+        await AddRegistrationsAsync(tenant, new TaxFilingSchedule { Frequency = TaxFilingFrequencies.Quarterly });
+        await _site.Host.InTenantAsync(tenant.Name, services => OrchardTestHost.RunHarvestedRecipeAsync(services, "TaxReturnsGenericForm"));
+
+        await using var page = await OpenAsync(tenant, viewportName);
+        var list = new AdminListPage(page);
+
+        // Act and assert: the periods of both registrations are listed, and the search box filters them.
+        await page.GotoAsync("Admin/taxation/returns");
+        await list.AssertHasItsScriptsAndStylesAsync();
+
+        var periods = await list.VisibleRows.CountAsync();
+
+        Assert.True(periods >= 2, $"The list shows {periods} periods.");
+
+        // The year's select picker is the admin theme's, which shows no focus on its button.
+        await list.CheckAsync("tax-returns", "focus-visible: button \"20");
+        await list.SearchAsync("texas");
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(periods / 2);
+
+        await page.GotoAsync("Admin/taxation/tax-forms");
+        await list.AssertHasItsScriptsAndStylesAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(1);
+        await list.CheckAsync("tax-forms");
+        await list.AskAsync(list.VisibleRows.First);
+        await Assertions.Expect(list.Question).ToContainTextAsync("Delete the tax form?");
+        await list.AnswerAsync(confirm: true);
+
+        // Both registrations file with the form, so it is kept and the page says why.
+        await Assertions.Expect(page.Page.GetByText("is in use and can't be removed")).ToBeVisibleAsync();
+        await Assertions.Expect(list.VisibleRows).ToHaveCountAsync(1);
+        Assert.Empty(page.Problems);
+    }
+
+    private async Task<TestTenant> CreateTenantAsync(string feature)
+    {
+        if (_site.Host is null)
+        {
+            Assert.Skip("The test sets up a tenant on the hosted site.");
+        }
+
+        return await _site.Host.CreateTenantAsync(OrchardTestHost.BlankRecipe, feature);
+    }
+
+    private async Task<SitePage> OpenAsync(TestTenant tenant, string viewportName)
+    {
+        var page = await _site.OpenAsync(tenant.BaseAddress, Viewport.Named(viewportName));
+
+        await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+
+        return page;
+    }
+
+    private Task AddRegistrationsAsync(TestTenant tenant, TaxFilingSchedule filing = null)
+        => _site.Host.InTenantAsync(tenant.Name, async services =>
+        {
+            var registrations = services.GetRequiredService<IMerchantTaxRegistrationStore>();
+
+            foreach (var (name, jurisdiction) in new[] { (California, "US-CA"), (Texas, "US-TX") })
+            {
+                await registrations.CreateAsync(new MerchantTaxRegistration
+                {
+                    ItemId = Guid.NewGuid().ToString("n")[..26],
+                    Name = name,
+                    JurisdictionId = jurisdiction,
+                    TaxType = "SalesTax",
+                    EffectiveFromUtc = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+                    Filing = filing?.Clone(),
+                });
+            }
+        });
+}

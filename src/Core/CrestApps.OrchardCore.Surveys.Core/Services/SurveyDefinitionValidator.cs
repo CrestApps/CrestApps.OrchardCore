@@ -366,6 +366,11 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
                 CheckRule(context, map, ending.Condition.Rule, definition.Pages.Count, allowSamePage: true, null, null);
             }
 
+            if (!SurveyEndings.IsReachable(definition, ending))
+            {
+                context.AddWarning("ending-unreachable", S["Nobody reaches the ending {0}: it has no condition, and no branch or quota goes to it.", ending.Title ?? ending.Name ?? string.Empty]);
+            }
+
             // An ending's message is restricted Liquid, as the respondent sees it rendered: the author learns here, not
             // from a message shown as written.
             // Translations of the message render the same way.
@@ -456,14 +461,7 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
                 continue;
             }
 
-            var hasKey = scoring.CorrectChoiceIds.Count > 0
-                || scoring.ChoicePoints.Count > 0
-                || scoring.AcceptedAnswers.Count > 0
-                || scoring.NumberAnswer is not null
-                || scoring.Pairs.Count > 0
-                || scoring.Key.Count > 0;
-
-            if (!hasKey)
+            if (!Scoring.SurveyScoringKeys.HasKey(question, _registry.GetScorer(question.ControlType)))
             {
                 context.AddWarning("no-key", S["The question {0} gives points but has no right answer.", Label(question)], question.Id, page.Id);
             }
@@ -723,26 +721,18 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
 
         foreach (var condition in AllConditions(rule).Where(condition => condition is not null && !string.IsNullOrWhiteSpace(condition.Source)))
         {
-            if (condition.Operator is not (ConditionOperator.Is or ConditionOperator.IsNot or ConditionOperator.IsOneOf or ConditionOperator.IsNoneOf))
+            if (!map.Questions.TryGetValue(condition.Source.Split('.')[0], out var source))
             {
                 continue;
             }
 
-            var baseId = condition.Source.Split('.')[0];
-
-            if (!map.Questions.TryGetValue(baseId, out var source) || source.Choices.Count == 0 || !string.IsNullOrEmpty(source.ChoicesFrom))
+            if (SurveyRuleChoices.ComparesChoiceText(condition, source, context.Definition, _registry))
             {
-                continue;
+                context.AddWarning("rule-choice-operator", S["A rule compares the text of the answer to the question {0}, but the answer is a picked choice, so the rule may never apply. Compare it with one of its choices instead.", Label(source)], questionId, pageId);
             }
-
-            foreach (var value in condition.Values ?? [])
+            else if (SurveyRuleChoices.NamesUnknownChoice(condition, source, context.Definition, _registry))
             {
-                if (!source.Choices.Any(choice => choice.Id == value || string.Equals(choice.Value, value, StringComparison.OrdinalIgnoreCase)))
-                {
-                    context.AddError("unknown-rule-choice", S["A rule compares the question {0} with a choice that does not exist.", Label(source)], questionId, pageId);
-
-                    break;
-                }
+                context.AddError("unknown-rule-choice", S["A rule compares the question {0} with a choice that does not exist.", Label(source)], questionId, pageId);
             }
         }
     }

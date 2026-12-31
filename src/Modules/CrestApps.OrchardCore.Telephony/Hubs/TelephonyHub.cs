@@ -41,7 +41,7 @@ public sealed partial class TelephonyHub : Hub<ITelephonyClient>
         ILogger<TelephonyHub> logger,
         IStringLocalizer<TelephonyHub> stringLocalizer,
         ShellSettings shellSettings,
-        IRedactorProvider redactorProvider)
+        [FromKeyedServices(LogDataClassifications.RedactorProviderKey)] IRedactorProvider redactorProvider)
     {
         _logger = logger;
         _tenantName = shellSettings.Name;

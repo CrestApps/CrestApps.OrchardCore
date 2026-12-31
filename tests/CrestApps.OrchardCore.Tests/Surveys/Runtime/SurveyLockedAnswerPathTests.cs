@@ -98,6 +98,75 @@ public sealed class SurveyLockedAnswerPathTests
     }
 
     [Fact]
+    public async Task Next_WhoseBranchHidesALockedAnswerThroughAVariable_IsRefused()
+    {
+        // Arrange: q1 "skip" jumps past p2, whose q2 shows p4; q4 on p4 shows p5 by a variable, and the answer on p5 is
+        // locked.
+        await using var harness = await CreateHarnessAsync();
+        var page1 = RuntimeSurveys.Page("p1", RuntimeSurveys.Choice("q1", "stay", "skip"));
+        page1.Branches.Add(new SurveyBranch { Id = "b1", Rule = Is("q1", "skip"), TargetKind = BranchTargetKind.Page, TargetId = "p3" });
+        var page4 = RuntimeSurveys.Page("p4", RuntimeSurveys.Text("q4"));
+        page4.Visibility = RuntimeSurveys.ShowWhen("q2", ConditionOperator.Is, "yes");
+        var page5 = RuntimeSurveys.Page("p5", Scored("q5"));
+        page5.Visibility = RuntimeSurveys.ShowWhen("var:taste", ConditionOperator.Is, "sweet");
+        var definition = Immediate(RuntimeSurveys.Definition(page1, RuntimeSurveys.Page("p2", RuntimeSurveys.Choice("q2", "yes", "no")), RuntimeSurveys.Page("p3", RuntimeSurveys.Text("q3")), page4, page5, RuntimeSurveys.Page("p6", RuntimeSurveys.Text("q6"))));
+        definition.Variables.Add(new SurveyVariable { Name = "taste", Kind = VariableKind.Calculated, Formula = "[q4]" });
+        var survey = await harness.PublishAsync(definition);
+
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q1", "stay"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q2", "yes"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q3", "x"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q4", "sweet"))).Response;
+        var check = await CheckAsync(harness, response, "q5", ("q5", "right"));
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back)).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back, ("q4", "sweet"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back, ("q3", "x"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back, ("q2", "yes"))).Response;
+
+        // Act
+        var refused = await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q1", "skip"));
+
+        // Assert
+        Assert.True(check.Succeeded, string.Join(", ", check.Errors));
+        Assert.Equal("p1", response.CurrentPageId);
+        Assert.Equal(["q1"], refused.Errors.Keys);
+        Assert.Equal([LockMessage], refused.Errors["q1"]);
+    }
+
+    [Fact]
+    public async Task Next_WhoseBranchSkipsTheAnswerThatShowedItsTargetPage_KeepsALockedAnswerFurtherOn()
+    {
+        // Arrange: q1 "skip" jumps to p3, which shows only when q2 on the skipped p2 is "yes", and which then goes past
+        // p4. The respondent took p1, p2, p3 and p4, and locked their answer on p4.
+        await using var harness = await CreateHarnessAsync();
+        var page1 = RuntimeSurveys.Page("p1", RuntimeSurveys.Choice("q1", "stay", "skip"));
+        page1.Branches.Add(new SurveyBranch { Id = "b1", Rule = Is("q1", "skip"), TargetKind = BranchTargetKind.Page, TargetId = "p3" });
+        var page3 = RuntimeSurveys.Page("p3", RuntimeSurveys.Text("q3"));
+        page3.Visibility = RuntimeSurveys.ShowWhen("q2", ConditionOperator.Is, "yes");
+        page3.Branches.Add(new SurveyBranch { Id = "b3", Rule = Is("q1", "skip"), TargetKind = BranchTargetKind.Page, TargetId = "p5" });
+        var survey = await harness.PublishAsync(Immediate(RuntimeSurveys.Definition(page1, RuntimeSurveys.Page("p2", RuntimeSurveys.Choice("q2", "yes", "no")), page3, RuntimeSurveys.Page("p4", Scored("q4")), RuntimeSurveys.Page("p5", RuntimeSurveys.Text("q5")))));
+
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q1", "stay"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q2", "yes"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q3", "x"))).Response;
+        await CheckAsync(harness, response, "q4", ("q4", "right"));
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back)).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back, ("q3", "x"))).Response;
+        response = (await harness.PostAsync(response, _identity, SurveyPageDirection.Back, ("q2", "yes"))).Response;
+
+        // Act: without the answer to q2, p3 is hidden, so the branch leads to p4 and its locked answer.
+        var next = await harness.PostAsync(response, _identity, SurveyPageDirection.Next, ("q1", "skip"));
+        var stored = await harness.FindAsync(response.ItemId);
+
+        // Assert
+        Assert.True(next.Succeeded, next.Error.ToString());
+        Assert.Equal(["p1", "p4"], stored.PagePath);
+        Assert.True(stored.Answers["q4"].IsLocked);
+    }
+
+    [Fact]
     public async Task Save_ThatWouldHideALockedAnswer_IsRefused_AndSavesNothing()
     {
         // Arrange: q2 shows only when q1 is "yes".

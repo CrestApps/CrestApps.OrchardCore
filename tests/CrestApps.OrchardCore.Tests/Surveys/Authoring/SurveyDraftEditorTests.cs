@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Core.Translations;
 using CrestApps.OrchardCore.Surveys.Models;
@@ -122,6 +123,49 @@ public sealed class SurveyDraftEditorTests
         Assert.Equal("Rouge", french[SurveyTextKeys.Choice(question.Id, question.Choices[0].Id)]);
         Assert.Equal("Page un", french[SurveyTextKeys.PageTitle("p1")]);
         Assert.Equal("Couleur", french[SurveyTextKeys.QuestionTitle("q1")]);
+    }
+
+    [Fact]
+    public void Apply_DuplicateQuestion_WhoseChoicesShareIdsWithAnother_CopiesOnlyItsOwnReferences()
+    {
+        // Arrange: q4 numbers its choices as q1 does, and shows when q1 is "red".
+        var definition = Translated();
+        var other = AuthoringDefinitions.Choice("q4", "shade", "red", "blue");
+        other.Scoring = new SurveyQuestionScoring { CorrectChoiceIds = ["blue"] };
+        other.Visibility = new SurveyVisibility { Mode = VisibilityMode.ShowWhen, Rule = new ConditionRule { Conditions = [new Condition { Source = "q1", Operator = ConditionOperator.Is, Values = ["red"] }] } };
+        definition.Pages[1].Questions.Add(other);
+
+        // Act
+        _editor.Apply(definition, new SurveyDraftCommand { Command = "duplicate", QuestionId = "q4" });
+
+        // Assert
+        var copy = definition.Pages[1].Questions[2];
+        var condition = Assert.Single(copy.Visibility.Rule.Conditions);
+        Assert.Equal([copy.Choices[1].Id], copy.Scoring.CorrectChoiceIds);
+        Assert.Equal(("q1", "red"), (condition.Source, Assert.Single(condition.Values)));
+        Assert.Equal(3, definition.Translations["fr"].Count);
+    }
+
+    [Theory]
+    [InlineData("duplicate")]
+    [InlineData("duplicatePage")]
+    public void Apply_DuplicateOfAQuestionThatCarriesChoicesForward_KeepsNamingTheChoicesItOffers(string command)
+    {
+        // Arrange: q4 offers q1's choices, and still has choices of its own with the same ids.
+        var definition = AuthoringDefinitions.TwoPages();
+        var carrying = AuthoringDefinitions.Choice("q4", "again", "red", "blue");
+        carrying.ChoicesFrom = "q1";
+        carrying.Scoring = new SurveyQuestionScoring { CorrectChoiceIds = ["blue"] };
+        definition.Pages[1].Questions = [carrying];
+
+        // Act
+        _editor.Apply(definition, new SurveyDraftCommand { Command = command, QuestionId = "q4", PageId = "p2" });
+
+        // Assert
+        var copy = command == "duplicate" ? definition.Pages[1].Questions[1] : definition.Pages[2].Questions[0];
+        Assert.NotEqual("q4", copy.Id);
+        Assert.Equal("q1", copy.ChoicesFrom);
+        Assert.Equal(["blue"], copy.Scoring.CorrectChoiceIds);
     }
 
     private static SurveyDefinition Translated()

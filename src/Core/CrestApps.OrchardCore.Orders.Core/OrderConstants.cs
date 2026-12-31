@@ -80,6 +80,11 @@ public static class OrderConstants
     public const string GiftCardTenderKey = "gift-card";
 
     /// <summary>
+    /// What the identifier of an order's refund starts with when it was given as store credit, so no payment was refunded.
+    /// </summary>
+    public const string StoreCreditRefundPrefix = "store-credit:";
+
+    /// <summary>
     /// The product type the Gift Cards feature makes for selling gift cards.
     /// </summary>
     public const string GiftCardContentType = "GiftCard";

@@ -27,7 +27,7 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// and saves before the lock is released, so two commands on the same transaction, on one node or several, never
 /// overwrite each other. The rules for which command a transaction accepts come from <see cref="TransactionStateMachine"/>.
 /// </summary>
-public sealed class DefaultTransactionCommandService : ITransactionCommandService
+public sealed partial class DefaultTransactionCommandService : ITransactionCommandService
 {
     internal const string LockPrefix = "Transactions:Command:";
     internal const string ChargeLockPrefix = TransactionsConstants.ChargeLockPrefix;
@@ -1138,18 +1138,9 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
             return result.Fail(S["{0} is being checked again, so it was not charged.", card.Describe()]);
         }
 
-        // A checkout nobody paid yet is closed, so it can't be paid later by accident. One that is busy may be taking a
-        // payment right now, so nothing is charged until it isn't.
-        var previous = await sessionStore.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, transaction.ItemId, cancellationToken: cancellationToken);
-
-        if (previous?.Status == CheckoutSessionStatus.Pending)
+        if (await CloseUnpaidCheckoutAsync(result, transactionId, checkoutEngine, sessionStore, paymentMethods, cancellationToken) is { } earlier)
         {
-            var closed = await checkoutEngine.CancelAsync(previous.SessionId, "Replaced by a charge of a saved payment method.", cancellationToken);
-
-            if (closed?.Status == CheckoutCompletionStatus.Pending || await HasOpenAttemptAsync(previous.SessionId, cancellationToken))
-            {
-                return await ChargedAsync(result, transactionId, completed: false, chargedId: null, paymentMethods, cancellationToken);
-            }
+            return earlier;
         }
 
         var session = await checkoutEngine.StartAsync(

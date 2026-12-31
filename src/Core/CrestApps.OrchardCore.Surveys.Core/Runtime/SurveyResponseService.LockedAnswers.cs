@@ -155,23 +155,15 @@ public sealed partial class SurveyResponseService
         var plan = response.Plan;
         var screens = new HashSet<string>(StringComparer.Ordinal);
 
-        _formulas.ComputeVariables(definition, response, cacheKey);
-
-        var state = _logic.Evaluate(definition, response, cacheKey);
+        var state = Settle(definition, response, cacheKey);
         var screen = SurveyPlanNavigator.FirstShowing(plan, state);
 
         // A next screen is always further on in the plan, so the walk ends; the set stops it on a bad plan too.
         while (screen is not null && screens.Add(screen))
         {
-            var step = ChooseNext(definition, response, state, cacheKey, screen);
+            var step = MoveOn(definition, response, state, cacheKey, screen);
 
-            if (step.SkipTo > step.SkipFrom)
-            {
-                SkipScreens(response, step);
-                _formulas.ComputeVariables(definition, response, cacheKey);
-                state = _logic.Evaluate(definition, response, cacheKey);
-            }
-
+            state = step.State;
             screen = step.Next;
         }
 

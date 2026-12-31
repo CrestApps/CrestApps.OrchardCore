@@ -54,7 +54,7 @@
         "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileConnection.Edit.cshtml": 18,
         "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileInstructionFields.Edit.cshtml": 63,
         "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileMainFields.Edit.cshtml": 1,
-        "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileSystemInstructions.Edit.cshtml": 30,
+        "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileSystemInstructions.Edit.cshtml": 28,
         "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileTemplateFields.Edit.cshtml": 16,
         "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileTemplateInstructionFields.Edit.cshtml": 46,
         "src/Modules/CrestApps.OrchardCore.AI/Views/AIProfileTemplateProfileFields.Edit.cshtml": 44,

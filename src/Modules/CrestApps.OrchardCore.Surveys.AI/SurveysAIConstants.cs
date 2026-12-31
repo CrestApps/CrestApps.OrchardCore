@@ -34,6 +34,11 @@ public static class SurveysAIConstants
         /// Drafts a new survey from instructions.
         /// </summary>
         public const string CreateSurveyDraft = "create_survey_draft";
+
+        /// <summary>
+        /// Drafts more pages of a survey from instructions.
+        /// </summary>
+        public const string AddSurveyPages = "add_survey_pages";
     }
 
     /// <summary>

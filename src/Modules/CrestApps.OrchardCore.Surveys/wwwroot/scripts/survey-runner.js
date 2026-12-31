@@ -305,15 +305,18 @@
 	* @param {Record<string, Rule>} rules the rules by key (`q:{id}`, `c:{questionId}:{choiceId}`)
 	* @param {Map<string, string[]>} answers the answers by source key
 	* @param {Set<string>} questionIds the ids of the questions on the page
+	* @param {Set<string>} [withheldNow] the questions a rule of the server hides: their answers are withheld. One hidden for
+	* another reason, such as having no choice carried forward to it, is only unanswered, as it is on the server
 	* @returns {{ questions: Set<string>, choices: Map<string, Set<string>> }} the hidden questions and choices
 	*/
-	function evaluateRules(rules, answers, questionIds) {
+	function evaluateRules(rules, answers, questionIds, withheldNow) {
 		/** @type {Record<string, Rule>} */
 		const keyed = {};
 		for (const [key, rule] of Object.entries(rules ?? {})) keyed[key.startsWith("q:") ? key.substring(2) : key] = rule;
 		const hiddenKeys = getHidden(keyed, (source) => {
 			const questionId = source.split(".")[0];
-			return questionIds.has(questionId) ? { values: answers.get(source) ?? [] } : null;
+			if (!questionIds.has(questionId)) return null;
+			return withheldNow?.has(questionId) && !Object.hasOwn(keyed, questionId) ? withheld : { values: answers.get(source) ?? [] };
 		});
 		/** @type {Set<string>} */
 		const questions = /* @__PURE__ */ new Set();
@@ -331,16 +334,49 @@
 		};
 	}
 	/**
+	* Lists the questions and choices the plain rules decide. The page can't judge any other item: its rule reads an earlier
+	* page, a formula or a score, so it keeps the visibility the server gave it.
+	* @param {Record<string, Rule>} rules the rules by key (`q:{id}`, `c:{questionId}:{choiceId}`)
+	* @returns {{ questions: Set<string>, choices: Map<string, Set<string>> }} the questions and choices with a plain rule
+	*/
+	function ruledItems(rules) {
+		/** @type {Set<string>} */
+		const questions = /* @__PURE__ */ new Set();
+		/** @type {Map<string, Set<string>>} */
+		const choices = /* @__PURE__ */ new Map();
+		for (const key of Object.keys(rules ?? {})) if (key.startsWith("c:")) {
+			const [, questionId, choiceId] = key.split(":");
+			choices.set(questionId, (choices.get(questionId) ?? /* @__PURE__ */ new Set()).add(choiceId));
+		} else questions.add(key.substring(2));
+		return {
+			questions,
+			choices
+		};
+	}
+	/**
 	* Works out whether a question shows after the rules ran. A checked (locked) answer keeps the visibility the server gave
 	* it: the server refuses a change that would skip or hide it, so the page must not look as if the change had hidden it.
+	* So does a question the rules that ran don't decide.
 	* @param {string} questionId the question
 	* @param {boolean} locked whether its answer is checked and locked
 	* @param {boolean} hiddenNow whether it is hidden now
 	* @param {Set<string>} hiddenQuestions the questions the rules hide
+	* @param {Set<string>} [ruledQuestions] the questions the rules decide, or undefined when they decide every question
 	* @returns {boolean} whether it is hidden
 	*/
-	function isQuestionHidden(questionId, locked, hiddenNow, hiddenQuestions) {
-		return locked ? hiddenNow : hiddenQuestions.has(questionId);
+	function isQuestionHidden(questionId, locked, hiddenNow, hiddenQuestions, ruledQuestions) {
+		return locked || ruledQuestions && !ruledQuestions.has(questionId) ? hiddenNow : hiddenQuestions.has(questionId);
+	}
+	/**
+	* Works out whether a choice shows after the rules ran: a choice the rules that ran don't decide stays as it is.
+	* @param {string} choiceId the choice
+	* @param {boolean} hiddenNow whether it is hidden now
+	* @param {Set<string> | undefined} hiddenChoices the choices of its question the rules hide
+	* @param {Set<string>} [ruledChoices] the choices of its question the rules decide, or undefined when they decide all
+	* @returns {boolean} whether it is hidden
+	*/
+	function isChoiceHidden(choiceId, hiddenNow, hiddenChoices, ruledChoices) {
+		return ruledChoices && !ruledChoices.has(choiceId) ? hiddenNow : hiddenChoices?.has(choiceId) === true;
 	}
 	/**
 	* Reads the locked marker of a question (`data-survey-locked`): only "true" means its answer is checked and locked.
@@ -539,31 +575,46 @@
 	}
 	/**
 	* @param {HTMLFormElement} form
-	* @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} hidden
+	* @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} hidden the questions and choices to hide
+	* @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} [ruled] the only questions and choices that may
+	* change, or undefined when `hidden` is the server's answer, which covers every one
 	*/
-	function applyVisibility(form, hidden) {
+	function applyVisibility(form, hidden, ruled) {
 		if (form.dataset.showHidden === "true") return;
 		for (const question of form.querySelectorAll("[data-question-id]")) {
 			const element = question;
 			const id = element.dataset.questionId ?? "";
 			const locked = isLockedMarker(element.getAttribute("data-survey-locked"));
-			element.hidden = isQuestionHidden(id, locked, element.hidden === true, hidden.questions);
+			element.hidden = isQuestionHidden(id, locked, element.hidden === true, hidden.questions, ruled?.questions);
 			if (locked) continue;
-			const hiddenChoices = hidden.choices.get(id) ?? /* @__PURE__ */ new Set();
+			const hiddenChoices = hidden.choices.get(id);
+			const ruledChoices = ruled ? ruled.choices.get(id) ?? /* @__PURE__ */ new Set() : void 0;
 			for (const input of element.querySelectorAll("input[type=\"radio\"], input[type=\"checkbox\"], option")) {
 				const choice = input;
 				if (!choice.value) continue;
 				const wrapper = choice.closest(".form-check") ?? choice;
-				wrapper.hidden = hiddenChoices.has(choice.value);
+				wrapper.hidden = isChoiceHidden(choice.value, wrapper.hidden === true, hiddenChoices, ruledChoices);
 			}
 			for (const item of element.querySelectorAll("[data-ranking-list] input[type=\"hidden\"]")) {
 				const input = item;
 				const list = input.closest("[data-ranking-list]");
 				const row = input.closest("li");
-				const hide = hiddenChoices.has(input.value);
+				const hide = isChoiceHidden(input.value, row?.hidden === true, hiddenChoices, ruledChoices);
 				if (row) row.hidden = hide;
 				if (list && !list.hidden) input.disabled = hide;
 			}
+		}
+	}
+	/**
+	* Notes which questions a rule of the server hides, for the rules the page evaluates itself. A checked (locked) answer
+	* keeps what the server first said, as its visibility does.
+	* @param {HTMLFormElement} form
+	* @param {Set<string>} withheld the questions a rule hides
+	*/
+	function markWithheld(form, withheld) {
+		for (const question of form.querySelectorAll("[data-question-id]")) {
+			const element = question;
+			if (!isLockedMarker(element.getAttribute("data-survey-locked"))) element.dataset.surveyWithheld = withheld.has(element.dataset.questionId ?? "") ? "true" : "";
 		}
 	}
 	/**
@@ -581,8 +632,12 @@
 			if (live) live.textContent = text;
 		};
 		const unsetQuestions = () => new Set(Array.from(form.querySelectorAll("[data-survey-slider]")).filter((control) => !(control.querySelector("[data-slider-set]")?.checked ?? true)).map((control) => control.dataset.questionId ?? ""));
+		const ruled = ruledItems(rules);
 		const evaluateLocal = () => {
-			if (Object.keys(rules).length > 0) applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries(), unsetQuestions()), questionIds));
+			if (Object.keys(rules).length > 0) {
+				const withheldNow = new Set(Array.from(form.querySelectorAll("[data-question-id][data-survey-withheld=\"true\"]")).map((element) => element.dataset.questionId ?? ""));
+				applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries(), unsetQuestions()), questionIds, withheldNow), ruled);
+			}
 		};
 		const showLockErrors = (errors) => {
 			let first = "";
@@ -606,6 +661,7 @@
 				questions: new Set(result.hiddenQuestionIds ?? []),
 				choices
 			});
+			markWithheld(form, new Set(result.withheldQuestionIds ?? []));
 			for (const [key, text] of Object.entries(result.texts ?? {})) {
 				const target = form.querySelector(`[data-survey-text="${CSS.escape(key)}"]`);
 				if (target) setText(target, key, text ?? "");

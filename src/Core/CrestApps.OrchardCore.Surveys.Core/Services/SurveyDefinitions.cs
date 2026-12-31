@@ -1,4 +1,6 @@
+using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Surveys.Models;
+using CrestApps.OrchardCore.Surveys.Services;
 using OrchardCore;
 
 namespace CrestApps.OrchardCore.Surveys.Core.Services;
@@ -83,6 +85,47 @@ public static class SurveyDefinitions
             {
                 yield return (page, i, question);
             }
+        }
+    }
+
+    /// <summary>
+    /// Lists the rules of a definition: of its pages, branches, questions, choices, endings and quotas. An item without a
+    /// rule gives <see langword="null"/>.
+    /// </summary>
+    /// <param name="definition">The definition.</param>
+    /// <returns>The rules.</returns>
+    public static IEnumerable<ConditionRule> Rules(SurveyDefinition definition)
+    {
+        foreach (var page in (definition?.Pages ?? []).Where(page => page is not null))
+        {
+            yield return page.Visibility?.Rule;
+
+            foreach (var branch in page.Branches ?? [])
+            {
+                yield return branch?.Rule;
+            }
+
+            foreach (var question in (page.Questions ?? []).Where(question => question is not null))
+            {
+                yield return question.Visibility?.Rule;
+                yield return question.RequiredWhen;
+                yield return question.EnabledWhen;
+
+                foreach (var choice in question.Choices ?? [])
+                {
+                    yield return choice?.Visibility?.Rule;
+                }
+            }
+        }
+
+        foreach (var ending in definition?.Endings ?? [])
+        {
+            yield return ending?.Condition?.Rule;
+        }
+
+        foreach (var quota in definition?.Quotas ?? [])
+        {
+            yield return quota?.Rule;
         }
     }
 

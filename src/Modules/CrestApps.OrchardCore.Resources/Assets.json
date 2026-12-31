@@ -32,6 +32,12 @@
   },
   {
     "action": "vite",
+    "name": "invalid-field.js",
+    "source": "Assets/js/invalid-field.js",
+    "dest": "wwwroot/scripts/invalid-field.js"
+  },
+  {
+    "action": "vite",
     "name": "tool-instance-parameters.js",
     "source": "Assets/js/tool-instance-parameters.js",
     "dest": "wwwroot/scripts/tool-instance-parameters.js"
