@@ -112,8 +112,8 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
             ? H["This account's password and other sign-ins are paused until its owner confirms the email address. If that's you, <a href=\"{0}\" class=\"text-reset\">reset your password by email</a>, or contact an administrator.", resetUrl]
             : H["This account's password and other sign-ins are paused until its owner confirms the email address. If that's you, contact an administrator."]);
 
-        // Orchard Core's own refusals of an external sign-in pass externalLoginError too. Without it, the login page of a site
-        // that redirects to its only external provider challenges that provider again at once, and nobody sees the notice.
+        // Without externalLoginError, the login page of a site that redirects to its only external provider challenges that
+        // provider again at once, and nobody sees the notice.
         return new RedirectToRouteResult("Login", new { externalLoginError = true });
     }
 
