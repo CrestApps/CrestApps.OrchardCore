@@ -29,7 +29,7 @@ internal sealed class CallerContentsListQuery
     // An ID no user has. A caller without one would otherwise own every content item that has no owner.
     private const string NobodyId = "nobody-is-signed-in";
 
-    // The most drafts a search loads to check them, and so the most hidden ones a query names one by one: each is a
+    // The most drafts a search loads to check them, and so the most drafts a query names one by one: each is a
     // parameter, and SQL Server takes about 2,100 of them. Every version that isn't published is one, also an old version.
     private const int MaxCheckedDrafts = 1_000;
 
@@ -76,7 +76,7 @@ internal sealed class CallerContentsListQuery
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <param name="keepUnchecked">Whether the query keeps the drafts it may have to hide when there are too many to check,
     /// for a caller that shows neither a count nor a page of them, and leaves them to
-    /// <see cref="WithoutHiddenDraftsAsync"/>. By default they are left out.</param>
+    /// <see cref="WithoutHiddenDraftsAsync"/>. By default the older ones are left out.</param>
     /// <returns>The query.</returns>
     public static async Task<IQuery<ContentItem>> QueryAsync(
         IServiceProvider services,
@@ -100,46 +100,46 @@ internal sealed class CallerContentsListQuery
 
         // A draft can be restricted further than the published version the predicates know, and its roles are not in the
         // database. So the drafts the search finds are checked first, and the hidden ones are left out by name.
-        var hidden = new HashSet<string>(StringComparer.Ordinal);
-        var withoutUnchecked = new List<Expression<Func<ContentItemIndex, bool>>>();
+        var hidden = new List<string>();
+        var checkedOnly = new List<Expression<Func<ContentItemIndex, bool>>>();
         var remaining = MaxCheckedDrafts;
 
         foreach (var restriction in restrictions)
         {
-            var (toCheck, others) = SplitDrafts(await restriction.GetContentTypesToCheckAsync(cancellationToken));
-            var drafts = (await QueryReadableAsync(queryService, options, readable)).With<ContentItemIndex>(toCheck);
+            var contentTypes = (await restriction.GetContentTypesToCheckAsync(cancellationToken))?.ToArray();
+            var drafts = (await QueryReadableAsync(queryService, options, readable)).With(DraftsOf(contentTypes));
             var count = await drafts.CountAsync(cancellationToken);
 
-            if (count > remaining)
+            if (count == 0 || (count > remaining && keepUnchecked))
             {
-                // Too many to load for one search, so all of them are left out: that hides more than it has to, and never
-                // less. A search that finds fewer of them shows them, and GetNoteAsync tells about it.
-                if (!keepUnchecked)
-                {
-                    withoutUnchecked.Add(others);
-                }
-
                 continue;
             }
 
-            remaining -= count;
+            // Nothing is left to load when another restriction used up the limit.
+            var newest = remaining == 0
+                ? []
+                : await drafts.OrderByDescending(index => index.ModifiedUtc).Take(remaining).ListAsync(cancellationToken);
+            var (visibleIds, hiddenIds) = await CheckAsync(restriction, newest, caller, cancellationToken);
 
-            if (count > 0)
+            if (count > remaining)
             {
-                await AddHiddenAsync(hidden, restriction, await drafts.ListAsync(cancellationToken), caller, cancellationToken);
+                // Too many to load for one search. The ones changed last were checked, and the older ones are left out: that
+                // can hide more than it has to, and never less. GetNoteAsync tells about it.
+                checkedOnly.Add(WithoutDraftsOf(contentTypes, visibleIds));
             }
+            else
+            {
+                hidden.AddRange(hiddenIds);
+            }
+
+            remaining -= Math.Min(count, remaining);
         }
 
-        var query = await QueryReadableAsync(queryService, options, readable.Concat(withoutUnchecked));
+        var query = await QueryReadableAsync(queryService, options, readable.Concat(checkedOnly));
 
-        if (hidden.Count == 0)
-        {
-            return query;
-        }
-
-        var hiddenIds = hidden.ToArray();
-
-        return query.With<ContentItemIndex>(index => index.ContentItemVersionId.IsNotIn(hiddenIds));
+        return hidden.Count == 0
+            ? query
+            : query.With<ContentItemIndex>(index => index.ContentItemVersionId.IsNotIn(hidden));
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ internal sealed class CallerContentsListQuery
         {
             if (await restriction.GetReadablePredicateAsync(caller, cancellationToken) is not null)
             {
-                return "Drafts and old versions of content types whose items are restricted to roles are left out when more than 1,000 of them match. Narrow the search when one seems to be missing.";
+                return "Of the drafts and old versions of content types whose items are restricted to roles, only the 1,000 changed last are listed. Narrow the search when an older one seems to be missing.";
             }
         }
 
@@ -205,35 +205,33 @@ internal sealed class CallerContentsListQuery
         return query;
     }
 
-    // The drafts of the types, or of every type, and everything but them.
-    private static (Expression<Func<ContentItemIndex, bool>> Drafts, Expression<Func<ContentItemIndex, bool>> Others) SplitDrafts(IReadOnlyCollection<string> contentTypes)
-    {
-        if (contentTypes is null)
-        {
-            return (index => !index.Published, index => index.Published);
-        }
+    // The drafts of the types, or of every type.
+    private static Expression<Func<ContentItemIndex, bool>> DraftsOf(string[] contentTypes)
+        => contentTypes is null
+            ? index => !index.Published
+            : index => !index.Published && index.ContentType.IsIn(contentTypes);
 
-        var names = contentTypes.ToArray();
+    // Everything but the drafts of the types, or of every type, that are not among the visible ones.
+    private static Expression<Func<ContentItemIndex, bool>> WithoutDraftsOf(string[] contentTypes, List<string> visibleIds)
+        => contentTypes is null
+            ? index => index.Published || index.ContentItemVersionId.IsIn(visibleIds)
+            : index => index.Published || index.ContentType.IsNotIn(contentTypes) || index.ContentItemVersionId.IsIn(visibleIds);
 
-        return (
-            index => !index.Published && index.ContentType.IsIn(names),
-            index => index.Published || index.ContentType.IsNotIn(names));
-    }
-
-    private static async Task AddHiddenAsync(
-        HashSet<string> hidden,
+    private static async Task<(List<string> Visible, List<string> Hidden)> CheckAsync(
         IContentListRestriction restriction,
         IEnumerable<ContentItem> drafts,
         ClaimsPrincipal caller,
         CancellationToken cancellationToken)
     {
+        var visible = new List<string>();
+        var hidden = new List<string>();
+
         foreach (var draft in drafts)
         {
-            if (!await restriction.IsReadableAsync(draft, caller, cancellationToken))
-            {
-                hidden.Add(draft.ContentItemVersionId);
-            }
+            (await restriction.IsReadableAsync(draft, caller, cancellationToken) ? visible : hidden).Add(draft.ContentItemVersionId);
         }
+
+        return (visible, hidden);
     }
 
     private static async Task<bool> IsReadableAsync(IEnumerable<IContentListRestriction> restrictions, ContentItem contentItem, ClaimsPrincipal caller, CancellationToken cancellationToken)
