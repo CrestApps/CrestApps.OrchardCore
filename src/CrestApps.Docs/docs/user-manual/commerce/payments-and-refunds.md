@@ -70,6 +70,8 @@ The buttons on the right:
 | **A saved payment method could not be charged** | The customer was asked to pay. When the issue says the payment method can't be charged any more, ask the customer for another one. When it says that the payment method is still being checked, or that a bank debit isn't collected because of such a check, the customer was not asked to pay: finish the check of their bank account, or cancel the charge or the debit and ask them to pay another way. |
 | **A payment was more than what was owed** | A payment cleared after the balance was paid another way. Refund it, or give the customer credit. |
 | **Nobody was told about a payment** | A reminder, an invoice or a receipt was for an account that has no billing contact. Give the account a member who manages its billing, or a billing e-mail address, and tell them about this payment yourself. Later notices go to them. It is recorded once per transaction. |
+| **A refund failed** | A checkout could not be completed, and giving the money back failed, or a sale on a card reader was voided when its card had been charged already. Refund the payment in the provider's dashboard. |
+| **A paid order was not fully delivered** | An order paid later was paid, and something it held back until then, such as a download or a membership, was not handed over. Give what is missing to the buyer by hand. |
 
 ## Refund a payment
 

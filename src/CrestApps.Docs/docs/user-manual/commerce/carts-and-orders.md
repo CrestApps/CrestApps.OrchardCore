@@ -58,7 +58,7 @@ An order you gave money back for also shows **Partially refunded** or **Refunded
 
 The channel filter shows where orders were made: **Every channel**, **Online** (bought on your site or in an app), **Point of sale** (rung up at one of your stores' registers, which shows as a badge with the register) **Drafts sent by staff** or **AI agents** (placed by an AI agent for the buyer; see [Sell through AI agents](ai-agents.md)). See [Point of sale](point-of-sale.md).
 
-Unpaid orders don't stay open for ever. When a checkout is canceled, declined or left unfinished past the checkout's session lifetime (24 hours by default), its order is canceled, and a check every 15 minutes catches any that were missed. An order canceled because the cart was checked out again can still be paid by the checkout that was open for it.
+Unpaid orders don't stay open for ever. When a checkout is canceled, ends because its payment failed, or is left unfinished past the checkout's session lifetime (24 hours by default), its order is canceled, and a check every 15 minutes catches any that were missed. A buyer whose card was declined online can usually pay again until then. An order canceled because the cart was checked out again can still be paid by the checkout that was open for it.
 
 Open an order to see what was bought, the quantities and prices, any discount such as a promotion code, the tax and the total paid, each refund and what's left, when it was placed and paid, who placed it, and the address it was billed to.
 
@@ -154,7 +154,7 @@ Put an order together for a buyer yourself, such as one taken over the phone, an
 5. Click **Save draft**. The order's page opens, with a box that says it's *a draft, not sent to the buyer yet*.
 6. Click **Send invoice**. The buyer is emailed *Your order ... is ready to pay*, with the items, the subtotal, your note, the date to pay by and a **Review and pay** button.
 
-Shipping and tax aren't on the draft: the buyer adds them at checkout, which already knows their name and email. Until they pay, the order's page says *Invoice emailed to ... Waiting for payment.*, and **Send again** emails it once more. While it's a draft, **Edit** changes its items and details; while the buyer is paying, it can't be changed. An order you created isn't canceled for being left unpaid, the way a buyer's unfinished checkout is: cancel it yourself if you no longer want it.
+Shipping and tax aren't on the draft: the buyer adds them at checkout, which already knows their name and email. Until they pay, the order's page says *Invoice emailed to ... Waiting for payment.*, and **Send again** emails it once more. While it's a draft, **Edit** changes its items and details; once the buyer starts paying, it can't be changed until their checkout ends, also when their card was declined. An order you created isn't canceled for being left unpaid, the way a buyer's unfinished checkout is: cancel it yourself if you no longer want it.
 
 The items are held from stock like a buyer's checkout. When you change them and there isn't enough of something, the draft says so and keeps its earlier items.
 

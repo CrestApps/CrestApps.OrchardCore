@@ -27,7 +27,7 @@ namespace CrestApps.OrchardCore.Transactions.Services;
 /// and saves before the lock is released, so two commands on the same transaction, on one node or several, never
 /// overwrite each other. The rules for which command a transaction accepts come from <see cref="TransactionStateMachine"/>.
 /// </summary>
-public sealed class DefaultTransactionCommandService : ITransactionCommandService
+public sealed partial class DefaultTransactionCommandService : ITransactionCommandService
 {
     internal const string LockPrefix = "Transactions:Command:";
     internal const string ChargeLockPrefix = TransactionsConstants.ChargeLockPrefix;
@@ -1722,7 +1722,7 @@ public sealed class DefaultTransactionCommandService : ITransactionCommandServic
                 closed = true;
 
                 // Its checkout ends with it.
-                await checkoutEngine.TryCompleteAsync(attempt.SessionId, cancellationToken);
+                await EndCheckoutAsync(checkoutEngine, attempt.SessionId, cancellationToken);
             }
         }
 

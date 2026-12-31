@@ -280,6 +280,71 @@ public sealed class DefaultCheckoutEngineSupersedeTests
         Assert.Equal(expires ? 1 : 0, issues.Count(issue => issue.Kind == PaymentIssueKinds.PaymentNotConfirmed));
     }
 
+    /// <summary>
+    /// Issue 1798, item 8: paying another way was refused with "finish the other payment, or try again in a few minutes"
+    /// when the other payment's method had been turned off: nothing could finish it. It is still refused while that payment
+    /// may take the money, with the true reason, which is what the buyer is told.
+    /// </summary>
+    [Fact]
+    public async Task PayingAnotherWay_WhileThePaymentsProviderIsGone_IsRefusedWithTheTrueReason()
+    {
+        // Arrange
+        var attempts = new InMemoryPaymentAttemptStore();
+        var provider = new StripeLikeProvider();
+        var (engine, sessions, _) = Create(attempts, provider);
+        sessions.Seed(CreateSession(25m));
+        await attempts.CreateAsync(GoneAttempt("pi_gone", DateTime.UtcNow.AddMinutes(-10)), TestContext.Current.CancellationToken);
+
+        // Act
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(outcome.Succeeded);
+        Assert.Equal(0, provider.BeginCalls);
+        Assert.Contains("isn't available right now", outcome.ErrorMessage, StringComparison.Ordinal);
+        Assert.Contains("isn't available right now", outcome.ProviderErrorMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("choose another payment method", outcome.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 8: one that never reached its provider holds nothing there, so the buyer pays another way. For the
+    /// first minutes it may be a begin whose answer is still on its way, so it is left alone.
+    /// </summary>
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(1, false)]
+    public async Task PayingAnotherWay_WhenThePaymentNeverReachedItsGoneProvider_Works(int minutesAgo, bool begins)
+    {
+        // Arrange
+        var attempts = new InMemoryPaymentAttemptStore();
+        var (engine, sessions, _) = Create(attempts, new StripeLikeProvider());
+        sessions.Seed(CreateSession(25m));
+
+        var unsent = GoneAttempt(reference: null, DateTime.UtcNow.AddMinutes(-minutesAgo));
+        await attempts.CreateAsync(unsent, TestContext.Current.CancellationToken);
+
+        // Act
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(begins, outcome.Succeeded);
+        Assert.Equal(begins, unsent.IsSuperseded);
+    }
+
+    private static PaymentAttempt GoneAttempt(string reference, DateTime createdUtc)
+        => new()
+        {
+            ItemId = "attempt-gone",
+            SessionId = "session-1",
+            ProviderKey = "turned-off",
+            ObligationId = CheckoutObligations.OneTime,
+            ProviderReference = reference,
+            ExpectedAmount = 25m,
+            Currency = "USD",
+            State = reference is null ? PaymentAttemptState.Created : PaymentAttemptState.Pending,
+            CreatedUtc = createdUtc,
+        };
+
     private static void SetTotal(CheckoutSession session, decimal total)
     {
         var invoice = session.GetOrCreate<CheckoutInvoice>();

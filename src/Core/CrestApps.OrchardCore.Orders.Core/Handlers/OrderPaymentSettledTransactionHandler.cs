@@ -165,6 +165,14 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
     }
 
     /// <summary>
+    /// Returns whether an order still has something to deliver once it is paid. One the store gave the money back for in full
+    /// has nothing, although a refund as store credit leaves its balances paid.
+    /// </summary>
+    /// <param name="order">The order.</param>
+    internal static bool HoldsBack(Order order)
+        => !order.IsPaymentCollected && order.Status != OrderStatus.Canceled && order.RefundStatus != OrderRefundStatus.Refunded;
+
+    /// <summary>
     /// Releases an order whose balances are all paid, as they are stored now. Called after a payment is committed, for
     /// balances paid at the same moment (<see cref="OrderSettlementRecheck"/>).
     /// </summary>
@@ -176,7 +184,7 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if (order.IsPaymentCollected || order.Status == OrderStatus.Canceled)
+        if (!HoldsBack(order))
         {
             return false;
         }

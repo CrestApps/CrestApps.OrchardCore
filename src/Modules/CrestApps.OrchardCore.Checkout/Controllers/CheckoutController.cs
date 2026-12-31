@@ -154,10 +154,24 @@ public sealed class CheckoutController : Controller
         // first: its client secret then can't settle the old amount, and the buyer pays the new total. A payment the
         // provider has already taken, or won't cancel, stops the edit. A post that may only confirm the payment is checked
         // once its step is applied instead.
-        if (edit.Result == CheckoutPaymentReleaseResult.PaymentInProgress ||
-            (!mayOnlyConfirmPayment && await edit.ReleaseAsync(HttpContext.RequestAborted) == CheckoutPaymentReleaseResult.PaymentInProgress))
+        if (edit.Result != CheckoutPaymentReleaseResult.Released ||
+            (!mayOnlyConfirmPayment && await edit.ReleaseAsync(HttpContext.RequestAborted) != CheckoutPaymentReleaseResult.Released))
         {
-            return await RefuseEditAsync(session.SessionId);
+            return await RefuseEditAsync(session.SessionId, edit.Result);
+        }
+
+        // Saved before the edit is applied, so an edit that fails keeps the payment set aside. The commit makes the store
+        // forget the checkout, so it is read again, still under the lock.
+        if (await edit.SaveReleaseAsync(HttpContext.RequestAborted))
+        {
+            session = await GetLiveSessionAsync(model.SessionId);
+
+            if (session is null)
+            {
+                return await ShowEndedAsync(model.SessionId);
+            }
+
+            flow = new CheckoutFlow(session);
         }
 
         if (onePage)
@@ -188,11 +202,15 @@ public sealed class CheckoutController : Controller
 
         // The payment step's own sections update on its submit, such as the order bump a buyer without scripts ticked: a
         // submit that changed what the checkout costs is an edit too, and nothing of it is saved while the payment stands.
-        if (mayOnlyConfirmPayment &&
-            !string.Equals(invoice, GetInvoiceSnapshot(session), StringComparison.Ordinal) &&
-            await edit.ReleaseAsync(HttpContext.RequestAborted) == CheckoutPaymentReleaseResult.PaymentInProgress)
+        if (mayOnlyConfirmPayment && !string.Equals(invoice, GetInvoiceSnapshot(session), StringComparison.Ordinal))
         {
-            return await RefuseEditAsync(session.SessionId);
+            if (await edit.ReleaseAsync(HttpContext.RequestAborted) != CheckoutPaymentReleaseResult.Released)
+            {
+                return await RefuseEditAsync(session.SessionId, edit.Result);
+            }
+
+            // Saved before the checkout is, so an edit that can't be saved keeps the payment set aside here too.
+            await edit.SaveReleaseAsync(HttpContext.RequestAborted);
         }
 
         session.ModifiedUtc = _clock.UtcNow;
@@ -271,9 +289,11 @@ public sealed class CheckoutController : Controller
     private static string GetInvoiceSnapshot(CheckoutSession session)
         => session.Properties?[nameof(CheckoutInvoice)]?.ToJsonString();
 
-    private async Task<IActionResult> RefuseEditAsync(string sessionId)
+    private async Task<IActionResult> RefuseEditAsync(string sessionId, CheckoutPaymentReleaseResult result)
     {
-        await _notifier.WarningAsync(H["A payment for this checkout is in progress. Wait for it to finish before changing the checkout."]);
+        await _notifier.WarningAsync(result == CheckoutPaymentReleaseResult.ProviderUnavailable
+            ? H["A payment for this checkout was started with a payment method that isn't available right now, so the checkout can't be changed. Try again later, or contact the store."]
+            : H["A payment for this checkout is in progress. Wait for it to finish before changing the checkout."]);
 
         return RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId });
     }

@@ -401,6 +401,75 @@ public sealed class CheckoutReconciliationServiceTests
         declines.Verify(recorder => recorder.RecordAsync(Moq.It.IsAny<CheckoutSession>(), attempt, Moq.It.IsAny<CancellationToken>()), Moq.Times.Exactly(expectedDeclines));
     }
 
+    /// <summary>
+    /// Issue 1798, item 4: a payment that was canceled, ran out of time or was never answered fails without anyone's card
+    /// being declined, and counted against the buyer, their network and the store as if one had been.
+    /// </summary>
+    [Fact]
+    public async Task ReconcileAsync_WhenAPaymentEndedWithoutADecline_CountsNothing()
+    {
+        // Arrange
+        var attempt = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Failed, EndedWithoutDecline = true });
+        var declines = new Moq.Mock<IPaymentDeclineRecorder>();
+        var service = new CheckoutReconciliationService(new InMemoryPaymentAttemptStore(attempt), new CheckoutPaymentProviderResolver([provider]), new TestClock(DateTime.UtcNow), NullLogger<CheckoutReconciliationService>.Instance, declines.Object);
+
+        // Act
+        await service.ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(PaymentAttemptState.Failed, attempt.State);
+        declines.Verify(recorder => recorder.RecordAsync(Moq.It.IsAny<CheckoutSession>(), Moq.It.IsAny<PaymentAttempt>(), Moq.It.IsAny<CancellationToken>()), Moq.Times.Never());
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: the caller has to know whether a failure is news. One that is found now, or a payment the bank
+    /// returned, is; a decline the buyer was told about before the check is not.
+    /// </summary>
+    [Theory]
+    [InlineData(PaymentAttemptState.Failed, false, true)]
+    [InlineData(PaymentAttemptState.Failed, true, false)]
+    [InlineData(PaymentAttemptState.Pending, false, false)]
+    [InlineData(PaymentAttemptState.Canceled, false, false)]
+    [InlineData(PaymentAttemptState.Returned, false, false)]
+    public async Task ReconcileAsync_SaysWhetherTheFailuresAreEarlierDeclines(PaymentAttemptState before, bool offSession, bool expected)
+    {
+        // Arrange
+        var attempt = NewAttempt("obligation-1", before);
+        attempt.IsOffSession = offSession;
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Failed });
+
+        // Act
+        var result = await CreateService(new InMemoryPaymentAttemptStore(attempt), provider).ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("obligation-1", result.FailedObligationIds);
+        Assert.Equal(expected, result.HasOnlyEarlierDeclines);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 1: a payment whose provider was turned off can't be asked about. One that reached the provider, or whose
+    /// charge was never answered, may have been taken, so nobody is asked to pay for something else of the checkout meanwhile.
+    /// </summary>
+    [Theory]
+    [InlineData("ref-1", false, true)]
+    [InlineData(null, true, true)]
+    [InlineData(null, false, false)]
+    public async Task ReconcileAsync_WhenThePaymentsProviderIsGone_SaysWhetherItMayBeOnItsWay(string reference, bool unanswered, bool expected)
+    {
+        // Arrange
+        var attempt = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        attempt.ProviderReference = reference;
+        attempt.IsUnanswered = unanswered;
+
+        // Act
+        var result = await CreateService(new InMemoryPaymentAttemptStore(attempt)).ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("obligation-1", result.OutstandingObligationIds);
+        Assert.Equal(expected, result.HasPaymentUnderWay);
+    }
+
     [Fact]
     public async Task ReconcileAsync_WhenAnUnansweredChargeFailed_DoesNotKeepTheErrorOfTheConnectionAsItsReason()
     {

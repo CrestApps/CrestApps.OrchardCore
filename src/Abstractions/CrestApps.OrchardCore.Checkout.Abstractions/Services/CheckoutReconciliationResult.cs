@@ -18,6 +18,18 @@ public sealed class CheckoutReconciliationResult
     public bool HasAttempts { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether every obligation in <see cref="FailedObligationIds"/> failed before this
+    /// check, in a payment the buyer made and was told about: nothing new went wrong, and the buyer can pay again.
+    /// </summary>
+    public bool HasOnlyEarlierDeclines { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a payment that is still open may be taken without the payer doing anything
+    /// more, as far as its provider can tell.
+    /// </summary>
+    public bool HasPaymentUnderWay { get; set; }
+
+    /// <summary>
     /// The obligation ids that are confirmed settled.
     /// </summary>
     public IList<string> SettledObligationIds { get; } = [];

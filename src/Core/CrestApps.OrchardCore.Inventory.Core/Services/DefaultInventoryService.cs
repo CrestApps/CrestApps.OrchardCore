@@ -750,8 +750,10 @@ public sealed class DefaultInventoryService : IInventoryService
     private IQuery<StockReservation, StockReservationIndex> QueryReservations(System.Linq.Expressions.Expression<Func<StockReservationIndex, bool>> predicate)
         => _session.Query<StockReservation, StockReservationIndex>(predicate, collection: InventoryConstants.CollectionName);
 
+    // A payment that extends a hold and the sweep that lets it go change the same record, and an extended hold changes no
+    // stock item that would tell them of each other: the second to commit fails instead of overwriting the first.
     private Task SaveReservationAsync(StockReservation reservation, CancellationToken cancellationToken)
-        => _session.SaveAsync(reservation, false, InventoryConstants.CollectionName, cancellationToken);
+        => _session.SaveAsync(reservation, true, InventoryConstants.CollectionName, cancellationToken);
 
     private sealed record StockNeed(StockItem Item, int Quantity, string LocationId);
 }

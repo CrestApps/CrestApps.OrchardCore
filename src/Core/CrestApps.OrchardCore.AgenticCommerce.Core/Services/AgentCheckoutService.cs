@@ -580,7 +580,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 return;
             }
 
-            if (completion.Status is CheckoutCompletionStatus.Failed or CheckoutCompletionStatus.Canceled)
+            if (HasPaymentFailed(checkout, completion))
             {
                 checkout.PaymentMessage = AgentCheckoutMessage.Error(AgentMessageCodes.PaymentFailed, AgentCheckoutFields.Payment, completion.ErrorMessage ?? S["The payment failed."]);
                 checkout.EscalationUrl = null;

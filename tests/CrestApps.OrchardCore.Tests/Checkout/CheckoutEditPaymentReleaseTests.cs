@@ -123,10 +123,51 @@ public sealed class CheckoutEditPaymentReleaseTests
         // Act
         await controller.DisplayPost(new CheckoutViewModel { SessionId = SessionId, Step = CheckoutConstants.PaymentStepKey });
 
-        // Assert
+        // Assert: what was canceled at the provider is saved on its own, so an edit that can't be saved doesn't undo it.
         Assert.Equal(1, edit.ReleaseCalls);
+        Assert.True(edit.ReleaseSaved);
         Assert.Equal(1, edit.CommitCalls);
         Assert.Equal(1, sessions.SaveCount);
+    }
+
+    /// <summary>
+    /// Issue 1798, item 3: a buyer who closes the page while the provider cancels their payment ends the request. The payment
+    /// is canceled by then, so that is saved whatever becomes of the request and of the edit.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePaymentSetAside_IsSaved_WhenTheBuyerLeavesWhileTheProviderCancelsIt(bool anotherIsOpen)
+    {
+        // Arrange
+        var sessions = new InMemoryCheckoutSessionStore();
+        sessions.Seed(NewSession("details"));
+
+        using var request = new CancellationTokenSource();
+        var locks = new LocalLock(NullLogger<LocalLock>.Instance);
+        var (releaser, attempts, session) = CreateReleaserCore(sessions, locks, cancelSucceeds: true, whenCanceled: request.Cancel);
+        var saves = 0;
+
+        if (anotherIsOpen)
+        {
+            await attempts.CreateAsync(new PaymentAttempt { ItemId = "attempt-2", SessionId = SessionId, ProviderKey = ProviderKey, ObligationId = "recurring", State = PaymentAttemptState.Pending, ProviderReference = "pi_2" }, TestContext.Current.CancellationToken);
+        }
+
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Returns((CancellationToken cancellationToken) =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                saves++;
+
+                return Task.CompletedTask;
+            });
+
+        // Act: the edit itself is lost with the request.
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => InvokeFilterAsync(sessions, releaser, () => Task.FromResult(Results.Ok()), request));
+
+        // Assert
+        Assert.Equal(1, saves);
+        Assert.All(await attempts.GetBySessionAsync(SessionId, TestContext.Current.CancellationToken), attempt => Assert.True(attempt.IsSuperseded));
     }
 
     /// <summary>
@@ -162,6 +203,49 @@ public sealed class CheckoutEditPaymentReleaseTests
         // Assert
         Assert.False(beginGotIn);
         Assert.True(Assert.Single(await attempts.GetBySessionAsync(SessionId, TestContext.Current.CancellationToken)).IsSuperseded);
+        Assert.True(await TryBeginAsync(locks));
+    }
+
+    /// <summary>
+    /// Issue 1798, item 3, on the page: an edit that failed took with it the only record that the payment was canceled at
+    /// its provider. It is committed before the edit is applied, under the lock, and the edit is made on the checkout as it
+    /// is read after that commit.
+    /// </summary>
+    [Fact]
+    public async Task ThePage_SavesThePaymentItSetAside_BeforeItAppliesTheEdit()
+    {
+        // Arrange
+        var sessions = new InMemoryCheckoutSessionStore();
+        sessions.Seed(NewSession("details"));
+
+        var locks = new LocalLock(NullLogger<LocalLock>.Instance);
+        var (releaser, attempts, session) = CreateReleaser(sessions, locks, cancelSucceeds: true);
+        var reread = NewSession("details");
+        var savedUnderTheLock = false;
+
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                savedUnderTheLock = await locks.IsLockAcquiredAsync(CheckoutConstants.SessionLockPrefix + SessionId) &&
+                    Assert.Single(await attempts.GetBySessionAsync(SessionId, TestContext.Current.CancellationToken)).IsSuperseded;
+                sessions.Seed(reread);
+            });
+
+        var displayManager = new Mock<IDisplayManager<CheckoutFlow>>();
+        CheckoutFlow edited = null;
+        displayManager
+            .Setup(manager => manager.UpdateEditorAsync(It.IsAny<CheckoutFlow>(), It.IsAny<IUpdateModel>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Callback((CheckoutFlow flow, IUpdateModel _, bool _, string _, string _) => edited = flow)
+            .ThrowsAsync(new InvalidOperationException("The shipping provider is down."));
+
+        var controller = OnePageCheckoutPaymentReleaseTests.CreateController(sessions, releaser, displayManager.Object, CheckoutLayout.Steps);
+
+        // Act
+        await Assert.ThrowsAsync<InvalidOperationException>(() => controller.DisplayPost(new CheckoutViewModel { SessionId = SessionId, Step = "details" }));
+
+        // Assert
+        Assert.True(savedUnderTheLock);
+        Assert.Same(reread, edited.Session);
         Assert.True(await TryBeginAsync(locks));
     }
 
@@ -342,7 +426,7 @@ public sealed class CheckoutEditPaymentReleaseTests
         return locked;
     }
 
-    private static async Task<object> InvokeFilterAsync(InMemoryCheckoutSessionStore sessions, ICheckoutPaymentReleaseService releaser, Func<Task<IResult>> edit)
+    private static async Task<object> InvokeFilterAsync(InMemoryCheckoutSessionStore sessions, ICheckoutPaymentReleaseService releaser, Func<Task<IResult>> edit, CancellationTokenSource request = null)
     {
         var httpContext = new DefaultHttpContext
         {
@@ -351,6 +435,7 @@ public sealed class CheckoutEditPaymentReleaseTests
                 .AddSingleton(releaser)
                 .AddSingleton(Mock.Of<ISession>())
                 .BuildServiceProvider(),
+            RequestAborted = request?.Token ?? CancellationToken.None,
         };
         httpContext.Request.RouteValues[ReleaseLivePaymentEndpointFilter.RouteValueName] = SessionId;
 
@@ -362,7 +447,7 @@ public sealed class CheckoutEditPaymentReleaseTests
     private static (CheckoutPaymentReleaseService Releaser, InMemoryPaymentAttemptStore Attempts, Mock<ISession> Session) CreateReleaser(InMemoryCheckoutSessionStore sessions, LocalLock locks, bool cancelSucceeds)
         => CreateReleaserCore(sessions, locks, cancelSucceeds);
 
-    private static (CheckoutPaymentReleaseService Releaser, InMemoryPaymentAttemptStore Attempts, Mock<ISession> Session) CreateReleaserCore(InMemoryCheckoutSessionStore sessions, IDistributedLock locks, bool cancelSucceeds)
+    private static (CheckoutPaymentReleaseService Releaser, InMemoryPaymentAttemptStore Attempts, Mock<ISession> Session) CreateReleaserCore(InMemoryCheckoutSessionStore sessions, IDistributedLock locks, bool cancelSucceeds, Action whenCanceled = null)
     {
         var attempts = new InMemoryPaymentAttemptStore();
 
@@ -382,8 +467,11 @@ public sealed class CheckoutEditPaymentReleaseTests
         provider.SetupGet(value => value.Key).Returns(ProviderKey);
         provider.SetupGet(value => value.Capabilities).Returns(new PaymentProviderCapabilities { SupportsOneTimePayments = true });
         provider.Setup(value => value.VerifyAsync(It.IsAny<VerifyPaymentContext>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new PaymentVerificationResult { Status = PaymentStatus.Unknown });
+            .Returns((VerifyPaymentContext _, CancellationToken cancellationToken) => cancellationToken.IsCancellationRequested
+                ? Task.FromCanceled<PaymentVerificationResult>(cancellationToken)
+                : Task.FromResult(new PaymentVerificationResult { Status = PaymentStatus.Unknown }));
         provider.Setup(value => value.CancelAsync(It.IsAny<CancelPaymentContext>(), It.IsAny<CancellationToken>()))
+            .Callback(() => whenCanceled?.Invoke())
             .ReturnsAsync(cancelSucceeds ? PaymentCancelResult.Success() : PaymentCancelResult.Failure("processing"));
 
         var resolver = new Mock<ICheckoutPaymentProviderResolver>();

@@ -716,6 +716,8 @@ namespace CrestApps.OrchardCore.Transactions.Services
         public string Search { get; set; }
         public string Source { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.TransactionStatus? Status { get; set; }
+        public System.DateTime? UpdatedBeforeUtc { get; set; }
+        public System.DateTime? UpdatedFromUtc { get; set; }
     }
     public enum TransactionRenewalDecision
     {
