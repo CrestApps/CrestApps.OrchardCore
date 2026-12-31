@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Payroll.Core.TaxForms;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
@@ -7,6 +8,7 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -142,7 +144,7 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
         _formNames ??= (await _forms.ListBySourceAsync(PayrollConstants.TaxFormSource))
             .Where(candidate => !string.IsNullOrEmpty(candidate.Name) && !string.IsNullOrEmpty(candidate.DisplayName))
             .GroupBy(candidate => candidate.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(group.First().DisplayName).Value, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(LocalizationSource.Create<PayrollTaxFormFiling>(group.First().DisplayName)).Value, StringComparer.OrdinalIgnoreCase);
 
         return form is null ? null : _formNames.GetValueOrDefault(form, form);
     }
