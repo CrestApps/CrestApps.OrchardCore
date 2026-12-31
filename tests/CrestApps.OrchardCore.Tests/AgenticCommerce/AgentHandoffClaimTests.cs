@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Moq;
@@ -399,8 +400,40 @@ public sealed class AgentHandoffClaimTests
         Assert.Equal((ownerId, tokenHash), (session.OwnerId, session.GuestTokenHash));
     }
 
+    /// <summary>
+    /// The load that waited has the token that counts, so its answer has to reach the browser last: a frame keeps the lock
+    /// until its answer is sent. Continue lets it go at once.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Continue_InAFrame_KeepsTheLockUntilItsAnswerIsSent(bool framed)
+    {
+        // Arrange
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+        var response = new CompletableResponseFeature();
+        var isReleased = false;
+        var locker = new Mock<ILocker>();
+        locker.Setup(value => value.DisposeAsync()).Callback(() => isReleased = true).Returns(ValueTask.CompletedTask);
+        var controller = CreateFramedController(session, whileWaiting: () => { }, out var token, locker.Object);
+
+        controller.HttpContext.Features.Set<IHttpResponseFeature>(response);
+
+        // Act
+        await (framed ? controller.Continue(token) : controller.ContinuePost(token));
+
+        var isReleasedBeforeTheAnswer = isReleased;
+
+        await response.CompleteAsync();
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(session.GuestTokenHash));
+        Assert.Equal(!framed, isReleasedBeforeTheAnswer);
+        Assert.True(isReleased);
+    }
+
     // A guest's load of a platform's frame, during which something else happens to the store checkout before it has the lock.
-    private AgentHandoffController CreateFramedController(CheckoutSession session, Action whileWaiting, out string token)
+    private AgentHandoffController CreateFramedController(CheckoutSession session, Action whileWaiting, out string token, ILocker locker = null)
     {
         var version = UcpConstants.Versions[0];
         var checkouts = new Mock<IAgentCheckoutStore>();
@@ -413,7 +446,7 @@ public sealed class AgentHandoffClaimTests
         var locks = new Mock<IDistributedLock>();
         locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
             .Callback(whileWaiting)
-            .ReturnsAsync((Mock.Of<ILocker>(), true));
+            .ReturnsAsync((locker ?? Mock.Of<ILocker>(), true));
 
         token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, "agent-checkout-1", TimeSpan.FromDays(2));
 
@@ -483,5 +516,21 @@ public sealed class AgentHandoffClaimTests
         controller.TempData = Mock.Of<Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary>();
 
         return controller;
+    }
+
+    private sealed class CompletableResponseFeature : HttpResponseFeature
+    {
+        private readonly List<Func<Task>> _whenCompleted = [];
+
+        public override void OnCompleted(Func<object, Task> callback, object state)
+            => _whenCompleted.Add(() => callback(state));
+
+        public async Task CompleteAsync()
+        {
+            foreach (var callback in _whenCompleted)
+            {
+                await callback();
+            }
+        }
     }
 }

@@ -215,6 +215,14 @@ public sealed class AgentHandoffController : Controller
             return;
         }
 
+        // A frame keeps the lock until its answer is sent. The answer of a load that waited, with the token that counts, then
+        // always reaches the browser after the other one's.
+        if (!toAccount)
+        {
+            Response.RegisterForDisposeAsync(locker);
+            locker = null;
+        }
+
         await using (locker)
         {
             // What this request read before it had the lock may have changed since.
