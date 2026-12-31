@@ -55,7 +55,7 @@ public sealed class OrderReportDataSourceTests : IAsyncLifetime
             var schemaBuilder = new SchemaBuilder(_store.Configuration, transaction);
 
             await new OrderMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
-            await new OrderReturnMigrations { SchemaBuilder = schemaBuilder }.CreateAsync();
+            await new OrderReturnMigrations(steps: null) { SchemaBuilder = schemaBuilder }.CreateAsync();
 
             await schemaBuilder.CreateMapIndexTableAsync<GiftCardIndex>(table => table
                 .Column<string>("ItemId", column => column.WithLength(26))
@@ -540,7 +540,7 @@ public sealed class OrderReportDataSourceTests : IAsyncLifetime
 
         // Act
         var orders = await new OrderMigrations(steps: null) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
-        var returns = await new OrderReturnMigrations { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
+        var returns = await new OrderReturnMigrations(steps: null) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
 
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 

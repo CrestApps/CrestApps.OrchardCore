@@ -72,6 +72,25 @@ public sealed class DraftOrderDocumentSenderTests
         Assert.Equal((true, "INV-1002", _now), (order.Invoice.NotEmailed, order.Invoice.SentAs, order.Invoice.SentUtc));
     }
 
+    /// <summary>
+    /// A buyer can't pay an order without a currency, so staff check its prices before it's sent.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderWithoutACurrency_IsNotSent()
+    {
+        // Arrange
+        var order = NewDraftOrder();
+        order.Currency = null;
+
+        // Act
+        var result = await CreateService(Mock.Of<ICommerceEmailSender>(), new ServiceCollection().BuildServiceProvider()).SendAsync(order, "admin", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Sent);
+        Assert.Null(order.Invoice.SentUtc);
+        Assert.Contains("check its prices and save it, then send it", Assert.Single(result.Errors), StringComparison.Ordinal);
+    }
+
     private static DraftOrderService CreateService(ICommerceEmailSender email, IServiceProvider services)
     {
         var store = new Mock<IOrderStore>();
