@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -521,6 +522,7 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
             new EmailSignInEligibility(services.GetRequiredService<UserManager<IUser>>(), EmailSignInHarness.SystemRoles(), Options.Create(new EmailSignInOptions()), roleGrantPolicy),
             siteService.Object,
             Mock.Of<INotifier>(),
+            Mock.Of<LinkGenerator>(),
             new HttpContextAccessor { HttpContext = httpContext },
             Mock.Of<IHtmlLocalizer<EmailOwnershipLoginFormEvent>>(localizer => localizer[It.IsAny<string>()] == new LocalizedHtmlString("x", "x")),
             NullLogger<EmailOwnershipLoginFormEvent>.Instance,
