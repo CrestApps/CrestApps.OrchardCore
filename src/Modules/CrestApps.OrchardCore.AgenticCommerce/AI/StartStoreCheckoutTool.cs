@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
+using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Core.Throttling;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell.Scope;
-using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.AI;
 
@@ -125,11 +126,21 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
     }
 
     // The request that runs a text or phone customer's turn is their provider's, which all of them share, so each
-    // conversation counts on its own. Only the server opens a conversation. Anyone else counts by their network.
+    // conversation counts on its own. Only the server opens a conversation. A client the store gave a key with rights buys
+    // for many shoppers from one address, so, like an agent platform, only the open checkouts per platform hold it. Anyone
+    // else counts by their network. A run with neither a conversation nor a request, such as a chat whose connection
+    // closed, counts with all others like it, so closing the connection is no way around the limit.
     private static string GetLimitKey(IServiceProvider services)
-        => AIConversationScope.Current is { } conversation
-            ? ClientNetworkKey.ForAgentBuyer(AssistantPlatformId, conversation.Session?.SessionId ?? conversation.ActivityId)
+    {
+        if (AIConversationScope.Current is { } conversation)
+        {
+            return ClientNetworkKey.ForAgentBuyer(AssistantPlatformId, conversation.Session?.SessionId ?? conversation.ActivityId);
+        }
+
+        return AIToolCallerPrincipal.IsApplication(AIToolCallerPrincipal.GetSignedIn(services))
+            ? null
             : ClientNetworkKey.ForShopper(services.GetService<IHttpContextAccessor>()?.HttpContext);
+    }
 
     // A chat turn or a web request saves what its tools did when it ends, and a commit in the middle would detach what it
     // loaded. The call of an MCP client that keeps a session runs in a service scope of its own instead, which nothing

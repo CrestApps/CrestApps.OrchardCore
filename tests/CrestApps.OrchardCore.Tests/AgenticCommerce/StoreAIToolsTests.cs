@@ -320,6 +320,26 @@ public sealed class StoreAIToolsTests
         Assert.NotNull(harness.CheckoutContext);
     }
 
+    /// <summary>
+    /// A key the store gave rights to buys for many shoppers from one address, as an agent platform does, so its shoppers
+    /// don't share one network's limit. A browser key is public and acts as a visitor, so it does count.
+    /// </summary>
+    [Theory]
+    [InlineData(AIApiKeyKind.Server, false)]
+    [InlineData(AIApiKeyKind.Browser, true)]
+    public async Task StartStoreCheckout_WithAKey_CountsTheNetworkOnlyWhenTheKeyIsAVisitors(AIApiKeyKind kind, bool isCounted)
+    {
+        // Arrange
+        var harness = new CartHarness { RequestUser = AIApiKeys.CreatePrincipal(new AIApiKey { ItemId = "1", Kind = kind, Roles = ["Staff"] }, ["Staff"]) };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(isCounted ? ["203.0.113.9"] : [], harness.Attempts.Select(attempt => attempt.Key));
+        Assert.NotNull(harness.CheckoutContext);
+    }
+
     [Fact]
     public async Task StartStoreCheckout_OverTheLimit_StartsNothing()
     {
