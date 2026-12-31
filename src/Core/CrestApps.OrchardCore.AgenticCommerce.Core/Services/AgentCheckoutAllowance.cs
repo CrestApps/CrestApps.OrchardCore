@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
+using CrestApps.OrchardCore.AgenticCommerce.Models;
 using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
@@ -9,7 +12,8 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 public static class AgentCheckoutAllowance
 {
     /// <summary>
-    /// The part of the allowance the unregistered platforms of one origin may hold: one in this many.
+    /// The part of the allowance the unregistered platforms of one origin may hold, and one shopper of the store's own
+    /// assistant: one in this many.
     /// </summary>
     public const int UnregisteredOriginShare = 10;
 
@@ -64,9 +68,26 @@ public static class AgentCheckoutAllowance
             : platformId);
 
     /// <summary>
+    /// Returns the key the checkouts of one shopper of the store's own assistant are counted by, as long as an origin's
+    /// (<see cref="AgentPlatformAddress.OriginKeyLength"/>), or <see langword="null"/> for any other platform and for a
+    /// shopper who can't be told apart from the others.
+    /// </summary>
+    /// <param name="context">Who asks. The assistant names the shopper in <see cref="AgentCheckoutContext.ClientAddress"/>.</param>
+    public static string GetShopperKey(AgentCheckoutContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return string.Equals(context.Protocol, AgenticCommerceConstants.Protocols.Assistant, StringComparison.Ordinal) && !string.IsNullOrEmpty(context.ClientAddress)
+            ? Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("shopper:" + context.ClientAddress)).AsSpan(0, AgentPlatformAddress.OriginKeyLength / 2))
+            : null;
+    }
+
+    /// <summary>
     /// Returns whether a platform has as many open checkouts and carts as it may. A registered platform may have
     /// <see cref="AgenticCommerceSettings.MaxOpenCheckoutsPerPlatform"/>. Unregistered platforms may have that many
-    /// together, and those whose profiles share an origin a tenth of it, so one caller can't take the whole allowance.
+    /// together, and those whose profiles share an origin a tenth of it, so one caller can't take the whole allowance. Each
+    /// shopper of the store's own assistant may have a tenth of it too, whatever the others have; those who can't be told
+    /// apart share one allowance.
     /// </summary>
     /// <param name="store">The agent checkout store.</param>
     /// <param name="context">Who asks: the platform, and for an unregistered one the profile address it signed in with
@@ -81,6 +102,12 @@ public static class AgentCheckoutAllowance
         ArgumentNullException.ThrowIfNull(settings);
 
         var limit = Math.Max(1, settings.MaxOpenCheckoutsPerPlatform);
+        var share = Math.Max(1, limit / UnregisteredOriginShare);
+
+        if (GetShopperKey(context) is { } shopper)
+        {
+            return await store.CountOpenFromSameOriginAsync(shopper, cancellationToken) >= share;
+        }
 
         if (await store.CountOpenAsync(context.PlatformId, cancellationToken) >= limit)
         {
@@ -94,6 +121,6 @@ public static class AgentCheckoutAllowance
 
         // An unregistered platform is known only by its profile's address; without one there is no share to give it.
         return AgentPlatformAddress.GetOriginKey(context.GetProperty(AgentCheckout.ProfileUrlProperty)) is not { } origin ||
-            await store.CountOpenFromSameOriginAsync(origin, cancellationToken) >= Math.Max(1, limit / UnregisteredOriginShare);
+            await store.CountOpenFromSameOriginAsync(origin, cancellationToken) >= share;
     }
 }

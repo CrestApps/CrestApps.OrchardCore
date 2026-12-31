@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -271,6 +272,31 @@ public sealed class StoreAIToolsTests
     }
 
     [Theory]
+    [InlineData("203.0.113.7", false, false, "203.0.113.7")]
+    [InlineData("203.0.113.7", true, false, "user:staff-1")]
+    [InlineData("10.0.0.4", true, false, "user:staff-1")]
+    [InlineData("10.0.0.4", false, false, null)]
+    [InlineData(null, false, false, null)]
+    [InlineData("203.0.113.7", true, true, null)]
+    public async Task StartStoreCheckout_NamesTheShopperItCountsFor(string address, bool isSignedIn, bool isAnotherCaller, string expected)
+    {
+        // Arrange: a shopper counts by their account or their network, unless the request is somebody else's or every
+        // visitor may share its network.
+        var harness = new CartHarness
+        {
+            RequestUser = isSignedIn ? _staff : new ClaimsPrincipal(new ClaimsIdentity()),
+            RequestAddress = address,
+            PublishedCaller = isAnotherCaller ? new ClaimsPrincipal(new ClaimsIdentity()) : null,
+        };
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(expected, harness.CheckoutContext.ClientAddress);
+    }
+
+    [Theory]
     [InlineData(false, null, false, null, false)]
     [InlineData(true, "user-1", true, "user-1", true)]
     [InlineData(true, "user-1", true, "user-2", false)]
@@ -314,6 +340,8 @@ public sealed class StoreAIToolsTests
         public ClaimsPrincipal RequestUser { get; init; } = new(new ClaimsIdentity());
 
         public ClaimsPrincipal PublishedCaller { get; init; }
+
+        public string RequestAddress { get; init; }
 
         public AgentCheckoutContext CheckoutContext { get; private set; }
 
@@ -382,6 +410,7 @@ public sealed class StoreAIToolsTests
             {
                 User = RequestUser,
             };
+            httpContext.Connection.RemoteIpAddress = RequestAddress is null ? null : IPAddress.Parse(RequestAddress);
 
             if (ResponseStarted)
             {

@@ -181,9 +181,8 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             checkout.SetProperty(DelegatedAuthentication.AgentRunsThreeDSecureProperty, "true");
         }
 
-        var view = await SyncAsync(checkout, context, cancellationToken);
-
-        return await OpenWithinAllowanceAsync(checkout, view, context, settings, cancellationToken);
+        // The order made for it holds stock before the checkout is counted.
+        return await OpenAsync(checkout, context, settings, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -1028,6 +1027,8 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
+        checkout.OrderId = created.Order.ItemId;
+
         var session = await _engine.StartAsync(new StartCheckoutRequest
         {
             ReferenceType = CheckoutReferenceTypes.Order,
@@ -1045,7 +1046,6 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         }
 
         checkout.CheckoutSessionId = session.SessionId;
-        checkout.OrderId = created.Order.ItemId;
         checkout.AppliedContact = null;
         checkout.AppliedFulfillment = null;
 

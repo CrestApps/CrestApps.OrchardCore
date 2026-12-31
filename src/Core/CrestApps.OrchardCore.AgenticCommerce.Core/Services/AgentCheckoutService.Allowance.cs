@@ -17,6 +17,32 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 /// </summary>
 public sealed partial class AgentCheckoutService
 {
+    // A new checkout is either made and counted, or let go of. Its order holds stock from the moment it is made, so from then
+    // on neither an agent that stops waiting nor an error leaves it half made. One that joins its caller's unit of work is
+    // stored, or not, with that.
+    private async Task<AgentCheckoutResult> OpenAsync(AgentCheckout checkout, AgentCheckoutContext context, AgenticCommerceSettings settings, CancellationToken cancellationToken)
+    {
+        if (!context.OwnsUnitOfWork)
+        {
+            return await OpenWithinAllowanceAsync(checkout, await SyncAsync(checkout, context, cancellationToken), context, settings, cancellationToken);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        try
+        {
+            return await OpenWithinAllowanceAsync(checkout, await SyncAsync(checkout, context, CancellationToken.None), context, settings, CancellationToken.None);
+        }
+        catch
+        {
+            // What isn't stored yet is dropped, which can be all of it. The order is stored before the rest.
+            await _session.CancelAsync();
+            await CancelOrderAsync(checkout.OrderId, checkout.CheckoutSessionId);
+
+            throw;
+        }
+    }
+
     // The checkout, priced and started already, is counted and made under the platform's lock and committed before the
     // lock is let go, so parallel requests can't open more than the platform may; the lock is held for nothing else. A
     // caller in the middle of a unit of work of its own (the store assistant's tool) gets the checkout in that unit of
@@ -24,6 +50,8 @@ public sealed partial class AgentCheckoutService
     // started for it, such as the store checkout holding its stock.
     internal async Task<AgentCheckoutResult> OpenWithinAllowanceAsync(AgentCheckout checkout, AgentCheckoutView view, AgentCheckoutContext context, AgenticCommerceSettings settings, CancellationToken cancellationToken)
     {
+        checkout.SetProperty(AgentCheckout.ShopperProperty, AgentCheckoutAllowance.GetShopperKey(context));
+
         if (!context.OwnsUnitOfWork)
         {
             await _store.CreateAsync(checkout, cancellationToken);
@@ -77,6 +105,12 @@ public sealed partial class AgentCheckoutService
             _logger.LogError(exception, "The store checkout of a refused agent checkout couldn't be canceled, so only its order '{OrderId}' is.", orderId);
         }
 
+        await CancelOrderAsync(orderId, storeCheckoutId);
+    }
+
+    // Cancels the stored order of a new checkout that isn't made after all, unless a payment of it was begun.
+    private async Task CancelOrderAsync(string orderId, string storeCheckoutId)
+    {
         if (string.IsNullOrEmpty(orderId))
         {
             return;
@@ -92,8 +126,8 @@ public sealed partial class AgentCheckoutService
         }
         catch (Exception exception)
         {
-            // The agent is told that it was refused all the same.
-            _logger.LogError(exception, "Order '{OrderId}' of a refused agent checkout couldn't be canceled. What it holds is let go when the hold expires.", orderId);
+            // The agent is answered all the same.
+            _logger.LogError(exception, "Order '{OrderId}' of an agent checkout that wasn't made couldn't be canceled. What it holds is let go when the hold expires.", orderId);
         }
     }
 

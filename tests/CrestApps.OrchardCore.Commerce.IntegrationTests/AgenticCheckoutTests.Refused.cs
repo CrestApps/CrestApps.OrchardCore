@@ -1,4 +1,6 @@
+using System.Text.Json;
 using CrestApps.OrchardCore.AgenticCommerce.Core;
+using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Inventory.Core.Services;
@@ -174,43 +176,49 @@ public sealed partial class AgenticCheckoutTests
         var held = await CountHeldUnitsAsync(sku);
         var orders = await ListAgentOrdersAsync();
 
-        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
         // Act: the agent hangs up while the store waits for the lock of its allowance, and the store notices.
-        _fixture.Locks.Refuses = key =>
-        {
-            if (!key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            var request = ShellScope.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
-            request.Response.OnCompleted(() =>
-            {
-                ended.TrySetResult();
-
-                return Task.CompletedTask;
-            });
-            agent.Dispose();
-
-            return request.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(30));
-        };
-
-        try
-        {
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => agent.SendAsync("checkout_sessions", new
-            {
-                line_items = new[] { new { id = sku, quantity = 1 } },
-                currency = "usd",
-            }));
-            await ended.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
-        }
-        finally
-        {
-            _fixture.Locks.Refuses = null;
-        }
+        await HangUpAtTheAllowanceAsync(agent, sku, isRefused: true);
 
         // Assert: the store finished on its own.
+        Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
+        Assert.Equal(held, await CountHeldUnitsAsync(sku));
+    }
+
+    [Fact]
+    public async Task ANewCheckout_IsMadeAndCounted_WhenTheAgentStoppedWaiting()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        var held = await CountHeldUnitsAsync(sku);
+        var orders = await ListAgentOrdersAsync();
+
+        // Act: the agent stops waiting while the store finishes the checkout.
+        await HangUpAtTheAllowanceAsync(agent, sku, isRefused: false);
+
+        // Assert: the order that holds the stock belongs to a checkout that is counted.
+        var order = await FindRefusedOrderAsync(orders);
+        Assert.Equal((OrderStatus.AwaitingPayment, held + 1), (order.Status, await CountHeldUnitsAsync(sku)));
+
+        var checkout = await _fixture.InTenantAsync(services => services.GetRequiredService<IAgentCheckoutStore>().FindByOrderIdAsync(order.ItemId, TestContext.Current.CancellationToken));
+        Assert.NotNull(checkout);
+        Assert.False(checkout.IsTerminal);
+    }
+
+    [Fact]
+    public async Task ANewCheckoutThatCannotBeFinished_LetsGoOfItsStock()
+    {
+        // Arrange: asking for the lock it is counted under fails.
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        var held = await CountHeldUnitsAsync(sku);
+        var orders = await ListAgentOrdersAsync();
+
+        // Act: the store answers with an error, which isn't JSON.
+        await Assert.ThrowsAnyAsync<JsonException>(() => OpenRefusedCheckoutAsync(agent, sku, key =>
+            key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal) ? throw new IOException("The locks can't be reached.") : false));
+
+        // Assert
         Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
         Assert.Equal(held, await CountHeldUnitsAsync(sku));
     }
@@ -236,6 +244,47 @@ public sealed partial class AgenticCheckoutTests
 
         // Assert: the agent is told to try again, not that the store broke.
         Assert.Equal("409 conflict", $"{busy.Status} {busy.Json["code"]}");
+    }
+
+    // Opens a checkout and hangs up when the store asks for the lock of the platform's allowance. Returns when the store is done.
+    private async Task HangUpAtTheAllowanceAsync(AgentClient agent, string sku, bool isRefused)
+    {
+        var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _fixture.Locks.Refuses = key =>
+        {
+            if (!key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            var request = ShellScope.Services.GetRequiredService<IHttpContextAccessor>().HttpContext;
+            request.Response.OnCompleted(() =>
+            {
+                ended.TrySetResult();
+
+                return Task.CompletedTask;
+            });
+            agent.Dispose();
+
+            Assert.True(request.RequestAborted.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)));
+
+            return isRefused;
+        };
+
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => agent.SendAsync("checkout_sessions", new
+            {
+                line_items = new[] { new { id = sku, quantity = 1 } },
+                currency = "usd",
+            }));
+            await ended.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            _fixture.Locks.Refuses = null;
+        }
     }
 
     // Opens a checkout while the lock of the platform's allowance can't be taken, and perhaps no store checkout's either.

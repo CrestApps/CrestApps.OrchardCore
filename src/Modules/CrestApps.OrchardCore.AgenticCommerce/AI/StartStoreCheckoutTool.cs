@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
+using CrestApps.OrchardCore.Core.Throttling;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -82,6 +83,7 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             PlatformId = AssistantPlatformId,
             Protocol = AgenticCommerceConstants.Protocols.Assistant,
             UserId = GetCallerUserId(services),
+            ClientAddress = GetShopper(services),
         }, new AgentCheckoutInput
         {
             Lines = lines,
@@ -104,4 +106,13 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             ["problems"] = new JsonArray([.. view.Messages.Where(message => message.Type == AgentMessageType.Error && message.Code != AgentMessageCodes.Missing).Select(message => (JsonNode)message.Content)]),
         }.ToJsonString(JsonOptions);
     }
+
+    // Who the checkout counts for: the signed-in shopper, or the visitor's network. Null when the request isn't the
+    // shopper's own, such as on a phone call, or every visitor may share its network.
+    private static string GetShopper(IServiceProvider services)
+        => GetCallerRequest(services) is { } request &&
+            ClientNetworkKey.ForShopper(request, signedInByUser: true) is { } shopper &&
+            !string.Equals(shopper, ClientNetworkKey.Unknown, StringComparison.Ordinal)
+            ? shopper
+            : null;
 }
