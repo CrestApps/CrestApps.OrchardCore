@@ -249,13 +249,14 @@ public sealed class RestrictedContentSearchTests
             [new ContentItemIndexProvider(), new ContentAccessRoleIndexProvider(ContentAccessRoleIndexTests.DefinitionServices(Restricted))]);
     }
 
-    // The latest version of every item, as the admin Content Items page lists them.
+    // The latest version of every item, as the admin Content Items page lists them, but the ones changed first come first, so
+    // a query that needs the newest has to sort them itself.
     private static IContentsAdminListQueryService LatestItems(IServiceProvider services)
     {
         var queryService = new Mock<IContentsAdminListQueryService>();
         queryService
             .Setup(service => service.QueryAsync(It.IsAny<ContentOptionsViewModel>(), It.IsAny<IUpdateModel>()))
-            .ReturnsAsync(() => services.GetRequiredService<ISession>().Query<ContentItem>().With<ContentItemIndex>(index => index.Latest));
+            .ReturnsAsync(() => services.GetRequiredService<ISession>().Query<ContentItem>().With<ContentItemIndex>(index => index.Latest).OrderBy(index => index.ModifiedUtc));
 
         return queryService.Object;
     }

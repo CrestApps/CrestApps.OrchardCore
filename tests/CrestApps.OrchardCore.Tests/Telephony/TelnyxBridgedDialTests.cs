@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using CrestApps.OrchardCore.Telephony;
 using CrestApps.OrchardCore.Telephony.Models;
+using CrestApps.OrchardCore.Telnyx;
 using CrestApps.OrchardCore.Telnyx.Models;
 using CrestApps.OrchardCore.Telnyx.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -176,7 +177,7 @@ public sealed class TelnyxBridgedDialTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(unknown, result.OutcomeUnknown);
-        Assert.Equal(unknown ? null : TelephonyConstants.ErrorCodes.BridgeUnavailable, result.ErrorCode);
+        Assert.Equal(unknown ? TelnyxConstants.UnansweredDialErrorCode : TelephonyConstants.ErrorCodes.BridgeUnavailable, result.ErrorCode);
     }
 
     [Theory]
@@ -193,6 +194,7 @@ public sealed class TelnyxBridgedDialTests
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(unknown, result.OutcomeUnknown);
+        Assert.Equal(unknown ? TelnyxConstants.UnansweredDialErrorCode : null, result.ErrorCode);
     }
 
     [Theory]
@@ -375,7 +377,7 @@ public sealed class TelnyxBridgedDialTests
             ClientCapabilities = capabilities ?? [TelephonyConstants.SoftPhoneClientCapabilities.BridgedDialLeg],
         };
 
-    private static ITelnyxAgentCredentialStore Credentials(params TelnyxAgentCredential[] live)
+    internal static ITelnyxAgentCredentialStore Credentials(params TelnyxAgentCredential[] live)
     {
         var store = new Mock<ITelnyxAgentCredentialStore>();
 
@@ -409,7 +411,7 @@ public sealed class TelnyxBridgedDialTests
         return document.RootElement.TryGetProperty(property, out _);
     }
 
-    private static Exception NoAnswer(string failure)
+    internal static Exception NoAnswer(string failure)
         => failure switch
         {
             "timeout" => new TimeoutRejectedException("The operation didn't complete within the allowed timeout of '00:00:10'."),
@@ -418,7 +420,7 @@ public sealed class TelnyxBridgedDialTests
             _ => new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."),
         };
 
-    private sealed class ThrowingHttpMessageHandler : HttpMessageHandler
+    internal sealed class ThrowingHttpMessageHandler : HttpMessageHandler
     {
         private readonly Exception _exception;
 
@@ -431,7 +433,7 @@ public sealed class TelnyxBridgedDialTests
             => Task.FromException<HttpResponseMessage>(_exception);
     }
 
-    private static TelnyxTelephonyProvider CreateProvider(
+    internal static TelnyxTelephonyProvider CreateProvider(
         HttpMessageHandler handler,
         ITelnyxAgentCredentialStore credentialStore,
         ITelnyxAgentEndpointResolver endpointResolver = null)

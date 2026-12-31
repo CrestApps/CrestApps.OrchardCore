@@ -249,7 +249,7 @@ public sealed partial class TelnyxTelephonyProvider :
 
                 if (IsOutcomeUnknown(response))
                 {
-                    return TelephonyResult.Unknown(S["Telnyx did not confirm whether the call was placed."].Value);
+                    return UnknownDial(response);
                 }
 
                 return TelephonyResult.Failed(S["Telnyx could not place the call."].Value);
@@ -416,7 +416,7 @@ public sealed partial class TelnyxTelephonyProvider :
 
                 if (IsOutcomeUnknown(response))
                 {
-                    return TelephonyResult.Unknown(S["Telnyx did not confirm whether the call was placed."].Value);
+                    return UnknownDial(response);
                 }
 
                 return TelephonyResult.Failed(S["Telnyx could not place the call."].Value);
@@ -749,10 +749,19 @@ public sealed partial class TelnyxTelephonyProvider :
     }
 
     // Whether Telnyx may have placed the call it was asked for although it did not say so. Read as a refusal, the call is
-    // placed a second time: a soft phone whose dial was refused dials the number itself. The Contact Center pauses the dial,
-    // as it already does when its own deadline for a command, 10 seconds by default, passes first.
+    // placed a second time: a soft phone whose dial was refused dials the number itself.
     private static bool IsOutcomeUnknown(TelnyxApiResult response)
         => response.Unanswered || (response.StatusCode is { } statusCode && TelephonyProviderResponse.IsAmbiguousStatusCode(statusCode));
+
+    // The code tells the Contact Center, which counts a dial without any answer as failed, from a status that doesn't tell.
+    private TelephonyResult UnknownDial(TelnyxApiResult response)
+        => new()
+        {
+            Succeeded = false,
+            OutcomeUnknown = true,
+            Error = S["Telnyx did not confirm whether the call was placed."].Value,
+            ErrorCode = response.Unanswered ? TelnyxConstants.UnansweredDialErrorCode : null,
+        };
 
     private static TelephonyResult RequireCallId(string callId, string message)
         => string.IsNullOrWhiteSpace(callId) ? TelephonyResult.Failed(message) : null;

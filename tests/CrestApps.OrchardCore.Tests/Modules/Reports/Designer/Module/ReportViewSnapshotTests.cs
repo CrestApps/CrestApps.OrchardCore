@@ -671,10 +671,10 @@ public sealed class ReportViewSnapshotTests : IAsyncLifetime
         Assert.Equal(expected, ReportViewRefreshIntervals.Normalize(requested));
     }
 
-    // Orchard runs a background task with a scoped service provider of the tenant.
     private string RequestUserId()
         => _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
 
+    // Orchard runs a background task with a scoped service provider of the tenant.
     private static async Task RunBackgroundAsync(ServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();

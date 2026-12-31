@@ -522,7 +522,10 @@ says so in the transfer panel and disables its checkbox in the active-call list.
 unknown, as it does for a direct dial and for an extension added to a conference. A request that is known not to
 have left (the connection failed, or the circuit breaker was open) counts as refused. An attempt to connect that hangs
 for the 10 seconds counts as no answer, because the timeout doesn't tell the two apart.
-A Contact Center dial whose outcome is unknown is paused instead of placed again, as after a 5xx answer.
+The Contact Center counts a dial as failed when its connection breaks before the answer, or when these 10 seconds pass and
+the telephony command timeout is longer: the agent and the record are released, and the customer can be called a second
+time when Telnyx did place the call. A Contact Center dial that Telnyx answers with a 408, 429 or 5xx status, or that
+takes longer than the telephony command timeout (10 seconds by default), is paused instead of placed again.
 
 The agent hears no ringback while the number rings: the agent's leg is answered and silent until the number answers,
 as on an extension call.
