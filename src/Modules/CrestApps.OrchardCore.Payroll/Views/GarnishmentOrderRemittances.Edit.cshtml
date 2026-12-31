@@ -1,6 +1,9 @@
 @model GarnishmentOrderViewModel
 @using System.Globalization
 
+@* "Send again" submits the form garnishment-send-again of Garnishments/Edit.cshtml: as a submit button of the editor's form it
+   would be the first, the one Enter in a field presses. *@
+
 <ul class="list-group list-group-flush">
     @foreach (var row in Model.Remittances)
     {
@@ -20,7 +23,7 @@
             }
             @if (!row.Voided && string.IsNullOrEmpty(row.ReferenceId) && row.Method != CrestApps.OrchardCore.Payroll.Models.GarnishmentPaymentMethod.Outside && row.Amount > 0 && !string.IsNullOrEmpty(Model.OrderId))
             {
-                <button type="submit" class="btn btn-sm btn-outline-secondary mt-1" formaction="@Url.Action("Retry", "Garnishments", new { area = "CrestApps.OrchardCore.Payroll", id = Model.OrderId, statementId = row.StatementId })" formnovalidate>@T["Send again"]</button>
+                <button type="submit" form="garnishment-send-again" class="btn btn-sm btn-outline-secondary mt-1" formaction="@Url.Action("Retry", "Garnishments", new { area = "CrestApps.OrchardCore.Payroll", id = Model.OrderId, statementId = row.StatementId })">@T["Send again"]</button>
             }
         </li>
     }
