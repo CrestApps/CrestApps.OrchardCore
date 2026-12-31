@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
@@ -112,9 +113,10 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
 
     // Who the checkout counts for: the shopper's network, signed in or not, as for the cart's own checkout. An IPv6 network is
     // as wide as one site is usually given. The account counts only where every visitor may share the network. Null when the
-    // request isn't the shopper's own, such as on a phone call, or nobody can be told apart.
+    // request isn't the shopper's own, such as on a phone call or from another company's AI server, or nobody can be told apart.
     private static string GetShopper(IServiceProvider services)
-        => (GetCallerRequest(services) ?? GetBrowserKeyRequest(services)) is { } request &&
+        => AIToolCallPath.Entry is not (AIToolCallPath.Mcp or AIToolCallPath.A2A) &&
+            (GetCallerRequest(services) ?? GetBrowserKeyRequest(services)) is { } request &&
             ClientNetworkKey.SiteOf(ClientNetworkKey.ForShopper(request)) is { } shopper &&
             !string.Equals(shopper, ClientNetworkKey.Unknown, StringComparison.Ordinal)
             ? shopper

@@ -298,6 +298,24 @@ public sealed class StoreAIToolsTests
     }
 
     [Theory]
+    [InlineData(AIToolCallPath.Chat, "203.0.113.7")]
+    [InlineData(AIToolCallPath.WebMcp, "203.0.113.7")]
+    [InlineData(AIToolCallPath.Mcp, null)]
+    [InlineData(AIToolCallPath.A2A, null)]
+    public async Task StartStoreCheckout_CountsByNetworkOnlyWhereTheShoppersOwnBrowserCalls(string path, string expected)
+    {
+        // Arrange: another company's AI server calls the MCP server and the A2A host, for many buyers from one address.
+        var harness = new CartHarness { RequestAddress = "203.0.113.7" };
+        using var callPath = AIToolCallPath.Begin(path);
+
+        // Act
+        await harness.InvokeAsync(new StartStoreCheckoutTool(), new() { ["items"] = new[] { new { id = "item-1" } } });
+
+        // Assert
+        Assert.Equal(expected, harness.CheckoutContext.ClientAddress);
+    }
+
+    [Theory]
     [InlineData(AIApiKeyKind.Browser, "203.0.113.7", "203.0.113.7")]
     [InlineData(AIApiKeyKind.Browser, "10.0.0.4", null)]
     [InlineData(AIApiKeyKind.Server, "203.0.113.7", null)]

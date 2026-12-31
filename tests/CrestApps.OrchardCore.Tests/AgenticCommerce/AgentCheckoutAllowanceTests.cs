@@ -257,17 +257,37 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
     public async Task TheStoreAssistantsCheckouts_AreCountedForEachShopper()
     {
         // Arrange: each shopper may have a tenth of the allowance, and eleven of them use theirs.
-        var settings = new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = 20 };
+        var settings = new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = 120 };
 
         for (var shopper = 1; shopper <= 11; shopper++)
         {
-            await OpenByAssistantAsync("198.51.100." + shopper, count: 2, settings);
+            await OpenByAssistantAsync("198.51.100." + shopper, count: 12, settings);
         }
 
         // Act and Assert
         Assert.True(await IsFullForAssistantAsync("198.51.100.1", settings));
         Assert.False(await IsFullForAssistantAsync("198.51.100.99", settings));
         Assert.False(await IsFullForAssistantAsync("user-1", settings));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(5, 5)]
+    [InlineData(30, 10)]
+    [InlineData(120, 12)]
+    public async Task TheStoreAssistant_LeavesEachShopperTenCheckouts_WhenTheAllowanceIsLow(int allowance, int expected)
+    {
+        // Arrange
+        var settings = new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = allowance };
+
+        await OpenByAssistantAsync("198.51.100.1", count: expected - 1, settings);
+
+        // Act and Assert
+        Assert.False(await IsFullForAssistantAsync("198.51.100.1", settings));
+
+        await OpenByAssistantAsync("198.51.100.1", count: 1, settings);
+
+        Assert.True(await IsFullForAssistantAsync("198.51.100.1", settings));
     }
 
     [Fact]

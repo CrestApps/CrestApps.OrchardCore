@@ -17,6 +17,10 @@ public static class AgentCheckoutAllowance
     /// </summary>
     public const int UnregisteredOriginShare = 10;
 
+    // The least one shopper of the store's own assistant may have open, when the allowance itself isn't lower: somebody who
+    // changes their mind starts another checkout.
+    private const int MinimumShopperShare = 10;
+
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -86,8 +90,8 @@ public static class AgentCheckoutAllowance
     /// Returns whether a platform has as many open checkouts and carts as it may. A registered platform may have
     /// <see cref="AgenticCommerceSettings.MaxOpenCheckoutsPerPlatform"/>. Unregistered platforms may have that many
     /// together, and those whose profiles share an origin a tenth of it, so one caller can't take the whole allowance. Each
-    /// shopper of the store's own assistant may have a tenth of it too, whatever the others have; those who can't be told
-    /// apart share one allowance.
+    /// shopper of the store's own assistant may have a tenth of it too, and at least ten when the whole is that much, whatever
+    /// the others have; those who can't be told apart share one allowance.
     /// </summary>
     /// <param name="store">The agent checkout store.</param>
     /// <param name="context">Who asks: the platform, and for an unregistered one the profile address it signed in with
@@ -106,7 +110,7 @@ public static class AgentCheckoutAllowance
 
         if (GetShopperKey(context) is { } shopper)
         {
-            return await store.CountOpenFromSameOriginAsync(shopper, cancellationToken) >= share;
+            return await store.CountOpenFromSameOriginAsync(shopper, cancellationToken) >= Math.Min(limit, Math.Max(MinimumShopperShare, share));
         }
 
         if (await store.CountOpenAsync(context.PlatformId, cancellationToken) >= limit)

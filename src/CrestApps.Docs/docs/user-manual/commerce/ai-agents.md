@@ -179,7 +179,7 @@ Open **Settings** → **Commerce** → **Agentic commerce**, change what you nee
 | Field | What it does |
 | --- | --- |
 | **Checkout lifetime (hours)** | How long an agent's checkout holds its items in stock before it expires, from 1 to 72 hours. 6 hours at first, the same as UCP's default. |
-| **Open checkouts per platform** | The most checkouts one platform may keep open at once, so no agent can hold all your stock. 1,000 at first. With your own AI assistant the shoppers of one network may keep a tenth of it, 100 at first. |
+| **Open checkouts per platform** | The most checkouts one platform may keep open at once, so no agent can hold all your stock. 1,000 at first. With your own AI assistant the shoppers of one network may keep a tenth of it, 100 at first, and never fewer than ten unless you set less. |
 | **Let UCP platforms the store doesn't know buy** | A UCP platform that isn't in your list may buy when it signs its requests with a key from its own published profile. Off at first. |
 | **Allow embedded checkout** | A UCP platform may show your checkout inside its own page, so the buyer finishes without leaving the agent. Only the pages a platform lists under **Embedding origins** may show its own checkouts; every other page of your site still refuses to be shown inside another site. Off at first. |
 
