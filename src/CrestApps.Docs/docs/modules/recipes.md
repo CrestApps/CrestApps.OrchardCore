@@ -64,6 +64,7 @@ Behavior:
 - the step loads that profile template first and uses it to generate the starting `AIProfile`
 - any fields you include in the recipe object then override the generated profile values
 - any fields you do **not** include keep the values copied from the selected profile template
+- an existing profile, found by `ItemId` or `Name`, is updated the same way, `OwnerId`, `Author` and `CreatedUtc` included; it keeps its own when the recipe names none
 - if `TemplateId` points to a missing template, or to a template whose source is not **Profile**, the step adds a recipe error for that item and skips creating the profile
 
 This means the step behaves like: **create profile from profile template, then apply explicit recipe overrides**.

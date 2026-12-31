@@ -22,6 +22,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     private readonly IServiceProvider _serviceProvider;
     private readonly PostgreSQLDataSourceOptions _options;
     private readonly ILogger<PostgreSQLAIDataSourceSourceHandler> _logger;
+    private readonly PostgreSQLConnectionPools _connectionPools;
     private readonly PostgreSQLConnectionGuard _connectionGuard;
 
     /// <summary>
@@ -30,17 +31,20 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     /// <param name="serviceProvider">The tenant's services, which hold the Secrets module when it is enabled.</param>
     /// <param name="options">The global PostgreSQL data source options.</param>
     /// <param name="logger">The logger.</param>
+    /// <param name="connectionPools">The tenant's connection pools, which outlive a read.</param>
     /// <param name="connectionGuard">The rules a connection is held to; <see langword="null"/> refuses the global
     /// connection string and holds a data source's own one to the strictest rules.</param>
     public PostgreSQLAIDataSourceSourceHandler(
         IServiceProvider serviceProvider,
         IOptions<PostgreSQLDataSourceOptions> options,
         ILogger<PostgreSQLAIDataSourceSourceHandler> logger,
+        PostgreSQLConnectionPools connectionPools,
         PostgreSQLConnectionGuard connectionGuard = null)
     {
         _serviceProvider = serviceProvider;
         _options = options.Value;
         _logger = logger;
+        _connectionPools = connectionPools;
         _connectionGuard = connectionGuard ?? new PostgreSQLConnectionGuard(shellSettings: null, options: null);
     }
 
@@ -99,14 +103,14 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var metadata = GetMetadata(dataSource);
-        await using var source = await CreateDataSourceAsync(dataSource, metadata, cancellationToken);
+        using var pool = await RentPoolAsync(dataSource, metadata, cancellationToken);
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var sortColumn = ResolveSortColumn(dataSource);
         var offset = 0;
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            await using var connection = await source.OpenConnectionAsync(cancellationToken);
+            await using var connection = await pool.DataSource.OpenConnectionAsync(cancellationToken);
             await using var command = connection.CreateCommand();
             command.CommandText = $"""SELECT * FROM {quotedTableName} ORDER BY {sortColumn} LIMIT @limit OFFSET @offset""";
             command.Parameters.AddWithValue("limit", BatchSize);
@@ -148,11 +152,11 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         }
 
         var metadata = GetMetadata(dataSource);
-        await using var source = await CreateDataSourceAsync(dataSource, metadata, cancellationToken);
+        using var pool = await RentPoolAsync(dataSource, metadata, cancellationToken);
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var keyColumn = ResolveKeyColumn(dataSource);
 
-        await using var connection = await source.OpenConnectionAsync(cancellationToken);
+        await using var connection = await pool.DataSource.OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         var parameterNames = new List<string>();
 
@@ -190,9 +194,10 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         return metadata;
     }
 
-    // The data source a read connects through: the host's global connection string as it is, for an approved table, or
-    // the data source's own one held to the connection rules and pinned to the checked address (review 3).
-    private async Task<NpgsqlDataSource> CreateDataSourceAsync(
+    // The pool a read connects through: the host's global connection string as it is, for an approved table, or the data
+    // source's own one held to the connection rules and pinned to the checked address (review 3). The rules run for every
+    // read, and only then is a pool an earlier read made used again.
+    private async Task<PostgreSQLConnectionPools.Rental> RentPoolAsync(
         AIDataSource dataSource,
         PostgreSQLSourceMetadata metadata,
         CancellationToken cancellationToken)
@@ -213,10 +218,12 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
                 throw new InvalidOperationException(PostgreSQLConnectionGuard.NotApprovedError);
             }
 
-            return NpgsqlDataSource.Create(_options.ConnectionString);
+            return _connectionPools.Rent(PostgreSQLConnectionPools.GetKey(_options.ConnectionString), () => NpgsqlDataSource.Create(_options.ConnectionString));
         }
 
-        return await _connectionGuard.CreateDataSourceAsync(await ReadConnectionStringAsync(dataSource, metadata), cancellationToken);
+        var server = await _connectionGuard.CheckAsync(await ReadConnectionStringAsync(dataSource, metadata), cancellationToken);
+
+        return _connectionPools.Rent(PostgreSQLConnectionPools.GetKey(server.ConnectionString, server), () => _connectionGuard.CreateDataSource(server));
     }
 
     // The data source's own connection string, protected on the record or held by the secret it names.

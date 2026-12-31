@@ -3,6 +3,9 @@ using System.Data.Common;
 using System.Runtime.CompilerServices;
 using System.Text;
 using CrestApps.Core;
+using CrestApps.Core.Support;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OrchardCore.DataSources;
 
 namespace CrestApps.OrchardCore.DataConnectors.Relational;
@@ -41,6 +44,13 @@ public sealed class RelationalDataSetSettings
 public abstract class RelationalDataConnector
 {
     private const string _derivedTableAlias = "q";
+
+    /// <summary>
+    /// Gets the logger the database's own messages go to. They can name tables, columns and logins, so the errors this
+    /// class throws, which are shown on pages and to AI tools, only say to look there. The default logs nothing: a
+    /// connector returns its own logger.
+    /// </summary>
+    protected virtual ILogger Logger => NullLogger.Instance;
 
     /// <summary>
     /// Opens a connection to the database.
@@ -160,7 +170,7 @@ public abstract class RelationalDataConnector
         command.CommandText = ListResourcesSql;
         command.CommandTimeout = 60;
 
-        await using var reader = await ExecuteAsync(() => command.ExecuteReaderAsync(cancellationToken));
+        await using var reader = await ExecuteAsync(context, () => command.ExecuteReaderAsync(cancellationToken));
 
         while (await reader.ReadAsync(cancellationToken))
         {
@@ -197,7 +207,7 @@ public abstract class RelationalDataConnector
 
         IReadOnlyList<DbColumn> columns;
 
-        await using (var reader = await ExecuteAsync(() => command.ExecuteReaderAsync(CommandBehavior.SchemaOnly | CommandBehavior.KeyInfo, cancellationToken)))
+        await using (var reader = await ExecuteAsync(context, () => command.ExecuteReaderAsync(CommandBehavior.SchemaOnly | CommandBehavior.KeyInfo, cancellationToken)))
         {
             columns = await reader.GetColumnSchemaAsync(cancellationToken);
         }
@@ -238,7 +248,7 @@ public abstract class RelationalDataConnector
         command.CommandText = BuildRead(context, settings, command);
         BindParameters(command, context.Parameters);
 
-        await using var reader = await ExecuteAsync(() => command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, cancellationToken));
+        await using var reader = await ExecuteAsync(context, () => command.ExecuteReaderAsync(CommandBehavior.SequentialAccess, cancellationToken));
 
         var fields = Enumerable.Range(0, reader.FieldCount)
             .Select(index => new DataField(reader.GetName(index), reader.GetName(index), DataFieldType.Text))
@@ -246,7 +256,7 @@ public abstract class RelationalDataConnector
         var rows = new List<object[]>(batchSize);
         var any = false;
 
-        while (await ReadAsync(reader, cancellationToken))
+        while (await ReadAsync(context, reader, cancellationToken))
         {
             var row = new object[fields.Length];
 
@@ -538,11 +548,11 @@ public abstract class RelationalDataConnector
         }
         catch (DbException exception)
         {
-            throw new DataConnectorException("Couldn't connect to the database. See the site's log for the database's message.", exception) { IsTransient = IsTransient(exception) };
+            throw LogAndWrap(context, exception, "Couldn't connect to the database. See the site's log for the database's message.");
         }
     }
 
-    private async Task<T> ExecuteAsync<T>(Func<Task<T>> execute)
+    private async Task<T> ExecuteAsync<T>(DataConnectorContext context, Func<Task<T>> execute)
     {
         try
         {
@@ -550,11 +560,11 @@ public abstract class RelationalDataConnector
         }
         catch (DbException exception)
         {
-            throw new DataConnectorException("The database refused the query. See the site's log for the database's message.", exception) { IsTransient = IsTransient(exception) };
+            throw LogAndWrap(context, exception, "The database refused the query. See the site's log for the database's message.");
         }
     }
 
-    private async Task<bool> ReadAsync(DbDataReader reader, CancellationToken cancellationToken)
+    private async Task<bool> ReadAsync(DataConnectorContext context, DbDataReader reader, CancellationToken cancellationToken)
     {
         try
         {
@@ -562,7 +572,18 @@ public abstract class RelationalDataConnector
         }
         catch (DbException exception)
         {
-            throw new DataConnectorException("The database failed while reading. See the site's log for the database's message.", exception) { IsTransient = IsTransient(exception) };
+            throw LogAndWrap(context, exception, "The database failed while reading. See the site's log for the database's message.");
         }
+    }
+
+    // Logged here, where the message that sends the reader to the log is made, so it is there whoever shows that message.
+    private DataConnectorException LogAndWrap(DataConnectorContext context, DbException exception, string message)
+    {
+        if (Logger.IsEnabled(LogLevel.Warning))
+        {
+            Logger.LogWarning(exception, "The database of the data connection '{Connection}' returned an error.", context.Connection?.Name.SanitizeLogValue());
+        }
+
+        return new DataConnectorException(message, exception) { IsTransient = IsTransient(exception) };
     }
 }

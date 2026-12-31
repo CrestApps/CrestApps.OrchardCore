@@ -119,7 +119,5 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
             || (!index.Published && index.ContentItemId.IsNotInAny<ContentAccessRoleIndex>(row => row.ContentItemId));
 
     private async Task<string[]> GetRestrictedTypesAsync()
-        => _restrictedTypes ??= [.. (await _contentDefinitionManager.ListTypeDefinitionsAsync())
-            .Where(ContentAccessRestriction.IsRestricted)
-            .Select(type => type.Name)];
+        => _restrictedTypes ??= await ContentAccessRestriction.GetRestrictedTypesAsync(_contentDefinitionManager);
 }

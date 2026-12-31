@@ -247,7 +247,7 @@ public sealed partial class TelnyxTelephonyProvider :
                     response.StatusCode,
                     payload.SanitizeLogValue());
 
-                if (response.StatusCode is not null && TelephonyProviderResponse.IsAmbiguousStatusCode(response.StatusCode.Value))
+                if (IsOutcomeUnknown(response))
                 {
                     return TelephonyResult.Unknown(S["Telnyx did not confirm whether the call was placed."].Value);
                 }
@@ -414,7 +414,7 @@ public sealed partial class TelnyxTelephonyProvider :
                     response.StatusCode,
                     payload.SanitizeLogValue());
 
-                if (response.StatusCode is not null && TelephonyProviderResponse.IsAmbiguousStatusCode(response.StatusCode.Value))
+                if (IsOutcomeUnknown(response))
                 {
                     return TelephonyResult.Unknown(S["Telnyx did not confirm whether the call was placed."].Value);
                 }
@@ -747,6 +747,11 @@ public sealed partial class TelnyxTelephonyProvider :
             return TelephonyResult.Failed(S["Telnyx could not complete the requested operation."].Value);
         }
     }
+
+    // Whether Telnyx may have placed the call it was asked for although it did not say so. Read as a refusal, the call is
+    // placed a second time: a soft phone whose dial was refused dials the number itself.
+    private static bool IsOutcomeUnknown(TelnyxApiResult response)
+        => response.Unanswered || (response.StatusCode is { } statusCode && TelephonyProviderResponse.IsAmbiguousStatusCode(statusCode));
 
     private static TelephonyResult RequireCallId(string callId, string message)
         => string.IsNullOrWhiteSpace(callId) ? TelephonyResult.Failed(message) : null;

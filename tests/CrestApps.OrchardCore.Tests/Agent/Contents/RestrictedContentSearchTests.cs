@@ -35,8 +35,8 @@ public sealed class RestrictedContentSearchTests
         // Act
         var (count, found) = await SearchAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Editor"));
 
-        // Assert: "tightened" is live for editors, but its draft is for members, so its body is left out.
-        Assert.Equal(["open", "tightened"], count);
+        // Assert: "tightened" is live for editors, but its draft is for members, so it is neither counted nor returned.
+        Assert.Equal(["open"], count);
         Assert.Equal(["open"], found);
     }
 
@@ -49,6 +49,49 @@ public sealed class RestrictedContentSearchTests
         // Assert
         Assert.Equal(["members", "open"], count);
         Assert.Equal(["members", "open"], found);
+    }
+
+    [Fact]
+    public async Task ACallerOutsideTheRoles_GetsFullPages_WhateverTheirHiddenDrafts()
+    {
+        // Arrange: every second item is a draft for members of an item that is live for editors.
+        await using var harness = await CreateAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Editor"));
+
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+
+            for (var number = 0; number < 6; number++)
+            {
+                var live = ContentAccessListFilteringTests.CreateItem($"item{number}", Restricted, ["Editor"], order: number);
+                live.Latest = number % 2 == 0;
+                await session.SaveAsync(live);
+
+                if (!live.Latest)
+                {
+                    var draft = ContentAccessListFilteringTests.CreateItem($"item{number}", Restricted, ["Member"], order: number, published: false);
+                    draft.ContentItemVersionId = $"item{number}-v2";
+                    await session.SaveAsync(draft);
+                }
+            }
+        });
+
+        // Act
+        var (total, page) = await harness.RunAsync(
+            async services =>
+            {
+                var query = await CallerContentsListQuery.QueryAsync(services, new ContentOptionsViewModel(), TestContext.Current.CancellationToken);
+                var total = await query.CountAsync(TestContext.Current.CancellationToken);
+                var items = await query.Take(2).ListAsync(TestContext.Current.CancellationToken);
+
+                return (total, Ids(items));
+            },
+            commit: false);
+
+        // Assert
+        Assert.Equal(3, total);
+        Assert.Equal(2, page.Length);
+        Assert.All(page, id => Assert.Contains(id, new[] { "item0", "item2", "item4" }));
     }
 
     private static async Task<(string[] InTheQuery, string[] Found)> SearchAsync(ClaimsPrincipal caller)

@@ -128,11 +128,18 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
     // version number stays: the update numbers the next version once.
     private static void CopyTo(AIProfile candidate, AIProfile existing)
     {
+        // It leaves out what identifies a profile and who made it, which a recipe may set, as the AI profile step does.
         AIProfileVersionRestorer.Restore(existing, candidate);
 
         existing.Name = candidate.Name;
         existing.Type = candidate.Type;
         existing.Source = candidate.Source;
+        existing.OwnerId = candidate.OwnerId;
+        existing.Author = candidate.Author;
+        existing.CreatedUtc = candidate.CreatedUtc;
+#pragma warning disable CS0618 // Type or member is obsolete - an older profile, and a recipe exported from it, still name a connection.
+        existing.ConnectionName = candidate.ConnectionName;
+#pragma warning restore CS0618
     }
 
     private async Task<AIProfile> GetExistingProfileAsync(JsonObject token)

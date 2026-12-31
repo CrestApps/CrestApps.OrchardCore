@@ -101,14 +101,15 @@ internal sealed class PostgreSQLConnectionGuard
     }
 
     /// <summary>
-    /// Creates the data source a connection string a tenant entered connects through: to the address that was checked
-    /// now, with the server's certificate checked against its name.
+    /// Holds a connection string a tenant entered to the rules, and resolves and checks its server now. Every read calls
+    /// it, also one that then uses a connection an earlier read opened: the host's rules or the server's address may have
+    /// changed since.
     /// </summary>
     /// <param name="connectionString">The connection string.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The data source. The caller disposes it.</returns>
+    /// <returns>The checked server, to pass to <see cref="CreateDataSource"/>.</returns>
     /// <exception cref="InvalidOperationException">The connection string breaks a rule, or its server is on the site's own network.</exception>
-    public async Task<NpgsqlDataSource> CreateDataSourceAsync(string connectionString, CancellationToken cancellationToken = default)
+    public async Task<PostgreSQLServer> CheckAsync(string connectionString, CancellationToken cancellationToken = default)
     {
         if (Parse(connectionString, out var builder) is { } error)
         {
@@ -118,7 +119,20 @@ internal sealed class PostgreSQLConnectionGuard
         var host = builder.Host.Trim();
         var address = await ResolveAllowedAsync(host, cancellationToken) ?? throw new InvalidOperationException(OwnNetworkError);
 
-        return Pin(builder, host, address, _allowHostIdentity).Build();
+        return new PostgreSQLServer(connectionString, builder, host, address);
+    }
+
+    /// <summary>
+    /// Creates the data source that connects to a checked server: to the address that was checked, with the server's
+    /// certificate checked against its name.
+    /// </summary>
+    /// <param name="server">The server, from <see cref="CheckAsync"/>.</param>
+    /// <returns>The data source.</returns>
+    public NpgsqlDataSource CreateDataSource(PostgreSQLServer server)
+    {
+        ArgumentNullException.ThrowIfNull(server);
+
+        return Pin(server.Builder, server.Host, server.Address, _allowHostIdentity).Build();
     }
 
     /// <summary>

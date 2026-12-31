@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 
 namespace CrestApps.OrchardCore.Tests.Telephony;
 
@@ -154,6 +156,63 @@ public sealed class TelnyxBridgedDialTests
         // Assert
         Assert.True(result.OutcomeUnknown);
         Assert.Null(result.ErrorCode);
+    }
+
+    // The API client gives up on a command after 10 seconds and has no answer then. A slow answer was read as a refusal, so
+    // the phone dialed the number itself while Telnyx was still placing the first call.
+    [Theory]
+    [InlineData("timeout", true)]
+    [InlineData("lost-response", true)]
+    [InlineData("circuit-open", false)]
+    [InlineData("no-connection", false)]
+    public async Task KeypadDial_WithoutAnAnswer_IsUnknown_UnlessTheRequestNeverLeft(string failure, bool unknown)
+    {
+        // Arrange
+        var provider = CreateProvider(new ThrowingHttpMessageHandler(NoAnswer(failure)), Credentials(Registered(CredentialId, "gencred1")));
+
+        // Act
+        var result = await provider.DialAsync(KeypadDial(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(unknown, result.OutcomeUnknown);
+        Assert.Equal(unknown ? null : TelephonyConstants.ErrorCodes.BridgeUnavailable, result.ErrorCode);
+    }
+
+    [Theory]
+    [InlineData("timeout", true)]
+    [InlineData("circuit-open", false)]
+    public async Task DirectDial_WithoutAnAnswer_IsUnknown_UnlessTheRequestNeverLeft(string failure, bool unknown)
+    {
+        // Arrange
+        var provider = CreateProvider(new ThrowingHttpMessageHandler(NoAnswer(failure)), Credentials());
+
+        // Act
+        var result = await provider.DialAsync(new DialRequest { To = Number }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(unknown, result.OutcomeUnknown);
+    }
+
+    [Theory]
+    [InlineData("timeout", true)]
+    [InlineData("circuit-open", false)]
+    public async Task AddingAnExtensionToAConference_WithoutAnAnswer_IsUnknown_UnlessTheRequestNeverLeft(string failure, bool unknown)
+    {
+        // Arrange
+        var endpoints = new Mock<ITelnyxAgentEndpointResolver>();
+        endpoints.Setup(resolver => resolver.ResolveAsync("user-2", It.IsAny<CancellationToken>())).ReturnsAsync("sip:gencred2@sip.telnyx.com");
+        var provider = CreateProvider(new ThrowingHttpMessageHandler(NoAnswer(failure)), Credentials(), endpoints.Object);
+
+        // Act
+        var result = await provider.AddExtensionToConferenceAsync(
+            new ExtensionConferenceRequest { TargetUserId = "user-2", Extension = "2", ActiveCall = new CallReference { CallId = "call-1" } },
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(unknown, result.OutcomeUnknown);
     }
 
     [Fact]
@@ -350,8 +409,30 @@ public sealed class TelnyxBridgedDialTests
         return document.RootElement.TryGetProperty(property, out _);
     }
 
+    private static Exception NoAnswer(string failure)
+        => failure switch
+        {
+            "timeout" => new TimeoutRejectedException("The operation didn't complete within the allowed timeout of '00:00:10'."),
+            "lost-response" => new HttpRequestException(HttpRequestError.ResponseEnded, "The response ended prematurely."),
+            "circuit-open" => new BrokenCircuitException(),
+            _ => new HttpRequestException(HttpRequestError.ConnectionError, "Connection refused."),
+        };
+
+    private sealed class ThrowingHttpMessageHandler : HttpMessageHandler
+    {
+        private readonly Exception _exception;
+
+        public ThrowingHttpMessageHandler(Exception exception)
+        {
+            _exception = exception;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => Task.FromException<HttpResponseMessage>(_exception);
+    }
+
     private static TelnyxTelephonyProvider CreateProvider(
-        RecordingHttpMessageHandler handler,
+        HttpMessageHandler handler,
         ITelnyxAgentCredentialStore credentialStore,
         ITelnyxAgentEndpointResolver endpointResolver = null)
     {

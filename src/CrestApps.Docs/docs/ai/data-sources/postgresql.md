@@ -101,6 +101,8 @@ A connection string a data source stores is checked when the data source is save
 - The server may not be on the site's own network (loopback, private or link-local addresses, or a host name that resolves to one), unless the host sets `CrestApps:AI:Egress:AllowPrivateNetwork` to `true`; the cloud metadata services stay refused. The client connects to the address that was checked, not to whatever the name resolves to a moment later, and still checks the server's certificate against the host name (`SSL Mode=VerifyFull`).
 - Outside the default tenant, it may not sign in as the host. It needs a password; it may not name a file on the server (`Passfile`, `SSL Certificate`, `SSL Key`, `SSL Password` or `Root Certificate`); and the client never uses the host's Kerberos ticket or Windows account, its default password file or its default client certificate. The host can allow this for a tenant with `AllowHostIdentity` under the data source section.
 
+Reads share their connections: each connection string has one connection pool per tenant and checked address, so a chat turn that reads a few rows doesn't sign in to the server again. The checks above still run for every read, a changed connection string or address gets a pool of its own, and a pool nobody used for ten minutes is closed when the next one is needed. The pool settings of the connection string, such as `Maximum Pool Size`, apply to it.
+
 A data source saved before these checks that breaks one of them stops syncing until its connection string is fixed: a server on a private network needs `AllowPrivateNetwork`, and, outside the default tenant, a server that asks for no password needs a password in the connection string all the same.
 
 ## Getting started

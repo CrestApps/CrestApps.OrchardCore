@@ -1,3 +1,6 @@
+using CrestApps.Core.Support;
+using Microsoft.Extensions.Logging;
+
 namespace CrestApps.OrchardCore.Telnyx;
 
 /// <summary>
@@ -40,5 +43,32 @@ public static class TelnyxApiAddress
         var trimmed = configured.Trim();
 
         return trimmed.EndsWith('/') ? trimmed : trimmed + '/';
+    }
+
+    /// <summary>
+    /// Returns the API base address to call, as <see cref="Resolve(string)"/> does, and logs a warning when the configured
+    /// one isn't used: an address that reached the settings without the editor, such as from a recipe or appsettings, would
+    /// otherwise be replaced without a word.
+    /// </summary>
+    /// <param name="configured">The configured address, if any.</param>
+    /// <param name="setting">The setting the address comes from, as an administrator knows it.</param>
+    /// <param name="logger">The logger.</param>
+    public static string Resolve(string configured, string setting, ILogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+
+        if (!IsAllowed(configured) && logger.IsEnabled(LogLevel.Warning))
+        {
+            // Only the host: the rest of an address can hold a password or a token.
+            var host = Uri.TryCreate(configured.Trim(), UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Host) ? uri.Host : "(no host)";
+
+            logger.LogWarning(
+                "The Telnyx API base address in {Setting} is not used, and {DefaultAddress} is called instead: the API key is only sent to an https address on telnyx.com. Configured host: {Host}.",
+                setting,
+                TelnyxConstants.DefaultApiBaseUrl,
+                host.SanitizeLogValue());
+        }
+
+        return Resolve(configured);
     }
 }

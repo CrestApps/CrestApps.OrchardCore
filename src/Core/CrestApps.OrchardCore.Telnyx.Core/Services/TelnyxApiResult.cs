@@ -1,4 +1,5 @@
 using System.Net;
+using Polly.Timeout;
 
 namespace CrestApps.OrchardCore.Telnyx.Services;
 
@@ -28,6 +29,13 @@ public class TelnyxApiResult
     public string ErrorBody { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether the command was sent but got no answer, such as after a timeout, so the provider may
+    /// have carried it out all the same. It is <see langword="false"/> when the provider answered, and when the command
+    /// never left.
+    /// </summary>
+    public bool Unanswered { get; init; }
+
+    /// <summary>
     /// Creates a successful result.
     /// </summary>
     /// <param name="statusCode">The status the provider answered with.</param>
@@ -41,6 +49,32 @@ public class TelnyxApiResult
     /// <param name="errorBody">The provider's error body, or the transport failure.</param>
     public static TelnyxApiResult Failure(HttpStatusCode? statusCode, string errorBody)
         => new() { Succeeded = false, StatusCode = statusCode, ErrorBody = errorBody };
+
+    /// <summary>
+    /// Creates the result of a command that got no answer.
+    /// </summary>
+    /// <param name="exception">What ended the command.</param>
+    public static TelnyxApiResult WithoutAnswer(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+
+        return new TelnyxApiResult
+        {
+            Succeeded = false,
+            ErrorBody = exception.Message,
+            Unanswered = MayHaveBeenSent(exception),
+        };
+    }
+
+    // The resilience pipeline ends a slow command with Polly's TimeoutRejectedException, which is no cancellation. An open
+    // circuit breaker (BrokenCircuitException) and a connection that was never made sent nothing.
+    private static bool MayHaveBeenSent(Exception exception)
+        => exception switch
+        {
+            TimeoutRejectedException or TimeoutException or OperationCanceledException or IOException => true,
+            HttpRequestException request => request.HttpRequestError is not (HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError or HttpRequestError.SecureConnectionError or HttpRequestError.ProxyTunnelError),
+            _ => false,
+        };
 }
 
 /// <summary>

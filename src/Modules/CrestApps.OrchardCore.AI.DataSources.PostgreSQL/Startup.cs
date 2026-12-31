@@ -43,6 +43,9 @@ public sealed class Startup : StartupBase
         services.AddOptions<PostgreSQLSharedConnectionOptions>()
             .Configure<IShellConfiguration>((options, configuration) => configuration.GetSection(PostgreSQLSharedConnectionOptions.SectionName).Bind(options));
         services.TryAddSingleton<PostgreSQLConnectionGuard>();
+
+        // The handler lives as long as a read; the connections it opens are kept for the next one.
+        services.TryAddSingleton<PostgreSQLConnectionPools>();
         services.AddAIDataSourceSourceHandler<PostgreSQLAIDataSourceSourceHandler>(AIDataSourceSourceTypes.PostgreSQL);
 
         // This source reads rows it did not shape, and its handler extracts each document by the configured

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.Core.Security;
@@ -9,6 +10,7 @@ using OrchardCore.Contents.Services;
 using OrchardCore.Contents.ViewModels;
 using OrchardCore.DisplayManagement.ModelBinding;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.AI.Agent;
 
@@ -26,6 +28,12 @@ internal sealed class CallerContentsListQuery
 {
     // An ID no user has. A caller without one would otherwise own every content item that has no owner.
     private const string NobodyId = "nobody-is-signed-in";
+
+    // How many drafts are loaded at a time to check them.
+    private const int DraftsPerRead = 200;
+
+    // The most hidden drafts a query names one by one: each is a parameter, and SQL Server takes about 2,100 of them.
+    private const int MaxNamedDrafts = 1_000;
 
     private readonly IServiceCollection _registrations;
 
@@ -62,7 +70,8 @@ internal sealed class CallerContentsListQuery
 
     /// <summary>
     /// Runs the query of the admin Content Items page for the caller of the tool, kept to the items the caller may open
-    /// when a feature restricts single items. The restriction is part of the query, so pages and counts stay right.
+    /// when a feature restricts single items. The restriction is part of the query, drafts included, so pages and counts
+    /// stay right.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="options">The options of the list, with its parsed filter.</param>
@@ -70,23 +79,50 @@ internal sealed class CallerContentsListQuery
     /// <returns>The query.</returns>
     public static async Task<IQuery<ContentItem>> QueryAsync(IServiceProvider services, ContentOptionsViewModel options, CancellationToken cancellationToken)
     {
-        var query = await GetQueryService(services).QueryAsync(options, new NullModelUpdater());
+        var queryService = GetQueryService(services);
         var caller = GetReader(services);
+        var restrictions = new List<IContentListRestriction>();
+        var readable = new List<Expression<Func<ContentItemIndex, bool>>>();
 
         foreach (var restriction in services.GetServices<IContentListRestriction>())
         {
-            if (await restriction.GetReadablePredicateAsync(caller, cancellationToken) is { } readable)
+            if (await restriction.GetReadablePredicateAsync(caller, cancellationToken) is { } predicate)
             {
-                query = query.With<ContentItemIndex>(readable);
+                restrictions.Add(restriction);
+                readable.Add(predicate);
             }
         }
 
-        return query;
+        // A draft can be restricted further than the published version the predicates know, and its roles are not in the
+        // database. So the drafts the search finds are checked first, and the hidden ones are left out by name.
+        var hidden = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var restriction in restrictions)
+        {
+            await AddHiddenDraftsAsync(hidden, restriction, caller, () => QueryReadableAsync(queryService, options, readable), cancellationToken);
+        }
+
+        var query = await QueryReadableAsync(queryService, options, readable);
+
+        if (hidden.Count == 0)
+        {
+            return query;
+        }
+
+        if (hidden.Count > MaxNamedDrafts)
+        {
+            // Too many to name. Leaving out every draft hides more than it has to, and never less.
+            return query.With<ContentItemIndex>(index => index.Published);
+        }
+
+        var hiddenIds = hidden.ToArray();
+
+        return query.With<ContentItemIndex>(index => index.ContentItemVersionId.IsNotIn(hiddenIds));
     }
 
     /// <summary>
-    /// Leaves out the drafts the caller may not open: a draft can be restricted further than the published version the
-    /// query knows.
+    /// Leaves out the drafts the caller may not open. <see cref="QueryAsync"/> already did, so this only finds one that was
+    /// restricted between its reads and the caller's: it is the last check before whole items are returned.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="contentItems">The items <see cref="QueryAsync"/> found.</param>
@@ -107,6 +143,60 @@ internal sealed class CallerContentsListQuery
         }
 
         return readable;
+    }
+
+    private static async Task<IQuery<ContentItem>> QueryReadableAsync(
+        IContentsAdminListQueryService queryService,
+        ContentOptionsViewModel options,
+        IEnumerable<Expression<Func<ContentItemIndex, bool>>> readable)
+    {
+        var query = await queryService.QueryAsync(options, new NullModelUpdater());
+
+        foreach (var predicate in readable)
+        {
+            query = query.With<ContentItemIndex>(predicate);
+        }
+
+        return query;
+    }
+
+    private static async Task AddHiddenDraftsAsync(
+        HashSet<string> hidden,
+        IContentListRestriction restriction,
+        ClaimsPrincipal caller,
+        Func<Task<IQuery<ContentItem>>> queryReadable,
+        CancellationToken cancellationToken)
+    {
+        var toCheck = await restriction.GetDraftsToCheckPredicateAsync(cancellationToken);
+
+        for (var skip = 0; hidden.Count <= MaxNamedDrafts; skip += DraftsPerRead)
+        {
+            var query = await queryReadable();
+
+            // In an order of their own, so that no draft moves from one read to another.
+            var drafts = await query
+                .With<ContentItemIndex>(toCheck)
+                .OrderBy(index => index.ContentItemVersionId)
+                .Skip(skip)
+                .Take(DraftsPerRead)
+                .ListAsync(cancellationToken);
+            var count = 0;
+
+            foreach (var draft in drafts)
+            {
+                count++;
+
+                if (!await restriction.IsReadableAsync(draft, caller, cancellationToken))
+                {
+                    hidden.Add(draft.ContentItemVersionId);
+                }
+            }
+
+            if (count < DraftsPerRead)
+            {
+                return;
+            }
+        }
     }
 
     private static async Task<bool> IsReadableAsync(IEnumerable<IContentListRestriction> restrictions, ContentItem contentItem, ClaimsPrincipal caller, CancellationToken cancellationToken)

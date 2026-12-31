@@ -85,6 +85,9 @@
             // The voice to keep selected as the lists change: the saved one, then whichever the user picks.
             var selectedVoice = voiceSelect ? (voiceSelect.getAttribute('data-voice-name') || '') : '';
 
+            // The deployment that voice was picked from. Another deployment may not have it.
+            var selectedVoiceDeployment = resolvedConversationDeploymentName();
+
             // Only the newest voice list is shown. Switching deployments quickly sends a request for each, and an
             // older answer arriving last would offer one deployment's voices under another.
             var voicesRequest = 0;
@@ -155,28 +158,24 @@
 
                 var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
+                var listed = false;
 
                 try {
                     var response = await fetch(voicesUrl + '?deploymentName=' + encodeURIComponent(deploymentName), { credentials: 'same-origin' });
                     var result = await response.json();
 
                     if (result && Array.isArray(result.voices)) {
-                        var grouped = {};
-                        result.voices.forEach(function (voice) {
-                            var group = voice.gender || 'Voices';
-                            (grouped[group] = grouped[group] || []).push(voice);
-                        });
-
-                        Object.keys(grouped).sort().forEach(function (group) {
-                            html += '<optgroup label="' + crestapps.html.escape(group) + '">';
-                            grouped[group].forEach(function (voice) {
-                                html += '<option value="' + crestapps.html.escape(voice.id) + '">' + crestapps.html.escape(voice.name) + '</option>';
-                            });
-                            html += '</optgroup>';
-                        });
+                        listed = result.voices.length > 0;
+                        html += crestapps.html.groupedOptions(result.voices, function (voice) { return voice.gender || 'Voices'; });
                     }
                 } catch (e) {
                     /* ignore voice load failures */
+                }
+
+                // Without a list there is nothing to choose from, but the voice stays as it was: showing the default voice
+                // instead would save the profile without its voice.
+                if (!listed && selectedVoice && deploymentName === selectedVoiceDeployment) {
+                    html += '<option value="' + crestapps.html.escape(selectedVoice) + '">' + crestapps.html.escape(selectedVoice) + '</option>';
                 }
 
                 if (request === voicesRequest) {
@@ -219,6 +218,7 @@
             if (voiceSelect) {
                 voiceSelect.addEventListener('change', function () {
                     selectedVoice = voiceSelect.value;
+                    selectedVoiceDeployment = resolvedConversationDeploymentName();
                 });
             }
 

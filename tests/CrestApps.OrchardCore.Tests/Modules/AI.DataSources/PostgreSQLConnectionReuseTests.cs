@@ -1,0 +1,93 @@
+using CrestApps.Core;
+using CrestApps.Core.AI.DataSources;
+using CrestApps.Core.AI.Models;
+using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.DataSources.PostgreSQL;
+using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
+using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
+using CrestApps.OrchardCore.Tests.DataConnectors;
+using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Framework.Mvc;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Configuration;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Tests.Modules.AI.DataSources;
+
+/// <summary>
+/// A chat turn reads a data source by the ids its search found, so a read is a small query many times a minute. Each one
+/// built a connection pool, signed in to the server, and threw both away.
+/// </summary>
+public sealed class PostgreSQLConnectionReuseTests
+{
+    private readonly EphemeralDataProtectionProvider _protection = new();
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReadByIdsAsync_AgainAndAgain_SignsInOnce(bool ownConnectionString)
+    {
+        // Arrange: the data source's own connection string, and the one the host configured for all of them.
+        using var server = new FakePostgreSqlServer();
+        using var services = CreateServices(ownConnectionString ? null : server.ConnectionString());
+        var dataSource = Source(ownConnectionString ? server.ConnectionString() : null);
+
+        // Act: each read in a scope of its own, as each chat turn is.
+        for (var read = 0; read < 3; read++)
+        {
+            Assert.Equal(["1"], await ReadAsync(services, dataSource));
+        }
+
+        // Assert
+        Assert.Equal(1, server.Connections);
+    }
+
+    private static async Task<string[]> ReadAsync(ServiceProvider services, AIDataSource dataSource)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var handler = ActivatorUtilities.CreateInstance<PostgreSQLAIDataSourceSourceHandler>(scope.ServiceProvider);
+        var keys = new List<string>();
+
+        await foreach (var document in handler.ReadByIdsAsync(dataSource, ["1"], TestContext.Current.CancellationToken))
+        {
+            keys.Add(document.Key);
+        }
+
+        return [.. keys];
+    }
+
+    // The services as the module registers them, on the default tenant of a host that allows a private network.
+    private ServiceProvider CreateServices(string sharedConnectionString)
+    {
+        var services = new ServiceCollection();
+        new Startup(new PassThroughStringLocalizer<Startup>()).ConfigureServices(services);
+
+        services.AddLogging();
+        services.AddSingleton<IClock>(new FixedClock());
+        services.AddSingleton<IDataProtectionProvider>(_protection);
+        services.AddSingleton<IShellConfiguration>(new TestShellConfiguration(new ConfigurationBuilder().Build()));
+        services.AddSingleton(new ShellSettings { Name = ShellSettings.DefaultShellName });
+        services.AddSingleton(Options.Create(new AIEgressOptions { AllowPrivateNetwork = true }));
+        services.AddSingleton(Options.Create(new PostgreSQLDataSourceOptions { ConnectionString = sharedConnectionString }));
+
+        return services.BuildServiceProvider();
+    }
+
+    private AIDataSource Source(string connectionString)
+    {
+        var dataSource = new AIDataSource { ItemId = "ds-pg", Source = AIDataSourceSourceTypes.PostgreSQL, DisplayText = "Articles", TitleFieldName = "title" };
+        dataSource.Put(new PostgreSQLSourceMetadata
+        {
+            TableName = "public.articles",
+            ConnectionString = connectionString is null ? null : _protection.CreateProtector(AIDataSourceProtectionConstants.SourceSecretPurpose).Protect(connectionString),
+        });
+
+        return dataSource;
+    }
+}

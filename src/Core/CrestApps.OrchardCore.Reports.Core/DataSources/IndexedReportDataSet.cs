@@ -163,7 +163,7 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     {
         var restrict = await RestrictAsync(query.Context, cancellationToken);
 
-        if (RestrictsRows)
+        if (RowsDependOnReader)
         {
             // The rows depend on the reader, so a stored result of this read belongs to this reader only.
             ReportRowScope.MarkRestricted(query.Context);
@@ -259,15 +259,28 @@ public abstract class IndexedReportDataSet<TDocument, TIndex, TRow> : RecordData
     }
 
     /// <summary>
-    /// Gets a value indicating whether the data set returns only the rows its reader may see, which it does when it
-    /// overrides <see cref="RestrictAsync"/>.
+    /// Gets a value indicating whether the data set narrows the documents it reads, which it does when it overrides
+    /// <see cref="RestrictAsync"/>. The database can't group its rows then, whoever reads them.
     /// </summary>
     protected bool RestrictsRows => _restrictsRows.GetOrAdd(GetType(), static type => ReportRowScope.Overrides(type, nameof(RestrictAsync)));
 
     /// <summary>
+    /// Gets a value indicating whether two readers who may both read the data set can get different rows, or different
+    /// values in them. By default, a data set that overrides <see cref="RestrictAsync"/> says so, and a scheduled report
+    /// view then keeps a stored result of it for its owner only. Return <see langword="false"/> only when the override
+    /// never looks at who reads: it leaves out what is no row for anybody, such as a draft, or loads names for the rows.
+    /// </summary>
+    /// <remarks>
+    /// Everybody who may read the data set gets the stored rows then, so a data set that returns <see langword="false"/>
+    /// and still looks at its reader hands the rows of one reader to another. It never lets anyone read the data set who
+    /// may not (<see cref="CanReadAsync"/>), and it doesn't let the database group the rows (<see cref="CanAggregate"/>).
+    /// </remarks>
+    protected virtual bool RowsDependOnReader => RestrictsRows;
+
+    /// <summary>
     /// Decides which documents the principal may read, when the data set's permissions alone do not decide it. The
     /// default reads every document. A data set that overrides it is treated as returning rows that depend on the
-    /// reader: a scheduled report view keeps a stored result of it for its owner only.
+    /// reader (<see cref="RowsDependOnReader"/>): a scheduled report view keeps a stored result of it for its owner only.
     /// </summary>
     /// <param name="context">The context of the run.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
