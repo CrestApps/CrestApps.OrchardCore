@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Looks for changes in the documents the payroll tax figures were read from.
 
-    python3 utilities/payroll-tax/watch_sources.py --state DIR [--report FILE] [--only ID ...] [--publish OWNER/REPO]
+    python3 utilities/payroll-tax/watch_sources.py --state DIR [--report FILE] [--only ID ...]
+    python3 utilities/payroll-tax/watch_sources.py --report FILE --publish OWNER/REPO
 
 Fetches every address of tests/fixtures/tax/sources.json that the shipped rules name, compares it with the last version
 seen and writes what changed to the report. A web page is compared by its text, a file by its SHA-256. DIR keeps the text
 last seen, so a change can be shown; without it, a file is compared with the hash in the register and a web page is only
-recorded. With --publish, each changed document gets an issue (one, however often it runs) and the documents that can't be
-read share one. It never changes a figure: a person reads the document and follows docs/engineering/payroll/new-tax-year.md.
+recorded. With --publish, nothing is fetched: each changed document of the report gets an issue (one, however often it runs)
+and the documents that can't be read share one. So the program that reads other people's files never has the token that
+writes to the repository. It never changes a figure: a person reads the document and follows docs/engineering/payroll/new-tax-year.md.
 """
 import argparse
 import difflib
@@ -30,6 +32,9 @@ LABEL = "payroll-tax-source"
 UNREACHABLE = "Payroll tax documents that can't be read automatically"
 AGENT = "payroll-tax-source-watch/1.0"
 MOST_LINES = 80
+MOST_BYTES = 100 * 1024 * 1024
+# GitHub refuses an issue of more than 65,536 characters.
+MOST_CHARACTERS = 60_000
 
 
 def rules_by_source():
@@ -48,7 +53,10 @@ def fetch(url):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
-                return response.read(), "html" in response.headers.get("Content-Type", "")
+                data = response.read(MOST_BYTES + 1)
+                if len(data) > MOST_BYTES:
+                    raise ValueError(f"the document is larger than {MOST_BYTES // 1024 // 1024} MB")
+                return data, "html" in response.headers.get("Content-Type", "")
         except urllib.error.HTTPError:
             # The site answered: asking again would not change its mind.
             raise
@@ -108,6 +116,15 @@ def check(source, state, read=fetch):
     return {"id": source["id"], "status": "changed", "difference": difference(old, text) if old and text else ""}
 
 
+def plain(text):
+    """Text an agency's site gave, as code on one line: its Markdown, links and mentions do nothing in an issue."""
+    return "`` " + re.sub(r"\s+", " ", text).replace("`", "'") + " ``"
+
+
+def within(body):
+    return body if len(body) <= MOST_CHARACTERS else body[:MOST_CHARACTERS] + "\n\n... (cut)"
+
+
 def title_of(source):
     return f"Payroll tax document changed: {source['id']}"
 
@@ -120,8 +137,11 @@ def body_of(source, result, rules):
         "Rules that use it:\n" + "\n".join(f"- {rule}" for rule in sorted(rules)),
     ]
     if result.get("difference"):
-        parts.append("What changed in its text:\n\n````diff\n" + result["difference"].replace("````", "'''") + "\n````")
-    return "\n\n".join(parts)
+        # Cut before the fence is closed, so a long change can't leave it open.
+        room = max(0, MOST_CHARACTERS - sum(len(part) + 2 for part in parts) - 100)
+        change = re.sub(r"`{3,}", "'''", result["difference"])
+        parts.append("What changed in its text:\n\n````diff\n" + (change if len(change) <= room else change[:room] + "\n... (cut)") + "\n````")
+    return within("\n\n".join(parts))
 
 
 def gh(*arguments, body=None):
@@ -140,7 +160,8 @@ def publish(repository, sources, results, rules, run=gh):
     if not failed:
         return
     body = "These addresses did not answer the automated check, so a person has to open them to see whether they changed:\n\n" + "\n".join(
-        f"- [{result['id']}]({sources[result['id']]['url']}): {result['reason']}" for result in failed)
+        f"- [{result['id']}]({sources[result['id']]['url']}): {plain(result['reason'])}" for result in failed)
+    body = within(body)
     if UNREACHABLE in opened:
         run("issue", "edit", str(opened[UNREACHABLE]), "--repo", repository, "--body-file", "-", body=body)
     else:
@@ -149,14 +170,22 @@ def publish(repository, sources, results, rules, run=gh):
 
 def main():
     parser = argparse.ArgumentParser(description="Looks for changes in the documents the payroll tax figures were read from.")
-    parser.add_argument("--state", required=True, type=pathlib.Path)
+    parser.add_argument("--state", type=pathlib.Path)
     parser.add_argument("--report", type=pathlib.Path)
     parser.add_argument("--only", nargs="*", default=[])
     parser.add_argument("--publish", metavar="OWNER/REPO")
     options = parser.parse_args()
+    if options.publish and not options.report:
+        parser.error("--publish needs the --report of an earlier run")
+    if not options.publish and not options.state:
+        parser.error("--state is needed to compare the documents")
     rules = rules_by_source()
     sources = {source["id"]: source for source in json.loads(REGISTER.read_text(encoding="utf-8"))["sources"]
                if source.get("url") and source["id"] in rules and (not options.only or source["id"] in options.only)}
+    if options.publish:
+        results = [result for result in json.loads(options.report.read_text(encoding="utf-8")) if result["id"] in sources]
+        publish(options.publish, sources, results, rules)
+        return
     results = []
     for source in sources.values():
         results.append(check(source, options.state))
@@ -165,8 +194,6 @@ def main():
         time.sleep(1)
     if options.report:
         options.report.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
-    if options.publish:
-        publish(options.publish, sources, results, rules)
     print({status: sum(result["status"] == status for result in results) for status in ("unchanged", "recorded", "changed", "unreachable")})
 
 

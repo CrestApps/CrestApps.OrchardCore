@@ -36,4 +36,7 @@ public sealed class PayrollAuditData
 
     /// <summary>Gets or sets how many statements the run has.</summary>
     public int? Statements { get; set; }
+
+    /// <summary>Gets or sets what exactly changed, such as a form and its box; never an amount.</summary>
+    public string Detail { get; set; }
 }

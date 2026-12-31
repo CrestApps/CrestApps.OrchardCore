@@ -327,12 +327,12 @@ public static class CanadaElectionFields
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ClaimAmount, LocalizationSource.Create("Total claim amount (TD1, line 13); empty for the basic personal amount", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ExtraWithholding, LocalizationSource.Create("Additional tax to deduct each pay", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.PrescribedZone, LocalizationSource.Create("Deduction for living in a prescribed zone, a year (TD1, HD)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.AnnualDeductions, LocalizationSource.Create("Other deductions a tax services office authorized, a year (F1)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.AnnualDeductions, LocalizationSource.Create("Other deductions a tax services office authorized, a year (F1)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount) { ByPayer = true });
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.Exempt, LocalizationSource.Create("Exempt: the year's income is below the claim amount", typeof(CanadaElectionFields)), ElectionFieldKind.Boolean));
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.CommissionRemuneration, LocalizationSource.Create("Commissions: estimated total remuneration of the year (TD1X); empty without a TD1X", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
         set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.CommissionExpenses, LocalizationSource.Create("Commissions: estimated expenses of the year (TD1X)", typeof(CanadaElectionFields)), ElectionFieldKind.Amount));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ContributionsFrom, LocalizationSource.Create("CPP or QPP owed from, a day in the first month; empty when it is owed all year", typeof(CanadaElectionFields)), ElectionFieldKind.Date));
-        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ContributionsTo, LocalizationSource.Create("CPP or QPP owed until, a day in the last month; empty when it doesn't stop", typeof(CanadaElectionFields)), ElectionFieldKind.Date));
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ContributionsFrom, LocalizationSource.Create("CPP or QPP owed from, a day in the first month; empty when it is owed all year", typeof(CanadaElectionFields)), ElectionFieldKind.Date) { ByPayer = true });
+        set.Fields.Add(new ElectionField(CanadaIncomeTax.Fields.ContributionsTo, LocalizationSource.Create("CPP or QPP owed until, a day in the last month; empty when it doesn't stop", typeof(CanadaElectionFields)), ElectionFieldKind.Date) { ByPayer = true });
 
         return set;
     }

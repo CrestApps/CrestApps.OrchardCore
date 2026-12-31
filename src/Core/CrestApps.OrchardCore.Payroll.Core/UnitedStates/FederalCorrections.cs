@@ -308,7 +308,7 @@ public sealed class FederalCorrections : IPayrollFilingContributor
         var uncoded = all.Concat(others ?? []).Where(amount => amount.IsLocal && string.IsNullOrEmpty(amount.LocalCode)).Select(amount => amount.Jurisdiction).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return all
-            .GroupBy(amount => string.IsNullOrEmpty(amount.LocalCode) || uncoded.Contains(amount.Jurisdiction) ? amount.Jurisdiction : $"{amount.Jurisdiction} {amount.LocalCode}", StringComparer.OrdinalIgnoreCase)
+            .GroupBy(amount => !amount.IsLocal || string.IsNullOrEmpty(amount.LocalCode) || uncoded.Contains(amount.Jurisdiction) ? amount.Jurisdiction : $"{amount.Jurisdiction} {amount.LocalCode}", StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 group => group.Key,
                 group => new PayrollFilingJurisdictionAmount { Jurisdiction = group.First().Jurisdiction, Name = group.First().Name, Wages = group.Sum(amount => amount.Wages), Tax = group.Sum(amount => amount.Tax) },

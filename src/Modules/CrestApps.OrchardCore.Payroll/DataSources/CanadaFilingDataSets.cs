@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Payroll.DataSources;
 /// <param name="Profile">The person's pay profile.</param>
 /// <param name="Sin">The full social insurance number, encrypted for the T4 XML file format, or <see langword="null"/>.</param>
 /// <param name="SlipType">What the slip is to the agency (<see cref="CanadaSlipTypes"/>).</param>
-public sealed record T4SlipRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Sin, string SlipType);
+public sealed record T4SlipRow(PayrollFiling Filing, PayrollFilingPerson Person, Employer Employer, EmployeePayProfile Profile, string Sin, string SlipType, T4EmployerShare EmployerShare = default);
 
 /// <summary>
 /// One row per T4 slip of each employer's current T4 filing (a person employed in two provinces has two): the employer,
@@ -42,7 +42,6 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
     private readonly IPayrollFilingManager _filings;
     private readonly IEmployerManager _employers;
     private readonly IPayProfileManager _profiles;
-    private readonly IPayProfileService _profileService;
     private readonly IPayrollScopeService _scope;
     private readonly PayrollReportReader _reader;
     private readonly IDataProtectionProvider _dataProtection;
@@ -53,18 +52,16 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
     /// <param name="filings">The filings.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="profiles">The pay profiles.</param>
-    /// <param name="profileService">The pay profile service, to reveal tax ids.</param>
     /// <param name="scope">The employer scope.</param>
     /// <param name="reader">The report reader.</param>
     /// <param name="dataProtection">The data protection provider, to encrypt the social insurance number.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public T4SlipsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<T4SlipsDataSet> stringLocalizer)
+    public T4SlipsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<T4SlipsDataSet> stringLocalizer)
         : base(new DataSetDescriptor("T4Slips", stringLocalizer["T4 slips"], stringLocalizer["One row per T4 slip of each employer's current T4 filing: the employer's business number, the person's name and address, their social insurance number encrypted for the T4 XML file format (only for those who may see full tax ids), the province of employment and the boxes. Write them as the CRA's T4 XML file with the T4 XML file format."]))
     {
         _filings = filings;
         _employers = employers;
         _profiles = profiles;
-        _profileService = profileService;
         _scope = scope;
         _reader = reader;
         _dataProtection = dataProtection;
@@ -89,6 +86,9 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
         AddField("EmployerCpp", S["Employer's CPP (27)"], DataFieldType.Decimal, row => row.Filing.Boxes.GetValueOrDefault("27"), employerGroup);
         AddField("EmployerCpp2", S["Employer's second CPP (27A)"], DataFieldType.Decimal, row => row.Filing.Boxes.GetValueOrDefault("27A"), employerGroup);
         AddField("EmployerEi", S["Employer's EI (19)"], DataFieldType.Decimal, row => row.Filing.Boxes.GetValueOrDefault("19"), employerGroup);
+        AddField("SlipEmployerCpp", S["Employer's CPP for the slip"], DataFieldType.Decimal, row => row.EmployerShare.Cpp, employerGroup);
+        AddField("SlipEmployerCpp2", S["Employer's second CPP for the slip"], DataFieldType.Decimal, row => row.EmployerShare.Cpp2, employerGroup);
+        AddField("SlipEmployerEi", S["Employer's EI for the slip"], DataFieldType.Decimal, row => row.EmployerShare.Ei, employerGroup);
         AddField("DentalBenefitsCode", S["Dental benefits code (45)"], DataFieldType.Integer, row => row.Employer.GetCanadaSettings().DentalBenefitsCode, employerGroup);
         AddField("StaffMemberId", S["Staff member ID"], DataFieldType.Text, row => row.Person.StaffMemberId, person);
         AddField(ProtectedSinField, S["Social insurance number (encrypted for the T4 XML file)"], DataFieldType.Text, row => row.Sin, person);
@@ -133,12 +133,23 @@ public sealed class T4SlipsDataSet : RecordDataSet<T4SlipRow>, IPayrollDataSet
 
             var corrected = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
 
+            // Another employer's people are never this one's cancelled slips.
+            corrected = corrected?.EmployerId == filing.EmployerId ? corrected : null;
+
+            var shares = T4EmployerShare.Of(filing);
+
+            // A cancelled slip is the filed one's, with what the employer reported for it then.
+            foreach (var (person, share) in corrected is null ? [] : T4EmployerShare.Of(corrected))
+            {
+                shares.TryAdd(person, share);
+            }
+
             foreach (var (type, person, _) in CanadaSlips.List(filing, corrected))
             {
                 var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
-                var sin = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"T4 slips {filing.Year}", cancellationToken) : null;
+                var sin = mayReveal ? FileTaxIds.ProtectReference(_dataProtection, profile, $"T4 slips {filing.Year}") : null;
 
-                yield return new T4SlipRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, sin), type);
+                yield return new T4SlipRow(filing, person, employer, profile, sin, type, shares.GetValueOrDefault(person));
             }
         }
     }
@@ -188,7 +199,7 @@ internal static class CanadaSlipFilings
 
 /// <summary>
 /// Writes T4 slips as the CRA's T4 XML file (Internet file transfer), one employer and one tax year a file: the latest
-/// year and the first business number among the rows. The social insurance number is read from the T4 slips data set's
+/// year among the rows. Rows of two business numbers are refused: each is a return of its own. The social insurance number is read from the T4 slips data set's
 /// encrypted field. A slip with no full social insurance number or no province of employment, or an employer with no
 /// business number and payroll program account or no dental benefits code, is refused rather than written.
 /// </summary>
@@ -196,16 +207,19 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
     private readonly IAgencyXmlSchemaService _schemas;
+    private readonly FileTaxIdReader _taxIds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="T4XmlDataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the social insurance numbers.</param>
     /// <param name="schemas">The agencies' schema files, to check the file with the CRA's.</param>
-    public T4XmlDataFileFormat(IDataProtectionProvider dataProtection, IAgencyXmlSchemaService schemas = null)
+    /// <param name="taxIds">Reads the social insurance numbers.</param>
+    public T4XmlDataFileFormat(IDataProtectionProvider dataProtection, IAgencyXmlSchemaService schemas = null, FileTaxIdReader taxIds = null)
     {
         _dataProtection = dataProtection;
         _schemas = schemas;
+        _taxIds = taxIds;
     }
 
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<T4XmlDataFileFormat>("CRA T4 XML (T4 slips and summary)");
@@ -229,22 +243,7 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
         ArgumentNullException.ThrowIfNull(fields);
         ArgumentNullException.ThrowIfNull(batches);
 
-        var rows = new List<Dictionary<string, object>>();
-
-        await foreach (var batch in batches.WithCancellation(cancellationToken))
-        {
-            foreach (var row in batch.Rows)
-            {
-                var values = new Dictionary<string, object>(StringComparer.Ordinal);
-
-                for (var i = 0; i < batch.Fields.Count && i < row.Length; i++)
-                {
-                    values[batch.Fields[i].Name] = row[i];
-                }
-
-                rows.Add(values);
-            }
-        }
+        var rows = await ReadRowsAsync(batches, cancellationToken);
 
         if (rows.Count == 0)
         {
@@ -261,9 +260,16 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             => int.TryParse(Text(row, "Year"), out var value) ? value : 0;
 
         var year = rows.Max(YearOf);
-        var businessNumber = rows.Where(row => YearOf(row) == year).Select(row => Text(row, "BusinessNumber")).FirstOrDefault(number => !string.IsNullOrEmpty(number));
+        var businessNumbers = rows.Where(row => YearOf(row) == year).Select(row => Text(row, "BusinessNumber") ?? string.Empty).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        rows = [.. rows.Where(row => YearOf(row) == year && Text(row, "BusinessNumber") == businessNumber && Text(row, "SlipType") != CanadaSlipTypes.Unchanged)];
+        if (businessNumbers.Count > 1)
+        {
+            throw new InvalidOperationException($"The T4 XML file is for one business number, and the rows have {businessNumbers.Count} ({string.Join(", ", businessNumbers.Select(number => number.Length == 0 ? "none" : number))}): filter the rows by 'Business number' and make a file of each.");
+        }
+
+        var businessNumber = businessNumbers[0];
+
+        rows = [.. rows.Where(row => YearOf(row) == year && Text(row, "SlipType") != CanadaSlipTypes.Unchanged)];
 
         if (rows.Count == 0)
         {
@@ -281,6 +287,11 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
         if (!CanadaFilingSums.IsPayrollAccount(businessNumber))
         {
             throw new InvalidOperationException("The T4 XML file needs the employer's CRA business number with its payroll program account (such as 123456789RP0001) on its CA registration.");
+        }
+
+        if (_taxIds is not null)
+        {
+            await _taxIds.ReadAsync(rows, T4SlipsDataSet.ProtectedSinField, cancellationToken);
         }
 
         var sins = rows.ToDictionary(row => row, row => FileTaxIds.Unprotect(_dataProtection, Text(row, T4SlipsDataSet.ProtectedSinField)));
@@ -343,11 +354,17 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
             CanadaT4Xml.SlipAmounts.ToDictionary(field => field.Box, field => Money(row, "Box" + field.Box), StringComparer.Ordinal),
             dental,
             Text(row, "SlipType") ?? CanadaSlipTypes.Original)).ToList();
+
+        // The summary is of the slips in the file, which an amended return has only some of. Rows made before the slips had
+        // the employer's part have the filing's.
+        decimal Total(string name)
+            => rows.TrueForAll(row => row.GetValueOrDefault("Slip" + name) is not null) ? rows.Sum(row => Money(row, "Slip" + name)) : Money(first, name);
+
         var summary = new Dictionary<string, decimal>(StringComparer.Ordinal)
         {
-            ["19"] = Money(first, "EmployerEi"),
-            ["27"] = Money(first, "EmployerCpp"),
-            ["27A"] = Money(first, "EmployerCpp2"),
+            ["19"] = Total("EmployerEi"),
+            ["27"] = Total("EmployerCpp"),
+            ["27A"] = Total("EmployerCpp2"),
         };
 
         var xml = CanadaT4Xml.Write(employer, slips, year, summary);
@@ -360,6 +377,28 @@ public sealed class T4XmlDataFileFormat : IDataFileFormat
         await stream.WriteAsync(Encoding.UTF8.GetBytes(xml), cancellationToken);
 
         return rows.Count;
+    }
+
+    private static async Task<List<Dictionary<string, object>>> ReadRowsAsync(IAsyncEnumerable<DataBatch> batches, CancellationToken cancellationToken)
+    {
+        var rows = new List<Dictionary<string, object>>();
+
+        await foreach (var batch in batches.WithCancellation(cancellationToken))
+        {
+            foreach (var row in batch.Rows)
+            {
+                var values = new Dictionary<string, object>(StringComparer.Ordinal);
+
+                for (var i = 0; i < batch.Fields.Count && i < row.Length; i++)
+                {
+                    values[batch.Fields[i].Name] = row[i];
+                }
+
+                rows.Add(values);
+            }
+        }
+
+        return rows;
     }
 
     /// <inheritdoc />

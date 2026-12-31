@@ -21,6 +21,9 @@ namespace CrestApps.OrchardCore.Payroll.Core.Calculation;
 /// </summary>
 public sealed class TaxesPayCalculationStep : IPayCalculationStep
 {
+    // The week of a salaried person whose contract names no hours.
+    private const decimal FullTimeHoursPerWeek = 40m;
+
     private readonly IEnumerable<IIncomeTaxProvider> _providers;
     private readonly IncomeTaxCategoryOptions _categories;
     private readonly IncomeTaxCoverageOptions _coverage;
@@ -232,6 +235,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             PayerFacts = FactsOf(context.Employer, context.PayDate),
             PaymentThresholdReached = context.Profile?.WithholdFromFirstPayment == true,
             PayDate = context.PayDate,
+            NextPayDate = NextPayDateOf(context),
             PeriodsPerYear = PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly),
             SupplementalMethod = context.SupplementalMethod == PayrollSupplementalMethod.Flat ? SupplementalWithholdingMethod.Flat : SupplementalWithholdingMethod.Aggregate,
             Currency = context.Currency,
@@ -286,6 +290,8 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         {
             request.SupplementalIncomeByKind[kind.Key] = categories.ToDictionary(category => category, category => PayCodeTaxMatrix.WagesFor(category, kind), StringComparer.Ordinal);
         }
+
+        request.ExtraWithholdingLeft = LeftExtraWithholding(context, categories);
 
         // A payment with no regular earnings of its own (a bonus paid alone) carries a period of the person's regular
         // pay, which the bonus method and the aggregate method add it to.
@@ -345,23 +351,84 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
         return result;
     }
 
-    // Where the hours of the pay were worked, when some were at another place than the person's own work site: each place's
-    // part of the pay is its part of the hours, and hours that name no site were worked at the person's own. Pay without
-    // hours is all earned there.
+    // Where the period was worked, when some of it was at another place than the person's own work site: each place's part of
+    // the pay is its part of the hours, leave included, and hours that name no site are the person's own site's. A salary
+    // with fewer hours logged than the person's contract has was earned at their own site for the rest.
     private static List<IncomeTaxPlace> PlacesOf(PayCalculationContext context)
     {
-        var hours = context.Inputs
-            .Where(input => input.Hours is > 0)
-            .Select(input => (Site: input.Allocation?.SiteTeamId, Hours: input.Hours.Value))
-            .Select(input => (Jurisdictions: input.Site is not null && context.SiteJurisdictions.TryGetValue(input.Site, out var found) ? found : context.WorkJurisdictions, input.Hours))
-            .GroupBy(input => string.Join('|', input.Jurisdictions), StringComparer.OrdinalIgnoreCase)
-            .Select(group => (group.First().Jurisdictions, Hours: group.Sum(input => input.Hours)))
+        var lines = context.Lines
+            .Where(line => line.Type == PayLineType.Earning && line.Hours is > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is { PremiumPerHour: not > 0 })
+            .Select(line => (Site: line.Allocation?.SiteTeamId, Hours: line.Hours.Value, Worked: context.Code(line.PayCodeId).GetPayrollSettings().CountsAsHoursWorked ? line.Hours.Value : 0m))
             .ToList();
-        var total = hours.Sum(place => place.Hours);
 
-        return hours.Count == 0 || (hours.Count == 1 && hours[0].Jurisdictions.SequenceEqual(context.WorkJurisdictions, StringComparer.OrdinalIgnoreCase))
+        if (lines.Count > 0 && IsSalaried(context))
+        {
+            var periods = context.SalaryPeriods ?? PayCalculator.PeriodsPerYear(context.Schedule?.Frequency ?? PayFrequency.Biweekly);
+            var unlogged = ((context.ContractedHoursPerWeek ?? FullTimeHoursPerWeek) * 52m / Math.Max(1, periods)) - lines.Sum(line => line.Hours);
+
+            if (unlogged > 0)
+            {
+                lines.Add((null, unlogged, 0m));
+            }
+        }
+
+        var places = lines
+            .Select(line => (Jurisdictions: line.Site is not null && context.SiteJurisdictions.TryGetValue(line.Site, out var found) ? found : context.WorkJurisdictions, line.Hours, line.Worked))
+            .GroupBy(line => string.Join('|', line.Jurisdictions), StringComparer.OrdinalIgnoreCase)
+            .Select(group => (group.First().Jurisdictions, Hours: group.Sum(line => line.Hours), Worked: group.Sum(line => line.Worked)))
+            .ToList();
+        var total = places.Sum(place => place.Hours);
+
+        return places.Count == 0 || (places.Count == 1 && places[0].Jurisdictions.SequenceEqual(context.WorkJurisdictions, StringComparer.OrdinalIgnoreCase))
             ? []
-            : [.. hours.Select(place => new IncomeTaxPlace { Jurisdictions = [.. place.Jurisdictions], Hours = place.Hours, Share = place.Hours / total })];
+            : [.. places.Select(place => new IncomeTaxPlace { Jurisdictions = [.. place.Jurisdictions], Hours = place.Worked, Share = place.Hours / total })];
+    }
+
+    // Whether the pay has the salary of its period.
+    private static bool IsSalaried(PayCalculationContext context)
+        => context.Lines.Any(line => line.Type == PayLineType.Earning && line.Amount > 0 && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId)?.Kind == PayCodeKinds.Salary);
+
+    // The next pay date of the person's schedule after this one.
+    private static DateOnly? NextPayDateOf(PayCalculationContext context)
+    {
+        if (context.Schedule is not { } schedule)
+        {
+            return null;
+        }
+
+        var day = context.PeriodEnd.AddDays(1);
+
+        // A period may be paid on the same day as the one before it, when days off move its pay date.
+        for (var tries = 0; tries < 3; tries++)
+        {
+            var (_, end) = schedule.PeriodOn(day);
+            var date = schedule.PayDateFor(end);
+
+            if (date > context.PayDate)
+            {
+                return date;
+            }
+
+            day = end.AddDays(1);
+        }
+
+        return null;
+    }
+
+    // Whether the period's earlier payments had only supplemental pay, with a period of regular pay that is known: none of
+    // them took the extra withholding, which is for the regular one.
+    private static bool LeftExtraWithholding(PayCalculationContext context, IEnumerable<string> categories)
+    {
+        var prefix = PayAccumulators.CodeKey(string.Empty);
+        var earlier = context.Accumulators.Totals
+            .Where(pair => pair.Value.Period > 0 && pair.Key.StartsWith(prefix, StringComparison.Ordinal))
+            .Select(pair => context.Code(pair.Key[prefix.Length..]))
+            .Where(code => code is { Class: PayCodeClass.Earning })
+            .ToList();
+
+        return earlier.Count > 0
+            && earlier.TrueForAll(code => code.GetPayrollSettings().Supplemental)
+            && RegularPerPeriod(context, categories).Values.Any(amount => amount > 0);
     }
 
     // One state insures a person's work: the one on the profile, else the state they work in. Elsewhere than in the United

@@ -56,7 +56,7 @@ public static class RoeXml
         // A draft: the person who sends it reads it in ROE Web and issues it there.
         writer.WriteAttributeString("Issue", "D");
 
-        Optional(writer, "B2", record.AmendsSerialNumber);
+        Optional(writer, "B2", XmlText.Clean(record.AmendsSerialNumber));
         Optional(writer, "B3", Cut(parties.PayrollReference, 15));
         writer.WriteElementString("B5", CanadaFilingSums.Normalize(parties.BusinessNumber));
         writer.WriteElementString("B6", PeriodType(record));
@@ -176,7 +176,7 @@ public static class RoeXml
         => new([.. (value ?? string.Empty).Where(char.IsAsciiDigit)]);
 
     private static string Cut(string value, int length)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim() is { } text && text.Length > length ? text[..length] : value.Trim();
+        => string.IsNullOrWhiteSpace(value) ? null : XmlText.Clean(value.Trim() is { } text && text.Length > length ? text[..length] : value.Trim());
 
     private static void Optional(XmlWriter writer, string name, string value)
     {

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -88,7 +89,9 @@ public sealed class NewHiresController : Controller
 
         var today = await TodayAsync();
         var last = to ?? today;
-        var first = from ?? last.AddDays(-DaysShown);
+
+        // A day no hire can have is the first or last one a calendar holds.
+        var first = from ?? (last.DayNumber > DaysShown ? last.AddDays(-DaysShown) : DateOnly.MinValue);
         var found = employer is null || last < first ? new NewHireList() : await _newHires.ListHiredAsync(employer, first, last, HttpContext.RequestAborted);
 
         return View(new NewHiresViewModel
@@ -116,6 +119,7 @@ public sealed class NewHiresController : Controller
     /// <param name="id">The pay profile.</param>
     /// <param name="hiredOn">The hire date.</param>
     /// <returns>The page.</returns>
+    [ConfirmPassword]
     [Admin("payroll/new-hires/{employerId}/{id}/{hiredOn}", "PayrollNewHiresDetails")]
     public async Task<IActionResult> Details(string employerId, string id, DateOnly hiredOn)
     {
@@ -137,6 +141,7 @@ public sealed class NewHiresController : Controller
     /// <param name="model">The day and the confirmation number.</param>
     /// <returns>The list.</returns>
     [HttpPost]
+    [ConfirmPassword]
     [ActionName(nameof(Details))]
     [Admin("payroll/new-hires/{employerId}/{id}/{hiredOn}", "PayrollNewHiresDetails")]
     public async Task<IActionResult> DetailsPost(string employerId, string id, DateOnly hiredOn, NewHireDetailsViewModel model)
@@ -155,6 +160,11 @@ public sealed class NewHiresController : Controller
         else if (model.ReportedOn < hiredOn || model.ReportedOn > await TodayAsync())
         {
             ModelState.AddModelError(nameof(model.ReportedOn), S["Enter a day from the hire date to today."]);
+        }
+
+        if (model.Reference?.Trim().Length > NewHireReport.LongestReference)
+        {
+            ModelState.AddModelError(nameof(model.Reference), S["Keep the confirmation number to {0} characters.", NewHireReport.LongestReference]);
         }
 
         if (!ModelState.IsValid)
@@ -176,6 +186,7 @@ public sealed class NewHiresController : Controller
     /// <param name="hiredOn">The hire date.</param>
     /// <returns>The hire.</returns>
     [HttpPost]
+    [ConfirmPassword]
     [Admin("payroll/new-hires/not-reported/{employerId}/{id}/{hiredOn}", "PayrollNewHiresNotReported")]
     public async Task<IActionResult> NotReported(string employerId, string id, DateOnly hiredOn)
     {

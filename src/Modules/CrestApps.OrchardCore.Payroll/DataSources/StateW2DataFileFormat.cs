@@ -22,14 +22,17 @@ public sealed class StateW2DataFileFormat : IDataFileFormat
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<StateW2DataFileFormat>("State W-2 file (state W-2 wage records)");
 
     private readonly IDataProtectionProvider _dataProtection;
+    private readonly FileTaxIdReader _taxIds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="StateW2DataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the social security numbers.</param>
-    public StateW2DataFileFormat(IDataProtectionProvider dataProtection)
+    /// <param name="taxIds">Reads the tax ids.</param>
+    public StateW2DataFileFormat(IDataProtectionProvider dataProtection, FileTaxIdReader taxIds = null)
     {
         _dataProtection = dataProtection;
+        _taxIds = taxIds;
     }
 
     /// <inheritdoc />
@@ -68,6 +71,11 @@ public sealed class StateW2DataFileFormat : IDataFileFormat
 
         var layout = StateW2Layouts.Get(states[0]);
         var file = $"{layout.Name} W-2";
+        if (_taxIds is not null)
+        {
+            await _taxIds.ReadAsync(rows, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
+        }
+
         var people = WageFilePeople.Read(_dataProtection, rows, file);
 
         // The federal boxes matter only where the federal record goes along.

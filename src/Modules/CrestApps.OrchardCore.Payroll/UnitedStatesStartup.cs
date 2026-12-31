@@ -48,6 +48,7 @@ public sealed class UnitedStatesDataSourcesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IPayrollDataSet, WageRecordsDataSet>();
+        services.TryAddScoped<FileTaxIdReader>();
         services.AddDataFileFormat<Efw2DataFileFormat>();
         services.AddScoped<IPayrollDataSet, StateWageRecordsDataSet>();
         services.AddScoped<IPayrollDataSet, StateW2RecordsDataSet>();

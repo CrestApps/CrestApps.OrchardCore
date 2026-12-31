@@ -33,6 +33,9 @@ public sealed class PayCalculationContext
     /// <summary>Gets or sets the staff member's pay: basis, dated rates and salaries.</summary>
     public StaffPayRates Pay { get; set; } = new();
 
+    /// <summary>Gets or sets the hours a week of the person's contract, or <see langword="null"/>.</summary>
+    public decimal? ContractedHoursPerWeek { get; set; }
+
     /// <summary>Gets or sets the first day the person works, or <see langword="null"/>.</summary>
     public DateOnly? HireDate { get; set; }
 
@@ -220,7 +223,7 @@ public interface IPayCalculationStep
     /// Adds the blockers of the step that can be known without working out the pay, such as a tax whose rule ended. A pay
     /// run asks again just before it pays people.
     /// </summary>
-    /// <param name="context">The calculation, without lines.</param>
+    /// <param name="context">The calculation, with the lines of the pay when it was worked out.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>A task.</returns>
     Task CheckAsync(PayCalculationContext context, CancellationToken cancellationToken = default)

@@ -85,6 +85,7 @@ public sealed class CanadaDataSourcesStartup : StartupBase
     {
         services.AddScoped<IPayrollDataSet, T4SlipsDataSet>();
         services.AddScoped<IPayrollDataSet, Rl1SlipsDataSet>();
+        services.TryAddScoped<FileTaxIdReader>();
         services.AddDataFileFormat<T4XmlDataFileFormat>();
     }
 }

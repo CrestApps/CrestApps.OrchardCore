@@ -49,6 +49,8 @@ public static class PayrollCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<EmployeePayProfile>, PayProfileCompanyEmployerHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<EmployeePayProfile>, PayProfileHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<EmployeePayItem>, PayItemHandler>());
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<PayrollActivities>();
         services.TryAddScoped<PayrollTaxIdHasher>();
         services.TryAddScoped<DefaultPayProfileService>();
         services.TryAddScoped<IPayProfileService>(serviceProvider => serviceProvider.GetRequiredService<DefaultPayProfileService>());

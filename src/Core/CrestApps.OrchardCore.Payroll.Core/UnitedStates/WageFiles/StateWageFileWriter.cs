@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CrestApps.OrchardCore.Tabular;
 
 namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates.WageFiles;
 
@@ -383,7 +384,7 @@ public static class StateWageFileWriter
     }
 
     private static string Quoted(string value)
-        => value.AsSpan().IndexOfAny(",\"\r\n") >= 0 ? $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : value;
+        => CsvWriter.Escape(value);
 
     // What a record is written from: a person, or the people of an employer or of the whole file.
     private sealed record Scope(StateWageReport Report, int Employers, StateWageEmployer Employer, IReadOnlyList<StateWagePerson> People, StateWagePerson Person);

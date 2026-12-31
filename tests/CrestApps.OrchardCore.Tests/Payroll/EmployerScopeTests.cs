@@ -170,7 +170,7 @@ public sealed class EmployerScopeTests
     [Fact]
     public void TaxValueRows_AreOneEntryPerTax_WithItsDatedValues()
     {
-        var driver = new EmployerDisplayDriver(null, null, null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
+        var driver = new EmployerDisplayDriver(null, null, null, null, null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
 
         var values = driver.ReadTaxValues(
         [

@@ -236,6 +236,9 @@ public class PayProfileElectionsViewModel
     [BindNever]
     public IList<CrestApps.OrchardCore.Taxation.Services.ElectionFieldSet> FieldSets { get; set; } = [];
 
+    [BindNever]
+    public Dictionary<string, Dictionary<string, string>> KeptValues { get; set; } = [];
+
     /// <summary>
     /// Gets or sets the claims to be exempt that ended, or end this year: the jurisdiction and the last day.
     /// </summary>

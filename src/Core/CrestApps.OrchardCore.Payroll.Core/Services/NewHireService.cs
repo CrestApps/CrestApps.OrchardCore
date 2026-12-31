@@ -18,6 +18,8 @@ public sealed class NewHireService : INewHireService
     private readonly IStaffHistoryService _history;
     private readonly ILocalClock _localClock;
     private readonly ITeamManager _teams;
+    private readonly PayrollActivities _activities;
+    private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="NewHireService"/> class.
@@ -28,12 +30,16 @@ public sealed class NewHireService : INewHireService
     /// <param name="localClock">The site's clock.</param>
     /// <param name="teamsFeature">Says that work sites are teams, when the Teams feature is on.</param>
     /// <param name="teams">The teams, when that feature is on.</param>
-    public NewHireService(IPayProfileManager profiles, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IEnumerable<PayrollTeamsFeature> teamsFeature, IEnumerable<ITeamManager> teams)
+    /// <param name="activities">Tells who marked a report.</param>
+    /// <param name="clock">The clock.</param>
+    public NewHireService(IPayProfileManager profiles, IStaffDirectory staff, IStaffHistoryService history, ILocalClock localClock, IEnumerable<PayrollTeamsFeature> teamsFeature, IEnumerable<ITeamManager> teams, PayrollActivities activities, IClock clock)
     {
         _profiles = profiles;
         _staff = staff;
         _history = history;
         _localClock = localClock;
+        _activities = activities;
+        _clock = clock;
         _teams = teamsFeature.Any() ? teams.LastOrDefault() : null;
     }
 
@@ -92,7 +98,7 @@ public sealed class NewHireService : INewHireService
                 LeftOn = hire.LeftOn,
                 Jurisdiction = state,
                 DueDate = UnitedStatesNewHires.DueDate(state, hire.HiredOn),
-                Report = (profile.NewHireReports ?? []).FirstOrDefault(report => report.HiredOn == hire.HiredOn),
+                Report = (profile.NewHireReports ?? []).FirstOrDefault(report => report.HiredOn == hire.HiredOn && report.RemovedUtc is null),
             }));
         }
 
@@ -110,7 +116,15 @@ public sealed class NewHireService : INewHireService
 
         var profile = hire.Profile;
 
-        profile.NewHireReports = [.. (profile.NewHireReports ?? []).Where(report => report.HiredOn != hire.HiredOn)];
+        var now = _clock.UtcNow;
+
+        profile.NewHireReports ??= [];
+
+        foreach (var standing in profile.NewHireReports.Where(report => report.HiredOn == hire.HiredOn && report.RemovedUtc is null))
+        {
+            standing.RemovedUtc = now;
+            standing.RemovedBy = user?.Identity?.Name;
+        }
 
         if (reportedOn is { } day)
         {
@@ -118,8 +132,9 @@ public sealed class NewHireService : INewHireService
             {
                 HiredOn = hire.HiredOn,
                 ReportedOn = day,
-                Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim(),
+                Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim()[..Math.Min(reference.Trim().Length, NewHireReport.LongestReference)],
                 ReportedBy = user?.Identity?.Name,
+                MarkedUtc = now,
             };
             profile.NewHireReports.Add(hire.Report);
         }
@@ -129,6 +144,18 @@ public sealed class NewHireService : INewHireService
         }
 
         await _profiles.UpdateAsync(profile, cancellationToken: cancellationToken);
+        await _activities.TellAsync(
+            new PayrollActivity
+            {
+                Kind = reportedOn is null ? PayrollActivityKind.NewHireReportRemoved : PayrollActivityKind.NewHireReported,
+                RecordId = profile.ItemId,
+                EmployerId = profile.EmployerId,
+                StaffMemberId = profile.StaffMemberId,
+                Detail = FormattableString.Invariant($"Hired {hire.HiredOn:yyyy-MM-dd}"),
+                Reason = hire.Report?.Reference,
+            },
+            user,
+            cancellationToken);
     }
 
     // The state whose unemployment insurance covers the person, else the first state of the place they work.

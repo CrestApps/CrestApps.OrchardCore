@@ -229,6 +229,11 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
             if (!string.IsNullOrEmpty(rule.TaxCode) && !string.IsNullOrEmpty(rule.Jurisdiction))
             {
                 codes.TryAdd(PayAccumulators.TaxKey(rule.TaxCode), (AgencyOf(rule.TaxCode, string.IsNullOrEmpty(rule.CollectedBy) ? rule.Jurisdiction : rule.CollectedBy, rule.Category), rule.Payer == IncomeTaxPayer.Employer));
+
+                if (rule.PayerValue == IncomeTaxPayerValueKinds.PaidShare)
+                {
+                    codes.TryAdd(PayAccumulators.TaxKey(IncomeTaxPayerValueKinds.PaidCode(rule.TaxCode)), (AgencyOf(rule.TaxCode, string.IsNullOrEmpty(rule.CollectedBy) ? rule.Jurisdiction : rule.CollectedBy, rule.Category), true));
+                }
             }
         }
 
@@ -329,6 +334,9 @@ public sealed class TaxLiabilityService : ITaxLiabilityService
     // The agency a tax is paid to: the one that names its code, or its jurisdiction's agency for its group.
     private TaxAgency AgencyOf(string taxCode, string jurisdiction, string category)
     {
+        // What the employer paid of an employee's tax in their place goes where the tax goes.
+        taxCode = IncomeTaxPayerValueKinds.TaxCodeOf(taxCode);
+
         var named = string.IsNullOrEmpty(taxCode) ? null : _agencies.Find(agency => agency.TaxCodes.Contains(taxCode, StringComparer.OrdinalIgnoreCase));
 
         if (named is not null)

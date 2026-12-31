@@ -184,6 +184,68 @@ public sealed class CanadaRecordOfEmploymentTests
     }
 
     [Fact]
+    public void ALongEmployment_ListsAsManyPeriodsAsTheRecordHolds_AndTotalsThoseOfTheGuide()
+    {
+        // Weekly pay for 60 weeks: 53 periods are listed, all of them for hours and the last 27 for earnings.
+        var first = Day("2025-01-05");
+        var record = Record(PayFrequency.Weekly, "2025-01-05", Text(first.AddDays((60 * 7) - 1)));
+
+        _records.Fill(record, [.. Enumerable.Range(0, 60).Select(week => Statement(Text(first.AddDays(week * 7)), Text(first.AddDays((week * 7) + 6)), Line(_regular, 800m, 40m)))], Codes());
+
+        Assert.Equal(53, record.Periods.Count);
+        Assert.Equal((53 * 40m, 27 * 800m), (record.TotalHours, record.TotalEarnings));
+
+        // Pay of the weeks before them is in none of them.
+        Assert.All(record.Periods, period => Assert.Equal((40m, 800m), (period.Hours, period.Earnings)));
+    }
+
+    [Theory]
+    [InlineData(PayFrequency.Weekly, 53, 27)]
+    [InlineData(PayFrequency.Biweekly, 27, 14)]
+    [InlineData(PayFrequency.SemiMonthly, 25, 13)]
+    [InlineData(PayFrequency.Monthly, 13, 7)]
+    public void TheNumberOfPeriods_IsTheGuides(PayFrequency frequency, int hours, int earnings)
+        => Assert.Equal((hours, earnings), (RecordOfEmployment.MostPeriods(frequency), RecordOfEmployment.MostEarningsPeriods(frequency)));
+
+    [Fact]
+    public void PayAfterAReturnToWork_IsForAnotherRecord_AndTheRecordSaysSo()
+    {
+        var record = Record(PayFrequency.Weekly, "2026-05-03", "2026-05-09");
+
+        _records.Fill(record,
+        [
+            Statement("2026-05-03", "2026-05-09", Line(_regular, 800m, 40m)),
+            Statement("2026-05-10", "2026-05-16", Line(_vacation, 300m, null)),
+            Statement("2026-07-05", "2026-07-11", Line(_regular, 900m, 45m)),
+        ], Codes());
+
+        Assert.Equal((40m, 1100m, 300m), (record.TotalHours, record.TotalEarnings, record.VacationPay));
+        Assert.Single(record.Notes);
+    }
+
+    [Fact]
+    public void ASmallSchemaThatDescribesAHugeOne_IsRefusedBeforeItIsUsed()
+    {
+        // Each group is ten of the one before: ten thousand elements in a few lines.
+        var groups = string.Concat(Enumerable.Range(1, 4).Select(level => $"<xs:group name=\"g{level}\"><xs:sequence>{string.Concat(Enumerable.Repeat(level == 1 ? "<xs:element name=\"e\" type=\"xs:string\" minOccurs=\"0\" />" : $"<xs:group ref=\"g{level - 1}\" />", 10))}</xs:sequence></xs:group>"));
+        var huge = $"<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\">{groups}<xs:element name=\"ROEHEADER\"><xs:complexType><xs:group ref=\"g4\" /></xs:complexType></xs:element></xs:schema>";
+        var itself = "<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\"><xs:group name=\"g\"><xs:sequence><xs:group ref=\"g\" /></xs:sequence></xs:group><xs:complexType name=\"t\"><xs:group ref=\"g\" /></xs:complexType></xs:schema>";
+
+        Assert.NotNull(AgencyXmlSchemaLimits.Problem([new AgencyXmlSchemaFile { Name = "huge.xsd", Content = huge }]));
+        Assert.NotEmpty(AgencyXmlSchemas.Problems([new AgencyXmlSchemaFile { Name = "huge.xsd", Content = huge }]));
+        Assert.NotNull(AgencyXmlSchemaLimits.Problem([new AgencyXmlSchemaFile { Name = "itself.xsd", Content = itself }]));
+        Assert.NotNull(AgencyXmlSchemaLimits.Problem([.. Enumerable.Range(0, AgencyXmlSchemaLimits.Files + 1).Select(_ => Schema("ROEHEADER"))]));
+        Assert.Null(AgencyXmlSchemaLimits.Problem([Schema("ROEHEADER")]));
+    }
+
+    [Fact]
+    public void ACharacterXmlCantHold_IsLeftOutOfAText()
+    {
+        Assert.Equal("Left early \U0001F600", XmlText.Clean("Left\u0001 early \U0001F600\uD83D"));
+        Assert.Null(XmlText.Clean(null));
+    }
+
+    [Fact]
     public async Task TheExportStep_WritesTheRecordsOfTheEmployersAUserMayExport_AndTheRecipeStepReadsThemBack()
     {
         await using var harness = await CanadaPayrollFilingsTests.CreateHarnessAsync(services => services.AddRecordsOfEmploymentCore().TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecordOfEmployment>, RecordOfEmploymentHandler>()));

@@ -2,6 +2,7 @@ using System.Text;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Users;
@@ -35,6 +36,7 @@ public sealed class RecordsOfEmploymentController : Controller
     private readonly IDisplayManager<RecordOfEmployment> _displayManager;
     private readonly INotifier _notifier;
     private readonly ILocalClock _localClock;
+    private readonly PayrollActivities _activities;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -49,6 +51,7 @@ public sealed class RecordsOfEmploymentController : Controller
         IDisplayManager<RecordOfEmployment> displayManager,
         INotifier notifier,
         ILocalClock localClock,
+        PayrollActivities activities,
         IHtmlLocalizer<RecordsOfEmploymentController> htmlLocalizer,
         IStringLocalizer<RecordsOfEmploymentController> stringLocalizer)
     {
@@ -61,6 +64,7 @@ public sealed class RecordsOfEmploymentController : Controller
         _displayManager = displayManager;
         _notifier = notifier;
         _localClock = localClock;
+        _activities = activities;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -134,6 +138,7 @@ public sealed class RecordsOfEmploymentController : Controller
         if (await CatalogEntryValidation.ValidateAsync(_manager, record, _updateModelAccessor.ModelUpdater, string.Empty) && ModelState.IsValid)
         {
             await _manager.CreateAsync(record);
+            await TellAsync(PayrollActivityKind.RecordOfEmploymentAdded, record);
             await _notifier.SuccessAsync(H["The record of employment has been prepared from the pay statements. Check it before you send it."]);
 
             return RedirectToAction(nameof(Edit), new { id = record.ItemId });
@@ -161,7 +166,7 @@ public sealed class RecordsOfEmploymentController : Controller
     [HttpPost]
     [ActionName(nameof(Edit))]
     [Admin("payroll/records-of-employment/edit/{id}", "PayrollRecordsOfEmploymentEdit")]
-    public async Task<IActionResult> EditPost(string id, string action)
+    public async Task<IActionResult> EditPost(string id, string action, [FromServices] IEmployerManager employers, [FromServices] IPayProfileService profileService, [FromServices] IAgencyXmlSchemaService schemas)
     {
         if (await FindAsync(id) is not { } record)
         {
@@ -194,7 +199,15 @@ public sealed class RecordsOfEmploymentController : Controller
         }
         else if (action == "issue")
         {
-            if (_records.Problems(record) is { Count: > 0 } problems)
+            var problems = _records.Problems(record).ToList();
+
+            // An issued record can't be changed, and only its serial number lets it be amended.
+            if (string.IsNullOrWhiteSpace(record.SerialNumber))
+            {
+                problems.Add(S["Enter the serial number Service Canada gave the record: it can't be amended without it."]);
+            }
+
+            if (problems.Count > 0)
             {
                 foreach (var problem in problems)
                 {
@@ -208,12 +221,23 @@ public sealed class RecordsOfEmploymentController : Controller
                 await _notifier.SuccessAsync(H["The record of employment has been marked as issued."]);
             }
         }
-        else
+        else if (action != "download")
         {
             await _notifier.SuccessAsync(H["The record of employment has been updated."]);
         }
 
         await _manager.UpdateAsync(record);
+
+        if (record.Status == RecordOfEmploymentStatus.Issued)
+        {
+            await TellAsync(PayrollActivityKind.RecordOfEmploymentIssued, record);
+        }
+
+        // The file has what was just typed.
+        if (action == "download")
+        {
+            return await Download(id, employers, profileService, schemas);
+        }
 
         return RedirectToAction(nameof(Edit), new { id });
     }
@@ -274,6 +298,7 @@ public sealed class RecordsOfEmploymentController : Controller
         }
 
         await _manager.CreateAsync(record);
+        await TellAsync(PayrollActivityKind.RecordOfEmploymentAdded, record);
         await _notifier.SuccessAsync(H["An amended record has been added with the issued one's figures. Correct them, then send it."]);
 
         return RedirectToAction(nameof(Edit), new { id = record.ItemId });
@@ -299,6 +324,7 @@ public sealed class RecordsOfEmploymentController : Controller
         }
         else if (await _manager.DeleteAsync(record))
         {
+            await TellAsync(PayrollActivityKind.RecordOfEmploymentRemoved, record);
             await _notifier.SuccessAsync(H["The record of employment has been removed."]);
         }
 
@@ -380,8 +406,24 @@ public sealed class RecordsOfEmploymentController : Controller
             return RedirectToAction(nameof(Edit), new { id });
         }
 
+        Response.Headers.CacheControl = "no-store";
+
         return File(Encoding.UTF8.GetBytes(xml), "application/xml", $"roe-{record.LastDayPaid:yyyy-MM-dd}-{record.ItemId}.xml");
     }
+
+    private Task TellAsync(PayrollActivityKind kind, RecordOfEmployment record)
+        => _activities.TellAsync(
+            new PayrollActivity
+            {
+                Kind = kind,
+                RecordId = record.ItemId,
+                EmployerId = record.EmployerId,
+                StaffMemberId = record.StaffMemberId,
+                Detail = FormattableString.Invariant($"Last day paid {record.LastDayPaid:yyyy-MM-dd}"),
+                Reason = record.SerialNumber,
+            },
+            User,
+            HttpContext.RequestAborted);
 
     private async Task<RecordOfEmployment> FindAsync(string id)
         => string.IsNullOrEmpty(id) ? null : await _manager.FindByIdAsync(id);

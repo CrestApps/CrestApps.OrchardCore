@@ -137,7 +137,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     {
         if (context.GroupId == PayrollConstants.MyPayEditorGroup)
         {
-            var (typedElections, typedRows) = await UpdateElectionsAndDistributionAsync(profile, context);
+            var (typedElections, typedRows) = await UpdateElectionsAndDistributionAsync(profile, context, isOwn: true);
 
             return Combine(
                 await ElectionsAsync(profile, typedElections, PayrollConstants.MyPayEditorGroup),
@@ -221,7 +221,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
 
         await _addressEditor.PopulateAsync(address.Address, AddressOptions(address.Address.Country));
 
-        var (elections, typedDistribution) = await UpdateElectionsAndDistributionAsync(profile, context);
+        var (elections, typedDistribution) = await UpdateElectionsAndDistributionAsync(profile, context, isOwn: false);
 
         return Combine(
             await MainAsync(profile, context.IsNew),
@@ -231,7 +231,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     }
 
     // Reads a new election and the net pay split, shared by the profile page and My Pay. Returns what to show again.
-    private async Task<(PayProfileElectionsViewModel Elections, IList<NetPayRowViewModel> Rows)> UpdateElectionsAndDistributionAsync(EmployeePayProfile profile, UpdateEditorContext context)
+    private async Task<(PayProfileElectionsViewModel Elections, IList<NetPayRowViewModel> Rows)> UpdateElectionsAndDistributionAsync(EmployeePayProfile profile, UpdateEditorContext context, bool isOwn)
     {
         var elections = new PayProfileElectionsViewModel();
 
@@ -244,7 +244,16 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 var jurisdiction = elections.NewJurisdiction.Trim().ToUpperInvariant();
                 var fields = _elections.For(jurisdiction)?.Fields ?? [];
                 var errors = context.Updater.ModelState.ErrorCount;
-                var values = ReadElectionValues(fields, elections.NewValues, context);
+                var values = ReadElectionValues(fields.Where(field => !isOwn || !field.ByPayer), elections.NewValues, context);
+
+                // What the employer keeps on a certificate isn't the person's to change: their new one has it too.
+                if (isOwn)
+                {
+                    foreach (var (name, value) in ValuesByPayer(profile, jurisdiction, fields))
+                    {
+                        values[name] = value;
+                    }
+                }
 
                 // A value that can't be read keeps the election out, and the typed values on the form.
                 if (context.Updater.ModelState.ErrorCount == errors)
@@ -281,6 +290,29 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         profile.Distribution = rows;
 
         return (elections, distribution.Rows);
+    }
+
+    // The values the employer entered on the latest certificate of a jurisdiction.
+    private static Dictionary<string, string> ValuesByPayer(EmployeePayProfile profile, string jurisdiction, IEnumerable<ElectionField> fields)
+    {
+        var latest = profile.ElectionOn(jurisdiction, DateOnly.MaxValue)?.Values;
+
+        return latest is null
+            ? []
+            : fields.Where(field => field.ByPayer && latest.ContainsKey(field.Name)).ToDictionary(field => field.Name, field => latest[field.Name], StringComparer.Ordinal);
+    }
+
+    // The certificates as the person sees them: without what the employer enters.
+    private static ElectionFieldSet ForThePerson(ElectionFieldSet set)
+    {
+        var own = new ElectionFieldSet { Jurisdiction = set.Jurisdiction, DisplayName = set.DisplayName, ExemptionEnds = set.ExemptionEnds };
+
+        foreach (var field in set.Fields.Where(field => !field.ByPayer))
+        {
+            own.Fields.Add(field);
+        }
+
+        return own;
     }
 
     // Today in the site's or the user's time zone: the default first day of an election typed in My Pay.
@@ -539,7 +571,23 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        var fieldSet = _elections.For(typed.NewJurisdiction ?? jurisdictions.FirstOrDefault() ?? "*");
+        var isOwn = group is not null;
+        var shown = typed.NewJurisdiction ?? jurisdictions.FirstOrDefault() ?? "*";
+        var fieldSet = _elections.For(shown);
+
+        // What the employer entered stays on a new certificate until they change it there.
+        var kept = isOwn
+            ? []
+            : _elections.FieldSets
+                .Select(set => (set.Jurisdiction, Values: ValuesByPayer(profile, set.Jurisdiction, set.Fields)))
+                .Where(set => set.Values.Count > 0)
+                .GroupBy(set => set.Jurisdiction, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(set => set.Key, set => set.First().Values, StringComparer.OrdinalIgnoreCase);
+
+        if (fieldSet is not null && isOwn)
+        {
+            fieldSet = ForThePerson(fieldSet);
+        }
 
         var today = await TodayAsync();
         var ending = EndingExemptions(profile, _elections, today);
@@ -548,7 +596,8 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         {
             model.NewJurisdiction = typed.NewJurisdiction;
             model.NewEffectiveFrom = typed.NewEffectiveFrom;
-            model.NewValues = typed.NewValues ?? new(StringComparer.Ordinal);
+            model.NewValues = typed.NewValues is { Count: > 0 } values ? values : kept.GetValueOrDefault(shown) ?? new(StringComparer.Ordinal);
+            model.KeptValues = kept;
             model.History = [.. profile.Elections
                 .OrderBy(election => election.Jurisdiction)
                 .ThenByDescending(election => election.EffectiveFrom)
@@ -556,7 +605,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 .Select(election => new PayProfileElectionRow(election, ElectionText(election)))];
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
-            model.FieldSets = _elections.FieldSets;
+            model.FieldSets = isOwn ? [.. _elections.FieldSets.Select(ForThePerson)] : _elections.FieldSets;
             model.EndingExemptions = ending;
         }
 

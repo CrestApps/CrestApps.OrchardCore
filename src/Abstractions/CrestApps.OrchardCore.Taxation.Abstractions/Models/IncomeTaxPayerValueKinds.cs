@@ -32,6 +32,8 @@ public static class IncomeTaxPayerValueKinds
     /// </summary>
     public const string PaidShare = "PaidShare";
 
+    private const string PaidSuffix = "-PAID";
+
     /// <summary>
     /// The kinds Taxation knows.
     /// </summary>
@@ -43,7 +45,23 @@ public static class IncomeTaxPayerValueKinds
     /// <param name="taxCode">The employee's tax, such as US-CO-FAMLI-EE.</param>
     /// <returns>The code, such as US-CO-FAMLI-EE-PAID.</returns>
     public static string PaidCode(string taxCode)
-        => taxCode + "-PAID";
+        => taxCode + PaidSuffix;
+
+    /// <summary>
+    /// Gets the tax a code is for: the employee's own, for the part of it the payer paid itself.
+    /// </summary>
+    /// <param name="taxCode">The code, such as US-CO-FAMLI-EE-PAID.</param>
+    /// <returns>The tax's code, such as US-CO-FAMLI-EE.</returns>
+    public static string TaxCodeOf(string taxCode)
+        => IsPaidCode(taxCode) ? taxCode[..^PaidSuffix.Length] : taxCode;
+
+    /// <summary>
+    /// Gets whether a code is that of the part of an employee's tax the payer paid itself.
+    /// </summary>
+    /// <param name="taxCode">The code.</param>
+    /// <returns>Whether it is.</returns>
+    public static bool IsPaidCode(string taxCode)
+        => taxCode?.EndsWith(PaidSuffix, StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>
     /// Gets the known kind with its usual casing, or <see langword="null"/> for none or an unknown one.

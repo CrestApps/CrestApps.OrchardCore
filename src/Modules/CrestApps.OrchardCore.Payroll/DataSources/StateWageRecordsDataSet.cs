@@ -44,7 +44,6 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
     private readonly PayrollReportReader _reader;
     private readonly IEmployerManager _employers;
     private readonly IPayProfileManager _profiles;
-    private readonly IPayProfileService _profileService;
     private readonly IPayCodeManager _codes;
     private readonly IPayrollScopeService _scope;
     private readonly IStaffMemberManager _staff;
@@ -58,7 +57,6 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
     /// <param name="reader">The statements' reader.</param>
     /// <param name="employers">The employers.</param>
     /// <param name="profiles">The pay profiles.</param>
-    /// <param name="profileService">The service that reveals tax ids.</param>
     /// <param name="codes">The pay codes.</param>
     /// <param name="scope">The payroll scope.</param>
     /// <param name="staff">The staff members, for a date of birth.</param>
@@ -66,13 +64,12 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
     /// <param name="dataProtection">The data protection provider.</param>
     /// <param name="localClock">The local clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public StateWageRecordsDataSet(PayrollReportReader reader, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayCodeManager codes, IPayrollScopeService scope, IStaffMemberManager staff, IAuthorizationService authorization, IDataProtectionProvider dataProtection, ILocalClock localClock, IStringLocalizer<StateWageRecordsDataSet> stringLocalizer)
+    public StateWageRecordsDataSet(PayrollReportReader reader, IEmployerManager employers, IPayProfileManager profiles, IPayCodeManager codes, IPayrollScopeService scope, IStaffMemberManager staff, IAuthorizationService authorization, IDataProtectionProvider dataProtection, ILocalClock localClock, IStringLocalizer<StateWageRecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor(DataSetName, stringLocalizer["State wage records"], stringLocalizer["One row per person of each employer with pay in a state in a quarter, for the state's quarterly unemployment wage file: write them with one of the state wage file formats. Name the state in the parameter File, such as US-CA. Without the parameters Year and Quarter, the last quarter that ended is read."]))
     {
         _reader = reader;
         _employers = employers;
         _profiles = profiles;
-        _profileService = profileService;
         _codes = codes;
         _scope = scope;
         _staff = staff;
@@ -210,7 +207,7 @@ public sealed class StateWageRecordsDataSet : RecordDataSet<StateWageRow>, IPayr
                     person.FirstName = first;
                     person.MiddleName = middle;
                     person.LastName = surname;
-                    person.Ssn = FileTaxIds.Protect(_dataProtection, mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"State wage records {layout.Id} {year} Q{quarter}", cancellationToken) : null);
+                    person.Ssn = mayReveal ? FileTaxIds.ProtectReference(_dataProtection, profile, $"State wage records {layout.Id} {year} Q{quarter}") : null;
 
                     if (layout.Requires.Contains("birthDate") && user is not null && await _staff.FindByIdAsync(person.Reference, cancellationToken) is { } member && await _authorization.AuthorizeAsync(user, StaffPermissions.ViewSensitiveStaffData, member))
                     {

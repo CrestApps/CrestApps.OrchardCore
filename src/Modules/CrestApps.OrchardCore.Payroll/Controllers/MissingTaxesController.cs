@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -15,6 +16,7 @@ namespace CrestApps.OrchardCore.Payroll.Controllers;
 /// employer decides about it.
 /// </summary>
 [Admin]
+[ConfirmPassword]
 [Feature(PayrollConstants.Features.Payroll)]
 public sealed class MissingTaxesController : Controller
 {
@@ -193,6 +195,11 @@ public sealed class MissingTaxesController : Controller
             return string.IsNullOrEmpty(model.StatementId)
                 ? RedirectToAction(nameof(Index), new { employerId = employer.ItemId, from = Day(model.From), to = Day(model.To) })
                 : RedirectToAction(nameof(Details), new { employerId = employer.ItemId, id = model.StatementId, payDate = Day(model.From) });
+        }
+
+        foreach (var warning in result.Warnings)
+        {
+            await _notifier.WarningAsync(H["{0}", warning]);
         }
 
         if (result.Run is { } run)

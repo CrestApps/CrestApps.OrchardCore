@@ -105,6 +105,18 @@ public sealed class IncomeTaxRequest
     /// <summary>Gets or sets the pay date.</summary>
     public DateOnly PayDate { get; set; }
 
+    /// <summary>
+    /// Gets or sets the next pay date of the earner's schedule, for a tax owed once a quarter, or <see langword="null"/> to
+    /// go by <see cref="PeriodsPerYear"/>.
+    /// </summary>
+    public DateOnly? NextPayDate { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether an earlier payment of the period, a bonus paid alone, left the extra
+    /// withholding of the period to this one.
+    /// </summary>
+    public bool ExtraWithholdingLeft { get; set; }
+
     /// <summary>Gets or sets the pay periods in a year.</summary>
     public int PeriodsPerYear { get; set; }
 

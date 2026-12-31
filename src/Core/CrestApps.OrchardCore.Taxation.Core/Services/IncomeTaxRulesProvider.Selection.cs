@@ -108,6 +108,12 @@ public sealed partial class IncomeTaxRulesProvider
         // employment), never where they live; with no place of work known, a rule below the country applies nowhere.
         HashSet<string> place;
 
+        // A county or a city taxes the work done in it, wherever else the person worked in the period.
+        if (IsByEachPlace(rule) && PlacesTaxedBy(rule, request).Any())
+        {
+            return AppliesToResidency(rule, request);
+        }
+
         if (rule.ByPlaceOfWork)
         {
             place = PlaceOfWork(request, rule.Jurisdiction);
@@ -155,10 +161,6 @@ public sealed partial class IncomeTaxRulesProvider
     // the state may owe it, and the code on their certificate says at which rate.
     private static string PlaceOf(IncomeTaxRule rule)
         => IncomeTaxLocalCodes.Has(rule) ? StateOf(rule.Jurisdiction) : rule.Jurisdiction;
-
-    // Everywhere the person works: their place of work, and the others the period's work was done in.
-    private static IEnumerable<string> WorkedIn(IncomeTaxRequest request)
-        => (request.WorkJurisdictions ?? []).Concat((request.Places ?? []).SelectMany(place => place?.Jurisdictions ?? []));
 
     // Whether a rule is for a payer of this size, without a private plan in its place, and a person not exempt from it. An
     // unknown size keeps the rule, for the calculation to say what is missing.
@@ -318,20 +320,6 @@ public sealed partial class IncomeTaxRulesProvider
         return new IncomeTaxElection { Jurisdiction = election.Jurisdiction, EffectiveFrom = election.EffectiveFrom, Values = values };
     }
 
-    // The part of the period a rule taxes: all of it, but for a state or city that taxes only the work done in it.
-    private static decimal ShareOfWork(IncomeTaxRule rule, IncomeTaxRequest request)
-    {
-        if (request.Places is not { Count: > 0 } places
-            || !rule.Jurisdiction.Contains('-', StringComparison.Ordinal)
-            || GoesByUnemploymentState(rule, request)
-            || (!rule.ByPlaceOfWork && (request.HomeJurisdictions ?? []).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase)))
-        {
-            return 1m;
-        }
-
-        return Math.Clamp(places.Where(place => (place?.Jurisdictions ?? []).Contains(PlaceOf(rule), StringComparer.OrdinalIgnoreCase)).Sum(place => place.Share), 0m, 1m);
-    }
-
     // The part of the pay a state leaves to the states that withheld from it, for a resident who works elsewhere.
     private static decimal ShareTaxedElsewhere(IncomeTaxRule rule, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others)
     {
@@ -357,14 +345,6 @@ public sealed partial class IncomeTaxRulesProvider
             : income.TryGetValue($"{rule.Category}@{rule.Jurisdiction}", out var amount)
                 || income.TryGetValue($"{rule.Category}@{StateOf(rule.Jurisdiction)}", out amount)
                 || income.TryGetValue(rule.Category, out amount) ? amount : 0m;
-
-    private static bool WorksOnlyElsewhere(IncomeTaxRequest request, string jurisdiction)
-    {
-        var country = jurisdiction.Split('-')[0];
-        var work = (request.WorkJurisdictions ?? []).Where(candidate => !string.IsNullOrEmpty(candidate)).ToList();
-
-        return work.Count > 0 && work.All(candidate => !string.Equals(candidate.Split('-')[0], country, StringComparison.OrdinalIgnoreCase));
-    }
 
     // The state or province of a jurisdiction: US-MI for US-MI-DETROIT.
     private static string StateOf(string jurisdiction)
@@ -526,7 +506,7 @@ public sealed partial class IncomeTaxRulesProvider
             return new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by how many people the employer has in {2}, which isn't known. Enter the number on the employer's page.", rule.Name, rule.TaxCode, rule.Jurisdiction]);
         }
 
-        if ((rule.HourlyAmount is not null || rule.PayerValue == IncomeTaxPayerValueKinds.HourlyAmount) && request.Hours is null && !(request.Places ?? []).Any(place => place?.Hours is not null))
+        if ((rule.HourlyAmount is not null || rule.PayerValue == IncomeTaxPayerValueKinds.HourlyAmount) && request.Hours is null && !(request.Places ?? []).Any(place => place?.Hours is not null) && !IsSupplementalAlone(request))
         {
             return new IncomeTaxProblem(IncomeTaxProblemCodes.NoHours, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: it goes by the hours worked, and this pay has none. Enter the hours of the period.", rule.Name, rule.TaxCode]);
         }
@@ -539,32 +519,6 @@ public sealed partial class IncomeTaxRulesProvider
         return rule.PayerValue == IncomeTaxPayerValueKinds.Rate && rule.Rate is null && PayerValueFor(rule, request) is null
             ? new IncomeTaxProblem(IncomeTaxProblemCodes.NoPayerValue, rule.TaxCode, rule.Jurisdiction, S["{0} ({1}) was not calculated: the employer has no rate for it on the pay date. Enter the rate the agency assigned on the employer's page.", rule.Name, rule.TaxCode])
             : null;
-    }
-
-    /// <summary>
-    /// Gets where a person works within a jurisdiction's country, when it is known: the work jurisdictions of that
-    /// country, with the country itself.
-    /// </summary>
-    /// <param name="request">The request.</param>
-    /// <param name="jurisdiction">A jurisdiction of the country, such as CA-ON.</param>
-    /// <returns>The place of work, or <see langword="null"/> when no work jurisdiction of the country is known.</returns>
-    public static HashSet<string> PlaceOfWork(IncomeTaxRequest request, string jurisdiction)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var country = jurisdiction?.Split('-')[0];
-        var work = (request.WorkJurisdictions ?? [])
-            .Where(candidate => candidate.StartsWith(country + "-", StringComparison.OrdinalIgnoreCase))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        if (work.Count == 0)
-        {
-            return null;
-        }
-
-        work.Add(country);
-
-        return work;
     }
 
     /// <summary>

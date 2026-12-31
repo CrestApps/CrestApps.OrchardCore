@@ -256,6 +256,8 @@ public sealed class PayrollAuditTrailStartup : StartupBase
         services.TryAddScoped<AuditTrailPayRunObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayRunObserver, AuditTrailPayRunObserver>(provider => provider.GetRequiredService<AuditTrailPayRunObserver>()));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayStatementObserver, AuditTrailPayRunObserver>(provider => provider.GetRequiredService<AuditTrailPayRunObserver>()));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollFilingObserver, AuditTrailPayrollRecordsObserver>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPayrollActivityObserver, AuditTrailPayrollRecordsObserver>());
     }
 }
 

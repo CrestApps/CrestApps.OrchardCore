@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Payroll.Core.Canada;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -104,9 +106,33 @@ internal sealed class RecordsOfEmploymentRecipeStep : CatalogRecipeStep<RecordOf
 {
     public const string EntriesName = "Records";
 
-    public RecordsOfEmploymentRecipeStep(IRecordOfEmploymentManager manager)
+    private readonly PayrollActivities _activities;
+
+    public RecordsOfEmploymentRecipeStep(IRecordOfEmploymentManager manager, PayrollActivities activities)
         : base(PayrollConstants.RecordsOfEmploymentRecipeStepName, EntriesName, manager)
     {
+        _activities = activities;
+    }
+
+    // A record keeps who prepared it and when it was issued on the site it comes from, so the import itself is recorded.
+    protected override async ValueTask<ValidationResultDetails> ValidateAsync(RecordOfEmployment entry)
+    {
+        var result = await base.ValidateAsync(entry);
+
+        if (result.Succeeded)
+        {
+            await _activities.TellAsync(new PayrollActivity
+            {
+                Kind = PayrollActivityKind.RecordOfEmploymentImported,
+                RecordId = entry.ItemId,
+                EmployerId = entry.EmployerId,
+                StaffMemberId = entry.StaffMemberId,
+                Detail = $"{entry.Status}, prepared by {entry.PreparedBy}",
+                Reason = entry.SerialNumber,
+            });
+        }
+
+        return result;
     }
 }
 
@@ -166,8 +192,8 @@ internal sealed class RecordsOfEmploymentRecipeStepSchema : IRecipeStep
                             ("Occupation", Text("The occupation (block 13).")),
                             ("Recall", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum(Enum.GetNames<RecordOfEmploymentRecall>()).Description("Whether the person is expected back (block 14).")),
                             ("RecallDate", Day("The day the person is expected back.")),
-                            ("HoursPeriods", Count("How many of the latest pay periods the total hours count (block 15A), or null for every one.")),
-                            ("EarningsPeriods", Count("How many of the latest pay periods the total earnings count (block 15B), or null for every one.")),
+                            ("HoursPeriods", Count("How many of the latest pay periods the total hours count (block 15A), or null for the number in Service Canada's guide.")),
+                            ("EarningsPeriods", Count("How many of the latest pay periods the total earnings count (block 15B), or null for the number in Service Canada's guide.")),
                             ("Periods", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The pay periods, the last one first (block 15C).").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                 ("Start", Day("The first day.")),
                                 ("End", Day("The last day.")),

@@ -21,7 +21,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
-using OrchardCore.Notifications.Models;
 using YesSql;
 using YesSql.Indexes;
 using YesSql.Services;
@@ -564,6 +563,13 @@ public sealed class PayrollFilingService : IPayrollFilingService
             EnteredUtc = _clock.UtcNow,
         };
 
+        if (await PayrollFilingCorrections.RefusalAsync(_services, filing, typed, user, S, cancellationToken) is { } refusal)
+        {
+            result.Errors.Add(refusal);
+
+            return result;
+        }
+
         if (!remove)
         {
             if ((definition as PayrollTaxFormFiling)?.Form.Fields.Any(field => field.Level == level && field.CanBeCorrected && string.Equals(field.Number, typed.Box, StringComparison.Ordinal)) != true)
@@ -587,9 +593,13 @@ public sealed class PayrollFilingService : IPayrollFilingService
             }
         }
 
+        var typedBefore = filing.Corrections.Count;
+
         filing.Corrections = [.. filing.Corrections.Where(existing => existing.ProfileId != typed.ProfileId
             || !string.Equals(existing.Jurisdiction ?? string.Empty, typed.Jurisdiction ?? string.Empty, StringComparison.OrdinalIgnoreCase)
             || !string.Equals(existing.Box, typed.Box, StringComparison.Ordinal))];
+
+        var isReplaced = filing.Corrections.Count < typedBefore;
 
         if (!remove)
         {
@@ -602,6 +612,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
         }
 
         await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
+        await PayrollFilingCorrections.TellAsync(_services, filing, typed, remove ? PayrollActivityKind.FilingAmountRemoved : isReplaced ? PayrollActivityKind.FilingAmountReplaced : PayrollActivityKind.FilingAmountAdded, user, cancellationToken);
         await TellAsync(PayrollFilingChangeKind.Prepared, filing.EmployerId, filing.Year, filing, user, cancellationToken);
 
         return result;
@@ -641,7 +652,9 @@ public sealed class PayrollFilingService : IPayrollFilingService
         await _filings.UpdateAsync(filing, cancellationToken: cancellationToken);
 
         // The filing this one amends is now amended.
-        if (!string.IsNullOrEmpty(filing.AmendsId) && await _filings.FindByIdAsync(filing.AmendsId, cancellationToken) is { } amended)
+        var amended = string.IsNullOrEmpty(filing.AmendsId) ? null : await _filings.FindByIdAsync(filing.AmendsId, cancellationToken);
+
+        if (amended?.EmployerId == filing.EmployerId)
         {
             amended.Status = PayrollFilingStatus.Amended;
             await _filings.UpdateAsync(amended, cancellationToken: cancellationToken);
@@ -649,26 +662,9 @@ public sealed class PayrollFilingService : IPayrollFilingService
 
         await TellAsync(PayrollFilingChangeKind.Filed, filing.EmployerId, filing.Year, filing, user, cancellationToken);
 
-        // Each person with a statement in it is told their form is ready, with no amount.
         if (await FindFormAsync(filing.Form, cancellationToken) is { HasPersonStatements: true } definition)
         {
-            // Of a correction, only the people whose statement it changes.
-            var told = filing.Schedules.Any(schedule => schedule.StaffMemberId is not null)
-                ? filing.People.Where(person => PayrollTaxStatementDocument.CorrectionFor(filing, person) is not null)
-                : filing.People;
-
-            foreach (var person in told)
-            {
-                await StaffNotices.SendAsync(_services, person.StaffMemberId, new NotificationMessage
-                {
-                    Subject = S["Your {0} for {1} is ready", _services.GetService<IStringLocalizerFactory>()?.Localize(definition.DisplayName).Value ?? definition.Name, filing.Period],
-                    Summary = S["Open 'My pay' to see it and download it."],
-                    TextBody = S["Your tax form is ready in 'My pay'."],
-                    Url = $"~/Admin/my-pay/tax-forms/{filing.ItemId}",
-                    Type = PayrollConstants.TaxFormReadyNotificationType,
-                    ReferenceId = filing.ItemId,
-                }, cancellationToken);
-            }
+            await PayrollFilingNotices.TellPeopleAsync(_services, filing, amended, definition, S, cancellationToken);
         }
 
         return result;
@@ -899,6 +895,7 @@ public static class PayrollFilingsServiceCollectionExtensions
         services.TryAddScoped<IPayrollTaxDueNotifier, PayrollTaxDueNotifier>();
         services.TryAddScoped<PayTaxReviewStore>();
         services.TryAddScoped<PayTaxReviews>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PayrollFiling>, PayrollFilingAmendsHandler>());
         services.TryAddScoped<IMissingTaxService, MissingTaxService>();
         services.TryAddScoped<INewHireService, NewHireService>();
         services.AddTaxFormsCore();

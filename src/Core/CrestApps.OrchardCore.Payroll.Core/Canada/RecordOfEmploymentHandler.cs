@@ -103,7 +103,7 @@ public sealed class RecordOfEmploymentHandler : CatalogEntryHandlerBase<RecordOf
 
         if (record.HoursPeriods is < 1 || record.EarningsPeriods is < 1)
         {
-            context.Result.Fail(new ValidationResult(S["The number of pay periods counted is one or more, or empty for every one."], [nameof(RecordOfEmployment.HoursPeriods)]));
+            context.Result.Fail(new ValidationResult(S["The number of pay periods counted is one or more, or empty for the number in Service Canada's guide."], [nameof(RecordOfEmployment.HoursPeriods)]));
         }
 
         if (record.VacationPay < 0 || record.OtherMoney < 0 || record.Periods.Any(period => period.Hours < 0 || period.Earnings < 0))

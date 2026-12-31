@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Admin;
 using OrchardCore.Modules;
@@ -37,6 +38,7 @@ public sealed class CanadaRemittancesController : Controller
         _schedules = schedules;
     }
 
+    [ConfirmPassword]
     [Admin("payroll/liabilities/canada-remittance", "PayrollCanadaRemittance")]
     public async Task<IActionResult> Details(string employerId, int year, string period)
     {

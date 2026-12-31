@@ -126,6 +126,41 @@ public sealed class NewHireTests
     }
 
     [Fact]
+    public async Task AMarkTakenBack_StaysInTheHistory_AndTheObserversAreTold()
+    {
+        // Arrange
+        var told = new List<PayrollActivity>();
+        var observer = new Mock<IPayrollActivityObserver>();
+
+        observer.Setup(candidate => candidate.DoneAsync(It.IsAny<PayrollActivity>(), It.IsAny<CancellationToken>())).Callback<PayrollActivity, CancellationToken>((activity, _) => told.Add(activity)).Returns(Task.CompletedTask);
+
+        await using var harness = await CreateHarnessAsync(services => services.AddSingleton(observer.Object));
+        var employerId = await SeedAsync(harness);
+
+        Task MarkAsync(DateOnly? day, string reference, string user)
+            => harness.RunAsync(async services =>
+            {
+                var service = services.GetRequiredService<INewHireService>();
+                var hire = (await service.ListHiredAsync(await EmployerAsync(services, employerId), new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30))).Hires.Single();
+
+                await service.MarkReportedAsync(hire, day, reference, CalendarTestHarness.User(user));
+            });
+
+        // Act
+        await MarkAsync(new DateOnly(2026, 11, 20), new string('9', 300), "filer");
+        await MarkAsync(null, null, "other");
+
+        // Assert
+        var reports = await harness.RunAsync(async services => (await services.GetRequiredService<IPayProfileManager>().ListByEmployersAsync([employerId])).Single().NewHireReports, commit: false);
+        var report = Assert.Single(reports);
+
+        Assert.Equal(("filer", "other", NewHireReport.LongestReference), (report.ReportedBy, report.RemovedBy, report.Reference.Length));
+        Assert.NotNull(report.RemovedUtc);
+        Assert.Null(Assert.Single((await ListAsync(harness, employerId)).Hires).Report);
+        Assert.Equal([(PayrollActivityKind.NewHireReported, "filer"), (PayrollActivityKind.NewHireReportRemoved, "other")], told.Select(activity => (activity.Kind, activity.Actor)));
+    }
+
+    [Fact]
     public async Task TheTaxId_IsShownOnlyToPeopleWhoMaySeeTaxIds()
     {
         // Arrange
@@ -232,12 +267,16 @@ public sealed class NewHireTests
         return setup.EmployerId;
     }
 
-    private static Task<CalendarTestHarness> CreateHarnessAsync()
+    private static Task<CalendarTestHarness> CreateHarnessAsync(Action<IServiceCollection> configure = null)
     {
         var history = new Mock<IStaffHistoryService>();
 
         history.Setup(service => service.ListAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
-        return PayrollFilingsTests.CreateHarnessAsync(services => services.AddSingleton(history.Object));
+        return PayrollFilingsTests.CreateHarnessAsync(services =>
+        {
+            services.AddSingleton(history.Object);
+            configure?.Invoke(services);
+        });
     }
 }

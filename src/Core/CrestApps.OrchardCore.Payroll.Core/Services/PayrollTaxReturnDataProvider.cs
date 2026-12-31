@@ -16,6 +16,7 @@ public sealed class PayrollTaxReturnDataProvider : ITaxReturnDataProvider
 {
     private readonly IEmployerManager _employers;
     private readonly PayStatementStore _statements;
+    private readonly INamedCatalog<TaxJurisdiction> _jurisdictions;
 
     internal readonly IStringLocalizer S;
 
@@ -24,11 +25,13 @@ public sealed class PayrollTaxReturnDataProvider : ITaxReturnDataProvider
     /// </summary>
     /// <param name="employers">The employers.</param>
     /// <param name="statements">The statements.</param>
+    /// <param name="jurisdictions">The tax jurisdictions.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public PayrollTaxReturnDataProvider(IEmployerManager employers, PayStatementStore statements, IStringLocalizer<PayrollTaxReturnDataProvider> stringLocalizer)
+    public PayrollTaxReturnDataProvider(IEmployerManager employers, PayStatementStore statements, INamedCatalog<TaxJurisdiction> jurisdictions, IStringLocalizer<PayrollTaxReturnDataProvider> stringLocalizer)
     {
         _employers = employers;
         _statements = statements;
+        _jurisdictions = jurisdictions;
         S = stringLocalizer;
     }
 
@@ -65,7 +68,8 @@ public sealed class PayrollTaxReturnDataProvider : ITaxReturnDataProvider
                         && string.Equals(string.IsNullOrEmpty(line.RemittedTo) ? line.Jurisdiction : line.RemittedTo, jurisdiction, StringComparison.OrdinalIgnoreCase))
                     .ToList();
 
-                if (taxes.Count == 0)
+                // The link is checked here too: an employer may have been stored before its registration was.
+                if (taxes.Count == 0 || !await EmployerCombinedReturns.IsOfAsync(_jurisdictions, context.Registration, jurisdiction, cancellationToken))
                 {
                     continue;
                 }

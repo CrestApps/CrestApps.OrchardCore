@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -22,6 +23,10 @@ namespace CrestApps.OrchardCore.Payroll.Controllers;
 [Feature(PayrollConstants.Features.Payroll)]
 public sealed class PayrollFilingsController : Controller
 {
+    // The years a page works with: any other is a mistyped address.
+    private const int FirstYear = 2000;
+    private const int LastYear = 2999;
+
     private readonly ITaxLiabilityService _liabilities;
     private readonly ITaxDepositManager _deposits;
     private readonly IPayrollFilingManager _filings;
@@ -77,7 +82,7 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
-        var chosenYear = year ?? await TodayYearAsync();
+        var chosenYear = year is >= FirstYear and <= LastYear ? year.Value : await TodayYearAsync();
         var periods = employer is null ? [] : await _liabilities.ListAsync(employer.ItemId, new DateOnly(chosenYear, 1, 1), new DateOnly(chosenYear, 12, 31), HttpContext.RequestAborted);
         var deposits = employer is null ? [] : await _deposits.ListAsync(employer.ItemId, new DateOnly(chosenYear, 1, 1), new DateOnly(chosenYear + 1, 1, 31), HttpContext.RequestAborted);
 
@@ -134,7 +139,7 @@ public sealed class PayrollFilingsController : Controller
 
         deposit.EmployerId = employer.ItemId;
 
-        if (!string.IsNullOrEmpty(model.Period) && model.Year > 0)
+        if (!string.IsNullOrEmpty(model.Period) && model.Year is >= FirstYear and <= LastYear)
         {
             // One of the periods listed, so its agency, group and days are the ones shown.
             var period = (await _liabilities.ListAsync(employer.ItemId, new DateOnly(model.Year, 1, 1), new DateOnly(model.Year, 12, 31), HttpContext.RequestAborted))
@@ -247,6 +252,13 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
+        if (year is < FirstYear or > LastYear)
+        {
+            await _notifier.ErrorAsync(H["Choose the year."]);
+
+            return RedirectToAction(nameof(Index), new { employerId });
+        }
+
         var result = await _service.PrepareAsync(employer, form, year, quarter, User, HttpContext.RequestAborted);
 
         if (!result.Succeeded)
@@ -261,6 +273,7 @@ public sealed class PayrollFilingsController : Controller
         return RedirectToAction(nameof(Details), new { id = result.Filing.ItemId });
     }
 
+    [ConfirmPassword]
     [Admin("payroll/filings/{id}", "PayrollFilingsDetails")]
     public async Task<IActionResult> Details(string id)
     {
@@ -306,6 +319,7 @@ public sealed class PayrollFilingsController : Controller
     }
 
     [HttpPost]
+    [ConfirmPassword]
     [Admin("payroll/filings/{id}/amounts", "PayrollFilingsCorrect")]
     public async Task<IActionResult> Correct(string id, PayrollFilingCorrectionViewModel model)
     {
@@ -454,6 +468,7 @@ public sealed class PayrollFilingsController : Controller
         return RedirectToAction(nameof(Index), new { employerId = filing.EmployerId });
     }
 
+    [ConfirmPassword]
     [Admin("payroll/filings/{id}/people/{profileId}/pdf", "PayrollFilingsPersonPdf")]
     public async Task<IActionResult> PersonPdf(string id, string profileId)
     {
@@ -466,6 +481,9 @@ public sealed class PayrollFilingsController : Controller
         {
             return Forbid();
         }
+
+        // The statement is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
 
         return File(await _documents.WriteAsync(filing, person), "application/pdf", await _documents.FileNameAsync(filing));
     }
@@ -480,7 +498,7 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
-        var chosenYear = year ?? await TodayYearAsync() - 1;
+        var chosenYear = year is >= FirstYear and <= LastYear ? year.Value : await TodayYearAsync() - 1;
 
         return View(new PayrollYearEndViewModel
         {
@@ -505,6 +523,11 @@ public sealed class PayrollFilingsController : Controller
         if (!await _scope.AuthorizeAsync(User, PayrollPermissions.ManagePayrollFilings, employer.ItemId))
         {
             return Forbid();
+        }
+
+        if (year is < FirstYear or > LastYear)
+        {
+            return NotFound();
         }
 
         var result = reopen

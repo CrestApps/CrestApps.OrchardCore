@@ -31,6 +31,11 @@ public sealed class PayCalculationRequest
     /// <summary>Gets or sets a value indicating whether the inputs of the pay input sources are read (a run of inputs only reads none).</summary>
     public bool IncludeSourceInputs { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets the lines of a pay already worked out, to ask about its taxes again, or <see langword="null"/>.
+    /// </summary>
+    public IReadOnlyList<PayStatementLine> Lines { get; set; }
+
     /// <summary>Gets or sets a value indicating whether inputs a run or an export already took are read again.</summary>
     public bool IncludeConsumedInputs { get; set; }
 
@@ -115,15 +120,15 @@ public sealed class PayCalculationContextFactory
 
         inputs.AddRange(request.ExtraInputs);
 
-        // Earlier final statements of the year (or of the earliest weeks an amount was earned in), for retro pay and
-        // re-pricing: only when the pay is a regular one or an amount names earlier weeks.
+        // Earlier final statements of the year (or of the earliest weeks an amount was earned in), for retro pay,
+        // re-pricing and the regular pay a bonus paid alone is withheld on with. Pay already worked out needs none.
         var earliest = inputs.Where(input => input.EarnedFrom is not null).Select(input => input.EarnedFrom.Value).DefaultIfEmpty(request.PayDate).Min();
         var from = new DateOnly(Math.Min(request.PayDate.Year, earliest.Year), 1, 1);
-        var history = request.Regular || earliest < request.PayDate
+        var history = request.Lines is null
             ? await HistoryAsync(profile, from, request.PeriodStart, cancellationToken)
             : [];
 
-        return new PayCalculationContext
+        var context = new PayCalculationContext
         {
             Profile = profile,
             Employer = employer,
@@ -132,6 +137,7 @@ public sealed class PayCalculationContextFactory
             PeriodEnd = request.PeriodEnd,
             PayDate = request.PayDate,
             Pay = staff is not null && staff.TryGet<StaffPayRates>(out var pay) && pay is not null ? pay : new StaffPayRates(),
+            ContractedHoursPerWeek = staff?.ContractedHoursPerWeek,
             HireDate = staff?.HireDate,
             TerminationDate = staff?.TerminationDate,
             Inputs = inputs,
@@ -151,8 +157,13 @@ public sealed class PayCalculationContextFactory
             MinimumNet = settings?.MinimumNetPay ?? 0,
             HomeJurisdictions = await HomeAsync(profile, request.PayDate, cancellationToken),
             WorkJurisdictions = await PayrollWorkSites.JurisdictionsAsync(_services, profile, employer, cancellationToken),
-            SiteJurisdictions = await PayrollWorkSites.OfSitesAsync(_services, inputs.Where(input => input.Hours is > 0).Select(input => input.Allocation?.SiteTeamId), cancellationToken),
+            SiteJurisdictions = await PayrollWorkSites.OfSitesAsync(_services, inputs.Where(input => input.Hours is > 0).Select(input => input.Allocation?.SiteTeamId)
+                .Concat((request.Lines ?? []).Where(line => line.Hours is > 0).Select(line => line.Allocation?.SiteTeamId)), cancellationToken),
         };
+
+        context.Lines.AddRange(request.Lines ?? []);
+
+        return context;
     }
 
     // The wages and taxes this pay records for an earlier pay of the year count before its own taxes: a wage base is

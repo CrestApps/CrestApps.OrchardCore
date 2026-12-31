@@ -52,13 +52,13 @@ public sealed class RecordOfEmployment : CatalogItem, IModifiedUtcAwareModel
 
     /// <summary>
     /// Gets or sets how many of the latest pay periods the total insurable hours count (block 15A), from Service Canada's
-    /// guide for the pay period type; <see langword="null"/> for every one.
+    /// guide for the pay period type; <see langword="null"/> for the number of the guide (<see cref="MostPeriods"/>).
     /// </summary>
     public int? HoursPeriods { get; set; }
 
     /// <summary>
     /// Gets or sets how many of the latest pay periods the total insurable earnings count (block 15B); <see langword="null"/>
-    /// for every one.
+    /// for the number of Service Canada's guide for the pay period type.
     /// </summary>
     public int? EarningsPeriods { get; set; }
 
@@ -101,14 +101,44 @@ public sealed class RecordOfEmployment : CatalogItem, IModifiedUtcAwareModel
     /// Gets the total insurable hours (block 15A).
     /// </summary>
     public decimal TotalHours
-        => Latest(HoursPeriods).Sum(period => period.Hours);
+        => (Periods ?? []).Take(HoursPeriods ?? MostPeriods(Frequency)).Sum(period => period.Hours);
 
     /// <summary>
     /// Gets the total insurable earnings (block 15B).
     /// </summary>
     public decimal TotalEarnings
-        => Latest(EarningsPeriods).Sum(period => period.Earnings);
+        => (Periods ?? []).Take(EarningsPeriods ?? MostEarningsPeriods(Frequency)).Sum(period => period.Earnings);
 
-    private IEnumerable<RecordOfEmploymentPeriod> Latest(int? count)
-        => count is { } latest ? (Periods ?? []).Take(latest) : Periods ?? [];
+    /// <summary>
+    /// Gets how many of the latest pay periods a record holds and its insurable hours count (blocks 15A and 15C), by how
+    /// often the person is paid: Service Canada's guide, "How to complete the record of employment form".
+    /// </summary>
+    /// <param name="frequency">How often the person is paid.</param>
+    /// <returns>The number of pay periods.</returns>
+    public static int MostPeriods(PayFrequency frequency)
+        => frequency switch
+        {
+            PayFrequency.Weekly => 53,
+            PayFrequency.Biweekly => 27,
+            PayFrequency.SemiMonthly => 25,
+            PayFrequency.Monthly => 13,
+            PayFrequency.FourWeekly => 14,
+            _ => int.MaxValue,
+        };
+
+    /// <summary>
+    /// Gets how many of the latest pay periods the insurable earnings count (block 15B), by how often the person is paid.
+    /// </summary>
+    /// <param name="frequency">How often the person is paid.</param>
+    /// <returns>The number of pay periods.</returns>
+    public static int MostEarningsPeriods(PayFrequency frequency)
+        => frequency switch
+        {
+            PayFrequency.Weekly => 27,
+            PayFrequency.Biweekly => 14,
+            PayFrequency.SemiMonthly => 13,
+            PayFrequency.Monthly => 7,
+            PayFrequency.FourWeekly => 7,
+            _ => int.MaxValue,
+        };
 }

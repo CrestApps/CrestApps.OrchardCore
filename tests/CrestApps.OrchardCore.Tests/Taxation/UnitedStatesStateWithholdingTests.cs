@@ -279,6 +279,37 @@ public sealed class UnitedStatesStateWithholdingTests
         Assert.Null(rule.VerificationSource);
     }
 
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("importer", false)]
+    [InlineData("checker", true)]
+    public async Task AnImportedVerification_IsKept_OnlyFromSomeoneWhoMayVerify(string user, bool kept)
+    {
+        var principal = user is null ? null : CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness.User(user);
+        var authorization = new Mock<Microsoft.AspNetCore.Authorization.IAuthorizationService>();
+
+        authorization
+            .Setup(service => service.AuthorizeAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<Microsoft.AspNetCore.Authorization.IAuthorizationRequirement>>()))
+            .ReturnsAsync(user == "checker" ? Microsoft.AspNetCore.Authorization.AuthorizationResult.Success() : Microsoft.AspNetCore.Authorization.AuthorizationResult.Failed());
+
+        await using var services = new ServiceCollection()
+            .AddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor>(new Microsoft.AspNetCore.Http.HttpContextAccessor { HttpContext = principal is null ? null : new Microsoft.AspNetCore.Http.DefaultHttpContext { User = principal } })
+            .AddSingleton(authorization.Object)
+            .BuildServiceProvider();
+        var handler = new IncomeTaxRuleHandler(new TestClock(new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc)), services, new PassThroughStringLocalizer<IncomeTaxRuleHandler>());
+        var rule = new IncomeTaxRule();
+
+        await handler.InitializingAsync(new InitializingContext<IncomeTaxRule>(rule, new JsonObject
+        {
+            [nameof(IncomeTaxRule.TaxCode)] = "US-MI-SIT",
+            [nameof(IncomeTaxRule.Rate)] = 4.25m,
+            [nameof(IncomeTaxRule.VerifiedBy)] = "someone",
+            [nameof(IncomeTaxRule.VerifiedUtc)] = "2026-01-05T10:00:00Z",
+        }), TestContext.Current.CancellationToken);
+
+        Assert.Equal((kept, kept ? "someone" : null), (rule.IsVerified, rule.VerifiedBy));
+    }
+
     [Fact]
     public void StateCertificate_OwnsItsTablesParametersAndDeductedTaxes_AndDropsTheRest()
     {

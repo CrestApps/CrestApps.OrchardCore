@@ -25,7 +25,7 @@ public sealed class MissingTaxService : IMissingTaxService
     private readonly IEnumerable<IPayCalculationStep> _steps;
     private readonly PayTaxReviews _reviews;
     private readonly IPayRunService _runService;
-    private readonly EmployerStore _employers;
+    private readonly IPayProfileService _profileService;
     private readonly ILocalClock _localClock;
     private readonly IClock _clock;
 
@@ -42,7 +42,7 @@ public sealed class MissingTaxService : IMissingTaxService
     /// <param name="steps">The pay engine's steps, for its taxes step.</param>
     /// <param name="reviews">The reviews that keep what was decided.</param>
     /// <param name="runService">Opens a correction run.</param>
-    /// <param name="employers">The employers a rule applies to.</param>
+    /// <param name="profileService">Says whose pay a user may change.</param>
     /// <param name="localClock">The site's clock, for its day.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -55,7 +55,7 @@ public sealed class MissingTaxService : IMissingTaxService
         IEnumerable<IPayCalculationStep> steps,
         PayTaxReviews reviews,
         IPayRunService runService,
-        EmployerStore employers,
+        IPayProfileService profileService,
         ILocalClock localClock,
         IClock clock,
         IStringLocalizer<MissingTaxService> stringLocalizer)
@@ -68,7 +68,7 @@ public sealed class MissingTaxService : IMissingTaxService
         _steps = steps;
         _reviews = reviews;
         _runService = runService;
-        _employers = employers;
+        _profileService = profileService;
         _localClock = localClock;
         _clock = clock;
         S = stringLocalizer;
@@ -164,6 +164,23 @@ public sealed class MissingTaxService : IMissingTaxService
             return result;
         }
 
+        // Nobody decides about the taxes of their own pay, unless the settings allow it.
+        foreach (var staffMemberId in statements.Select(statement => statement.StaffMemberId).Distinct(StringComparer.Ordinal).ToList())
+        {
+            if (!await _profileService.MayChangePayOfAsync(user, staffMemberId, cancellationToken))
+            {
+                statements.RemoveAll(statement => statement.StaffMemberId == staffMemberId);
+                result.Warnings.Add(S["Your own pay was left out: someone else has to decide about its taxes."]);
+            }
+        }
+
+        if (statements.Count == 0)
+        {
+            result.Errors.Add(S["You can't decide about the taxes of your own pay: ask someone else who prepares pay."]);
+
+            return result;
+        }
+
         var note = string.IsNullOrWhiteSpace(correction.Note) ? null : correction.Note.Trim();
 
         if (correction.Choice == PayTaxChoice.Leave)
@@ -214,7 +231,7 @@ public sealed class MissingTaxService : IMissingTaxService
         var last = rule.EffectiveTo is { } end && end < today ? end : today;
         var opened = new List<string>();
 
-        foreach (var employer in (await _employers.ListAsync(cancellationToken)).Where(employer => EmployerIncomeTaxPayerSource.IsRegisteredFor(employer, rule)))
+        foreach (var employer in await _reviews.ListEmployersOfAsync(rule, cancellationToken))
         {
             if (await _statements.FirstPayDateAsync(employer.ItemId, rule.EffectiveFrom, last, cancellationToken) is not { } first)
             {
@@ -352,6 +369,8 @@ public sealed class MissingTaxService : IMissingTaxService
             }
         }
 
+        var added = new List<PayRunInput>();
+
         foreach (var (staffMemberId, adjustment) in adjustments)
         {
             var input = await _inputs.NewAsync(cancellationToken: cancellationToken);
@@ -361,6 +380,28 @@ public sealed class MissingTaxService : IMissingTaxService
             input.TaxAdjustment = adjustment;
             input.Note = S["For the pay of {0}", adjustment.PayDate.ToString("d", CultureInfo.CurrentCulture)];
             await _inputs.CreateAsync(input, cancellationToken);
+            added.Add(input);
+        }
+
+        // A run already calculated is calculated again with them, and an approval is for one calculation.
+        if (run.Status != PayRunStatus.Draft)
+        {
+            var calculated = await _runService.CalculateAsync(run, user, [.. added.Select(input => input.StaffMemberId).Distinct(StringComparer.Ordinal)], cancellationToken);
+
+            if (!calculated.Succeeded)
+            {
+                foreach (var input in added)
+                {
+                    await _inputs.DeleteAsync(input, cancellationToken);
+                }
+
+                foreach (var error in calculated.Errors)
+                {
+                    result.Errors.Add(error);
+                }
+
+                return;
+            }
         }
 
         result.Run = run;
@@ -463,10 +504,10 @@ public sealed class MissingTaxService : IMissingTaxService
             PayDate = statement.PayDate,
             Regular = false,
             IncludeSourceInputs = false,
+            Lines = [.. statement.Lines.Where(line => line.Type != PayLineType.Tax && line.CorrectsStatementId is null)],
             SupplementalMethod = run?.SupplementalMethod ?? default,
         }, cancellationToken);
 
-        context.Lines.AddRange(statement.Lines.Where(line => line.Type != PayLineType.Tax && line.CorrectsStatementId is null));
         context.History = [.. before.Select(earlier => earlier.Statement)];
         context.Accumulators = PayAccumulatorService.Sum(
             before.SelectMany(earlier => PayStatementLineIndexProvider.Rows(earlier.Statement, earlier.Statement.Lines.Where(line => line.Type != PayLineType.Tax && line.CorrectsStatementId is null).Concat(earlier.Taxes.Select(tax => tax.CorrectsPayDate is null ? tax : Own(tax))))),

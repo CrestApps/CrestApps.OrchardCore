@@ -105,6 +105,14 @@ public sealed class IncomeTaxUpdatesController : Controller
             return NotFound();
         }
 
+        // A tax table may be used by other taxes too, so it takes the permission its own page does.
+        if (ShippedIncomeTaxRuleCatalog.ChangesTables(set, replace ?? []) && !await _authorizationService.AuthorizeAsync(User, TaxationPermissions.ManageTaxation))
+        {
+            ModelState.AddModelError(string.Empty, S["This update adds or replaces tax tables, so it needs the permission to manage taxation too."]);
+
+            return View(new IncomeTaxUpdatesReviewViewModel { Set = set });
+        }
+
         var errors = await _catalog.AddAsync(set, replace ?? []);
 
         if (errors.Count > 0)

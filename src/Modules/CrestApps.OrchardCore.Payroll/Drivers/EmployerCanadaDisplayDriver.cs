@@ -28,12 +28,16 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
     }
 
     public override IDisplayResult Edit(Employer employer, BuildEditorContext context)
+        => Edit(employer, posted: null);
+
+    // What was typed is shown again when some of it can't be read, with the messages about it.
+    private ShapeResult Edit(Employer employer, EmployerCanadaViewModel posted)
         => Initialize<EmployerCanadaViewModel>("EmployerCanada_Edit", model =>
         {
             var settings = employer.GetCanadaSettings();
 
             model.DentalBenefitsCode = settings.DentalBenefitsCode;
-            model.Levies = [.. (settings.Levies ?? []).OrderByDescending(levy => levy.Year).ThenBy(levy => levy.TaxCode, StringComparer.Ordinal).Select(levy => new CanadaLevyRow
+            model.Levies = posted is not null ? posted.Levies : [.. (settings.Levies ?? []).OrderByDescending(levy => levy.Year).ThenBy(levy => levy.TaxCode, StringComparer.Ordinal).Select(levy => new CanadaLevyRow
             {
                 TaxCode = levy.TaxCode,
                 Year = levy.Year == 0 ? null : levy.Year,
@@ -50,6 +54,16 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
             model.QuarterlyUpTo = rules.QuarterlyUpTo is { } quarterly ? Text(quarterly) : null;
             model.MonthlyUpTo = rules.MonthlyUpTo is { } monthly ? Text(monthly) : null;
             model.TwiceMonthlyUpTo = rules.TwiceMonthlyUpTo is { } twiceMonthly ? Text(twiceMonthly) : null;
+
+            if (posted is not null)
+            {
+                model.MovesToWorkingDay = posted.MovesToWorkingDay;
+                model.PublicHolidays = posted.PublicHolidays;
+                model.QuarterlyUpTo = posted.QuarterlyUpTo;
+                model.MonthlyUpTo = posted.MonthlyUpTo;
+                model.TwiceMonthlyUpTo = posted.TwiceMonthlyUpTo;
+            }
+
             model.LevyTaxes =
             [
                 new SelectListItem(S["Ontario Employer Health Tax"], CanadaLevies.Ontario),
@@ -69,13 +83,14 @@ internal sealed class EmployerCanadaDisplayDriver : DisplayDriver<Employer>
 
         // Which codes are allowed is EmployerHandler's rule, as for a recipe.
         var settings = employer.GetCanadaSettings();
+        var errors = context.Updater.ModelState.ErrorCount;
 
         settings.DentalBenefitsCode = model.DentalBenefitsCode;
         settings.Levies = ReadLevies(model.Levies, context);
         settings.Remittances = ReadRemittances(model, context);
         employer.Put(settings);
 
-        return Edit(employer, context);
+        return Edit(employer, context.Updater.ModelState.ErrorCount > errors ? model : null);
     }
 
     private CanadaRemittanceRules ReadRemittances(EmployerCanadaViewModel model, UpdateEditorContext context)

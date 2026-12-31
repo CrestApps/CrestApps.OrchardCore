@@ -160,7 +160,7 @@ public sealed class DuplicatePatternRatchetTests
             // remove as it is paid down.
             ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayProfileServices.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Users.Core/Services/PasswordConfirmation.cs"] = 2,
-            ["src/Modules/CrestApps.OrchardCore.Payroll/DataSources/FileTaxIds.cs"] = 2,
+            ["src/Modules/CrestApps.OrchardCore.Payroll/DataSources/FileTaxIds.cs"] = 1,
 
             // Existing debt from main's #1330 (help desk), baselined when PR #1319 merged main;
             // remove as it is paid down.
@@ -189,7 +189,7 @@ public sealed class DuplicatePatternRatchetTests
             // remove as it is paid down.
             ["src/Core/CrestApps.OrchardCore.Users.Core/Services/PasswordConfirmation.cs"] = 2,
             ["src/Modules/CrestApps.OrchardCore.Checkout/Services/PaymentMethodSetupLinks.cs"] = 1, // from main's #1649 when PR #1319 merged main; lower as it is paid down
-            ["src/Modules/CrestApps.OrchardCore.Payroll/DataSources/FileTaxIds.cs"] = 2,
+            ["src/Modules/CrestApps.OrchardCore.Payroll/DataSources/FileTaxIds.cs"] = 1,
 
             // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
             // remove as it is paid down.

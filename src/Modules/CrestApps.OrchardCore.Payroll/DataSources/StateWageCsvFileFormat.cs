@@ -32,8 +32,9 @@ public sealed class StateWageCsvFileFormat : StateWageFileFormat, IDataFileForma
     /// </summary>
     /// <param name="dataProtection">The data protection provider.</param>
     /// <param name="localClock">The local clock.</param>
-    public StateWageCsvFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock)
-        : base(dataProtection, localClock, csv: true)
+    /// <param name="taxIds">Reads the social security numbers.</param>
+    public StateWageCsvFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock, FileTaxIdReader taxIds = null)
+        : base(dataProtection, localClock, csv: true, taxIds)
     {
     }
 

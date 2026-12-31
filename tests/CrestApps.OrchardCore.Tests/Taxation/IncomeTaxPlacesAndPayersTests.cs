@@ -271,6 +271,112 @@ public sealed class IncomeTaxPlacesAndPayersTests
         Assert.Equal(1100m, Assert.Single((await Rules(IncomeTax("US-PA", 3m)).Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Lines).TaxableIncome);
     }
 
+    [Fact]
+    public void KentuckyAndMichigan_HaveAnAgreement_BothWays()
+        => Assert.Equal(2, UnitedStatesReciprocity.All.Count(agreement => (agreement.Home, agreement.Work) is ("US-KY", "US-MI") or ("US-MI", "US-KY")));
+
+    [Fact]
+    public async Task ExtraWithholding_IsKept_WhenTheCreditTakesTheHomeStatesTax()
+    {
+        // Home 40, the state of the work 60: nothing is left of the home state's tax but the 30 asked for.
+        var request = Request("US-NJ", "US-NY");
+
+        request.Elections = [Extra("US-NJ", "30")];
+
+        Assert.Equal(30m, Amount(await Rules(IncomeTax("US-NJ", 4m), IncomeTax("US-NY", 6m)).Provider().CalculateAsync(request, TestContext.Current.CancellationToken), "US-NJ"));
+    }
+
+    [Theory]
+    [InlineData(false, 30)]
+    [InlineData(true, 50)]
+    public async Task ExtraWithholding_IsTakenFromTheRegularPay_WhenABonusWasPaidAloneBefore(bool left, int tax)
+    {
+        // 500 paid earlier in the period with 15 withheld: 3% of this pay's 1,000, and the 20 asked for once a period.
+        var request = Request("US-PA", "US-PA");
+
+        request.Elections = [Extra("US-PA", "20")];
+        request.ExtraWithholdingLeft = left;
+        request.TaxesToDate["US-PA-SIT"] = new IncomeTaxToDate { YearTaxableIncome = 500, YearTax = 15, QuarterTax = 15, PeriodTaxableIncome = 500, PeriodTax = 15 };
+
+        Assert.Equal(tax, Amount(await Rules(IncomeTax("US-PA", 3m)).Provider().CalculateAsync(request, TestContext.Current.CancellationToken), "US-PA"));
+    }
+
+    [Fact]
+    public async Task AProvincesTax_IsOnAllOfThePay_WhereMostOfItWasWorked()
+    {
+        var request = Request("US-TX", "US-TX");
+
+        request.RegisteredJurisdictions = ["CA", "CA-ON", "CA-QC"];
+        request.HomeJurisdictions = ["CA", "CA-ON"];
+        request.WorkJurisdictions = ["CA", "CA-ON"];
+        request.Places = [new IncomeTaxPlace { Jurisdictions = ["CA", "CA-ON"], Share = 0.3m }, new IncomeTaxPlace { Jurisdictions = ["CA", "CA-QC"], Share = 0.7m }];
+
+        var result = await Rules(ByPlace("CA-ON", "ONTARIO"), ByPlace("CA-QC", "QUEBEC")).Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(("QUEBEC", 100m), Assert.Single(result.Lines.Select(line => (line.TaxCode, line.Amount))));
+    }
+
+    [Fact]
+    public async Task ACitysTaxByPlaceOfWork_IsOnThePartWorkedInIt()
+    {
+        var request = Request("US-TX", "US-OH");
+
+        request.RegisteredJurisdictions = ["US", "US-OH", "US-OH-DAYTON", "US-OH-DUBLIN"];
+        request.WorkJurisdictions = ["US", "US-OH", "US-OH-DAYTON"];
+        request.Places = [new IncomeTaxPlace { Jurisdictions = ["US", "US-OH", "US-OH-DAYTON"], Share = 0.75m }, new IncomeTaxPlace { Jurisdictions = ["US", "US-OH", "US-OH-DUBLIN"], Share = 0.25m }];
+
+        var result = await Rules(ByPlace("US-OH-DAYTON", "DAYTON"), ByPlace("US-OH-DUBLIN", "DUBLIN")).Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal([("DAYTON", 75m), ("DUBLIN", 25m)], result.Lines.Select(line => (line.TaxCode, line.Amount)).Order());
+    }
+
+    [Theory]
+    [InlineData("2026-12-18", null, 12)]
+    [InlineData("2026-12-18", "2026-12-31", 0)]
+    [InlineData("2026-12-31", "2027-01-14", 12)]
+    public async Task ATaxOnceAQuarter_IsOnTheLastPayDateOfTheSchedule(string payDate, string next, int tax)
+    {
+        var rule = Contribution("US-OH", "US-OH-FEE", null);
+        var request = Request("US-OH", "US-OH");
+
+        rule.QuarterlyAmount = 12m;
+        request.PayDate = DateOnly.Parse(payDate, System.Globalization.CultureInfo.InvariantCulture);
+        request.NextPayDate = next is null ? null : DateOnly.Parse(next, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(tax, Amount(await Rules(rule).Provider().CalculateAsync(request, TestContext.Current.CancellationToken), "US-OH"));
+    }
+
+    [Fact]
+    public async Task ATaxOnHours_AsksForNone_WhenABonusIsPaidAlone()
+    {
+        var rule = Contribution("US-OR", "US-OR-WBF", null);
+        var request = Request("US-OR", "US-OR");
+
+        rule.HourlyAmount = 0.02m;
+
+        Assert.Equal("US-OR-WBF", Assert.Single((await Rules(rule).Provider().CalculateAsync(request, TestContext.Current.CancellationToken)).Problems).TaxCode);
+
+        request.Income = new Dictionary<string, decimal>(StringComparer.Ordinal);
+        request.SupplementalIncome = new Dictionary<string, decimal>(StringComparer.Ordinal) { [IncomeTaxCategories.SocialInsurance] = 500m };
+
+        var alone = await Rules(rule).Provider().CalculateAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Empty(alone.Problems);
+        Assert.Equal(0m, Amount(alone, "US-OR"));
+    }
+
+    private static IncomeTaxElection Extra(string jurisdiction, string amount)
+        => new() { Jurisdiction = jurisdiction, Values = new(StringComparer.Ordinal) { ["ExtraWithholding"] = amount } };
+
+    private static IncomeTaxRule ByPlace(string jurisdiction, string code)
+    {
+        var rule = Contribution(jurisdiction, code, 10m);
+
+        rule.ByPlaceOfWork = true;
+
+        return rule;
+    }
+
     private static ShippedTaxRules Rules(params IncomeTaxRule[] rules)
     {
         var shipped = new ShippedTaxRules();

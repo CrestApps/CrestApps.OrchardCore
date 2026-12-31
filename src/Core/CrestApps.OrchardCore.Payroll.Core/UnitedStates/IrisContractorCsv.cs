@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using CrestApps.OrchardCore.Tabular;
 
 namespace CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 
@@ -312,7 +313,7 @@ public static class IrisContractorCsv
         => amount == 0 ? null : amount.ToString("0.00", CultureInfo.InvariantCulture);
 
     private static string Quote(string value)
-        => value is null ? string.Empty : value.Contains(',', StringComparison.Ordinal) || value.Contains('"', StringComparison.Ordinal) ? $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : value;
+        => CsvWriter.Escape(value);
 
     private sealed record Form(
         IrisContractor Contractor,

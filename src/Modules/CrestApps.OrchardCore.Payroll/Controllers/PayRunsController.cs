@@ -436,6 +436,9 @@ public sealed class PayRunsController : Controller
             return Forbid();
         }
 
+        // The document is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
+
         return File(await stubs.WriteAsync(statement, HttpContext.RequestAborted), "application/pdf", PayStubService.FileName(statement));
     }
 

@@ -285,6 +285,47 @@ public sealed class MissingTaxTests
         Assert.All(await site.FindAsync(), check => Assert.True(check.IsOpen));
     }
 
+    [Fact]
+    public async Task ARunAlreadyCalculated_IsCalculatedAgainWithTheAdjustment()
+    {
+        await using var site = await Site.CreateAsync();
+        var runId = await site.OpenRunAsync(_nextPayDate, hours: 100);
+
+        await site.CalculateAsync(runId);
+
+        var planned = await site.DecideAsync(new PayTaxCorrection { StatementIds = [FirstStatementId], RunId = runId });
+
+        Assert.True(planned.Succeeded, string.Join(" ", planned.Errors));
+
+        var statement = await site.Harness.RunAsync(async services => Assert.Single(await services.GetRequiredService<IPayRunService>().ListStatementsAsync(await services.GetRequiredService<IPayRunManager>().FindByIdAsync(runId))), commit: false);
+
+        Assert.Equal(2000m - (2 * 306.54m), statement.Net);
+        Assert.Equal(6, statement.Lines.Count(line => line.CorrectsStatementId == FirstStatementId));
+    }
+
+    [Fact]
+    public async Task NobodyDecidesAboutTheTaxesOfTheirOwnPay()
+    {
+        await using var site = await Site.CreateAsync();
+        var runId = await site.OpenRunAsync(_nextPayDate, hours: 100);
+
+        // The clerk is Lee.
+        await site.Harness.RunAsync(async services =>
+        {
+            var staff = services.GetRequiredService<CrestApps.OrchardCore.Staff.Services.IStaffMemberManager>();
+            var lee = await staff.FindByIdAsync(site.Setup.StaffMemberId);
+
+            lee.UserId = "clerk";
+            await staff.UpdateAsync(lee);
+        });
+
+        var decided = await site.DecideAsync(new PayTaxCorrection { StatementIds = [FirstStatementId], RunId = runId });
+
+        Assert.Contains("your own pay", Assert.Single(decided.Errors), StringComparison.Ordinal);
+        Assert.True(Assert.Single(await site.FindAsync()).IsOpen);
+        Assert.False((await site.DecideAsync(new PayTaxCorrection { StatementIds = [FirstStatementId], Choice = PayTaxChoice.Leave, Note = "Mine" })).Succeeded);
+    }
+
     // Lee's first pay of 2027 with no tax, and then the shipped rules of 2027.
     private sealed class Site : IAsyncDisposable
     {
@@ -420,16 +461,19 @@ public sealed class MissingTaxTests
                 return run.ItemId;
             });
 
-        // Calculates a run and makes its statement final, as processing it does.
-        public async Task<PayStatement> PayAsync(string runId)
-        {
-            await Harness.RunAsync(async services =>
+        public Task CalculateAsync(string runId)
+            => Harness.RunAsync(async services =>
             {
                 var run = await services.GetRequiredService<IPayRunManager>().FindByIdAsync(runId);
                 var result = await services.GetRequiredService<IPayRunService>().CalculateAsync(run, _clerk);
 
                 Assert.True(result.Succeeded, string.Join(" ", result.Errors));
             });
+
+        // Calculates a run and makes its statement final, as processing it does.
+        public async Task<PayStatement> PayAsync(string runId)
+        {
+            await CalculateAsync(runId);
 
             return await Harness.RunAsync(async services =>
             {

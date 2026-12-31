@@ -27,12 +27,14 @@ public abstract class StateWageFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
     private readonly ILocalClock _localClock;
+    private readonly FileTaxIdReader _taxIds;
     private readonly bool _csv;
 
-    private protected StateWageFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock, bool csv)
+    private protected StateWageFileFormat(IDataProtectionProvider dataProtection, ILocalClock localClock, bool csv, FileTaxIdReader taxIds)
     {
         _dataProtection = dataProtection;
         _localClock = localClock;
+        _taxIds = taxIds;
         _csv = csv;
     }
 
@@ -50,7 +52,7 @@ public abstract class StateWageFileFormat
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(batches);
 
-        var rows = new List<Row>();
+        var read = new List<Dictionary<string, object>>();
 
         await foreach (var batch in batches.WithCancellation(cancellationToken))
         {
@@ -63,15 +65,16 @@ public abstract class StateWageFileFormat
                     values[batch.Fields[i].Name] = row[i];
                 }
 
-                rows.Add(new Row(values));
+                read.Add(values);
             }
         }
 
-        if (rows.Count == 0)
+        if (read.Count == 0)
         {
             return 0;
         }
 
+        var rows = read.ConvertAll(values => new Row(values));
         var files = rows.Select(row => (File: row.Text("File"), Year: (int)(row.Number("Year") ?? 0), Quarter: (int)(row.Number("Quarter") ?? 0))).Distinct().ToList();
 
         if (files.Count > 1)
@@ -85,6 +88,11 @@ public abstract class StateWageFileFormat
         if ((layout.Kind == StateWageFileLayout.Csv) != _csv)
         {
             throw new InvalidOperationException($"The wage file of {name} is {(_csv ? "a fixed-width text file: use the format 'State wage file (text)'" : "a CSV file: use the format 'State wage file (CSV)'")}.");
+        }
+
+        if (_taxIds is not null)
+        {
+            await _taxIds.ReadAsync(read, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
         }
 
         var created = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);

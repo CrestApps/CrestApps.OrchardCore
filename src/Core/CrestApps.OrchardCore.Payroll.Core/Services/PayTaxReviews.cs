@@ -19,6 +19,7 @@ public sealed class PayTaxReviews
     private readonly PayTaxReviewStore _store;
     private readonly IPayrollFilingManager _filings;
     private readonly IPayrollFilingService _filingService;
+    private readonly EmployerStore _employers;
     private readonly IClock _clock;
 
     /// <summary>
@@ -27,14 +28,25 @@ public sealed class PayTaxReviews
     /// <param name="store">The store.</param>
     /// <param name="filings">The filings, to say which returns were filed with a pay.</param>
     /// <param name="filingService">The forms, for whose taxes they report.</param>
+    /// <param name="employers">The employers a rule applies to.</param>
     /// <param name="clock">The clock.</param>
-    public PayTaxReviews(PayTaxReviewStore store, IPayrollFilingManager filings, IPayrollFilingService filingService, IClock clock)
+    public PayTaxReviews(PayTaxReviewStore store, IPayrollFilingManager filings, IPayrollFilingService filingService, EmployerStore employers, IClock clock)
     {
         _store = store;
         _filings = filings;
         _filingService = filingService;
+        _employers = employers;
         _clock = clock;
     }
+
+    /// <summary>
+    /// Lists the employers registered for a rule's tax.
+    /// </summary>
+    /// <param name="rule">The rule.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The employers.</returns>
+    public async Task<IReadOnlyList<Employer>> ListEmployersOfAsync(IncomeTaxRule rule, CancellationToken cancellationToken = default)
+        => [.. (await _employers.ListAsync(cancellationToken)).Where(employer => EmployerIncomeTaxPayerSource.IsRegisteredFor(employer, rule))];
 
     /// <summary>
     /// Lists the reviews of employers.

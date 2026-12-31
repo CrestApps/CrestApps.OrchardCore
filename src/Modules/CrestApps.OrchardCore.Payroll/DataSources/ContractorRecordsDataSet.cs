@@ -25,18 +25,16 @@ public sealed class ContractorRecordsDataSet : RecordDataSet<ContractorRecordRow
     private readonly IPayrollFilingManager _filings;
     private readonly IEmployerManager _employers;
     private readonly IPayProfileManager _profiles;
-    private readonly IPayProfileService _profileService;
     private readonly IPayrollScopeService _scope;
     private readonly PayrollReportReader _reader;
     private readonly IDataProtectionProvider _dataProtection;
 
-    public ContractorRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<ContractorRecordsDataSet> stringLocalizer)
+    public ContractorRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<ContractorRecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor("ContractorRecords", stringLocalizer["1099-NEC contractor records"], stringLocalizer["One row per contractor of each employer's current Form 1099-NEC filing: the payer, the contractor's name and address, their tax ID encrypted for the IRIS file format (only for those who may see full tax IDs), and the boxes. Write them as the CSV file of the IRIS Taxpayer Portal with the IRIS file format."]))
     {
         _filings = filings;
         _employers = employers;
         _profiles = profiles;
-        _profileService = profileService;
         _scope = scope;
         _reader = reader;
         _dataProtection = dataProtection;
@@ -90,9 +88,9 @@ public sealed class ContractorRecordsDataSet : RecordDataSet<ContractorRecordRow
             foreach (var person in filing.People)
             {
                 var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
-                var taxId = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"1099-NEC contractor records {filing.Year}", cancellationToken) : null;
+                var taxId = mayReveal ? FileTaxIds.ProtectReference(_dataProtection, profile, $"1099-NEC contractor records {filing.Year}") : null;
 
-                yield return new ContractorRecordRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, taxId));
+                yield return new ContractorRecordRow(filing, person, employer, profile, taxId);
             }
         }
     }

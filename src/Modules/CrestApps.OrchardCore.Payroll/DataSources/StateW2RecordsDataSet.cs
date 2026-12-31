@@ -22,14 +22,13 @@ public sealed class StateW2RecordsDataSet : WageRecordsDataSetBase<StateW2Record
     /// <summary>The field of the state filed, such as US-OH: a state's file holds one.</summary>
     public const string FilingStateField = "FilingState";
 
-    public StateW2RecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<StateW2RecordsDataSet> stringLocalizer)
+    public StateW2RecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<StateW2RecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor("StateW2Records", stringLocalizer["State W-2 wage records"], stringLocalizer["One row per person and state of each employer's current Form W-2 filing, for the states that take Forms W-2: the W-2 wage records with the employer's account number, the wages and the taxes of the state. Filter one state and write it with the state W-2 file format."]),
             row => $"{row.Record.Filing.ItemId}:{row.Record.Person.ProfileId}:{row.State.Jurisdiction}",
             row => row.Record,
             filings,
             employers,
             profiles,
-            profileService,
             scope,
             reader,
             dataProtection,

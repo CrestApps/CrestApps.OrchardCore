@@ -68,7 +68,8 @@ public sealed class RecordsOfEmployment
 
         record.FinalPeriodEnd = end;
 
-        while (end >= record.FirstDayWorked && start <= end)
+        // The record holds no more pay periods than its type counts.
+        while (end >= record.FirstDayWorked && start <= end && record.Periods.Count < RecordOfEmployment.MostPeriods(record.Frequency))
         {
             record.Periods.Add(new RecordOfEmploymentPeriod { Start = start, End = end });
 
@@ -83,8 +84,27 @@ public sealed class RecordsOfEmployment
             .ToHashSet();
         var warnedHours = false;
 
+        var oldest = record.Periods[^1].Start;
+        var isFull = oldest > record.FirstDayWorked;
+
+        // The person came back after the last day paid: that pay is for another record.
+        var backOn = paid
+            .Where(pay => pay.Key.PeriodStart > record.FinalPeriodEnd && Hours(pay.Value, codes) > 0)
+            .Select(pay => (DateOnly?)pay.Key.PeriodStart)
+            .Min();
+
+        if (backOn is { } back)
+        {
+            record.Notes.Add(S["The person worked again from {0}: pay from that day on isn't in this record.", back.ToString("d", System.Globalization.CultureInfo.CurrentCulture)]);
+        }
+
         foreach (var ((from, to), group) in paid)
         {
+            if (from >= backOn || (isFull && to < oldest))
+            {
+                continue;
+            }
+
             // Pay for days after the last day paid, such as vacation paid out later, belongs to the final period.
             var period = record.Periods.FirstOrDefault(candidate => candidate.Start <= to && candidate.End >= to) ?? (from > record.FinalPeriodEnd ? record.Periods[0] : record.Periods.FirstOrDefault(candidate => candidate.End >= from) ?? record.Periods[^1]);
 
@@ -188,7 +208,7 @@ public sealed class RecordsOfEmployment
     }
 
     private static decimal Hours(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
-        => Earnings(statements, codes).Where(pair => _hours.Contains(pair.Code.Kind ?? string.Empty) && pair.Line.Amount != 0 && IsInsurable(pair.Code)).Sum(pair => pair.Line.Hours ?? 0);
+        => Earnings(statements, codes).Where(pair => _hours.Contains(pair.Code.Kind ?? string.Empty) && pair.Line.Amount != 0 && string.IsNullOrEmpty(pair.Line.RetroFor) && IsInsurable(pair.Code)).Sum(pair => pair.Line.Hours ?? 0);
 
     // Vacation pay with no hours is paid out: a leave taken has the hours it was for.
     private static decimal VacationPaidOut(IEnumerable<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)

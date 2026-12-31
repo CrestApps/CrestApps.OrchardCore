@@ -162,6 +162,9 @@ public sealed class MyPayController : Controller
             return NotFound();
         }
 
+        // The document is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
+
         return File(await stubs.WriteAsync(statement, HttpContext.RequestAborted), "application/pdf", PayStubService.FileName(statement));
     }
 
@@ -194,6 +197,9 @@ public sealed class MyPayController : Controller
         {
             return NotFound();
         }
+
+        // The document is one person's: no browser or proxy keeps it.
+        Response.Headers.CacheControl = "no-store";
 
         return File(await documents.WriteAsync(filing, person), "application/pdf", await documents.FileNameAsync(filing));
     }

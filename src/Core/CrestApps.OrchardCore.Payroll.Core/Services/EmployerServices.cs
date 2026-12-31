@@ -187,7 +187,9 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
         foreach (var exception in employer.TaxExceptions.Where(exception => exception.RecordedUtc is null))
         {
             exception.RecordedUtc = _clock.UtcNow;
-            exception.RecordedBy ??= _services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.User?.Identity?.Name;
+
+            // Whoever saves it records it: a name handed in without its time is nobody's word.
+            exception.RecordedBy = _services.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.User?.Identity?.Name;
         }
     }
 
@@ -275,6 +277,7 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
 
         }
 
+        await EmployerCombinedReturns.ValidateAsync(_services, context, item, S, cancellationToken);
         await ValidateTaxValuesAsync(context, item);
         ValidateTaxExceptions(context, item);
         ValidateSizeAndPlans(context, item);

@@ -82,6 +82,12 @@ public sealed record ElectionField(string Name, [property: JsonIgnore] Localizat
     /// Gets the choices of a choice field, by stored value.
     /// </summary>
     public IReadOnlyList<(string Value, LocalizationSource Label)> Choices { get; init; } = [];
+
+    /// <summary>
+    /// Gets a value indicating whether the payer enters it, from documents it keeps: the person doesn't see it on their own
+    /// page, and a certificate they enter there keeps the value on file.
+    /// </summary>
+    public bool ByPayer { get; init; }
 }
 
 /// <summary>

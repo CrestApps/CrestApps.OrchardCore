@@ -90,8 +90,20 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
                 Row(S["Social insurance number, last digits"], before.TaxIdHint ?? string.Empty, slip.TaxIdHint ?? string.Empty);
             }
 
-            foreach (var field in form.Fields.Where(field => field.Level == TaxFormFieldLevel.Recipient && !field.IsText))
+            foreach (var field in form.Fields.Where(field => field.Level == TaxFormFieldLevel.Recipient))
             {
+                if (field.IsText)
+                {
+                    var (text, isNow) = (before.Codes?.GetValueOrDefault(field.Number) ?? string.Empty, slip.Codes?.GetValueOrDefault(field.Number) ?? string.Empty);
+
+                    if (text.Length > 0 || isNow.Length > 0)
+                    {
+                        Row(field.Label ?? field.Number, text, isNow);
+                    }
+
+                    continue;
+                }
+
                 var (was, now) = (before.Boxes.GetValueOrDefault(field.Number), slip.Boxes.GetValueOrDefault(field.Number));
 
                 if (was != 0 || now != 0)
@@ -116,7 +128,7 @@ public sealed class CanadaCorrections : IPayrollFilingContributor
                 Jurisdiction = slip.Jurisdiction,
                 Note = cancelled
                     ? S["This slip was filed and should not have been. Cancel it with the amounts it was filed with."]
-                    : S["An amended slip replaces the filed one, so every box is listed, changed or not."],
+                    : S["An amended slip replaces the filed one, so every box with an amount or a code is listed, changed or not."],
                 RowTitle = S["Box"],
                 Columns = cancelled ? [S["As filed"]] : [S["As filed"], S["Correct"]],
                 Rows = rows,

@@ -23,18 +23,16 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
     private readonly IPayrollFilingManager _filings;
     private readonly IEmployerManager _employers;
     private readonly IPayProfileManager _profiles;
-    private readonly IPayProfileService _profileService;
     private readonly IPayrollScopeService _scope;
     private readonly PayrollReportReader _reader;
     private readonly IDataProtectionProvider _dataProtection;
 
-    protected WageRecordsDataSetBase(DataSetDescriptor descriptor, Func<TRow, string> id, Func<TRow, WageRecordRow> record, IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer stringLocalizer)
+    protected WageRecordsDataSetBase(DataSetDescriptor descriptor, Func<TRow, string> id, Func<TRow, WageRecordRow> record, IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer stringLocalizer)
         : base(descriptor)
     {
         _filings = filings;
         _employers = employers;
         _profiles = profiles;
-        _profileService = profileService;
         _scope = scope;
         _reader = reader;
         _dataProtection = dataProtection;
@@ -82,7 +80,7 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
     /// Reads the people of each employer's current W-2 filing.
     /// </summary>
     /// <param name="query">The query.</param>
-    /// <param name="keep">Which filed statements to read, or <see langword="null"/> for all: a tax id is revealed only for those.</param>
+    /// <param name="keep">Which filed statements to read, or <see langword="null"/> for all.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The rows.</returns>
     protected async IAsyncEnumerable<WageRecordRow> RecordsAsync(DataSourceQuery query, Func<PayrollFilingPerson, bool> keep, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -109,9 +107,9 @@ public abstract class WageRecordsDataSetBase<TRow> : RecordDataSet<TRow>, IPayro
             foreach (var person in filing.People.Where(person => keep?.Invoke(person) != false))
             {
                 var profile = string.IsNullOrEmpty(person.ProfileId) ? null : await _profiles.FindByIdAsync(person.ProfileId, cancellationToken);
-                var ssn = mayReveal && profile is not null ? await _profileService.RevealTaxIdAsync(profile, $"W-2 wage records {filing.Year}", cancellationToken) : null;
+                var ssn = mayReveal ? FileTaxIds.ProtectReference(_dataProtection, profile, $"W-2 wage records {filing.Year}") : null;
 
-                yield return new WageRecordRow(filing, person, employer, profile, FileTaxIds.Protect(_dataProtection, ssn), submitter);
+                yield return new WageRecordRow(filing, person, employer, profile, ssn, submitter);
             }
         }
     }

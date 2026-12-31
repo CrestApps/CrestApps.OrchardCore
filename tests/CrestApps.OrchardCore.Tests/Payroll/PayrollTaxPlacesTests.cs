@@ -22,7 +22,7 @@ public sealed class PayrollTaxPlacesTests
     {
         var request = Request(context =>
         {
-            context.Inputs = [Hours(30, null), Hours(10, "macon"), Hours(40, "mobile")];
+            context.Lines.AddRange([Hours(30, null), Hours(10, "macon"), Hours(40, "mobile")]);
         });
 
         Assert.Equal([(40m, 0.5m, "US-GA"), (40m, 0.5m, "US-AL")], request.Places.Select(place => (place.Hours ?? 0, place.Share, place.Jurisdictions[^1])));
@@ -32,17 +32,51 @@ public sealed class PayrollTaxPlacesTests
     [Fact]
     public void HoursAllAtThePersonsOwnSite_OrNoHours_AreNotSplit()
     {
-        Assert.Empty(Request(context => context.Inputs = [Hours(80, null)]).Places);
-        Assert.Empty(Request(context => context.Inputs = [Hours(40, "macon"), Hours(40, null)]).Places);
+        Assert.Empty(Request(context => context.Lines.AddRange([Hours(80, null)])).Places);
+        Assert.Empty(Request(context => context.Lines.AddRange([Hours(40, "macon"), Hours(40, null)])).Places);
         Assert.Empty(Request(_ => { }).Places);
     }
 
     [Fact]
     public void AllTheHoursAtAnotherSite_AreEarnedThere()
     {
-        var place = Assert.Single(Request(context => context.Inputs = [Hours(80, "mobile")]).Places);
+        var place = Assert.Single(Request(context => context.Lines.AddRange([Hours(80, "mobile")])).Places);
 
         Assert.Equal((1m, "US-AL"), (place.Share, place.Jurisdictions[^1]));
+    }
+
+    [Fact]
+    public void Leave_CountsInThePartOfAPlace_AndNotInItsHoursWorked()
+    {
+        var request = Request(context => context.Lines.AddRange([Hours(40, "mobile"), Hours(40, null, "PTO")]));
+
+        Assert.Equal([(40m, 0.5m, "US-AL"), (0m, 0.5m, "US-GA")], request.Places.Select(place => (place.Hours ?? 0, place.Share, place.Jurisdictions[^1])));
+        Assert.Equal(40m, request.Hours);
+    }
+
+    [Fact]
+    public void PayForAnEarlierPeriod_AndAPremiumOnTheSameHours_MoveNoPay()
+    {
+        var earlier = Hours(40, "mobile");
+
+        earlier.RetroFor = "statement";
+
+        Assert.Empty(Request(context => context.Lines.AddRange([Hours(80, null), Hours(40, "mobile", "SHIFT"), earlier])).Places);
+    }
+
+    [Theory]
+    [InlineData(null, 0.1)]
+    [InlineData(20, 0.2)]
+    public void ASalaryWithFewHoursLoggedElsewhere_IsEarnedAtThePersonsOwnSiteForTheRest(int? contracted, double share)
+    {
+        // Two weeks: 80 hours of a full-time contract, 40 of a half-time one.
+        var request = Request(context =>
+        {
+            context.ContractedHoursPerWeek = contracted;
+            context.Lines.AddRange([new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "SAL", Amount = 2000 }, Hours(8, "mobile")]);
+        });
+
+        Assert.Equal([("US-AL", (decimal)share), ("US-GA", 1 - (decimal)share)], request.Places.Select(place => (place.Jurisdictions[^1], place.Share)));
     }
 
     [Fact]
@@ -101,8 +135,16 @@ public sealed class PayrollTaxPlacesTests
         Assert.Equal(["AL", "KY"], new[] { new DateOnly(2027, 8, 31), new DateOnly(2027, 9, 1) }.Select(day => profile.HomeAddressOn(day).Region));
     }
 
-    private static PayInput Hours(decimal hours, string site)
-        => new() { Hours = hours, Allocation = site is null ? null : new PayInputAllocation { SiteTeamId = site } };
+    private static PayStatementLine Hours(decimal hours, string site, string code = "REG")
+        => new() { Type = PayLineType.Earning, PayCodeId = code, Hours = hours, Amount = hours * 20, Allocation = site is null ? null : new PayInputAllocation { SiteTeamId = site } };
+
+    private static readonly Dictionary<string, PayCode> _codes = new[]
+    {
+        new PayCode { ItemId = "REG", Code = "REG", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Regular },
+        new PayCode { ItemId = "PTO", Code = "PTO", Class = PayCodeClass.Earning, Kind = PayCodeKinds.PaidTimeOff },
+        new PayCode { ItemId = "SHIFT", Code = "SHIFT", Class = PayCodeClass.Earning, Kind = PayCodeKinds.ShiftDifferential, PremiumPerHour = 2 },
+        new PayCode { ItemId = "SAL", Code = "SAL", Class = PayCodeClass.Earning, Kind = PayCodeKinds.Salary },
+    }.ToDictionary(code => code.ItemId, StringComparer.Ordinal);
 
     // Someone whose own site is in Georgia, of a company with a second site there and one in Alabama.
     private static IncomeTaxRequest Request(Action<PayCalculationContext> set)
@@ -110,7 +152,7 @@ public sealed class PayrollTaxPlacesTests
         var context = new PayCalculationContext
         {
             Profile = new EmployeePayProfile(),
-            Codes = new Dictionary<string, PayCode>(),
+            Codes = _codes,
             PayDate = _payDate,
             WorkJurisdictions = ["US", "US-GA"],
             SiteJurisdictions = new Dictionary<string, IList<string>> { ["macon"] = ["US", "US-GA"], ["mobile"] = ["US", "US-AL"] },

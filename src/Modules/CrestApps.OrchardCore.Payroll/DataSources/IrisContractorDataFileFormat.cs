@@ -21,14 +21,17 @@ public sealed class IrisContractorDataFileFormat : IDataFileFormat
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<IrisContractorDataFileFormat>("IRIS Taxpayer Portal CSV (1099-NEC contractor records)");
 
     private readonly IDataProtectionProvider _dataProtection;
+    private readonly FileTaxIdReader _taxIds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IrisContractorDataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the tax ids.</param>
-    public IrisContractorDataFileFormat(IDataProtectionProvider dataProtection)
+    /// <param name="taxIds">Reads the tax ids.</param>
+    public IrisContractorDataFileFormat(IDataProtectionProvider dataProtection, FileTaxIdReader taxIds = null)
     {
         _dataProtection = dataProtection;
+        _taxIds = taxIds;
     }
 
     /// <inheritdoc />
@@ -56,6 +59,11 @@ public sealed class IrisContractorDataFileFormat : IDataFileFormat
         if (rows.Count == 0)
         {
             return 0;
+        }
+
+        if (_taxIds is not null)
+        {
+            await _taxIds.ReadAsync(rows, ContractorRecordsDataSet.ProtectedTaxIdField, cancellationToken);
         }
 
         var contractors = rows.Select(row => new IrisContractor(

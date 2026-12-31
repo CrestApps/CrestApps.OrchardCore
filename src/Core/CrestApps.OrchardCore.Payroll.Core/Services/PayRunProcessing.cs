@@ -615,6 +615,7 @@ public sealed partial class DefaultPayRunService
                 PayDate = run.PayDate,
                 Regular = run.IsRegular,
                 IncludeSourceInputs = false,
+                Lines = [.. draft.Lines.Where(line => line.Type != PayLineType.Tax)],
                 SupplementalMethod = run.SupplementalMethod,
             }, cancellationToken);
 

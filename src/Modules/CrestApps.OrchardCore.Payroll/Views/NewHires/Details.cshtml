@@ -106,6 +106,7 @@ else
                 <label asp-for="Reference" class="ocat-label">@T["Confirmation number"]</label>
                 <div class="ocat-limited">
                     <input asp-for="Reference" class="form-control" maxlength="100" />
+                    <span asp-validation-for="Reference" class="text-danger"></span>
                     <span class="hint">@T["The number the state's site gave you, if any."]</span>
                 </div>
             </div>

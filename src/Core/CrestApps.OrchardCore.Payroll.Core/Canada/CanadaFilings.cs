@@ -304,5 +304,5 @@ public static class CanadaT4Xml
         => new([.. (value ?? string.Empty).Where(char.IsAsciiDigit)]);
 
     private static string Cut(string value, int length)
-        => value is null ? string.Empty : (value.Length > length ? value[..length] : value);
+        => value is null ? string.Empty : XmlText.Clean(value.Length > length ? value[..length] : value);
 }

@@ -166,6 +166,9 @@ internal sealed class EmployerTaxChoices
                 .Select(registration => new SelectListItem(string.IsNullOrEmpty(registration.Name) ? registration.JurisdictionId : registration.Name, registration.ItemId)));
         }
 
+        // A link to a registration that is gone is shown too, so saving something else never drops it without a word.
+        options.AddRange(used.Where(id => !options.Any(option => option.Value == id)).Select(id => new SelectListItem(id, id)));
+
         return options;
     }
 

@@ -5,6 +5,7 @@ using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
 using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Core.Security;
 
@@ -81,7 +82,8 @@ public static class PermissionHolders
                     return users;
                 }
 
-                if (await userManager.GetUserIdAsync(user) is { Length: > 0 } id && ids.Add(id))
+                // A disabled user can't sign in, so nothing is theirs to do.
+                if (user is not User { IsEnabled: false } && await userManager.GetUserIdAsync(user) is { Length: > 0 } id && ids.Add(id))
                 {
                     users.Add(user);
                 }

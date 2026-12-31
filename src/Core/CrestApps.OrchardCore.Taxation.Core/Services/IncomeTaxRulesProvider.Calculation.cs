@@ -138,11 +138,12 @@ public sealed partial class IncomeTaxRulesProvider
         };
     }
 
-    // Whether no other pay of the quarter is expected: the next pay date of the frequency is in another quarter.
+    // Whether no other pay of the quarter is expected: the next pay date, the frequency's when the schedule's isn't known,
+    // is in another quarter.
     private static bool IsLastOfQuarter(IncomeTaxRequest request)
     {
         var periods = Math.Max(1, request.PeriodsPerYear);
-        var next = periods >= 26 ? request.PayDate.AddDays(364 / periods) : periods >= 13 ? request.PayDate.AddDays(15) : request.PayDate.AddMonths(Math.Max(1, 12 / periods));
+        var next = request.NextPayDate is { } known && known > request.PayDate ? known : periods >= 26 ? request.PayDate.AddDays(364 / periods) : periods >= 13 ? request.PayDate.AddDays(15) : request.PayDate.AddMonths(Math.Max(1, 12 / periods));
 
         return next.Year != request.PayDate.Year || (next.Month - 1) / 3 != (request.PayDate.Month - 1) / 3;
     }
@@ -300,15 +301,13 @@ public sealed partial class IncomeTaxRulesProvider
         var tax = await PeriodTaxAsync(rule, withholding, request, election, new PeriodPay(regular, supplemental, prior, exemptions, share, ownSupplemental, apart), others, cancellationToken);
 
         // Extra withholding is once a period, with the income the tables withhold on: never on supplemental income
-        // withheld on at the flat rate.
-        if (election is not null && prior == 0 && decimal.TryParse(election.Value("ExtraWithholding"), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var extra) && regular > 0)
-        {
-            tax += extra;
-        }
+        // withheld on at the flat rate. A bonus paid alone before the period's regular pay leaves it to that one.
+        var extra = election is not null && (prior == 0 || (request.ExtraWithholdingLeft && aloneWith == 0)) && regular > 0
+            && decimal.TryParse(election.Value(ExtraWithholdingFieldName), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var asked)
+            ? asked
+            : 0m;
 
-        tax += excessTax;
-
-        tax = WithinLimits(rule, request, tax, others, limits.Maximum);
+        tax = WithinLimits(rule, request, tax + excessTax, extra, others, limits.Maximum);
 
         var taxable = reported + excess;
 
@@ -448,8 +447,8 @@ public sealed partial class IncomeTaxRulesProvider
         return tax;
     }
 
-    // The tax less the credit for the state a person worked in, and never over the most of a week or a year.
-    private static decimal WithinLimits(IncomeTaxRule rule, IncomeTaxRequest request, decimal tax, IReadOnlyList<IncomeTaxLine> others, decimal? yearlyMaximum)
+    // The tax less the credit for the state a person worked in, with the extra withholding, and never over the most of a week or a year.
+    private static decimal WithinLimits(IncomeTaxRule rule, IncomeTaxRequest request, decimal tax, decimal extra, IReadOnlyList<IncomeTaxLine> others, decimal? yearlyMaximum)
     {
         var toDate = ToDate(rule, request);
 
@@ -458,6 +457,9 @@ public sealed partial class IncomeTaxRulesProvider
         {
             tax -= Math.Min(Math.Max(0, tax), others.Where(line => IsCredited(rule, line, request)).Sum(line => line.Amount));
         }
+
+        // What the person asked for on top is theirs whatever the credit is.
+        tax += extra;
 
         if (rule.WeeklyMaximum is { } weeklyMaximum)
         {
@@ -491,12 +493,6 @@ public sealed partial class IncomeTaxRulesProvider
 
         return tax + (left * rule.SupplementalRate.Value / 100m);
     }
-
-    // The hours a rule taxes: those worked in its place, or all of the period's.
-    private static decimal HoursFor(IncomeTaxRule rule, IncomeTaxRequest request)
-        => rule.Jurisdiction.Contains('-', StringComparison.Ordinal) && (request.Places ?? []).Any(place => place?.Hours is not null)
-            ? request.Places.Where(place => (place?.Jurisdictions ?? []).Contains(rule.Jurisdiction, StringComparer.OrdinalIgnoreCase)).Sum(place => place.Hours ?? 0m)
-            : request.Hours ?? 0m;
 
     // A later pay of a period is worked out on the period's total: the taxes it deducts are the period's too.
     private static IReadOnlyList<IncomeTaxLine> WithPeriodTaxes(IncomeTaxRule rule, IncomeTaxRequest request, IReadOnlyList<IncomeTaxLine> others, bool withThisPay)

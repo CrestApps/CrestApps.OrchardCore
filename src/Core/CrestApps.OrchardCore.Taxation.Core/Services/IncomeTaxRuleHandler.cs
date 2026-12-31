@@ -11,6 +11,8 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.YesSql.Core.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
@@ -50,16 +52,14 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
     }
 
     /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
+    public override async Task InitializingAsync(InitializingContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
     {
         // A recipe or a deployment plan hands the values in; a page sets them itself and passes none.
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         ReadLegacyPayerRate(context.Model, context.Data);
         Normalize(context.Model);
         EnsureSource(context.Model);
-        KeepVerificationOnlyFrom(context.Model, context.Data);
-
-        return Task.CompletedTask;
+        await KeepVerificationOnlyFromAsync(context.Model, context.Data);
     }
 
     /// <inheritdoc />
@@ -71,13 +71,13 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
     }
 
     /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         ReadLegacyPayerRate(context.Model, context.Data);
         Normalize(context.Model);
         EnsureSource(context.Model);
-        KeepVerificationOnlyFrom(context.Model, context.Data);
+        await KeepVerificationOnlyFromAsync(context.Model, context.Data);
 
         // The shipped evidence is about the shipped figures: a page's change, which hands no values in, ends it.
         if (context.Data is null)
@@ -86,8 +86,6 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         }
 
         context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
     }
 
     // A recipe or deployment plan written before rules had PayerValue says RateFromRegistration instead.
@@ -103,10 +101,11 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
     }
 
     // A rule is checked as it is: any change clears the check, unless the values handed in carry one (the Verify action,
-    // or a recipe or deployment plan of a rule checked where it was exported).
-    private static void KeepVerificationOnlyFrom(IncomeTaxRule rule, JsonNode data)
+    // or a recipe or deployment plan of a rule checked where it was exported). A person who imports one must be allowed to
+    // verify rules themselves; without a person (a new site's setup, a deployment from another site) it is kept.
+    private async Task KeepVerificationOnlyFromAsync(IncomeTaxRule rule, JsonNode data)
     {
-        if (data is JsonObject values && values.ContainsKey(nameof(IncomeTaxRule.VerifiedUtc)) && rule.VerifiedUtc is not null)
+        if (data is JsonObject values && values.ContainsKey(nameof(IncomeTaxRule.VerifiedUtc)) && rule.VerifiedUtc is not null && await MayVerifyAsync())
         {
             rule.VerifiedUtc = DateTime.SpecifyKind(rule.VerifiedUtc.Value, DateTimeKind.Utc);
 
@@ -117,6 +116,10 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         rule.VerifiedUtc = null;
         rule.VerificationSource = null;
     }
+
+    private async Task<bool> MayVerifyAsync()
+        => _services.GetService<IHttpContextAccessor>()?.HttpContext?.User is not { Identity.IsAuthenticated: true } user
+            || (_services.GetService<IAuthorizationService>() is { } authorization && await authorization.AuthorizeAsync(user, TaxationPermissions.VerifyIncomeTaxRules));
 
     // A rule saved or imported before rules had a source gets one from what it holds; a source with a method of its own
     // sets it, so a recipe can name the source alone.

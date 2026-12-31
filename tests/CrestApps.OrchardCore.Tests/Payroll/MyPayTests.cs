@@ -160,6 +160,44 @@ public sealed class MyPayTests
     }
 
     [Fact]
+    public async Task WhatTheEmployerKeepsOnACertificate_IsNotThePersonsToChange()
+    {
+        await using var harness = await PayRunTests.CreateHarnessAsync();
+        var setup = await PayRunTests.SetUpAsync(harness);
+
+        var set = new ElectionFieldSet { Jurisdiction = "CA" };
+
+        set.Fields.Add(new ElectionField("Claim", null, ElectionFieldKind.Text));
+        set.Fields.Add(new ElectionField("ContributionsFrom", null, ElectionFieldKind.Text) { ByPayer = true });
+
+        var options = new IncomeTaxElectionOptions();
+
+        options.FieldSets.Add(set);
+
+        var profile = await harness.RunAsync(async services =>
+        {
+            var found = (await services.GetRequiredService<IPayProfileManager>().ListByStaffMemberAsync(setup.StaffMemberId)).Single();
+
+            found.Elections = [new TaxElection { Jurisdiction = "CA", EffectiveFrom = new DateOnly(2026, 1, 1), Values = new() { ["Claim"] = "1", ["ContributionsFrom"] = "12" } }];
+
+            var updater = new MultiModelUpdater(new PayProfileElectionsViewModel
+            {
+                NewJurisdiction = "CA",
+                NewEffectiveFrom = new DateOnly(2026, 12, 1),
+                NewValues = new(StringComparer.Ordinal) { ["Claim"] = "2", ["ContributionsFrom"] = "99" },
+            });
+
+            await Driver(services, new PayProfileEditTracker(), options).UpdateAsync(found, new UpdateEditorContext(null, PayrollConstants.MyPayEditorGroup, false, string.Empty, null, null, updater));
+
+            return found;
+        }, commit: false);
+
+        var values = profile.Elections.Single(election => election.EffectiveFrom == new DateOnly(2026, 12, 1)).Values;
+
+        Assert.Equal(("2", "12"), (values["Claim"], values["ContributionsFrom"]));
+    }
+
+    [Fact]
     public async Task SecurityNotice_TellsThePersonWhereTheirPayGoesChanged_WithoutAnAccountNumber()
     {
         var sent = new List<(object To, global::OrchardCore.Notifications.INotificationMessage Message)>();
@@ -551,7 +589,7 @@ public sealed class MyPayTests
         };
     }
 
-    private static PayProfileDisplayDriver Driver(IServiceProvider services, PayProfileEditTracker tracker)
+    private static PayProfileDisplayDriver Driver(IServiceProvider services, PayProfileEditTracker tracker, IncomeTaxElectionOptions elections = null)
     {
         var driver = new PayProfileDisplayDriver(
             services.GetRequiredService<IPayProfileService>(),
@@ -563,7 +601,7 @@ public sealed class MyPayTests
             Mock.Of<IShapeFactory>(),
             services,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CalendarTestHarness.User("lee-user") } },
-            Microsoft.Extensions.Options.Options.Create(new IncomeTaxElectionOptions()),
+            Microsoft.Extensions.Options.Options.Create(elections ?? new IncomeTaxElectionOptions()),
             Mock.Of<Microsoft.Extensions.Localization.IStringLocalizerFactory>(),
             tracker,
             services.GetRequiredService<IClock>(),

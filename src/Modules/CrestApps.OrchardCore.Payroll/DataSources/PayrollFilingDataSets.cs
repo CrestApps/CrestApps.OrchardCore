@@ -112,14 +112,13 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
     /// <summary>The field of the social security number, encrypted: only the EFW2 file format reads it.</summary>
     public const string ProtectedSsnField = "ProtectedSsn";
 
-    public WageRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayProfileService profileService, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
+    public WageRecordsDataSet(IPayrollFilingManager filings, IEmployerManager employers, IPayProfileManager profiles, IPayrollScopeService scope, PayrollReportReader reader, IDataProtectionProvider dataProtection, IStringLocalizer<WageRecordsDataSet> stringLocalizer)
         : base(new DataSetDescriptor("WageRecords", stringLocalizer["W-2 wage records"], stringLocalizer["One row per person of each employer's current Form W-2 filing: the employer and submitter, the person's name and address, their social security number encrypted for the EFW2 file format (only for those who may see full tax IDs), and the boxes. Write them as an SSA EFW2 file with the EFW2 file format."]),
             row => $"{row.Filing.ItemId}:{row.Person.ProfileId}",
             row => row,
             filings,
             employers,
             profiles,
-            profileService,
             scope,
             reader,
             dataProtection,
@@ -147,14 +146,17 @@ public sealed class WageRecordsDataSet : WageRecordsDataSetBase<WageRecordRow>
 public sealed class Efw2DataFileFormat : IDataFileFormat
 {
     private readonly IDataProtectionProvider _dataProtection;
+    private readonly FileTaxIdReader _taxIds;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Efw2DataFileFormat"/> class.
     /// </summary>
     /// <param name="dataProtection">The data protection provider, to read the social security numbers.</param>
-    public Efw2DataFileFormat(IDataProtectionProvider dataProtection)
+    /// <param name="taxIds">Reads the tax ids.</param>
+    public Efw2DataFileFormat(IDataProtectionProvider dataProtection, FileTaxIdReader taxIds = null)
     {
         _dataProtection = dataProtection;
+        _taxIds = taxIds;
     }
 
     private static readonly LocalizationSource _displayName = LocalizationSource.Create<Efw2DataFileFormat>("SSA EFW2 (W-2 wage records: boxes 1 to 7 and 10, codes D to H)");
@@ -184,6 +186,11 @@ public sealed class Efw2DataFileFormat : IDataFileFormat
         if (rows.Count == 0)
         {
             return 0;
+        }
+
+        if (_taxIds is not null)
+        {
+            await _taxIds.ReadAsync(rows, WageRecordsDataSet.ProtectedSsnField, cancellationToken);
         }
 
         // Every person needs their full number: a row without it is the publisher not seeing tax ids, or a profile

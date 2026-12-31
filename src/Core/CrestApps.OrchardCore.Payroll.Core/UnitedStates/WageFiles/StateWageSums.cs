@@ -59,7 +59,7 @@ public static class StateWageSums
         {
             Wages = wages,
             TaxableWages = taxable,
-            Hours = PayrollFilingSums.Hours(ofQuarter, codes),
+            Hours = PayrollFilingSums.Hours(paidLeave ? CoveredByPaidLeave(ofQuarter) : PayrollFilingSums.WithTax(ofQuarter, UnemploymentCodes(state)), codes),
             Month1 = Worked(all, from),
             Month2 = Worked(all, from.AddMonths(1)),
             Month3 = Worked(all, from.AddMonths(2)),
@@ -77,10 +77,18 @@ public static class StateWageSums
         };
     }
 
+    // The taxes whose wages a state's file reports. The hours it reports are those of the same pay: another state's file has
+    // the hours of the pay it insures.
+    private static string[] UnemploymentCodes(string state)
+        => state == California ? [state + "-SUI", state + "-SDI"] : [state + "-SUI"];
+
+    private static IReadOnlyList<PayStatement> CoveredByPaidLeave(List<PayStatement> statements)
+        => PayrollFilingSums.WithTax(statements, PaidLeave + "-*");
+
     // California reports the wages subject to unemployment or to disability insurance: on a statement, whichever is more.
     private static (decimal Wages, decimal Taxable) UnemploymentWages(List<PayStatement> statements, string state)
     {
-        string[] codes = state == California ? [state + "-SUI", state + "-SDI"] : [state + "-SUI"];
+        var codes = UnemploymentCodes(state);
 
         return (
             statements.Sum(statement => codes.Select(code => PayrollFilingSums.Subject([statement], code)).MaxBy(Math.Abs)),
@@ -90,7 +98,7 @@ public static class StateWageSums
     // Washington's paid leave wages are those before the wage base, without tips.
     private static (decimal Wages, decimal Taxable) PaidLeaveWages(List<PayStatement> statements, IReadOnlyDictionary<string, PayCode> codes)
     {
-        var covered = statements.Where(statement => PayrollFilingSums.HasTax([statement], PaidLeave + "-*")).ToList();
+        var covered = CoveredByPaidLeave(statements);
         var wages = covered.Sum(statement => new[] { PayrollFilingSums.Subject([statement], PaidLeave + "-EE"), PayrollFilingSums.Subject([statement], PaidLeave + "-ER") }.MaxBy(Math.Abs));
 
         return (wages - PayrollFilingSums.OfKind(covered, codes, PayCodeKinds.Tips), PayrollFilingSums.Taxable(covered, PaidLeave + "-EE"));

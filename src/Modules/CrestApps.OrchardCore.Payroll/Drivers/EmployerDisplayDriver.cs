@@ -5,8 +5,11 @@ using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Taxation.Core;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -45,6 +48,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private readonly ISiteService _siteService;
     private readonly ILocalClock _localClock;
     private readonly EmployerTaxChoices _choices;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly bool _multipleEmployers;
 
     internal readonly IStringLocalizer S;
@@ -56,6 +61,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         EmployerTaxChoices choices,
         IOptions<PayrollEmployerOptions> employerOptions,
         ILocalClock localClock,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
         _addressEditor = addressEditor;
@@ -64,6 +71,8 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         _choices = choices;
         _multipleEmployers = employerOptions?.Value.MultipleEmployers ?? false;
         _localClock = localClock;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
@@ -134,7 +143,16 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         {
             employer.Status = model.Active ? EmployerStatus.Active : EmployerStatus.Inactive;
         }
-        employer.Registrations = ReadRegistrations(model.Registrations);
+
+        var registrations = ReadRegistrations(model.Registrations);
+
+        // The link changes what a sales tax return says, which is the work of whoever prepares those.
+        if (ChangesCombinedReturns(employer.Registrations, registrations) && !await MayManageReturnsAsync())
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(EmployerViewModel.Registrations), S["You need the permission to manage tax returns to change which return a state's withholding goes on."]);
+        }
+
+        employer.Registrations = registrations;
         employer.TaxValues = ReadTaxValues(model.TaxValueRows, context);
         employer.TaxExceptions = ReadTaxExceptions(model.TaxExceptions, employer.TaxExceptions);
         employer.Headcounts = ReadHeadcounts(model.Headcounts);
@@ -167,6 +185,25 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         await _addressEditor.PopulateAsync(address.Address, AddressOptions(address.Address.Country));
 
         return Combine(Details(employer), await AddressAsync(address.Address));
+    }
+
+    private async Task<bool> MayManageReturnsAsync()
+        => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, TaxationPermissions.ManageTaxReturns);
+
+    /// <summary>
+    /// Says whether the returns the withholding of each state goes on change. A registration that is gone altogether
+    /// changes none.
+    /// </summary>
+    /// <param name="before">The registrations as stored.</param>
+    /// <param name="after">The registrations as typed.</param>
+    /// <returns><see langword="true"/> when they do.</returns>
+    internal static bool ChangesCombinedReturns(IEnumerable<EmployerTaxRegistration> before, IEnumerable<EmployerTaxRegistration> after)
+    {
+        var stored = (before ?? []).ToLookup(registration => registration.Jurisdiction, registration => registration.CombinedReturnRegistrationId, StringComparer.OrdinalIgnoreCase);
+
+        return after
+            .GroupBy(registration => registration.Jurisdiction, registration => registration.CombinedReturnRegistrationId, StringComparer.OrdinalIgnoreCase)
+            .Any(state => !state.Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal).SetEquals(stored[state.Key].Where(id => !string.IsNullOrEmpty(id))));
     }
 
     /// <summary>

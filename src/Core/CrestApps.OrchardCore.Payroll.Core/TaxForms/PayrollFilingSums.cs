@@ -48,12 +48,15 @@ public static class PayrollFilingSums
         });
     }
 
-    /// <summary>Gets the amount of the taxes whose codes match any of the patterns, such as US-FIT or CA-*-PIT.</summary>
+    /// <summary>
+    /// Gets the amount of the taxes whose codes match any of the patterns, such as US-FIT or CA-*-PIT, with what the employer
+    /// paid of an employee's tax in their place.
+    /// </summary>
     /// <param name="statements">The statements.</param>
     /// <param name="patterns">The tax codes; * matches any characters.</param>
     /// <returns>The amount.</returns>
     public static decimal Tax(IEnumerable<PayStatement> statements, params string[] patterns)
-        => TaxLines(statements, patterns).Sum(line => line.Amount);
+        => TaxLines(statements, patterns, withPaid: true).Sum(line => line.Amount);
 
     /// <summary>Gets the wages the taxes whose codes match any of the patterns were worked out on.</summary>
     /// <param name="statements">The statements.</param>
@@ -277,7 +280,7 @@ public static class PayrollFilingSums
         ArgumentNullException.ThrowIfNull(statements);
 
         return [.. IncomeTaxesBelowCountry(statements)
-            .GroupBy(entry => (Jurisdiction: entry.Line.Jurisdiction.ToUpperInvariant(), LocalCode: string.IsNullOrWhiteSpace(entry.Line.LocalCode) ? null : entry.Line.LocalCode.Trim()))
+            .GroupBy(entry => (Jurisdiction: entry.Line.Jurisdiction.ToUpperInvariant(), LocalCode: LocalCodeOf(entry.Line)))
             .Select(group =>
             {
                 var (jurisdiction, localCode) = group.Key;
@@ -328,6 +331,11 @@ public static class PayrollFilingSums
 
         return tax ? entries.Sum(entry => entry.Line.Amount) : IncomeTaxWages(entries);
     }
+
+    // The place within a local jurisdiction that has many. A state's own tax can have a code too, the county whose rate it
+    // adds (Maryland): the state's wages and tax are one amount whatever the county was.
+    private static string LocalCodeOf(PayStatementLine line)
+        => string.IsNullOrWhiteSpace(line.LocalCode) || line.Jurisdiction.Count(character => character == '-') < 2 ? null : line.LocalCode.Trim();
 
     // Every tax the person paid a jurisdiction, of any category, such as a state's disability insurance.
     private static IEnumerable<PayrollFilingTaxAmount> EmployeeTaxesOf(IEnumerable<PayStatement> statements, string jurisdiction)
@@ -422,11 +430,15 @@ public static class PayrollFilingSums
         return true;
     }
 
-    private static IEnumerable<PayStatementLine> TaxLines(IEnumerable<PayStatement> statements, string[] patterns)
+    // The part of an employee's tax the employer paid itself is a line of its own on the same wages: its amount counts with
+    // the tax, and its wages never do.
+    private static IEnumerable<PayStatementLine> TaxLines(IEnumerable<PayStatement> statements, string[] patterns, bool withPaid = false)
     {
         ArgumentNullException.ThrowIfNull(statements);
 
         return statements.SelectMany(statement => statement.Lines)
-            .Where(line => line.Type == PayLineType.Tax && patterns.Any(pattern => Matches(line.TaxCode, pattern)));
+            .Where(line => line.Type == PayLineType.Tax
+                && (withPaid || !IncomeTaxPayerValueKinds.IsPaidCode(line.TaxCode))
+                && patterns.Any(pattern => Matches(IncomeTaxPayerValueKinds.TaxCodeOf(line.TaxCode), pattern)));
     }
 }

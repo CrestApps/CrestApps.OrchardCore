@@ -160,7 +160,7 @@ public static class UnitedStatesStateCertificates
                 (Single, LocalizationSource.Create("Single", typeof(UnitedStatesStateCertificates))),
                 (Married, LocalizationSource.Create("Married filing jointly or qualifying widow or widower", typeof(UnitedStatesStateCertificates)))),
             Count(Fields.Allowances, LocalizationSource.Create("Total allowances (line 1)", typeof(UnitedStatesStateCertificates))),
-            new ElectionField(Fields.LowerAmountDocumented, LocalizationSource.Create("Documents on file allow less than the least withholding", typeof(UnitedStatesStateCertificates)), ElectionFieldKind.Boolean)),
+            new ElectionField(Fields.LowerAmountDocumented, LocalizationSource.Create("Documents on file allow less than the least withholding", typeof(UnitedStatesStateCertificates)), ElectionFieldKind.Boolean) { ByPayer = true }),
         State("NJ", LocalizationSource.Create("Form NJ-W4 (New Jersey)", typeof(UnitedStatesStateCertificates)),
             Status(LocalizationSource.Create("Filing status (line 2)", typeof(UnitedStatesStateCertificates)),
                 (Single, LocalizationSource.Create("Single", typeof(UnitedStatesStateCertificates))),

@@ -78,9 +78,23 @@ public static class AgencyXmlSchemas
             errors.Add("There is no schema file.");
         }
 
-        var included = files.SelectMany(file => files.Where(other => other != file && other.Content?.Contains(file.Name, StringComparison.OrdinalIgnoreCase) == true).Select(_ => file)).ToHashSet();
+        if (AgencyXmlSchemaLimits.Problem(files) is { } problem)
+        {
+            errors.Add(problem);
 
-        foreach (var file in files.Where(file => !included.Contains(file)))
+            return (schemas, errors);
+        }
+
+        // The files no other one includes or imports are where an agency's schema starts; each brings in the rest.
+        var named = files.ToDictionary(file => file, IncludedBy);
+        var roots = files.Where(file => !files.Any(other => other != file && named[other].Contains(file.Name))).ToList();
+
+        if (files.Count > 0 && roots.Count == 0)
+        {
+            errors.Add("Every schema file is included by another one, so none of them is where the schema starts.");
+        }
+
+        foreach (var file in roots)
         {
             try
             {
@@ -107,6 +121,34 @@ public static class AgencyXmlSchemas
         }
 
         return (schemas, errors);
+    }
+
+    // The names of the files a schema includes, imports or redefines. One that can't be read names none, and is reported when
+    // it is added.
+    private static HashSet<string> IncludedBy(AgencyXmlSchemaFile file)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            using var reader = XmlReader.Create(new StringReader(file.Content ?? string.Empty), Settings(null));
+
+            while (reader.Read())
+            {
+                if (reader.NodeType == XmlNodeType.Element && reader.NamespaceURI == XmlSchema.Namespace
+                    && reader.LocalName is "include" or "import" or "redefine"
+                    && reader.GetAttribute("schemaLocation") is { Length: > 0 } location)
+                {
+                    names.Add(location.Split('/', '\\')[^1]);
+                }
+            }
+        }
+        catch (XmlException)
+        {
+            names.Clear();
+        }
+
+        return names;
     }
 
     private static XmlReaderSettings Settings(XmlResolver resolver)

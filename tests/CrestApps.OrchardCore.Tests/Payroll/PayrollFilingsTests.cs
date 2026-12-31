@@ -313,12 +313,21 @@ public sealed class PayrollFilingsTests
         row[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.OtherBoxesField] = null;
         await WriteAsync(row);
 
-        // Who may see tax ids reads the number encrypted: a preview or a CSV shows ciphertext, EFW2 reads it back.
+        // Who may see tax ids reads whose number it is, encrypted: a preview or a CSV shows ciphertext.
         var revealer = CalendarTestHarness.User("revealer", PayrollPermissions.ExportPayrollData.Name, PayrollPermissions.ViewTaxIds.Name);
         var encrypted = Convert.ToString(Assert.Single(await ReadAsync("WageRecords", revealer))[CrestApps.OrchardCore.Payroll.DataSources.WageRecordsDataSet.ProtectedSsnField], System.Globalization.CultureInfo.InvariantCulture);
 
         Assert.DoesNotContain("6789", encrypted, StringComparison.Ordinal);
-        Assert.EndsWith("6789", CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Unprotect(protection, encrypted), StringComparison.Ordinal);
+
+        // It says whose number it is, not the number, which is read when the file is written.
+        Assert.Null(CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Unprotect(protection, encrypted));
+
+        var rows = new List<Dictionary<string, object>> { new(StringComparer.Ordinal) { ["Ssn"] = encrypted }, new(StringComparer.Ordinal) { ["Ssn"] = encrypted }, new(StringComparer.Ordinal) { ["Ssn"] = "typed" } };
+
+        await harness.RunAsync(services => ActivatorUtilities.CreateInstance<CrestApps.OrchardCore.Payroll.DataSources.FileTaxIdReader>(services).ReadAsync(rows, "Ssn", TestContext.Current.CancellationToken), commit: false);
+
+        Assert.All(rows.Take(2), read => Assert.EndsWith("6789", CrestApps.OrchardCore.Payroll.DataSources.FileTaxIds.Unprotect(protection, (string)read["Ssn"]), StringComparison.Ordinal));
+        Assert.Equal("typed", rows[2]["Ssn"]);
     }
 
     [Fact]

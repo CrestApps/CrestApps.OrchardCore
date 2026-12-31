@@ -76,7 +76,10 @@ internal sealed class PayProfilesRecipeStepSchema : IRecipeStep
                                     ("HiredOn", Text("The hire reported, by its day, yyyy-MM-dd.")),
                                     ("ReportedOn", Text("The day it was reported, yyyy-MM-dd.")),
                                     ("Reference", Text("The state's confirmation number.")),
-                                    ("ReportedBy", Text("The user who marked it.")))).Description("The hires that were reported to the state by hand.")))
+                                    ("ReportedBy", Text("The user who marked it.")),
+                                    ("MarkedUtc", Text("When it was marked, in UTC.")),
+                                    ("RemovedUtc", Text("When the mark was taken back or replaced, in UTC; null while it stands.")),
+                                    ("RemovedBy", Text("The user who took the mark back or replaced it.")))).Description("The hires that were reported to the state by hand.")))
                         .AdditionalProperties(true))
                     .Description("The pay profiles to create or update.")))
             .Required("name", PayProfilesRecipeStep.EntriesName)

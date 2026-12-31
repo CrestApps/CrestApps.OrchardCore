@@ -60,6 +60,20 @@ class WatchSourcesTests(unittest.TestCase):
         self.assertEqual([watch_sources.UNREACHABLE], [issue["title"] for issue in self.issues])
         self.assertEqual("unchanged", self.check("<p>Rate 4%</p>")["status"])
 
+    def test_what_a_site_says_is_never_markdown_in_an_issue(self):
+        self.publish(self.check(OSError("[free](https://bad.example) `` @someone\n# Title")))
+        body = self.issues[0]["body"]
+        self.assertIn("`` OSError: [free](https://bad.example) '' @someone # Title ``", body)
+        self.assertNotIn("\n# Title", body)
+
+    def test_a_long_change_fits_in_an_issue_with_its_fence_closed(self):
+        self.check("<p>Rate 4%</p>")
+        self.publish(self.check("<p>" + "x" * 200_000 + " ```` </p>"))
+        body = self.issues[0]["body"]
+        self.assertLess(len(body), 65_536)
+        self.assertTrue(body.endswith("\n````"))
+        self.assertEqual(2, body.count("````"))
+
     def test_a_file_is_compared_with_the_register_the_first_time(self):
         source = {**SOURCE, "sha256": "0" * 64}
         self.assertEqual("changed", watch_sources.check(source, self.state, lambda url: (b"%PDF-1.7 new", False))["status"])
