@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     evaluateRules,
     formatTimeLeft,
+    isChoiceHidden,
     isLockedMarker,
     isQuestionHidden,
     isRetryable,
@@ -10,6 +11,7 @@ import {
     needsConfirm,
     readAnswers,
     retryDelay,
+    ruledItems,
     submitsAtTimeUp,
 } from '../../../src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/survey-runner-logic.js';
 
@@ -72,6 +74,42 @@ describe('evaluateRules', () => {
         const hidden = evaluateRules({ 'q:b': showWhen('earlier', 'yes') }, new Map(), new Set(['b']));
 
         expect(hidden.questions.size).toBe(0);
+    });
+});
+
+describe('items the server decides', () => {
+    it('keeps a question whose rule the page cannot judge as the server showed it', () => {
+        // q:b reads this page; q:c reads an earlier page, so only the server knows it is hidden.
+        const rules = { 'q:b': showWhen('a', 'yes') };
+        const hidden = evaluateRules(rules, new Map([['a', ['yes']]]), new Set(['a', 'b', 'c']), new Set(['c']));
+        const ruled = ruledItems(rules);
+
+        expect(isQuestionHidden('b', false, true, hidden.questions, ruled.questions)).toBe(false);
+        expect(isQuestionHidden('c', false, true, hidden.questions, ruled.questions)).toBe(true);
+        expect(isQuestionHidden('a', false, false, hidden.questions, ruled.questions)).toBe(false);
+    });
+
+    it('keeps a choice whose rule the page cannot judge as the server showed it', () => {
+        const rules = { 'c:b:x': showWhen('a', 'yes') };
+        const hidden = evaluateRules(rules, new Map([['a', ['no']]]), new Set(['a', 'b']));
+        const ruled = ruledItems(rules);
+
+        expect(isChoiceHidden('x', false, hidden.choices.get('b'), ruled.choices.get('b'))).toBe(true);
+        expect(isChoiceHidden('y', true, hidden.choices.get('b'), ruled.choices.get('b'))).toBe(true);
+        expect(isChoiceHidden('z', false, hidden.choices.get('b'), ruled.choices.get('b'))).toBe(false);
+    });
+
+    it('follows the server for every item when it answers', () => {
+        expect(isQuestionHidden('c', false, true, new Set())).toBe(false);
+        expect(isChoiceHidden('y', true, undefined)).toBe(false);
+    });
+
+    it('withholds the answer of a question a rule of the server hides, and only of such a one', () => {
+        const rule = { Match: 'All', Conditions: [{ Source: 'c', Operator: 'IsNot', Values: ['yes'] }] };
+        const evaluate = (withheldNow) => evaluateRules({ 'q:b': rule }, new Map([['c', []]]), new Set(['b', 'c']), withheldNow).questions.has('b');
+
+        expect(evaluate(new Set())).toBe(false);
+        expect(evaluate(new Set(['c']))).toBe(true);
     });
 });
 

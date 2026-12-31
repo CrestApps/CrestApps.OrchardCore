@@ -44,7 +44,7 @@ public sealed class SurveyResultsQueries
         {
             var builder = _sql.Builder<SurveyResponseIndex>(SurveysConstants.ResponsesCollectionName);
             var parameters = new DynamicParameters();
-            builder.Selector($"{id} AS {_sql.Alias("RowNumber")}, {_sql.Column(nameof(SurveyResponseIndex.ItemId))} AS {_sql.Alias("ResponseId")}, {_sql.Column(nameof(SurveyResponseIndex.Status))} AS {_sql.Alias("Status")}, {_sql.Column(nameof(SurveyResponseIndex.UserId))} AS {_sql.Alias("UserId")}, {_sql.Column(nameof(SurveyResponseIndex.VersionNumber))} AS {_sql.Alias("VersionNumber")}, {_sql.Column(nameof(SurveyResponseIndex.StartedUtc))} AS {_sql.Alias("StartedUtc")}, {_sql.Column(nameof(SurveyResponseIndex.CompletedUtc))} AS {_sql.Alias("CompletedUtc")}, {_sql.Column(nameof(SurveyResponseIndex.Percent))} AS {_sql.Alias("Percent")}, {_sql.Column(nameof(SurveyResponseIndex.Passed))} AS {_sql.Alias("Passed")}");
+            builder.Selector($"{id} AS {_sql.Alias("RowNumber")}, {_sql.Column(nameof(SurveyResponseIndex.ItemId))} AS {_sql.Alias("ResponseId")}, {_sql.Column(nameof(SurveyResponseIndex.Status))} AS {_sql.Alias("Status")}, {_sql.Column(nameof(SurveyResponseIndex.IsTest))} AS {_sql.Alias("IsTest")}, {_sql.Column(nameof(SurveyResponseIndex.UserId))} AS {_sql.Alias("UserId")}, {_sql.Column(nameof(SurveyResponseIndex.VersionNumber))} AS {_sql.Alias("VersionNumber")}, {_sql.Column(nameof(SurveyResponseIndex.StartedUtc))} AS {_sql.Alias("StartedUtc")}, {_sql.Column(nameof(SurveyResponseIndex.CompletedUtc))} AS {_sql.Alias("CompletedUtc")}, {_sql.Column(nameof(SurveyResponseIndex.Percent))} AS {_sql.Alias("Percent")}, {_sql.Column(nameof(SurveyResponseIndex.Passed))} AS {_sql.Alias("Passed")}");
             Where(builder, parameters, scope);
             builder.WhereAnd($"{id} > @AfterId");
             parameters.Add("AfterId", afterId);
@@ -59,6 +59,7 @@ public sealed class SurveyResultsQueries
                 {
                     ResponseId = SurveyIndexSql.Text(item["ResponseId"]),
                     Status = SurveyIndexSql.Text(item["Status"]),
+                    IsTest = SurveyIndexSql.Long(item["IsTest"]) != 0,
                     UserId = SurveyIndexSql.Text(item["UserId"]),
                     VersionNumber = (int)SurveyIndexSql.Long(item["VersionNumber"]),
                     StartedUtc = SurveyIndexSql.Date(item["StartedUtc"]) ?? DateTime.MinValue,

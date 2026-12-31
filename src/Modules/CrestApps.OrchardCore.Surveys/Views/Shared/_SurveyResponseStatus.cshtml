@@ -1,0 +1,11 @@
+@model SurveyResponseStatus
+
+@* The status of a response in words, for every page that shows it. *@
+@(Model switch
+{
+    SurveyResponseStatus.Completed => T["Completed"],
+    SurveyResponseStatus.ScreenedOut => T["Screened out"],
+    SurveyResponseStatus.Abandoned => T["Abandoned"],
+    SurveyResponseStatus.Voided => T["Voided"],
+    _ => T["In progress"],
+})

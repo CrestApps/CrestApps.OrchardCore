@@ -217,6 +217,8 @@ A calculated field works out a new value with a formula, like a spreadsheet.
 
 You don't have to type common formulas. The video below picks a quick formula from the menu of a field.
 
+When a calculated field reads a field the report no longer has, for example after you removed a data set, it stays in the **Data** pane with a warning sign. Click **Edit formula** to correct it, or **Delete calculated field**. The report runs again once no broken field is left.
+
 <YouTube video="report-builder-cross-tabs-and-colors" title="Video of a calculated field made from a quick formula" start={161} end={212} />
 
 - In the formula window, click **ƒ** next to a field to insert a formula that suits its type around it: **Sum**, **Average**, **Minimum**, **Maximum**, **Median**, **Count** and **Count (distinct)**, and functions such as **Round to 2 decimals**, **Upper case**, **Year**, **Start of the month** or **Days until today**. The choices depend on the type of the field, as they do for a column's aggregates. When the label is empty, it is filled for you, such as *Sum of Total*.

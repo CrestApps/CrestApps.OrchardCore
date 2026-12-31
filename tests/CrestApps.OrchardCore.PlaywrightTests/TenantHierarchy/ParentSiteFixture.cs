@@ -107,6 +107,19 @@ public sealed class ParentSiteFixture : IAsyncLifetime
     }
 
     /// <summary>
+    /// Opens a page of the platform, the Default tenant, signed in as its administrator. Skips the calling test when
+    /// there is no browser.
+    /// </summary>
+    /// <param name="viewportName">The name of the viewport.</param>
+    public async Task<SitePage> OpenPlatformAsync(string viewportName)
+    {
+        var page = await _site.OpenAsync(Host?.BaseAddress ?? _site.SiteUrl, Viewport.Named(viewportName));
+        await page.SignInAsync(TestSiteLogin.UserName, TestSiteLogin.Password);
+
+        return page;
+    }
+
+    /// <summary>
     /// Adds a client, without a site.
     /// </summary>
     /// <param name="name">The name.</param>

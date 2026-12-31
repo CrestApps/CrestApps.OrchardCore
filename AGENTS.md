@@ -967,6 +967,8 @@ services.AddDataMigration<MyMigrations>();
 ```
 Data work that visits stored records goes in a resumable step (`IResumableStep`) that the migration asks for with `ResumableSteps.RequestAtActivationAsync`, never in `ShellScope.AddDeferredTask`: a restart loses a deferred task's work for good. (A task that only runs a step the migration also asked for loses nothing.) The step's first batch runs before the site answers, as a deferred task's work did; the background task does the rest.
 
+A migration never creates or publishes content items. The migrations of all features enabled together share one transaction, and the content handlers of a feature whose tables don't exist yet fail in it: Orchard Core only logs that, and the tables of every feature are rolled back. Ask for an `IResumableStep` instead (`AddResumableStep<T>()`, `ResumableSteps.RequestAsync(name)`), and check in it that the items were really saved. When people expect the content at once, also run the step from a deferred task, as `CountrySeedMigrations` does; the pending step is what runs it again after a failure.
+
 ### Navigation
 ```csharp
 services.AddNavigationProvider<MyAdminMenu>();
