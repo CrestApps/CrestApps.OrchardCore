@@ -108,7 +108,7 @@ Merged one after another in the order of 5.10, the trial gives no conflict for #
 ### 2.4 What CI runs
 
 - **On every push to a pull request** ([`pr_ci.yml`](../../../.github/workflows/pr_ci.yml)): Linux only; build with warnings as errors, unit, activation, integration and JavaScript suites.
-- **In the merge queue, on `main`, on approval or with the `full-ci` label** ([`full_ci.yml`](../../../.github/workflows/full_ci.yml), [`main_ci.yml`](../../../.github/workflows/main_ci.yml)): the same on Linux and Windows, plus the browser and distributed suites. All of them share [`build_and_test.yml`](../../../.github/workflows/build_and_test.yml).
+- **In the merge queue, on `main` or with the `full-ci` label** ([`full_ci.yml`](../../../.github/workflows/full_ci.yml), [`main_ci.yml`](../../../.github/workflows/main_ci.yml)): the same on Linux and Windows, plus the browser and distributed suites. All of them share [`build_and_test.yml`](../../../.github/workflows/build_and_test.yml).
 - **The unit suite no longer runs as one serial process.** It runs one process per core (at most 8), and Windows splits it over three jobs. Inside one process the tests still run one at a time.
 - **The other integration suites run one after another in one job, and the first failure skips the rest.** While the test of 2.5 fails, the Signatures, Payment Authorizations and Follow-ups suites do not run.
 - **The merge queue gives a required check 60 minutes** (the ruleset of `main`). The full run of #1558 took 67, so as it is it would time out in the queue.

@@ -808,7 +808,7 @@ suite has passed:
 | Workflow | When | What |
 | --- | --- | --- |
 | PR - CI | Every push to a pull request (not text-only changes, as below) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
-| Full - CI | Every merge queue group (text-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review of more than text; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
+| Full - CI | Every merge queue group (text-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
 | Main - CI | Every push to `main` or `release/**` (not text-only changes) | Everything above, on both operating systems |
 
 Pull requests into `main` merge through the merge queue ("Merge when ready", or `gh pr merge --squash --auto`), set up
@@ -822,7 +822,7 @@ Two cases skip the suites in the queue, decided by `.github/workflows/classify_c
 
 - **Text only.** When every file in the group is Markdown, YAML or plain text (`.md`, `.mdx`, `.markdown`, `.yml`,
   `.yaml`, `.txt`), or is under `docs/` or `src/CrestApps.Docs/`, nothing is built or tested, in the queue, on a pull
-  request, on an approval or on `main`. The public API baselines (`*.approved.txt`) are the exception. If the
+  request or on `main`. The public API baselines (`*.approved.txt`) are the exception. If the
   documentation site or its workflows changed, Validate Documentation runs once more on the group. The queue merges in
   order, so such a pull request still waits for any pull request ahead of it. This includes the AI templates under
   `src/` and the workflows themselves, which the tests then do not cover until the next change to the code: add the

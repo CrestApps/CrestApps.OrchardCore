@@ -1,7 +1,6 @@
 name: Classify Changes
 
-# Decides how much CI a merge queue group, or an approved pull request, needs. Full - CI and the asset build call it so
-# both make the same call.
+# Decides how much CI a merge queue group needs. Full - CI and the asset build call it so both make the same call.
 #
 # Outputs `mode`:
 #
@@ -10,7 +9,7 @@ name: Classify Changes
 #   Documentation, and Full - CI runs it once more on the combined group when the documentation site changed.
 # - `skip-full-ci`: every pull request in the group carries the `skip-full-ci` label. Only people with triage access
 #   can add it. The pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge.
-# - `full`: anything else, and every event that is neither a merge queue group nor a review. The suites run.
+# - `full`: anything else, and every event that is not a merge queue group. The suites run.
 #
 # When in doubt this answers `full`: a group it cannot read, or a commit it cannot trace to a pull request, runs the
 # suites.
@@ -52,7 +51,6 @@ jobs:
         BASE_SHA: ${{ github.event.merge_group.base_sha }}
         HEAD_SHA: ${{ github.event.merge_group.head_sha }}
         REPO: ${{ github.repository }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
         GH_TOKEN: ${{ github.token }}
         SKIP_LABEL: skip-full-ci
       run: |
@@ -67,23 +65,15 @@ jobs:
           echo "Mode: $mode. Documentation site changed: $docs_site."
         }
 
-        if [ "$EVENT" = "merge_group" ]; then
-          # A shallow fetch of the base commit is enough to compare the two trees. --no-renames lists both the old and
-          # the new path of a rename, so moving a source file into a documentation folder is not mistaken for docs.
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          files=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA")
-        elif [ "$EVENT" = "pull_request_review" ]; then
-          # Both paths of a rename, as above. The list ends at 3000 files, so a longer one runs the suites.
-          files=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-
-          if [ "$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq .changed_files)" -gt 3000 ]; then
-            emit
-            exit 0
-          fi
-        else
+        if [ "$EVENT" != "merge_group" ]; then
           emit
           exit 0
         fi
+
+        # A shallow fetch of the base commit is enough to compare the two trees. --no-renames lists both the old and
+        # the new path of a rename, so moving a source file into a documentation folder is not mistaken for docs.
+        git fetch --no-tags --depth=1 origin "$BASE_SHA"
+        files=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA")
 
         if [ -z "$files" ]; then
           echo "::warning::No changed files were listed, so the suites run."
@@ -109,12 +99,6 @@ jobs:
           if grep -Eq "$site_pattern" <<< "$files"; then
             docs_site=true
           fi
-          emit
-          exit 0
-        fi
-
-        # Only the queue reads the skip-full-ci label: an approval runs the suites for a change to the code.
-        if [ "$EVENT" != "merge_group" ]; then
           emit
           exit 0
         fi

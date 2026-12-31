@@ -10,7 +10,7 @@ name: Build & Test
 #
 # Callers choose the operating systems and whether the long suites run (see the inputs). PR - CI runs the Linux jobs on
 # every push; Full - CI runs everything in the merge queue, and adds Windows and the long suites earlier when a pull
-# request is approved or labelled `full-ci`; Main - CI runs everything after every merge.
+# request is labelled `full-ci`; Main - CI runs everything after every merge.
 
 on:
   workflow_call:
