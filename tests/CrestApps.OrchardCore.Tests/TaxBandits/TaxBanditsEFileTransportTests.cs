@@ -83,7 +83,7 @@ public sealed class TaxBanditsEFileTransportTests
     [Fact]
     public async Task ARejectedReturn_SaysWhy_AndIsSentAgainInItsPlace()
     {
-        var handler = Handler().Answer(Update, Answer("Created")).Answer(Status, Answer("Rejected", errors: """[{ "Id": "R1", "Name": "OnlineSignaturePIN", "Message": "The PIN is not valid" }]"""));
+        var handler = Handler().Answer(Update, Answer("Created")).Answer(Status, Answer("Rejected", errors: """[{ "Id": "R0000-151", "Name": "Rejected Record", "Message": "The PIN is not valid" }]"""));
         await using var harness = await CreateHarnessAsync(handler);
         var filingId = await PrepareAsync(harness);
 
@@ -92,7 +92,7 @@ public sealed class TaxBanditsEFileTransportTests
         var second = await SubmitAsync(harness, filingId);
 
         Assert.Equal(EFileSubmissionStatus.Rejected, rejected.Status);
-        Assert.Contains("OnlineSignaturePIN: The PIN is not valid", rejected.Messages);
+        Assert.Contains("R0000-151: The PIN is not valid", rejected.Messages);
         Assert.Equal((EFileSubmissionStatus.Submitted, "sub-1/rec-1"), (second.Submission.Status, second.Submission.ExternalId));
 
         var update = handler.CallsTo(Update).Single();

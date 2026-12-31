@@ -50,6 +50,10 @@ When sending gets no clear answer, the submission counts as sent and is asked ab
 
 Test submissions go to the sandbox only, with the sandbox's keys. A test that is accepted leaves the filing a draft.
 
+The last digits of the employer's identification number choose the sandbox's answer, which comes a minute or two after the return is sent: `200` accepts Form 941, `201` Form 940, `202` Form 943 and `203` Form 944, and `303` or `306` rejects any of them. Use a made-up employer for it. TaxBandits lists every number under [Form status simulation](https://developer.taxbandits.com/docs/Simulation/FormStatusSimulation).
+
+TaxBandits knows an employer by its identification number alone. The site sends no reference of its own (`PayerRef`), because TaxBandits ties one to the first number it came with, and would refuse the employer's returns after that number is corrected.
+
 The return isn't offered to **Download and file by hand** (`IEFileFormat.CanFileByHand` is false): the file is only for TaxBandits.
 
 ## What isn't covered

@@ -30,7 +30,7 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
     /// <summary>
     /// Lists what is wrong, as TaxBandits says it.
     /// </summary>
-    /// <returns>The errors, each with the field it is about.</returns>
+    /// <returns>The errors, each with the field it is about or the rule it broke.</returns>
     public IReadOnlyList<string> ListErrors()
         =>
         [
@@ -38,7 +38,7 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
                 .Where(part => part is not null)
                 .SelectMany(part => part["Errors"] as JsonArray ?? [])
                 .OfType<JsonObject>()
-                .Select(error => (Name: Text(error, "Name"), Message: Text(error, "Message")))
+                .Select(error => (Name: NameOf(error), Message: Text(error, "Message")))
                 .Where(error => error.Message is not null)
                 .Select(error => error.Name is null ? error.Message : $"{error.Name}: {error.Message}")
                 .Distinct(StringComparer.Ordinal),
@@ -46,6 +46,10 @@ public sealed record TaxBanditsAnswer(HttpStatusCode StatusCode, JsonObject Body
 
     internal static string Text(JsonObject node, string name)
         => node?[name] is JsonValue value && value.ToString() is { Length: > 0 } text ? text : null;
+
+    // A return the Internal Revenue Service rejected has no field to name, only the number of the rule it broke.
+    private static string NameOf(JsonObject error)
+        => Text(error, "Name") is { } name && name != "Rejected Record" ? name : Text(error, "Id");
 
     private JsonObject First(string list)
         => (Body?[$"{FormName}Records"] as JsonObject)?[list] is JsonArray { Count: > 0 } records ? records[0] as JsonObject : null;

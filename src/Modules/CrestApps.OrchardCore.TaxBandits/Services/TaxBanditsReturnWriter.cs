@@ -122,7 +122,8 @@ internal sealed class TaxBanditsReturnWriter
             ["BusinessId"] = null,
             ["BusinessNm"] = Fit(employer.PrintedName, 75),
             ["TradeNm"] = Fit(tradeName, 75),
-            ["PayerRef"] = employer.ItemId,
+            // TaxBandits ties a reference to the first EIN it came with for good, so a corrected EIN would be refused.
+            ["PayerRef"] = null,
             ["IsEIN"] = true,
             ["EINorSSN"] = ein,
             ["Email"] = Fit(employer.ContactEmail, 100),

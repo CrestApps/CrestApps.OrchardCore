@@ -41,6 +41,9 @@ public sealed class TaxBanditsReturnWriterTests
 
         Assert.Equal(("FORM941", "2026", "Q4"), ((string)header["ReturnType"], (string)header["TaxYr"], (string)header["Qtr"]));
         Assert.Equal(("Acme Holdings Inc", "Acme", "123456789", "7025551234"), ((string)business["BusinessNm"], (string)business["TradeNm"], (string)business["EINorSSN"], (string)business["Phone"]));
+
+        // A reference would tie the employer to this number for good at TaxBandits, even after it is corrected.
+        Assert.Null(business["PayerRef"]);
         Assert.Equal(("CORP", "PRESIDENT", "Pat Doe"), ((string)business["BusinessType"], (string)business["SigningAuthority"]["BusinessMemberType"], (string)business["SigningAuthority"]["Name"]));
         Assert.Equal(("NV", "89101"), ((string)business["USAddress"]["State"], (string)business["USAddress"]["ZipCd"]));
         Assert.Equal("ONLINE_SIGN_PIN", (string)header["SignatureDetails"]["SignatureType"]);
