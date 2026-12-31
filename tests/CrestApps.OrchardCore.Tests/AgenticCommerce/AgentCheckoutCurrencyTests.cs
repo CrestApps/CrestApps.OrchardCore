@@ -50,10 +50,10 @@ public sealed class AgentCheckoutCurrencyTests
         // Act
         await CreateService(engine.Object).PayInItsCurrencyAsync(checkout, new AgentCheckoutContext(), new AgentCheckoutView(), new AgentPayment { HandlerId = "test" }, TestContext.Current.CancellationToken);
 
-        // Assert
-        Assert.Equal(expected ? null : authentication, checkout.Authentication);
-        Assert.Equal(expected ? AgentMessageCodes.PriceChanged : AgentMessageCodes.PaymentFailed, checkout.PaymentMessage.Code);
-        Assert.Equal(expected ? "The total changed. Review the checkout and complete it again." : Refusal, checkout.PaymentMessage.Content);
+        // Assert: the store checkout that was let go of is noted, for the agent to be asked to look at the new total.
+        Assert.Equal(expected ? "session-1" : null, checkout.GetProperty("store.replaced"));
+        Assert.Equal(authentication, checkout.Authentication);
+        Assert.Equal((AgentMessageCodes.PaymentFailed, Refusal), (checkout.PaymentMessage.Code, checkout.PaymentMessage.Content));
         engine.Verify(value => value.CloseUnpaidAsync("session-1", It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Exactly(requiresNewCheckout ? 1 : 0));
     }
 

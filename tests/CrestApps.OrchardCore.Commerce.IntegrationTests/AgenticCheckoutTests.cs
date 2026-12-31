@@ -373,6 +373,46 @@ public sealed partial class AgenticCheckoutTests
     }
 
     /// <summary>
+    /// The items can't be bought for a moment when they are priced again, so there is no new total yet. The agent is shown it once
+    /// there is one, whether it completes or updates the checkout, and pays after that.
+    /// </summary>
+    [Theory]
+    [InlineData("/complete")]
+    [InlineData("")]
+    public async Task ATotalThatCouldNotBeShown_IsShownBeforeItIsPaid(string request)
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        var productId = await _fixture.InTenantAsync(async services => (await services.GetRequiredService<IOrderStore>().FindByIdAsync(
+            (await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id)).OrderId)).Lines[0].ContentItemId);
+        await RemoveCurrencyAsync(id);
+
+        // Act
+        ApiResponse closed;
+        _fixture.CanceledCheckouts.Once = () => SellAsync(productId, isSold: false);
+
+        try
+        {
+            closed = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+        }
+        finally
+        {
+            await SellAsync(productId, isSold: true);
+        }
+
+        var asked = await agent.SendAsync("checkout_sessions/" + id + request, request.Length == 0 ? new { buyer = new { email = "agent.buyer@example.com", first_name = "Agent", last_name = "Shopper" } } : Payment("tok_test_success"));
+        var paid = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+
+        // Assert
+        Assert.Equal("not_ready_for_payment", closed.Json["status"].GetValue<string>());
+        Assert.Equal("ready_for_payment", asked.Json["status"].GetValue<string>());
+        Assert.Contains("The total changed", asked.ToString(), StringComparison.Ordinal);
+        Assert.Equal("completed", paid.Json["status"].GetValue<string>());
+        await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
     /// An agent that names a payment handler the store doesn't have is told that, also when the update hasn't reached its order
     /// yet. It keeps its store checkout, and pays that one with the right handler.
     /// </summary>
@@ -658,6 +698,15 @@ public sealed partial class AgenticCheckoutTests
         order.Lines[0].ContentItemId = product.ContentItemId;
         order.Lines[0].ContentItemVersionId = null;
     }
+
+    private Task SellAsync(string productId, bool isSold)
+        => _fixture.InTenantAsync(async services =>
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+            var product = await contentManager.GetAsync(productId, VersionOptions.Latest);
+
+            await (isSold ? contentManager.PublishAsync(product) : contentManager.UnpublishAsync(product));
+        });
 
     private async Task<string> GetStoreCheckoutAsync(string checkoutId)
     {

@@ -194,7 +194,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return new AgentCheckoutResult
             {
                 Checkout = checkout,
-                View = await SyncAsync(checkout, context, cancellationToken),
+                View = await SyncReplacedAsync(checkout, context, cancellationToken),
             };
         }, cancellationToken);
 
@@ -225,7 +225,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 return refused;
             }
 
-            var view = await SyncAsync(checkout, context, cancellationToken);
+            var (view, _) = await SyncToPayAsync(checkout, context, cancellationToken);
 
             return checkout.IsTerminal ? PaidMeanwhile() : new AgentCheckoutResult { Checkout = checkout, View = view };
         }, cancellationToken);
@@ -306,7 +306,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return new AgentCheckoutResult
             {
                 Checkout = checkout,
-                View = await SyncAsync(checkout, context, cancellationToken),
+                View = (await SyncToPayAsync(checkout, context, cancellationToken)).View,
             };
         }, cancellationToken);
 
@@ -387,7 +387,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         return new AgentCheckoutResult
         {
             Checkout = checkout,
-            View = await SyncAsync(checkout, context, cancellationToken),
+            View = (await SyncToPayAsync(checkout, context, cancellationToken)).View,
         };
     }
 

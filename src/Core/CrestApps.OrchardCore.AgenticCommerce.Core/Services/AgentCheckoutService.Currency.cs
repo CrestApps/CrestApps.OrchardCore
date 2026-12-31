@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 /// </content>
 public sealed partial class AgentCheckoutService
 {
-    // Names the store checkout that was let go of, until the agent was asked to look at the total of the new one.
+    // Names the store checkout that was let go of, until an answer to a completion or an update showed the total of the new one.
     private const string ReplacedProperty = "store.replaced";
 
     // Pays the checkout. The store takes no payment for an order stored without a currency that isn't certain, or in a store
@@ -39,41 +39,50 @@ public sealed partial class AgentCheckoutService
         // completes the order, and a new checkout would charge the buyer again.
         var closed = await _engine.CloseUnpaidAsync(checkout.CheckoutSessionId, "The order is in another currency now.", cancellationToken);
 
-        checkout.SetProperty(ReplacedProperty, null);
-
-        if (closed is { Status: CheckoutCompletionStatus.Canceled })
-        {
-            AskForReview(checkout);
-        }
+        checkout.SetProperty(ReplacedProperty, closed is { Status: CheckoutCompletionStatus.Canceled } ? checkout.CheckoutSessionId : null);
     }
 
-    // Brings the checkout up to date before it's paid, and returns whether it can be: not while the agent has yet to be asked to
-    // look at its new total.
+    // Brings the checkout up to date for a completion or an update, whose answer the agent looks at, and returns whether it can be
+    // paid: not while the agent has yet to be asked to look at its new total.
     private async Task<(AgentCheckoutView View, bool CanPay)> SyncToPayAsync(AgentCheckout checkout, AgentCheckoutContext context, CancellationToken cancellationToken)
     {
         var isReplaced = await IsReplacedAsync(checkout, cancellationToken);
 
-        if (isReplaced)
+        if (isReplaced && !await IsBeingPaidAsync(checkout, cancellationToken))
         {
-            AskForReview(checkout);
+            checkout.PaymentMessage = GetTotalChangedMessage();
         }
 
-        var view = await SyncAsync(checkout, context, cancellationToken);
+        var view = await SyncReplacedAsync(checkout, context, cancellationToken);
+        var isReady = view.Status == AgentCheckoutStatus.ReadyForComplete;
 
-        return (view, !isReplaced && view.Status == AgentCheckoutStatus.ReadyForComplete);
+        if (isReplaced && isReady)
+        {
+            checkout.SetProperty(ReplacedProperty, null);
+        }
+
+        return (view, isReady && !isReplaced);
+    }
+
+    // Brings the checkout up to date. When this replaces the store checkout that was let go of, nothing of that one's payment is left
+    // to do, and the agent is told that the total changed.
+    private async Task<AgentCheckoutView> SyncReplacedAsync(AgentCheckout checkout, AgentCheckoutContext context, CancellationToken cancellationToken)
+    {
+        if (!checkout.IsTerminal &&
+            (string.IsNullOrEmpty(checkout.CheckoutSessionId) || checkout.CheckoutSessionId == checkout.GetProperty(ReplacedProperty)) &&
+            await IsReplacedAsync(checkout, cancellationToken))
+        {
+            checkout.Authentication = null;
+            checkout.EscalationUrl = null;
+            checkout.PaymentMessage = GetTotalChangedMessage();
+        }
+
+        return await SyncAsync(checkout, context, cancellationToken);
     }
 
     private async Task<bool> IsReplacedAsync(AgentCheckout checkout, CancellationToken cancellationToken)
         => checkout.GetProperty(ReplacedProperty) is { Length: > 0 } sessionId &&
             await _sessions.GetAsync(sessionId, cancellationToken) is { Status: CheckoutSessionStatus.Canceled };
-
-    private void AskForReview(AgentCheckout checkout)
-    {
-        checkout.SetProperty(ReplacedProperty, null);
-        checkout.Authentication = null;
-        checkout.EscalationUrl = null;
-        checkout.PaymentMessage = GetTotalChangedMessage();
-    }
 
     private AgentCheckoutMessage GetTotalChangedMessage()
         => AgentCheckoutMessage.Error(AgentMessageCodes.PriceChanged, null, S["The total changed. Review the checkout and complete it again."], AgentMessageSeverity.RequiresBuyerReview);
