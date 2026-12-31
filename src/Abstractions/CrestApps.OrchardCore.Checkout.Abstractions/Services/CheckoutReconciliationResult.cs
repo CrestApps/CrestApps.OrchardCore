@@ -12,8 +12,8 @@ public sealed class CheckoutReconciliationResult
     public bool IsFullySettled { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether any payment attempt exists for the checkout at all. A checkout
-    /// with none was never begun, which is a different situation from one waiting on a provider.
+    /// Gets or sets a value indicating whether the checkout has a payment attempt that was paid or can still be. One without
+    /// was never begun, or only had payments that are over, which is a different situation from waiting on a provider.
     /// </summary>
     public bool HasAttempts { get; set; }
 

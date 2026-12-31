@@ -143,13 +143,29 @@ public sealed partial class DefaultCheckoutEngine
             Currency = attempt.Currency,
         }, cancellationToken);
 
-        // Whoever cancels this checkout later doesn't list the same payment again. It is read again first: a refund commits, and
-        // the session then forgets the copy at hand.
-        if (recorded && await _attemptStore.ReloadAsync(attempt.ItemId, cancellationToken) is { } stored)
+        if (recorded)
         {
-            stored.ReportedIssues = [.. stored.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
+            await MarkRefundFailedAsync(attempt, cancellationToken);
+        }
+    }
 
-            await _attemptStore.UpdateAsync(stored, cancellationToken);
+    // Whoever cancels this checkout later doesn't list the same payment again. It is read again first: a refund commits, and the
+    // session then forgets the copy at hand. Without the mark the payment can be listed twice, which is no reason to leave the
+    // other payments of the checkout with the store.
+    private async Task MarkRefundFailedAsync(PaymentAttempt attempt, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await _attemptStore.ReloadAsync(attempt.ItemId, cancellationToken) is { } stored)
+            {
+                stored.ReportedIssues = [.. stored.ReportedIssues ?? [], PaymentIssueKinds.RefundFailed];
+
+                await _attemptStore.UpdateAsync(stored, cancellationToken);
+            }
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "Payment attempt '{AttemptId}' couldn't be marked as listed for a refund, so it may be listed again.", attempt.ItemId);
         }
     }
 

@@ -128,7 +128,41 @@ public sealed class CheckoutCompensationSqliteTests : IAsyncLifetime
         Assert.Equal(CheckoutSessionStatus.Failed, (await Sessions(check).GetAsync(SessionId, cancellationToken)).Status);
     }
 
-    private DefaultCheckoutEngine CreateEngine(ISession session, PaymentAttemptStore attempts, ICheckoutRefundService refunds, List<PaymentIssue> issues)
+    /// <summary>
+    /// The mark that staff were told is there to list a payment once. When it can't be written, the payment may be listed twice,
+    /// but the others are still given back and the checkout still ends.
+    /// </summary>
+    [Fact]
+    public async Task AMarkThatCantBeWritten_StopsNoRefund()
+    {
+        // Arrange
+        var asked = new List<string>();
+        var issues = new List<PaymentIssue>();
+        var attempts = new Mock<IPaymentAttemptStore>();
+        attempts.Setup(store => store.GetBySessionAsync(SessionId, It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            .. new[] { "1", "2", "3" }.Select(id => new PaymentAttempt { ItemId = "attempt-" + id, SessionId = SessionId, ProviderKey = "card", ObligationId = "obligation-" + id, TransactionId = "pi_" + id, ConfirmedAmount = 10m, Currency = "USD", State = PaymentAttemptState.Succeeded }),
+        ]);
+        attempts.Setup(store => store.ReloadAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TimeoutException("The database didn't answer."));
+
+        var refunds = new Mock<ICheckoutRefundService>();
+        refunds
+            .Setup(service => service.RequestRefundAsync(It.IsAny<RequestPaymentRefundContext>(), It.IsAny<CancellationToken>()))
+            .Callback((RequestPaymentRefundContext context, CancellationToken _) => asked.Add(context.OriginalTransactionId))
+            .ReturnsAsync(new PaymentRefund { Status = RefundStatus.Failed });
+
+        await using var session = _store.CreateSession();
+
+        // Act
+        var result = await CreateEngine(session, attempts.Object, refunds.Object, issues).TryCompleteAsync(SessionId, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Failed, result.Status);
+        Assert.Equal(["pi_1", "pi_2", "pi_3"], asked);
+        Assert.Equal(3, issues.Count);
+    }
+
+    private DefaultCheckoutEngine CreateEngine(ISession session, IPaymentAttemptStore attempts, ICheckoutRefundService refunds, List<PaymentIssue> issues)
     {
         var reconciliation = new Mock<ICheckoutReconciliationService>();
         reconciliation

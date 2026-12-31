@@ -487,6 +487,28 @@ public sealed class CheckoutReconciliationServiceTests
         Assert.Equal((PaymentAttemptState.Failed, null), (attempt.State, attempt.FailureReason));
     }
 
+    /// <summary>
+    /// A payment that is over is nothing to wait for. The buyer covered what it was for another way, and pays the rest next: a
+    /// checkout taken for one that waits for its provider would tell them to wait for a payment that doesn't exist.
+    /// </summary>
+    [Theory]
+    [InlineData(PaymentAttemptState.Failed, false)]
+    [InlineData(PaymentAttemptState.Canceled, false)]
+    [InlineData(PaymentAttemptState.Pending, true)]
+    public async Task ReconcileAsync_WhenOnlyEndedPaymentsAreLeft_HasNothingToWaitFor(PaymentAttemptState state, bool waits)
+    {
+        // Arrange: the invoice asks for the plan only, and the payment was for the one-time part.
+        var service = CreateService(new InMemoryPaymentAttemptStore(NewAttempt("onetime", state)), new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Unknown }));
+
+        // Act
+        var result = await service.ReconcileAsync(NewSession(), ["plan"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Contains("plan", result.OutstandingObligationIds);
+        Assert.Empty(result.FailedObligationIds);
+        Assert.Equal(waits, result.HasAttempts);
+    }
+
     private static CheckoutReconciliationService CreateService(
         IPaymentAttemptStore store,
         params ICheckoutPaymentProvider[] providers)

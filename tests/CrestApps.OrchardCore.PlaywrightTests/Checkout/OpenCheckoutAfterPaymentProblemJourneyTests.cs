@@ -176,9 +176,11 @@ public sealed class OpenCheckoutAfterPaymentProblemJourneyTests
         var browser = page.Page;
 
         await page.GotoAsync(productPath);
-        await browser.RunAndWaitForResponseAsync(
+
+        // The page shows the small cart again after it added the product, and leaving before that would cut it off.
+        await browser.RunAndWaitForRequestFinishedAsync(
             () => browser.GetByRole(AriaRole.Button, new() { Name = "Add to cart" }).First.ClickAsync(),
-            response => response.Url.Contains("/cart/add", StringComparison.Ordinal));
+            new() { Predicate = request => request.Url.Contains("/cart/mini", StringComparison.Ordinal) });
         await page.GotoAsync("cart");
         await browser.Locator("main").GetByRole(AriaRole.Button, new() { Name = "Checkout" }).ClickAsync();
         await browser.WaitForURLAsync(url => url.EndsWith("/Contact", StringComparison.OrdinalIgnoreCase));

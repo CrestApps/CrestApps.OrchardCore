@@ -153,8 +153,8 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
         // silently dropped and reported as fully settled. A payment that ended without taking anything is no such charge: when
         // the invoice doesn't ask for its obligation any more, such as after a gift card paid everything, nobody owes it.
         var universe = new HashSet<string>(expectedObligationIds.Where(id => !string.IsNullOrEmpty(id)), StringComparer.Ordinal);
-        universe.UnionWith(attempts
-            .Where(attempt => attempt.State is not (PaymentAttemptState.Failed or PaymentAttemptState.Canceled))
+        var standing = attempts.Where(attempt => attempt.State is not (PaymentAttemptState.Failed or PaymentAttemptState.Canceled)).ToList();
+        universe.UnionWith(standing
             .Select(attempt => attempt.ObligationId)
             .Where(id => !string.IsNullOrEmpty(id)));
 
@@ -175,7 +175,7 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
         }
 
         result.IsFullySettled = result.OutstandingObligationIds.Count == 0 && result.FailedObligationIds.Count == 0;
-        result.HasAttempts = attempts.Count > 0;
+        result.HasAttempts = standing.Count > 0;
         result.HasOnlyEarlierDeclines = result.FailedObligationIds.Count > 0 &&
             attempts.Where(attempt => result.FailedObligationIds.Contains(attempt.ObligationId)).All(declinedEarlier.Contains);
 
