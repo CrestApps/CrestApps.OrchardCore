@@ -119,17 +119,38 @@ public sealed class PayrollFilingHandler : CatalogEntryHandlerBase<PayrollFiling
     private static void Apply(PayrollFiling filing, JsonObject data)
     {
         List<PayrollFilingPerson> people = [.. filing.People ?? []];
-        List<PayrollFilingSchedule> schedules = [.. (filing.Schedules ?? []).Where(IsOfOnePerson)];
-        List<PayrollFilingCorrection> corrections = [.. (filing.Corrections ?? []).Where(IsOfOnePerson)];
+        List<PayrollFilingSchedule> schedules = [.. filing.Schedules ?? []];
+        List<PayrollFilingCorrection> corrections = [.. filing.Corrections ?? []];
 
         CatalogDeploymentSerializer.Populate(filing, data);
         KeepTaxIdHashes(filing.People, people);
 
         if (data[PartialMember] is JsonValue marker && marker.TryGetValue<bool>(out var partial) && partial)
         {
-            filing.Schedules = [.. (filing.Schedules ?? []).Where(schedule => !IsOfOnePerson(schedule)), .. schedules];
-            filing.Corrections = [.. (filing.Corrections ?? []).Where(correction => !IsOfOnePerson(correction)), .. corrections];
+            filing.Schedules = Merge(schedules, filing.Schedules, IsOfOnePerson);
+            filing.Corrections = Merge(corrections, filing.Corrections, IsOfOnePerson);
         }
+    }
+
+    // What the filing had about one person stays where it was; the entries of the import take the places of the others.
+    private static List<T> Merge<T>(List<T> before, IEnumerable<T> imported, Func<T, bool> isOfOnePerson)
+    {
+        var others = new Queue<T>((imported ?? []).Where(entry => !isOfOnePerson(entry)));
+        var merged = new List<T>();
+
+        foreach (var entry in before)
+        {
+            if (isOfOnePerson(entry))
+            {
+                merged.Add(entry);
+            }
+            else if (others.TryDequeue(out var other))
+            {
+                merged.Add(other);
+            }
+        }
+
+        return [.. merged, .. others];
     }
 
     // An export never has the hash of a tax id, so importing it again keeps the one the same person's statement had. A

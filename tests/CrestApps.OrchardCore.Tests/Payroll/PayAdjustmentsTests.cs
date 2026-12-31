@@ -222,6 +222,7 @@ public sealed class PayAdjustmentsTests
             input.StaffMemberId = setup.StaffMemberId;
             input.PayCodeId = setup.BonusCodeId;
             input.Amount = 500;
+            input.Hours = 3;
             input.IsNet = true;
             await inputs.CreateAsync(input);
 
@@ -235,7 +236,10 @@ public sealed class PayAdjustmentsTests
 
         // 80 hours at 20 nets 1500.80 after 6.2%; 500 more to take home needs a gross of 500 / 0.938 = 533.05.
         Assert.Equal(2000.80m, statement.Net);
-        Assert.Equal(533.05m, statement.Lines.Single(line => line.PayCodeId == setup.BonusCodeId).Amount);
+
+        var bonus = statement.Lines.Single(line => line.PayCodeId == setup.BonusCodeId);
+
+        Assert.Equal((533.05m, 3m), (bonus.Amount, bonus.Hours));
     }
 
     [Fact]

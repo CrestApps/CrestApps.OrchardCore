@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 namespace CrestApps.OrchardCore.Payroll.Core;
 
 /// <summary>
@@ -22,7 +25,7 @@ public static class PersonNames
     private static readonly HashSet<string> _titles = new(["Esq", "PhD", "MD"], StringComparer.OrdinalIgnoreCase);
 
     // Before one of these family names, Van is the common Vietnamese middle name and no part of the surname.
-    private static readonly HashSet<string> _vietnamese = new(["Bui", "Cao", "Chau", "Dang", "Dao", "Dinh", "Do", "Doan", "Duong", "Ha", "Ho", "Hoang", "Huynh", "Lam", "Le", "Luong", "Luu", "Ly", "Mai", "Ngo", "Nguyen", "Pham", "Phan", "Quach", "Ta", "Thai", "Tran", "Trinh", "Truong", "Vo", "Vu"], StringComparer.OrdinalIgnoreCase);
+    private static readonly HashSet<string> _vietnamese = new(["Bach", "Bui", "Cao", "Chau", "Chu", "Dang", "Dao", "Diep", "Dinh", "Do", "Doan", "Dong", "Duong", "Giang", "Ha", "Ho", "Hoang", "Hua", "Huynh", "Khuu", "Kieu", "La", "Lai", "Lam", "Le", "Lieu", "Luong", "Luu", "Ly", "Mac", "Mai", "Nghiem", "Ngo", "Nguyen", "Pham", "Phan", "Phung", "Quach", "Quan", "Ta", "Tang", "Thach", "Thai", "To", "Tong", "Tran", "Trieu", "Trinh", "Truong", "Vo", "Vu", "Vuong"], StringComparer.OrdinalIgnoreCase);
 
     // What a surname can start with, such as in de la Cruz, van den Berg or St. James.
     private static readonly HashSet<string> _particles = new(["af", "al", "bin", "da", "das", "de", "del", "della", "den", "der", "di", "dos", "du", "el", "ibn", "la", "las", "los", "st", "ten", "ter", "van", "vander", "von", "zu", "zur"], StringComparer.OrdinalIgnoreCase);
@@ -59,11 +62,22 @@ public static class PersonNames
             last--;
         }
 
-        if (last == words.Count - 2 && string.Equals(words[last], "van", StringComparison.OrdinalIgnoreCase) && _vietnamese.Contains(words[^1]))
+        if (last == words.Count - 2 && string.Equals(words[last], "van", StringComparison.OrdinalIgnoreCase) && _vietnamese.Contains(Plain(words[^1])))
         {
             last++;
         }
 
         return (words[0], last > 1 ? string.Join(' ', words[1..last]) : null, string.Join(' ', words[last..]), suffix);
     }
+
+    // The letters without their marks.
+    private static string Plain(string word)
+        => new([.. word.Normalize(NormalizationForm.FormD)
+            .Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
+            .Select(character => character switch
+            {
+                '\u0111' => 'd',
+                '\u0110' => 'D',
+                _ => character,
+            })]);
 }

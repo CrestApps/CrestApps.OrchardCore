@@ -362,7 +362,7 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
             .Select(line => (Site: line.Allocation?.SiteTeamId, Hours: line.Hours.Value, Worked: context.Code(line.PayCodeId).GetPayrollSettings().CountsAsHoursWorked ? line.Hours.Value : 0m))
             .ToList();
 
-        lines.AddRange(SalariedHours.Of(context));
+        lines.AddRange(SalariedHours.Find(context) ?? []);
 
         var places = lines
             .Select(line => (Jurisdictions: line.Site is not null && context.SiteJurisdictions.TryGetValue(line.Site, out var found) ? found : context.WorkJurisdictions, line.Hours, line.Worked))
@@ -430,14 +430,19 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
     {
         var earnings = context.Lines.Where(line => line.Type == PayLineType.Earning && string.IsNullOrEmpty(line.RetroFor) && context.Code(line.PayCodeId) is not null).ToList();
         var work = earnings.Where(line => context.Code(line.PayCodeId).GetPayrollSettings().CountsAsHoursWorked).ToList();
-        var hours = work.Where(line => line.Hours is > 0).Sum(line => line.Hours.Value) + SalariedHours.Of(context).Sum(part => part.Worked);
+        var salaried = SalariedHours.Find(context);
+        var hours = work.Where(line => line.Hours is > 0).Sum(line => line.Hours.Value) + (salaried?.Sum(part => part.Worked) ?? 0);
 
         var known = hours > 0
-            || SalariedHours.IsSalaried(context)
+            || salaried is not null
             || work.Exists(line => line.Hours is not null)
-            || (work.Count == 0 && earnings.Exists(line => line.Hours is > 0) && earnings.TrueForAll(line => line.Hours is > 0 || context.Code(line.PayCodeId).Kind == PayCodeKinds.Bonus));
+            || (work.Count == 0 && earnings.Exists(IsLeave) && earnings.TrueForAll(line => IsLeave(line) || context.Code(line.PayCodeId).Kind == PayCodeKinds.Bonus));
 
         return known ? hours : null;
+
+        // Leave may be an amount with no hours, such as a correction of one.
+        bool IsLeave(PayStatementLine line)
+            => line.Hours is > 0 || context.Code(line.PayCodeId).Kind is PayCodeKinds.PaidTimeOff or PayCodeKinds.Holiday;
     }
 
     // The rates under Assigned rates, then what a country pack works out for a tax without one.

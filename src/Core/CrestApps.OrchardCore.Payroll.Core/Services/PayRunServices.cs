@@ -1048,7 +1048,7 @@ public sealed partial class DefaultPayRunService : IPayRunService
         // The gross-up pays the taxes; garnishments are taken from the pay as from any other.
         var garnished = context.Lines.Where(line => !string.IsNullOrEmpty(line.GarnishmentOrderId)).Sum(line => line.Amount);
 
-        grossed.GrossUp = new PayGrossUp { PayCodeId = net.PayCodeId, TargetNet = context.Round(context.Net + garnished) + net.Amount.Value, BeforeGarnishments = true };
+        grossed.GrossUp = new PayGrossUp { PayCodeId = net.PayCodeId, Hours = net.Hours, TargetNet = context.Round(context.Net + garnished) + net.Amount.Value, BeforeGarnishments = true };
         await _calculator.CalculateAsync(grossed, cancellationToken);
 
         foreach (var extra in nets.Skip(1))

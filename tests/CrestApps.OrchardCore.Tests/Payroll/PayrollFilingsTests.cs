@@ -489,6 +489,21 @@ public sealed class PayrollFilingsTests
                 Assert.NotEqual(1m, filing.Boxes["1"]);
             });
         }
+
+        // Neither is an export of it without what is about one person, whose schedule comes first.
+        var partial = W2(await ExportAsync(revealer, sensitive: false));
+
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IPayrollFilingManager>();
+            var filing = (await manager.ListByEmployersAsync([setup.EmployerId])).Single(filing => filing.Form == UnitedStatesTaxForms.FormW2);
+
+            await manager.UpdateAsync(filing, partial);
+
+            Assert.True((await manager.ValidateAsync(filing)).Succeeded);
+            Assert.Equal(["W2c", "W3c"], filing.Schedules.Select(schedule => schedule.Name));
+            Assert.Equal(["1", "2"], filing.Corrections.Select(correction => correction.Box));
+        });
     }
 
     [Fact]

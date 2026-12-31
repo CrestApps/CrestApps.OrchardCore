@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.Calculation;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -149,6 +150,7 @@ public sealed class PayrollTaxPlacesTests
             => new() { Type = PayLineType.Earning, PayCodeId = code, Amount = 500, Hours = hours };
 
         Assert.Equal(0m, Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("BONUS")])).Hours);
+        Assert.Equal(0m, Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("PTO")])).Hours);
         Assert.Null(Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("COMM")])).Hours);
         Assert.Equal(0m, Request(context => context.Lines.AddRange([Hours(80, null, "PTO"), Amount("COMM"), Amount("REG", 0)])).Hours);
 
@@ -190,6 +192,33 @@ public sealed class PayrollTaxPlacesTests
             context.IncludeSalary = paysSalaries;
             context.Lines.Add(salary);
         }).Hours);
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(0, 0)]
+    [InlineData(12, 12)]
+    public void ASalaryAmountOnARunWithoutSalaries_HasTheHoursEnteredForIt(int? entered, int? hours)
+    {
+        PayCalculationContext context = null;
+        var request = Request(calculation =>
+        {
+            context = calculation;
+            context.IncludeSalary = false;
+            context.Pay = new StaffPayRates { PayBasis = StaffPayBasis.Salary };
+            context.Lines.Add(Salary());
+
+            if (entered is not null)
+            {
+                context.Inputs = [new PayInput { PayCodeId = "REG", Hours = entered }];
+            }
+        });
+        var statement = new PayStatement();
+
+        SalariedHours.Write(context, statement);
+
+        Assert.Equal(hours, request.Hours);
+        Assert.Equal(hours, statement.SalariedHours);
+    }
 
     [Fact]
     public void AStatementsHours_AreUsedWhenItsTaxesAreAskedAgain()

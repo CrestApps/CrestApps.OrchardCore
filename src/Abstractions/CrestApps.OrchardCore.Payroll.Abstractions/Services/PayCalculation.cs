@@ -183,6 +183,9 @@ public sealed class PayGrossUp
     /// <summary>Gets or sets the net pay to reach for the whole statement.</summary>
     public decimal TargetNet { get; set; }
 
+    /// <summary>Gets or sets the hours the earning is for, or <see langword="null"/>.</summary>
+    public decimal? Hours { get; set; }
+
     /// <summary>Gets or sets the gross of the earning found; set by the calculator.</summary>
     public decimal Amount { get; set; }
 

@@ -1033,7 +1033,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Core/CrestApps.OrchardCore.Banking.Core/Disbursements/Services/DisbursementManagers.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayAdjustmentSteps.cs"] = 3,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationContextFactory.cs"] = 2,
-        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationSteps.cs"] = 10,
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationSteps.cs"] = 9,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCodeRules.cs"] = 6,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Canada/CanadaEmployerSettings.cs"] = 2,
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Canada/CanadaFilings.cs"] = 5, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
