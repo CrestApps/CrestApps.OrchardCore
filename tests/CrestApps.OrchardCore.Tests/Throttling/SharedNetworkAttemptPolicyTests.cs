@@ -60,13 +60,36 @@ public sealed class SharedNetworkAttemptPolicyTests
         using var provider = new ServiceCollection()
             .AddSingleton<IShellConfiguration>(configuration)
             .AddAttemptPolicy("own", 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(30))
-            .AddSharedNetworkAttemptPolicy("own-proxy", "own", 100, TimeSpan.FromMinutes(30))
+            .AddSharedNetworkAttemptPolicy("own-proxy", "own", 100, TimeSpan.FromMinutes(30), countsFailures: true)
             .AddAttemptPolicyOverrides(configuration.GetSection(AttemptLimitOptions.SectionName))
             .BuildServiceProvider();
         var policy = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies["own-proxy"];
 
         // Assert: no block outlasts the window, which would hold back everybody there.
         Assert.Equal((limit, TimeSpan.FromMinutes(minutes), TimeSpan.Zero), (policy.PermitLimit, policy.Window, policy.BlockDuration));
+    }
+
+    /// <summary>
+    /// The limiter blocks only for failures. A block somebody sets for a policy that counts attempts does nothing there, so the
+    /// shared policy doesn't follow it.
+    /// </summary>
+    [Theory]
+    [InlineData("00:05:00", null, 120, 60)]
+    [InlineData("01:00:00", "00:10:00", 20, 10)]
+    public void ABlock_OfAPolicyThatCountsAttempts_ChangesNothing(string block, string window, int limit, int minutes)
+    {
+        // Arrange
+        using var provider = CreateStore(new ShellConfiguration(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
+        {
+            [$"{AttemptLimitOptions.SectionName}:scheduling-booking-network:BlockDuration"] = block,
+            [$"{AttemptLimitOptions.SectionName}:scheduling-booking-network:Window"] = window,
+        }.Where(setting => setting.Value is not null)).Build()));
+
+        // Act
+        var policy = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies["scheduling-booking-proxy"];
+
+        // Assert
+        Assert.Equal((limit, TimeSpan.FromMinutes(minutes)), (policy.PermitLimit, policy.Window));
     }
 
     [Theory]

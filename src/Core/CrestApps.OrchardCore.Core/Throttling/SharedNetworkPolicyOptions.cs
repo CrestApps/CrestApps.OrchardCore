@@ -9,9 +9,10 @@ namespace CrestApps.OrchardCore.Core.Throttling;
 internal sealed class SharedNetworkPolicyOptions
 {
     /// <summary>
-    /// Gets the name of the shopper's policy by the name of the shared network's.
+    /// Gets the shopper's policy by the name of the shared network's, and whether they count failures, such as wrong codes,
+    /// and not attempts.
     /// </summary>
-    public IDictionary<string, string> ShopperPolicies { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    public IDictionary<string, (string PolicyName, bool CountsFailures)> ShopperPolicies { get; } = new Dictionary<string, (string PolicyName, bool CountsFailures)>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Makes sure that no shared network's policy refuses what its shopper's policy, counted for everybody there, would let
@@ -23,7 +24,7 @@ internal sealed class SharedNetworkPolicyOptions
     /// <param name="isConfigured">Whether the tenant's configuration names a policy.</param>
     public void Apply(AttemptLimitOptions options, Func<string, bool> isConfigured)
     {
-        foreach (var (name, shopperPolicyName) in ShopperPolicies)
+        foreach (var (name, (shopperPolicyName, countsFailures)) in ShopperPolicies)
         {
             if (isConfigured(name) ||
                 !options.Policies.TryGetValue(name, out var shared) ||
@@ -40,7 +41,8 @@ internal sealed class SharedNetworkPolicyOptions
                 continue;
             }
 
-            var heldBack = shopper.BlockDuration > TimeSpan.Zero ? shopper.BlockDuration : shopper.Window;
+            // The limiter blocks a key only for failures. A key that used up its attempts waits for its window to end.
+            var heldBack = countsFailures && shopper.BlockDuration > TimeSpan.Zero ? shopper.BlockDuration : shopper.Window;
             double permitLimit = shared.PermitLimit;
 
             if (shared.Window > heldBack)

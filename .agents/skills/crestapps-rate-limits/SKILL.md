@@ -98,11 +98,13 @@ as it is, and count with it:
   (`CheckoutCouponService.FindCodeAsync`).
 - `signedInByUser: true` counts a signed-in customer by their account alone, so guests never use up what they have.
 
-Register the second policy with `AddSharedNetworkAttemptPolicy(name, shopperPolicy, permitLimit, window)`: a store that raised
-or turned off the first one isn't refused by the second. Its refusal lasts until its window ends and hits everybody there,
-so the window is no longer than the first policy blocks for. For a group limit use `AddShopperGroupRateLimit(group, permitLimit,
-sharedNetworkPermitLimit, window, getKey)`, and never give it a `guestKey` from the route: nothing was looked up yet, so a
-made-up id would get a limit, and memory, of its own.
+Register the second policy with `AddSharedNetworkAttemptPolicy(name, shopperPolicy, permitLimit, window)`, and with
+`countsFailures: true` for wrong codes: a store that raised or turned off the first one isn't refused by the second. Its
+refusal lasts until its window ends and hits everybody there, so the window is no longer than the first policy holds one
+back for.
+
+For a group limit use `AddShopperGroupRateLimit(group, permitLimit, sharedNetworkPermitLimit, window, getKey)`, and never
+give it a `guestKey` from the route: nothing was looked up yet, so a made-up id would get a limit, and memory, of its own.
 
 A page that a person posts answers an attempt policy's refusal with the page, never with JSON: call
 `ThrottlingServiceCollectionExtensions.SetTooManyRequests(httpContext, retryAfter)` (the 429 status and `Retry-After`), add

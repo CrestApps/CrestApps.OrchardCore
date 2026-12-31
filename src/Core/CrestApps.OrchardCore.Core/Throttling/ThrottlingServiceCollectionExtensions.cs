@@ -63,13 +63,14 @@ public static class ThrottlingServiceCollectionExtensions
     /// <param name="shopperPolicyName">The policy of one shopper.</param>
     /// <param name="permitLimit">How many attempts the network may have in a window.</param>
     /// <param name="window">The window.</param>
-    public static IServiceCollection AddSharedNetworkAttemptPolicy(this IServiceCollection services, string name, string shopperPolicyName, int permitLimit, TimeSpan window)
+    /// <param name="countsFailures">Whether the two count failures, such as wrong codes, and not attempts.</param>
+    public static IServiceCollection AddSharedNetworkAttemptPolicy(this IServiceCollection services, string name, string shopperPolicyName, int permitLimit, TimeSpan window, bool countsFailures = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(shopperPolicyName);
 
         services.AddAttemptPolicy(name, permitLimit, window);
-        services.Configure<SharedNetworkPolicyOptions>(options => options.ShopperPolicies[name] = shopperPolicyName);
+        services.Configure<SharedNetworkPolicyOptions>(options => options.ShopperPolicies[name] = (shopperPolicyName, countsFailures));
 
         return services;
     }
