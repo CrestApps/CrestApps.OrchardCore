@@ -1,0 +1,450 @@
+using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
+using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Modules;
+using ISession = YesSql.ISession;
+
+namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
+
+/// <summary>
+/// The durable side of an attempt to create a sold site: it takes the job, saves what came of the attempt, and tells
+/// workflows of it.
+/// </summary>
+/// <remarks>
+/// Kept apart from <see cref="TenantProvisioningService"/>, which creates the site. Each step runs in a unit of work of its
+/// own, so nothing the setup of the site did to the caller's session can lose the record of a site somebody paid for.
+/// </remarks>
+internal sealed class TenantProvisioningRecorder
+{
+    // Enough attempts to ride out a restart, a migration, and a transient database problem, but not so many
+    // that a genuinely broken recipe is retried for days while the customer waits.
+    public const int MaxAttempts = 5;
+
+    // How long a job blocked by a leftover tenant waits between checks, without counting them as attempts.
+    private static readonly TimeSpan _leftoverRecheck = TimeSpan.FromHours(1);
+
+    // When the sweep raises the workflow event of a finished job, if the process stopped before the attempt did.
+    private static readonly TimeSpan _eventRecheck = TimeSpan.FromMinutes(5);
+
+    private readonly ITenantProvisioningJobStore _jobStore;
+    private readonly TenantProvisioningFollowUp _followUp;
+    private readonly ISession _session;
+    private readonly IShellHost _shellHost;
+    private readonly IClock _clock;
+    private readonly ILogger _logger;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="TenantProvisioningRecorder"/> class.
+    /// </summary>
+    /// <param name="jobStore">The durable provisioning job store, used outside a shell scope.</param>
+    /// <param name="followUp">What follows an attempt, used outside a shell scope.</param>
+    /// <param name="session">The caller's session, which is committed before a job is taken.</param>
+    /// <param name="shellHost">The shell host, which holds the tenant under the site's name.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="logger">The logger.</param>
+    public TenantProvisioningRecorder(
+        ITenantProvisioningJobStore jobStore,
+        TenantProvisioningFollowUp followUp,
+        ISession session,
+        IShellHost shellHost,
+        IClock clock,
+        ILogger logger)
+    {
+        _jobStore = jobStore;
+        _followUp = followUp;
+        _session = session;
+        _shellHost = shellHost;
+        _clock = clock;
+        _logger = logger;
+    }
+
+    /// <summary>
+    /// Whether workflows are still to be told of a finished job. It isn't attempted any more, so its next time is theirs.
+    /// </summary>
+    /// <param name="job">The provisioning job.</param>
+    public static bool IsEventOwed(TenantProvisioningJob job)
+        => job is { IsTerminal: true, NextAttemptUtc: not null };
+
+    /// <summary>
+    /// Tells workflows of an outcome that is already saved. A workflow that fails on the database takes neither that outcome
+    /// nor the next job of the sweep with it, also when the error only shows as the unit of work closes.
+    /// </summary>
+    /// <param name="job">The finished job.</param>
+    public async Task RaiseAsync(TenantProvisioningJob job)
+    {
+        try
+        {
+            await InOwnScopeAsync((_, followUp, _) => followUp.RaiseAsync(job, job.LastError));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "What the workflows did with the outcome of the provisioning job '{JobId}' could not be saved. The outcome itself is.", job.ItemId);
+        }
+
+        try
+        {
+            // Noted apart from what the workflows did, and never canceled: they were told.
+            await InOwnScopeAsync(async (jobStore, _, session) =>
+            {
+                var told = await jobStore.FindByIdAsync(job.ItemId, CancellationToken.None);
+
+                if (IsEventOwed(told))
+                {
+                    told.NextAttemptUtc = null;
+                    await jobStore.UpdateAsync(told, CancellationToken.None);
+                    await session.SaveChangesAsync(CancellationToken.None);
+                }
+            });
+        }
+        catch (Exception exception)
+        {
+            _logger.LogError(exception, "The provisioning job '{JobId}' could not be saved after its workflow event was raised. The event is raised once more.", job.ItemId);
+        }
+    }
+
+    /// <summary>
+    /// Takes the job for one attempt. It is saved in a unit of work of its own: the caller's session can have been cancelled
+    /// by an error of an earlier job of the sweep, after which it saves nothing and doesn't say so.
+    /// </summary>
+    /// <param name="jobId">The job's id.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<ProvisioningClaim> ClaimAsync(string jobId, CancellationToken cancellationToken)
+    {
+        // What the caller changed, such as a retry that reset the job, is saved first.
+        await _session.SaveChangesAsync(cancellationToken);
+
+        ProvisioningClaim claim = null;
+
+        await InOwnScopeAsync(async (jobStore, followUp, session) =>
+        {
+            // Re-read inside the lock: the holder may have just finished this very job.
+            var job = await jobStore.FindByIdAsync(jobId, cancellationToken);
+
+            // A job waiting for its payment is built once the payment arrives (TenantProvisioningPaymentReceivedHandler moves it
+            // to Pending), never because somebody ran it.
+            if (job is null || job.IsTerminal || job.Status == TenantProvisioningStatus.AwaitingPayment)
+            {
+                claim = new ProvisioningClaim(job, SubscriptionsTelemetry.ProvisioningSkipped, IsEventOwed(job));
+
+                if (claim.IsEventOwed)
+                {
+                    // The process stopped before it raised the event of this job, or before that was saved. Cleared first, so
+                    // that the event is raised twice at most.
+                    job.NextAttemptUtc = null;
+                    await jobStore.UpdateAsync(job, cancellationToken);
+                    await session.SaveChangesAsync(cancellationToken);
+                }
+
+                return;
+            }
+
+            // A site exists for as long as its subscription. One built after its subscription ended runs with nothing left to
+            // suspend it, since the transition that ended the subscription found no site. The job's own site that is already
+            // there is not given up: it is recorded, which suspends it.
+            var site = TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow)
+                ? await followUp.InspectSiteAsync(job, cancellationToken)
+                : (SoldSiteState?)null;
+
+            if (site is not (null or SoldSiteState.CreatedByJob))
+            {
+                TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow, siteExists: site != SoldSiteState.NotSetUp);
+
+                // Staff are told of a site that may run on with nobody paying for it.
+                job.NextAttemptUtc = site == SoldSiteState.Unproven ? _clock.UtcNow + _eventRecheck : null;
+                claim = new ProvisioningClaim(job, SubscriptionsTelemetry.ProvisioningAbandoned, IsEventOwed(job));
+            }
+            else
+            {
+                job.Status = TenantProvisioningStatus.Running;
+                job.AttemptCount++;
+
+                // The next attempt is scheduled before the work starts, so a process that dies mid-setup still leaves
+                // a job that becomes due again rather than one stuck in Running forever.
+                job.NextAttemptUtc = _clock.UtcNow.Add(GetBackOff(job.AttemptCount));
+                claim = new ProvisioningClaim(job, Refusal: null, IsEventOwed: false);
+            }
+
+            await jobStore.UpdateAsync(job, cancellationToken);
+
+            // Committed now rather than at the end of the scope. Setting up a tenant takes long enough that the
+            // process can die in the middle of it, and a claim that only existed in memory would leave the job
+            // looking never-attempted, to be picked up again and again by every node.
+            await session.SaveChangesAsync(cancellationToken);
+        });
+
+        return claim;
+    }
+
+    /// <summary>
+    /// Saves what came of the attempt, before anybody is told of it, in a unit of work of its own too. The attempt used to be
+    /// saved with the session that claimed the job: the claim's commit made it forget the job, a query during the setup made
+    /// it track another copy, and saving the first one threw once the site already existed.
+    /// </summary>
+    /// <param name="result">What came of the setup.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<ProvisioningOutcome> RecordAsync(ProvisioningResult result, CancellationToken cancellationToken)
+    {
+        var tried = new SaveState();
+
+        try
+        {
+            return await SaveOutcomeAgainAsync(result, tried, cancellationToken);
+        }
+        catch (Exception exception) when (tried.IsCreated && exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The tenant for the provisioning job '{JobId}' was created but it could not be recorded with its subscription entitlement.", result.JobId);
+        }
+
+        // The site is never closed as created without its subscription, which could then not suspend it. The job says why it
+        // is still open, and the next attempt finds the site and links it.
+        return await SaveOutcomeAgainAsync(result with { Failure = UnrecordedSites.Error, Next = ProvisioningNext.SiteExists, IsUnrecorded = true }, tried, cancellationToken);
+    }
+
+    // Saves the outcome, and once more when that fails: a conflict, such as a payment that renews the subscription at the same
+    // moment, is gone then, and an outcome that was saved before the error is recognized.
+    private async Task<ProvisioningOutcome> SaveOutcomeAgainAsync(ProvisioningResult result, SaveState tried, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SaveOutcomeAsync(result, tried, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, "The outcome of attempt {Attempt} for the provisioning job '{JobId}' could not be saved. Saving it is tried again.", result.Attempt, result.JobId);
+        }
+
+        return await SaveOutcomeAsync(result, tried, cancellationToken);
+    }
+
+    private async Task<ProvisioningOutcome> SaveOutcomeAsync(ProvisioningResult result, SaveState tried, CancellationToken cancellationToken)
+    {
+        ProvisioningOutcome outcome = null;
+
+        await InOwnScopeAsync(async (jobStore, followUp, session) =>
+        {
+            var job = await jobStore.FindByIdAsync(result.JobId, cancellationToken)
+                ?? throw new InvalidOperationException($"The provisioning job '{result.JobId}' no longer exists.");
+            var isOwn = job.AttemptCount == result.Attempt;
+
+            // The first try was saved, and only what followed it failed.
+            if (isOwn && job.IsTerminal && job.Status == tried.Status)
+            {
+                outcome = new ProvisioningOutcome(job, tried.Failure, IsRecorded: true);
+
+                return;
+            }
+
+            // Orchard starts the new site once it is saved as finished, and an error there fails a setup whose site exists.
+            var failure = result.Failure is not null &&
+                !result.IsUnrecorded &&
+                await followUp.InspectSiteAsync(job, cancellationToken) == SoldSiteState.CreatedByJob
+                    ? null
+                    : result.Failure;
+
+            tried.IsCreated |= failure is null;
+
+            // The setup can outlive this attempt's lock, and another attempt have the job, or have closed it. A site that
+            // exists is recorded all the same; a failure is recorded only on a job that is still this attempt's.
+            if (job.Status == TenantProvisioningStatus.Succeeded || (failure is not null && (job.IsTerminal || !isOwn)))
+            {
+                outcome = new ProvisioningOutcome(job, failure, IsRecorded: false);
+
+                return;
+            }
+
+            job.FeatureProfile = result.FeatureProfile;
+
+            // What billing left the site in when it suspended it during an earlier try, which was not saved. It tells billing's
+            // disable from a person's, and billing switches a site on again only while the job names that version.
+            job.SuspendedTenantVersionId = tried.SuspendedTenantVersionId ?? job.SuspendedTenantVersionId;
+
+            if (failure is null)
+            {
+                Complete(job, _clock.UtcNow);
+            }
+            else
+            {
+                Fail(job, failure, result, _clock.UtcNow);
+            }
+
+            // Saved with the outcome that workflows are to be told of it, so a process that stops before they were still tells
+            // them. Nobody is told that a site is ready once its subscription has ended: it is only recorded to be suspended.
+            if (job.IsTerminal &&
+                (failure is not null || !TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow)))
+            {
+                job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
+            }
+
+            await jobStore.UpdateAsync(job, cancellationToken);
+
+            tried.Status = job.Status;
+            tried.Failure = failure;
+
+            if (failure is null)
+            {
+                await followUp.GrantEntitlementAsync(job, cancellationToken);
+                tried.SuspendedTenantVersionId = job.SuspendedTenantVersionId;
+            }
+
+            await session.SaveChangesAsync(cancellationToken);
+
+            // A handler told of the subscription can fail on the database, which is logged and cancels this session.
+            job = await jobStore.FindByIdAsync(result.JobId, cancellationToken);
+
+            if (job?.Status != tried.Status)
+            {
+                throw new InvalidOperationException($"The provisioning job '{result.JobId}' was not saved.");
+            }
+
+            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true);
+        });
+
+        return outcome;
+    }
+
+    // In a child of the current shell scope, as in production, or with this service's own session outside a shell.
+    private Task InOwnScopeAsync(Func<ITenantProvisioningJobStore, TenantProvisioningFollowUp, ISession, Task> work)
+        => ShellScope.Current is null
+            ? work(_jobStore, _followUp, _session)
+            : ShellScope.UsingChildScopeAsync(scope => work(
+                scope.ServiceProvider.GetRequiredService<ITenantProvisioningJobStore>(),
+                scope.ServiceProvider.GetRequiredService<TenantProvisioningFollowUp>(),
+                scope.ServiceProvider.GetRequiredService<ISession>()));
+
+    private static void Complete(TenantProvisioningJob job, DateTime now)
+    {
+        job.Status = TenantProvisioningStatus.Succeeded;
+        job.CompletedUtc = now;
+        job.NextAttemptUtc = null;
+        job.LastError = null;
+        job.SiteUrl = BuildSiteUrl(job);
+
+        // The password was only needed to create the administrator. Keeping it afterwards means holding
+        // a customer's secret for the life of the record for no reason.
+        job.ProtectedAdminPassword = null;
+    }
+
+    // Records why the attempt failed, and what becomes of the job.
+    private void Fail(TenantProvisioningJob job, string failure, ProvisioningResult result, DateTime now)
+    {
+        // Logged here, not only recorded on the job. A setup that reports its failure as a message
+        // rather than an exception would otherwise leave nothing in the log at all, and the job keeps
+        // only the newest message — so the first attempt's reason, which is usually the real one, was
+        // overwritten by whatever the retry happened to hit.
+        _logger.LogError(
+            "Attempt {Attempt} to provision the tenant '{TenantName}' for job '{JobId}' failed: {Error}",
+            job.AttemptCount, job.TenantName, job.ItemId, failure);
+
+        if (result.IsUnrecorded && !string.Equals(job.LastError, UnrecordedSites.Error, StringComparison.Ordinal))
+        {
+            // The site exists, so from now on the attempts are tries to record it, however many it took to create it.
+            job.AttemptCount = 1;
+        }
+
+        job.LastError = failure;
+
+        if (result.Next == ProvisioningNext.WaitForPerson ||
+            (result.Next == ProvisioningNext.Retry && (IsBlockedByLeftover(job) || string.IsNullOrWhiteSpace(job.FeatureProfile))))
+        {
+            // A tenant of the same name that this job didn't create is a person's to remove, and nothing a retry can
+            // fix. The check isn't counted as an attempt, so the job is never abandoned for it and keeps the password,
+            // and "remove it under Tenants, then retry" still works; it is checked again every hour meanwhile. A plan that
+            // names no feature profile, or one that doesn't exist, is a person's to fix the same way, and so is every other
+            // rule a site bought before the rule existed breaks: the customer paid, and nothing was tried yet.
+            job.AttemptCount = Math.Max(0, job.AttemptCount - 1);
+            job.NextAttemptUtc = now + _leftoverRecheck;
+            job.Status = TenantProvisioningStatus.Failed;
+        }
+        else if (job.AttemptCount >= MaxAttempts)
+        {
+            // The customer has paid, so this is not a failure the site can shrug off. It is escalated to
+            // a state a person has to resolve, and the secret is dropped rather than retained.
+            job.Status = TenantProvisioningStatus.Abandoned;
+            job.NextAttemptUtc = null;
+            job.ProtectedAdminPassword = null;
+        }
+        else
+        {
+            job.Status = TenantProvisioningStatus.Failed;
+        }
+    }
+
+    // Whether the job's site name is held by an uninitialized tenant this job didn't create: the leftover of another
+    // purchase, or of one made before jobs were recorded on the tenant.
+    private bool IsBlockedByLeftover(TenantProvisioningJob job)
+        => _shellHost.TryGetSettings(job.TenantName, out var existing) &&
+            existing.IsUninitialized() &&
+            !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
+
+    private static TimeSpan GetBackOff(int attemptCount)
+        => attemptCount switch
+        {
+            <= 1 => TimeSpan.FromMinutes(2),
+            2 => TimeSpan.FromMinutes(10),
+            3 => TimeSpan.FromMinutes(30),
+            _ => TimeSpan.FromHours(2),
+        };
+
+    private static string BuildSiteUrl(TenantProvisioningJob job)
+    {
+        if (job.Domains is { Length: > 0 })
+        {
+            return $"https://{job.Domains[0]}/{job.Prefix}".TrimEnd('/');
+        }
+
+        return string.IsNullOrEmpty(job.Prefix) ? null : "/" + job.Prefix;
+    }
+
+    // What an earlier try to save the same outcome came to.
+    private sealed class SaveState
+    {
+        public TenantProvisioningStatus? Status { get; set; }
+
+        public string Failure { get; set; }
+
+        // The site exists, also when its setup reported an error.
+        public bool IsCreated { get; set; }
+
+        public string SuspendedTenantVersionId { get; set; }
+    }
+}
+
+/// <summary>
+/// What becomes of a job after an attempt that failed.
+/// </summary>
+internal enum ProvisioningNext
+{
+    // The setup ran and failed, or the name was taken: another attempt may work, up to the last one.
+    Retry,
+
+    // The site was refused before anything was set up, for the plan, the recipe or the onboarding rules. Only a person can
+    // change that, so the job waits without counting its attempts.
+    WaitForPerson,
+
+    // The site exists. A person can change what keeps it from being recorded, or a later attempt can record it. The
+    // attempts are counted, also without a feature profile, so the job reaches the state a person can close it in.
+    SiteExists,
+}
+
+/// <summary>
+/// The job taken for an attempt, or why it was not: the outcome to report, and whether workflows are to be told of it.
+/// </summary>
+internal sealed record ProvisioningClaim(TenantProvisioningJob Job, string Refusal, bool IsEventOwed);
+
+/// <summary>
+/// What came of the setup of one attempt: no failure when the site was created.
+/// </summary>
+internal sealed record ProvisioningResult(string JobId, int Attempt, string FeatureProfile, string Failure, ProvisioningNext Next)
+{
+    // The site was created, but could not be recorded.
+    public bool IsUnrecorded { get; init; }
+}
+
+/// <summary>
+/// The job as it is saved, why the attempt failed, and whether this attempt is what the job records.
+/// </summary>
+internal sealed record ProvisioningOutcome(TenantProvisioningJob Job, string Failure, bool IsRecorded);

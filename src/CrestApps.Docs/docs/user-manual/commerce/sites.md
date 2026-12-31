@@ -138,6 +138,7 @@ Some errors mean that the site is there, but the customer can't see it yet. Don'
 | --- | --- |
 | *The site ... is set up, but nothing shows that this job finished it.* Somebody may have finished it by hand in its setup screen. | Under **Tenants**, check whether it is the site this customer bought. If it is, wait until the job is **Abandoned** (within three hours; **Retry now** starts the count again), then type the site's address on its row and click **Mark as created**. If it isn't, remove it under **Tenants** and click **Retry now**. An **Abandoned** job has no such button: create the site by hand, then close the job as described above. |
 | *The site ... was created, but it is disabled.* | Enable it under **Tenants** if it is meant to run. The next attempt records it. |
+| *The subscription this site was bought with has ended, but the site exists and is not recorded with it.* | Under **Tenants**, check whether it is the site this customer bought. If it is, type the site's address on its row and click **Mark as created**, which suspends the site. If it isn't, decide under **Tenants** what to do with it. |
 | *The site was created, but it could not be recorded with its subscription.* | Nothing while the job is **Retrying**: it is tried again on its own. Your administrator finds the cause in the log. Once the job is **Abandoned** and the cause is fixed, type the site's address on its row and click **Mark as created**. |
 
 ## When the subscription ends

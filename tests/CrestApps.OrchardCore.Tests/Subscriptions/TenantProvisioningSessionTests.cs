@@ -56,6 +56,7 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     private readonly RecordingLifecycleHandler _lifecycle = new();
     private readonly List<string> _raised = [];
     private Func<Task> _onRaised;
+    private Action _onScope;
     private IStore _store;
     private ShellHost _shellHost;
     private OrchardLikeSetupService _setup;
@@ -733,6 +734,94 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// The job is given up, and only what followed its save fails. Nothing would tell staff later.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhenTheScopeFailsAfterTheJobWasAbandoned_StillTellsStaff()
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job => job.AttemptCount = 4, subscription => subscription.Status = SubscriptionStatus.Paused);
+        _lifecycle.OnChanged = () => CurrentSession.CancelAsync();
+
+        for (var attempt = 0; attempt < 4; attempt++)
+        {
+            await ProvisionAsync();
+        }
+
+        var failed = false;
+        _onScope = () => ShellScope.RegisterBeforeDispose(async _ =>
+        {
+            if (!failed && (await LoadJobAsync()).Status == TenantProvisioningStatus.Abandoned)
+            {
+                failed = true;
+
+                throw new InvalidOperationException("The connection was closed.");
+            }
+        });
+
+        // Act
+        var status = await ProvisionAsync();
+
+        // Assert
+        Assert.True(failed);
+        Assert.Equal(TenantProvisioningStatus.Abandoned, status);
+        Assert.Equal([SubscribedTenantFailedSetupEvent.EventName], _raised);
+    }
+
+    /// <summary>
+    /// Workflows are told of an outcome after it was saved, and the process can stop in between. The job is saved as still to
+    /// be told of, so the sweep finds it.
+    /// </summary>
+    [Fact]
+    public async Task ProvisionAsync_WhileWorkflowsAreTold_KeepsTheJobDue()
+    {
+        // Arrange
+        await SeedAsync("buyer-1");
+        IReadOnlyList<TenantProvisioningJob> dueMeanwhile = [];
+        _onRaised = async () => dueMeanwhile = await GetDueJobsAsync(_now.AddMinutes(5));
+
+        // Act
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Succeeded, Assert.Single(dueMeanwhile).Status);
+        Assert.Empty(await GetDueJobsAsync(_now.AddDays(1)));
+    }
+
+    /// <summary>
+    /// The next sweep after such a stop tells workflows, once, and doesn't attempt the job again.
+    /// </summary>
+    [Theory]
+    [InlineData(TenantProvisioningStatus.Succeeded, SubscribedTenantSetupSucceededEvent.EventName)]
+    [InlineData(TenantProvisioningStatus.Abandoned, SubscribedTenantFailedSetupEvent.EventName)]
+    public async Task AFinishedJobWorkflowsWereNotToldOf_IsToldOnce(TenantProvisioningStatus status, string eventName)
+    {
+        // Arrange
+        await SeedAsync("buyer-1", job =>
+        {
+            job.Status = status;
+            job.AttemptCount = 5;
+            job.LastError = status == TenantProvisioningStatus.Abandoned ? "The recipe failed." : null;
+            job.NextAttemptUtc = _now;
+        });
+
+        // Act
+        var early = await GetDueJobsAsync(_now.AddMinutes(-1));
+        var due = await GetDueJobsAsync(_now);
+        var outcome = await ProvisionAsync();
+        await ProvisionAsync();
+
+        // Assert
+        Assert.Empty(early);
+        Assert.Single(due);
+        Assert.Equal(status, outcome);
+        Assert.Equal([eventName], _raised);
+        Assert.Equal(0, _setup.Runs);
+        Assert.Equal((5, null), ((await LoadJobAsync()).AttemptCount, (await LoadJobAsync()).NextAttemptUtc));
+        Assert.Empty(await GetDueJobsAsync(_now.AddDays(1)));
+    }
+
+    /// <summary>
     /// Billing suspended the site and nothing could be saved at all. The next attempt still knows billing's disable from a
     /// person's by its version, records the site, and has it switched on again when the subscription is current by then.
     /// </summary>
@@ -857,15 +946,14 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
     /// abandoned after its last attempt, and marking it as created links the site to its subscription.
     /// </summary>
     [Theory]
-    [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active, "sold-site")]
-    [InlineData(TenantProvisioningStatus.Failed, SubscriptionStatus.Active, "sold-site")]
-    [InlineData(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired, "sold-site")]
-    [InlineData(TenantProvisioningStatus.Running, SubscriptionStatus.Active, null)]
-    public async Task ASiteNothingProvesTheJobFinished_GoesToStaff_WhoLinkItByMarkingTheJobAsCreated(TenantProvisioningStatus status, SubscriptionStatus subscriptionStatus, string featureProfile)
+    [InlineData(TenantProvisioningStatus.Running, "sold-site")]
+    [InlineData(TenantProvisioningStatus.Failed, "sold-site")]
+    [InlineData(TenantProvisioningStatus.Running, null)]
+    public async Task ASiteNothingProvesTheJobFinished_GoesToStaff_WhoLinkItByMarkingTheJobAsCreated(TenantProvisioningStatus status, string featureProfile)
     {
         // Arrange
         await AddTenantAsync(savedBy: JobId, setUpBy: null);
-        await SeedStuckAsync(status, subscriptionStatus, featureProfile: featureProfile);
+        await SeedStuckAsync(status, SubscriptionStatus.Active, featureProfile: featureProfile);
 
         // Act: the attempts that are left.
         for (var attempt = 2; attempt <= 5; attempt++)
@@ -885,7 +973,39 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         Assert.Equal(HandMadeSiteLink.Linked, link);
         Assert.Equal(TenantProvisioningStatus.Succeeded, (await LoadJobAsync()).Status);
         await AssertLinkedAsync();
-        Assert.Equal(subscriptionStatus == SubscriptionStatus.Active ? 0 : 1, _lifecycle.Contexts.Count);
+        Assert.Empty(_lifecycle.Contexts);
+    }
+
+    /// <summary>
+    /// The subscription ended, and a site is there that the job can't record: a person may have made it, or disabled it. No
+    /// attempt can help any more, so the job is given up at once and drops the password. Staff are told of the site that
+    /// runs on unpaid, and marking the job as created suspends it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASiteTheJobCannotRecord_WhenItsSubscriptionEnded_IsGivenUpAtOnce(bool disabled)
+    {
+        // Arrange
+        await AddTenantAsync(savedBy: JobId, setUpBy: disabled ? JobId : null, configure: tenant => _ = disabled ? tenant.AsDisabled() : tenant);
+        await SeedStuckAsync(TenantProvisioningStatus.Failed, SubscriptionStatus.Expired);
+
+        // Act
+        await ProvisionAsync();
+
+        var abandoned = await LoadJobAsync();
+        var link = await MarkAsCreatedAsync();
+
+        // Assert
+        Assert.Equal(TenantProvisioningStatus.Abandoned, abandoned.Status);
+        Assert.Contains("has ended", abandoned.LastError);
+        Assert.Contains("'Mark as created'", abandoned.LastError);
+        Assert.Null(abandoned.ProtectedAdminPassword);
+        Assert.Null(abandoned.NextAttemptUtc);
+        Assert.Equal(disabled ? [] : [SubscribedTenantFailedSetupEvent.EventName], _raised);
+        Assert.Equal(HandMadeSiteLink.Linked, link);
+        Assert.Single(_lifecycle.Contexts);
+        await AssertLinkedAsync();
     }
 
     /// <summary>
@@ -915,7 +1035,12 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
             .AddSingleton(shellHost)
             .AddSingleton(CreateClock())
             .AddScoped(_ => _store.CreateSession())
-            .AddScoped<ITenantProvisioningJobStore>(services => CreateJobStore(services.GetRequiredService<ISession>()))
+            .AddScoped<ITenantProvisioningJobStore>(services =>
+            {
+                _onScope?.Invoke();
+
+                return CreateJobStore(services.GetRequiredService<ISession>());
+            })
             .AddScoped<ITenantProvisioningService>(services => CreateService(services.GetRequiredService<ISession>()))
             .AddScoped(services =>
             {
@@ -960,6 +1085,13 @@ public sealed class TenantProvisioningSessionTests : IAsyncLifetime
         await using var session = _store.CreateSession();
 
         return await CreateJobStore(session).GetOpenAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<IReadOnlyList<TenantProvisioningJob>> GetDueJobsAsync(DateTime asOfUtc)
+    {
+        await using var session = _store.CreateSession();
+
+        return await CreateJobStore(session).GetDueAsync(asOfUtc, TestContext.Current.CancellationToken);
     }
 
     // Suspends the site as billing does, which also leaves the version on the job, and loses what the session holds.

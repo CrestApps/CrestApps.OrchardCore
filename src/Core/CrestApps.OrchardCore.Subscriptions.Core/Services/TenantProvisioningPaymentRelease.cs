@@ -16,6 +16,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 public sealed class TenantProvisioningPaymentRelease
 {
     private const string EndedSubscriptionError = "The subscription this site was bought with ended before the site was built, so it was not created.";
+    private const string EndedSubscriptionOfSiteError = "The subscription this site was bought with has ended, but the site exists and is not recorded with it. Check it under Tenants. If it is this customer's site, use 'Mark as created', which suspends it.";
     private const string UnpayableError = "The balance this site was bought with was canceled or written off before it was paid, so the site was not created.";
     private const string StaffAbandonedError = "Staff gave up this site before its payment arrived, so it was not created.";
 
@@ -245,8 +246,12 @@ public sealed class TenantProvisioningPaymentRelease
     /// </summary>
     /// <param name="job">The job.</param>
     /// <param name="utcNow">The current time.</param>
-    internal static void MarkSubscriptionEnded(TenantProvisioningJob job, DateTime utcNow)
-        => MarkGivenUp(job, EndedSubscriptionError, utcNow);
+    /// <param name="siteExists">
+    /// Whether a site is there all the same, which a person has to judge: nothing shows that the job finished it, or somebody
+    /// disabled it.
+    /// </param>
+    internal static void MarkSubscriptionEnded(TenantProvisioningJob job, DateTime utcNow, bool siteExists = false)
+        => MarkGivenUp(job, siteExists ? EndedSubscriptionOfSiteError : EndedSubscriptionError, utcNow);
 
     // A job given up before its site was paid for: never built, and the secret it kept for the site's administrator dropped.
     private static void MarkGivenUp(TenantProvisioningJob job, string reason, DateTime utcNow)
