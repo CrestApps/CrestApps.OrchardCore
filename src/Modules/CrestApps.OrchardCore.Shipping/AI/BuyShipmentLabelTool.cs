@@ -175,7 +175,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
 
             if (shipment.HasLabel)
             {
-                return $"Nothing was bought: shipment {shipment.Number} already has its label. Print it from the shipment.";
+                return $"Nothing was bought: shipment {shipment.Number} already has its label. {ShipmentLabels.DescribeWhereToPrint(shipment)}";
             }
 
             // As the label page: only the quote made for this shipment, carrier provider and addresses, as they are now.
@@ -256,7 +256,7 @@ internal sealed class BuyShipmentLabelTool : ShippingAIToolBase
             cost = label.Amount,
             currency = label.Currency,
             trackingNumber = label.TrackingNumber,
-            trackingUrl = label.TrackingUrl,
+            trackingUrl = ShipmentLabels.GetWebLink(label.TrackingUrl),
             labelUrl = ShipmentLabels.GetWebLink(label.LabelUrl),
             shipmentShipped = outcome == ShipmentLabelOutcome.Shipped,
 

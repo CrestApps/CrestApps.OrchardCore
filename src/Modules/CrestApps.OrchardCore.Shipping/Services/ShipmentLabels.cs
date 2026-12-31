@@ -41,6 +41,18 @@ internal static class ShipmentLabels
         => Uri.TryCreate(link, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" ? link : null;
 
     /// <summary>
+    /// Tells a chat where the label of a shipment is printed.
+    /// </summary>
+    /// <param name="shipment">The shipment, which has a label.</param>
+    /// <returns>The sentence.</returns>
+    public static string DescribeWhereToPrint(Shipment shipment)
+    {
+        ArgumentNullException.ThrowIfNull(shipment);
+
+        return string.IsNullOrEmpty(shipment.LabelUrl) ? "Print it in the carrier account." : "Print it from the shipment.";
+    }
+
+    /// <summary>
     /// Gets what to ship a waiting shipment with, for a caller that may leave out what doesn't change: the tracking given or,
     /// when none is, the shipment's own. A carrier or a number given alone is joined with the other one the shipment has only
     /// when it is the shipment's own too; otherwise it is another parcel's. A label's tracking is replaced only by another

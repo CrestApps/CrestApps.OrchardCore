@@ -191,27 +191,29 @@ public sealed class ShipmentLabelsAdminController : Controller
             return RedirectToAction(nameof(Label), new { shipmentId });
         }
 
-        var outcome = await _labelRecorder.RecordAsync(shipment, label);
+        // Without a web address the shipment has no print button.
+        var hasLink = ShipmentLabels.GetWebLink(label.LabelUrl) is not null;
 
-        switch (outcome)
+        switch (await _labelRecorder.RecordAsync(shipment, label))
         {
             case ShipmentLabelOutcome.Shipped:
-                await _notifier.SuccessAsync(H["Label bought: {0}, tracking number {1}. Print it from the shipment.", label.Carrier, label.TrackingNumber]);
+                await _notifier.SuccessAsync(hasLink
+                    ? H["Label bought: {0}, tracking number {1}. Print it from the shipment.", label.Carrier, label.TrackingNumber]
+                    : H["Label bought: {0}, tracking number {1}. Print it in the carrier account.", label.Carrier, label.TrackingNumber]);
                 break;
             case ShipmentLabelOutcome.NotShipped:
-                await _notifier.WarningAsync(H["Label bought: {0}, tracking number {1}, but the shipment couldn't be marked shipped. Print the label from the shipment, then choose 'Mark shipped'. Don't buy another label.", label.Carrier, label.TrackingNumber]);
+                await _notifier.WarningAsync(hasLink
+                    ? H["Label bought: {0}, tracking number {1}, but the shipment couldn't be marked shipped. Print the label from the shipment, then choose 'Mark shipped'. Don't buy another label.", label.Carrier, label.TrackingNumber]
+                    : H["Label bought: {0}, tracking number {1}, but the shipment couldn't be marked shipped. Print the label in the carrier account, then choose 'Mark shipped'. Don't buy another label.", label.Carrier, label.TrackingNumber]);
                 break;
             case ShipmentLabelOutcome.AlreadyLeft:
-                await _notifier.WarningAsync(H["Label bought: {0}, tracking number {1}, but the shipment had left meanwhile. It keeps the tracking it left with, and the label can be printed from it. If you don't need the label, ask the carrier account for a refund.", label.Carrier, label.TrackingNumber]);
+                await _notifier.WarningAsync(hasLink
+                    ? H["Label bought: {0}, tracking number {1}, but the shipment had left meanwhile. It keeps the tracking it left with, and the label can be printed from it. If you don't need the label, ask the carrier account for a refund.", label.Carrier, label.TrackingNumber]
+                    : H["Label bought: {0}, tracking number {1}, but the shipment had left meanwhile. It keeps the tracking it left with, and the label can be printed in the carrier account. If you don't need the label, ask there for a refund.", label.Carrier, label.TrackingNumber]);
                 break;
             default:
                 await _notifier.ErrorAsync(H["The label was bought, but it couldn't be saved on the shipment. Its tracking number is {0}: enter it on the shipment, or on a new one if it was removed, and don't buy another label.", label.TrackingNumber]);
                 break;
-        }
-
-        if (outcome != ShipmentLabelOutcome.NotSaved && ShipmentLabels.GetWebLink(label.LabelUrl) is null)
-        {
-            await _notifier.WarningAsync(H["The carrier gave no web address for this label, so the shipment has no print button. Print it in the carrier account."]);
         }
 
         return RedirectToRoute("OrdersDetail", new { orderId = order.ItemId });
@@ -241,7 +243,9 @@ public sealed class ShipmentLabelsAdminController : Controller
 
         if (shipment.HasLabel)
         {
-            await _notifier.WarningAsync(H["This shipment already has its label. Print it from the shipment."]);
+            await _notifier.WarningAsync(string.IsNullOrEmpty(shipment.LabelUrl)
+                ? H["This shipment already has its label. Print it in the carrier account."]
+                : H["This shipment already has its label. Print it from the shipment."]);
 
             return (null, null, null, RedirectToRoute("OrdersDetail", new { orderId = order.ItemId }));
         }

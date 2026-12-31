@@ -123,6 +123,32 @@ public sealed class ShippingToolTests
         _shipmentService.Verify(service => service.DeleteAsync(It.IsAny<Shipment>(), true, It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// A shipment with a label isn't quoted or sold another, and the answer says where the label it has is printed.
+    /// </summary>
+    /// <param name="labelUrl">The label's link, if it has one.</param>
+    /// <param name="where">Where it is printed.</param>
+    [Theory]
+    [InlineData("https://labels.example.com/1.pdf", "Print it from the shipment.")]
+    [InlineData(null, "Print it in the carrier account.")]
+    public async Task AShipmentWithALabel_IsNotSoldAnother_AndTheAnswerSaysWhereToPrint(string labelUrl, string where)
+    {
+        // Arrange
+        var services = await BuildWithQuoteAsync();
+
+        _shipment.LabelUrl = labelUrl;
+        _shipment.LabelCost = 7.5m;
+
+        // Act
+        var rates = await InvokeAsync(GetShipmentLabelRatesTool.TheName, services, new() { ["shipmentId"] = "shipment-1", ["weight"] = 2m });
+        var purchase = await InvokeAsync(BuyShipmentLabelTool.TheName, services, Buy("quote-1", "rate-1", 9.85m));
+
+        // Assert
+        Assert.Equal($"Nothing was quoted: shipment 1 already has its label. {where}", rates);
+        Assert.Equal($"Nothing was bought: shipment 1 already has its label. {where}", purchase);
+        _carrier.Verify(carrier => carrier.BuyLabelAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task DeleteShipment_RefusesWhileALabelIsBeingBought()
     {

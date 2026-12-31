@@ -193,7 +193,6 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
 
         // Act: staff press Buy again on the page they still have open.
         await BuyAsync(carrier, quoted);
-        var notices = _notifier.Entries.ToList();
         await BuyAsync(carrier, quoted);
 
         // Assert
@@ -203,11 +202,16 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
         Assert.Equal(1, carrier.Purchases);
         Assert.Equal((null, 7.5m, "USD"), (shipment.LabelUrl, shipment.LabelCost, shipment.LabelCurrency));
         Assert.Equal(("USPS", "94001"), (shipment.Carrier, shipment.TrackingNumber));
-        Assert.Equal([NotifyType.Warning, NotifyType.Warning], notices.Select(notice => notice.Type));
+        Assert.Equal(2, _notifier.Entries.Count);
+        Assert.All(_notifier.Entries, notice =>
+        {
+            using var text = new StringWriter();
+            notice.Message.WriteTo(text, HtmlEncoder.Default);
 
-        using var text = new StringWriter();
-        notices[1].Message.WriteTo(text, HtmlEncoder.Default);
-        Assert.Contains("Print it in the carrier account", text.ToString(), StringComparison.Ordinal);
+            Assert.Equal(NotifyType.Warning, notice.Type);
+            Assert.Contains("in the carrier account", text.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("from the shipment", text.ToString(), StringComparison.Ordinal);
+        });
     }
 
     /// <summary>
