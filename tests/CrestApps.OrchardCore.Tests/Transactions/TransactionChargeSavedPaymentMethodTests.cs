@@ -296,6 +296,174 @@ public sealed class TransactionChargeSavedPaymentMethodTests
         Assert.Empty(context.Begun);
     }
 
+    /// <summary>
+    /// The payer finishes the pay link's checkout while the charge waits to close it. Their request puts what they paid on the
+    /// balance when it ends, so the balance can still be the old one: nothing is charged now, and the next try charges only
+    /// what is left.
+    /// </summary>
+    [Theory]
+    [InlineData(100, 0)]
+    [InlineData(60, 1)]
+    public async Task ChargeSavedPaymentMethodAsync_WhenThePayerPaidMeanwhile_ChargesOnlyWhatIsLeft_TheNextTime(int paid, int charges)
+    {
+        // Arrange
+        var transaction = CreateOutstanding();
+        var context = new TestContextBuilder(transaction)
+        {
+            Previous = new CheckoutSession { SessionId = "pay-link", Status = CheckoutSessionStatus.Pending },
+            Closing = CheckoutCompletionStatus.AlreadyCompleted,
+        };
+
+        // Act
+        var result = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded, string.Join(' ', result.Errors));
+        Assert.Equal((SavedPaymentMethodChargeStatus.Pending, true), (result.ChargeStatus, result.IsEarlierPayment));
+        Assert.Empty(context.Started);
+
+        // Act: the payer's request ended.
+        context.Previous.Status = CheckoutSessionStatus.Completed;
+        transaction.AmountPaid = paid;
+        transaction.Status = transaction.OutstandingAmount > 0m ? TransactionStatus.Outstanding : TransactionStatus.Paid;
+        await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(charges, context.Started.Count);
+    }
+
+    /// <summary>
+    /// The payer's payment succeeds while the charge waits to close their checkout, which doesn't complete. The checkout is
+    /// left for the sweep to complete, and nothing is charged now: the next try puts that money on the balance first.
+    /// </summary>
+    [Fact]
+    public async Task ChargeSavedPaymentMethodAsync_WhenThePayersPaymentSucceededMeanwhile_AppliesIt_InsteadOfCharging()
+    {
+        // Arrange
+        var context = new TestContextBuilder(CreateOutstanding())
+        {
+            Previous = new CheckoutSession { SessionId = "pay-link", Status = CheckoutSessionStatus.Pending },
+            Closing = CheckoutCompletionStatus.Pending,
+        };
+        context.OnClosing = () => context.Attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-payer",
+            SessionId = "pay-link",
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = "transaction-1",
+            ProviderKey = "test",
+            TransactionId = "pi_payer",
+            Currency = "USD",
+            ExpectedAmount = 100m,
+            ConfirmedAmount = 100m,
+            State = PaymentAttemptState.Succeeded,
+        }, TestContext.Current.CancellationToken).AsTask();
+
+        // Act
+        var first = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+        context.Previous.Status = CheckoutSessionStatus.PaymentPending;
+        var second = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((SavedPaymentMethodChargeStatus.Pending, SavedPaymentMethodChargeStatus.Succeeded), (first.ChargeStatus, second.ChargeStatus));
+        Assert.Equal((true, true), (first.IsEarlierPayment, second.IsEarlierPayment));
+        Assert.Equal(100m, second.Transaction.AmountPaid);
+        Assert.Empty(context.Started);
+    }
+
+    /// <summary>
+    /// The payer opened a payment that their provider doesn't confirm to be closed. Nothing is on its way, so the charge isn't
+    /// shown as being processed: it names the payment it waits for, which is what reports a charge that waits too long. That
+    /// payment needn't be the newest of the checkout.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ChargeSavedPaymentMethodAsync_WhenThePayersOpenPaymentCantBeClosed_NamesIt(bool aNewerOneWasClosed)
+    {
+        // Arrange
+        var context = new TestContextBuilder(CreateOutstanding())
+        {
+            Previous = new CheckoutSession { SessionId = "pay-link", Status = CheckoutSessionStatus.Pending },
+            Closing = CheckoutCompletionStatus.Pending,
+        };
+        await context.Attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-payer",
+            SessionId = "pay-link",
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = "transaction-1",
+            ProviderKey = "test",
+            Currency = "USD",
+            ExpectedAmount = 100m,
+            State = PaymentAttemptState.Created,
+            CreatedUtc = _now.AddHours(-2),
+        }, TestContext.Current.CancellationToken);
+
+        if (aNewerOneWasClosed)
+        {
+            await context.Attempts.CreateAsync(new PaymentAttempt
+            {
+                ItemId = "attempt-closed",
+                SessionId = "pay-link",
+                ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+                ReferenceId = "transaction-1",
+                ProviderKey = "test",
+                Currency = "USD",
+                ExpectedAmount = 100m,
+                State = PaymentAttemptState.Canceled,
+                CreatedUtc = _now.AddHours(-1),
+            }, TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var result = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Equal(SavedPaymentMethodChargeStatus.Failed, result.ChargeStatus);
+        Assert.Equal("attempt-payer", result.BlockingAttempt?.ItemId);
+        Assert.Empty(context.Started);
+    }
+
+    /// <summary>
+    /// The payer paid a part and the server stopped, so their checkout never moves on. Their money is on the balance, and nothing
+    /// else is open: the checkout is canceled and the rest is charged, instead of waiting for it for good.
+    /// </summary>
+    [Fact]
+    public async Task ChargeSavedPaymentMethodAsync_WhenWhatThePayerPaidIsOnTheBalance_ChargesTheRest()
+    {
+        // Arrange
+        var context = new TestContextBuilder(CreateOutstanding())
+        {
+            Previous = new CheckoutSession { SessionId = "pay-link", Status = CheckoutSessionStatus.Pending },
+            Closing = CheckoutCompletionStatus.Pending,
+        };
+        context.SettlesOnCompletion();
+        await context.Attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-payer",
+            SessionId = "pay-link",
+            ReferenceType = TransactionsConstants.ReferenceTypes.Transaction,
+            ReferenceId = "transaction-1",
+            ProviderKey = "test",
+            TransactionId = "pi_payer",
+            Currency = "USD",
+            ExpectedAmount = 40m,
+            ConfirmedAmount = 40m,
+            State = PaymentAttemptState.Succeeded,
+        }, TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await context.Service.ChargeSavedPaymentMethodAsync("transaction-1", "card-1", TestContext.Current.CancellationToken);
+
+        // Assert: the payer's 40 and the rest of 100, each once.
+        Assert.Equal(SavedPaymentMethodChargeStatus.Succeeded, result.ChargeStatus);
+        Assert.Single(context.CanceledReasons);
+        Assert.Single(context.Started);
+        Assert.Equal([40m, 60m], result.Transaction.Events.Where(payment => payment.Type == TransactionEventType.PaymentRecorded).Select(payment => payment.Amount));
+    }
+
     [Fact]
     public async Task ChargeKeptPaymentMethodAsync_ChargesTheCardTheOwnersCheckoutKept()
     {
@@ -429,6 +597,10 @@ public sealed class TransactionChargeSavedPaymentMethodTests
                 .Setup(store => store.GetByReferenceAsync(TransactionsConstants.ReferenceTypes.Transaction, "transaction-1", null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(() => Previous);
 
+            _sessions
+                .Setup(store => store.GetAsync("pay-link", It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => Previous);
+
             _engine
                 .Setup(engine => engine.StartAsync(It.IsAny<StartCheckoutRequest>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((StartCheckoutRequest request, CancellationToken _) =>
@@ -475,6 +647,18 @@ public sealed class TransactionChargeSavedPaymentMethodTests
 
                     return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled };
                 });
+
+            _engine
+                .Setup(engine => engine.CancelUnlessPaidAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns(async () =>
+                {
+                    if (OnClosing is not null)
+                    {
+                        await OnClosing();
+                    }
+
+                    return new CheckoutCompletionResult { Status = Closing };
+                });
         }
 
         public FakeTransactionStore Store { get; }
@@ -498,6 +682,10 @@ public sealed class TransactionChargeSavedPaymentMethodTests
         public CheckoutCompletionResult Completion { get; set; } = new() { Status = CheckoutCompletionStatus.Completed };
 
         public Func<Task> OnCompleted { get; set; }
+
+        public CheckoutCompletionStatus Closing { get; set; } = CheckoutCompletionStatus.Canceled;
+
+        public Func<Task> OnClosing { get; set; }
 
         public List<StartCheckoutRequest> Started { get; } = [];
 

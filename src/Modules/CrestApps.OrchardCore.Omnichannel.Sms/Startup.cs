@@ -1,6 +1,6 @@
 ﻿using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
-using CrestApps.OrchardCore.Diagnostics;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
@@ -16,7 +16,6 @@ using CrestApps.OrchardCore.Omnichannel.Sms.Services;
 using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Compliance.Redaction;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
@@ -58,7 +57,7 @@ public sealed class Startup : StartupBase
         // the campaign's business-hours calendar so nudges are never sent after hours.
         services.AddSingleton<IBackgroundTask, SmsReEngagementBackgroundTask>();
 
-        services.AddRedaction(builder => builder.SetRedactor<ErasingRedactor>(LogDataClassifications.AddressSet));
+        services.AddLogRedaction();
 
         // The Twilio webhook, its settings address and the refusal logging live in the Omnichannel Twilio SMS
         // feature this one depends on, because the messaging workspace's SMS channel needs them without automation.

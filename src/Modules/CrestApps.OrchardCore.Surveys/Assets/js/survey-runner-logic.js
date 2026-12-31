@@ -3,7 +3,7 @@
 // The pure parts of the survey runner: reading a form's answers by question, evaluating the plain rules the server sent
 // with the shared Conditions evaluator, and formatting the time left. survey-runner.js wires them to the page.
 
-import { getHidden } from '../../../CrestApps.OrchardCore.Resources/Assets/js/conditions.js';
+import { getHidden, withheld } from '../../../CrestApps.OrchardCore.Resources/Assets/js/conditions.js';
 
 /**
  * @typedef {import('../../../CrestApps.OrchardCore.Resources/Assets/js/conditions.js').Rule} Rule
@@ -52,9 +52,11 @@ export function readAnswers(entries, unset) {
  * @param {Record<string, Rule>} rules the rules by key (`q:{id}`, `c:{questionId}:{choiceId}`)
  * @param {Map<string, string[]>} answers the answers by source key
  * @param {Set<string>} questionIds the ids of the questions on the page
+ * @param {Set<string>} [withheldNow] the questions a rule of the server hides: their answers are withheld. One hidden for
+ * another reason, such as having no choice carried forward to it, is only unanswered, as it is on the server
  * @returns {{ questions: Set<string>, choices: Map<string, Set<string>> }} the hidden questions and choices
  */
-export function evaluateRules(rules, answers, questionIds) {
+export function evaluateRules(rules, answers, questionIds, withheldNow) {
     // The rule of a question is keyed by the question id, the source conditions use, so the shared evaluator withholds
     // the answer of a hidden question and a chain of rules closes.
     /** @type {Record<string, Rule>} */
@@ -67,7 +69,11 @@ export function evaluateRules(rules, answers, questionIds) {
     const hiddenKeys = getHidden(keyed, (source) => {
         const questionId = source.split('.')[0];
 
-        return questionIds.has(questionId) ? { values: answers.get(source) ?? [] } : null;
+        if (!questionIds.has(questionId)) {
+            return null;
+        }
+
+        return withheldNow?.has(questionId) && !Object.hasOwn(keyed, questionId) ? withheld : { values: answers.get(source) ?? [] };
     });
 
     /** @type {Set<string>} */
@@ -91,16 +97,55 @@ export function evaluateRules(rules, answers, questionIds) {
 }
 
 /**
+ * Lists the questions and choices the plain rules decide. The page can't judge any other item: its rule reads an earlier
+ * page, a formula or a score, so it keeps the visibility the server gave it.
+ * @param {Record<string, Rule>} rules the rules by key (`q:{id}`, `c:{questionId}:{choiceId}`)
+ * @returns {{ questions: Set<string>, choices: Map<string, Set<string>> }} the questions and choices with a plain rule
+ */
+export function ruledItems(rules) {
+    /** @type {Set<string>} */
+    const questions = new Set();
+    /** @type {Map<string, Set<string>>} */
+    const choices = new Map();
+
+    for (const key of Object.keys(rules ?? {})) {
+        if (key.startsWith('c:')) {
+            const [, questionId, choiceId] = key.split(':');
+
+            choices.set(questionId, (choices.get(questionId) ?? new Set()).add(choiceId));
+        } else {
+            questions.add(key.substring(2));
+        }
+    }
+
+    return { questions, choices };
+}
+
+/**
  * Works out whether a question shows after the rules ran. A checked (locked) answer keeps the visibility the server gave
  * it: the server refuses a change that would skip or hide it, so the page must not look as if the change had hidden it.
+ * So does a question the rules that ran don't decide.
  * @param {string} questionId the question
  * @param {boolean} locked whether its answer is checked and locked
  * @param {boolean} hiddenNow whether it is hidden now
  * @param {Set<string>} hiddenQuestions the questions the rules hide
+ * @param {Set<string>} [ruledQuestions] the questions the rules decide, or undefined when they decide every question
  * @returns {boolean} whether it is hidden
  */
-export function isQuestionHidden(questionId, locked, hiddenNow, hiddenQuestions) {
-    return locked ? hiddenNow : hiddenQuestions.has(questionId);
+export function isQuestionHidden(questionId, locked, hiddenNow, hiddenQuestions, ruledQuestions) {
+    return locked || (ruledQuestions && !ruledQuestions.has(questionId)) ? hiddenNow : hiddenQuestions.has(questionId);
+}
+
+/**
+ * Works out whether a choice shows after the rules ran: a choice the rules that ran don't decide stays as it is.
+ * @param {string} choiceId the choice
+ * @param {boolean} hiddenNow whether it is hidden now
+ * @param {Set<string> | undefined} hiddenChoices the choices of its question the rules hide
+ * @param {Set<string>} [ruledChoices] the choices of its question the rules decide, or undefined when they decide all
+ * @returns {boolean} whether it is hidden
+ */
+export function isChoiceHidden(choiceId, hiddenNow, hiddenChoices, ruledChoices) {
+    return ruledChoices && !ruledChoices.has(choiceId) ? hiddenNow : hiddenChoices?.has(choiceId) === true;
 }
 
 /**

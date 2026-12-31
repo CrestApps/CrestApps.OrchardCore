@@ -2,6 +2,7 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
+using CrestApps.Core.Support;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -18,10 +19,12 @@ namespace CrestApps.OrchardCore.AI.Mcp.Handlers;
 /// <summary>
 /// Handles content-type resources by listing the published content items of a given type that the caller may view,
 /// a page at a time. A page is filtered after it is read, so it can hold fewer items than <see cref="PageSize"/>; when
-/// another page follows, a second, plain-text content says which page to read next.
+/// another page follows, a second, plain-text content says at which address to read it, also on a page that shows the
+/// caller none of its items. When none follow, that content says that the page has no items for the caller.
 /// Supported variables:
 ///   {contentType} - the content type to query.
-///   {page} - (optional) the 1-based page; each page holds at most <see cref="PageSize"/> items.
+///   {page} - (optional) the 1-based page; each page holds at most <see cref="PageSize"/> items. When the path has no
+///   {page} and ends with {contentType}, the page follows the type as a query, such as <c>Article?page=2</c>.
 /// </summary>
 public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBase
 {
@@ -34,6 +37,11 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
 
     // The most pages a caller may ask for, so a request can't make the database skip an unbounded number of rows.
     private const int MaxPage = 200;
+
+    private const string ContentTypeVariable = "contentType";
+    private const string PageVariable = "page";
+    private const string PageQuery = "?page=";
+    private const string EmptyPageText = "This page has no items you can view.";
 
     private readonly ISession _session;
     private readonly IAuthorizationService _authorizationService;
@@ -66,7 +74,15 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
 
     protected override async Task<ReadResourceResult> GetResultAsync(McpResource resource, IReadOnlyDictionary<string, string> variables, CancellationToken cancellationToken)
     {
-        variables.TryGetValue("contentType", out var contentType);
+        variables.TryGetValue(ContentTypeVariable, out var contentType);
+        variables.TryGetValue(PageVariable, out var pageValue);
+
+        var template = resource.Resource.Uri.Trim();
+
+        if (TakesPageInQuery(template, variables))
+        {
+            (contentType, pageValue) = SplitPageQuery(contentType);
+        }
 
         if (string.IsNullOrEmpty(contentType))
         {
@@ -75,7 +91,7 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
 
         var page = 1;
 
-        if (variables.TryGetValue("page", out var pageValue) && !string.IsNullOrEmpty(pageValue) &&
+        if (pageValue is not null &&
             (!int.TryParse(pageValue, NumberStyles.None, CultureInfo.InvariantCulture, out page) || page < 1 || page > MaxPage))
         {
             return CreateErrorResult(resource.Resource.Uri, $"The page must be a number from 1 to {MaxPage}.");
@@ -83,7 +99,7 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Reading content by type: {ContentType}, page {Page}", contentType, page);
+            _logger.LogDebug("Reading content by type: {ContentType}, page {Page}", contentType.SanitizeLogValue(), page);
         }
 
         // One row more than a page tells whether another page follows. The items the caller may not view are left out
@@ -96,7 +112,6 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
             .Take(PageSize + 1)
             .ListAsync(cancellationToken)).ToList();
 
-        var hasNextPage = rows.Count > PageSize && page < MaxPage;
         var caller = McpResourceCaller.Get(_services);
         var visible = new List<ContentItem>();
 
@@ -110,7 +125,7 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("Found {Count} content items of type {ContentType} the caller may view", visible.Count, contentType);
+            _logger.LogDebug("Found {Count} content items of type {ContentType} the caller may view", visible.Count, contentType.SanitizeLogValue());
         }
 
         var json = JsonSerializer.Serialize(visible, _jsonOptions.SerializerOptions);
@@ -124,19 +139,83 @@ public sealed class ContentByTypeResourceTypeHandler : McpResourceTypeHandlerBas
             },
         };
 
-        if (hasNextPage)
+        // The next page is named on a page that shows none of its items too: a later one can hold an item the caller may view.
+        if (rows.Count > PageSize)
         {
-            contents.Add(new TextResourceContents
-            {
-                Uri = resource.Resource.Uri,
-                MimeType = "text/plain",
-                Text = string.Create(CultureInfo.InvariantCulture, $"More items of this type follow: read page {page + 1}."),
-            });
+            contents.Add(CreateText(resource, DescribeNextPage(template, variables, contentType, page + 1)));
+        }
+        else if (visible.Count == 0)
+        {
+            contents.Add(CreateText(resource, EmptyPageText));
         }
 
         return new ReadResourceResult
         {
             Contents = contents,
         };
+    }
+
+    // A path that ends with {contentType} has room for a query after the type, and one with {page} needs none.
+    private static bool TakesPageInQuery(string template, IReadOnlyDictionary<string, string> variables)
+    {
+        return !variables.ContainsKey(PageVariable) &&
+            template.EndsWith($"{{{ContentTypeVariable}}}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The library reads the whole of Article?page=2 as the type.
+    private static (string ContentType, string Page) SplitPageQuery(string contentType)
+    {
+        var index = contentType?.IndexOf(PageQuery, StringComparison.Ordinal) ?? -1;
+
+        return index < 0
+            ? (contentType, null)
+            : (contentType.Substring(0, index), contentType.Substring(index + PageQuery.Length));
+    }
+
+    private static TextResourceContents CreateText(McpResource resource, string text)
+    {
+        return new TextResourceContents
+        {
+            Uri = resource.Resource.Uri,
+            MimeType = "text/plain",
+            Text = text,
+        };
+    }
+
+    // Says where the next page is, in the resource's own address with the values the caller gave. An address ends the text,
+    // so nothing after it is taken for a part of it.
+    private static string DescribeNextPage(string template, IReadOnlyDictionary<string, string> variables, string contentType, int nextPage)
+    {
+        if (nextPage > MaxPage)
+        {
+            return $"More items of this type follow, but the list ends at page {MaxPage}.";
+        }
+
+        var page = nextPage.ToString(CultureInfo.InvariantCulture);
+        var takesPageInQuery = TakesPageInQuery(template, variables);
+
+        if (!takesPageInQuery && !variables.ContainsKey(PageVariable))
+        {
+            return $"More items of this type follow from page {page}, but the path of this resource has no place for a page. Add {{page}} to the path to read them.";
+        }
+
+        var values = new Dictionary<string, string>(variables, StringComparer.OrdinalIgnoreCase)
+        {
+            [ContentTypeVariable] = contentType,
+            [PageVariable] = page,
+        };
+        var address = template;
+
+        foreach (var (name, value) in values)
+        {
+            address = address.Replace($"{{{name}}}", Uri.EscapeDataString(value), StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (takesPageInQuery)
+        {
+            address += PageQuery + page;
+        }
+
+        return $"More items of this type follow: read page {page} at {address}";
     }
 }

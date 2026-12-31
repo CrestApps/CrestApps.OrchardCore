@@ -15,6 +15,13 @@ public static class LogDataClassifications
     public const string TaxonomyName = "CrestApps";
 
     /// <summary>
+    /// The key of the <c>IRedactorProvider</c> service a feature adds with <c>AddLogRedaction()</c> and a service asks for
+    /// with <c>[FromKeyedServices]</c>, so what another module makes of the tenant's own provider never decides what
+    /// reaches a log.
+    /// </summary>
+    public const string RedactorProviderKey = "CrestApps.Logs";
+
+    /// <summary>
     /// Classifies a customer or endpoint address, such as an E.164 phone number, email address, or SIP URI, that
     /// must be redacted before it is written to a log.
     /// </summary>

@@ -15,12 +15,59 @@ Use this provider when the model or agent that should answer runs on your own se
 ## Set it up
 
 1. Enable **Custom LLM (WebSocket)**.
-2. Add a **Custom LLM (WebSocket)** connection with **ClientName** `CustomLlm` in the site's configuration (the same `CrestApps:AI:Connections` section the [Ollama](ollama.md#configuration) page shows). Its **Endpoint** is your server's address (`wss://`, or `https://`, which is used as `wss://`), and its **API key**, when set, is sent as `Authorization: Bearer` when the socket opens. Under **Artificial intelligence** → **Provider connections**, **Add connection** also offers **Custom LLM (WebSocket)**, but that form only has a **Title** and a **Technical name**: it does not take an address or a key.
+2. Add a **Custom LLM (WebSocket)** connection with **ClientName** `CustomLlm` in the site's configuration (the same `CrestApps:AI:Connections` section the [Ollama](ollama.md#configuration) page shows). Its **Endpoint** is your server's address (`wss://`, or `https://`, which is used as `wss://`), and its **API key**, when set, is sent as `Authorization: Bearer` when the socket opens. Under **Artificial intelligence** → **Provider connections**, **Add connection** also offers **Custom LLM (WebSocket)**, but that form only has a **Title** and a **Technical name**: it does not take an address or a key. A [recipe](#recipe-setup) can add a connection with its address.
 3. Add a deployment on that connection. Its model name is sent with each request, so one server can host several agents.
 4. Choose the deployment as the chat deployment of an AI profile.
 
 
 <YouTube video="ai-providers-other" title="Video of adding a Custom LLM (WebSocket) connection" start={196} end={228} />
+
+## Recipe setup
+
+Use `AIProviderConnections` to create the connection and `AIDeployment` to create the deployment that profiles can select. The address goes under `Properties`, in `Endpoint`.
+
+```json
+{
+  "steps": [
+    {
+      "name": "AIProviderConnections",
+      "Connections": [
+        {
+          "Source": "CustomLlm",
+          "Name": "collections",
+          "DisplayText": "Collections agent server",
+          "Properties": {
+            "Endpoint": "wss://llm.example.com/agent"
+          }
+        }
+      ]
+    },
+    {
+      "name": "AIDeployment",
+      "Deployments": [
+        {
+          "Name": "collections-agent",
+          "ModelName": "collections-agent",
+          "ClientName": "CustomLlm",
+          "ConnectionName": "collections",
+          "Properties": {
+            "AIDeploymentMetadata": {
+              "Features": [ "textGeneration", "streaming" ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+The recipe checks a `wss://` address as it checks an `https://` one, and a `ws://` address as it checks an `http://` one: the host name must resolve, and it can't be on the site's own network unless `CrestApps:AI:Egress:AllowPrivateNetwork` is set. If your server checks an API key, add the connection in the site's configuration instead, as described above.
+
+Two rules hold when a recipe updates a connection the site already has:
+
+- An API key stays with its server. A recipe that moves the connection to another host or port, or between `wss://` and `ws://`, leaves it without the stored API key. `https://` counts as `wss://` here, and `http://` as `ws://`.
+- A connection that is defined in the site's configuration is changed there only. A recipe that names it leaves it as it is and writes a warning to the log.
 
 ## The protocol
 

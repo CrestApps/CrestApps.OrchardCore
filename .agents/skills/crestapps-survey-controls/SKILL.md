@@ -100,7 +100,9 @@ Settings are read with `question.GetSettings<T>()` and written with `question.Se
 - `ISurveyControlScorer`: `Score(question, answer, context)` returns `SurveyScoreResult` (`SurveyScoreResult.Of(points, max)`,
   or `SurveyScoreResult.Manual(max)` for a grader); `MaxPoints`; `GetFeedback` (correct, right answer text, feedback
   texts). Use `context.PointsOf(question)` for the question's points. The key is `question.Scoring` (and `Scoring.Key`
-  for custom data).
+  for custom data). Optional, `false` by default: `AnswerKeyIsOrder` (the key is an order of the choices, so they are
+  always shuffled) and `HasKeyInSettings(question)` (the type's settings hold the right answers, as the text of Fill in
+  the blanks does; without a key, answers are marked right or wrong only when the survey is scored).
 - `ISurveyControlAnalyzer`: `SummarizeAsync(question, context, ct)` reads SQL aggregates from `context.Aggregates`
   (`ISurveyAnswerAggregates`: choice counts per row, number statistics, text samples) into `SurveyQuestionSummary`;
   `ToReportSections` returns Reports sections (bars, tables, metrics). Hide groups smaller than

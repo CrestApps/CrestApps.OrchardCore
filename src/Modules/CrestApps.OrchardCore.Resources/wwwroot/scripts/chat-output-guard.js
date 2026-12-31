@@ -75,7 +75,10 @@
 		return !!element && String(element.nodeName).toUpperCase() === "INPUT" && String(element.getAttribute("type") || "").trim().toLowerCase() === "checkbox" && element.hasAttribute("disabled");
 	}
 	/**
-	* Makes DOMPurify drop the attributes an answer must not carry, from every call the chat scripts make.
+	* Makes DOMPurify drop the attributes an answer must not carry, from every call the chat scripts make. The page has one
+	* DOMPurify and the chat scripts take that one, so every other script's calls to it lose the same markup: a page's own
+	* script that needs ids, data attributes or form elements makes an instance of its own with DOMPurify(window), which has
+	* none of these hooks.
 	* @param {object} purify The page's DOMPurify.
 	* @returns {boolean} Whether the hook is in place.
 	*/

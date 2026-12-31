@@ -59,6 +59,7 @@ The site comes with these starting points (some only when their feature is on):
 | Category | Starting points |
 | --- | --- |
 | **Talk to people** | **Website assistant** (a friendly assistant for your site's visitors), **Answers from your docs** (answers from documents you upload), **Guided intake** (collects details from a visitor step by step) |
+| **Office work** | **Office assistant** (does daily office work, such as invoices, orders, stock, customers, tickets, appointments and reports, for your staff) |
 | **Do work in the background** | **Background summarizer** (a utility profile) |
 | **Text messaging** | **Qualify leads by text**, **Customer care by text** |
 | **Phone calls** | **Answer calls at the front desk**, **Qualify leads by phone**, **Confirm appointments by phone** |
@@ -82,7 +83,10 @@ After you create one of these, finish it in the editor:
 
 - **Answers from your docs**: upload your documents on the **Knowledge** tab.
 - **Guided intake**: choose the details it collects under **Enable data extraction** on the **Data processing and metrics** tab.
+- **Office assistant**: check the **Agents** on the **Capabilities** tab. It gets the agents of the features that are on, and a notice names the ones it left out; when you turn one of their features on later, tick its agent here. Untick the agents for work it should not do. Your staff open it under **Artificial intelligence** in the admin menu. **Give their roles the agents they may use**: each agent needs **Access AI agent - *agent name*** under **Access control** → **Roles**, besides the permissions for the work itself, such as viewing invoices. Without it the assistant can't help them. See [Who can use agents](tools-and-agents.md#who-can-use-agents).
 - **Text messaging** and **Phone calls** starting points: add your business name to the **Opening message**, and fill in the **About the business** part of the **System instructions**. Until you do, the assistant treats anything in square brackets as unknown and offers a follow-up from your team instead of guessing. Then choose the profile where the conversations start, as described in [Automated AI SMS and Voice](../automated-ai.md).
+
+![The office assistant in five steps: its card in the picker, the setup step, its agents on the Capabilities tab, the chat with an answer about overdue invoices, and the same chat on a phone](/img/docs/ai-office-assistant.png)
 
 ## Edit, clone and delete
 

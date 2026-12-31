@@ -1425,15 +1425,13 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             return;
         }
 
-        if (!checkoutClosed)
+        if (!checkoutClosed &&
+            (checkout.Status != CheckoutSessionStatus.Pending ||
+            await _checkoutEngine.CancelUnlessPaidAsync(checkout.SessionId, "The balance the installment plan was meant to replace was settled another way.", cancellationToken) is
+                { Status: CheckoutCompletionStatus.Pending or CheckoutCompletionStatus.AlreadyCompleted }))
         {
-            if (checkout.Status != CheckoutSessionStatus.Pending)
-            {
-                // A payment is already with the gateway. It finishes first; the plan starts or closes after that.
-                return;
-            }
-
-            await _checkoutEngine.CancelAsync(checkout.SessionId, "The balance the installment plan was meant to replace was settled another way.", cancellationToken);
+            // A payment is with the gateway, or arrived meanwhile. It finishes first; the plan starts or closes after that.
+            return;
         }
 
         var now = _clock.UtcNow;
