@@ -152,7 +152,11 @@ public sealed class SharedLimitsJourneyTests
     private static async Task GoToPaymentAsync(SitePage page, string name)
     {
         await page.GotoAsync(SharedLimitsStore.ProductPath);
-        await PostAsync(page, page.Page.Locator("form.product-add-to-cart button[type=submit]").First);
+
+        // The page's script adds the product and then loads the mini cart. Leaving before that ends cancels the request.
+        await page.Page.RunAndWaitForRequestFinishedAsync(
+            () => page.Page.Locator("form.product-add-to-cart button[type=submit]").First.ClickAsync(),
+            new() { Predicate = request => request.Url.EndsWith("/cart/mini", StringComparison.Ordinal) });
         await page.GotoAsync("cart");
         await PostAsync(page, page.Page.GetByRole(AriaRole.Button, new() { Name = "Checkout", Exact = true }));
 
