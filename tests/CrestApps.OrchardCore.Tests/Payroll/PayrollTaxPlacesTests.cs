@@ -259,8 +259,14 @@ public sealed class PayrollTaxPlacesTests
         }).Hours);
 
     [Fact]
-    public void ABonusAlone_HasNoHours()
-        => Assert.Null(Request(context => context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = "PTO", Amount = 500 })).Hours);
+    public void ABonusAlone_HasNoHours_AndLeaveAloneHasZero()
+    {
+        static decimal? Of(string code)
+            => Request(context => context.Lines.Add(new PayStatementLine { Type = PayLineType.Earning, PayCodeId = code, Amount = 500 })).Hours;
+
+        Assert.Null(Of("BONUS"));
+        Assert.Equal(0m, Of("PTO"));
+    }
 
     [Fact]
     public void TheStateOnTheProfile_InsuresThePerson_WhereverTheyWork()
