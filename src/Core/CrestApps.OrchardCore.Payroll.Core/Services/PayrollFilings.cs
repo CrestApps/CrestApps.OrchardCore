@@ -449,7 +449,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
             EnteredUtc = _clock.UtcNow,
         };
 
-        if (await PayrollFilingCorrections.RefusalAsync(_services, filing, typed, user, S, cancellationToken) is { } refusal)
+        if (await PayrollFilingCorrections.RefusalAsync(_services, filing, typed, user, HelperLocalizer.Of(_services, typeof(PayrollFilingCorrections), S), cancellationToken) is { } refusal)
         {
             result.Errors.Add(refusal);
 
@@ -550,7 +550,7 @@ public sealed class PayrollFilingService : IPayrollFilingService
 
         if (await FindFormAsync(filing.Form, cancellationToken) is { HasPersonStatements: true } definition)
         {
-            await PayrollFilingNotices.TellPeopleAsync(_services, filing, amended, definition, S, cancellationToken);
+            await PayrollFilingNotices.TellPeopleAsync(_services, filing, amended, definition, HelperLocalizer.Of(_services, typeof(PayrollFilingNotices), S), cancellationToken);
         }
 
         return result;

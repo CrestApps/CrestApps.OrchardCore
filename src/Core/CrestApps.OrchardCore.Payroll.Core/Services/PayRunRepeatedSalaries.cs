@@ -11,8 +11,9 @@ namespace CrestApps.OrchardCore.Payroll.Core.Services;
 /// </summary>
 internal static class PayRunRepeatedSalaries
 {
-    // Runs of overlapping periods are paid at most this many days apart.
-    private const int DaysApart = 62;
+    // A run that overlaps this one's period starts at most its own length, a year, before it, and is paid at most a month
+    // before it starts.
+    private const int DaysBefore = 400;
 
     /// <summary>
     /// Lists the people of a run whose salary was already paid for days of its period.
@@ -32,10 +33,9 @@ internal static class PayRunRepeatedSalaries
         }
 
         var employerId = run.EmployerId;
-        var from = PayrollPayStatementLineIndex.DayNumber(run.PayDate.AddDays(-DaysApart));
-        var to = PayrollPayStatementLineIndex.DayNumber(run.PayDate.AddDays(DaysApart));
-        var others = (await services.GetRequiredService<PayRunStore>().ListAsync(index => index.EmployerId == employerId && index.PayDay >= from && index.PayDay <= to, cancellationToken))
-            .Where(other => other.ItemId != run.ItemId && other.IsRegular && !other.IsOpen && other.Status != PayRunStatus.Canceled && other.PeriodStart <= run.PeriodEnd && other.PeriodEnd >= run.PeriodStart)
+        var from = PayrollPayStatementLineIndex.DayNumber(run.PeriodStart.AddDays(-DaysBefore));
+        var others = (await services.GetRequiredService<PayRunStore>().ListAsync(index => index.EmployerId == employerId && index.PayDay >= from, cancellationToken))
+            .Where(other => other.ItemId != run.ItemId && !other.IsOpen && other.Status != PayRunStatus.Canceled && other.PeriodStart <= run.PeriodEnd && other.PeriodEnd >= run.PeriodStart)
             .ToList();
 
         if (others.Count == 0)

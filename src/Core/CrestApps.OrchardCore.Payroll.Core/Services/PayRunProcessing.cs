@@ -200,7 +200,8 @@ public sealed partial class DefaultPayRunService
         }
     }
 
-    // The people of the drafts another pay statement was finalized after.
+    // The people of the drafts another pay statement was finalized after. Calculating again writes the same draft, so the
+    // day it was last calculated counts, not the day it was made.
     private async Task<List<string>> StaleDraftsAsync(PayRun run, CancellationToken cancellationToken)
     {
         var runId = run.ItemId;
@@ -212,7 +213,7 @@ public sealed partial class DefaultPayRunService
             var employerId = draft.EmployerId;
             var others = await _statements.ListAsync(index => index.StaffMemberId == staffMemberId && index.EmployerId == employerId && index.Status != nameof(PayStatementStatus.Draft), cancellationToken);
 
-            if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > draft.CreatedUtc))
+            if (others.Any(other => other.RunId != runId && (other.ProcessedUtc ?? other.CreatedUtc) > (draft.ModifiedUtc ?? draft.CreatedUtc)))
             {
                 stale.Add(draft.Snapshot?.EmployeeName ?? draft.StaffMemberId);
             }
@@ -543,7 +544,7 @@ public sealed partial class DefaultPayRunService
 
         if (payer is null)
         {
-            problem = PayRunPaymentIssues.NotOn(method, S);
+            problem = PayRunPaymentIssues.NotOn(method, HelperLocalizer.Of(_services, typeof(PayRunPaymentIssues), S));
         }
         else
         {

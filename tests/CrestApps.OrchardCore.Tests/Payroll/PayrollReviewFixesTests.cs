@@ -393,6 +393,21 @@ public sealed class PayrollReviewFixesTests
         Assert.Contains(result.Errors, error => error.Contains("Calculate the run again", StringComparison.Ordinal));
         Assert.Equal(PayRunStatus.Approved, run.Status);
         Assert.Empty(context.Checks.Store.Entries);
+
+        // Calculated again since, on the same draft.
+        await harness.RunAsync(async services =>
+        {
+            var statements = services.GetRequiredService<PayStatementStore>();
+            var runId = setup.RunId;
+            var draft = Assert.Single(await statements.ListAsync(index => index.RunId == runId));
+
+            draft.ModifiedUtc = draft.CreatedUtc.AddMinutes(2);
+            await statements.UpdateAsync(draft);
+        });
+
+        var again = await harness.RunAsync(async services => await services.GetRequiredService<IPayRunService>().ProcessAsync(await services.GetRequiredService<IPayRunManager>().FindByIdAsync(setup.RunId), clerk));
+
+        Assert.DoesNotContain(again.Errors, error => error.Contains("Calculate the run again", StringComparison.Ordinal));
     }
 
     [Fact]

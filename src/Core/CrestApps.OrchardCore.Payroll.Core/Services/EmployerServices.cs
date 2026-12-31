@@ -277,7 +277,7 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
 
         }
 
-        await EmployerCombinedReturns.ValidateAsync(_services, context, item, S, cancellationToken);
+        await EmployerCombinedReturns.ValidateAsync(_services, context, item, HelperLocalizer.Of(_services, typeof(EmployerCombinedReturns), S), cancellationToken);
         await ValidateTaxValuesAsync(context, item);
         ValidateTaxExceptions(context, item);
         ValidateSizeAndPlans(context, item);

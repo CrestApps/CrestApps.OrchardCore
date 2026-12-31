@@ -26,4 +26,16 @@ public sealed class KeepNotificationsAttributeTests
         Assert.Equal("a=b", httpContext.Request.Cookies["orchauth_Default"]);
         Assert.False(httpContext.Response.Headers.ContainsKey("Set-Cookie"));
     }
+
+    [Fact]
+    public void ANotificationOfThePageItself_DoesNotDeleteTheOnesKept()
+    {
+        var response = new DefaultHttpContext().Response;
+
+        response.Cookies.Append("other", "1");
+        response.Cookies.Delete("orch_notify");
+        KeepNotificationsAttribute.KeepCookie(response.Headers);
+
+        Assert.StartsWith("other=1", Assert.Single(response.Headers.SetCookie), StringComparison.Ordinal);
+    }
 }

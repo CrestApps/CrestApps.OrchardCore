@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
-using CrestApps.OrchardCore.Staff.ViewComponents;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -13,7 +12,7 @@ namespace CrestApps.OrchardCore.Staff.Endpoints;
 
 /// <summary>
 /// The search behind the staff picker: working staff members as <c>{ value, text }</c> items, or everyone with
-/// <c>includeInactive=true</c>, where those not working now are marked.
+/// <c>includeInactive=true</c>, where those not working now are marked. Only someone who may view staff finds those.
 /// </summary>
 internal static class StaffSearchEndpoints
 {
@@ -38,18 +37,21 @@ internal static class StaffSearchEndpoints
         IAuthorizationService authorizationService,
         IStaffDirectory directory,
         IClock clock,
-        IStringLocalizer<StaffPickerViewComponent> S,
+        IStringLocalizerFactory localizerFactory,
         CancellationToken cancellationToken)
     {
         // Choosing a person is part of editing records in many modules, so anyone who may search users may search staff.
-        if (!await authorizationService.AuthorizeAsync(httpContext.User, StaffPermissions.ViewStaff)
+        var viewsStaff = await authorizationService.AuthorizeAsync(httpContext.User, StaffPermissions.ViewStaff);
+
+        if (!viewsStaff
             && !await authorizationService.AuthorizeAsync(httpContext.User, UserSearchPermissions.SearchUsers))
         {
             return Results.Forbid();
         }
 
         var byUser = string.Equals(valueType, "userId", StringComparison.OrdinalIgnoreCase);
-        var people = await directory.SearchAsync(query, capability, requireUser: byUser, take: 30, includeInactive: includeInactive == true, cancellationToken);
+        var people = await directory.SearchAsync(query, capability, requireUser: byUser, take: 30, includeInactive: includeInactive == true && viewsStaff, cancellationToken);
+        var S = localizerFactory.Create(typeof(StaffSearchEndpoints));
         var today = DateOnly.FromDateTime(clock.UtcNow);
 
         var items = people
