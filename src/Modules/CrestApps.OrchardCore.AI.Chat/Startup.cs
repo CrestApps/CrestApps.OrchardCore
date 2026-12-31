@@ -3,8 +3,10 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Chat.AGUI;
 using CrestApps.Core.AI.Chat.Privacy;
 using CrestApps.Core.AI.Chat.Security;
+using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Security;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Core;
 using CrestApps.OrchardCore.AI.Chat.Core.Hubs;
@@ -214,6 +216,11 @@ public sealed class UsageAnalyticsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        // Registered before CrestApps.Core's own usage service, which only fills the gap, so every record names its agent.
+        services
+            .AddScoped<DefaultAICompletionUsageService>()
+            .AddScoped<IAICompletionUsageService, AIAgentCompletionUsageService>();
+
         services.AddCoreAIUsageTracking();
 
         // The feature depends on Reports, which lists, renders and exports the usage report.

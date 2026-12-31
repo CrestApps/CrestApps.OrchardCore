@@ -19,11 +19,14 @@ using OrchardCore.Security.Permissions;
 namespace CrestApps.OrchardCore.AI.Chat.Reports;
 
 /// <summary>
-/// The AI usage of a period: every metered request sent to an AI provider, the audio requests, the chat completions
-/// of chat sessions and chat interactions, and the automated voice calls, each table grouped as the filter asks.
+/// The AI usage of a period: what it cost and which AI agents cost the most, every metered request sent to an AI provider,
+/// the audio requests, the chat completions of chat sessions and chat interactions, and the automated voice calls, each
+/// table but the costs grouped as the filter asks.
 /// </summary>
 public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
 {
+    private const int MostExpensiveAgents = 10;
+
     private readonly IAICompletionUsageService _usageService;
     private readonly IAIVoiceSessionSummaryStore _voiceSessionStore;
     private readonly IAIProfileStore _profileStore;
@@ -74,7 +77,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
     /// <summary>
     /// Gets the description of the report.
     /// </summary>
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<AIUsageAnalyticsReport>("Provider usage by model, user, deployment, profile and connection, audio usage, and the talk time of automated voice calls.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<AIUsageAnalyticsReport>("What AI costs and which AI agents cost the most, provider usage by model, user, deployment, profile and connection, audio usage, and the talk time of automated voice calls.");
 
     /// <summary>
     /// Gets the category of the report.
@@ -131,6 +134,7 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
 
         var document = new ReportDocument();
 
+        await AddCostsAsync(document, meteredRecords, pricing, cancellationToken);
         AddMetering(document, meteredRecords, meteringGroupBy, pricing);
         AddAudio(document, meteredRecords, audioGroupBy, pricing);
         AddCompletions(document, AICompletionUsageReport.Relevant(records, profileId), groupBy, profileNames, pricing);
@@ -149,13 +153,18 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
         return document;
     }
 
-    private void AddMetering(
+    private async Task AddCostsAsync(
         ReportDocument document,
         IReadOnlyCollection<AICompletionUsageRecord> records,
-        AIUsageReportGrouping groupBy,
-        IReadOnlyDictionary<string, AIDeploymentPricing> pricing)
+        IReadOnlyDictionary<string, AIDeploymentPricing> pricing,
+        CancellationToken cancellationToken)
     {
-        var rows = AIUsageReport.Build(records, groupBy, pricing);
+        if (records.Count == 0)
+        {
+            return;
+        }
+
+        var rows = AIAgentCostReport.BuildRows(records, pricing);
         var estimatedCosts = AICompletionUsageReport.SumCosts(rows.Select(row => (row.Currency, row.EstimatedCost)));
 
         if (estimatedCosts.Count > 0)
@@ -168,6 +177,114 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
             document.Add(costs);
         }
 
+        var profileIds = rows.Select(row => row.ProfileId).OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+        var profiles = (await _profileStore.GetAsync(profileIds, cancellationToken))
+            .DistinctBy(profile => profile.ItemId, StringComparer.Ordinal)
+            .ToDictionary(profile => profile.ItemId, StringComparer.Ordinal);
+
+        AddMostExpensiveAgents(document, rows, profiles, severalCurrencies: estimatedCosts.Count > 1);
+        AddAgentCosts(document, rows, profiles, hasCosts: estimatedCosts.Count > 0);
+    }
+
+    private void AddMostExpensiveAgents(
+        ReportDocument document,
+        IReadOnlyList<AIAgentCostRow> rows,
+        Dictionary<string, AIProfile> profiles,
+        bool severalCurrencies)
+    {
+        foreach (var currency in rows.Where(row => row.ProfileId is not null && row.EstimatedCost > 0).GroupBy(row => row.Currency, StringComparer.OrdinalIgnoreCase))
+        {
+            var agents = currency.Take(MostExpensiveAgents).ToList();
+
+            // One agent alone has nothing to be compared with: its row in the table says it all.
+            if (agents.Count < 2)
+            {
+                continue;
+            }
+
+            var highest = agents[0].EstimatedCost.Value;
+
+            document.Add(ReportSection.ForBars(
+                severalCurrencies ? S["Most expensive AI agents ({0})", currency.Key].Value : S["Most expensive AI agents"].Value,
+                agents.Select(row => new ReportBar(AgentName(row, profiles), Cost(row), (double)(row.EstimatedCost.Value / highest)))));
+        }
+    }
+
+    private void AddAgentCosts(
+        ReportDocument document,
+        IReadOnlyList<AIAgentCostRow> rows,
+        Dictionary<string, AIProfile> profiles,
+        bool hasCosts)
+    {
+        // The cost is beside the name, not last as in the usage tables, so a phone shows both without scrolling.
+        var section = ReportSection.ForTable(S["Cost by AI agent"].Value,
+        [
+            new ReportColumn(S["AI agent"].Value),
+            new ReportColumn(S["Type"].Value),
+            new ReportColumn(S["Est. cost"].Value, ReportColumnAlign.End),
+            new ReportColumn(S["Share of cost"].Value, ReportColumnAlign.End),
+            new ReportColumn(S["Requests"].Value, ReportColumnAlign.End),
+            new ReportColumn(S["Conversations"].Value, ReportColumnAlign.End),
+            new ReportColumn(S["Tokens"].Value, ReportColumnAlign.End),
+        ],
+        rows.Select(row => new ReportRow(
+        [
+            AgentName(row, profiles),
+            AgentType(row, profiles),
+            Cost(row),
+            row.CostShare is { } share ? ReportFormat.Percent(share) : "-",
+            ReportFormat.Number(row.RequestCount),
+            Count(row.ConversationCount),
+            Count(row.TotalTokens),
+        ])));
+
+        section.Description = hasCosts
+            ? S["Every AI profile that used AI, the most expensive first. What an agent uses when another profile calls it is counted on the agent's row, not on the caller's. Requests no AI profile made, such as indexing and chat interactions, are on the last row. An asterisk means some requests went to deployments without prices, so the cost is a minimum."].Value
+            : S["Every AI profile that used AI, by tokens. None of the AI deployments they used has prices, so there is no cost to show: set the prices of each deployment under 'Artificial intelligence', 'Deployments'."].Value;
+        document.Add(section);
+    }
+
+    private string AgentName(AIAgentCostRow row, Dictionary<string, AIProfile> profiles)
+    {
+        if (row.ProfileId is null)
+        {
+            return S["No AI agent"].Value;
+        }
+
+        return profiles.TryGetValue(row.ProfileId, out var profile)
+            ? AIChatReportProfiles.GetName(profile)
+            : row.RecordedName ?? row.ProfileId;
+    }
+
+    private string AgentType(AIAgentCostRow row, Dictionary<string, AIProfile> profiles)
+    {
+        if (row.ProfileId is null)
+        {
+            return "-";
+        }
+
+        if (!profiles.TryGetValue(row.ProfileId, out var profile))
+        {
+            return S["Deleted"].Value;
+        }
+
+        return profile.Type switch
+        {
+            AIProfileType.Chat => S["Chat"].Value,
+            AIProfileType.Utility => S["Utility"].Value,
+            AIProfileType.TemplatePrompt => S["Template prompt"].Value,
+            AIProfileType.Agent => S["Agent"].Value,
+            _ => profile.Type.ToString(),
+        };
+    }
+
+    private void AddMetering(
+        ReportDocument document,
+        IReadOnlyCollection<AICompletionUsageRecord> records,
+        AIUsageReportGrouping groupBy,
+        IReadOnlyDictionary<string, AIDeploymentPricing> pricing)
+    {
+        var rows = AIUsageReport.Build(records, groupBy, pricing);
         var breakdown = groupBy switch
         {
             AIUsageReportGrouping.ModelAndCategory => S["Category"].Value,
@@ -545,6 +662,9 @@ public sealed class AIUsageAnalyticsReport : IReport, IReportFilterMetadata
 
         return parts.Count > 0 ? string.Join(", ", parts) : "-";
     }
+
+    private static string Cost(AIAgentCostRow row)
+        => Cost(row.Currency, row.EstimatedCost) + (row.HasUnpricedRequests ? "*" : null);
 
     private static string Cost(string currency, decimal? cost)
         => cost is null || string.IsNullOrEmpty(currency)

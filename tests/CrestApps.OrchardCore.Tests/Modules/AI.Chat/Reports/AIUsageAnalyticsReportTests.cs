@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
@@ -126,6 +127,93 @@ public sealed class AIUsageAnalyticsReportTests
     }
 
     [Fact]
+    public async Task EachAgent_HasItsOwnCost_TheMostExpensiveFirst()
+    {
+        // Arrange: the sales chat asks the research agent, which uses more than the chat itself.
+        var researched = Usage("profile-2", inputTokens: 7_000);
+        researched.Put(new AIAgentUsage { ProfileId = "agent-1", Name = "research" });
+        var deleted = Usage("profile-2", inputTokens: 500);
+        deleted.Put(new AIAgentUsage { ProfileId = "agent-gone", Name = "Old helper" });
+
+        // Act
+        var document = await RunAsync(
+            Filter(),
+            [Usage("profile-2", inputTokens: 2_000), Usage(profileId: null, inputTokens: 500), researched, deleted],
+            calls: [],
+            deployments: [PricedDeployment("USD")]);
+
+        // Assert
+        var table = document.Sections.Single(section => section.Title == "Cost by AI agent");
+        Assert.Equal(["AI agent", "Type", "Est. cost", "Share of cost", "Requests", "Conversations", "Tokens"], table.Columns.Select(column => column.Label));
+        Assert.Equal(
+        [
+            "Research agent|Agent|USD 14.00|70.0%|1|1|7000",
+            "Sales follow-up|Chat|USD 4.00|20.0%|1|1|2000",
+            "Old helper|Deleted|USD 1.00|5.0%|1|1|500",
+            "No AI agent|-|USD 1.00|5.0%|1|1|500",
+        ], table.Rows.Select(row => string.Join('|', row.Cells)));
+
+        // The bars compare the agents with each other, so what no agent used is left out of them.
+        var bars = document.Sections.Single(section => section.Title == "Most expensive AI agents").Bars;
+        Assert.Equal(["Research agent", "Sales follow-up", "Old helper"], bars.Select(bar => bar.Label));
+        Assert.Equal("USD 14.00", bars[0].Value);
+        Assert.Equal(1, bars[0].Ratio);
+        Assert.Equal(4d / 14, bars[1].Ratio, precision: 6);
+
+        // The costs come first: total, comparison, table, and then the usage behind them.
+        Assert.Equal(["Estimated cost", "Most expensive AI agents", "Cost by AI agent", "Metered usage"], document.Sections.Take(4).Select(section => section.Title));
+    }
+
+    [Fact]
+    public async Task AProfileFilter_ShowsWhatTheProfileCost_ByTheAgentsItCalled()
+    {
+        // Arrange
+        var researched = Usage("profile-2", inputTokens: 3_000);
+        researched.Put(new AIAgentUsage { ProfileId = "agent-1", Name = "research" });
+        var filter = Filter();
+        filter.Set(AIChatReportFilters.ProfileId, "profile-2");
+
+        // Act
+        var document = await RunAsync(filter, [Usage("profile-1", inputTokens: 9_000), Usage("profile-2", inputTokens: 1_000), researched], calls: [], deployments: [PricedDeployment("USD")]);
+
+        // Assert
+        Assert.Equal("USD 8.00", Metrics(document, "Estimated cost")["USD"]);
+        var table = document.Sections.Single(section => section.Title == "Cost by AI agent");
+        Assert.Equal(["Research agent", "Sales follow-up"], table.Rows.Select(row => row.Cells[0]));
+    }
+
+    [Fact]
+    public async Task WithoutPrices_TheAgentsAreListedByTokens_AndTheTableSaysHowToSeeCosts()
+    {
+        var document = await RunAsync(Filter(), Records(), calls: []);
+
+        // Assert
+        var table = document.Sections.Single(section => section.Title == "Cost by AI agent");
+        Assert.Equal(["Sales follow-up", "Service reminders"], table.Rows.Select(row => row.Cells[0]));
+        Assert.All(table.Rows, row => Assert.Equal(["-", "-"], row.Cells.Skip(2).Take(2)));
+        Assert.Contains("set the prices of each deployment", table.Description);
+        Assert.DoesNotContain(document.Sections, section => section.Title.StartsWith("Most expensive AI agents", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task SeveralCurrencies_CompareTheAgentsInEachOnItsOwn()
+    {
+        // Arrange
+        var records = new[]
+        {
+            Usage("profile-1", 1_000), Usage("profile-2", 2_000),
+            Usage("profile-1", 3_000, "chat-eur"), Usage("profile-2", 1_000, "chat-eur"), Usage("profile-2", 1_000, "unpriced"),
+        };
+
+        // Act
+        var document = await RunAsync(Filter(), records, calls: [], deployments: [PricedDeployment("USD"), PricedDeployment("EUR", "chat-eur")]);
+
+        // Assert
+        Assert.Equal("Service reminders", document.Sections.Single(section => section.Title == "Most expensive AI agents (EUR)").Bars[0].Label);
+        Assert.Equal("Sales follow-up", document.Sections.Single(section => section.Title == "Most expensive AI agents (USD)").Bars[0].Label);
+    }
+
+    [Fact]
     public void TheReport_StartsOnAllTime()
         => Assert.Equal(ReportDateRangePeriod.AllTime, ReportDescriptor.Create<AIUsageAnalyticsReport>().DefaultDateRange.Period);
 
@@ -141,14 +229,20 @@ public sealed class AIUsageAnalyticsReportTests
             .Setup(store => store.GetAsync(It.IsAny<DateTime?>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(calls);
 
+        AIProfile[] chats =
+        [
+            new AIProfile { ItemId = "profile-1", Name = "service", DisplayText = "Service reminders" },
+            new AIProfile { ItemId = "profile-2", Name = "sales", DisplayText = "Sales follow-up" },
+        ];
+        AIProfile[] profiles = [.. chats, new AIProfile { ItemId = "agent-1", Name = "research", DisplayText = "Research agent", Type = AIProfileType.Agent }];
+
         var profileStore = new Mock<IAIProfileStore>();
         profileStore
             .Setup(store => store.GetByTypeAsync(AIProfileType.Chat))
-            .ReturnsAsync(
-            [
-                new AIProfile { ItemId = "profile-1", Name = "service", DisplayText = "Service reminders" },
-                new AIProfile { ItemId = "profile-2", Name = "sales", DisplayText = "Sales follow-up" },
-            ]);
+            .ReturnsAsync(chats);
+        profileStore
+            .Setup(store => store.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IEnumerable<string> ids, CancellationToken _) => profiles.Where(profile => ids.Contains(profile.ItemId)).ToList());
 
         var deploymentStore = new Mock<IAIDeploymentStore>();
         deploymentStore
@@ -165,6 +259,24 @@ public sealed class AIUsageAnalyticsReportTests
             new PassThroughStringLocalizer<AIUsageAnalyticsReport>());
 
         return report.RunAsync(new ReportContext(filter), TestContext.Current.CancellationToken);
+    }
+
+    private static AICompletionUsageRecord Usage(string profileId, int inputTokens, string deployment = "chat-main")
+        => new()
+        {
+            SessionId = "session-of-" + (profileId ?? "nobody"),
+            ProfileId = profileId,
+            DeploymentName = deployment,
+            InputTokenCount = inputTokens,
+            TotalTokenCount = inputTokens,
+        };
+
+    private static AIDeployment PricedDeployment(string currency, string name = "chat-main")
+    {
+        var deployment = new AIDeployment { Name = name };
+        deployment.SetPricing(currency, [new AIDeploymentPrice { Meter = AIUsageMeters.InputTokens, Amount = 2m, Per = 1_000 }]);
+
+        return deployment;
     }
 
     private static AICompletionUsageRecord[] Records()

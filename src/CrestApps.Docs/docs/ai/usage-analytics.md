@@ -14,8 +14,9 @@ user_manual:
 | **Report** | **Reports** → **Billing and usage** → **AI Usage Analytics** (`/Admin/Reports/view/ai-usage-analytics`, `AIUsageAnalyticsReport`) |
 | **Permission** | `ViewChatAnalytics` |
 
-The AI Usage Analytics report reports what AI cost a tenant, in three parts:
+The AI Usage Analytics report reports what AI cost a tenant, in four parts:
 
+- **Cost by AI agent** — what each AI profile cost, the most expensive first, with the cost of an agent on its own row even when another profile called it.
 - **Metered usage** — every request sent to an AI provider, of every kind and from every feature: chat
   completions, embeddings, images, speech-to-text, text-to-speech and realtime voice, with every unit the
   provider bills in.
@@ -24,7 +25,7 @@ The AI Usage Analytics report reports what AI cost a tenant, in three parts:
 - **Voice** — one summary per automated AI voice call: how long the caller heard the assistant, how long the caller
   spoke, how long neither did, how the call ended, and which model held it.
 
-All three are captured only while the **AI Usage Analytics** feature is enabled; the report comes with it. The
+All of it is captured only while the **AI Usage Analytics** feature is enabled; the report comes with it. The
 feature depends on **Reports**, which lists the report, renders it with its date range filter, and exports it as CSV
 (and Excel with **Reports (OpenXml)**). Nothing used before the feature was enabled can be reported.
 
@@ -42,6 +43,48 @@ and how each figure is measured.
 | **Group audio usage by** | Audio usage | **Model**, **Model and voice** or **Model and language**. |
 | **Group completions by** | Completions | **User and model** (the original breakdown: user, client and model together), **Model**, **Deployment**, **AI profile** or **Connection**. |
 | **Group voice calls by** | Voice | **Deployment (model)**, **AI profile**, **Campaign**, **Channel**, **Engine** (realtime or turn-based) or **Day** (the local day the call started). |
+
+## Cost by AI agent
+
+The report starts with what AI cost and who spent it:
+
+- **Estimated cost** — the total per currency.
+- **Most expensive AI agents** — up to ten agents, compared by cost, when at least two of them cost something. With several currencies there is one comparison for each.
+- **Cost by AI agent** — a row for every AI profile that used AI, of every type (chat, utility, template prompt and agent), the most expensive first.
+
+| Column | Meaning |
+| --- | --- |
+| **AI agent**, **Type** | The current name and type of the AI profile. A deleted profile keeps the name it had when an agent run recorded it, or else shows its identifier, with the type **Deleted**. |
+| **Est. cost** | The cost at the [prices of the deployments](#deployment-pricing) as they are set now. An asterisk means some of the requests went to deployments without prices, so the cost is a minimum. A dash means none of them had a price. |
+| **Share of cost** | The share of everything that cost something in that currency. |
+| **Requests**, **Tokens** | Every metered request of the profile, of every kind: chat, embeddings, images, speech and realtime voice. |
+| **Conversations** | The chat sessions the requests belong to. A profile that runs outside a chat, such as in a workflow, shows a dash. |
+
+Costs in different currencies are never added: a profile that used deployments priced in two currencies has a row for each. **No AI agent**, the last row, holds the requests no AI profile made, such as indexing and chat interactions, so the rows always add up to the total.
+
+The cost is the AI provider's part only. What a phone carrier charges for an automated call is in the [cost per call](#cost-per-call).
+
+### Whose cost a request is
+
+A usage record names the AI profile of its chat session in `ProfileId`. When that profile calls an agent, the agent's requests, and those of the tools it runs, belong to the same session, so the record also keeps the agent, as `AIAgentUsage` in its `Properties`. This table counts such a request on the agent's row. The other tables, the **AI profile** filter and the Report Builder data set keep reading `ProfileId`: choose a chat profile in the filter to see what its conversations cost, split by the agents it called.
+
+The agent is recorded while the agent runs:
+
+- An agent that a chat, an automated conversation or another profile calls is recorded by the tool registry.
+- A profile that runs without a chat session is recorded by the feature that runs it: the workflow task that completes with a profile, the completion API (utility and template prompt profiles), the help desk's assistant, and the agents served to other systems over the Agent-to-Agent protocol.
+
+Two things are not split by agent:
+
+- **Usage recorded before this table was added.** Those records do not say which agent ran, so an agent's requests are on the row of the profile that called it, and a run without a chat session is on the **No AI agent** row.
+- **Agents that MCP clients call through the site's MCP server.** CrestApps.Core runs them without the tool registry, so their requests are on the **No AI agent** row.
+
+A module that runs a profile without a chat session begins an `AIAgentUsageScope` (`CrestApps.OrchardCore.AI.Core`) beside its `AIUsageScope`:
+
+```csharp
+using var usageScope = AIUsageScope.Begin(contextType: "Leads", purpose: "LeadScoring");
+using var agentScope = AIAgentUsageScope.Begin(profile);
+var completion = await completionService.CompleteAsync(deployment, messages, context);
+```
 
 ## Metered usage
 
@@ -104,7 +147,7 @@ var completion = await completionService.CompleteAsync(deployment, messages, con
 
 <YouTube video="ai-deployment-pricing-and-cost" title="Video of setting a deployment's prices and reading the estimated cost" />
 
-Each AI deployment can carry its prices (**Artificial intelligence** → **Deployments** → **Edit** → **Pricing**). The report then shows the **Est. cost** of every row of the metered, audio and chat completion tables, and the estimated total per currency above the metered table. Requests to a deployment without prices have no cost. See [Deployment pricing](#deployment-pricing).
+Each AI deployment can carry its prices (**Artificial intelligence** → **Deployments** → **Edit** → **Pricing**). The report then shows the **Est. cost** of every row of the metered, audio and chat completion tables, and the estimated total per currency and the [cost of each AI agent](#cost-by-ai-agent) above them. Requests to a deployment without prices have no cost. See [Deployment pricing](#deployment-pricing).
 
 Multiplying a row by the provider's list prices gives an estimate. To match what was actually paid, take the cost
 of each billing meter from the provider's invoice for a period and divide it in proportion to the units each row

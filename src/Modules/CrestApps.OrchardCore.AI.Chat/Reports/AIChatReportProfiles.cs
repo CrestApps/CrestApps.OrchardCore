@@ -4,7 +4,7 @@ using CrestApps.Core.AI.Profiles;
 namespace CrestApps.OrchardCore.AI.Chat.Reports;
 
 /// <summary>
-/// The chat AI profiles the AI chat reports filter by and name their rows after.
+/// The AI profiles the AI chat reports filter by and name their rows after.
 /// </summary>
 internal static class AIChatReportProfiles
 {
@@ -19,6 +19,14 @@ internal static class AIChatReportProfiles
             .GroupBy(profile => profile.ItemId, StringComparer.Ordinal)
             .ToDictionary(
                 group => group.Key,
-                group => string.IsNullOrWhiteSpace(group.First().DisplayText) ? group.First().Name : group.First().DisplayText,
+                group => GetName(group.First()),
                 StringComparer.Ordinal);
+
+    /// <summary>
+    /// The name of an AI profile: its display text, or its technical name without one.
+    /// </summary>
+    /// <param name="profile">The AI profile.</param>
+    /// <returns>The name.</returns>
+    public static string GetName(AIProfile profile)
+        => string.IsNullOrWhiteSpace(profile.DisplayText) ? profile.Name : profile.DisplayText;
 }

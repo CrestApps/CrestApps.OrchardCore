@@ -2,6 +2,7 @@ using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Access;
 using CrestApps.OrchardCore.AI.Core.Extensions;
+using CrestApps.OrchardCore.AI.Core.Models;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Core.Services;
@@ -10,7 +11,8 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 /// Orchard Core's <see cref="IToolRegistry"/>. It reads CrestApps.Core's registry and applies
 /// <see cref="AIToolApprovalOptions"/> to the tools: one that publishes asks the person in the chat first, and one that
 /// can only write to the customer of the conversation does not. Every path that offers tools to a model reads this
-/// registry, so a chat, an agent and an automated conversation ask alike.
+/// registry, so a chat, an agent and an automated conversation ask alike. What an agent uses while it runs is counted as
+/// the agent's (<see cref="AIAgentUsageScope"/>), not as the usage of the profile that called it.
 /// </summary>
 public sealed class OrchardCoreToolRegistry : IToolRegistry
 {
@@ -63,6 +65,15 @@ public sealed class OrchardCoreToolRegistry : IToolRegistry
 
     private async ValueTask<ToolRegistryEntry> ApplyAsync(ToolRegistryEntry entry, bool isService)
     {
+        if (entry is { Source: ToolRegistryEntrySource.Agent, SourceId.Length: > 0, CreateAsync: not null })
+        {
+            return entry.Wrap(function => new AgentUsageAIFunction(function, new AIAgentUsage
+            {
+                ProfileId = entry.SourceId,
+                Name = entry.Name,
+            }));
+        }
+
         // The options name tools registered in code: a remote tool or a tool instance may have the same name.
         if (entry?.AccessSubject?.Type != AIToolAccessSubjectType.CodeTool)
         {
