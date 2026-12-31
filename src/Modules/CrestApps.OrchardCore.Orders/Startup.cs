@@ -95,7 +95,7 @@ public sealed class Startup : StartupBase
 
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.GiftCardCode, 5, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(30))
 
-            .AddSharedNetworkAttemptPolicy(OrderConstants.AttemptPolicies.GiftCardCodeProxy, OrderConstants.AttemptPolicies.GiftCardCode, 50, TimeSpan.FromMinutes(10))
+            .AddSharedNetworkAttemptPolicy(OrderConstants.AttemptPolicies.GiftCardCodeProxy, OrderConstants.AttemptPolicies.GiftCardCode, 50, TimeSpan.FromMinutes(30))
 
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderLookupNetwork, 10, TimeSpan.FromMinutes(10))
 

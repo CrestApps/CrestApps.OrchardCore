@@ -19,7 +19,7 @@ public static class OrderConstants
 
         /// <summary>
         /// Wrong gift card codes from one loopback or private address, or from none, which can be a proxy's whose forwarded
-        /// address no one applied, and so every visitor's: 50 per 10 minutes.
+        /// address no one applied, and so every visitor's: 50 per 30 minutes.
         /// </summary>
         public const string GiftCardCodeProxy = "gift-card-code-proxy";
 

@@ -54,8 +54,9 @@ public static class ThrottlingServiceCollectionExtensions
     /// <summary>
     /// Registers the policy of a network every visitor may share, beside the policy of one shopper
     /// (<see cref="AttemptLimiterShopperExtensions"/>). Its limit ends with its window and has no longer block: that would
-    /// hold back everybody there. Unless a tenant's configuration sets it, it is never stricter than the policy of one
-    /// shopper: a store that raised or turned off that one, as it had to when everybody counted under it, keeps what it set.
+    /// hold back everybody there. So give it no longer a window than the shopper's policy holds one back for. Unless a tenant's
+    /// configuration sets it, it is never stricter than the policy of one shopper: a store that raised or turned off that
+    /// one, as it had to when everybody counted under it, keeps what it set.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="name">The policy name.</param>

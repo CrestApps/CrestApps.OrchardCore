@@ -78,12 +78,13 @@ internal static class LimitedRequests
     /// Creates a limiter with some policies.
     /// </summary>
     /// <param name="options">The policies.</param>
-    public static DistributedAttemptLimiter CreateLimiter(IOptions<AttemptLimitOptions> options)
+    /// <param name="clock">The clock, or <see langword="null"/> for the real one.</param>
+    public static DistributedAttemptLimiter CreateLimiter(IOptions<AttemptLimitOptions> options, IClock clock = null)
         => new(
             new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
             new LocalLock(NullLogger<LocalLock>.Instance),
             new ShellSettings { Name = "Default" },
-            new Clock(),
+            clock ?? new Clock(),
             options,
             NullLogger<DistributedAttemptLimiter>.Instance);
 

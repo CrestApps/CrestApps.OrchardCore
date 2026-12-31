@@ -3,7 +3,9 @@ using CrestApps.OrchardCore.Throttling;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Moq;
 using OrchardCore.Environment.Shell.Configuration;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Throttling;
 
@@ -17,30 +19,37 @@ public sealed class SharedNetworkAttemptPolicyTests
     [Theory]
 
     // Nothing configured, or the shopper's policy made stricter: the registered numbers.
-    [InlineData(null, null, null, null, 100, 10)]
-    [InlineData("3", null, null, null, 100, 10)]
-    [InlineData("10", "01:00:00", null, null, 100, 10)]
+    [InlineData(null, null, null, null, null, 100, 30)]
+    [InlineData("3", null, null, null, null, 100, 30)]
+    [InlineData("10", "01:00:00", null, null, null, 100, 30)]
 
-    // The shopper's policy raised, over the same window or a shorter one.
-    [InlineData("500", null, null, null, 500, 10)]
-    [InlineData("20", "00:01:00", null, null, 100, 1)]
-    [InlineData("500", "00:01:00", null, null, 500, 1)]
+    // The shopper's policy raised: as many as it allows in the thirty minutes of the shared one.
+    [InlineData("500", null, null, null, null, 1500, 30)]
+    [InlineData("20", "00:01:00", null, null, null, 600, 30)]
+    [InlineData("500", "00:20:00", null, null, null, 1000, 30)]
+    [InlineData("2147483647", null, null, null, null, int.MaxValue, 30)]
+
+    // The shopper's policy holds back for a shorter time, by its block or, without one, by its window.
+    [InlineData(null, null, "00:05:00", null, null, 100, 5)]
+    [InlineData(null, null, "00:00:00", null, null, 100, 10)]
+    [InlineData("500", null, "00:00:00", null, null, 500, 10)]
 
     // Turned off, so nobody is limited.
-    [InlineData("0", null, null, null, 0, 10)]
+    [InlineData("0", null, null, null, null, 0, 30)]
 
     // The store sets the shared policy itself: that wins, whatever the shopper's says.
-    [InlineData("500", null, "50", null, 50, 10)]
-    [InlineData("0", null, "50", null, 50, 10)]
-    [InlineData(null, null, null, "00:05:00", 100, 5)]
-    [InlineData(null, null, "0", null, 0, 10)]
-    public void ThePolicy_FollowsTheShoppers_UnlessItIsConfigured(string ownLimit, string ownWindow, string sharedLimit, string sharedWindow, int limit, int minutes)
+    [InlineData("500", null, null, "50", null, 50, 30)]
+    [InlineData("0", null, null, "50", null, 50, 30)]
+    [InlineData(null, null, null, null, "02:00:00", 100, 120)]
+    [InlineData(null, null, null, "0", null, 0, 30)]
+    public void ThePolicy_FollowsTheShoppers_UnlessItIsConfigured(string ownLimit, string ownWindow, string ownBlock, string sharedLimit, string sharedWindow, int limit, int minutes)
     {
         // Arrange
         var configuration = new ShellConfiguration(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
         {
             [AttemptLimitOptions.SectionName + ":own:PermitLimit"] = ownLimit,
             [AttemptLimitOptions.SectionName + ":own:Window"] = ownWindow,
+            [AttemptLimitOptions.SectionName + ":own:BlockDuration"] = ownBlock,
             [AttemptLimitOptions.SectionName + ":own-proxy:PermitLimit"] = sharedLimit,
             [AttemptLimitOptions.SectionName + ":own-proxy:Window"] = sharedWindow,
         }.Where(setting => setting.Value is not null)).Build());
@@ -48,8 +57,8 @@ public sealed class SharedNetworkAttemptPolicyTests
         // Act: with the overrides a module applies itself too, as Checkout does.
         using var provider = new ServiceCollection()
             .AddSingleton<IShellConfiguration>(configuration)
-            .AddAttemptPolicy("own", 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(10))
-            .AddSharedNetworkAttemptPolicy("own-proxy", "own", 100, TimeSpan.FromMinutes(10))
+            .AddAttemptPolicy("own", 10, TimeSpan.FromMinutes(10), blockDuration: TimeSpan.FromMinutes(30))
+            .AddSharedNetworkAttemptPolicy("own-proxy", "own", 100, TimeSpan.FromMinutes(30))
             .AddAttemptPolicyOverrides(configuration.GetSection(AttemptLimitOptions.SectionName))
             .BuildServiceProvider();
         var policy = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies["own-proxy"];
@@ -60,7 +69,7 @@ public sealed class SharedNetworkAttemptPolicyTests
 
     [Theory]
     [InlineData("coupon-code-proxy", 100, 10)]
-    [InlineData("gift-card-code-proxy", 50, 10)]
+    [InlineData("gift-card-code-proxy", 50, 30)]
     [InlineData("order-create-account-proxy", 120, 60)]
     [InlineData("booking-waitlist-join-proxy", 300, 60)]
     [InlineData("scheduling-booking-proxy", 120, 60)]
@@ -92,10 +101,73 @@ public sealed class SharedNetworkAttemptPolicyTests
 
         // Act
         var policies = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies;
+        var own = policies[shopperPolicy];
+        var shared = policies[sharedPolicy];
 
         // Assert
-        Assert.Equal(1000, policies[shopperPolicy].PermitLimit);
-        Assert.Equal(1000, policies[sharedPolicy].PermitLimit);
+        Assert.Equal(1000, own.PermitLimit);
+        Assert.Equal(1000 * (shared.Window / own.Window), shared.PermitLimit);
+    }
+
+    /// <summary>
+    /// Before, everybody behind the proxy counted under the shopper's policy. Somebody uses up the limit in one go, however
+    /// long they go on, and stops. A shopper who tries afterwards is let through at every minute they were before.
+    /// </summary>
+    [Theory]
+    [InlineData("coupon-code", "coupon-code-proxy", true)]
+    [InlineData("gift-card-code", "gift-card-code-proxy", true)]
+    [InlineData("order-create-account", "order-create-account-proxy", false)]
+    [InlineData("booking-waitlist-join-network", "booking-waitlist-join-proxy", false)]
+    [InlineData("scheduling-booking-network", "scheduling-booking-proxy", false)]
+    public async Task TheSharedPolicy_LetsAShopperThroughAgain_NoLaterThanBefore(string shopperPolicy, string sharedPolicy, bool countsFailures)
+    {
+        // Arrange
+        using var provider = CreateStore(new ShellConfiguration());
+        var options = provider.GetRequiredService<IOptions<AttemptLimitOptions>>();
+        var token = TestContext.Current.CancellationToken;
+
+        foreach (var tries in new[] { 5, 10, 60, 1000 })
+        {
+            var start = DateTime.UtcNow;
+            var now = start;
+            var clock = new Mock<IClock>();
+            clock.SetupGet(value => value.UtcNow).Returns(() => now);
+            var limiter = LimitedRequests.CreateLimiter(options, clock.Object);
+
+            for (var i = 0; i < tries; i++)
+            {
+                if (countsFailures)
+                {
+                    // A refused code isn't looked up, so it doesn't count.
+                    await FailAsync(limiter, shopperPolicy);
+                    await FailAsync(limiter, sharedPolicy);
+                }
+                else
+                {
+                    await limiter.AcquireAsync(shopperPolicy, "proxy", token);
+                    await limiter.AcquireAsync(sharedPolicy, "proxy", token);
+                }
+            }
+
+            // Act & Assert
+            for (var minute = 0; minute <= 180; minute++)
+            {
+                now = start.AddMinutes(minute);
+
+                if ((await limiter.PeekAsync(shopperPolicy, "proxy", token)).Allowed)
+                {
+                    Assert.True((await limiter.PeekAsync(sharedPolicy, "proxy", token)).Allowed, $"Refused {minute} minutes after {tries} tries.");
+                }
+            }
+        }
+
+        async Task FailAsync(DistributedAttemptLimiter limiter, string policy)
+        {
+            if ((await limiter.PeekAsync(policy, "proxy", token)).Allowed)
+            {
+                await limiter.RecordFailureAsync(policy, "proxy", token);
+            }
+        }
     }
 
     // What the features that have such a policy register.

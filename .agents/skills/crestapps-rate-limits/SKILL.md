@@ -99,7 +99,8 @@ as it is, and count with it:
 - `signedInByUser: true` counts a signed-in customer by their account alone, so guests never use up what they have.
 
 Register the second policy with `AddSharedNetworkAttemptPolicy(name, shopperPolicy, permitLimit, window)`: a store that raised
-or turned off the first one isn't refused by the second. For a group limit use `AddShopperGroupRateLimit(group, permitLimit,
+or turned off the first one isn't refused by the second. Its refusal lasts until its window ends and hits everybody there,
+so the window is no longer than the first policy blocks for. For a group limit use `AddShopperGroupRateLimit(group, permitLimit,
 sharedNetworkPermitLimit, window, getKey)`, and never give it a `guestKey` from the route: nothing was looked up yet, so a
 made-up id would get a limit, and memory, of its own.
 

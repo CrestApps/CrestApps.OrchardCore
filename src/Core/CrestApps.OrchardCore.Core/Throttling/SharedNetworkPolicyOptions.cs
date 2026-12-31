@@ -14,7 +14,9 @@ internal sealed class SharedNetworkPolicyOptions
     public IDictionary<string, string> ShopperPolicies { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Makes each shared network's policy at least as wide as its shopper's, except those a tenant configured itself.
+    /// Makes sure that no shared network's policy refuses what its shopper's policy, counted for everybody there, would let
+    /// through: it lets through as many over its own window, and holds them back no longer. A policy a tenant configured
+    /// itself is left as it is.
     /// </summary>
     /// <param name="options">The policies, with the tenant's configuration applied.</param>
     /// <param name="isConfigured">Whether the tenant's configuration names a policy.</param>
@@ -37,8 +39,17 @@ internal sealed class SharedNetworkPolicyOptions
                 continue;
             }
 
-            shared.PermitLimit = Math.Max(shared.PermitLimit, shopper.PermitLimit);
-            shared.Window = shared.Window < shopper.Window ? shared.Window : shopper.Window;
+            var heldBack = shopper.BlockDuration > TimeSpan.Zero ? shopper.BlockDuration : shopper.Window;
+
+            if (shared.Window > heldBack)
+            {
+                shared.Window = heldBack;
+            }
+
+            // The shopper's windows that can begin within one of the network's.
+            var windows = Math.Ceiling(shared.Window / shopper.Window);
+
+            shared.PermitLimit = (int)Math.Min(int.MaxValue, Math.Max(shared.PermitLimit, shopper.PermitLimit * windows));
         }
     }
 }

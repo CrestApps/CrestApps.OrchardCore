@@ -106,7 +106,7 @@ links.
 | Policy | Default | Counts |
 | --- | --- | --- |
 | `gift-card-code` | 5 wrong codes per 10 minutes, then blocked 30 minutes | Wrong gift card codes from one network. From a loopback or private address, or none, those of one signed-in customer or of one guest's checkout |
-| `gift-card-code-proxy` | 50 wrong codes per 10 minutes | Wrong gift card codes from one loopback or private address, or from none |
+| `gift-card-code-proxy` | 50 wrong codes per 30 minutes | Wrong gift card codes from one loopback or private address, or from none |
 | `order-create-account` | 5 per hour | Accounts asked for from an order's confirmation, and passwords sent from the e-mailed link, from one network. From a loopback or private address, or none, those of one order, one new account or one signed-in customer |
 | `order-create-account-proxy` | 120 per hour | The same, from one loopback or private address, or from none |
 
@@ -114,8 +114,8 @@ A policy whose name ends in `-proxy` counts everybody who comes from one loopbac
 be a proxy whose forwarded address no one applied, and so the whole store (see
 [behind a proxy](#behind-a-proxy-a-load-balancer-or-a-cdn)). `coupon-code-proxy`, `gift-card-code-proxy`,
 `order-create-account-proxy`, `booking-waitlist-join-proxy` and `scheduling-booking-proxy` are never stricter than the policy
-they stand beside: raise `coupon-code` to 500, or turn it off, and `coupon-code-proxy` follows, unless you configure
-`coupon-code-proxy` itself.
+they stand beside. Raise `coupon-code` to 500, or turn it off, and `coupon-code-proxy` follows, so that everybody behind the
+proxy together may do what you allowed one network, unless you configure `coupon-code-proxy` itself.
 
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's
@@ -200,8 +200,8 @@ default) and trusts the proxy; otherwise the whole store shares one limit. What 
   bookings an hour from the proxy (`scheduling-booking-proxy`), and 10 from each signed-in customer; a site that takes more
   must apply the forwarded address or raise the limit. Wrong discount and gift card codes are counted per checkout for a
   guest and per account for a signed-in customer, and accounts made from an order per order, so one shopper's tries don't
-  stop another's. Everybody behind the proxy also shares a higher number for each: 100 wrong discount codes and 50 wrong gift
-  card codes per 10 minutes, and 120 account requests an hour. Guests share 300 places asked for on booking waitlists an
+  stop another's. Everybody behind the proxy also shares a higher number for each: 100 wrong discount codes per 10 minutes, 50 wrong
+  gift card codes per 30 minutes, and 120 account requests an hour. Guests share 300 places asked for on booking waitlists an
   hour. A store whose shoppers reach one of these numbers must apply the forwarded address, which gives each shopper a limit
   of their own, or raise the policy. Other limits per network, such as order lookups, are still shared by everyone.
 - **A public address**, such as a CDN's: it can't be told from a buyer's, so the whole store shares 60 checkouts started per
