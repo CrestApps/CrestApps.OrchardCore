@@ -28,8 +28,8 @@ public enum HandMadeSiteLink
     StateNotChanged,
 
     /// <summary>
-    /// The subscription names the site now, and the site is disabled, but not by billing: it stays off, whatever the customer
-    /// pays, until an operator enables it.
+    /// The site is linked, or was sold without a subscription, and is disabled, but not by billing: it stays off, whatever the
+    /// customer pays, until an operator enables it.
     /// </summary>
     SiteDisabled,
 }

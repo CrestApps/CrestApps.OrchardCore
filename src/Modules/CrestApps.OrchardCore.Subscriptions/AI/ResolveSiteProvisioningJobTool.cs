@@ -165,7 +165,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
         {
             HandMadeSiteLink.SiteNotFound => " No site of this purchase was found at that address, so it isn't linked to the subscription and won't be suspended if the customer stops paying. Tell the user to disable it under Tenants when that happens.",
             HandMadeSiteLink.StateNotChanged => " It is linked to the subscription, but it could not be suspended or enabled as the subscription asks. Tell the user to do that under Tenants.",
-            HandMadeSiteLink.SiteDisabled => " It is linked to the subscription, but it is disabled, and stays off until the user enables it under Tenants.",
+            HandMadeSiteLink.SiteDisabled => " The site is disabled, and stays off until the user enables it under Tenants.",
             _ => string.Empty,
         };
 

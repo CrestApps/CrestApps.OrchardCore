@@ -422,7 +422,7 @@ public sealed class TenantProvisioningAdminController : Controller
 
         if (link == HandMadeSiteLink.SiteDisabled)
         {
-            await _notifier.WarningAsync(H["The site is linked to the subscription, but it is disabled. It stays off until you enable it under 'Tenants'."]);
+            await _notifier.WarningAsync(H["The site is disabled. It stays off until you enable it under 'Tenants'."]);
         }
 
         await _notifier.SuccessAsync(H["The job was marked as created."]);

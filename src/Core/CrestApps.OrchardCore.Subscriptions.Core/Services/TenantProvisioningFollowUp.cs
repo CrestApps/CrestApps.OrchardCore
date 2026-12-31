@@ -326,12 +326,14 @@ public sealed class TenantProvisioningFollowUp
     {
         ArgumentNullException.ThrowIfNull(job);
 
+        var found = FindHandMadeTenant(job, requestHost);
+
         if ((await FindSubscriptionsAsync(job, cancellationToken)).Count == 0)
         {
-            return HandMadeSiteLink.NoSubscription;
+            return found?.IsDisabled() == true ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.NoSubscription;
         }
 
-        if (FindHandMadeTenant(job, requestHost) is not { } tenant)
+        if (found is not { } tenant)
         {
             return HandMadeSiteLink.SiteNotFound;
         }

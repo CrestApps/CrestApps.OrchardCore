@@ -108,6 +108,15 @@ public sealed class HandMadeSiteLinkTests
     public async Task ASiteSoldWithoutASubscription_HasNothingToLink()
         => Assert.Equal(HandMadeSiteLink.NoSubscription, await LinkAsync([Tenant("bluebird", "bluebird")], hasSubscription: false));
 
+    /// <summary>
+    /// The customer sees the site as ready, so staff are told that it is off, whether it has a subscription or not.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASiteThatIsDisabled_IsReportedSo(bool hasSubscription)
+        => Assert.Equal(HandMadeSiteLink.SiteDisabled, await LinkAsync([Tenant("bluebird", "bluebird").AsDisabled()], hasSubscription: hasSubscription));
+
     private static ShellSettings Tenant(string name, string prefix, string host = null)
     {
         var tenant = new ShellSettings { Name = name, RequestUrlPrefix = prefix, RequestUrlHost = host }.AsRunning();
