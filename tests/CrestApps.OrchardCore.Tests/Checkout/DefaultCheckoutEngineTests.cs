@@ -1105,6 +1105,34 @@ public sealed class DefaultCheckoutEngineTests
     }
 
     /// <summary>
+    /// A check the sweep or a page makes isn't something the buyer did, so it doesn't give a declined checkout, and what it
+    /// holds, another whole lifetime: it expires as long after the buyer's last change as any other.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_AfterAnEarlierDecline_DoesNotKeepTheCheckoutOpenLonger()
+    {
+        // Arrange
+        var now = new DateTime(2026, 12, 31, 12, 0, 0, DateTimeKind.Utc);
+        var attempts = new InMemoryPaymentAttemptStore();
+        var declined = SucceededAttempt("attempt-1", "txn-1", 30m, now.AddHours(-23));
+        declined.State = PaymentAttemptState.Failed;
+        await attempts.CreateAsync(declined, TestContext.Current.CancellationToken);
+
+        var (engine, sessionStore) = CreateEngine(attempts, ConfirmingProvider(), clock: new TestClock(now));
+        var session = CreateSession(oneTimeAmount: 30m);
+        session.Status = CheckoutSessionStatus.PaymentPending;
+        session.ModifiedUtc = now.AddHours(-23);
+        sessionStore.Seed(session);
+
+        // Act
+        var checkedAgain = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(CheckoutCompletionStatus.Blocked, checkedAgain.Status);
+        Assert.Equal((CheckoutSessionStatus.Pending, now.AddHours(-23)), (session.Status, session.ModifiedUtc));
+    }
+
+    /// <summary>
     /// Issue 1798, item 1: after a declined card the buyer covers everything with a gift card or a code. The invoice asks for
     /// no card any more, so the old decline asks nobody to pay again, and the checkout completes.
     /// </summary>

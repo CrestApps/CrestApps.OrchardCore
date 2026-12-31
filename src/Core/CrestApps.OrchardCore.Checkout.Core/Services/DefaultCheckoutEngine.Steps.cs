@@ -170,8 +170,8 @@ public sealed partial class DefaultCheckoutEngine
 
         if (session.Status != CheckoutSessionStatus.Pending)
         {
+            // Its time is left as it is: the buyer did nothing, so it expires no later than it would have.
             session.Status = CheckoutSessionStatus.Pending;
-            session.ModifiedUtc = _clock.UtcNow;
 
             await _sessionStore.SaveAsync(session, cancellationToken);
         }
