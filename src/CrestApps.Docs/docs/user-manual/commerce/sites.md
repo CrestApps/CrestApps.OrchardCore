@@ -147,7 +147,7 @@ On a preview build used since 30 December 2026, a site could be created without 
 
 To see which sites that will be, before you upgrade:
 
-1. Open **Subscriptions** → **Site provisioning**. The sites in question are **Retrying** or **Abandoned**, and their error says that the site name *is already in use*. Note when each was **Bought**.
+1. Open **Subscriptions** → **Site provisioning**. The sites in question are **Retrying** or **Abandoned**, and their error says that the site name *is already in use*, or that the subscription *ended before the site was built*. Look the site up under **Tenants**: one that isn't there was really not created, and nothing happens to it. Note when each of the others was **Bought**.
 2. Open **Subscriptions** → **Agreements** and show the status **Expired**, then **Paused**.
 3. Open each of these agreements. Under **History**, compare when it **Started** with the times you noted, and compare the customer. The site bought at that time will be suspended.
 
