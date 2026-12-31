@@ -19,6 +19,7 @@ namespace CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Services;
 internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceHandler
 {
     private const int BatchSize = 1000;
+    private const int IdsPerRead = 50;
 
     private readonly IServiceProvider _serviceProvider;
     private readonly PostgreSQLDataSourceOptions _options;
@@ -104,31 +105,32 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var metadata = GetMetadata(dataSource);
-        using var pool = await RentPoolAsync(dataSource, metadata, cancellationToken);
+
+        // A sync is rare and long, and it holds its connection while each row is embedded. It opens one of its own, so the
+        // chats that share the pool never wait for it.
+        await using var source = (await CheckConnectionAsync(dataSource, metadata, cancellationToken)).Create();
         var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
         var sortColumn = ResolveSortColumn(dataSource);
         var offset = 0;
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            var batchOffset = offset;
-            var documents = await ReadDocumentsAsync(
-                pool.DataSource,
-                dataSource,
-                command =>
-                {
-                    command.CommandText = $"""SELECT * FROM {quotedTableName} ORDER BY {sortColumn} LIMIT @limit OFFSET @offset""";
-                    command.Parameters.AddWithValue("limit", BatchSize);
-                    command.Parameters.AddWithValue("offset", batchOffset);
-                },
-                cancellationToken);
+            await using var connection = await source.OpenConnectionAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"""SELECT * FROM {quotedTableName} ORDER BY {sortColumn} LIMIT @limit OFFSET @offset""";
+            command.Parameters.AddWithValue("limit", BatchSize);
+            command.Parameters.AddWithValue("offset", offset);
 
-            foreach (var document in documents)
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            var rowCount = 0;
+
+            while (await reader.ReadAsync(cancellationToken))
             {
-                yield return document;
+                rowCount++;
+                yield return ReadDocument(reader, dataSource);
             }
 
-            if (documents.Count < BatchSize)
+            if (rowCount < BatchSize)
             {
                 yield break;
             }
@@ -150,40 +152,25 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         }
 
         var metadata = GetMetadata(dataSource);
-        using var pool = await RentPoolAsync(dataSource, metadata, cancellationToken);
-        var quotedTableName = QuoteCompositeIdentifier(metadata.TableName);
-        var keyColumn = ResolveKeyColumn(dataSource);
+        var (key, create) = await CheckConnectionAsync(dataSource, metadata, cancellationToken);
+        using var pool = _connectionPools.Rent(key, create);
 
-        var documents = await ReadDocumentsAsync(
-            pool.DataSource,
-            dataSource,
-            command =>
-            {
-                var parameterNames = new List<string>();
-
-                for (var i = 0; i < ids.Length; i++)
-                {
-                    var parameterName = $"@id{i}";
-                    parameterNames.Add(parameterName);
-                    command.Parameters.AddWithValue(parameterName, ids[i]);
-                }
-
-                command.CommandText = $"""SELECT * FROM {quotedTableName} WHERE {keyColumn} IN ({string.Join(", ", parameterNames)})""";
-            },
-            cancellationToken);
-
-        foreach (var document in documents)
+        // A few at a time are read before they are handed on: the caller may embed each one, and the connection, which other
+        // reads wait for, would wait for that.
+        foreach (var someIds in ids.Chunk(IdsPerRead))
         {
-            yield return document;
+            foreach (var document in await ReadDocumentsAsync(pool.DataSource, dataSource, metadata, someIds, cancellationToken))
+            {
+                yield return document;
+            }
         }
     }
 
-    // Reads the whole answer before it hands a document on. The caller embeds a document or asks a model about it, and the
-    // connection would wait for that, while other reads wait for the connection.
     private static async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
         NpgsqlDataSource pool,
         AIDataSource dataSource,
-        Action<NpgsqlCommand> prepare,
+        PostgreSQLSourceMetadata metadata,
+        string[] ids,
         CancellationToken cancellationToken)
     {
         for (var isFirstTry = true; ; isFirstTry = false)
@@ -192,7 +179,7 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
 
             try
             {
-                return await ReadDocumentsAsync(connection, dataSource, prepare, cancellationToken);
+                return await ReadDocumentsAsync(connection, dataSource, metadata, ids, cancellationToken);
             }
             catch (NpgsqlException) when (isFirstTry && connection.State != ConnectionState.Open)
             {
@@ -206,26 +193,40 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     private static async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
         NpgsqlConnection connection,
         AIDataSource dataSource,
-        Action<NpgsqlCommand> prepare,
+        PostgreSQLSourceMetadata metadata,
+        string[] ids,
         CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
-        prepare(command);
+        var parameterNames = new List<string>();
+
+        for (var i = 0; i < ids.Length; i++)
+        {
+            var parameterName = $"@id{i}";
+            parameterNames.Add(parameterName);
+            command.Parameters.AddWithValue(parameterName, ids[i]);
+        }
+
+        command.CommandText = $"""SELECT * FROM {QuoteCompositeIdentifier(metadata.TableName)} WHERE {ResolveKeyColumn(dataSource)} IN ({string.Join(", ", parameterNames)})""";
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var documents = new List<KeyValuePair<string, SourceDocument>>();
 
         while (await reader.ReadAsync(cancellationToken))
         {
-            var row = ReadRow(reader);
-            var key = ResolveKey(row, dataSource.KeyFieldName);
-
-            documents.Add(new KeyValuePair<string, SourceDocument>(
-                key,
-                ExtractDocument(row, dataSource.TitleFieldName, dataSource.ContentFieldName)));
+            documents.Add(ReadDocument(reader, dataSource));
         }
 
         return documents;
+    }
+
+    private static KeyValuePair<string, SourceDocument> ReadDocument(NpgsqlDataReader reader, AIDataSource dataSource)
+    {
+        var row = ReadRow(reader);
+
+        return new KeyValuePair<string, SourceDocument>(
+            ResolveKey(row, dataSource.KeyFieldName),
+            ExtractDocument(row, dataSource.TitleFieldName, dataSource.ContentFieldName));
     }
 
     private static PostgreSQLSourceMetadata GetMetadata(AIDataSource dataSource)
@@ -240,10 +241,10 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         return metadata;
     }
 
-    // The pool a read connects through: the host's global connection string as it is, for an approved table, or the data
+    // What a read connects through: the host's global connection string as it is, for an approved table, or the data
     // source's own one held to the connection rules and pinned to the checked address (review 3). The rules run for every
-    // read, and only then is a pool an earlier read made used again.
-    private async Task<PostgreSQLConnectionPools.Rental> RentPoolAsync(
+    // read, and only then is a pool an earlier read made used again, by the key returned here.
+    private async Task<(string Key, Func<NpgsqlDataSource> Create)> CheckConnectionAsync(
         AIDataSource dataSource,
         PostgreSQLSourceMetadata metadata,
         CancellationToken cancellationToken)
@@ -264,12 +265,12 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
                 throw new InvalidOperationException(PostgreSQLConnectionGuard.NotApprovedError);
             }
 
-            return _connectionPools.Rent(PostgreSQLConnectionPools.GetKey(_options.ConnectionString), () => NpgsqlDataSource.Create(PostgreSQLConnectionPools.CloseIdleConnectionsSooner(new NpgsqlConnectionStringBuilder(_options.ConnectionString))));
+            return (PostgreSQLConnectionPools.GetKey(_options.ConnectionString), () => NpgsqlDataSource.Create(PostgreSQLConnectionPools.CloseIdleConnectionsSooner(new NpgsqlConnectionStringBuilder(_options.ConnectionString))));
         }
 
         var server = await _connectionGuard.CheckAsync(await ReadConnectionStringAsync(dataSource, metadata), cancellationToken);
 
-        return _connectionPools.Rent(PostgreSQLConnectionPools.GetKey(server.ConnectionString, server), () => _connectionGuard.CreateDataSource(server));
+        return (PostgreSQLConnectionPools.GetKey(server.ConnectionString, server), () => _connectionGuard.CreateDataSource(server));
     }
 
     // The data source's own connection string, protected on the record or held by the secret it names.

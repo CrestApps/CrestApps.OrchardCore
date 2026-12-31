@@ -159,13 +159,13 @@
                 var html = '<option value="">' + @Json.Serialize(T["Default voice"].Value) + '</option>';
                 var request = ++voicesRequest;
 
-                // Until the list is there, and when it can't be loaded, the voice stays as it was: showing the default
-                // voice instead would save the profile without its voice.
-                var voices = selectedVoice && deploymentName === selectedVoiceDeployment
-                    ? '<option value="' + crestapps.html.escape(selectedVoice) + '">' + crestapps.html.escape(selectedVoice) + '</option>'
-                    : '';
+                // The voice stays selected until the list is there: showing the default voice instead would save the profile
+                // without its voice. When the list can't be loaded it stays too, but not under another deployment.
+                var name = crestapps.html.escape(selectedVoice);
+                var option = selectedVoice ? '<option value="' + name + '">' + name + '</option>' : '';
+                var voices = deploymentName === selectedVoiceDeployment ? option : '';
 
-                setVoiceOptions(html + voices);
+                setVoiceOptions(html + option);
 
                 try {
                     var response = await fetch(voicesUrl + '?deploymentName=' + encodeURIComponent(deploymentName), { credentials: 'same-origin' });

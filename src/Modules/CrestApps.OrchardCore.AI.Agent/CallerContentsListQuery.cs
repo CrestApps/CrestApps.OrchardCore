@@ -33,6 +33,11 @@ internal sealed class CallerContentsListQuery
     // parameter, and SQL Server takes about 2,100 of them.
     private const int MaxCheckedDrafts = 1_000;
 
+    /// <summary>
+    /// What the description of a tool that lists content items says about the drafts <see cref="QueryAsync"/> leaves out.
+    /// </summary>
+    public const string DraftsNote = "Where the site restricts single items to roles, drafts of those content types are only found while the search matches at most 1,000 of them: narrow it when a draft seems to be missing.";
+
     private readonly IServiceCollection _registrations;
 
     /// <summary>
@@ -74,8 +79,15 @@ internal sealed class CallerContentsListQuery
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="options">The options of the list, with its parsed filter.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
+    /// <param name="keepUnchecked">Whether the query keeps the drafts it may have to hide when there are too many to check,
+    /// for a caller that shows neither a count nor a page of them, and leaves them to
+    /// <see cref="WithoutHiddenDraftsAsync"/>. By default they are left out.</param>
     /// <returns>The query.</returns>
-    public static async Task<IQuery<ContentItem>> QueryAsync(IServiceProvider services, ContentOptionsViewModel options, CancellationToken cancellationToken)
+    public static async Task<IQuery<ContentItem>> QueryAsync(
+        IServiceProvider services,
+        ContentOptionsViewModel options,
+        CancellationToken cancellationToken,
+        bool keepUnchecked = false)
     {
         var queryService = GetQueryService(services);
         var caller = GetReader(services);
@@ -106,8 +118,12 @@ internal sealed class CallerContentsListQuery
             if (count > remaining)
             {
                 // Too many to load for one search, so all of them are left out: that hides more than it has to, and never
-                // less. A search that finds fewer of them shows them.
-                withoutUnchecked.Add(others);
+                // less. A search that finds fewer of them shows them. The tools say so in their descriptions, and not in a
+                // result: there it would tell how many drafts match that the caller may not open.
+                if (!keepUnchecked)
+                {
+                    withoutUnchecked.Add(others);
+                }
 
                 continue;
             }
@@ -133,8 +149,9 @@ internal sealed class CallerContentsListQuery
     }
 
     /// <summary>
-    /// Leaves out the drafts the caller may not open. <see cref="QueryAsync"/> already did, so this only finds one that was
-    /// restricted between its reads and the caller's: it is the last check before whole items are returned.
+    /// Leaves out the drafts the caller may not open. <see cref="QueryAsync"/> already did, unless it was asked to keep the
+    /// ones it could not check, so otherwise this only finds one that was restricted between its reads and the caller's: it
+    /// is the last check before whole items are returned.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="contentItems">The items <see cref="QueryAsync"/> found.</param>

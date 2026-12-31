@@ -45,7 +45,7 @@ public sealed class SearchForContentsTool : AIFunction
 
     public override string Name => TheName;
 
-    public override string Description => "Search for content items whose title matches the given text, along with a way to paginate the results. It returns the latest version of each item, which can be a draft: Published says whether that version is the published one.";
+    public override string Description => "Search for content items whose title matches the given text, along with a way to paginate the results. It returns the latest version of each item, which can be a draft: Published says whether that version is the published one. " + CallerContentsListQuery.DraftsNote;
 
     public override JsonElement JsonSchema => _jsonSchema;
 

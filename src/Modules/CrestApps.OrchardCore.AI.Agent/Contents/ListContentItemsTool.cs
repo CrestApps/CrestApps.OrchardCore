@@ -92,7 +92,7 @@ public sealed class ListContentItemsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists content items with the same filters as the admin Content Items page: text, content types, stereotype, status (latest, published, draft, owned by me, all versions), sort, culture, and paging. Use it to find items and their IDs; it returns summaries, not full bodies. The caller sees only the content types they may view.";
+    public override string Description => "Lists content items with the same filters as the admin Content Items page: text, content types, stereotype, status (latest, published, draft, owned by me, all versions), sort, culture, and paging. Use it to find items and their IDs; it returns summaries, not full bodies. The caller sees only the content types they may view. " + CallerContentsListQuery.DraftsNote;
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

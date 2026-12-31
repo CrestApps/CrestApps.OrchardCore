@@ -67,9 +67,9 @@ public sealed class PostgreSQLConnectionReuseTests
     }
 
     [Fact]
-    public async Task AChatReadsWhileASyncWorksOnABatch_OnTheOnlyConnection()
+    public async Task AChatReadsWhileASyncEmbedsADocument_WhenThePoolHasOneConnection()
     {
-        // Arrange: the sync has its first document, and embeds it.
+        // Arrange: the sync has its first document, and its connection waits for the next one.
         using var server = new FakePostgreSqlServer();
         using var services = CreateServices(sharedConnectionString: null);
         var dataSource = Source(server.ConnectionString() + ";Maximum Pool Size=1;Timeout=2");
@@ -80,9 +80,28 @@ public sealed class PostgreSQLConnectionReuseTests
         // Act
         var keys = await ReadAsync(services, dataSource);
 
-        // Assert
+        // Assert: the sync has a connection of its own.
         Assert.Equal(["1"], keys);
         Assert.False(await sync.MoveNextAsync());
+        Assert.Equal(2, server.Connections);
+    }
+
+    [Fact]
+    public async Task AChatWorksOnOneDocument_WhileAnotherReads_WhenThePoolHasOneConnection()
+    {
+        // Arrange
+        using var server = new FakePostgreSqlServer();
+        using var services = CreateServices(sharedConnectionString: null);
+        var dataSource = Source(server.ConnectionString() + ";Maximum Pool Size=1;Timeout=2");
+        await using var scope = services.CreateAsyncScope();
+        await using var first = CreateHandler(scope).ReadByIdsAsync(dataSource, ["1"], TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
+        Assert.True(await first.MoveNextAsync());
+
+        // Act
+        var keys = await ReadAsync(services, dataSource);
+
+        // Assert
+        Assert.Equal(["1"], keys);
         Assert.Equal(1, server.Connections);
     }
 

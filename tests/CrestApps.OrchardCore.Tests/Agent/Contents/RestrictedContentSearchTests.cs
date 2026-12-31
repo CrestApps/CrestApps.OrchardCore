@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.AI.Agent;
+using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.ContentAccessControl.Indexes;
 using CrestApps.OrchardCore.ContentAccessControl.Migrations;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
@@ -116,17 +117,24 @@ public sealed class RestrictedContentSearchTests
         });
 
         // Act
-        var found = await harness.RunAsync(
+        var (found, looked) = await harness.RunAsync(
             async services =>
             {
                 var query = await CallerContentsListQuery.QueryAsync(services, new ContentOptionsViewModel(), TestContext.Current.CancellationToken);
+                var lookup = await CallerContentsListQuery.QueryAsync(services, new ContentOptionsViewModel(), TestContext.Current.CancellationToken, keepUnchecked: true);
+                var kept = await lookup.ListAsync(TestContext.Current.CancellationToken);
 
-                return Ids(await query.ListAsync(TestContext.Current.CancellationToken));
+                return (
+                    Ids(await query.ListAsync(TestContext.Current.CancellationToken)),
+                    Ids(await CallerContentsListQuery.WithoutHiddenDraftsAsync(services, kept, TestContext.Current.CancellationToken)));
             },
             commit: false);
 
-        // Assert
+        // Assert: the tools say that they leave them out, and a lookup, which shows no count, checks what it found instead.
         Assert.Equal(["draft-page", "live"], found);
+        Assert.Equal(role == "Member" ? 1_003 : 2, looked.Length);
+        Assert.EndsWith(CallerContentsListQuery.DraftsNote, new SearchForContentsTool().Description, StringComparison.Ordinal);
+        Assert.EndsWith(CallerContentsListQuery.DraftsNote, new ListContentItemsTool().Description, StringComparison.Ordinal);
     }
 
     private static async Task<(string[] InTheQuery, string[] Found)> SearchAsync(ClaimsPrincipal caller)

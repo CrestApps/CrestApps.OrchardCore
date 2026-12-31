@@ -100,8 +100,10 @@ public sealed partial class VoiceListJourneyTests
         }
     }
 
-    [Fact]
-    public async Task ASaveBeforeTheListArrives_KeepsTheVoice()
+    [Theory]
+    [InlineData("voice-model")]
+    [InlineData("other-voice-model")]
+    public async Task ASaveBeforeTheListArrives_KeepsTheVoice(string deploymentName)
     {
         // Arrange: a list that never arrives, so the page's network never becomes idle.
         SkipWithoutHost();
@@ -110,14 +112,16 @@ public sealed partial class VoiceListJourneyTests
         await page.SignInAsync(UserName(ProfileRole), TestSiteLogin.Password);
         await page.Page.RouteAsync(RealtimeVoices(), _ => Task.CompletedTask);
         await page.Page.GotoAsync(new Uri(tenant.BaseAddress, $"Admin/ai/profile/edit/{_recordId}").ToString(), new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+        await page.Page.Locator("#chatModeConversationDeploymentSelect").SelectOptionAsync(deploymentName);
         await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect")).ToHaveValueAsync("marin");
 
         // Act
         await SaveAsync(page);
 
-        // Assert
+        // Assert: both deployments have the voice.
         await page.Page.UnrouteAsync(RealtimeVoices());
         await page.GotoAsync($"Admin/ai/profile/edit/{_recordId}");
+        await Assertions.Expect(page.Page.Locator("#chatModeConversationDeploymentSelect")).ToHaveValueAsync(deploymentName);
         await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect optgroup")).Not.ToHaveCountAsync(0);
         await Assertions.Expect(page.Page.Locator("#chatModeVoiceSelect")).ToHaveValueAsync("marin");
     }
