@@ -339,6 +339,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * Mark destructive and rarely used buttons (**Delete**, **Preview**, a second "receive everything" action) with `action-bar-secondary`, so they move into the bar's ellipsis menu in the **Menu** actions layout (**Configuration → Settings → Admin → Actions layout**) and on small screens.
 * One bar per page. Hints or warnings that sat under the buttons go above the bar in their own `ocat-end-offset` row.
 * Modals, sub-forms inside a card or an accordion, list filters and row actions, and storefront/customer pages keep their buttons inline. A partial shared by a page and a modal renders the bar only on the page.
+* Enter in a field must press **Save**. A button in a card that posts to an address of its own submits an empty form of its own (`form="its-id"`), never the editor's form, where it would come first; `tests/js/lint/enter-presses-save.test.js` guards it.
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
 
 #### Front-End Pages (the CrestApps Theme)

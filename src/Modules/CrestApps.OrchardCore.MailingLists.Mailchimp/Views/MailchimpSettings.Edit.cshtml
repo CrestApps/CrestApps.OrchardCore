@@ -26,8 +26,14 @@
 {
     <div class="ocat-wrapper">
         <div class="ocat-end-offset">
-            <button class="btn btn-secondary" type="submit" formaction="@Url.Action("TestConnection", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp })">@T["Test the connection"]</button>
+            <button class="btn btn-secondary" type="submit" form="mailchimp-connection-test" formaction="@Url.Action("TestConnection", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp })">@T["Test the connection"]</button>
             <span class="hint">@T["Asks Mailchimp to answer with the saved settings. Save your changes first."]</span>
         </div>
     </div>
+
+    @* The page is Orchard Core's, so the form the button submits goes in the layout's footer. As a submit button of the settings'
+       form the button would come before Save, and Enter in a field would press it. *@
+    <zone Name="Footer">
+        <form method="post" id="mailchimp-connection-test" class="no-multisubmit"></form>
+    </zone>
 }

@@ -187,6 +187,25 @@ public sealed class B2BAccountsTests
     }
 
     [Fact]
+    public async Task ANoteOfSeveralLines_IsKeptWhole_UpToWhatThePageAllows()
+    {
+        // The page takes 1000 characters and counts a line break as one, but the browser posts it as two.
+        var typed = string.Join('\n', Enumerable.Repeat(new string('a', 99), 10)) + "!";
+        var order = new Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "261020-APPRV3",
+            Status = OrderStatus.AwaitingPayment,
+            Approval = new OrderApproval { Status = OrderApprovalStatus.Pending },
+        };
+
+        Assert.Equal(1000, typed.Length);
+        Assert.True(await Approvals(PaidThisMonth(0m).Object).DecideAsync(order, approve: true, "admin", typed.Replace("\n", "\r\n", StringComparison.Ordinal), TestContext.Current.CancellationToken));
+
+        Assert.Equal(typed, order.Approval.Note);
+    }
+
+    [Fact]
     public async Task ASaleAtARegister_IsntABusinessOrder_EvenWhenTheCashierBuysForOne()
     {
         var orders = new Mock<IOrderStore>();
