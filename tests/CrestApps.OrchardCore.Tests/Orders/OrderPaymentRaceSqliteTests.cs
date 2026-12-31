@@ -1,7 +1,9 @@
 using System.Reflection;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
+using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Orders.Core;
@@ -13,10 +15,12 @@ using CrestApps.OrchardCore.Orders.Migrations;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Tests.Checkout;
 using CrestApps.OrchardCore.Tests.Checkout.Fakes;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.Transactions;
+using CrestApps.OrchardCore.Transactions.Core;
 using CrestApps.OrchardCore.Transactions.Core.Indexes;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Migrations;
@@ -239,6 +243,156 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         Assert.Equal(["order-1"], _delivered);
     }
 
+    /// <summary>
+    /// Issue 1794: what a canceled checkout held is let go after it is canceled, and that work is rolled back when it meets
+    /// someone else's. The record of the money its payment took is saved with the cancellation, so it stays.
+    /// </summary>
+    [Fact]
+    public async Task ACanceledCheckoutsPayment_StaysRecorded_WhenWhatTheCheckoutHeldCantBeLetGo()
+    {
+        // Arrange: the payment succeeded and its checkout never completed.
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await SaveAsync(
+            new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.Canceled, CreatedUtc = _now },
+            new Order { ItemId = "order-2", OrderNumber = "1002", Status = OrderStatus.Draft, CreatedUtc = _now });
+        SeedSession("page-1", CheckoutReferenceTypes.Order, "order-1");
+        await PayAsync("page-1", "pi_1");
+
+        await using var session = _store.CreateSession();
+        await using var services = IssueServices(session);
+        var orders = new OrderStore(session);
+
+        var conflict = new Mock<CheckoutHandlerBase> { CallBase = true };
+        conflict.Setup(handler => handler.CanceledAsync(It.IsAny<CheckoutFlowCanceledContext>())).Returns(async () =>
+        {
+            var stale = await orders.FindByIdAsync("order-2", cancellationToken);
+
+            await using var other = _store.CreateSession();
+            var others = new OrderStore(other);
+            var current = await others.FindByIdAsync("order-2", cancellationToken);
+            current.CustomerName = "Someone else";
+            await others.UpdateAsync(current, cancellationToken);
+            await other.SaveChangesAsync(cancellationToken);
+
+            stale.CustomerName = "This checkout";
+            await orders.UpdateAsync(stale, cancellationToken);
+        });
+
+        var engine = CancelingEngine(session, services.GetRequiredService<IPaymentIssueRecorder>(), conflict.Object);
+
+        // Act
+        var result = await engine.CancelAsync("page-1", "The store canceled the order.", cancellationToken);
+
+        // Assert: the other handler's work lost, and the money is still listed for the store.
+        Assert.Equal(CheckoutCompletionStatus.Canceled, result.Status);
+
+        await using var after = _store.CreateSession();
+        Assert.Equal("Someone else", (await new OrderStore(after).FindByIdAsync("order-2", cancellationToken)).CustomerName);
+
+        var issue = Assert.Single(await after.Query<PaymentIssue>().ListAsync(cancellationToken));
+        Assert.Equal((PaymentIssueKinds.PaymentNotApplied, "page-1", "pi_1", 108m), (issue.Kind, issue.ReferenceId, issue.ProviderReference, issue.Amount));
+    }
+
+    /// <summary>
+    /// A checkout took two payments and the second can't be recorded, so the checkout isn't canceled. What was written for the
+    /// first one is let go of too: kept by the caller's next save, it would be recorded again when the checkout is canceled.
+    /// </summary>
+    [Fact]
+    public async Task ACheckoutThatCantBeCanceled_KeepsNothingOfTheTry()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.Canceled, CreatedUtc = _now });
+        SeedSession("page-1", CheckoutReferenceTypes.Order, "order-1");
+        await PayAsync("page-1", "pi_1");
+        await PayAsync("page-1", "pi_2");
+
+        await using var session = _store.CreateSession();
+        await using var services = IssueServices(session);
+        var real = services.GetRequiredService<IPaymentIssueRecorder>();
+        var saved = 0;
+        var recorder = new Mock<IPaymentIssueRecorder>();
+        recorder
+            .Setup(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Returns((PaymentIssue issue, CancellationToken token) => ++saved == 1 ? real.RecordAsync(issue, token) : Task.FromResult(false));
+
+        // Act: the caller goes on, and saves what it has.
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CancelingEngine(session, recorder.Object).CancelAsync("page-1", "The store canceled the order.", cancellationToken));
+        await session.SaveChangesAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(2, saved);
+        Assert.Equal(CheckoutSessionStatus.Pending, (await _sessions.GetAsync("page-1", cancellationToken)).Status);
+
+        await using var after = _store.CreateSession();
+        Assert.Empty(await after.Query<PaymentIssue>().ListAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Canceling an order saves it, then cancels its checkouts, which can take a while at a provider, and then writes its note.
+    /// A refund another request recorded on the order meanwhile was overwritten by the copy read before.
+    /// </summary>
+    [Fact]
+    public async Task ARefundRecordedWhileAnOrdersCheckoutsAreCanceled_IsKept()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await SaveAsync(new Order { ItemId = "order-1", OrderNumber = "1001", Status = OrderStatus.AwaitingPayment, Currency = "USD", CheckoutSessionId = "page-1", CreatedUtc = _now });
+        SeedSession("page-1", CheckoutReferenceTypes.Order, "order-1");
+
+        var engine = new Mock<ICheckoutEngine>();
+        engine.Setup(value => value.CancelAsync("page-1", It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(async () =>
+        {
+            await using var other = _store.CreateSession();
+            var others = new OrderStore(other);
+            var current = await others.FindByIdAsync("order-1", cancellationToken);
+            current.Refunds.Add(new OrderRefund { RefundId = "refund-1", Amount = 40m, Currency = "USD" });
+            await others.UpdateAsync(current, cancellationToken);
+            await other.SaveChangesAsync(cancellationToken);
+
+            return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled };
+        });
+
+        await using var session = _store.CreateSession();
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        var orders = new OrderStore(session);
+        var timeline = new InMemoryTimelineService();
+        var tenders = new Mock<ICheckoutTenderLedger>();
+        tenders.Setup(value => value.GetRedeemedAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        var operations = new OrderOperationsService(
+            orders,
+            new OrderService(orders, [], new InMemoryNumberSequence(), timeline, _clock, NullLogger<OrderService>.Instance),
+            new OrderOperationScope(),
+            confirmationSender: null,
+            engine.Object,
+            tenders.Object,
+            Mock.Of<ICheckoutRefundService>(),
+            new OrderPayments(_attempts, new InMemoryPaymentRefundStore(), Mock.Of<ICheckoutPaymentProviderResolver>(), _sessions),
+            _lock,
+            session,
+            _clock,
+            services,
+            NullLogger<OrderOperationsService>.Instance,
+            new PassThroughStringLocalizer<OrderOperationsService>());
+
+        // Act
+        var result = await operations.CancelAsync(await orders.FindByIdAsync("order-1", cancellationToken), "Out of stock", refund: false, restock: false, "admin", cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        Assert.Single(timeline.Entries);
+
+        await using var after = _store.CreateSession();
+        var saved = await new OrderStore(after).FindByIdAsync("order-1", cancellationToken);
+        Assert.Equal(OrderStatus.Canceled, saved.Status);
+        Assert.Equal("refund-1", Assert.Single(saved.Refunds).RefundId);
+    }
+
     private static Transaction Balance(string id, decimal amount, string orderId = null, TransactionRecurrence recurrence = null)
         => new()
         {
@@ -275,6 +429,27 @@ public sealed class OrderPaymentRaceSqliteTests : IAsyncLifetime
         }
 
         await session.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task PayAsync(string sessionId, string transactionId)
+        => await _attempts.CreateAsync(new PaymentAttempt { ItemId = "attempt-" + transactionId, SessionId = sessionId, ProviderKey = "card", State = PaymentAttemptState.Succeeded, TransactionId = transactionId, ConfirmedAmount = 108m, Currency = "USD" }, TestContext.Current.CancellationToken);
+
+    // The payment issues as a site saves them, in the session of the request.
+    private ServiceProvider IssueServices(ISession session)
+        => new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IClock>(_clock)
+            .AddSingleton(session)
+            .AddPaymentIssues()
+            .BuildServiceProvider();
+
+    // The engine that cancels an order's checkout, with the order's own handler first.
+    private DefaultCheckoutEngine CancelingEngine(ISession session, IPaymentIssueRecorder recorder, params ICheckoutHandler[] otherHandlers)
+    {
+        var providers = Mock.Of<ICheckoutPaymentProviderResolver>();
+        var orderHandler = new OrderCheckoutHandler(new OrderStore(session), Mock.Of<IOrderService>(), [], Mock.Of<ICartStore>(), providers, _clock, NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>(), _attempts, recorder, new InMemoryPaymentRefundStore());
+
+        return new DefaultCheckoutEngine(_sessions, _attempts, providers, Mock.Of<ICheckoutRecurringPaymentProviderResolver>(), Mock.Of<ICheckoutReconciliationService>(), Mock.Of<ICheckoutRefundService>(), [orderHandler, .. otherHandlers], _lock, session, _clock, NullLogger<DefaultCheckoutEngine>.Instance);
     }
 
     private void SeedSession(string sessionId, string referenceType, string referenceId)

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Ach;
 using CrestApps.OrchardCore.PlaywrightTests.Banking;
 using CrestApps.OrchardCore.PlaywrightTests.FollowUps;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.PlaywrightTests.Orders;
 using CrestApps.OrchardCore.Testing;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,6 +72,7 @@ public sealed class SiteFixture : IAsyncLifetime
     [
         services => services.AddJourneyFollowUps(),
         services => services.AddAchFileTransport<JourneyBankConnection>(),
+        services => services.AddInterruptedCheckouts(),
     ];
 
     // The Blank recipe sets no site theme, and a public page has no layout without one.

@@ -116,6 +116,37 @@ public sealed class AgenticCheckoutTests
         await AssertPaidOnceAsync(id);
     }
 
+    /// <summary>
+    /// Issue 1794: the buyer's payment succeeded and the server stopped before the checkout completed. The agent can't cancel it
+    /// then, so nothing is listed for a refund, and the money pays for the order once the checkout completes.
+    /// </summary>
+    [Fact]
+    public async Task AnAgent_CantCancelACheckoutThatTookTheMoney_AndItStillCompletes()
+    {
+        // Arrange
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+        var checkoutId = await _fixture.InTenantAsync(async services => (await services.GetRequiredService<IAgentCheckoutStore>().FindByIdAsync(id)).CheckoutSessionId);
+        BrokenCheckouts.CantComplete[checkoutId] = true;
+
+        var paid = await agent.SendAsync("checkout_sessions/" + id + "/complete", Payment("tok_test_success"));
+        Assert.NotEqual("completed", paid.Json?["status"]?.GetValue<string>());
+
+        // Act
+        var refused = await agent.SendAsync("checkout_sessions/" + id + "/cancel", body: null);
+        var issues = await _fixture.ListIssuesAsync(checkoutId);
+
+        BrokenCheckouts.CantComplete.TryRemove(checkoutId, out _);
+        var later = await agent.GetAsync("checkout_sessions/" + id);
+
+        // Assert
+        Assert.True(refused.Status is >= 400 and < 500, refused.ToString());
+        Assert.Empty(issues);
+        Assert.Equal("completed", later.Json["status"].GetValue<string>());
+
+        await AssertPaidOnceAsync(id);
+    }
+
     [Fact]
     public async Task APlatform_NeverSeesAnotherPlatformsCheckout()
     {

@@ -1499,6 +1499,36 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Contains(checkout.SessionId, context.Engine.Canceled);
     }
 
+    /// <summary>
+    /// The balance was settled another way, and the first payment arrives, or is on its way, while the plan's checkout is
+    /// closed. The plan isn't closed over it: it starts or closes once the payment is known.
+    /// </summary>
+    [Theory]
+    [InlineData(CheckoutCompletionStatus.AlreadyCompleted)]
+    [InlineData(CheckoutCompletionStatus.Pending)]
+    public async Task CreateFromTransactionAsync_WhenTheFirstPaymentArrivesAsTheCheckoutIsClosed_KeepsThePlan(CheckoutCompletionStatus answer)
+    {
+        // Arrange
+        var context = new TestContextBuilder();
+        var service = context.Build();
+        var transaction = await SeedSeasonFeeAsync(context);
+        var checkout = SeedSettlementCheckout(context, transaction);
+        var plan = (await service.CreateFromTransactionAsync(ConvertRequest(transaction, checkout), TestContext.Current.CancellationToken)).Plan;
+
+        transaction.AmountPaid = transaction.TotalAmount;
+        transaction.Status = TransactionStatus.Paid;
+        context.Engine.CancelAnswer = answer;
+
+        // Act
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        // Canceled only when nothing was paid: a payment that was taken stays with its plan.
+        Assert.Equal([checkout.SessionId], context.Engine.CanceledUnlessPaid);
+        Assert.Equal(InstallmentPlanStatus.Draft, plan.Status);
+        Assert.All(plan.Payments, payment => Assert.NotEqual(InstallmentPaymentStatus.Canceled, payment.Status));
+    }
+
     [Fact]
     public async Task CreateFromTransactionAsync_ForABalanceAlreadyPaidInInstallments_IsRefused()
     {
