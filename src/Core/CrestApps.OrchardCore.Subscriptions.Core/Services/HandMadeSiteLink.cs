@@ -26,4 +26,10 @@ public enum HandMadeSiteLink
     /// asks. The log has the error. Nothing tries again before the subscription changes, so an operator has to.
     /// </summary>
     StateNotChanged,
+
+    /// <summary>
+    /// The subscription names the site now, and the site is disabled, but not by billing: it stays off, whatever the customer
+    /// pays, until an operator enables it.
+    /// </summary>
+    SiteDisabled,
 }

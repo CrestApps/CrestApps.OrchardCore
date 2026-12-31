@@ -68,9 +68,10 @@ public static class UnrecordedSites
             foreach (var job in jobs.ToArray())
             {
                 // A site that could not be recorded had its tries, and staff were told. Queued again, it would fail and tell
-                // them again for as long as it lasts. One whose subscription had ended is theirs to judge: when they switch
-                // it on, it must not be suspended behind their back.
-                if (job.LastError is Error or TenantProvisioningPaymentRelease.EndedSubscriptionOfSiteError ||
+                // them again for as long as it lasts. One whose subscription has ended is theirs to judge until that is
+                // restored: when they switch it on, it must not be suspended behind their back.
+                if (job.LastError == Error ||
+                    (job.LastError == TenantProvisioningPaymentRelease.EndedSubscriptionOfSiteError && !await followUp.IsSiteToRunAsync(job, cancellationToken)) ||
                     await followUp.InspectSiteAsync(job, cancellationToken) != SoldSiteState.CreatedByJob)
                 {
                     continue;

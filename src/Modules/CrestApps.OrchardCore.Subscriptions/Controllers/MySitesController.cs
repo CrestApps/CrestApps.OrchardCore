@@ -19,6 +19,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Settings;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Controllers;
 
@@ -370,8 +371,9 @@ public sealed class TenantProvisioningAdminController : Controller
     /// <param name="siteUrl">The address of the site, shown to the customer on their sites page.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="followUp">Links the site to the subscription it was sold with.</param>
+    /// <param name="session">The database session, committed here to know that the job was saved.</param>
     [HttpPost]
-    public async Task<IActionResult> MarkCreated(string itemId, string siteUrl, [FromServices] IClock clock, [FromServices] TenantProvisioningFollowUp followUp)
+    public async Task<IActionResult> MarkCreated(string itemId, string siteUrl, [FromServices] IClock clock, [FromServices] TenantProvisioningFollowUp followUp, [FromServices] ISession session)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
@@ -397,6 +399,16 @@ public sealed class TenantProvisioningAdminController : Controller
         var link = await followUp.GrantHandMadeEntitlementAsync(job, Request.Host.Host, HttpContext.RequestAborted);
 
         await _jobStore.UpdateAsync(job);
+        await session.SaveChangesAsync();
+
+        // A database error while billing was told of the site is only logged. It cancels the session, which then saves nothing
+        // and doesn't say so.
+        if ((await _jobStore.FindByIdAsync(itemId))?.Status != TenantProvisioningStatus.Succeeded)
+        {
+            await _notifier.ErrorAsync(H["The job could not be saved. The log has the error. Try again."]);
+
+            return RedirectToAction(nameof(Index));
+        }
 
         if (link == HandMadeSiteLink.SiteNotFound)
         {
@@ -406,6 +418,11 @@ public sealed class TenantProvisioningAdminController : Controller
         if (link == HandMadeSiteLink.StateNotChanged)
         {
             await _notifier.WarningAsync(H["The site is linked to the subscription, but it could not be suspended or enabled as the subscription asks. Do that under 'Tenants'."]);
+        }
+
+        if (link == HandMadeSiteLink.SiteDisabled)
+        {
+            await _notifier.WarningAsync(H["The site is linked to the subscription, but it is disabled. It stays off until you enable it under 'Tenants'."]);
         }
 
         await _notifier.SuccessAsync(H["The job was marked as created."]);

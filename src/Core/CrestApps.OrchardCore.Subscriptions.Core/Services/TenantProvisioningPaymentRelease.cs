@@ -204,12 +204,9 @@ public sealed class TenantProvisioningPaymentRelease
         // ended, its balance was canceled, or staff gave it up. Staff must see it to refund it or apply it by hand.
         if (givenUpUnpaid)
         {
-            // A site that exists is delivered: a payment of its subscription, once that is restored, is due as usual.
-            var isDue = job.LastError == EndedSubscriptionOfSiteError && !HaveEnded(subscriptions, _clock.UtcNow);
-
-            if (!isDue && PaysForSiteOf(justPaid, job, subscriptions))
+            if (PaysForSiteOf(justPaid, job, subscriptions))
             {
-                await RecordPaidAfterGivenUpAsync(justPaid, job, cancellationToken);
+                await RecordPaidAfterGivenUpAsync(justPaid, job, HaveEnded(subscriptions, _clock.UtcNow), cancellationToken);
             }
 
             return false;
@@ -223,7 +220,7 @@ public sealed class TenantProvisioningPaymentRelease
 
             if (justPaid is not null && PaysForSiteOf(justPaid, job, subscriptions))
             {
-                await RecordPaidAfterGivenUpAsync(justPaid, job, cancellationToken);
+                await RecordPaidAfterGivenUpAsync(justPaid, job, haveEnded: true, cancellationToken);
             }
 
             return false;
@@ -275,13 +272,16 @@ public sealed class TenantProvisioningPaymentRelease
     private static bool PaysForSiteOf(Transaction transaction, TenantProvisioningJob job, IReadOnlyCollection<Subscription> subscriptions)
         => !string.Equals(transaction.CheckoutSessionId, job.CheckoutSessionId, StringComparison.Ordinal) || PaysForSite(transaction, subscriptions);
 
-    private Task<bool> RecordPaidAfterGivenUpAsync(Transaction paid, TenantProvisioningJob job, CancellationToken cancellationToken)
+    private Task<bool> RecordPaidAfterGivenUpAsync(Transaction paid, TenantProvisioningJob job, bool haveEnded, CancellationToken cancellationToken)
         => _issues.RecordAsync(new PaymentIssue
         {
             Kind = PaymentIssueKinds.PaymentNotApplied,
-            Message = job.LastError == EndedSubscriptionOfSiteError
-                ? $"A payment arrived for the site '{job.TenantName}', whose subscription had ended. The site exists. Refund the payment or apply it by hand."
-                : $"A payment arrived for the site '{job.TenantName}', which was given up before it was paid for, so the site was not created. Refund the payment or create the site by hand.",
+            Message = (job.LastError == EndedSubscriptionOfSiteError, haveEnded) switch
+            {
+                (true, true) => $"A payment arrived for the site '{job.TenantName}', whose subscription has ended. The site exists. Refund the payment or apply it by hand.",
+                (true, false) => $"A payment arrived for the site '{job.TenantName}', which exists but is not recorded for its customer. Don't refund it. Check the site under Tenants, enable it if it is off, and close its job with 'Mark as created'.",
+                _ => $"A payment arrived for the site '{job.TenantName}', which was given up before it was paid for, so the site was not created. Refund the payment or create the site by hand.",
+            },
             Error = job.LastError,
             ReferenceType = "Transaction",
             ReferenceId = paid.ItemId,

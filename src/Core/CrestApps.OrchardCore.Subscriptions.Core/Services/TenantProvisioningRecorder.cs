@@ -30,6 +30,9 @@ internal sealed class TenantProvisioningRecorder
     // When the sweep raises the workflow event of a finished job, if the process stopped before the attempt did.
     private static readonly TimeSpan _eventRecheck = TimeSpan.FromMinutes(5);
 
+    // How often a recorded site that is suspended is looked at, to tell its owner once it is on.
+    private static readonly TimeSpan _suspendedRecheck = TimeSpan.FromHours(1);
+
     private readonly ITenantProvisioningJobStore _jobStore;
     private readonly TenantProvisioningFollowUp _followUp;
     private readonly ISession _session;
@@ -62,11 +65,8 @@ internal sealed class TenantProvisioningRecorder
         _logger = logger;
     }
 
-    /// <summary>
-    /// Whether workflows are still to be told of a finished job. It isn't attempted any more, so its next time is theirs.
-    /// </summary>
-    /// <param name="job">The provisioning job.</param>
-    public static bool IsEventOwed(TenantProvisioningJob job)
+    // Whether workflows are still to be told of a finished job. It isn't attempted any more, so its next time is theirs.
+    private static bool IsEventOwed(TenantProvisioningJob job)
         => job is { IsTerminal: true, NextAttemptUtc: not null };
 
     /// <summary>
@@ -128,13 +128,19 @@ internal sealed class TenantProvisioningRecorder
             // to Pending), never because somebody ran it.
             if (job is null || job.IsTerminal || job.Status == TenantProvisioningStatus.AwaitingPayment)
             {
-                claim = new ProvisioningClaim(job, SubscriptionsTelemetry.ProvisioningSkipped, IsEventOwed(job));
+                var isOwed = IsEventOwed(job);
+                var isAnnounced = isOwed && await IsAnnouncedAsync(job, followUp, cancellationToken);
 
-                if (claim.IsEventOwed)
+                claim = new ProvisioningClaim(job, SubscriptionsTelemetry.ProvisioningSkipped, isAnnounced);
+
+                if (isOwed)
                 {
                     // The process stopped before it raised the event of this job, or before that was saved. Cleared first, so
-                    // that the event is raised twice at most.
-                    job.NextAttemptUtc = null;
+                    // that the event is raised twice at most. A site that is suspended is looked at again, until its
+                    // subscription is current, and the site on, or has ended.
+                    job.NextAttemptUtc = isAnnounced || TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow)
+                        ? null
+                        : _clock.UtcNow + _suspendedRecheck;
                     await jobStore.UpdateAsync(job, cancellationToken);
                     await session.SaveChangesAsync(cancellationToken);
                 }
@@ -233,7 +239,7 @@ internal sealed class TenantProvisioningRecorder
             // The first try was saved, and only what followed it failed.
             if (isOwn && job.IsTerminal && job.Status == tried.Status)
             {
-                outcome = new ProvisioningOutcome(job, tried.Failure, IsRecorded: true);
+                outcome = new ProvisioningOutcome(job, tried.Failure, IsRecorded: true, IsEventOwed(job) && await IsAnnouncedAsync(job, followUp, CancellationToken.None));
 
                 return;
             }
@@ -257,7 +263,7 @@ internal sealed class TenantProvisioningRecorder
                         result.Attempt, result.JobId, failure);
                 }
 
-                outcome = new ProvisioningOutcome(job, failure, IsRecorded: false);
+                outcome = new ProvisioningOutcome(job, failure, IsRecorded: false, IsEventOwed: false);
 
                 return;
             }
@@ -278,11 +284,14 @@ internal sealed class TenantProvisioningRecorder
             }
 
             // Saved with the outcome that workflows are to be told of it, so a process that stops before they were still tells
-            // them. Nobody is told that a site is ready when it is only recorded to be suspended.
-            if (job.IsTerminal && (failure is not null || await followUp.IsSiteToRunAsync(job, CancellationToken.None)))
+            // them. Nobody is told that a site is ready while it is suspended, and never once its subscription has ended.
+            if (job.IsTerminal &&
+                (failure is not null || !TenantProvisioningPaymentRelease.HaveEnded(await followUp.FindSubscriptionsAsync(job, CancellationToken.None), _clock.UtcNow)))
             {
                 job.NextAttemptUtc = _clock.UtcNow + _eventRecheck;
             }
+
+            var isAnnounced = await IsAnnouncedAsync(job, followUp, CancellationToken.None);
 
             await jobStore.UpdateAsync(job, CancellationToken.None);
 
@@ -313,11 +322,15 @@ internal sealed class TenantProvisioningRecorder
                 throw new InvalidOperationException($"The provisioning job '{result.JobId}' was not saved.");
             }
 
-            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true);
+            outcome = new ProvisioningOutcome(job, failure, IsRecorded: true, isAnnounced && IsEventOwed(job));
         });
 
         return outcome;
     }
+
+    // Whether workflows can be told of the job by now: a site that was created is announced once it runs.
+    private static async Task<bool> IsAnnouncedAsync(TenantProvisioningJob job, TenantProvisioningFollowUp followUp, CancellationToken cancellationToken)
+        => job.Status != TenantProvisioningStatus.Succeeded || await followUp.IsSiteToRunAsync(job, cancellationToken);
 
     // In a child of the current shell scope, as in production, or with this service's own session outside a shell.
     private Task InOwnScopeAsync(Func<ITenantProvisioningJobStore, TenantProvisioningFollowUp, ISession, Task> work)
@@ -458,6 +471,7 @@ internal sealed record ProvisioningResult(string JobId, int Attempt, string Feat
 }
 
 /// <summary>
-/// The job as it is saved, why the attempt failed, and whether this attempt is what the job records.
+/// The job as it is saved, why the attempt failed, whether this attempt is what the job records, and whether workflows are to
+/// be told of it now.
 /// </summary>
-internal sealed record ProvisioningOutcome(TenantProvisioningJob Job, string Failure, bool IsRecorded);
+internal sealed record ProvisioningOutcome(TenantProvisioningJob Job, string Failure, bool IsRecorded, bool IsEventOwed);

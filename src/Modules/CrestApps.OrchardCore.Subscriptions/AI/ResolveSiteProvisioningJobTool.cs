@@ -155,6 +155,20 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
             return markError;
         }
 
+        // A database error while billing was told of the site cancels the session, which then saves nothing without saying so.
+        if ((await store.FindByIdAsync(jobId, cancellationToken))?.Status != TenantProvisioningStatus.Succeeded)
+        {
+            return $"Nothing was done: the job for '{job.TenantName}' could not be saved. The log has the error. Try again.";
+        }
+
+        var warning = link switch
+        {
+            HandMadeSiteLink.SiteNotFound => " No site of this purchase was found at that address, so it isn't linked to the subscription and won't be suspended if the customer stops paying. Tell the user to disable it under Tenants when that happens.",
+            HandMadeSiteLink.StateNotChanged => " It is linked to the subscription, but it could not be suspended or enabled as the subscription asks. Tell the user to do that under Tenants.",
+            HandMadeSiteLink.SiteDisabled => " It is linked to the subscription, but it is disabled, and stays off until the user enables it under Tenants.",
+            _ => string.Empty,
+        };
+
         return Json(new
         {
             id = job.ItemId,
@@ -162,7 +176,7 @@ internal sealed class ResolveSiteProvisioningJobTool : SubscriptionsAIToolBase
             status = ToCamel(job.Status.ToString()),
             siteUrl = job.SiteUrl,
             completed = await LocalTimeAsync(services, job.CompletedUtc),
-            message = $"The job for '{job.TenantName}' was marked as created; the customer now sees the site at {job.SiteUrl}.{(link == HandMadeSiteLink.SiteNotFound ? " No site of this purchase was found at that address, so it isn't linked to the subscription and won't be suspended if the customer stops paying. Tell the user to disable it under Tenants when that happens." : string.Empty)}{(link == HandMadeSiteLink.StateNotChanged ? " It is linked to the subscription, but it could not be suspended or enabled as the subscription asks. Tell the user to do that under Tenants." : string.Empty)}",
+            message = $"The job for '{job.TenantName}' was marked as created; the customer now sees the site at {job.SiteUrl}.{warning}",
         });
     }
 }

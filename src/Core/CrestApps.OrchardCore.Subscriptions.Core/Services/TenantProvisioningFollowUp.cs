@@ -325,8 +325,13 @@ public sealed class TenantProvisioningFollowUp
 
         var asked = await GrantEntitlementAsync(job, cancellationToken);
 
-        return asked is null || await IsSiteStoredAsync(job, asked.Value, byBilling: false)
-            ? HandMadeSiteLink.Linked
+        if (asked is null || await IsSiteStoredAsync(job, asked.Value, byBilling: true))
+        {
+            return tenant.IsDisabled() && asked is null ? HandMadeSiteLink.SiteDisabled : HandMadeSiteLink.Linked;
+        }
+
+        return await IsSiteStoredAsync(job, TenantState.Disabled, byBilling: false) && asked == TenantState.Disabled
+            ? HandMadeSiteLink.SiteDisabled
             : HandMadeSiteLink.StateNotChanged;
     }
 

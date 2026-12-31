@@ -179,7 +179,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 : SubscriptionsTelemetry.ProvisioningFailed);
         }
 
-        if (outcome.IsRecorded && TenantProvisioningRecorder.IsEventOwed(outcome.Job))
+        if (outcome.IsEventOwed)
         {
             await _recorder.RaiseAsync(outcome.Job);
         }

@@ -403,10 +403,10 @@ public sealed class DeferredPaymentReleaseTests
 
     /// <summary>
     /// A job was given up because its subscription had ended, although its site is there. Once the subscription is restored
-    /// its payments are due as usual, and staff aren't told to refund them.
+    /// its payments are due, but the customer still doesn't have the site: staff are told, and not to refund them.
     /// </summary>
     [Fact]
-    public async Task APaymentOfARestoredSubscription_IsNoPaymentIssue_WhenItsSiteExists()
+    public async Task APaymentOfARestoredSubscription_WhoseSiteIsNotRecorded_AsksStaffToRecordTheSite()
     {
         // Arrange
         var obligation = CheckoutObligations.Recurring(new BillingDurationKey(DurationType.Month, 1));
@@ -414,7 +414,11 @@ public sealed class DeferredPaymentReleaseTests
         TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _now, siteExists: true);
 
         var subscription = new Subscription { ItemId = "subscription-1", CheckoutSessionId = "session-1", ObligationId = obligation, Status = SubscriptionStatus.Active };
+        var issues = new List<PaymentIssue>();
         var recorder = new Mock<IPaymentIssueRecorder>();
+        recorder.Setup(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback((PaymentIssue issue, CancellationToken _) => issues.Add(issue))
+            .ReturnsAsync(true);
         var release = CreateRelease(new InMemoryTenantProvisioningJobStore(job), subscriptions: new InMemorySubscriptionStore(subscription), issues: recorder.Object);
 
         // Act
@@ -425,7 +429,9 @@ public sealed class DeferredPaymentReleaseTests
             TestContext.Current.CancellationToken);
 
         // Assert
-        recorder.Verify(value => value.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()), Times.Never);
+        var recorded = Assert.Single(issues);
+        Assert.Contains("Don't refund it.", recorded.Message);
+        Assert.Contains("'Mark as created'", recorded.Message);
         Assert.Equal(TenantProvisioningStatus.Abandoned, job.Status);
     }
 
