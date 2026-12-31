@@ -28,6 +28,7 @@
           "Description": "Sets up and runs payroll for every employer.",
           "Permissions": [
             "AccessAdminPanel",
+            "ViewStaff",
             "ManagePaySetup",
             "ManagePayrollSettings",
             "ManagePayProfiles",
@@ -48,6 +49,7 @@
           "Description": "Keeps pay profiles and prepares pay runs. Never approves them.",
           "Permissions": [
             "AccessAdminPanel",
+            "ViewStaff",
             "ViewPayProfiles",
             "ManagePayProfiles",
             "PreparePayRuns",

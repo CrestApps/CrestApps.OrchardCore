@@ -106,7 +106,7 @@ The chapter below ticks the permissions of one employer for a role.
 
 <YouTube video="payroll-multiple-employers" title="Video of the permissions of one employer" start={235} end={282} />
 
-Run **Payroll: sample roles** under **Tools** → **Recipes** to add three roles to start from: Payroll administrator, Payroll clerk (never approves) and Payroll approver. They cover every employer; copy one and pick the per-employer permissions instead for a clerk of one company.
+Run **Payroll: sample roles** under **Tools** → **Recipes** to add three roles to start from: Payroll administrator, Payroll clerk (never approves) and Payroll approver. The first two can also view staff, to open people's pay profiles and choose someone who left for a final pay. If you added the roles before, give them **View staff** yourself. They cover every employer; copy one and pick the per-employer permissions instead for a clerk of one company.
 
 To see a complete employer before you add your own, run the **Payroll sample** recipe: it adds Contoso with its registrations, funding account, check layout, pay schedule and four people to pay (see [Pay runs](./payroll-pay-runs.md#try-it-with-the-sample)).
 
