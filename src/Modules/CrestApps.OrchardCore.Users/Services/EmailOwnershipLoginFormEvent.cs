@@ -80,7 +80,8 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// </para>
     /// <para>
     /// The refusal e-mails nothing, or anyone could make the site mail the owner again and again. It links to the page that
-    /// mails a reset link when asked (<see cref="PasswordResetPage"/>), and names only an administrator on a site without it.
+    /// mails a reset link when asked, and names only an administrator on a site where that page is missing or the login page
+    /// takes no password (<see cref="PasswordResetPage"/>).
     /// </para>
     /// </summary>
     /// <param name="user">The user signing in.</param>

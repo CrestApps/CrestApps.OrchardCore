@@ -24,7 +24,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.Users;
 /// <summary>
 /// What someone who signs in with paused sign-ins is told to do (#1788): only what the site lets them do. Nothing is
 /// e-mailed by the refusal, so the notice never says that something was; it links to Orchard Core's page that e-mails a
-/// reset link when the site has that page, and names only an administrator when it doesn't.
+/// reset link where that gets the owner back in, and names only an administrator elsewhere.
 /// </summary>
 public sealed class HeldSignInNoticeTests
 {
@@ -34,26 +34,30 @@ public sealed class HeldSignInNoticeTests
 
     private const string AdministratorOnly = Paused + "If that's you, contact an administrator.";
 
-    // The page is there when the Reset password feature is on, which maps its route, and its setting allows it. The code
-    // sign-in and local sign-in change nothing about that page: with local sign-in off, the sign-in page has no
-    // 'Forgot your password?' link of its own, and the notice's link still opens the page.
+    // The page is there when the Users Reset Password feature is on, which maps its route, and its setting allows it. With
+    // local sign-in off, the page is there too, but the login page takes no password and the reset removes the external
+    // login the owner uses, so only an administrator helps. Whether codes are on changes nothing about it.
     [Theory]
+    [InlineData(true, true, true, true)]
     [InlineData(true, true, true, false)]
     [InlineData(true, true, false, true)]
     [InlineData(true, true, false, false)]
+    [InlineData(true, false, true, true)]
     [InlineData(true, false, true, false)]
     [InlineData(true, false, false, true)]
     [InlineData(true, false, false, false)]
+    [InlineData(false, true, true, true)]
     [InlineData(false, true, true, false)]
     [InlineData(false, true, false, true)]
     [InlineData(false, true, false, false)]
+    [InlineData(false, false, true, true)]
     [InlineData(false, false, true, false)]
     [InlineData(false, false, false, true)]
     [InlineData(false, false, false, false)]
-    public async Task ARefusalACodeCannotHelpWith_NamesTheResetPageOnlyWhenTheSiteHasOne(bool resetFeature, bool allowReset, bool codeFeature, bool localLoginOff)
+    public async Task ARefusalACodeCannotHelpWith_NamesTheResetPageOnlyWhereANewPasswordSignsIn(bool resetFeature, bool allowReset, bool codeFeature, bool localLoginOff)
     {
         // Arrange: with the code feature on and local sign-in allowed, two-factor sign-in is what keeps a code out.
-        var site = new HeldSite { ResetFeature = resetFeature, AllowReset = allowReset, CodeFeature = codeFeature, LocalLoginOff = localLoginOff, TwoFactor = codeFeature };
+        var site = new HeldSite { ResetFeature = resetFeature, AllowReset = allowReset, CodeFeature = codeFeature, LocalLoginOff = localLoginOff, TwoFactor = codeFeature && !localLoginOff };
 
         // Act
         var (result, type, notice) = await site.RefuseAsync();
@@ -61,7 +65,7 @@ public sealed class HeldSignInNoticeTests
         // Assert
         Assert.Equal("Login", Assert.IsType<RedirectToRouteResult>(result).RouteName);
         Assert.Equal(NotifyType.Error, type);
-        Assert.Equal(resetFeature && allowReset ? ResetOrAdministrator : AdministratorOnly, notice);
+        Assert.Equal(resetFeature && allowReset && !localLoginOff ? ResetOrAdministrator : AdministratorOnly, notice);
     }
 
     [Theory]

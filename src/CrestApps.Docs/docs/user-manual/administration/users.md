@@ -143,7 +143,7 @@ Your site's email must be set up in Orchard Core's email settings for the codes 
 
 After someone signs in with an emailed code, the account's password, external logins and passkeys are paused until that person confirms which are theirs. Someone who tries them on the login page is told so, and sent to sign in with an emailed code. When a code can't sign in to the account, for example because it uses two-factor authentication or can open the admin panel, the message links to the page behind **Forgot your password?** instead. No email is sent until they ask for one there. Setting a new password from that email resumes the password and keeps two-factor authentication; turning on two-factor authentication alone doesn't resume anything.
 
-When your site doesn't let users reset their password, the message only says to contact an administrator. You can also help someone who no longer reaches the mailbox. Their page under **Access Control** → **Users** shows **Sign-ins paused**.
+When your site doesn't let users reset their password, or doesn't let them sign in with one, the message only says to contact an administrator. You can also help someone who no longer reaches the mailbox. Their page under **Access Control** → **Users** shows **Sign-ins paused**.
 
 1. Make sure the password, external logins and passkeys all belong to the account's owner. Whoever set or added them can sign in once you resume them, and setting a new password removes only the old password. If you aren't sure, leave them paused.
 2. Select **Resume sign-ins**, then **Resume**.
