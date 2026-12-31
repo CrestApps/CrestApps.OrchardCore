@@ -21,12 +21,16 @@ public static class AttemptLockExtensions
     /// </summary>
     /// <param name="distributedLock">The tenant's lock.</param>
     /// <param name="policyName">The attempt policy.</param>
-    /// <param name="key">What is counted, such as a network. It is hashed, so no address is part of the lock name.</param>
+    /// <param name="key">What is counted, such as a network. It is hashed, so no address is part of the lock name. For a key
+    /// that names a network every visitor may share (<see cref="ClientNetworkKey.GetSharedNetwork(string)"/>) the tries of
+    /// that whole network wait for each other, since they count against one limit.</param>
     public static Task<(ILocker Locker, bool Locked)> TryAcquireAttemptLockAsync(this IDistributedLock distributedLock, string policyName, string key)
     {
         ArgumentNullException.ThrowIfNull(distributedLock);
         ArgumentException.ThrowIfNullOrEmpty(policyName);
         ArgumentException.ThrowIfNullOrEmpty(key);
+
+        key = ClientNetworkKey.GetSharedNetwork(key) ?? key;
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)), 0, 16);
 

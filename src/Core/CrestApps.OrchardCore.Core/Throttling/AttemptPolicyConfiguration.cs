@@ -13,18 +13,25 @@ namespace CrestApps.OrchardCore.Core.Throttling;
 internal sealed class AttemptPolicyConfiguration : IPostConfigureOptions<AttemptLimitOptions>
 {
     private readonly IShellConfiguration _shellConfiguration;
+    private readonly SharedNetworkPolicyOptions _sharedNetworkPolicies;
 
     // A container outside a tenant, such as a test's, has no shell configuration and so no overrides.
-    public AttemptPolicyConfiguration(IEnumerable<IShellConfiguration> shellConfigurations)
+    public AttemptPolicyConfiguration(
+        IEnumerable<IShellConfiguration> shellConfigurations,
+        IOptions<SharedNetworkPolicyOptions> sharedNetworkPolicies)
     {
         _shellConfiguration = shellConfigurations.FirstOrDefault();
+        _sharedNetworkPolicies = sharedNetworkPolicies.Value;
     }
 
     public void PostConfigure(string name, AttemptLimitOptions options)
     {
         if (_shellConfiguration is not null)
         {
-            Apply(_shellConfiguration.GetSection(AttemptLimitOptions.SectionName), options);
+            var section = _shellConfiguration.GetSection(AttemptLimitOptions.SectionName);
+
+            Apply(section, options);
+            _sharedNetworkPolicies.Apply(options, policyName => section.GetSection(policyName).Exists());
         }
     }
 
