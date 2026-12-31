@@ -56,13 +56,16 @@ public sealed class TenantProvisioningJobStore : DocumentCatalog<TenantProvision
     public async Task<IReadOnlyList<TenantProvisioningJob>> GetDueAsync(DateTime asOfUtc, CancellationToken cancellationToken = default)
     {
         // A job left Running by a process that died is picked up again once its back-off passes. Without
-        // that, a restart mid-setup would strand a paid-for site forever.
+        // that, a restart mid-setup would strand a paid-for site forever. A finished job has a next time only until its
+        // workflow event was raised.
         var records = await Session
             .Query<TenantProvisioningJob, TenantProvisioningJobIndex>(
-                x => (x.Status == TenantProvisioningStatus.Pending ||
+                x => ((x.Status == TenantProvisioningStatus.Pending ||
                         x.Status == TenantProvisioningStatus.Failed ||
                         x.Status == TenantProvisioningStatus.Running) &&
-                    (x.NextAttemptUtc == null || x.NextAttemptUtc <= asOfUtc),
+                    (x.NextAttemptUtc == null || x.NextAttemptUtc <= asOfUtc)) ||
+                    ((x.Status == TenantProvisioningStatus.Succeeded || x.Status == TenantProvisioningStatus.Abandoned) &&
+                    x.NextAttemptUtc <= asOfUtc),
                 collection: CollectionName)
             .OrderBy(x => x.CreatedUtc)
             .ListAsync(cancellationToken);

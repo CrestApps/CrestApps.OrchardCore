@@ -38,4 +38,15 @@ internal interface IContentAccessQueryFilter
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The ids the reader may not open.</returns>
     Task<IReadOnlySet<string>> GetHiddenAsync(IReadOnlyCollection<string> contentItemIds, ClaimsPrincipal reader, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The ids of every published item of the given content types whose roles leave the reader out, and of those whose
+    /// roles have no row in <see cref="ContentAccessRoleIndex"/> yet (they fail closed), read in one query. It reads
+    /// nothing when none of the types is restricted or the reader sees everything.
+    /// </summary>
+    /// <param name="contentTypes">The names of the content types, or none for every type.</param>
+    /// <param name="reader">The reader.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ids the reader may not open.</returns>
+    Task<IReadOnlyCollection<string>> GetHiddenIdsAsync(IReadOnlyCollection<string> contentTypes, ClaimsPrincipal reader, CancellationToken cancellationToken = default);
 }

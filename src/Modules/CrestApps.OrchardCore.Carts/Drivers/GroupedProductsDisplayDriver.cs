@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.ViewModels;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
 using Microsoft.AspNetCore.Http;
@@ -25,6 +26,7 @@ public sealed class GroupedProductsDisplayDriver : ContentPartDisplayDriver<Prod
     private readonly IContentManager _contentManager;
     private readonly IProductSnapshotResolver _snapshotResolver;
     private readonly IEnumerable<IProductAvailabilityProvider> _availability;
+    private readonly IEnumerable<IContentListRestriction> _restrictions;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly LinkGenerator _linkGenerator;
     private readonly CartOptions _options;
@@ -35,6 +37,7 @@ public sealed class GroupedProductsDisplayDriver : ContentPartDisplayDriver<Prod
         IContentManager contentManager,
         IProductSnapshotResolver snapshotResolver,
         IEnumerable<IProductAvailabilityProvider> availability,
+        IEnumerable<IContentListRestriction> restrictions,
         IHttpContextAccessor httpContextAccessor,
         LinkGenerator linkGenerator,
         IOptions<CartOptions> options,
@@ -43,6 +46,7 @@ public sealed class GroupedProductsDisplayDriver : ContentPartDisplayDriver<Prod
         _contentManager = contentManager;
         _snapshotResolver = snapshotResolver;
         _availability = availability;
+        _restrictions = restrictions;
         _httpContextAccessor = httpContextAccessor;
         _linkGenerator = linkGenerator;
         _options = options.Value;
@@ -81,10 +85,17 @@ public sealed class GroupedProductsDisplayDriver : ContentPartDisplayDriver<Prod
             .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
         var rows = new List<GroupedProductRowViewModel>();
 
-        // In the group's order, the products that can be bought online.
+        if (items.Count == 0)
+        {
+            return null;
+        }
+
+        var hidden = await _restrictions.GetHiddenIdsAsync([.. items.Values.Select(item => item.ContentType).Distinct(StringComparer.Ordinal)], httpContext.User, httpContext.RequestAborted);
+
+        // In the group's order, the products that can be bought online and that the visitor may open.
         foreach (var id in ids)
         {
-            if (!items.TryGetValue(id, out var item))
+            if (!items.TryGetValue(id, out var item) || hidden.Contains(id))
             {
                 continue;
             }

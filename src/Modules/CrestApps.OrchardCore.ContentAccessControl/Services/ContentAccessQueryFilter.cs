@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Roles.Core;
 using CrestApps.OrchardCore.Roles.Core.Indexes;
+using Dapper;
 using Microsoft.AspNetCore.Http;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
@@ -103,6 +104,81 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
         return hidden;
     }
 
+    public async Task<IReadOnlyCollection<string>> GetHiddenIdsAsync(IReadOnlyCollection<string> contentTypes, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+    {
+        if (ContentAccessRoles.SeesEverything(reader))
+        {
+            return [];
+        }
+
+        var types = await GetRestrictedTypesAsync();
+
+        if (contentTypes is { Count: > 0 })
+        {
+            types = [.. types.Intersect(contentTypes, StringComparer.Ordinal)];
+        }
+
+        if (types.Length == 0)
+        {
+            return [];
+        }
+
+        var held = ContentAccessRoles.GetIndexedReaderRoles(reader);
+
+        // Read with the roles of each item found, so they are compared the way the authorization handler compares them,
+        // whatever the database's collation: a role saved as "member" lets a "Member" in, one saved as "Mémber" doesn't.
+        return (await ReadWithoutRolesAsync(types, held, cancellationToken))
+            .GroupBy(row => row.ContentItemId, StringComparer.Ordinal)
+            .Where(item => !item.Any(row => held.Contains(row.RoleName, StringComparer.OrdinalIgnoreCase)))
+            .Select(item => item.Key)
+            .ToArray();
+    }
+
+    // The published items of the types with no row that spells one of the roles exactly this way, once for each of their
+    // roles, or once with no role when the item has no row.
+    private async Task<IEnumerable<ItemRole>> ReadWithoutRolesAsync(string[] types, string[] roles, CancellationToken cancellationToken)
+    {
+        var configuration = _session.Store.Configuration;
+        var dialect = configuration.SqlDialect;
+        var parameters = new DynamicParameters();
+
+        string Table<TIndex>()
+            => dialect.QuoteForTableName(configuration.TablePrefix + configuration.TableNameConvention.GetIndexTable(typeof(TIndex)), configuration.Schema);
+
+        string List(string name, string[] values)
+        {
+            for (var i = 0; i < values.Length; i++)
+            {
+                parameters.Add($"{name}{i}", values[i]);
+            }
+
+            return string.Join(", ", values.Select((_, index) => $"@{name}{index}"));
+        }
+
+        // SQL Server and MySQL compare texts without their case, and MySQL without their accents too, unless told not to.
+        string Exact(string column)
+            => dialect.Name switch
+            {
+                "SqlServer" => $"{column} COLLATE Latin1_General_BIN2",
+                "MySql" => $"CAST({column} AS BINARY)",
+                _ => column,
+            };
+
+        parameters.Add("published", true);
+
+        var id = dialect.QuoteForColumnName(nameof(ContentItemIndex.ContentItemId));
+        var role = dialect.QuoteForColumnName(nameof(ContentAccessRoleIndex.RoleName));
+        var sql = $"SELECT i.{id} AS {dialect.QuoteForAliasName(nameof(ItemRole.ContentItemId))}, r.{role} AS {dialect.QuoteForAliasName(nameof(ItemRole.RoleName))} " +
+            $"FROM {Table<ContentItemIndex>()} i LEFT JOIN {Table<ContentAccessRoleIndex>()} r ON r.{id} = i.{id} " +
+            $"WHERE i.{dialect.QuoteForColumnName(nameof(ContentItemIndex.Published))} = @published " +
+            $"AND i.{dialect.QuoteForColumnName(nameof(ContentItemIndex.ContentType))} IN ({List("type", types)}) " +
+            $"AND NOT EXISTS (SELECT 1 FROM {Table<ContentAccessRoleIndex>()} m WHERE m.{id} = i.{id} AND {Exact($"m.{role}")} IN ({List("role", roles)}))";
+
+        var transaction = await _session.BeginTransactionAsync(cancellationToken);
+
+        return await transaction.Connection.QueryAsync<ItemRole>(new CommandDefinition(sql, parameters, transaction, cancellationToken: cancellationToken));
+    }
+
     /// <summary>
     /// The predicate that keeps what a reader holding <paramref name="roles"/> may open: an item of a type that is not
     /// restricted; an item with a row for one of the roles (the rows are those of its published version); and a version
@@ -120,4 +196,11 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
 
     private async Task<string[]> GetRestrictedTypesAsync()
         => _restrictedTypes ??= await ContentAccessRestriction.GetRestrictedTypesAsync(_contentDefinitionManager);
+
+    private sealed class ItemRole
+    {
+        public string ContentItemId { get; set; }
+
+        public string RoleName { get; set; }
+    }
 }

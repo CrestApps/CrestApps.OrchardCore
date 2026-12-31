@@ -53,4 +53,8 @@ internal sealed class ContentAccessListRestriction : IContentListRestriction
 
         return roles.Count == 0 || ContentAccessRoles.IsInAnyRole(reader, roles);
     }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyCollection<string>> GetHiddenIdsAsync(IReadOnlyCollection<string> contentTypes, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+        => _filter.GetHiddenIdsAsync(contentTypes, reader, cancellationToken);
 }

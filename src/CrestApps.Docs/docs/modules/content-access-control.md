@@ -83,6 +83,11 @@ so a page of a list is still a full page and its pager and item count only count
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
 | Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full, the index has no more, or the request has read `MaxScannedHits` hits from the page's first one (3,000 by default; see [Configuration](#configuration)). Past the limit the page shows the hits found so far; Orchard's search page offers a next page only after a full one, so the searcher refines the terms to see past it. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
+| Product listing pages | `ContentAccessListRestriction` (`IContentListRestriction`) names the restricted products the visitor may not open, in one query of the role index, and the listing's search leaves them out, in the database or in a search server's index. Every page is full, and the total, the pager and the filter counts and ranges are those of the products the visitor can open. Each card is still checked. See [Products the visitor may not open](products.md#products-the-visitor-may-not-open). | Product Listing (`CrestApps.OrchardCore.Products.Listing`) |
+| Catalog API, `GET products` | The search leaves out the products the caller may not open, and each product is checked, as in `GET products/{id}`. The total counts what the caller can open. | Catalog API (`CrestApps.OrchardCore.Products.Api`) |
+| Products for AI agents | The UCP catalog (search, lookup and product) holds what a visitor who isn't signed in may open, since a platform shows it to anyone. The `searchStoreProducts` and `getStoreProduct` AI tools hold what their caller may open. | UCP Catalog and Cart, Agentic Commerce |
+| The products of a grouped product | Its page lists the ones the visitor may open. | Carts |
+| `listProducts` AI tool | Its query keeps the products its caller may open, as the content tools do, and each version it lists is checked with its own roles. | Products, AI Agent |
 | AI content tools (`searchForContentItems`, `listContentItems` and the tools that find an item by its title) | `ContentAccessListRestriction` (`IContentListRestriction` in `CrestApps.OrchardCore.Core`) keeps their query to what the person the assistant acts for may open, so counts and pages are right. A draft whose own roles leave that person out is left out before the items are counted and paged. A search checks at most 1,000 unpublished versions (drafts, and old versions when it lists those) of restricted content types: when it finds more, it lists the ones changed last and leaves the older ones out, and a narrower search finds those. The result has a note about this limit for everyone a restriction applies to, whatever was found. | AI Agent (`CrestApps.OrchardCore.AI.Agent`) |
 | Search index | `ContentAccessIndexHandler` adds each role of a restricted item to its document as the keyword field `Content.ContentAccessControl.RoleNames`, so a query, an AI data source or a custom search page can filter by the reader's roles. | Indexing (`OrchardCore.Indexing`) |
 | Preview and clone | The handler refuses `PreviewContent` and `CloneContent` on a restricted item. | |
@@ -213,6 +218,16 @@ feature's own list filters do (`index.ContentType.IsNotIn(restrictedTypes) || ..
 [Knowledge Base](knowledge-base.md) filters the help center, its search and its suggestions this way. A module that
 depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` feature
 (`ContentAccessControlConstants.Feature`) as a dependency.
+
+### Lists of another module
+
+A module that lists content items applies every registered `IContentListRestriction` (`CrestApps.OrchardCore.Core.Security`) instead of depending on this one; this module registers `ContentAccessListRestriction`:
+
+- `GetReadablePredicateAsync` gives a predicate for a YesSql query of `ContentItemIndex`.
+- `GetHiddenIdsAsync` (also as an extension that asks every registered restriction at once) gives the ids of the published items of some content types that the reader may not open, for a search that doesn't query the content items, such as one of a search server's index. It is one query, and none when no listed type is restricted or the reader is an administrator. It throws when the ids can't be read, so let the error through instead of searching without them. The list can be long: a store with thousands of members-only products gets thousands of ids.
+- `IsReadableAsync` checks one version of an item, such as a draft.
+
+A feature with a rule of its own that hides single items registers another `IContentListRestriction`, and the same lists follow it.
 
 ## AI knowledge bases
 
