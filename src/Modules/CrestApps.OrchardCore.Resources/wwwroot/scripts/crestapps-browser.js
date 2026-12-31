@@ -82,6 +82,51 @@
 			}, 0);
 		}, true);
 	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/enter.js
+	var pressable = [
+		"submit",
+		"button",
+		"reset",
+		"image"
+	];
+	function submits(button) {
+		let submit = null;
+		const remember = (event) => {
+			submit = event;
+		};
+		button.form?.addEventListener("submit", remember, {
+			capture: true,
+			once: true
+		});
+		button.click();
+		button.form?.removeEventListener("submit", remember, { capture: true });
+		return submit !== null && !submit.defaultPrevented;
+	}
+	function bindEnterBoxes(root) {
+		let isLeaving = false;
+		let timer = null;
+		const startOver = () => {
+			clearTimeout(timer);
+			isLeaving = false;
+		};
+		root.addEventListener("input", startOver);
+		root.defaultView?.addEventListener("pageshow", (event) => {
+			if (event.persisted) startOver();
+		});
+		root.addEventListener("keydown", (event) => {
+			if (event.key !== "Enter" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+			const field = event.target;
+			if (!field || field.tagName !== "INPUT" || pressable.includes(field.type)) return;
+			const box = field.closest("[data-enter-box]");
+			if (!box) return;
+			event.preventDefault();
+			const button = box.querySelector("button[type=\"submit\"], input[type=\"submit\"], button:not([type])");
+			if (button && !event.repeat && !isLeaving) {
+				isLeaving = submits(button);
+				timer = setTimeout(startOver, 5e3);
+			}
+		});
+	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js
 	function escapeHtml(value) {
 		return String(value === void 0 || value === null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -183,5 +228,6 @@
 		});
 		bindForms(document);
 		bindRemoveLinks(document);
+		bindEnterBoxes(document);
 	})(window, document);
 })();

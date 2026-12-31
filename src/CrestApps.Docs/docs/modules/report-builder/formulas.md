@@ -78,6 +78,7 @@ The formula window shows the type a formula returns, which decides the aggregate
 - In an aggregated formula, every field must be inside an aggregate function: the formula may not mix aggregated values with row-level fields. The argument of an aggregate function is a row-level expression, such as `SUM(IF([Order.Order.Status] = 'Paid', [Order.Order.Total], 0))`.
 - Aggregate functions cannot be nested, and an aggregated field (including `[$count]` and another aggregated calculated field) cannot be aggregated again.
 - Calculated fields can use other calculated fields by name.
+- A calculated field whose formula reads a field the query no longer has fails the plan, so the whole design doesn't run. The builder keeps listing it, with the actions to edit or delete it, also when the query has no data set left.
 
 ## Functions
 

@@ -90,6 +90,8 @@ policy off.
 | `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up; per checkout behind a private proxy no one applied |
 | `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request. Behind a private proxy no one applied, only signed-in shoppers are counted, each by their account |
 | `booking-waitlist-join-network` | 60 per hour | Places asked for on a booking waitlist from one network (Bookings), apart from its checkouts |
+| `scheduling-booking-network` | 10 per hour | Bookings from one network on the public booking pages (Scheduling). From a loopback or private address, or none, only signed-in customers are counted, each by their account |
+| `scheduling-booking-proxy` | 120 per hour | Bookings from one loopback or private address, or from none, on the public booking pages: everybody's behind a private proxy no one applied (Scheduling) |
 | `bank-account-add` | 20 per 5 minutes | Bank accounts added for one party on the storefront (Checkout for Bank Debits) |
 | `bank-account-check` | 20 per 5 minutes | Checks with small deposits asked for by one party (Checkout for Bank Debits) |
 | `coupon-code` | 10 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes from one network |
@@ -97,6 +99,8 @@ policy off.
 | `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed over MCP and A2A, per agent platform and network (Agentic Commerce); REST completions count against the request group of the same name instead, and here when the Rate Limits feature is off |
 
 The Orders and Customers modules add their own for gift card codes, order lookups, guest accounts and referral links.
+
+**What a refused buyer sees.** Over `checkout-start-network`, the answer is the page the buyer was on, with an alert that says what wasn't started and in how many minutes to try again: the cart, the quote request, the request to book, a transaction's pay page and a plan's sign-up page, each with what the buyer typed or chose. An order's pay link has no page of its own, so it shows a small one with the message, a link to try again and one to the order. Over `booking-waitlist-join-network`, the message is under the waitlist's form, or on a page that leads back when the browser runs no scripts. The status is `429` with a `Retry-After` header each time. Scripts and API clients keep the problem+json answer: the commerce API, and a waitlist post with `Accept: application/json`.
 
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's
@@ -172,10 +176,13 @@ default) and trusts the proxy; otherwise the whole store shares one limit. What 
   `checkout-payment-status` and `checkout` limits count a guest by the checkout and a signed-in buyer by their account
   there, `checkout-start` counts signed-in buyers only, and `checkout-code` is still shared. The proxy is never blocked after
   declines either (see [the card-testing protection](#the-card-testing-protection)), which leaves card testing to the
-  per-checkout, customer and store-wide limits. Other limits per network, such as gift card and coupon guesses, order
-  lookups and self-service bookings, are still shared by everyone.
+  per-checkout, customer and store-wide limits. The public booking pages (Scheduling) take 120
+  bookings an hour from the proxy (`scheduling-booking-proxy`), and 10 from each signed-in customer; a site that takes more
+  must apply the forwarded address or raise the limit. Other limits per network, such as gift
+  card and coupon guesses and order lookups, are still shared by everyone.
 - **A public address**, such as a CDN's: it can't be told from a buyer's, so the whole store shares 60 checkouts started per
-  hour and 30 payments begun per 10 minutes, and 5 declines block card payments for every buyer.
+  hour, 30 payments begun per 10 minutes and 10 self-service bookings per hour, and 5 declines block card payments for every
+  buyer.
 
  The same goes for a headless storefront whose server calls
 the commerce API for its buyers. Turn on Reverse Proxy, forward `X-Forwarded-For` and list only your own proxies before
@@ -193,6 +200,14 @@ a shared cache and lock (Orchard Core's Redis features); otherwise each server c
   `RecordFailureAsync` counts a failure and blocks at the limit, `PeekAsync` reads without counting and `ResetAsync`
   clears. Register a policy with `services.AddAttemptPolicy(name, permitLimit, window, blockDuration)`.
 - `ClientNetworkKey` is the only place an address becomes a key.
+- `AcquireForShopperAsync` counts a shopper by `ClientNetworkKey.ForShopper` and leaves out a guest who can't be told apart
+  from the site's other visitors. Where nobody may go without a limit, `AcquireForShopperAndSharedNetworkAsync` also counts
+  the address such visitors share, under a second policy with a much higher limit. `AddNetworkGroupRateLimit` does the same
+  for a group limit.
+- A page a person sees answers a refusal with the page: `ThrottlingServiceCollectionExtensions.SetTooManyRequests` sets the
+  `429` status and the `Retry-After` header, and `GetMinutesToWait` gives the minutes the page tells them to wait.
+  `WriteTooManyRequestsAsync` writes the JSON answer for scripts and API clients, with a message of your own when a script
+  shows it to a person.
 - `RateLimitsOptions.AddClientGroupRateLimit(group, permitLimit, window, networkOnly)` registers a built-in group limit,
   from a startup that requires the Rate Limits feature, and `AddJsonRejectionHandler(routeNames)` answers a refusal with
   JSON. Tag the route with `.WithRateLimitGroup(group)` or `[RateLimitGroup(group)]` and give it a route name.

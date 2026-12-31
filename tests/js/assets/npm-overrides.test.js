@@ -60,7 +60,9 @@ function resolveFrom(packages, path, name) {
     }
 }
 
-function findIgnoredOverrides(overrides, packages) {
+// "$name" overrides a package with whatever the package.json depends on under that name. A "file:" dependency stands in for
+// a package: the lockfile holds it as a link without a version, and every copy must be that link.
+function findIgnoredOverrides(overrides, packages, dependencies = {}) {
     const ignored = [];
 
     const check = (path, name, range, parent) => {
@@ -71,8 +73,20 @@ function findIgnoredOverrides(overrides, packages) {
         }
     };
 
-    for (const [name, value] of Object.entries(overrides)) {
+    for (const [name, override] of Object.entries(overrides)) {
+        const value = typeof override === 'string' && override.startsWith('$') ? dependencies[override.slice(1)] : override;
+
         for (const path of findCopies(packages, name)) {
+            if (typeof value === 'string' && value.startsWith('file:')) {
+                const { link, resolved, version } = packages[path];
+
+                if (!link || resolved !== value.slice('file:'.length)) {
+                    ignored.push(`${name} ${value}: ${version ?? 'missing'}`);
+                }
+
+                continue;
+            }
+
             if (typeof value === 'string') {
                 check(path, name, value);
                 continue;
@@ -89,10 +103,20 @@ function findIgnoredOverrides(overrides, packages) {
 
 describe('npm overrides', () => {
     it.each(folders)("are honored by '%spackage-lock.json'", (folder) => {
-        const { overrides } = readJson(`${folder}package.json`);
+        const { overrides, dependencies, devDependencies } = readJson(`${folder}package.json`);
         const { packages } = readJson(`${folder}package-lock.json`);
 
-        expect(findIgnoredOverrides(overrides, packages)).toEqual([]);
+        expect(findIgnoredOverrides(overrides, packages, { ...dependencies, ...devDependencies })).toEqual([]);
+    });
+
+    it('take a local stand-in only where every copy is linked to it', () => {
+        const overrides = { minifier: '$minifier' };
+        const dependencies = { minifier: 'file:shims/minifier' };
+        const linked = { 'node_modules/minifier': { resolved: 'shims/minifier', link: true } };
+
+        expect(findIgnoredOverrides(overrides, linked, dependencies)).toEqual([]);
+        expect(findIgnoredOverrides(overrides, { ...linked, 'node_modules/a/node_modules/minifier': { version: '7.2.0' } }, dependencies))
+            .toEqual(['minifier file:shims/minifier: 7.2.0']);
     });
 
     it('are reported when a lockfile holds an older, newer major or missing copy', () => {

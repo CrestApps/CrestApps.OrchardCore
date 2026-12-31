@@ -45,6 +45,10 @@ On a grading page, select **Suggest a score with AI** next to an answer. The poi
 
 When your site has an AI assistant with the survey tools, you can ask it to list your surveys, sum up a survey's results, or draft a new survey for you to review. Results cover the published version. An anonymous survey shows no response count until it has enough responses to keep people from being singled out. A drafted survey is never published by the assistant.
 
-The assistant needs the **Orchard Core AI Agent** feature on and an AI profile that has the survey tools (`list_surveys`, `get_survey_results` and `create_survey_draft`) ticked in the **Surveys** category of its **Capabilities** tab, or the **Surveys agent** chosen there. Ask your administrator to set this up.
+For a large survey, give the assistant the whole outline, or one part at a time: it drafts a few pages, then adds the next ones after them, with the endings, quotas and scoring they need. The introduction and the settings of your survey stay as you set them; the assistant tells you when it left something out. It lists what is left to fix and links to the designer. Check there that every question, choice and rule is as you meant it before you publish.
+
+With **WebMCP** on, a chat on the designer page can also open, add and save pages and questions for you, when its profile has **Allow page tools**. It asks you before it adds or saves anything. See [WebMCP](../ai/webmcp.md).
+
+The assistant needs the **Orchard Core AI Agent** feature on and an AI profile that has the survey tools (`list_surveys`, `get_survey_results`, `create_survey_draft` and `add_survey_pages`) ticked in the **Surveys** category of its **Capabilities** tab, or the **Surveys agent** chosen there. Ask your administrator to set this up.
 
 <YouTube video="surveys-ai" title="Video of asking the assistant to draft a survey" start={247} end={309} />

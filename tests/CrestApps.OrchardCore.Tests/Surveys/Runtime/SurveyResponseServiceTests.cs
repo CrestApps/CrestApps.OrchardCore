@@ -1,9 +1,11 @@
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Controls.Calculated;
+using CrestApps.OrchardCore.Surveys.Core.Controls.MultipleChoice;
 using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -81,6 +83,39 @@ public sealed class SurveyResponseServiceTests
         Assert.Equal("done", stored.Answers["q2"].Values[0]);
         Assert.NotNull(stored.CompletedUtc);
         Assert.All(stored.PageVisits, visit => Assert.NotNull(visit.LeftUtc));
+    }
+
+    [Fact]
+    public async Task Pages_ARefusedAnswer_StaysAsEntered_AndIsNotAccepted()
+    {
+        // Arrange: "other" needs its text.
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+            services.AddSurveyControl<MultipleChoiceControlHandler>(SurveyControlNames.MultipleChoice, descriptor => descriptor.Capabilities = SurveyControlCapabilities.Answerable | SurveyControlCapabilities.ConditionSource));
+        var cafes = RuntimeSurveys.Choice("q1", "corner", "daily", "other");
+        cafes.ControlType = SurveyControlNames.MultipleChoice;
+        cafes.Choices[2].IsOther = true;
+        var survey = await harness.PublishAsync(RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", cafes, RuntimeSurveys.Text("q2")), RuntimeSurveys.Page("p2", RuntimeSurveys.Text("q3"))));
+        var identity = new SurveyRespondentIdentity { UserId = "u1" };
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        // Act
+        var refused = await harness.ResponsesAsync(responses => responses.SubmitPageAsync(new SubmitPageRequest
+        {
+            ResponseId = response.ItemId,
+            Identity = identity,
+            PageId = response.CurrentPageId,
+            Direction = SurveyPageDirection.Next,
+            Answers = new JsonObject { ["q1"] = new JsonArray("corner", "daily", "other"), ["q2"] = "Ann" },
+        }));
+
+        // Assert: the page is refused for q1 only, and every pick is still there to correct.
+        Assert.Equal(SurveyErrorCode.InvalidAnswer, refused.Error);
+        Assert.Equal(["q1"], refused.Errors.Keys);
+        Assert.Equal("p1", refused.Response.CurrentPageId);
+
+        var stored = await harness.FindAsync(response.ItemId);
+        Assert.Equal(["corner", "daily", "other"], stored.Answers["q1"].Values);
+        Assert.Equal("Ann", stored.Answers["q2"].Values[0]);
     }
 
     [Fact]

@@ -55,10 +55,26 @@ public interface ICheckoutHandler
     Task CompletedAsync(CheckoutFlowCompletedContext context);
 
     /// <summary>
-    /// Triggered when a session fails.
+    /// Triggered when a session fails. When a handler fails, or what the handlers did can't be saved, every handler is
+    /// triggered again for the same session each time the checkout page or the checkout API tries to complete it and answers
+    /// that it failed, until all of them succeed and that is saved. So what it does has to be repeatable. Don't count on
+    /// another run either: nothing triggers them again in the background, nor when a register, an agent or a provider's notice
+    /// sees the payment fail.
     /// </summary>
     /// <param name="context">The failed context.</param>
     Task FailedAsync(CheckoutFlowFailedContext context);
+
+    /// <summary>
+    /// Triggered while a session is being canceled, inside its lock and before a payment provider gives anything back. What a
+    /// handler writes here is saved together with the cancellation, and a handler that throws keeps the session from being
+    /// canceled. Use it for what must never be missed, such as money already taken for it: nothing looks at a canceled session
+    /// again.
+    /// </summary>
+    /// <param name="context">The canceling context.</param>
+    /// <param name="cancellationToken">A token used to cancel the operation.</param>
+    /// <remarks>By default it does nothing, so a handler written before it existed still works.</remarks>
+    Task CancelingAsync(CheckoutFlowCancelingContext context, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
 
     /// <summary>
     /// Triggered after a session is canceled before it completed, so what it held, such as an order or reserved

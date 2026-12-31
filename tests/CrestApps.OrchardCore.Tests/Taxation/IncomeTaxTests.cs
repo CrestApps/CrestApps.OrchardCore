@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
@@ -66,13 +67,13 @@ public sealed class IncomeTaxTests
     }
 
     [Fact]
-    public void TaxationFeatures_SalesTaxKeepsItsId_IncomeTaxDependsOnTaxTablesOnly()
+    public void TaxationFeatures_SalesTaxKeepsItsId_IncomeTaxDependsOnResourcesAndTaxTablesOnly()
     {
         var features = Features(typeof(global::CrestApps.OrchardCore.Taxation.Startup).Assembly);
 
         Assert.Equal("Sales Tax", features[TaxationConstants.Feature.Taxation].Name);
         Assert.Equal("CrestApps.OrchardCore.Taxation", TaxationConstants.Feature.Taxation);
-        Assert.Equal([TaxationConstants.Feature.Tables], features[TaxationConstants.Feature.IncomeTax].Dependencies);
+        Assert.Equal([ResourcesConstants.Feature.Area, TaxationConstants.Feature.Tables], features[TaxationConstants.Feature.IncomeTax].Dependencies);
         Assert.Equal("Finance", features[TaxationConstants.Feature.IncomeTax].Category);
         Assert.Equal("CrestApps.OrchardCore.Taxation.IncomeTax", TaxationConstants.Feature.IncomeTax);
         Assert.Equal("CrestApps.OrchardCore.Taxation.IncomeTax.UnitedStates", TaxationConstants.Feature.IncomeTaxUnitedStates);

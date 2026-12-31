@@ -14,7 +14,7 @@
     };
 }
 
-<div data-repeater data-repeater-prefix="@prefix">
+<div data-repeater data-part-label="@T["Variable {0}"].Value" data-repeater-prefix="@prefix">
     <p class="hint">@T["A hidden variable takes its value from the link, the collector or the default; a calculated one from a formula over the answers."]</p>
     <div data-repeater-items>
         @for (var i = 0; i < Model.Variables.Count; i++)

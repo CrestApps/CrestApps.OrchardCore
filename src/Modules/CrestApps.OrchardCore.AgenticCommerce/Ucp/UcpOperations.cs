@@ -84,7 +84,8 @@ public sealed class UcpOperations
             return await FailAsync(request, result, cancellationToken);
         }
 
-        return UcpOperationResult.Answer(await _mapper.WriteAsync(request, result, cancellationToken), StatusCodes.Status201Created);
+        // The checkout is made, so its answer is written, and kept for a retry, also when the agent stopped waiting.
+        return UcpOperationResult.Answer(await _mapper.WriteAsync(request, result, CancellationToken.None), StatusCodes.Status201Created);
     }
 
     /// <summary>

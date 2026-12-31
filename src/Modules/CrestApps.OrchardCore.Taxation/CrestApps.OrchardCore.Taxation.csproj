@@ -51,4 +51,9 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Recipes.Core\CrestApps.OrchardCore.Recipes.Core.csproj" />
   </ItemGroup>
 
+  <!-- The module of the features' dependency on CrestApps Resources, so its package comes along. Module code never uses its types. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
+  </ItemGroup>
+
 </Project>
