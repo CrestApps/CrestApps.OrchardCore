@@ -419,21 +419,23 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ADeclinedCheckout_WhoseHandlersCouldNotSaveOnce_LetsGoOfTheGiftCardItHeld(bool isNoticedByAHandler)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ADeclinedCheckout_WhoseHandlersCouldNotSaveOnce_LetsGoOfTheGiftCardItHeld(bool isNoticedByAHandler, bool isPaymentOutdatedFirst)
     {
         // Arrange: a gift card pays a part, the bank refuses the rest, and the first save of what is let go is refused. A
         // handler that reads something saves what is waiting first, so it can be the one that notices.
-        var declined = CreateCheckout("declined", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateAttempt("declined"));
-        declined.Session.OwnerId = "buyer-1";
-        await SeedAsync(declined);
-        await SeedGiftCardHoldAsync("declined", 10m);
-        await SeedBalanceAsync();
-        _log.Declined.Add("declined");
+        await SeedDeclinedWithGiftCardAsync();
         _log.OutdatedFailuresOnce.Add("declined");
         _log.ReadsAfterFailure = isNoticedByAHandler;
-        Assert.Equal(10m, await GetHeldOnGiftCardAsync());
+
+        if (isPaymentOutdatedFirst)
+        {
+            // Before that, the save that would have stored the decline is refused as well.
+            _log.OutdatedPaymentsOnce.Add("declined");
+        }
 
         // Act
         var answer = await AskStatusAsync("declined", "buyer-1");
@@ -443,10 +445,44 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         Assert.Equal("Failed", JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value)["status"].GetValue<string>());
         Assert.Equal(0m, await GetHeldOnGiftCardAsync());
         Assert.Equal(["declined"], await GetReceiptsAsync());
+        Assert.Empty(_log.OutdatedPaymentsOnce);
     }
 
     [Fact]
-    public async Task AFailedPayment_WhoseHandlersCannotSave_EndsTheWorkOfItsScope_AndIsReportedAgain()
+    public async Task ADeclinedCheckout_WhoseHandlerFailedOnce_IsHandledAgain()
+    {
+        // Arrange: a handler fails for a reason of its own, which doesn't keep the other handlers' work from being saved.
+        await SeedDeclinedWithGiftCardAsync();
+        _log.FailingFailuresOnce.Add("declined");
+
+        // Act
+        var answer = await AskStatusAsync("declined", "buyer-1");
+
+        // Assert: what it didn't do the first time is done.
+        Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
+        Assert.Equal(["declined"], await GetReceiptsAsync());
+        Assert.Equal(0m, await GetHeldOnGiftCardAsync());
+    }
+
+    [Fact]
+    public async Task ADeclinedCheckout_IsStillAnswered_WhenNothingMoreCanBeDoneForIt()
+    {
+        // Arrange: the locks can't be reached any more once the payment was declined.
+        await SeedDeclinedWithGiftCardAsync();
+        _log.LocksLeft = 1;
+
+        // Act
+        var answer = await AskStatusAsync("declined", "buyer-1");
+
+        // Assert
+        Assert.Equal(StatusCodes.Status200OK, answer.StatusCode);
+        Assert.Equal("The payment was declined.", JsonSerializer.SerializeToNode(((IValueHttpResult)answer).Value)["errorMessage"].GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFailedPayment_WhoseHandlersCannotSave_EndsTheWorkOfItsScope_AndIsReportedAgain(bool isNoticedByAHandler)
     {
         // Arrange: a scheduled charge waits for a payment that fails.
         var attempt = CreateAttempt("charged");
@@ -457,6 +493,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         await SeedBalanceAsync();
         _log.Declined.Add("charged");
         _log.OutdatedFailures.Add("charged");
+        _log.ReadsAfterFailure = isNoticedByAHandler;
 
         // Act 1: the conflict has to be thrown. The scope saves nothing any more, so a caller that went on would tell the payer
         // of an outcome, or charge a payment method, without a record of it.
@@ -654,6 +691,19 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         }
     }
 
+    // A checkout of "buyer-1" that a gift card pays a part of, and whose bank refuses the rest.
+    private async Task SeedDeclinedWithGiftCardAsync()
+    {
+        var declined = CreateCheckout("declined", CheckoutSessionStatus.PaymentPending, _now.AddMinutes(-10), CreateAttempt("declined"));
+        declined.Session.OwnerId = "buyer-1";
+        await SeedAsync(declined);
+        await SeedGiftCardHoldAsync("declined", 10m);
+        await SeedBalanceAsync();
+        _log.Declined.Add("declined");
+
+        Assert.Equal(10m, await GetHeldOnGiftCardAsync());
+    }
+
     // What the checkout's gift card pays, held from the moment its payment was begun.
     private async Task SeedGiftCardHoldAsync(string sessionId, decimal amount)
     {
@@ -719,7 +769,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
         var granted = new Mock<IDistributedLock>();
         granted
             .Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
-            .ReturnsAsync((Mock.Of<ILocker>(), true));
+            .ReturnsAsync(() => _log.LocksLeft-- == 0 ? throw new IOException("The locks can't be reached.") : (Mock.Of<ILocker>(), true));
 
         var services = new ServiceCollection();
 
@@ -788,6 +838,15 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
 
         public bool ReadsAfterFailure { get; set; }
 
+        // The checkouts of which a handler of their failure fails, the first time.
+        public HashSet<string> FailingFailuresOnce { get; } = [];
+
+        // The checkouts whose payment is saved by someone else while the bank is asked about it, the first time.
+        public HashSet<string> OutdatedPaymentsOnce { get; } = [];
+
+        // How many locks can still be taken, or null when all can.
+        public int? LocksLeft { get; set; }
+
         public List<string> Failed { get; } = [];
 
         public int OutdatedReturns { get; set; }
@@ -840,7 +899,14 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             => throw new NotSupportedException();
 
         public Task<PaymentVerificationResult> VerifyAsync(VerifyPaymentContext context, CancellationToken cancellationToken = default)
-            => Task.FromResult(new PaymentVerificationResult
+        {
+            if (_log.OutdatedPaymentsOnce.Remove(context.Attempt.SessionId))
+            {
+                // Not the version that is stored. (One of 0 isn't compared.)
+                context.Attempt.Version++;
+            }
+
+            return Task.FromResult(new PaymentVerificationResult
             {
                 Status = _log.Declined.Contains(context.Attempt.SessionId)
                     ? PaymentStatus.Failed
@@ -852,6 +918,7 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
                 Amount = context.Attempt.ExpectedAmount,
                 Currency = context.Attempt.Currency,
             });
+        }
 
         public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(PaymentCancelResult.Success());
@@ -903,6 +970,12 @@ public sealed class CheckoutReconciliationSweepSqliteTests : IAsyncLifetime
             var sessionId = context.Flow.Session.SessionId;
 
             _log.Failed.Add(sessionId);
+
+            if (_log.FailingFailuresOnce.Remove(sessionId))
+            {
+                throw new InvalidOperationException("The failure can't be handled.");
+            }
+
             await _session.SaveAsync(new Receipt { SessionId = sessionId });
 
             if (_log.OutdatedFailures.Contains(sessionId) || _log.OutdatedFailuresOnce.Remove(sessionId))

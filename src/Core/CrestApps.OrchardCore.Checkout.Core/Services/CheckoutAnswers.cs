@@ -10,11 +10,13 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// </summary>
 public static class CheckoutAnswers
 {
+    // One conflict can keep the outcome from being stored, and another what follows it.
+    private const int MaxTries = 3;
+
     /// <summary>
     /// Completes a checkout for a page or an API route that only answers how that ended. When something the checkout touches
     /// was changed by someone else at the same moment, such as the stock a declined checkout lets go of, the engine throws.
-    /// The outcome is stored by then, so the checkout is asked about once more, in a scope of its own, and what a failed one
-    /// held is let go there too.
+    /// The checkout is then asked about again, in a scope of its own, and what a failed one still holds is let go.
     /// </summary>
     /// <remarks>
     /// The current scope saves nothing any more after such a conflict, and doesn't say so. A caller that goes on to change
@@ -34,29 +36,35 @@ public static class CheckoutAnswers
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(services);
 
-        CheckoutCompletionResult result = null;
+        var result = await TryCompleteAsync(engine, services, sessionId, cancellationToken);
 
-        try
-        {
-            result = await engine.TryCompleteAsync(sessionId, cancellationToken);
-        }
-        catch (ConcurrencyException exception)
-        {
-            GetLogger(services).LogWarning(exception, "Something that checkout '{SessionId}' touches was changed at the same moment, so it is asked about once more.", sessionId);
-        }
-
-        // The conflict isn't always thrown: a handler that reads something notices it first, and its error is only logged.
-        if (result is null || result.Status == CheckoutCompletionStatus.Failed)
+        if (result?.Status == CheckoutCompletionStatus.Failed)
         {
             await FinishFailureAsync(services, sessionId);
         }
 
-        return result ?? await CheckoutScopes.RunAsync(
-            services,
-            own => own.GetRequiredService<ICheckoutEngine>().TryCompleteAsync(sessionId, cancellationToken));
+        return result;
     }
 
-    // The buyer gets the answer whatever becomes of this, and what the checkout held is let go even when they stop waiting.
+    private static async Task<CheckoutCompletionResult> TryCompleteAsync(ICheckoutEngine engine, IServiceProvider services, string sessionId, CancellationToken cancellationToken)
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                // Once the first try changed something, the rest is done even when the buyer stops waiting.
+                return tries == 1
+                    ? await engine.TryCompleteAsync(sessionId, cancellationToken)
+                    : await CheckoutScopes.RunAsync(services, own => own.GetRequiredService<ICheckoutEngine>().TryCompleteAsync(sessionId, CancellationToken.None));
+            }
+            catch (ConcurrencyException exception) when (tries < MaxTries)
+            {
+                GetLogger(services).LogWarning(exception, "Something that checkout '{SessionId}' touches was changed at the same moment, so it is asked about again.", sessionId);
+            }
+        }
+    }
+
+    // Does nothing for a checkout whose failure is finished, which is nearly every one.
     private static async Task FinishFailureAsync(IServiceProvider services, string sessionId)
     {
         try
@@ -65,14 +73,15 @@ public static class CheckoutAnswers
             {
                 if (own.GetRequiredService<ICheckoutEngine>() is DefaultCheckoutEngine engine)
                 {
-                    await engine.FinishFailureAsync(sessionId, CancellationToken.None);
+                    await engine.FinishFailureAsync(sessionId);
                 }
 
                 return true;
             });
         }
-        catch (ConcurrencyException exception)
+        catch (Exception exception)
         {
+            // The answer is known, and the buyer gets it whatever becomes of this.
             GetLogger(services).LogError(exception, "What the failed checkout '{SessionId}' held, such as the balance of a gift card, couldn't be let go.", sessionId);
         }
     }

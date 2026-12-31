@@ -1354,7 +1354,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         CheckoutTelemetry.RecordSessionEnded(CheckoutTelemetry.SessionFailed, session.ModifiedUtc - session.CreatedUtc);
 
-        await FinishFailureAsync(session, flow, errorMessage, cancellationToken);
+        await FinishFailureAsync(session, flow, errorMessage);
 
         return new CheckoutCompletionResult
         {

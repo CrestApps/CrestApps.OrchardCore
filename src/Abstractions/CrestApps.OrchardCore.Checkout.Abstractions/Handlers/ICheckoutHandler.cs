@@ -55,7 +55,8 @@ public interface ICheckoutHandler
     Task CompletedAsync(CheckoutFlowCompletedContext context);
 
     /// <summary>
-    /// Triggered when a session fails.
+    /// Triggered when a session fails. It is triggered again for the same session when a handler couldn't do its part or
+    /// what the handlers did couldn't be saved, so what it does has to be repeatable.
     /// </summary>
     /// <param name="context">The failed context.</param>
     Task FailedAsync(CheckoutFlowFailedContext context);

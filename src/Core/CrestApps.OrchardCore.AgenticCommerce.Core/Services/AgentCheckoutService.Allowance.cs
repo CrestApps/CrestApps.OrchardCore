@@ -58,7 +58,20 @@ public sealed partial class AgentCheckoutService
     {
         var orderId = checkout.OrderId;
 
-        await ReleaseAsync(checkout, await GetSessionAsync(checkout, CancellationToken.None), CancellationToken.None);
+        try
+        {
+            await ReleaseAsync(checkout, await GetSessionAsync(checkout, CancellationToken.None), CancellationToken.None);
+
+            // Saved before the order is canceled below, so that saving it later doesn't undo that.
+            await _session.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            // What is left to save is dropped for the same reason. The checkout is refused, so nobody misses it.
+            await _session.CancelAsync();
+
+            _logger.LogError(exception, "The store checkout of a refused agent checkout couldn't be canceled, so only its order '{OrderId}' is.", orderId);
+        }
 
         if (string.IsNullOrEmpty(orderId))
         {
@@ -67,9 +80,7 @@ public sealed partial class AgentCheckoutService
 
         try
         {
-            // What this request changed is saved first, so that saving it later doesn't undo the cancellation. That is made in
-            // a scope of its own, because this one saves nothing any more when the engine's work was rolled back.
-            await _session.SaveChangesAsync(CancellationToken.None);
+            // In a scope of its own, because this one saves nothing any more when the engine's work was rolled back.
             await CheckoutScopes.RunAsync(ShellScope.Services, async services =>
                 await services.GetRequiredService<IOrderStore>().FindByIdAsync(orderId, CancellationToken.None) is { } order &&
                 await services.GetRequiredService<IOrderService>().CancelAsync(order, OrderCancelReason.CheckoutCanceled, CancellationToken.None));

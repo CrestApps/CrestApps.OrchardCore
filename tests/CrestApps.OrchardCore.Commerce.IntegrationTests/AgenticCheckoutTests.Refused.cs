@@ -87,6 +87,37 @@ public sealed partial class AgenticCheckoutTests
     }
 
     [Fact]
+    public async Task ANewCheckoutRefusedAsBusy_LetsGoOfItsStock_WhenItsStoreCheckoutCannotBeCanceled()
+    {
+        // Arrange: the allowance's lock can't be taken, and then asking for any other fails.
+        using var agent = await CreatePlatformAsync();
+        var sku = await FindItemIdAsync();
+        var held = await CountHeldUnitsAsync(sku);
+        var orders = await ListAgentOrdersAsync();
+        var isRefused = false;
+
+        // Act
+        var busy = await OpenRefusedCheckoutAsync(agent, sku, key =>
+        {
+            if (isRefused && key.StartsWith(CheckoutConstants.SessionLockPrefix, StringComparison.Ordinal))
+            {
+                throw new IOException("The locks can't be reached.");
+            }
+
+            var isAllowance = key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal);
+            isRefused |= isAllowance;
+
+            return isAllowance;
+        });
+
+        // Assert
+        Assert.True(isRefused);
+        Assert.Equal("409 conflict", $"{busy.Status} {busy.Json["code"]}");
+        Assert.Equal(held, await CountHeldUnitsAsync(sku));
+        Assert.Equal(OrderStatus.Canceled, (await FindRefusedOrderAsync(orders)).Status);
+    }
+
+    [Fact]
     public async Task ANewCheckoutRefusedAsBusy_LetsGoOfItsStock_WhenTheAgentStoppedWaiting()
     {
         // Arrange
@@ -160,11 +191,14 @@ public sealed partial class AgenticCheckoutTests
     }
 
     // Opens a checkout while the lock of the platform's allowance can't be taken, and perhaps no store checkout's either.
-    private async Task<ApiResponse> OpenRefusedCheckoutAsync(AgentClient agent, string sku, bool isItsOwnLockBusy)
-    {
-        _fixture.Locks.Refuses = key =>
+    private Task<ApiResponse> OpenRefusedCheckoutAsync(AgentClient agent, string sku, bool isItsOwnLockBusy)
+        => OpenRefusedCheckoutAsync(agent, sku, key =>
             key.StartsWith("agent-checkout-allowance:", StringComparison.Ordinal) ||
-            (isItsOwnLockBusy && key.StartsWith(CheckoutConstants.SessionLockPrefix, StringComparison.Ordinal));
+            (isItsOwnLockBusy && key.StartsWith(CheckoutConstants.SessionLockPrefix, StringComparison.Ordinal)));
+
+    private async Task<ApiResponse> OpenRefusedCheckoutAsync(AgentClient agent, string sku, Func<string, bool> refuses)
+    {
+        _fixture.Locks.Refuses = refuses;
 
         try
         {
