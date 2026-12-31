@@ -48,6 +48,7 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
         await new TenantProvisioningJobMigrations { SchemaBuilder = new SchemaBuilder(_store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
+        _siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(_site);
         _siteService.Setup(service => service.LoadSiteSettingsAsync()).ReturnsAsync(_site);
         _siteService.Setup(service => service.UpdateSiteSettingsAsync(It.IsAny<ISite>())).Returns(Task.CompletedTask);
     }
@@ -60,55 +61,98 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// A setting is on as soon as a batch shows it was used: the first batch runs before the site answers, so the store goes
-    /// on selling that kind of site. The sites read already are not read again after a restart; the first one can't be read
-    /// any more by then, and nothing notices.
+    /// The first run is part of the tenant's activation. It reads every site, so the store answers its first request with the
+    /// settings it had, however many sites it sold.
     /// </summary>
     [Fact]
-    public async Task ARunStoppedPartWay_HasTurnedOnWhatItSaw_AndGoesOnFromItsCursor()
+    public async Task OneRun_ReadsEverySite_AndDecides()
     {
         // Arrange
-        await SaveAsync(Site(1, prefix: "shop1"), Site(2, prefix: null, domain: "shop2.example.net"), Site(3, prefix: "my-own"));
+        await SaveAsync([.. Enumerable.Range(1, 1200).Select(number => Site(number, prefix: null, domain: $"shop{number}.example.net")), Site(9999, prefix: "my-own")]);
         await using var session = _store.CreateSession();
-        var document = Pending(_fromVersion1);
+
+        // Act
+        var passes = await ResumableStepKit.RunToEndAsync(new OnboardingSettingsStep(session, _siteService.Object, _log), _fromVersion1);
+
+        // Assert
+        Assert.Equal(1, passes);
+        Assert.True(Settings.AllowCustomPrefix);
+        Assert.True(Settings.AllowPrefixOnStoreHost);
+    }
+
+    /// <summary>
+    /// The sites read already are not read again after a restart: what the first pass learned from the only one on a prefix of
+    /// the store's address is kept, although that site can't be read any more by the next pass.
+    /// </summary>
+    [Fact]
+    public async Task ARunStoppedPartWay_GoesOnFromItsCursor()
+    {
+        // Arrange
+        await SaveAsync(Site(1, prefix: "shop1"), Site(2, prefix: null, domain: "shop2.example.net"), Site(3, prefix: null, domain: "shop3.example.net"));
+        await using var session = _store.CreateSession();
+        var document = Pending();
 
         // Act
         var pending = await ResumableStepKit.PassAsync(document, Step(session));
         var cursor = document.Pending[OnboardingSettingsStep.StepName].Cursor;
-        var afterFirst = (Settings.AllowCustomPrefix, Settings.AllowPrefixOnStoreHost);
+        await ResumableStepKit.CorruptAsync<TenantProvisioningJobIndex>(_store, SubscriptionConstants.TenantProvisioningCollectionName, "job-2");
         await ResumableStepKit.CorruptAsync<TenantProvisioningJobIndex>(_store, SubscriptionConstants.TenantProvisioningCollectionName, "job-1");
         var pendingAfterSecond = await ResumableStepKit.PassAsync(document, Step(session));
 
         // Assert
         Assert.True(pending);
         Assert.Equal("job-2", cursor);
-        Assert.Equal((false, true), afterFirst);
         Assert.False(pendingAfterSecond);
-        Assert.Equal((true, true), (Settings.AllowCustomPrefix, Settings.AllowPrefixOnStoreHost));
+        Assert.True(Settings.AllowPrefixOnStoreHost);
         Assert.Empty(_log.At(LogLevel.Warning));
+        _siteService.Verify(service => service.UpdateSiteSettingsAsync(It.IsAny<ISite>()), Times.Once);
     }
 
     /// <summary>
-    /// Between two batches the settings an operator changed are theirs, and the other ones are still the step's to turn on.
+    /// Somebody who changes one of these settings while a stopped run is still pending has chosen, whatever they changed it
+    /// with: nothing is turned on after that.
     /// </summary>
-    [Fact]
-    public async Task ASettingAnOperatorTurnedOffBetweenBatches_StaysOff_AndTheOthersAreStillTurnedOn()
+    [Theory]
+    [InlineData("nothing", true)]
+    [InlineData("custom prefix", false)]
+    [InlineData("host names", false)]
+    [InlineData("base domain", false)]
+    [InlineData("another setting", true)]
+    public async Task SettingsChangedWhileARunIsStopped_AreLeftAlone(string change, bool turnedOn)
     {
         // Arrange
-        await SaveAsync(Site(1, prefix: "shop1"), Site(2, prefix: "shop2"), Site(3, prefix: "my-own"));
+        _site.Put(new SubscriptionOnboardingSettings { AllowCustomPrefix = true, ReservedHosts = ["operator.com"], AllowCustomDomains = true, BaseDomain = "sites.operator.com" });
+        await SaveAsync(Site(1, prefix: "shop1"), Site(2, prefix: "shop2"), Site(3, prefix: "shop3"));
         await using var session = _store.CreateSession();
-        var document = Pending(_fromVersion1);
+        var document = Pending();
         await ResumableStepKit.PassAsync(document, Step(session));
-        var afterFirst = Settings.AllowPrefixOnStoreHost;
-        _site.Put(new SubscriptionOnboardingSettings());
+
+        var settings = Settings;
+
+        switch (change)
+        {
+            case "custom prefix":
+                settings.AllowCustomPrefix = false;
+                break;
+            case "host names":
+                settings.ReservedHosts = [];
+                break;
+            case "base domain":
+                settings.BaseDomain = null;
+                break;
+            case "another setting":
+                settings.Schema = "saas";
+                break;
+        }
+
+        _site.Put(settings);
 
         // Act
         var pending = await ResumableStepKit.PassAsync(document, Step(session));
 
         // Assert
-        Assert.True(afterFirst);
         Assert.False(pending);
-        Assert.Equal((true, false), (Settings.AllowCustomPrefix, Settings.AllowPrefixOnStoreHost));
+        Assert.Equal(turnedOn, Settings.AllowPrefixOnStoreHost);
     }
 
     /// <summary>
@@ -217,8 +261,8 @@ public sealed class OnboardingSettingsStepTests : IAsyncLifetime
             .Order(StringComparer.Ordinal));
     }
 
-    private static ResumableStepsDocument Pending(Dictionary<string, string> data)
-        => new() { Pending = { [OnboardingSettingsStep.StepName] = new ResumableStepContext { Data = new Dictionary<string, string>(data) } } };
+    private static ResumableStepsDocument Pending()
+        => new() { Pending = { [OnboardingSettingsStep.StepName] = new ResumableStepContext() } };
 
     private SubscriptionOnboardingSettings Settings => _site.GetOrCreate<SubscriptionOnboardingSettings>();
 

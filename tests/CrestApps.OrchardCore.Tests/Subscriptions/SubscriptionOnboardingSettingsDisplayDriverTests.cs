@@ -1,9 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Subscriptions.Core;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
-using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Drivers;
-using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
@@ -14,7 +12,6 @@ using Microsoft.AspNetCore.Http;
 using Moq;
 using OrchardCore.Data;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.Entities;
 using OrchardCore.Secrets;
 using OrchardCore.Settings;
 
@@ -34,7 +31,6 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
     ];
 
     private readonly EphemeralDataProtectionProvider _protection = new();
-    private readonly SiteSettings _site = new() { IsReadOnly = false };
 
     [Fact]
     public async Task UpdateAsync_WithANewConnectionString_StoresItProtected()
@@ -44,41 +40,13 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Postgres", ConnectionString = new SecretInputViewModel { Value = " Host=db;Password=secret " } });
 
         // Act
-        await Driver(authorized: true).UpdateAsync(_site, settings, context);
+        await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
 
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
         Assert.Equal("Postgres", settings.DatabaseProvider);
         Assert.DoesNotContain("secret", settings.ProtectedConnectionString, StringComparison.Ordinal);
         Assert.Equal("Host=db;Password=secret", Unprotect(settings.ProtectedConnectionString));
-    }
-
-    /// <summary>
-    /// Issue #1802: the upgrade of a store that sold sites turns on three of these settings, each once, and never one an
-    /// operator changed. Saving the page for another setting changes none of them.
-    /// </summary>
-    [Theory]
-    [InlineData(false, false, false, SoldSiteAddresses.None)]
-    [InlineData(true, false, false, SoldSiteAddresses.ChosenPrefix)]
-    [InlineData(false, true, false, SoldSiteAddresses.OwnDomain)]
-    [InlineData(false, false, true, SoldSiteAddresses.PrefixOnStoreHost)]
-    public async Task UpdateAsync_KeepsTheUpgradeFromTurningOn_OnlyWhatChanged(bool prefix, bool domains, bool storeHost, SoldSiteAddresses expected)
-    {
-        // Arrange
-        var submitted = new SubscriptionOnboardingSettingsViewModel
-        {
-            AllowCustomPrefix = prefix,
-            AllowCustomDomains = domains,
-            AllowPrefixOnStoreHost = storeHost,
-            ReservedHosts = "operator.example",
-            Schema = "saas",
-        };
-
-        // Act
-        await Driver(authorized: true).UpdateAsync(_site, new SubscriptionOnboardingSettings(), UpdateContext(submitted));
-
-        // Assert
-        Assert.Equal(expected, _site.GetOrCreate<OnboardingSettingsUpgrade>().Decided);
     }
 
     [Fact]
@@ -90,7 +58,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Postgres", Schema = "saas" });
 
         // Act
-        await Driver(authorized: true).UpdateAsync(_site, settings, context);
+        await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
 
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
@@ -107,7 +75,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "SqlConnection" });
 
         // Act
-        await Driver(authorized: true).UpdateAsync(_site, settings, context);
+        await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
 
         // Assert
         Assert.False(context.Updater.ModelState.IsValid);
@@ -123,7 +91,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = "Oracle", ConnectionString = new SecretInputViewModel { Value = "Data Source=db" } });
 
         // Act
-        await Driver(authorized: true).UpdateAsync(_site, settings, context);
+        await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
 
         // Assert
         Assert.False(context.Updater.ModelState.IsValid);
@@ -139,7 +107,7 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         var context = UpdateContext(new SubscriptionOnboardingSettingsViewModel { DatabaseProvider = string.Empty });
 
         // Act
-        await Driver(authorized: true).UpdateAsync(_site, settings, context);
+        await Driver(authorized: true).UpdateAsync(Mock.Of<ISite>(), settings, context);
 
         // Assert
         Assert.True(context.Updater.ModelState.IsValid);
@@ -156,8 +124,8 @@ public sealed class SubscriptionOnboardingSettingsDisplayDriverTests
         var driver = Driver(authorized: false);
 
         // Act
-        var updated = await driver.UpdateAsync(_site, settings, context);
-        var edited = await driver.EditAsync(_site, settings, context);
+        var updated = await driver.UpdateAsync(Mock.Of<ISite>(), settings, context);
+        var edited = await driver.EditAsync(Mock.Of<ISite>(), settings, context);
 
         // Assert
         Assert.Null(updated);

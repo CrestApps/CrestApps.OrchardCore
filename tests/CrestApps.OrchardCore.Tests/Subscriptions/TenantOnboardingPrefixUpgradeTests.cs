@@ -108,6 +108,7 @@ public sealed class TenantOnboardingPrefixUpgradeTests : IAsyncLifetime
         site.Put(initial);
 
         var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
         siteService.Setup(service => service.LoadSiteSettingsAsync()).ReturnsAsync(site);
         siteService.Setup(service => service.UpdateSiteSettingsAsync(It.IsAny<ISite>())).Returns(Task.CompletedTask);
 

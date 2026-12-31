@@ -1,15 +1,13 @@
-using CrestApps.OrchardCore.Subscriptions.Core.Services;
-
 namespace CrestApps.OrchardCore.Subscriptions.Migrations;
 
 /// <summary>
-/// Kept in the site settings, next to the onboarding settings: which of them <see cref="OnboardingSettingsStep"/> leaves
-/// alone, because it turned them on already or an operator changed them.
+/// Kept in the site settings, next to the onboarding settings: whether <see cref="OnboardingSettingsStep"/> already decided
+/// about them, which it does once in a store's life.
 /// </summary>
 internal sealed class OnboardingSettingsUpgrade
 {
     /// <summary>
-    /// Gets or sets the kinds of address whose setting is decided.
+    /// Gets or sets whether the upgrade decided about the onboarding settings.
     /// </summary>
-    public SoldSiteAddresses Decided { get; set; }
+    public bool Done { get; set; }
 }

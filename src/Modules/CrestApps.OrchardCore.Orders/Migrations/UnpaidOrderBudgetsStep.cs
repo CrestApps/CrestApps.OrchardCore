@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Orders.Migrations;
 
 /// <summary>
 /// Indexes the unpaid orders (drafts and orders awaiting payment) saved before the index kept when an order committed part
-/// of its account's budget again. Only those with an approval or a hold and no date in the index yet are saved; the
+/// of its account's budget again. Only those with a hold, or an approval that wasn't rejected, and no date in the index yet are saved; the
 /// abandoned order sweep keeps them few. While it is pending, <see cref="OrderQuery.BudgetCommittedOnOrAfter"/> matches the
 /// orders without a date too.
 /// </summary>
@@ -50,7 +50,7 @@ internal sealed class UnpaidOrderBudgetsStep : IResumableStep
             _session,
             OrderConstants.CollectionName,
             context,
-            order => order.Approval is not null || order.BudgetHold is not null,
+            order => order.BudgetHold is not null || order.Approval is { Status: OrderApprovalStatus.Pending or OrderApprovalStatus.Approved },
             _logger,
             index => (index.Status == OrderStatus.Draft || index.Status == OrderStatus.AwaitingPayment) && index.BudgetCommittedUtc == null,
             BatchSize,

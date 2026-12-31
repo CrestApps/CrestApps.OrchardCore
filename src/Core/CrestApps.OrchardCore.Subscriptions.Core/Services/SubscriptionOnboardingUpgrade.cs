@@ -46,20 +46,6 @@ public static class SubscriptionOnboardingUpgrade
     }
 
     /// <summary>
-    /// Returns the kinds of address the settings let a site be sold with.
-    /// </summary>
-    /// <param name="settings">The onboarding settings.</param>
-    /// <returns>The kinds whose setting is on.</returns>
-    public static SoldSiteAddresses GetAllowedAddresses(SubscriptionOnboardingSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-
-        return (settings.AllowCustomDomains ? SoldSiteAddresses.OwnDomain : SoldSiteAddresses.None) |
-            (settings.AllowCustomPrefix ? SoldSiteAddresses.ChosenPrefix : SoldSiteAddresses.None) |
-            (settings.AllowPrefixOnStoreHost ? SoldSiteAddresses.PrefixOnStoreHost : SoldSiteAddresses.None);
-    }
-
-    /// <summary>
     /// Turns on what the store's completed sites show it already offered.
     /// </summary>
     /// <param name="settings">The onboarding settings to change.</param>

@@ -156,10 +156,11 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
     [Fact]
     public async Task ASecondFullRun_ChangesNothing()
     {
-        // Arrange: an order that committed nothing has no date to fill in, and is never saved.
+        // Arrange: an order that committed nothing, or whose approval was rejected, has no date to fill in and is never saved.
         await AddUnpaidAsync(3);
         await AddAsync("order-4", OrderStatus.Draft, held: false);
-        var uncommitted = (await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName))[^1];
+        await AddAsync("order-5", OrderStatus.Draft, held: false, new OrderApproval { Status = OrderApprovalStatus.Rejected, RequestedUtc = _heldUtc });
+        var uncommitted = (await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName)).TakeLast(2);
         await RunToEndAsync();
         var before = await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName);
 
@@ -169,7 +170,7 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
         // Assert
         Assert.Equal(["order-1", "order-2", "order-3"], await IndexedAsync());
         Assert.Equal(before, await ResumableStepKit.SnapshotAsync(_store, OrderConstants.CollectionName));
-        Assert.Equal(uncommitted, before[^1]);
+        Assert.Equal(uncommitted, before.TakeLast(2));
     }
 
     [Fact]
@@ -256,7 +257,7 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
             .Order(StringComparer.Ordinal)];
     }
 
-    private async Task AddAsync(string itemId, OrderStatus status, bool held = true)
+    private async Task AddAsync(string itemId, OrderStatus status, bool held = true, OrderApproval approval = null)
     {
         await using var session = _store.CreateSession();
         await new OrderStore(session).CreateAsync(new Order
@@ -267,6 +268,7 @@ public sealed class OrderUnpaidBackfillTests : IAsyncLifetime
             Subtotal = 30m,
             CreatedUtc = _heldUtc.AddDays(-1),
             BudgetHold = held ? new OrderBudgetHold { Amount = 30m, Currency = "USD", HeldUtc = _heldUtc } : null,
+            Approval = approval,
         }, TestContext.Current.CancellationToken);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }

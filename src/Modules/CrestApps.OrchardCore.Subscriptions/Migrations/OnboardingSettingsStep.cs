@@ -18,9 +18,10 @@ namespace CrestApps.OrchardCore.Subscriptions.Migrations;
 /// prefix of the store's own address, which depends on it.
 /// </summary>
 /// <remarks>
-/// It reads the sites a batch at a time and turns a setting on as soon as one shows it was used, once: the settings belong to
-/// the operator from then on. <see cref="OnboardingSettingsUpgrade"/> keeps which ones were turned on, or changed by an
-/// operator meanwhile, so neither a later batch nor a run that is repeated turns them on again.
+/// It only reads the sites, so its first run, which is part of the tenant's activation, normally reads all of them and decides
+/// before the store answers. The settings are the operator's from then on (<see cref="OnboardingSettingsUpgrade"/>). A run
+/// that is stopped goes on where it was, and decides nothing when somebody changed the settings meanwhile, on their page or
+/// with a recipe.
 /// </remarks>
 internal sealed class OnboardingSettingsStep : IResumableStep
 {
@@ -36,6 +37,12 @@ internal sealed class OnboardingSettingsStep : IResumableStep
 
     // The data that keeps, between runs, what the sites read so far were sold with.
     private const string SoldKey = "Sold";
+
+    // The data that keeps, between runs, the settings the upgrade began with.
+    private const string SettingsKey = "Settings";
+
+    // How long one run reads sites; a run in the background goes on with the rest.
+    private static readonly TimeSpan _maxTime = TimeSpan.FromSeconds(10);
 
     private readonly ISession _session;
     private readonly ISiteService _siteService;
@@ -60,71 +67,74 @@ internal sealed class OnboardingSettingsStep : IResumableStep
     /// <summary>
     /// Gets how many completed sites one run reads.
     /// </summary>
-    internal int BatchSize { get; init; } = CatalogIndexBackfill.DefaultBatchSize;
+    internal int BatchSize { get; init; } = int.MaxValue;
 
     /// <inheritdoc/>
     public async Task<bool> RunAsync(ResumableStepContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var sold = context.Data.TryGetValue(SoldKey, out var kept) ? Enum.Parse<SoldSiteAddresses>(kept) : SoldSiteAddresses.None;
+        var current = await _siteService.GetSiteSettingsAsync();
 
-        var readAll = await CatalogIndexBackfill.RunBatchAsync<TenantProvisioningJob, TenantProvisioningJobIndex>(
-            _session,
-            SubscriptionConstants.TenantProvisioningCollectionName,
-            context,
-            job =>
+        if (!current.GetOrCreate<OnboardingSettingsUpgrade>().Done)
+        {
+            context.Data.TryAdd(SettingsKey, Describe(current.GetOrCreate<SubscriptionOnboardingSettings>()));
+
+            var sold = context.Data.TryGetValue(SoldKey, out var kept) ? Enum.Parse<SoldSiteAddresses>(kept) : SoldSiteAddresses.None;
+
+            var readAll = await CatalogIndexBackfill.RunBatchAsync<TenantProvisioningJob, TenantProvisioningJobIndex>(
+                _session,
+                SubscriptionConstants.TenantProvisioningCollectionName,
+                context,
+                job =>
+                {
+                    sold |= SubscriptionOnboardingUpgrade.GetSoldAddresses(job);
+
+                    return false;
+                },
+                _logger,
+                index => index.Status == TenantProvisioningStatus.Succeeded,
+                BatchSize,
+                _maxTime,
+                cancellationToken);
+
+            if (!readAll)
             {
-                sold |= SubscriptionOnboardingUpgrade.GetSoldAddresses(job);
+                context.Data[SoldKey] = sold.ToString();
 
                 return false;
-            },
-            _logger,
-            index => index.Status == TenantProvisioningStatus.Succeeded,
-            BatchSize,
-            cancellationToken: cancellationToken);
+            }
 
-        await TurnOnAsync(sold, context.Data.ContainsKey(BuyerChoices));
-
-        if (readAll)
-        {
-            context.Data.Clear();
-        }
-        else
-        {
-            context.Data[SoldKey] = sold.ToString();
+            await DecideAsync(sold, context.Data);
         }
 
-        return readAll;
+        context.Data.Clear();
+
+        return true;
     }
 
-    private async Task TurnOnAsync(SoldSiteAddresses sold, bool buyerChoices)
+    private async Task DecideAsync(SoldSiteAddresses sold, IDictionary<string, string> data)
     {
         var site = await _siteService.LoadSiteSettingsAsync();
         var settings = site.GetOrCreate<SubscriptionOnboardingSettings>();
-        var upgrade = site.GetOrCreate<OnboardingSettingsUpgrade>();
-        var allowed = SubscriptionOnboardingUpgrade.GetAllowedAddresses(settings);
 
-        sold &= ~upgrade.Decided;
-
-        // What buyers could choose comes first: whether custom domains are on decides about sites on the store's address.
-        if (buyerChoices)
+        if (data[SettingsKey] == Describe(settings))
         {
-            SubscriptionOnboardingUpgrade.Apply(settings, sold);
+            // What buyers could choose comes first: whether custom domains are on decides about sites on the store's address.
+            if (data.ContainsKey(BuyerChoices))
+            {
+                SubscriptionOnboardingUpgrade.Apply(settings, sold);
+            }
+
+            SubscriptionOnboardingUpgrade.KeepPrefixSitesOnStoreHost(settings, sold);
+            site.Put(settings);
         }
 
-        SubscriptionOnboardingUpgrade.KeepPrefixSitesOnStoreHost(settings, sold);
-
-        var turnedOn = SubscriptionOnboardingUpgrade.GetAllowedAddresses(settings) & ~allowed;
-
-        if (turnedOn == SoldSiteAddresses.None)
-        {
-            return;
-        }
-
-        upgrade.Decided |= turnedOn;
-        site.Put(settings);
-        site.Put(upgrade);
+        site.Put(new OnboardingSettingsUpgrade { Done = true });
         await _siteService.UpdateSiteSettingsAsync(site);
     }
+
+    // The settings this step changes, and the ones it decides by.
+    private static string Describe(SubscriptionOnboardingSettings settings)
+        => $"{settings.AllowCustomPrefix}|{settings.AllowCustomDomains}|{settings.AllowPrefixOnStoreHost}|{settings.HasReservedHosts()}|{!string.IsNullOrWhiteSpace(settings.BaseDomain)}";
 }
