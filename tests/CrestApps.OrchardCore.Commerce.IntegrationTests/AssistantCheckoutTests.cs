@@ -296,6 +296,98 @@ public sealed class AssistantCheckoutTests
             => new(new Dictionary<string, string> { ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page) });
     }
 
+    /// <summary>
+    /// A second press of Continue makes the browser drop the first answer, with its cookies. The browser has its token since
+    /// the page that asks to continue, so the checkout is still its own.
+    /// </summary>
+    [Fact]
+    public async Task AGuestWhoSendsContinueTwice_KeepsTheCheckout()
+    {
+        // Arrange: a browser whose cookies are the ones that page gave it, and never any later ones.
+        var (link, _, _) = await AskTheAssistantAsync(new Request());
+
+        using var browser = CreateBrowserWithoutCookies();
+        var (page, cookies) = await OpenPageAsync(browser, link);
+
+        // Act
+        using var first = await SendAsync(browser, HttpMethod.Post, link, cookies, page);
+        using var second = await SendAsync(browser, HttpMethod.Post, link, cookies, page);
+        using var again = await SendAsync(browser, HttpMethod.Get, link, cookies);
+
+        // Assert
+        foreach (var answer in new[] { first, second, again })
+        {
+            Assert.Equal(HttpStatusCode.Redirect, answer.StatusCode);
+
+            using var step = await SendAsync(browser, HttpMethod.Get, answer.Headers.Location.ToString(), cookies);
+
+            Assert.Equal(HttpStatusCode.OK, step.StatusCode);
+        }
+    }
+
+    /// <summary>
+    /// The token a browser gets with that page opens nothing until it presses Continue, and nothing of a checkout another
+    /// browser took over.
+    /// </summary>
+    [Fact]
+    public async Task TheTokenOfThePageThatAsks_OpensNothingByItself()
+    {
+        // Arrange: two people open the link.
+        var (link, _, _) = await AskTheAssistantAsync(new Request());
+
+        using var browser = CreateBrowserWithoutCookies();
+        var (page, cookies) = await OpenPageAsync(browser, link);
+        var (othersPage, othersCookies) = await OpenPageAsync(browser, link);
+        var step = await _fixture.InTenantAsync(async services => $"/Checkout/{(await FindAsync(services, link)).Session.SessionId}");
+
+        // Act 1: nobody has pressed Continue.
+        using var early = await SendAsync(browser, HttpMethod.Get, step, cookies);
+
+        // Assert 1
+        Assert.Equal(HttpStatusCode.NotFound, early.StatusCode);
+        Assert.Null(await _fixture.InTenantAsync(async services => (await FindAsync(services, link)).Session.GuestTokenHash));
+
+        // Act 2: one does, then the other.
+        using var taken = await SendAsync(browser, HttpMethod.Post, link, cookies, page);
+        using var refused = await SendAsync(browser, HttpMethod.Post, link, othersCookies, othersPage);
+        using var othersStep = await SendAsync(browser, HttpMethod.Get, step, othersCookies);
+        using var ownStep = await SendAsync(browser, HttpMethod.Get, taken.Headers.Location.ToString(), cookies);
+
+        // Assert 2
+        Assert.Contains(RefusedPage, WebUtility.HtmlDecode(await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, othersStep.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, ownStep.StatusCode);
+    }
+
+    private HttpClient CreateBrowserWithoutCookies()
+        => new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { BaseAddress = _fixture.BaseAddress };
+
+    private static async Task<(string Page, string Cookies)> OpenPageAsync(HttpClient browser, string link)
+    {
+        using var answer = await browser.GetAsync(link, TestContext.Current.CancellationToken);
+        var cookies = SetCookieHeaderValue.ParseList(answer.Headers.GetValues("Set-Cookie").ToList());
+
+        return (await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), string.Join("; ", cookies.Select(cookie => $"{cookie.Name}={cookie.Value}")));
+    }
+
+    // Sends a request with these cookies; with a page, presses its Continue button.
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient browser, HttpMethod method, string path, string cookies, string page = null)
+    {
+        using var request = new HttpRequestMessage(method, path);
+
+        request.Headers.Add("Cookie", cookies);
+
+        if (page is not null)
+        {
+            request.Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = OrchardTestHost.AntiforgeryToken(page),
+            });
+        }
+
+        return await browser.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
     // Whose the checkout's order and its store checkout are.
     private Task<Owners> ReadOwnersAsync(string link)
         => _fixture.InTenantAsync(async services =>

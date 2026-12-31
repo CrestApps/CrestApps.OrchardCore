@@ -123,7 +123,7 @@ public sealed partial class EmbeddedCheckoutBuyerTests
     }
 
     /// <summary>
-    /// A platform's page can load its frame twice in a row. Both show the buyer the checkout.
+    /// A platform's page can load its frame twice in a row. Both show the buyer the checkout, and it opens in their browser.
     /// </summary>
     [Fact]
     public async Task ABuyerWhoIsSignedIn_CanOpenTheFrameTwiceAtOnce()
@@ -140,6 +140,10 @@ public sealed partial class EmbeddedCheckoutBuyerTests
                     buyer.GetStringAsync(link, TestContext.Current.CancellationToken));
 
                 Assert.All(pages, page => Assert.Matches(ConfigPattern(), page));
+
+                using var step = await buyer.GetAsync(JsonNode.Parse(ConfigPattern().Match(pages[0]).Groups[1].Value)["checkoutUrl"].GetValue<string>(), TestContext.Current.CancellationToken);
+
+                Assert.Equal(HttpStatusCode.OK, step.StatusCode);
             }
         }
     }

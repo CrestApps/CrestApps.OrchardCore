@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
@@ -266,7 +267,7 @@ public sealed class AgentHandoffClaimTests
 
     /// <summary>
     /// The agent can change the items while the frame waits for the checkout, which gives it another store checkout. The
-    /// frame gets that one, and shows nothing of the one before.
+    /// frame gets that one, not the one before.
     /// </summary>
     [Fact]
     public async Task Continue_InAFrameWhileTheAgentChangesTheCheckout_GivesTheNewOne()
@@ -274,6 +275,7 @@ public sealed class AgentHandoffClaimTests
         // Arrange: the agent's call lets the checkout go with another store checkout.
         var version = UcpConstants.Versions[0];
         var storeCheckoutId = "session-1";
+        var first = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
         var next = new CheckoutSession { SessionId = "session-2", Status = CheckoutSessionStatus.Pending };
 
         var checkouts = new Mock<IAgentCheckoutStore>();
@@ -281,6 +283,7 @@ public sealed class AgentHandoffClaimTests
             .ReturnsAsync(() => new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = storeCheckoutId, PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version });
 
         var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(first);
         sessions.Setup(store => store.GetAsync("session-2", It.IsAny<CancellationToken>())).ReturnsAsync(next);
 
         var locks = new Mock<IDistributedLock>();
@@ -297,7 +300,7 @@ public sealed class AgentHandoffClaimTests
 
         // Assert
         Assert.False(string.IsNullOrEmpty(next.GuestTokenHash));
-        sessions.Verify(store => store.GetAsync("session-1", It.IsAny<CancellationToken>()), Times.Never());
+        Assert.Null(first.GuestTokenHash);
     }
 
     /// <summary>
@@ -329,6 +332,100 @@ public sealed class AgentHandoffClaimTests
         Assert.False(string.IsNullOrEmpty(given.GuestTokenHash));
         Assert.Equal("Claim", Assert.IsType<ViewResult>(result).ViewName);
     }
+
+    /// <summary>
+    /// A platform's page can load its frame twice in a row. Both loads find the checkout free; the one that waits for the
+    /// other gets it, as its answer is the last the browser keeps. The first one's token then opens nothing.
+    /// </summary>
+    [Fact]
+    public async Task Continue_InAFrameLoadedTwiceAtOnce_GivesTheCheckoutToTheLastLoad()
+    {
+        // Arrange: while this load waits for the lock, the other one gets the checkout.
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+        var first = CreateTokens(new DefaultHttpContext());
+        var controller = CreateFramedController(session, whileWaiting: () => session.GuestTokenHash = first.Issue(CheckoutSessionStore.GuestTokenScope, "session-1"), out var token);
+
+        // Act
+        await controller.Continue(token);
+
+        // Assert
+        Assert.True(CreateTokens(controller.HttpContext).Verify(CheckoutSessionStore.GuestTokenScope, "session-1", session.GuestTokenHash));
+        Assert.False(first.Verify(CheckoutSessionStore.GuestTokenScope, "session-1", session.GuestTokenHash));
+    }
+
+    /// <summary>
+    /// A load that starts after the checkout was given takes nothing.
+    /// </summary>
+    [Fact]
+    public async Task Continue_InAFrameLoadedAfterTheCheckoutWasGiven_TakesNothing()
+    {
+        // Arrange
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, GuestTokenHash = "of-the-browser-that-has-it" };
+        var controller = CreateFramedController(session, whileWaiting: () => { }, out var token);
+
+        // Act
+        var result = await controller.Continue(token);
+
+        // Assert
+        Assert.Equal("Elsewhere", Assert.IsType<ViewResult>(result).ViewName);
+        Assert.Equal("of-the-browser-that-has-it", session.GuestTokenHash);
+    }
+
+    /// <summary>
+    /// What was given to a signed-in shopper while the frame waited, or is being paid, is never taken from them. Nor is a
+    /// checkout a guest got when the person in the frame is signed in, whose own loads need no token.
+    /// </summary>
+    [Theory]
+    [InlineData("buyer-1", null, CheckoutSessionStatus.Pending, false)]
+    [InlineData("buyer-1", null, CheckoutSessionStatus.Pending, true)]
+    [InlineData(null, "of-the-browser-that-has-it", CheckoutSessionStatus.AwaitingProvider, false)]
+    [InlineData(null, "of-the-browser-that-has-it", CheckoutSessionStatus.Completed, false)]
+    [InlineData(null, "of-the-browser-that-has-it", CheckoutSessionStatus.Pending, true)]
+    public async Task Continue_InAFrameThatWaited_LeavesACheckoutThatIsSomebodys(string ownerId, string tokenHash, CheckoutSessionStatus status, bool isSignedIn)
+    {
+        // Arrange
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending };
+        var controller = CreateFramedController(session, whileWaiting: () => (session.OwnerId, session.GuestTokenHash, session.Status) = (ownerId, tokenHash, status), out var token);
+
+        if (isSignedIn)
+        {
+            controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "somebody")], "Test"));
+        }
+
+        // Act
+        await controller.Continue(token);
+
+        // Assert
+        Assert.Equal((ownerId, tokenHash), (session.OwnerId, session.GuestTokenHash));
+    }
+
+    // A guest's load of a platform's frame, during which something else happens to the store checkout before it has the lock.
+    private AgentHandoffController CreateFramedController(CheckoutSession session, Action whileWaiting, out string token)
+    {
+        var version = UcpConstants.Versions[0];
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync("agent-checkout-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = session.SessionId, PlatformId = "platform-1", Protocol = AgenticCommerceConstants.Protocols.Ucp, ProtocolVersion = version });
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync(session.SessionId, It.IsAny<CancellationToken>())).ReturnsAsync(session);
+
+        var locks = new Mock<IDistributedLock>();
+        locks.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .Callback(whileWaiting)
+            .ReturnsAsync((Mock.Of<ILocker>(), true));
+
+        token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, "agent-checkout-1", TimeSpan.FromDays(2));
+
+        var controller = CreateController(checkouts.Object, sessions.Object, withEmbeddedCheckout: true, locks: locks.Object);
+        controller.HttpContext.Request.QueryString = new QueryString("?ec_version=" + version);
+
+        return controller;
+    }
+
+    // The tokens one browser holds. HttpContextAccessor would share one request between all of them.
+    private GuestSessionTokenManager CreateTokens(HttpContext httpContext)
+        => new(Mock.Of<IHttpContextAccessor>(accessor => accessor.HttpContext == httpContext), _protection, _clock);
 
     // A checkout the buyer's first browser already claimed: it has a guest token, and only that browser holds it.
     private (IAgentCheckoutStore Checkouts, ICheckoutSessionStore Sessions, string Token) Claimed(CheckoutSessionStatus status, bool ownedByThisBrowser)
@@ -376,7 +473,7 @@ public sealed class AgentHandoffClaimTests
             sessions,
             orders ?? Mock.Of<IOrderStore>(),
             new GuestSessionTokenManager(accessor, _protection, _clock),
-            Mock.Of<ICheckoutEngine>(),
+            Mock.Of<ICheckoutEngine>(engine => engine.TryCompleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CheckoutCompletionResult())),
             Mock.Of<CrestApps.OrchardCore.Throttling.IAttemptLimiter>(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()) == Task.FromResult(new CrestApps.OrchardCore.Throttling.AttemptLimitResult(true, 1, TimeSpan.Zero))),
             unitOfWork ?? Mock.Of<ISession>(),
             locks ?? new LocalLock(Microsoft.Extensions.Logging.Abstractions.NullLogger<LocalLock>.Instance));

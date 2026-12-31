@@ -152,8 +152,9 @@ public sealed class StartStoreCheckoutTool : AgentCommerceToolBase
             return null;
         }
 
-        // A customer who signed in to an assistant with their store account calls from the assistant's address, which its
-        // other customers share, so they count on their own. On the store's own pages the network counts, as in the cart.
+        // A signed-in customer counts on their own, in the store's chat too: an assistant they signed in to calls from an
+        // address its other customers share. Only a call the store's page makes itself (WebMCP) counts by the network, as
+        // the cart's checkout does.
         return ClientNetworkKey.ForShopper(httpContext, signedInByUser: !IsShoppersPage && GetCallerUserId(services) is not null);
     }
 

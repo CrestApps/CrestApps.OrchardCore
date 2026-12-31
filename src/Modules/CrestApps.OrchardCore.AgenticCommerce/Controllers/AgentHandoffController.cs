@@ -133,7 +133,19 @@ public sealed class AgentHandoffController : Controller
         // stops following redirects.
         if (IsClaimable(session))
         {
-            return framed ? LocalRedirect(Request.PathBase + Request.Path + Request.QueryString) : View("Claim");
+            if (framed)
+            {
+                return LocalRedirect(Request.PathBase + Request.Path + Request.QueryString);
+            }
+
+            // A guest's browser gets its token with this page, and Continue saves it. Pressed twice, Continue then comes from
+            // the same browser both times, also when it dropped the first answer. Until it is saved, the token opens nothing.
+            if (User.Identity?.IsAuthenticated != true && _guestTokens.GetHash(CheckoutSessionStore.GuestTokenScope, session.SessionId) is null)
+            {
+                _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId);
+            }
+
+            return View("Claim");
         }
 
         // Opened again in a browser the checkout wasn't given to, such as the buyer's phone after they paid on their laptop,
@@ -177,11 +189,25 @@ public sealed class AgentHandoffController : Controller
         => (string.IsNullOrEmpty(session.OwnerId) && string.IsNullOrEmpty(session.GuestTokenHash)) ||
             session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
 
+    // Whether a guest has the checkout and isn't paying yet.
+    private static bool IsAGuests(CheckoutSession session)
+        => session.Status == CheckoutSessionStatus.Pending && string.IsNullOrEmpty(session.OwnerId) && !string.IsNullOrEmpty(session.GuestTokenHash);
+
+    private async Task<CheckoutSession> FindSessionAsync(string checkoutId)
+        => await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is { CheckoutSessionId.Length: > 0 } checkout
+            ? await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted)
+            : null;
+
     // Gives the checkout to this browser, and its order to the account of a signed-in shopper who pressed Continue. Does
     // nothing when it isn't to be given, or when something else changes it right now. The agent's calls change it under the
     // same lock, so it is read, given and saved inside it, as a whole.
     private async Task ClaimAsync(string checkoutId, bool toAccount)
     {
+        // A platform's page can load its frame twice in a row. Both loads of a guest find the checkout free, and the one
+        // that waits for the other gets it, since its answer, with the token, is the last the browser keeps.
+        var free = !toAccount && User.Identity?.IsAuthenticated != true && await FindSessionAsync(checkoutId) is { } seen && IsClaimable(seen)
+            ? seen.SessionId
+            : null;
         var (locker, locked) = await _locks.TryAcquireLockAsync(AgentCheckoutService.GetLockKey(checkoutId), _lockTimeout, _lockExpiration);
 
         if (!locked)
@@ -196,7 +222,7 @@ public sealed class AgentHandoffController : Controller
 
             if (await _checkouts.FindByIdAsync(checkoutId, HttpContext.RequestAborted) is not { CheckoutSessionId.Length: > 0 } checkout ||
                 await _sessions.GetAsync(checkout.CheckoutSessionId, HttpContext.RequestAborted) is not { } session ||
-                !IsClaimable(session))
+                !(IsClaimable(session) || (session.SessionId == free && IsAGuests(session))))
             {
                 return;
             }
@@ -204,7 +230,9 @@ public sealed class AgentHandoffController : Controller
             var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
 
             session.OwnerId = userId;
-            session.GuestTokenHash = userId is null ? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId) : null;
+            session.GuestTokenHash = userId is null
+                ? _guestTokens.GetHash(CheckoutSessionStore.GuestTokenScope, session.SessionId) ?? _guestTokens.Issue(CheckoutSessionStore.GuestTokenScope, session.SessionId)
+                : null;
 
             try
             {
