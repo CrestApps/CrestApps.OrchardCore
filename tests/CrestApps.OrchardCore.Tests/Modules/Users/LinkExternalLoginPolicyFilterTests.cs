@@ -28,6 +28,8 @@ public sealed class LinkExternalLoginPolicyFilterTests
 
     private const string Password = "the-password";
 
+    private LinkExternalLoginViewModel _form;
+
     private readonly User _account = new() { UserId = "user-1", UserName = "victim", Email = Email };
 
     [Fact]
@@ -64,6 +66,20 @@ public sealed class LinkExternalLoginPolicyFilterTests
         // Assert
         Assert.Null(result);
         Assert.True(ran);
+    }
+
+    // The action checks the password it is given once more, so the first answer decides.
+    [Theory]
+    [InlineData("not-the-password", "")]
+    [InlineData(Password, Password)]
+    public async Task TheAction_IsGivenThePassword_OnlyWhenItIsRight(string typed, string given)
+    {
+        // Act
+        var (_, ran) = await PostAsync(ProviderLogin(ClaimTypes.Email, Email), refusal: null, typed);
+
+        // Assert
+        Assert.True(ran);
+        Assert.Equal(given, _form.Password);
     }
 
     [Fact]
@@ -148,7 +164,7 @@ public sealed class LinkExternalLoginPolicyFilterTests
 
         if (bindForm)
         {
-            context.ActionArguments["model"] = new LinkExternalLoginViewModel { Password = password };
+            context.ActionArguments["model"] = _form = new LinkExternalLoginViewModel { Password = password };
         }
 
         var ran = false;

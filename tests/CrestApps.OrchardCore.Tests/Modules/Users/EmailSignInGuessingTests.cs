@@ -43,11 +43,12 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
             services.Configure<IdentityOptions>(options => options.Lockout.MaxFailedAccessAttempts = 1000);
 
             // The second factors of Orchard Core's Passkeys and Authenticator app features.
-            services.AddTransient<PasskeyTwoFactorTokenProvider>().AddTransient<AuthenticatorTokenProvider<IUser>>();
+            services.AddTransient<PasskeyTwoFactorTokenProvider>().AddTransient<AuthenticatorTokenProvider<IUser>>().AddTransient<EmailTokenProvider<IUser>>();
             services.Configure<IdentityOptions>(options =>
             {
                 options.Tokens.ProviderMap[UserConstants.PasskeyTwoFactorProvider] = new TokenProviderDescriptor(typeof(PasskeyTwoFactorTokenProvider));
                 options.Tokens.ProviderMap[TokenOptions.DefaultAuthenticatorProvider] = new TokenProviderDescriptor(typeof(AuthenticatorTokenProvider<IUser>));
+                options.Tokens.ProviderMap[TokenOptions.DefaultEmailProvider] = new TokenProviderDescriptor(typeof(EmailTokenProvider<IUser>));
             });
             services.Configure<TwoFactorOptions>(options =>
             {
@@ -523,6 +524,33 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         Assert.Equal(kept, UserCredentialsProof.HasPasskeys(reset));
         Assert.Equal(!kept, UserEmailOwnership.IsVerified(reset.Properties, reset.Email));
         Assert.Equal(twoFactor, reset.TwoFactorEnabled);
+    }
+
+    // The reset confirms the address, so on a site that offers email as a method the account has one once it is done.
+    [Fact]
+    public async Task APasswordReset_CountsTheEmailMethod_AsTheResetLeavesIt()
+    {
+        // Arrange
+        _harness.Services.GetRequiredService<IOptions<TwoFactorOptions>>().Value.Providers.Add(TokenOptions.DefaultEmailProvider);
+        await _harness.CreateUserAsync(new User { UserId = "user-1", UserName = "kate", Email = Email, EmailConfirmed = false, IsEnabled = true });
+        await PostCodeAsync(await RequestCodeAsync());
+        await _harness.AddPasskeyAsync("user-1");
+        await _harness.InRequestAsync(async services =>
+        {
+            var manager = services.GetRequiredService<UserManager<IUser>>();
+
+            return await manager.SetTwoFactorEnabledAsync(await manager.FindByIdAsync("user-1"), true);
+        });
+        Assert.False((await FindAsync()).EmailConfirmed);
+
+        // Act
+        await ResetPasswordAsync(fromEmailedLink: true);
+
+        // Assert
+        var reset = await FindAsync();
+        Assert.False(UserCredentialsProof.AreUnprovedCredentialsHeld(reset));
+        Assert.True(reset.EmailConfirmed);
+        Assert.True(reset.TwoFactorEnabled);
     }
 
     [Fact]

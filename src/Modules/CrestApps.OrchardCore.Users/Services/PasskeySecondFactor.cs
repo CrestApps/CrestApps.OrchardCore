@@ -31,11 +31,26 @@ public sealed class PasskeySecondFactor
 
     /// <summary>
     /// Whether the account uses two-factor sign-in with a passkey as its only method. The methods are counted as Orchard Core
-    /// counts them when a user removes one.
+    /// counts them when a user removes one, with the address confirmed, as the reset leaves it.
     /// </summary>
     /// <param name="account">The account.</param>
     public async Task<bool> IsTheOnlyOneAsync(User account)
-        => UserCredentialsProof.HasPasskeys(account) &&
-            await _userManager.GetTwoFactorEnabledAsync(account) &&
-            (await _userManager.GetValidTwoFactorProvidersAsync(account)).Intersect(_twoFactorOptions.Providers).ToArray() is [UserConstants.PasskeyTwoFactorProvider];
+    {
+        if (!UserCredentialsProof.HasPasskeys(account) || !await _userManager.GetTwoFactorEnabledAsync(account))
+        {
+            return false;
+        }
+
+        var emailConfirmed = account.EmailConfirmed;
+        account.EmailConfirmed = true;
+
+        try
+        {
+            return (await _userManager.GetValidTwoFactorProvidersAsync(account)).Intersect(_twoFactorOptions.Providers).ToArray() is [UserConstants.PasskeyTwoFactorProvider];
+        }
+        finally
+        {
+            account.EmailConfirmed = emailConfirmed;
+        }
+    }
 }
