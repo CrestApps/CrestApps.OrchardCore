@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Core.UnitedStates;
 using CrestApps.OrchardCore.PlaywrightTests.Infrastructure;
-using CrestApps.OrchardCore.Taxation.Core.TaxForms;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Testing.Playwright;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
