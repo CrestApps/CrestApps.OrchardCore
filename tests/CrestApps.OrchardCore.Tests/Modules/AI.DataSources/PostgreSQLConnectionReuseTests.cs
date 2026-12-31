@@ -14,6 +14,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Modules;
@@ -64,6 +65,24 @@ public sealed class PostgreSQLConnectionReuseTests
         // Assert
         Assert.Equal(["1"], keys);
         Assert.Equal(2, server.Connections);
+    }
+
+    [Fact]
+    public async Task ReadByIdsAsync_FromAServerThatStopsAnswering_TimesOutOnce()
+    {
+        // Arrange
+        using var server = new FakePostgreSqlServer();
+        using var services = CreateServices(sharedConnectionString: null);
+        var dataSource = Source(server.ConnectionString() + ";Command Timeout=1;Cancellation Timeout=100");
+        await ReadAsync(services, dataSource);
+        server.IsSilent = true;
+
+        // Act
+        var exception = await Assert.ThrowsAsync<NpgsqlException>(() => ReadAsync(services, dataSource));
+
+        // Assert: the chat waited for one timeout, not for two.
+        Assert.IsType<TimeoutException>(exception.InnerException);
+        Assert.Equal(2, server.Queries);
     }
 
     [Theory]

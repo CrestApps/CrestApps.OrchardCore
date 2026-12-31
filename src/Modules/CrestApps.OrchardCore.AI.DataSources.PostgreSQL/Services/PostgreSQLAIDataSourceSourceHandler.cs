@@ -201,12 +201,13 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
     }
 
     // The connection is gone, not only the command: the server restarted, or the network dropped it, while it waited in the
-    // pool. Or the table changed: it has a type the pool never heard of, or a command prepared earlier no longer fits it.
+    // pool. Or the table changed: it has a type the pool never heard of, or a command prepared earlier no longer fits it. A
+    // read that ran out of time also loses its connection, and trying again would only double the wait.
     private static bool IsOutOfDate(Exception exception, NpgsqlConnection connection)
         => exception switch
         {
             InvalidCastException or PostgresException { SqlState: PostgresErrorCodes.FeatureNotSupported } => true,
-            NpgsqlException => connection.State != ConnectionState.Open,
+            NpgsqlException { InnerException: not TimeoutException } => connection.State != ConnectionState.Open,
             _ => false,
         };
 

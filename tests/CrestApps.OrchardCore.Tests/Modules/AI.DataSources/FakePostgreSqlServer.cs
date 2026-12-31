@@ -16,6 +16,7 @@ internal sealed class FakePostgreSqlServer : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly ConcurrentBag<TcpClient> _clients = [];
     private int _connections;
+    private int _queries;
 
     public FakePostgreSqlServer()
     {
@@ -27,6 +28,16 @@ internal sealed class FakePostgreSqlServer : IDisposable
     /// Gets how many connections signed in.
     /// </summary>
     public int Connections => Volatile.Read(ref _connections);
+
+    /// <summary>
+    /// Gets how many queries were sent.
+    /// </summary>
+    public int Queries => Volatile.Read(ref _queries);
+
+    /// <summary>
+    /// Gets or sets a value indicating whether queries get no answer.
+    /// </summary>
+    public bool IsSilent { get; set; }
 
     /// <summary>
     /// Gets or sets how many answers have columns of a type the client doesn't know, as after a type was added to the
@@ -110,6 +121,13 @@ internal sealed class FakePostgreSqlServer : IDisposable
                     // The client sends a query as several messages and waits for the answer after its Sync.
                     if (kind[0] == (byte)'S')
                     {
+                        Interlocked.Increment(ref _queries);
+
+                        if (IsSilent)
+                        {
+                            continue;
+                        }
+
                         await stream.WriteAsync(OneArticle(isTypeKnown: AnswersOfAnUnknownType-- <= 0), _stop.Token);
                     }
                     else if (kind[0] == (byte)'X')
