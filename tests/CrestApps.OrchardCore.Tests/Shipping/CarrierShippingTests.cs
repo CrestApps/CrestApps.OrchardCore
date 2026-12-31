@@ -144,6 +144,7 @@ public sealed class CarrierShippingTests
         var store = new Mock<IShipmentStore>();
         store.Setup(value => value.FindByTrackingNumberAsync("9400", It.IsAny<CancellationToken>())).ReturnsAsync(shipment);
         var shipments = new Mock<IShipmentService>();
+        shipments.Setup(value => value.DeliverAsync(shipment, It.IsAny<CancellationToken>())).ReturnsAsync(ShipmentResult.Success(shipment));
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(new DateTime(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc));
 

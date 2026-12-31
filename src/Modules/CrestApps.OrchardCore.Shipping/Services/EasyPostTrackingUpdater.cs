@@ -120,34 +120,29 @@ public sealed class EasyPostTrackingUpdater
         }
     }
 
-    // Delivers a shipment whose parcel arrived. Its tracking is saved already, so a shipment handler that fails doesn't lose
-    // what the carrier said, and the update sent again tries this again. From here on nothing stops for an aborted request: the
-    // buyer may be emailed.
+    // Delivers a shipment whose parcel arrived. One nobody marked shipped, such as one whose shipping failed after its label was
+    // bought, has left too, so it is shipped first: no later update would tell that it arrived. Each step is saved on its own, so
+    // the update sent again after one failed doesn't ship the shipment, and tell everyone, a second time.
     private async Task<bool> TryDeliverAsync(string trackingNumber)
+        => await TryMoveAsync(trackingNumber, ShipmentStatus.Pending, shipment => _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None)) &&
+            await TryMoveAsync(trackingNumber, ShipmentStatus.Shipped, shipment => _shipmentService.DeliverAsync(shipment, CancellationToken.None));
+
+    // The tracking is saved already, so a shipment handler that fails doesn't lose what the carrier said. Nothing here stops for an
+    // aborted request: the buyer may be emailed.
+    private async Task<bool> TryMoveAsync(string trackingNumber, ShipmentStatus from, Func<Shipment, Task<ShipmentResult>> move)
     {
-        // Read again: the commit detached the copy the tracking was saved with.
+        // Read again: a commit detaches the copy it saved.
         var shipment = await _shipments.FindByTrackingNumberAsync(trackingNumber, CancellationToken.None);
 
-        if (shipment?.TrackingStatus != DeliveredStatus || shipment.Status is not (ShipmentStatus.Pending or ShipmentStatus.Shipped))
+        if (shipment?.TrackingStatus != DeliveredStatus || shipment.Status != from)
         {
             return true;
         }
 
         try
         {
-            // A parcel that arrived has left, though nobody marked its shipment shipped, such as one whose shipping failed after
-            // its label was bought. No later update would tell that it arrived.
-            if (shipment.Status == ShipmentStatus.Pending)
-            {
-                await _shipmentService.ShipAsync(shipment, details: null, CancellationToken.None);
-            }
-
-            if (shipment.Status == ShipmentStatus.Shipped)
-            {
-                await _shipmentService.DeliverAsync(shipment, CancellationToken.None);
-            }
-
-            return await _saver.TrySaveAsync(shipment);
+            // One that can't be moved, such as one whose order is gone, wouldn't be on another try either.
+            return !(await move(shipment)).Succeeded || await _saver.TrySaveAsync(shipment);
         }
         catch (Exception exception)
         {

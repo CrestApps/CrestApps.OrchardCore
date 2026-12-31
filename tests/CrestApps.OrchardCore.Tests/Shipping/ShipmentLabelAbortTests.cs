@@ -493,13 +493,18 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
     /// <summary>
     /// A label was bought, its shipment couldn't be marked shipped, and nobody did it by hand. When the carrier delivers the
     /// parcel, the shipment is shipped and delivered. While a shipment handler still fails, what the carrier said and that the
-    /// buyer was emailed are kept, and the update EasyPost sends again finishes it.
+    /// buyer was emailed are kept, and the update EasyPost sends again finishes it from where it stopped.
     /// </summary>
     /// <param name="commitFails">Whether the first try fails when it is committed rather than in a handler.</param>
+    /// <param name="delivering">Whether it is the delivery that fails, once the shipment was shipped.</param>
+    /// <param name="reached">How far the first try gets.</param>
+    /// <param name="shipped">How many times the shipment is shipped in all.</param>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AParcelDeliveredBeforeItsShipmentWasMarkedShipped_IsShippedAndDelivered_OnceNothingFails(bool commitFails)
+    [InlineData(false, false, ShipmentStatus.Pending, 2)]
+    [InlineData(true, false, ShipmentStatus.Pending, 2)]
+    [InlineData(false, true, ShipmentStatus.Shipped, 1)]
+    [InlineData(true, true, ShipmentStatus.Shipped, 1)]
+    public async Task AParcelDeliveredBeforeItsShipmentWasMarkedShipped_IsShippedAndDelivered_OnceNothingFails(bool commitFails, bool delivering, ShipmentStatus reached, int shipped)
     {
         // Arrange
         var delivered = JsonNode.Parse("""
@@ -508,6 +513,19 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             """) as JsonObject;
         var emailed = new DateTime(2026, 11, 20, 11, 30, 0, DateTimeKind.Utc);
         var failing = true;
+        var shippings = 0;
+
+        async Task FailAsync()
+        {
+            if (failing && commitFails)
+            {
+                await ChangeNoteAsync();
+            }
+            else if (failing)
+            {
+                throw new InvalidOperationException("A handler of the shipment failed.");
+            }
+        }
 
         await EditAsync(shipment => shipment.TrackingNumber = "94001");
 
@@ -518,16 +536,13 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             var service = new Mock<IShipmentService>();
             service.Setup(value => value.ShipAsync(It.IsAny<Shipment>(), null, It.IsAny<CancellationToken>())).Returns(async (Shipment shipment, ShipmentDetails _, CancellationToken token) =>
             {
+                shippings++;
                 shipment.Status = ShipmentStatus.Shipped;
                 shipment.ShippedEmailSentUtc ??= emailed;
 
-                if (failing && commitFails)
+                if (!delivering)
                 {
-                    await ChangeNoteAsync();
-                }
-                else if (failing)
-                {
-                    throw new InvalidOperationException("A handler of the shipment failed.");
+                    await FailAsync();
                 }
 
                 await store.UpdateAsync(shipment, token);
@@ -537,6 +552,7 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
             service.Setup(value => value.DeliverAsync(It.IsAny<Shipment>(), It.IsAny<CancellationToken>())).Returns(async (Shipment shipment, CancellationToken token) =>
             {
                 shipment.Status = ShipmentStatus.Delivered;
+                await FailAsync();
                 await store.UpdateAsync(shipment, token);
 
                 return ShipmentResult.Success(shipment);
@@ -563,8 +579,9 @@ public sealed class ShipmentLabelAbortTests : IAsyncLifetime
 
         // Assert
         Assert.Equal((false, true), (first, second));
-        Assert.Equal((ShipmentStatus.Pending, "Delivered", emailed), (afterFirst.Status, afterFirst.TrackingStatus, afterFirst.ShippedEmailSentUtc));
+        Assert.Equal((reached, "Delivered", emailed), (afterFirst.Status, afterFirst.TrackingStatus, afterFirst.ShippedEmailSentUtc));
         Assert.Equal((ShipmentStatus.Delivered, "Delivered", emailed), (afterSecond.Status, afterSecond.TrackingStatus, afterSecond.ShippedEmailSentUtc));
+        Assert.Equal(shipped, shippings);
     }
 
     // Someone else edits the shipment.
