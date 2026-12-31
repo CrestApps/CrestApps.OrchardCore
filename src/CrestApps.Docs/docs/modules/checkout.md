@@ -536,7 +536,7 @@ It throws a `ConcurrencyException` when something the checkout touches was chang
 - `TryCompleteForPollAsync`, when the page or the client asks again by itself. A checkout that ended is answered as such, with the reason when it failed. Any other conflict is answered as `Pending`, and the next request completes the checkout.
 - `TryCompleteForAnswerAsync`, when it is asked once. It does the same, but throws a conflict that leaves the checkout open.
 
-Both let go of what a failed checkout still holds, such as the balance of a gift card, when that was rolled back or a handler failed. The `FailedAsync` handlers of the checkout then run once more, so write them to be repeated. A checkout that failed keeps the reason, so asking again gives the same answer.
+Both let go of what a failed checkout still holds, such as the balance of a gift card, when that was rolled back or a handler failed. All `FailedAsync` handlers then run again, at each request that asks for that checkout, until every one succeeds and that is saved. The API's `complete` can ask for a failed checkout any number of times; the checkout page asks only in the request that sees it fail. So write these handlers to be repeated. A checkout that failed keeps the reason, so asking again gives the same answer.
 
 Instead the same call is driven from three independent directions, and the session lock plus the status transition make it idempotent no matter which arrives first:
 
