@@ -37,10 +37,21 @@ public sealed class PayrollTaxFormFiling : IPayrollFilingForm
         Form = form;
         _functions = functions;
         S = localizer;
+        DisplayName = TitleOf(form);
+    }
+
+    /// <summary>
+    /// Gets a form's title, or its short name when it has none.
+    /// </summary>
+    /// <param name="form">The form.</param>
+    /// <returns>The title.</returns>
+    public static LocalizationSource TitleOf(TaxForm form)
+    {
+        ArgumentNullException.ThrowIfNull(form);
 
         // The title is what the site's administrator typed, so there is no template to extract.
 #pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
-        DisplayName = LocalizationSource.Create<PayrollTaxFormFiling>(string.IsNullOrWhiteSpace(form.DisplayName) ? form.Name : form.DisplayName);
+        return LocalizationSource.Create<PayrollTaxFormFiling>(string.IsNullOrWhiteSpace(form.DisplayName) ? form.Name : form.DisplayName);
 #pragma warning restore OCLOC103
     }
 

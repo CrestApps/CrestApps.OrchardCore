@@ -8,7 +8,6 @@ using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
@@ -142,9 +141,9 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
     private async Task<string> FormNameAsync(string form)
     {
         _formNames ??= (await _forms.ListBySourceAsync(PayrollConstants.TaxFormSource))
-            .Where(candidate => !string.IsNullOrEmpty(candidate.Name) && !string.IsNullOrEmpty(candidate.DisplayName))
+            .Where(candidate => !string.IsNullOrEmpty(candidate.Name))
             .GroupBy(candidate => candidate.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(LocalizationSource.Create<PayrollTaxFormFiling>(group.First().DisplayName)).Value, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(group => group.Key, group => _localizerFactory.Localize(PayrollTaxFormFiling.TitleOf(group.First())).Value, StringComparer.OrdinalIgnoreCase);
 
         return form is null ? null : _formNames.GetValueOrDefault(form, form);
     }
