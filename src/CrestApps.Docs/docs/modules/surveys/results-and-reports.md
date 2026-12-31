@@ -25,7 +25,7 @@ With the Reports feature on, these reports are under **Reports** → **Surveys**
 
 | Report | Name | Shows |
 | --- | --- | --- |
-| Survey Results | `survey-results` | Responses, completion rate, median duration, and a section per question from its type's analyzer (bars, tables, NPS and CSAT, matrix tables, text samples), optionally segmented by a choice question |
+| Survey Results | `survey-results` | Responses, screened-out responses, completion rate (completed responses out of those not screened out; an anonymous survey counts its screened-out responses apart only when at least the minimum group size of them are not tests), median duration, and a section per question from its type's analyzer (bars, tables, NPS and CSAT, matrix tables, text samples), optionally segmented by a choice question |
 | Survey Responses | `survey-responses` | One row per response with a column per question across versions (newest names), to read or export to CSV or Excel |
 | Quiz Results | `survey-scores` | Score spread, pass rate, average per category, each person's best and latest score |
 | Item Analysis | `survey-item-analysis` | Difficulty and discrimination of each scored question |

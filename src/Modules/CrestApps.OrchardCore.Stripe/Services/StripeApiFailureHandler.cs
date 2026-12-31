@@ -67,8 +67,9 @@ public sealed class StripeApiFailureHandler : DelegatingHandler
 
         _memoryCache.Set(_throttleCacheKey, true, _throttleWindow);
 
-        // The workflow event is raised after the request's scope completes, in a scope of its own.
-        DeferredWork.Add("stripe_request_failed", async deferredScope =>
+        // The workflow event is raised after the request's scope completes, in a scope of its own, also when the failure makes
+        // the request undo its work.
+        DeferredWork.AddEvenWhenUndone("stripe_request_failed", async deferredScope =>
         {
             var notifier = deferredScope.ServiceProvider.GetService<StripeWorkflowNotifier>();
 

@@ -32,6 +32,11 @@ internal sealed class FakePlanCheckoutEngine : ICheckoutEngine
     public List<string> Canceled { get; } = [];
 
     /// <summary>
+    /// What a cancellation answers, instead of canceling, when the checkout was paid or is being paid meanwhile.
+    /// </summary>
+    public CheckoutCompletionStatus? CancelAnswer { get; set; }
+
+    /// <summary>
     /// Gets or sets what beginning a payment answers. Defaults to an accepted payment.
     /// </summary>
     public Func<BeginPaymentOptions, PaymentBeginOutcome> OnBegin { get; set; } = _ => new PaymentBeginOutcome { Succeeded = true };
@@ -110,6 +115,11 @@ internal sealed class FakePlanCheckoutEngine : ICheckoutEngine
     {
         Canceled.Add(sessionId);
 
+        if (CancelAnswer is { } answer)
+        {
+            return new CheckoutCompletionResult { Status = answer };
+        }
+
         var session = await Sessions.GetAsync(sessionId, cancellationToken);
 
         if (session is not null)
@@ -118,6 +128,15 @@ internal sealed class FakePlanCheckoutEngine : ICheckoutEngine
         }
 
         return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Canceled };
+    }
+
+    public List<string> CanceledUnlessPaid { get; } = [];
+
+    public Task<CheckoutCompletionResult> CancelUnlessPaidAsync(string sessionId, string reason, CancellationToken cancellationToken = default)
+    {
+        CanceledUnlessPaid.Add(sessionId);
+
+        return CancelAsync(sessionId, reason, cancellationToken);
     }
 
     public Task<CheckoutCompletionResult> ExpireAsync(string sessionId, CancellationToken cancellationToken = default)

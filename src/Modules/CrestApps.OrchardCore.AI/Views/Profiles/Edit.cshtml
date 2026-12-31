@@ -19,3 +19,6 @@
         <a class="btn btn-secondary cancel" role="button" asp-route-action="Index">@T["Cancel"]</a>
     </div>
 </form>
+
+@* The fields are spread over tabs: a value the browser refuses in another tab opens that tab. *@
+<script asp-name="invalid-field" at="Foot"></script>

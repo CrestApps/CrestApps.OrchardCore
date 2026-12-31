@@ -57,8 +57,24 @@ The designer page (`admin/surveys/{id}/design`) has an outline of pages and ques
 - The question editor is built with `IDisplayManager<SurveyQuestion>`, so any module adds settings to any question with a display driver. The built-in drivers edit the common fields, choices, rows, validation and scoring; each question type adds its own settings card ([Question types](./controls.md)).
 - The survey settings are built with `IDisplayManager<SurveyDefinition>`: General, Presentation, Navigation, Variables, Endings, Score categories and bands, Scoring and review, Timing and Quotas. Their drivers place shapes on the tabs `General;1`, `Scoring;2`, `Endings;3`, `Variables;4` and `Quotas;5`; a module's driver joins a tab by name or adds its own with a later position.
 - The question and page editors save through their own button without leaving the page. **Save draft** first saves the open question or page when it has changes, then posts the survey settings; **Save and publish** (`submit.Publish`) does the same and then redirects to the publish page. Leaving the designer, or opening another item, with unsaved changes asks first.
-- The rule builder edits a `ConditionRule` with nested groups against the questions of earlier pages; the server checks every rule again.
+- The outline and the editor sit side by side while each has a readable width (22rem), and one above the other otherwise. This follows the room the page has, not the window, so it also holds with a chat docked beside the page.
+- The rule builder edits a `ConditionRule` with nested groups against the questions of earlier pages; the server checks every rule again. For a question with choices it offers only the comparisons that work on picked choices ([Logic](./logic.md#rules-and-choices)).
+- Each field and button of a repeated part has a name of its own for screen readers and assistants, such as "Branch 2: Condition 1: Question" or "Choice 3: Remove".
 - Draft saves use optimistic concurrency: when someone else saved the draft meanwhile, the editor asks to reload.
-- **Duplicate** copies a survey with new ids everywhere and a new name.
+- **Duplicate** copies a survey with new ids everywhere and a new name. A choice id is unique within its question only, so right answers, points, rules and translations follow the choices of the question they belong to (`SurveyIdMap`), also in a copied question or page and in pages added by AI.
+
+### Page tools for assistants
+
+On a page that has `document.modelContext` (a browser with WebMCP, or the [WebMCP](../../ai/mcp/webmcp.md) feature), the designer registers tools for an AI assistant. The site's own page tools read and fill in fields; these do what needs the designer. They work on the draft, with the rights of the signed-in user, and publish nothing.
+
+| Tool | Does |
+| --- | --- |
+| `surveys_read_outline` | Lists the pages and questions with their ids, the question types and the open item |
+| `surveys_open_item` | Opens a page or question in the editor |
+| `surveys_add_page`, `surveys_add_question` | Adds one and opens it. Marked `consequentialHint`, so the site's chat asks first |
+| `surveys_press_button` | Presses a button of the open item, such as "Add branch" or "Branch 1: Add condition" |
+| `surveys_save_item` | Saves the open item, or answers what stopped it. Marked `consequentialHint` |
+
+A tool that would leave an item with unsaved changes refuses and says so.
 
 The access settings (`admin/surveys/{id}/access`) and the logic overview (`admin/surveys/{id}/logic`, the rules in plain words with the problems to fix) are pages of their own.

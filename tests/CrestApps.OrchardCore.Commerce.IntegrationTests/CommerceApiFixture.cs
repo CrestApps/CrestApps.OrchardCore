@@ -1,7 +1,10 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Testing;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
 
@@ -48,6 +51,7 @@ public sealed class CommerceApiFixture : IAsyncLifetime
         {
             ApplicationAssembly = typeof(CommerceApiFixture).Assembly,
             Name = "commerce",
+            ConfigureOrchard = builder => builder.ConfigureServices(services => services.AddScoped<ICheckoutHandler, BrokenCheckouts>()),
         });
 
         await _host.SetupTenantAsync(ShellSettings.DefaultShellName, OrchardTestHost.BlankRecipe, _features);
@@ -65,6 +69,12 @@ public sealed class CommerceApiFixture : IAsyncLifetime
 
     public Task InTenantAsync(Func<IServiceProvider, Task> operation)
         => _host.InTenantAsync(ShellSettings.DefaultShellName, operation);
+
+    /// <summary>
+    /// Lists the payment issues of a checkout: its money that somebody has to look at.
+    /// </summary>
+    public Task<List<PaymentIssue>> ListIssuesAsync(string checkoutId)
+        => InTenantAsync(async services => (await services.GetRequiredService<IPaymentIssueStore>().GetAllAsync(TestContext.Current.CancellationToken)).Where(issue => issue.ReferenceId == checkoutId).ToList());
 
     /// <summary>
     /// Creates a client of the commerce API: a guest until it's given a bearer token. It keeps the guest tokens the API

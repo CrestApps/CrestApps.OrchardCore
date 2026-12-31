@@ -221,13 +221,14 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 return AgentCheckoutResult.Fail(AgentCheckoutFailure.Invalid, S["Give at least one item, with a quantity of one or more."], checkout);
             }
 
-            Apply(checkout, update);
-
-            return new AgentCheckoutResult
+            if (await ApplyAsync(checkout, update, cancellationToken) is { } refused)
             {
-                Checkout = checkout,
-                View = await SyncAsync(checkout, context, cancellationToken),
-            };
+                return refused;
+            }
+
+            var view = await SyncAsync(checkout, context, cancellationToken);
+
+            return checkout.IsTerminal ? PaidMeanwhile() : new AgentCheckoutResult { Checkout = checkout, View = view };
         }, cancellationToken);
 
     /// <inheritdoc />
@@ -269,7 +270,10 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                     return await RefuseAsync(checkout, context, changeRefusal, cancellationToken);
                 }
 
-                Apply(checkout, update);
+                if (await ApplyAsync(checkout, update, cancellationToken) is { } paying)
+                {
+                    return paying;
+                }
             }
 
             if (payment.BillingAddress is not null)
@@ -279,13 +283,14 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
             var view = await SyncAsync(checkout, context, cancellationToken);
 
+            if (checkout.IsTerminal)
+            {
+                return PaidMeanwhile();
+            }
+
             if (view.Status != AgentCheckoutStatus.ReadyForComplete)
             {
-                return new AgentCheckoutResult
-                {
-                    Checkout = checkout,
-                    View = view,
-                };
+                return new AgentCheckoutResult { Checkout = checkout, View = view };
             }
 
             // Checked here, after the request's changes and the final sync, so every transport (REST, MCP, A2A) passes
@@ -342,9 +347,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             case DelegatedAuthenticationStep.NotAuthenticated:
                 // The payment can't go ahead. Its store checkout is canceled, which voids what the provider began, and
                 // the next request starts a new one the agent may pay another way.
-                if (!string.IsNullOrEmpty(checkout.CheckoutSessionId))
+                if (await CancelStoreCheckoutAsync(checkout, context, "The buyer's bank didn't authenticate them.", cancellationToken) is { } paid)
                 {
-                    await _engine.CancelAsync(checkout.CheckoutSessionId, "The buyer's bank didn't authenticate them.", cancellationToken);
+                    return paid;
                 }
 
                 checkout.Authentication = null;
@@ -367,6 +372,11 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         }
 
         var current = await SyncAsync(checkout, context, cancellationToken);
+
+        if (checkout.IsTerminal)
+        {
+            return PaidMeanwhile();
+        }
 
         if (await AgentCheckoutCompletionGates.CheckAsync(_completionGates, new AgentCheckoutCompletionContext { Context = context, Checkout = checkout, Payment = payment, View = current }, cancellationToken) is { } refused)
         {
@@ -397,9 +407,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                     await SyncAsync(checkout, context, cancellationToken));
             }
 
-            if (!string.IsNullOrEmpty(checkout.CheckoutSessionId))
+            if (await CancelStoreCheckoutAsync(checkout, context, "Canceled by the agent.", cancellationToken) is { } refused)
             {
-                await _engine.CancelAsync(checkout.CheckoutSessionId, "Canceled by the agent.", cancellationToken);
+                return refused;
             }
 
             checkout.Status = AgentCheckoutStatus.Canceled;
@@ -599,9 +609,9 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
 
         if (checkout.ExpiresUtc < _clock.UtcNow)
         {
-            if (session?.Status == CheckoutSessionStatus.Pending)
+            if (session?.Status == CheckoutSessionStatus.Pending && !await TryExpireStoreCheckoutAsync(checkout, cancellationToken))
             {
-                await _engine.ExpireAsync(session.SessionId, cancellationToken);
+                return;
             }
 
             checkout.Status = AgentCheckoutStatus.Expired;
@@ -905,7 +915,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             // An item the store doesn't sell, or can't sell as asked, keeps the whole checkout from starting.
             if (pricing is null || !pricing.CanCheckout || messages.Any(message => message.Type == AgentMessageType.Error))
             {
-                await ReleaseAsync(checkout, session, cancellationToken);
+                await ReleaseAsync(checkout, session, messages, cancellationToken);
 
                 return await BuildViewAsync(checkout, session: null, messages, fulfillment: null, pricing, cancellationToken);
             }
@@ -1005,7 +1015,10 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
     {
         // The store checkout of the old items is replaced: it releases what it held, and the new order cancels the old
         // one, as a buyer who changes their cart and checks out again does.
-        await ReleaseAsync(checkout, previous, cancellationToken);
+        if (!await ReleaseAsync(checkout, previous, messages, cancellationToken))
+        {
+            return null;
+        }
 
         var created = await _orders.CreateFromCartAsync(pricing, order =>
         {
@@ -1050,20 +1063,6 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         checkout.AppliedFulfillment = null;
 
         return session;
-    }
-
-    private async Task ReleaseAsync(AgentCheckout checkout, CheckoutSession session, CancellationToken cancellationToken)
-    {
-        if (session?.Status == CheckoutSessionStatus.Pending)
-        {
-            await _engine.CancelAsync(session.SessionId, "The agent changed the items.", cancellationToken);
-        }
-
-        checkout.CheckoutSessionId = null;
-        checkout.OrderId = null;
-        checkout.AppliedLines = null;
-        checkout.AppliedContact = null;
-        checkout.AppliedFulfillment = null;
     }
 
     private async Task ApplyCodesAsync(AgentCheckout checkout, CheckoutFlow flow, AgentCheckoutContext context, List<AgentCheckoutMessage> messages)

@@ -12,6 +12,14 @@ public sealed class ChoiceBlanksScorer : SurveyControlScorerBase
     public override string ControlType => SurveyControlNames.ChoiceBlanks;
 
     /// <inheritdoc />
+    public override bool HasKeyInSettings(SurveyQuestion question)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+
+        return SurveyBlankText.Parse(question.GetSettings<ChoiceBlanksSettings>().Text).Answers.Count > 0;
+    }
+
+    /// <inheritdoc />
     public override SurveyScoreResult Score(SurveyQuestion question, SurveyAnswer answer, SurveyScoringContext context)
     {
         ArgumentNullException.ThrowIfNull(question);
