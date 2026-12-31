@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Taxation.Services;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
@@ -92,10 +93,13 @@ internal sealed class MyPayTaxFormDisplayDriver : DisplayDriver<MyPayTaxFormView
 internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
 {
     private readonly PayrollNames _names;
+    private readonly ITaxFormManager _forms;
+    private Dictionary<string, string> _formNames;
 
-    public PayrollFilingDisplayDriver(PayrollNames names)
+    public PayrollFilingDisplayDriver(PayrollNames names, ITaxFormManager forms)
     {
         _names = names;
+        _forms = forms;
     }
 
     public override async Task<IDisplayResult> DisplayAsync(PayrollFiling filing, BuildDisplayContext context)
@@ -106,7 +110,7 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
         }
 
         var employer = await _names.EmployerAsync(filing.EmployerId);
-        var form = await _names.FormAsync(filing.Form);
+        var form = await FormNameAsync(filing.Form);
 
         if (context.Shape is Shape rowShape)
         {
@@ -127,5 +131,16 @@ internal sealed class PayrollFilingDisplayDriver : DisplayDriver<PayrollFiling>
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Details:5"),
             View("PayrollFiling_Buttons_SummaryAdmin", filing).Location("Actions:5"));
+    }
+
+    // The form's title, or the short name a filing keeps when the form was removed. Read once for all the rows.
+    private async Task<string> FormNameAsync(string form)
+    {
+        _formNames ??= (await _forms.ListBySourceAsync(PayrollConstants.TaxFormSource))
+            .Where(candidate => !string.IsNullOrEmpty(candidate.Name) && !string.IsNullOrEmpty(candidate.DisplayName))
+            .GroupBy(candidate => candidate.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().DisplayName, StringComparer.OrdinalIgnoreCase);
+
+        return form is null ? null : _formNames.GetValueOrDefault(form, form);
     }
 }

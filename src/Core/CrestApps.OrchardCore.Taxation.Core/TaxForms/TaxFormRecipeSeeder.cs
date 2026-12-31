@@ -174,13 +174,19 @@ public sealed class TaxFormRecipeSeeder
                     continue;
                 }
 
-                // After the field it follows in the recipe, when the form still has that one.
+                // After the field it follows in the recipe, or before the one that follows it when it comes first, when
+                // the form still has that one.
                 var index = source.Fields.IndexOf(field);
-                var before = source.Fields.Take(index).Reverse()
-                    .Select(previous => form.Fields.FirstOrDefault(existing => existing.Level == previous.Level && existing.Number == previous.Number))
-                    .FirstOrDefault(existing => existing is not null);
+                var before = OfForm(source.Fields.Take(index).Reverse());
+                var after = before is null ? OfForm(source.Fields.Skip(index + 1)) : null;
+                var position = (before, after) switch
+                {
+                    ({ }, _) => form.Fields.IndexOf(before) + 1,
+                    (_, { }) => form.Fields.IndexOf(after),
+                    _ => form.Fields.Count,
+                };
 
-                form.Fields.Insert(before is null ? form.Fields.Count : form.Fields.IndexOf(before) + 1, field);
+                form.Fields.Insert(position, field);
                 changed = true;
             }
         }
@@ -255,6 +261,12 @@ public sealed class TaxFormRecipeSeeder
         }
 
         return changed;
+
+        // The form's own field for the nearest of these recipe fields that it has.
+        TaxFormField OfForm(IEnumerable<TaxFormField> fields)
+            => fields
+                .Select(near => form.Fields.FirstOrDefault(existing => existing.Level == near.Level && existing.Number == near.Number))
+                .FirstOrDefault(existing => existing is not null);
     }
 
     /// <summary>

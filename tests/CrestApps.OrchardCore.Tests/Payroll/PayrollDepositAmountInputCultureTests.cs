@@ -70,8 +70,24 @@ public sealed class PayrollDepositAmountInputCultureTests
         Assert.Single(notifier.Invocations, invocation => invocation.Arguments.Count > 0 && Equals(invocation.Arguments[0], NotifyType.Error));
     }
 
-    private static async Task<IActionResult> PostAsync(ITaxDepositManager deposits, INotifier notifier, string culture, string amount)
+    // Counted before it is made, the taxes would look paid.
+    [Fact]
+    public async Task RecordDeposit_OnADayToCome_IsRefused()
     {
+        var deposits = CreateDeposits(out var created, out _);
+        var notifier = new Mock<INotifier>();
+
+        await PostAsync(deposits.Object, notifier.Object, "en-US", "140.50", today: new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero));
+
+        Assert.Empty(created);
+        Assert.Single(notifier.Invocations, invocation => invocation.Arguments.Count > 0 && Equals(invocation.Arguments[0], NotifyType.Error));
+    }
+
+    private static async Task<IActionResult> PostAsync(ITaxDepositManager deposits, INotifier notifier, string culture, string amount, DateTimeOffset? today = null)
+    {
+        var clock = new Mock<ILocalClock>();
+        clock.Setup(value => value.GetLocalNowAsync()).ReturnsAsync(today ?? new DateTimeOffset(2026, 11, 10, 12, 0, 0, TimeSpan.Zero));
+
         var employers = new Mock<IEmployerManager>();
         employers.Setup(manager => manager.FindByIdAsync("employer-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Employer { ItemId = "employer-1", Currency = "USD" });
 
@@ -86,7 +102,7 @@ public sealed class PayrollDepositAmountInputCultureTests
             employers.Object,
             scope.Object,
             documents: null,
-            Mock.Of<ILocalClock>(),
+            clock.Object,
             notifier,
             Mock.Of<IStringLocalizerFactory>(),
             picker: null,
