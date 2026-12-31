@@ -259,8 +259,12 @@ public sealed class AgentHandoffController : Controller
             {
                 await _sessions.SaveAsync(session, HttpContext.RequestAborted);
 
-                // Saved only when it changes: the page of a load before this one may be reading the agent checkout.
-                if (!toAccount && userId is null && checkout.FramedCheckoutSessionId != session.SessionId)
+                // Saved only when it changes and can matter: the page of a load before this one, or the platform's call that paid,
+                // may still be working on the agent checkout.
+                if (!toAccount &&
+                    userId is null &&
+                    session.Status == CheckoutSessionStatus.Pending &&
+                    checkout.FramedCheckoutSessionId != session.SessionId)
                 {
                     checkout.FramedCheckoutSessionId = session.SessionId;
 

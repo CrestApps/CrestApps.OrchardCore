@@ -400,6 +400,26 @@ public sealed class AgentHandoffClaimTests
     }
 
     /// <summary>
+    /// The agent paid before any browser opened the checkout. The frame's guest gets it, and the agent checkout is left alone:
+    /// the platform's call may still be saving the proof of the payment there.
+    /// </summary>
+    [Fact]
+    public async Task Continue_InAFrameOfAPaidCheckout_LeavesTheAgentCheckoutAlone()
+    {
+        // Arrange
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Completed };
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        var controller = CreateFramedController(session, whileWaiting: _ => { }, out var token, checkouts: checkouts);
+
+        // Act
+        await controller.Continue(token);
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(session.GuestTokenHash));
+        checkouts.Verify(store => store.UpdateAsync(It.IsAny<AgentCheckout>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    /// <summary>
     /// What was given to a signed-in shopper while the frame waited, or is being paid, is never taken from them. Nor is a
     /// checkout a guest got when the person in the frame is signed in, whose own loads need no token.
     /// </summary>
