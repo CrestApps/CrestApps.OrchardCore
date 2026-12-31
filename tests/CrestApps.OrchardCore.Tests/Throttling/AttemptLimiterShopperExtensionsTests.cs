@@ -122,7 +122,8 @@ public sealed class AttemptLimiterShopperExtensionsTests
 
         listener.InstrumentPublished = (instrument, meterListener) =>
         {
-            if (instrument == ThrottlingTelemetry.Refusals)
+            // By name: the counter is made when it is first used, which can be while this listener starts.
+            if (instrument.Name == "crestapps.throttling.refusals")
             {
                 meterListener.EnableMeasurementEvents(instrument);
             }
