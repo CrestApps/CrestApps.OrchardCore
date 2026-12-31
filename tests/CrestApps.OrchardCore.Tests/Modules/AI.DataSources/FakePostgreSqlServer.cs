@@ -29,6 +29,12 @@ internal sealed class FakePostgreSqlServer : IDisposable
     public int Connections => Volatile.Read(ref _connections);
 
     /// <summary>
+    /// Gets or sets how many answers have columns of a type the client doesn't know, as after a type was added to the
+    /// database.
+    /// </summary>
+    public int AnswersOfAnUnknownType { get; set; }
+
+    /// <summary>
     /// Gets the server's port.
     /// </summary>
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -104,7 +110,7 @@ internal sealed class FakePostgreSqlServer : IDisposable
                     // The client sends a query as several messages and waits for the answer after its Sync.
                     if (kind[0] == (byte)'S')
                     {
-                        await stream.WriteAsync(OneArticle(), _stop.Token);
+                        await stream.WriteAsync(OneArticle(isTypeKnown: AnswersOfAnUnknownType-- <= 0), _stop.Token);
                     }
                     else if (kind[0] == (byte)'X')
                     {
@@ -128,8 +134,10 @@ internal sealed class FakePostgreSqlServer : IDisposable
         return body;
     }
 
-    private static byte[] OneArticle()
+    private static byte[] OneArticle(bool isTypeKnown)
     {
+        // The type text, or a number no type has.
+        byte[] type = isTypeKnown ? [0, 0, 0, 25] : [0, 1, 0x86, 0x9f];
         string[] columns = ["id", "title"];
         string[] values = ["1", "First article"];
         var description = new List<byte> { 0, (byte)columns.Length };
@@ -139,8 +147,8 @@ internal sealed class FakePostgreSqlServer : IDisposable
         {
             description.AddRange(Text(column));
 
-            // No table or column, type text (25), any length, no modifier, sent as binary.
-            description.AddRange([0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 1]);
+            // No table or column, the type, any length, no modifier, sent as binary.
+            description.AddRange([0, 0, 0, 0, 0, 0, .. type, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 1]);
         }
 
         foreach (var value in values)

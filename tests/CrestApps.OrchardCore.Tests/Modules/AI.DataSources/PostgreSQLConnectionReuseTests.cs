@@ -66,6 +66,25 @@ public sealed class PostgreSQLConnectionReuseTests
         Assert.Equal(2, server.Connections);
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(2, false)]
+    public async Task ReadByIdsAsync_AfterATypeWasAddedToTheDatabase_LooksUpTheTypesOnceMore(int answersOfAnUnknownType, bool isRead)
+    {
+        // Arrange: the pool learned the types at its first read, and has one connection.
+        using var server = new FakePostgreSqlServer();
+        using var services = CreateServices(sharedConnectionString: null);
+        var dataSource = Source(server.ConnectionString() + ";Maximum Pool Size=1;Timeout=2");
+        await ReadAsync(services, dataSource);
+        server.AnswersOfAnUnknownType = answersOfAnUnknownType;
+
+        // Act
+        var exception = await Record.ExceptionAsync(async () => Assert.Equal(["1"], await ReadAsync(services, dataSource)));
+
+        // Assert: a type that stays unknown is an error, as it is for a new connection.
+        Assert.Equal(isRead ? null : typeof(InvalidCastException), exception?.GetType());
+    }
+
     [Fact]
     public async Task AChatReadsWhileASyncEmbedsADocument_WhenThePoolHasOneConnection()
     {

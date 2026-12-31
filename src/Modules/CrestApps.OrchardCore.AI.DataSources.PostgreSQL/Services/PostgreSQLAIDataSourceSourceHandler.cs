@@ -7,6 +7,7 @@ using CrestApps.Core.AI.DataSources;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Infrastructure.Indexing.Models;
 using CrestApps.Core.Models;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.AI.Core.Extensions;
 using CrestApps.OrchardCore.AI.DataSources.PostgreSQL.Models;
 using CrestApps.OrchardCore.Core.Security;
@@ -166,29 +167,48 @@ internal sealed class PostgreSQLAIDataSourceSourceHandler : IAIDataSourceSourceH
         }
     }
 
-    private static async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
+    private async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
         NpgsqlDataSource pool,
         AIDataSource dataSource,
         PostgreSQLSourceMetadata metadata,
         string[] ids,
         CancellationToken cancellationToken)
     {
-        for (var isFirstTry = true; ; isFirstTry = false)
+        await using (var connection = await pool.OpenConnectionAsync(cancellationToken))
         {
-            await using var connection = await pool.OpenConnectionAsync(cancellationToken);
-
             try
             {
                 return await ReadDocumentsAsync(connection, dataSource, metadata, ids, cancellationToken);
             }
-            catch (NpgsqlException) when (isFirstTry && connection.State != ConnectionState.Open)
+            catch (Exception exception) when (IsOutOfDate(exception, connection))
             {
-                // The connection is gone, not only the command: most likely the server restarted, or the network dropped it,
-                // while it waited in the pool. The others in the pool are no better, so the second try signs in again.
-                pool.Clear();
+                // Read once more below, when this connection is back in the pool.
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation(exception, "The data source '{DataSourceId}' is read again: its pooled connection was closed, or the database's types changed.", dataSource.ItemId.SanitizeLogValue());
+                }
             }
         }
+
+        // What the pool kept since an earlier read no longer holds. The second try signs in again and knows the types the
+        // database has now, as a read that made a pool of its own did.
+        pool.Clear();
+        await pool.ReloadTypesAsync(cancellationToken);
+
+        await using var fresh = await pool.OpenConnectionAsync(cancellationToken);
+
+        return await ReadDocumentsAsync(fresh, dataSource, metadata, ids, cancellationToken);
     }
+
+    // The connection is gone, not only the command: the server restarted, or the network dropped it, while it waited in the
+    // pool. Or the table changed: it has a type the pool never heard of, or a command prepared earlier no longer fits it.
+    private static bool IsOutOfDate(Exception exception, NpgsqlConnection connection)
+        => exception switch
+        {
+            InvalidCastException or PostgresException { SqlState: PostgresErrorCodes.FeatureNotSupported } => true,
+            NpgsqlException => connection.State != ConnectionState.Open,
+            _ => false,
+        };
 
     private static async Task<List<KeyValuePair<string, SourceDocument>>> ReadDocumentsAsync(
         NpgsqlConnection connection,
