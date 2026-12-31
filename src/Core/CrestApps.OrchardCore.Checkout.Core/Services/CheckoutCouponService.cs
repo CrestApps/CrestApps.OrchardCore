@@ -63,6 +63,18 @@ public sealed class CheckoutCouponService
     /// was. <paramref name="clientAddress"/> is who is trying codes, since short codes can be guessed.
     /// </summary>
     public async Task<string> ApplyAsync(CheckoutFlow flow, string code, string clientAddress)
+        => (await TryApplyAsync(flow, code, clientAddress)).Error;
+
+    /// <summary>
+    /// Puts a code on the checkout as <see cref="ApplyAsync"/> does, and also says whether the code was unrecognized: a
+    /// caller that applies the same codes again and again keeps that, since each lookup of one counts against
+    /// <paramref name="clientAddress"/>.
+    /// </summary>
+    /// <param name="flow">The checkout.</param>
+    /// <param name="code">The code.</param>
+    /// <param name="clientAddress">Who is trying codes: the client's address or <see cref="ClientNetworkKey"/>.</param>
+    /// <returns>Whether the code was put on the checkout, and why it wasn't.</returns>
+    public async Task<CheckoutCouponResult> TryApplyAsync(CheckoutFlow flow, string code, string clientAddress)
     {
         ArgumentNullException.ThrowIfNull(flow);
 
@@ -70,24 +82,24 @@ public sealed class CheckoutCouponService
 
         if (string.IsNullOrEmpty(code))
         {
-            return S["Enter a code."];
+            return new CheckoutCouponResult(S["Enter a code."]);
         }
 
         if (RefusesDiscounts(flow))
         {
-            return S["This payment takes no promotion codes."];
+            return new CheckoutCouponResult(S["This payment takes no promotion codes."]);
         }
 
         var (coupon, tooManyTries) = await FindCodeAsync(code, clientAddress);
 
         if (tooManyTries)
         {
-            return S["Too many codes were tried. Wait a few minutes, then try again."];
+            return new CheckoutCouponResult(S["Too many codes were tried. Wait a few minutes, then try again."]);
         }
 
         if (coupon is null)
         {
-            return S["That code is not recognized."];
+            return new CheckoutCouponResult(S["That code is not recognized."], IsUnrecognized: true);
         }
 
         var availability = !coupon.IsRedeemable(_clock.UtcNow)
@@ -98,26 +110,26 @@ public sealed class CheckoutCouponService
         // customer can still do something about it, and again by the discount provider.
         if (!await _scopeEvaluator.IsInScopeAsync(coupon, flow))
         {
-            return S["That code can't be used for this payment."];
+            return new CheckoutCouponResult(S["That code can't be used for this payment."]);
         }
 
         if (availability == CouponAvailability.CustomerLimitReached)
         {
-            return S["You have already used that code as many times as it allows."];
+            return new CheckoutCouponResult(S["You have already used that code as many times as it allows."]);
         }
 
         // Used up counts the uses held by checkouts that are paying right now: if one of them is let go, the code works
         // again.
         if (availability != CouponAvailability.Available)
         {
-            return S["That code is no longer available."];
+            return new CheckoutCouponResult(S["That code is no longer available."]);
         }
 
         var applied = flow.Session.TryGet<CheckoutCoupon>(out var existing) ? existing : new CheckoutCoupon();
 
         if (!applied.Add(coupon.Code))
         {
-            return S["A checkout takes up to {0} codes. Remove one to add another.", CheckoutCoupon.MaxCodes];
+            return new CheckoutCouponResult(S["A checkout takes up to {0} codes. Remove one to add another.", CheckoutCoupon.MaxCodes]);
         }
 
         flow.Session.Put(applied);
@@ -126,7 +138,7 @@ public sealed class CheckoutCouponService
         // before they agree to pay.
         await _invoiceBuilder.BuildAsync(flow);
 
-        return null;
+        return CheckoutCouponResult.Applied;
     }
 
     /// <summary>

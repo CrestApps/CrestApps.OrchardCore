@@ -19,7 +19,12 @@ public class CalendarFeedViewModel
     public string Name { get; set; }
 
     /// <summary>
-    /// Gets or sets the subscription address, or <see langword="null"/> when the calendar has none.
+    /// Gets or sets whether the calendar has a subscription address, which the site may no longer be able to show.
+    /// </summary>
+    public bool HasFeedAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets the subscription address, or <see langword="null"/> when the calendar has none or the site can't show it.
     /// </summary>
     public string FeedUrl { get; set; }
 

@@ -24,6 +24,7 @@ Enabling a feature of this module enables the features it depends on:
 
 - `ICartStore` (CrestApps.OrchardCore.Carts.Core): Stores carts in their own YesSql collection.
 - `ICartActionProvider` (CrestApps.OrchardCore.Carts.Core): Offers something to do with a cart besides checking out, such as asking for a quote; the cart page shows each as a link under the Checkout button.
+- `ICartPageBuilder` (CrestApps.OrchardCore.Carts.Core): Builds the cart page, for a module that answers a post from it with the page again, such as a checkout that wasn't started.
 - `ICartLineHandler` (CrestApps.OrchardCore.Carts.Core): Gives cart lines details beside the product, such as a departure date and the travelers on it, or the add-ons chosen: checks them when the line is added, prices and describes them whenever the cart is priced, and they are copied onto the order line.
 - `ICartService` (CrestApps.OrchardCore.Carts.Core): The current visitor's cart: finding it, changing it, and pricing it.
 

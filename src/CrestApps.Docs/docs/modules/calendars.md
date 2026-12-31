@@ -316,6 +316,10 @@ Calendar Feeds adds:
 
 `ICalendarWriter` writes calendars and events as RFC 5545 with the product id `-//CrestApps//Orchard Core Calendars//EN`.
 
+A site that lost its data protection keys, such as in a move without them, can't show a subscription address any more, but the address still opens the feed. `CalendarFeedTokens.Read` tells the three cases apart (`StoredTokenStatus`: `None`, `Readable` or `Unreadable`), so the page says that there is an address and still offers to replace or remove it.
+
+Making a new address saves the calendar, so the page shows what is wrong when the calendar can't be saved. Removing one always works; the calendar handlers (`ICalendarHandler`) are called when the calendar passes its validation.
+
 ## External calendars
 
 External Calendars keeps a calendar in step with an external calendar. The subscription is a `CalendarSubscription` in the calendar's properties: `Provider` (`ics` by default), `Url`, `IntervalMinutes` (60 by default, 5 to 10,080), `Enabled`, `TwoWay`, `ConflictPolicy`, and what synchronization keeps for itself: `SyncToken`, `PendingPush`, `PendingDeletes`, `NeedsReconnect`, `LastSyncedUtc`, `LastAttemptUtc`, `LastError`, `Failures` and `LastResult`.

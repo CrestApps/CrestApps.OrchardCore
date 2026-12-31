@@ -57,11 +57,13 @@ Under **Reminders**, choose how long before a shift to be reminded of it, or **N
 
 ### Push notifications
 
-Under **Settings**, choose **Turn on** and allow notifications when the browser asks. The device is listed below the button; **Turn off** removes it. A device that the push service says no longer exists is removed by itself. On an iPhone or iPad, add My Work to the home screen and open it from there first.
+Under **Settings**, choose **Turn on** and allow notifications when the browser asks. The device is listed below the button; **Turn off** removes it. The card says how many devices you can use, 10 unless your site sets another number. Turning on one more replaces the one you added first, and a message names it. A device in the list that says **Gets no notifications** is over the limit, or uses a browser your site no longer sends to; to use a device over the limit, open **Settings** on it and choose **Turn on** again. If the card says that the site can't send push notifications any more, tell your administrator; your notifications still show in My Work. A device that the push service says no longer exists is removed by itself. On an iPhone or iPad, add My Work to the home screen and open it from there first.
 
 ## Calendar feed
 
 **Settings** → **My calendar app** shows a private address to subscribe to in Google Calendar, Outlook or a phone's calendar. The calendar shows the worker's shifts from four weeks ago to twelve weeks ahead, and their approved time off. Anyone with the address can see the schedule, so **Replace this address (the old one stops working)** makes a new one.
+
+If the card says that the site can't show your address any more, for example after the site moved to another server, a calendar app that already has the address keeps working. Choose **Make a new address** only when you need the address again: the old one stops working then, and you subscribe again with the new one.
 
 ## Pages for managers
 

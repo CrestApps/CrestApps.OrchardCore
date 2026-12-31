@@ -22,6 +22,9 @@ public sealed class ElasticsearchProductSearchService : IProductIndexSearchServi
     // Enough for every option of a filter; a listing shows a handful and hides the rest behind "Show more".
     private const int MaxFacetValues = 1000;
 
+    // What an index takes in one terms query, unless its index.max_terms_count says otherwise.
+    private const int MaxTermsPerQuery = 65_536;
+
     private readonly ElasticsearchClient _client;
 
     public ElasticsearchProductSearchService(ElasticsearchClient client)
@@ -125,7 +128,7 @@ public sealed class ElasticsearchProductSearchService : IProductIndexSearchServi
         };
     }
 
-    // The product types, the culture and the keyword: what every facet counts within.
+    // The product types, the culture, the products left out and the keyword: what every facet counts within.
     private static IEnumerable<Query> BaseQueries(ProductSearchIndexQuery indexQuery)
     {
         if (indexQuery.ContentTypes.Count > 0)
@@ -136,6 +139,14 @@ public sealed class ElasticsearchProductSearchService : IProductIndexSearchServi
         if (indexQuery.Cultures.Count > 0)
         {
             yield return AnyOf(ProductSearchIndexFields.Culture, indexQuery.Cultures);
+        }
+
+        if (indexQuery.ExcludedContentItemIds.Count > 0)
+        {
+            yield return new BoolQuery
+            {
+                MustNot = [.. indexQuery.ExcludedContentItemIds.Chunk(MaxTermsPerQuery).Select(ids => (Query)AnyOf(ProductSearchIndexFields.ContentItemId, ids))],
+            };
         }
 
         if (indexQuery.Keyword is not null)

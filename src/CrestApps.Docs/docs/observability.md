@@ -995,7 +995,7 @@ Every `IBackgroundTask` in the commerce projects runs through `BackgroundTaskTel
 
 | Task | Items (`result`) | Skip / budget |
 |---|---|---|
-| `CheckoutReconciliationBackgroundTask` (lock 60 s) | the engine's result per session (`completed`, `pending`, `already_completed`, `blocked`, `failed`, `cancelled`, `not_found`), `expired`, `error` | watch `lock.utilization` for this task: each session can wait on a provider's API inside a 60 s lock |
+| `CheckoutReconciliationBackgroundTask` (lock 60 s) | the engine's result per session (`completed`, `pending`, `already_completed`, `blocked`, `failed`, `cancelled`, `not_found`), `expired`, `error` | watch `lock.utilization` for this task: each session can wait on a provider's API, and runs what it defers to the end of its scope, inside a 60 s lock |
 | `AbandonedOrdersBackgroundTask` | `cancelled` | |
 | `CheckoutRecoveryBackgroundTask` | `sent` | |
 | `ExpiredCartsBackgroundTask` | `deleted` | |

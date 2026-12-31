@@ -82,7 +82,7 @@ public sealed class B2BApprovalPaymentGate : ICheckoutPaymentGate
                 return;
             }
 
-            await _approvals.HoldBudgetAsync(order, invoice.GrandTotal, invoice.Currency, cancellationToken);
+            await _approvals.HoldBudgetAsync(order, session.SessionId, invoice.GrandTotal, invoice.Currency, cancellationToken);
 
             // Committed while the lock is held, so the account's next payment counts this order.
             await _session.SaveChangesAsync(cancellationToken);

@@ -339,6 +339,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 * Mark destructive and rarely used buttons (**Delete**, **Preview**, a second "receive everything" action) with `action-bar-secondary`, so they move into the bar's ellipsis menu in the **Menu** actions layout (**Configuration → Settings → Admin → Actions layout**) and on small screens.
 * One bar per page. Hints or warnings that sat under the buttons go above the bar in their own `ocat-end-offset` row.
 * Modals, sub-forms inside a card or an accordion, list filters and row actions, and storefront/customer pages keep their buttons inline. A partial shared by a page and a modal renders the bar only on the page.
+* Enter in a field must press **Save**. A button in a card that posts to an address of its own submits an empty form of its own (`form="its-id"`), never the editor's form, where it would come first; `tests/js/lint/enter-presses-save.test.js` guards it.
 * `tests/js/lint/admin-forms-use-action-bar.test.js` guards the rule. Check the page in both actions layouts and at phone width before you hand it off.
 
 #### Front-End Pages (the CrestApps Theme)
@@ -346,6 +347,7 @@ Every admin create, edit, settings, import or other form page keeps its buttons 
 - Views use Bootstrap's classes and variables (`btn-primary`, `text-body-secondary`, `var(--bs-border-color)`), never fixed colors, so they follow the site's color scheme and both color modes and still work in other Bootstrap themes. Check a page in light and in dark mode.
 - A module never depends on the theme. The site's logo and name come from `IThemeBrandingService`, and the schemes from `IThemeSchemeService` (`CrestApps.OrchardCore.Theming.Abstractions`); don't add another logo or color setting for the site's header.
 - See `src/CrestApps.Docs/docs/modules/theming.md`.
+- A field with a submit button of its own inside a bigger form (a promotion code in the checkout) takes Enter for that button: `data-enter-box` on the element around both, and the `crestapps-browser` script. Otherwise Enter presses the form's first submit button, which pays. `tests/js/lint/enter-boxes-load-their-script.test.js` guards the pair.
 
 #### Quality Enforcement
 

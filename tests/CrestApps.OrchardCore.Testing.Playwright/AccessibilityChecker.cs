@@ -164,7 +164,10 @@ public static class AccessibilityChecker
             new Promise(resolve => setTimeout(resolve, 1000)),
           ]);
           const style = getComputedStyle(el);
-          const shown = (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0) || (style.boxShadow && style.boxShadow !== 'none');
+          const outlined = outline => outline.outlineStyle !== 'none' && parseFloat(outline.outlineWidth) > 0;
+          // A stretched link, such as the title of a card that is one link, draws its outline around the box it stretches to.
+          const stretched = getComputedStyle(el, '::after');
+          const shown = outlined(style) || (style.boxShadow && style.boxShadow !== 'none') || (stretched.content !== 'none' && outlined(stretched));
           let text = el.tagName.toLowerCase();
           if (el.id) text += '#' + el.id;
           const label = (el.innerText || el.value || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 40);

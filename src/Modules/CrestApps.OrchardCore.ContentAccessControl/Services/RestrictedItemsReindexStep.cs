@@ -1,4 +1,3 @@
-using System.Globalization;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Services;
@@ -36,10 +35,9 @@ internal sealed class RestrictedItemsReindexStep : IResumableStep
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var after = long.TryParse(context.Cursor, NumberStyles.Integer, CultureInfo.InvariantCulture, out var cursor) ? cursor : 0;
-        var (last, done) = await _indexer.IndexBatchesAsync(contentTypes: null, include: null, after, BatchesPerRun);
+        var (progress, done) = await _indexer.IndexBatchesAsync(contentTypes: null, include: null, ReindexProgress.Parse(context.Cursor), BatchesPerRun);
 
-        context.Cursor = last.ToString(CultureInfo.InvariantCulture);
+        context.Cursor = progress.ToString();
 
         return done;
     }

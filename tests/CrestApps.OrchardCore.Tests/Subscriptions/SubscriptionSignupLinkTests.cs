@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -7,6 +8,8 @@ using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Controllers;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.ViewModels;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -84,6 +87,61 @@ public sealed class SubscriptionSignupLinkTests
     }
 
     /// <summary>
+    /// #1801: over the limit, the buyer read a JSON text in place of the plan. The page posts back the same choice.
+    /// </summary>
+    [Fact]
+    public async Task SignupPost_OverTheNetworkLimit_ShowsThePlanWithWhatWasChosen()
+    {
+        // Arrange
+        var controller = CreateController(() => { }, new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(RefusedAttempts.Minutes)));
+
+        // Act
+        var result = await controller.SignupPost("plan-1", "yearly", quantity: 3, customAmount: 25.5m);
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        var page = Assert.IsAssignableFrom<SubscriptionSignupConfirmViewModel>(view.Model);
+
+        RefusedAttempts.AssertRefused(controller.HttpContext);
+        Assert.Equal(nameof(SubscriptionsController.Signup), view.ViewName);
+        Assert.Equal(RefusedAttempts.Minutes, page.MinutesToWait);
+        Assert.Equal(("plan-1", "Starter plan", "yearly", 3, 25.5m), (page.ContentItemId, page.Title, page.PriceId, page.Quantity, page.CustomAmount));
+    }
+
+    /// <summary>
+    /// The plan's own form posts to an address without the choice. The header's market picker returns the buyer to the
+    /// address the request has, so without the choice there the page came back with the plan's first price, and one of it.
+    /// </summary>
+    [Theory]
+    [InlineData("yearly", 3, "25.5", "?priceId=yearly&quantity=3&customAmount=25.5")]
+    [InlineData(null, 1, null, "?quantity=1")]
+    public async Task SignupPost_OverTheNetworkLimit_KeepsTheChoiceInTheAddress(string priceId, int quantity, string customAmount, string expected)
+    {
+        // Arrange
+        var controller = CreateController(() => { }, new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(RefusedAttempts.Minutes)));
+        var amount = customAmount is null ? (decimal?)null : decimal.Parse(customAmount, CultureInfo.InvariantCulture);
+
+        // Act
+        await controller.SignupPost("plan-1", priceId, quantity, amount);
+
+        // Assert
+        Assert.Equal(expected, controller.Request.QueryString.Value);
+    }
+
+    [Fact]
+    public async Task Signup_FollowedByALink_SaysNothingAboutALimit()
+    {
+        // Arrange
+        var controller = CreateController(() => { });
+
+        // Act
+        var result = await controller.Signup("plan-1", priceId: null);
+
+        // Assert
+        Assert.Null(Assert.IsAssignableFrom<SubscriptionSignupConfirmViewModel>(Assert.IsType<ViewResult>(result).Model).MinutesToWait);
+    }
+
+    /// <summary>
     /// A plan whose only role a purchase may not give isn't sold: neither its page nor its button starts a checkout.
     /// </summary>
     [Fact]
@@ -142,7 +200,7 @@ public sealed class SubscriptionSignupLinkTests
             .AddSingleton(engine.Object)
             .AddSingleton(priceResolver.Object)
             .AddSingleton(SubscriptionRoleGrantPolicies.Create())
-            .AddSingleton(Mock.Of<IShapeFactory>())
+            .AddSingleton<IShapeFactory>(new ModelShapeFactory())
             .AddSingleton(limiter.Object)
             .AddSingleton<ILogger<SubscriptionsController>>(NullLogger<SubscriptionsController>.Instance)
             .BuildServiceProvider();

@@ -2,7 +2,13 @@
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
-        <button class="btn btn-secondary" type="submit" formaction="@Url.Action("Test", "PlaidSettings", new { area = PlaidConstants.Features.Plaid })">@T["Test the connection"]</button>
+        <button class="btn btn-secondary" type="submit" form="plaid-connection-test" formaction="@Url.Action("Test", "PlaidSettings", new { area = PlaidConstants.Features.Plaid })">@T["Test the connection"]</button>
         <span class="hint">@(Model.HostSuppliesKeys ? T["Asks Plaid for a link token with the host's keys."] : T["Asks Plaid for a link token with the saved settings. Save your changes first."])</span>
     </div>
 </div>
+
+@* The page is Orchard Core's, so the form the button submits goes in the layout's footer. As a submit button of the settings' form
+   the button would come before Save, and Enter in a field would press it. *@
+<zone Name="Footer">
+    <form method="post" id="plaid-connection-test" class="no-multisubmit"></form>
+</zone>

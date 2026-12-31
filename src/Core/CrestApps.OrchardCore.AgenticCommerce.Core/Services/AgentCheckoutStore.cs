@@ -65,7 +65,7 @@ public sealed class AgentCheckoutStore : DocumentCatalog<AgentCheckout, AgentChe
                 .CountAsync(cancellationToken);
         }
 
-        return Session.QueryIndex<AgentCheckoutIndex>(index => index.PlatformId == platformId && !index.IsTerminal, collection: AgenticCommerceStorage.CollectionName)
+        return Session.QueryIndex<AgentCheckoutIndex>(index => index.PlatformId == platformId && index.PlatformOrigin == null && !index.IsTerminal, collection: AgenticCommerceStorage.CollectionName)
             .CountAsync(cancellationToken);
     }
 

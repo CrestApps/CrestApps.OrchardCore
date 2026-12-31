@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Commerce.IntegrationTests;
 /// Universal Commerce Protocol too.
 /// </summary>
 [Collection(CommerceApiCollection.Name)]
-public sealed class AgenticCheckoutTests
+public sealed partial class AgenticCheckoutTests
 {
     private const string ApiVersion = "2026-04-17";
 
@@ -260,6 +260,36 @@ public sealed class AgenticCheckoutTests
         Assert.Equal("completed", later.Json["status"].GetValue<string>());
 
         await AssertPaidOnceAsync(id);
+    }
+
+    /// <summary>
+    /// Issue 1798: each poll of a checkout tried its wrong discount code again and counted it, so ten polls locked the
+    /// buyer out of every code.
+    /// </summary>
+    [Fact]
+    public async Task ACheckoutWithAWrongCode_IsPolledManyTimes_AndTheRightCodeStillWorks()
+    {
+        using var agent = await CreatePlatformAsync();
+        var id = await CreateReadyCheckoutAsync(agent);
+
+        var wrong = await agent.SendAsync("checkout_sessions/" + id, new { discounts = new { codes = new[] { "NOSUCHCODE" } } });
+
+        Assert.Equal(200, wrong.Status);
+        Assert.Contains("That code is not recognized.", wrong.Text);
+
+        for (var i = 0; i < 11; i++)
+        {
+            var polled = await agent.GetAsync("checkout_sessions/" + id);
+
+            Assert.Equal(200, polled.Status);
+            Assert.Contains("That code is not recognized.", polled.Text);
+        }
+
+        var right = await agent.SendAsync("checkout_sessions/" + id, new { discounts = new { codes = new[] { "WELCOME10" } } });
+
+        Assert.Equal(200, right.Status);
+        Assert.DoesNotContain("Too many codes were tried.", right.Text);
+        Assert.Contains("WELCOME10", right.Json["discounts"]?["applied"]?.ToJsonString() ?? string.Empty);
     }
 
     [Fact]
